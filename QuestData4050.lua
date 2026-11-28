@@ -79,6 +79,7 @@ do
   chapter("desolace-40", "Desolace: Mannoroc Coven and the Shimmering Flats", M.desolace, 40, 41, {
     "https://bindonforever.com/zones/desolace",
     "https://bindonforever.com/zones/thousand-needles",
+    "https://www.60.tools/quests/6134-ghost-o-plasm-round-up",
     qdb,
   }, { "badlands-41", "shendralas" }, {
     taxi("fly", B.at("Baritanas Skyriver", 64.7, 10.5, 1443), "Nijel's Point, Desolace", "Fly from Theramore to Nijel's Point."),
@@ -88,14 +89,19 @@ do
     accept(6134, hornizz, "Hornizz, the goblin on the hill west of the Kodo Graveyard, hands you a crate of ghost magnets."),
     accept(6132, ds("Melizza Brimbuzzle", 34.0, 53.5), "Ride west into the Valley of Spears. Hornizz's sister Melizza is held in the middle of the Maraudine camp."),
     objective(6132, ds("Melizza Brimbuzzle", 34.0, 53.5), "Escort Melizza out of the camp. Maraudine centaur ambush you on the way: keep her alive until she runs off.", "Melizza escorted"),
-    finish(6132, hornizz, "Ride back east to Hornizz."),
-    objective(1466, ds(nil, 51.7, 83.9),
-      "Go south to Mannoroc Coven. Kill felhounds, Nether Sisters and Doomwarders for the reagents. Pull the hounds away from the casters.",
-      "10 Felhound Brain", "10 Nether Wing", "10 Doomwarder Blood"),
-    objective(6134, ds(nil, 64.0, 91.7), "Ride east to the Valley of Bones. Use the ghost magnets near the Magrami Spectres and collect the ghost-o-plasm they leave.",
-      "8 Ghost-o-plasm"),
-    finish(6134, hornizz, "Head back north-west to Hornizz with the ghost-o-plasm."),
-    action("goto", ds(nil, 41.1, 91.7), "Follow the road south out of Desolace into Feralas."),
+    B.objectivePart(1466, 2, ds(nil, 50.60, 71.80), "Enter Mannoroc Coven from the north and loot wings from the Nether Maidens, Sisters and Sorceresses.",
+      "10 Nether Wing"),
+    B.objectivePart(1466, 1, ds(nil, 54.73, 77.39), "Loot brains from Mana Eaters, Ley Hunters and Mage Hunters around the coven.",
+      "10 Felhound Brain"),
+    B.objectivePart(1466, 3, ds(nil, 51.46, 83.18), "At the south end of the coven, kill Doomwarder Captains for their blood.",
+      "10 Doomwarder Blood"),
+    action("goto", ds(nil, 64.0, 91.7), "Take the road southeast from Mannoroc Coven into Shen'dralas through the Valley of Bones.",
+      { ifOnQuest = 6134, skipOn = M.shendralas }),
+    withItem(15848, objective(6134, on.shendralas(nil, 32.09, 28.08),
+      "Use the Crate of Ghost Magnets between the giant skeletons, then kill the spectres it draws in.",
+      "8 Ghost-o-plasm")),
+    finish(6134, hornizz, "Head back northwest to Hornizz in Desolace with the ghost-o-plasm."), finish(6132, hornizz),
+    action("goto", ds(nil, 43.9, 95.6), "Follow the road south out of Desolace into Feralas.", { skipOn = M.feralas }),
     taxi("getfp", on.feralas("Fyldren Moonfeather", 30.2, 43.2), "Feathermoon, Feralas",
       "Take the ferry from the Forgotten Coast dock to Feathermoon Stronghold and learn the flight path."),
     taxi("fly", B.at("Bera Stonehammer", 51, 29.3, 1446), "Gadgetzan, Tanaris", "Fly to Gadgetzan."),
@@ -325,7 +331,7 @@ do
   quest[624].startItem = 4056
   q(625, "Cortello's Riddle", 43, 35, 624)
   q(1398, "Driftwood", 42, 30, 1421)
-  q(1425, "Deliver the Shipment", 42, 30, 1398)
+  q(1425, "Deliver the First Shipment", 42, 30, 1398)
   q(1258, "... and Bugs", 40, 33, 1204)
   q(2864, "Tran'rek", 45, 40)
   q(580, "Whiskey Slim's Lost Grog", 50, 40)
@@ -333,6 +339,8 @@ do
   chapter("stv-41", "Stranglethorn and the Swamp of Sorrows", M.stv, 41, 43, {
     "https://bindonforever.com/zones/stranglethorn-vale",
     "https://bindonforever.com/zones/swamp-of-sorrows",
+    "https://forever-xp.com/quests/94929/",
+    "https://www.wowhead.com/forever/quest=94929/deliver-the-second-shipment",
     "https://www.wowhead.com/forever/zone=33/stranglethorn-vale",
     "https://forever-xp.com/quests/zone/stranglethorn-vale/",
     "https://github.com/Questie/QuestieDB/tree/0f37b70d070470d50560b1f7d035136ed8a9666f",
@@ -465,18 +473,20 @@ do
     finish(624, sp("A Soggy Scroll", 22.87, 48.19), "Read the soggy scroll under the bridge in the swamp's west."),
     accept(625, sp("A Soggy Scroll", 22.87, 48.19), "The riddle continues in Dustwallow Marsh. Keep it for Theramore."),
     accept(1398, biggs, "Watcher Biggs camps on the road south of the bridge."),
-    along(objective(1398, sp(nil, 91.6, 70.1), "Cross the swamp to Misty Reed Strand in the far east. Pick up the sundried driftwood on the beach.",
-      "Sundried Driftwood"), 1258),
-    along(objective(1258, sp(nil, 91.6, 70.1), "Kill crawlers on the same beach for their legs.", "12 Pristine Crawler Leg"), 1398),
+    along(objective(1398, sp(nil, 87.30, 78.10), "Cross the swamp to Misty Reed Strand in the far east. Pick up the sundried driftwood on the beach.",
+      "8 Sundried Driftwood"), 1258),
+    along(objective(1258, sp(nil, 87.00, 77.40), "Kill crawlers on the same beach for their legs.", "12 Pristine Crawler Leg"), 1398),
     finish(1398, biggs), accept(1425, biggs),
+    B.with({ ifDone = 1398 }, B.optional(accept(94929, biggs,
+      "After Driftwood, Biggs offers a second shipment. Take it if you plan to visit Demar Brant at Farholde Keep in the Riverglades."))),
     action("goto", on.blasted(nil, 60.0, 15.0), "Take the road south out of the swamp into the Blasted Lands and head to Nethergarde Keep."),
     finish(1425, on.blasted("Quartermaster Lungertz", 66.52, 21.39)), finish(1395, on.blasted("Quartermaster Lungertz", 66.52, 21.39)),
     taxi("getfp", on.blasted("Alexandra Constantine", 65.5, 24.3), "Nethergarde Keep, Blasted Lands", "Learn the Nethergarde flight path."),
     taxi("fly", B.at("Gyll", 27.5, 77.8, 1434), "Booty Bay, Stranglethorn", "Fly back to Booty Bay."),
     accept(2864, krazek, "Before the boat, see Krazek on the top floor of the inn: he has a letter for Tran'rek in Gadgetzan."),
     withGuide("riverglades-farholde", action("note", nil,
-      "If carrying Ruzzgot's or Lozgil's delivery, open the Farholde guide for the Powderfuse Port hand-ins. If you are continuing to Tanaris, abandon any of those deliveries before sailing.",
-      { name = "Powderfuse Port deliveries", drop = { 95327, 97332 } })),
+      "Open the Farholde guide for Biggs's shipment and the Powderfuse Port deliveries. If you are continuing to Tanaris, abandon any of those deliveries before sailing.",
+      { name = "Riverglades deliveries", drop = { 94929, 95327, 97332 } })),
     action("boat", st(nil, 25.8, 73.1), "Take the boat from Booty Bay to Ratchet. Check the guide when it docks.",
       { name = "Booty Bay - Ratchet", skipOn = M.barrens }),
   })

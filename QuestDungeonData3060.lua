@@ -392,16 +392,14 @@ do
   need(94981, "Key Ingredients", 41, 40, 94980, true)
   need(94997, "Lingering Essence", 42, 38, 94983, true)
   need(94998, "Curios of Curiosity", 42, 38, 94997, true)
-  fromItem(94926, 266889, "Drop the Hammer", 45, 40, nil, true)
-  local prep = copy("riverglades-shroud", { 94886, 94907 })
-  insertAfter(prep, 94886, "accept", { accept(94982, brant, "Brant wants the Eye of Mugg from the stronghold's overlord.") })
-  insertAfter(prep, 94886, "turnin", { accept(94983, riftan, "Riftan wants bangles from the Twilight's Hammer inside Krol'dok.") })
-  insertAfter(prep, 94907, "turnin", {
-    accept(94984, ashe, "Ashe's next task is the Tome of Twilight from Nar'gurk."),
-    uncertain(enter(name, rg("Krol'dok Stronghold entrance", 37.5, 37.3),
-      "Ride north past Sunnyglade to the ogre fortress on the hill. The gates stay shut; the portal is in a small cave just west of them. A meeting stone stands at about 39, 39."),
-      "Entrance from published guides (37.5, 37.3); check it in game."),
-  })
+  need(96771, "Vengeance of the Highborne", 45, 37, nil, true)
+  local ranath = on.alterac("Ranath Nightstride", 17.8, 66.0)
+  local prep = join({ accept(96771, ranath,
+    "For an extra dungeon quest, see Ranath Nightstride in the Dalaran inn. Use Next to skip the detour.") },
+    copy("riverglades-shroud", { 94879, 94881, 94886, 94888, 94889, 94890, 94891, 94907, 94982, 94983, 94984 }), {
+      enter(name, rg("Krol'dok Stronghold entrance", 37.5, 37.3),
+        "Ride north past Sunnyglade to the ogre fortress. Use the small cave west of the closed gates."),
+    })
   add({ id = "dungeon-krol-dok-stronghold", title = name, zone = M.riverglades, levels = { 40, 45 }, instanceID = 3039, instance = name,
     bosses = {
       { name = "Slavecrusher Grox", encounter = 3450,
@@ -418,14 +416,15 @@ do
         tip = "The last boss at the top of the hill. Spread out because he leaps around the room, and kill his adds first: they cut the healing on the tank." },
     },
     sources = { "https://conquestcapped.com/guides/wow-forever/wow-forever-kroldok-stronghold-guide/",
-      "https://www.warcrafttavern.com/forever/guides/kroldok-stronghold/", qdb } }, prep, {
+      "https://www.warcrafttavern.com/forever/guides/kroldok-stronghold/",
+      "https://www.method.gg/wow-forever/full-quest-guide-for-kroldok-stronghold-in-wow-forever-how-to-get-and-complete-all-quests", qdb } }, prep, {
     objective(94983, nil, "Loot Twilight Bangles from the Twilight's Hammer cultists inside.", "8 Twilight Bangles"),
+    action("collect", nil, "After Handler Ashka, find Tunk at the forge and loot the Krol'dok Moulding.",
+      { item = 267138, count = 1, name = "Krol'dok Moulding", unlessDone = 94980 }),
+    withItem(267138, accept(94980, nil, "Use the Krol'dok Moulding from Tunk to start its quest.")),
+    objective(96771, nil, "Kill Zalfan Moonshadow, who patrols near Nar'gurk.", "Zalfan Moonshadow"),
     objective(94984, nil, "Kill Nar'gurk and loot the Tome of Twilight.", "Tome of Twilight"),
     objective(94982, nil, "Climb to the top of the hill and kill Overlord Mugg for his eye.", "Eye of Mugg"),
-    uncertain(withItem(267138, accept(94980, nil, "If a Krol'dok Moulding drops for you, use it.")),
-      "The moulding is party loot; which mob drops it is not published."),
-    uncertain(withItem(266889, accept(94926, nil, "If Komuk's Warmaul drops, use it to start Drop the Hammer.")),
-      "Quest starter from the client data. Confirm where Komuk's Warmaul drops."),
   }, {
     finish(94983, riftan, "Riftan waits at the edge of the Twilight's Shroud."),
     accept(94997, riftan, "Take the satchel of mementos back to Ashe."),
@@ -436,7 +435,7 @@ do
     finish(94980, dumas, "Alphonse Dumas at Farholde Keep can cast the moulding into a key."),
     accept(94981, dumas, "He needs 4 Thick Leather and 12 Iron Bars for the Krol'dok Compound Key. Bring them from your professions or buy them at the Auction House."),
     finish(94981, dumas),
-    finish(94926, brant, "Show Komuk's maul to Demar Brant at Farholde Keep."),
+    finish(96771, ranath, "Return to Ranath Nightstride in Dalaran."),
   })
 end
 

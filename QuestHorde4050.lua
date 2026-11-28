@@ -205,7 +205,7 @@ do
   local dar = sw("Dar", 44.7, 57.21)
   local helgrum = sw("Helgrum the Swift", 47.74, 55.2)
   local magtoor = sw("Magtoor", 25.98, 31.4)
-  local pelluk = sw("Pelluk", 26.0, 31.6)
+  local pelluk = sw("Pelluk", 26.50, 30.38)
   local galen = sw("Galen Goodward", 65.47, 18.16)
   local strongbox = sw("Galen's Strongbox", 47.81, 39.76)
   local krazek = st("Krazek", 26.94, 77.21)
@@ -214,12 +214,12 @@ do
 
   need(1372, "Nothing But The Truth", 42, 37)
   need(698, "Lack of Surplus", 40, 35)
-  need(93663, "Lost in Transit", 35, nil, nil, true)
+  need(93663, "Lost in Transit", 35, 30, nil, true)
   need(1420, "Report to Helgrum", 40, 30)
   need(1424, "Pool of Tears", 43, 38)
   need(1392, "Noboru the Cudgel", 39, 29)
   need(1389, "Draenethyst Crystals", 35, 30)
-  need(93430, "Taking the Bait Back", 35, nil, nil, true)
+  need(93430, "Taking the Bait Back", 35, 30, nil, true)
   need(1373, "Ongeku", 37, 30, 1370)
   need(1393, "Galen's Escape", 38, 30)
   need(1183, "Goblin Sponsorship", 37, 29, 1182)
@@ -247,21 +247,20 @@ do
     taxi("getfp", P.breyk, "Stonard, Swamp of Sorrows", "Learn the Stonard flight path from Breyk."),
     finish(1420, helgrum, "Helgrum the Swift is in the great hall."),
     accept(1424, P.felzerul, "Fel'zerul, beside Helgrum, wants artifacts from the Pool of Tears."),
-    note(objective(93663, sw(nil, 44.0, 41.0), "Ride north out of Stonard. Search the water's edge along the road for the missing goblin courier and take his shipment.",
-      "Courier's Shipment"), "The courier's spot is not published; check it in game."),
+    objective(93663, sw("Mangled Corpse", 30.0, 54.3), "Ride west out of Stonard. Loot the Courier's Shipment from the Mangled Corpse by the water.",
+      "Courier's Shipment"),
     action("goto", magtoor, "Follow the road north-west to the Harborage, the draenei camp on the swamp's north edge."),
     finish(93663, magtoor, "Give Dar's shipment to Magtoor."),
     accept(1389, magtoor),
-    note(accept(93430, pelluk, "Pelluk, at the same camp, lost his lucky lure to a Lost One fisherman."),
-      "Pelluk is a Forever addition; his exact spot in the camp needs an in-game check."),
-    along(note(objective(93430, sw(nil, 45.4, 33.4), "Ride east along the lake shore and kill Lost One Fishermen until the lure turns up.",
-      "Lucky Lure"), "Which fisherman carries the lure is not published."), 1392),
+    accept(93430, pelluk, "Pelluk, at the same camp, lost his lucky lure to a Lost One fisherman."),
+    along(objective(93430, sw(nil, 55.0, 30.8), "Ride east along the lake shore and kill Lost One Fishermen until the lure turns up.",
+      "Lucky Lure"), 1392),
     withItem(6196, accept(1392, sw("Noboru the Cudgel", 55.7, 34.4), "Noboru the Cudgel wanders the shore east of the lake. Kill him and use the cudgel he drops.")),
     action("goto", sw(nil, 62.0, 22.0), "Ride north-east to the Lost Ones' village in the Fallow Sanctuary."),
     along(objective(1389, sw(nil, 63.3, 22.4), "Pick up the green Draenethyst crystals around the village.", "6 Draenethyst Crystal"), 1373),
     objective(1373, sw("Ongeku", 65.1, 22.0), "Ongeku stands in the village. Kill him for the Draenethyst shard.", "Draenethyst Shard"),
     accept(1393, galen, "Galen Goodward is caged at the north end of the village. Free him."),
-    objective(1393, galen, "Escort Galen south out of the village. Kill the Lost Ones that jump you on the way.", "Galen escorted"),
+    objective(1393, sw(nil, 53.05, 29.64), "Stay with Galen as he heads southwest out of the sanctuary. Fight off the Lost Ones until he reaches safety.", "Galen escorted"),
     finish(1393, strongbox, "Galen's strongbox sits at his old camp by the road. Open it."),
     action("goto", magtoor, "Ride west back to the Harborage."),
     finish(1389, magtoor), finish(1392, magtoor), finish(93430, pelluk),
@@ -330,8 +329,11 @@ do
       "Lord Azrethoc", "Jugkar Grim'rod"),
     objective(1374, ds("Khan Jehn", 66.0, 80.4), "Ride east to the Magram village. Khan Jehn waits in the largest tent; clear his guards first.",
       "Khan Jehn's Head"),
-    objective(6134, ds(nil, 64.0, 91.7), "Go south into the Valley of Bones. Open the crate of ghost magnets near the Magrami Spectres and pick up the ghost-o-plasm they leave.",
-      "8 Ghost-o-plasm"),
+    action("goto", ds(nil, 64.0, 91.7), "Take the road southeast from Mannoroc Coven into Shen'dralas through the Valley of Bones.",
+      { ifOnQuest = 6134, skipOn = M.shendralas }),
+    withItem(15848, objective(6134, on.shendralas(nil, 32.09, 28.08),
+      "Use the Crate of Ghost Magnets between the giant skeletons, then kill the spectres it draws in.",
+      "8 Ghost-o-plasm")),
     finish(1488, takata, "Ride back north to Ghost Walker Post."),
     finish(6134, hornizz),
     finish(1374, uthek), accept(1380, uthek),
@@ -775,14 +777,14 @@ do
     accept(1429, P.felzerul, "Fel'zerul wants the artifacts you found taken to an Atal'ai exile in the Hinterlands. You go there at 48."),
     action("goto", P.tokkar, "Ride south-east to Tok'Kar's camp at Misty Reed Strand."),
     accept(699, P.tokkar),
-    objective(699, sw(nil, 84.2, 34.3), "Ride north along the eastern shore and kill Sawtooth Snappers for their claws.", "6 Sawtooth Snapper Claw"),
+    objective(699, sw(nil, 82.0, 73.0), "Look for Sawtooth Snappers in the shallows north of Tok'Kar's camp. Loot their claws.", "6 Sawtooth Snapper Claw"),
     finish(699, P.tokkar), accept(1422, P.tokkar),
     finish(1422, P.katar, "Katar stands at the water's edge beside Tok'Kar."), accept(1426, P.katar),
     objective(1426, sw(nil, 86.0, 84.9), "Kill Marsh Murlocs, Inkspewers and Flesheaters along the strand.",
       "10 Marsh Murlocs", "10 Marsh Inkspewers", "10 Marsh Flesheaters"),
     finish(1426, P.katar), accept(1427, P.katar), finish(1427, P.tokkar), accept(1428, P.katar),
-    action("goto", sw(nil, 64.5, 86.0), "Ride west along the coast to Stagalbog and its cave."),
-    along(objective(1428, sw(nil, 63.1, 85.0), "Kill Marsh Inkspewers, Flesheaters and Oracles around Stagalbog and inside the cave.",
+    action("goto", sw(nil, 66.37, 76.54), "Follow the coast west, then head north to the entrance of Stagalbog Cave."),
+    along(objective(1428, sw(nil, 66.37, 76.54), "Kill Marsh Inkspewers, Flesheaters and Oracles around Stagalbog and inside the cave.",
       "10 Marsh Inkspewers", "10 Marsh Flesheaters", "10 Marsh Oracles"), 2623),
     note(objective(2623, sw("Swamp Talker", 62.6, 88.1), "The Swamp Talker, a level 50 elite, waits at the back of Stagalbog Cave. Take the Warchief's orders from him.",
       "Warchief's Orders"), "Elite in the classic data."),

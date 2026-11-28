@@ -28,7 +28,7 @@ local function fromItem(id, item, name, level, min, prerequisite)
   B.quest[id].startItem = item
 end
 
-local ROGMAR, PORT = "Rog'mar, Riverglades", "Powderfuse Port, Riverglades"
+local ROGMAR = "Rog'mar, Riverglades"
 local rogmarInn = { bind = "Rog'mar" }
 
 -- Places more than one chapter uses (bindonforever NPC pages; the flight points from the client).
@@ -45,7 +45,6 @@ local place = {
   clugfist = rg("Clugfist", 64.2, 15.7),
   friz = rg("Friz Frazzlespark", 77.1, 52.9),
   whizzbuzz = rg("Wharfmaster Whizzbuzz", 79.5, 52.7),
-  portFlight = rg(nil, 79.0, 52.3),
 }
 
 local zoneSources = {
@@ -58,9 +57,10 @@ local zoneSources = {
 -- The goblin barge between Tanaris and the Riverglades (both factions). Rog'mar's flights reach
 -- Hammerfall, Kargath, Stonard and Flame Crest once you have learned it.
 do
-  local steamwheedle = on.tanaris("Wharfmaster Steamfizzle", 67.6, 23.1)
+  local steamwheedle = on.tanaris(nil, 68.6, 23.0)
   H.road(M.tanaris, M.riverglades, steamwheedle, "Take the barge from Steamwheedle Port to Powderfuse Port")
-  H.road(M.riverglades, M.tanaris, place.whizzbuzz, "Take the barge from Powderfuse Port to Steamwheedle Port")
+  H.road(M.riverglades, M.tanaris, rg(nil, 80.6, 54.6), "Take the barge from Powderfuse Port to Steamwheedle Port")
+  H.road(M.swamp, M.riverglades, on.swamp(nil, 72.47, 3.46), "Follow the northeast Swamp shore into the Riverglades")
   H.road(M.desolace, M.shendralas, on.desolace(nil, 58.6, 88.8),
     "Ride into the Valley of Bones at the south end of Desolace and on into Shen'dralas")
 end
@@ -74,13 +74,13 @@ do
   local meadowsbrook = rg(nil, 42.7, 80.8)
   local bristle = rg(nil, 16.6, 70.8)
   local sleebo = rg("Sleebo Fizzlespout", 68.2, 48.6)
-  local pools = rg(nil, 62.1, 57.6)
+  local pools = rg(nil, 61.96, 58.18)
 
   need(93786, "A Message in Blood", 36, 35, nil, true)
-  need(93787, "Food for the Taking", 36, 36, 93786, true)
-  need(94480, "A Gift From Our Enemies", 36, 36, 93787, true)
+  need(93787, "Food for the Taking", 36, 36, nil, true)
+  need(94480, "A Gift From Our Enemies", 36, 36, { 93786, 93787 }, true)
   need(94481, "A Serving of Strength", 38, 36, 94480, true)
-  need(94483, "Show Them How It's Done", 39, 36, nil, true)
+  need(94483, "Show Them How It's Done", 39, 36, { 93786, 93787 }, true)
   need(93788, "Borrowed Blades", 38, 36, nil, true)
   need(93976, "The Goblin Trader", 36, 36, 93788, true)
   need(94535, "Bristle Hills Bandits", 38, 36, nil, true)
@@ -100,6 +100,8 @@ do
   -- handed in only if you carry them.
   need(95141, "Report to Rog'mar", 38, 36, nil, true)
   need(95143, "Finding Tan'jani", 38, 36, nil, true)
+  need(94895, "Lost Shipping Crate", 38, 36, nil, true)
+  need(94930, "Lost Shipping Crate", 38, 36, nil, true)
   -- Sleebo Fizzlespout on the road east of Rog'mar (bindonforever 96063, 96067; the marsh gas and
   -- G45-B4G spots and the order from a published Forever guide's Horde Riverglades chapter).
   need(96063, "Gaseous Gold", 38, nil, nil, true)
@@ -115,8 +117,7 @@ do
     B.optional(finish(95141, p.kromrosh, "If Commander Aggro'gosh sent you, report to Krom'rosh.")),
     B.optional(finish(95143, p.tanjani, "If Tor'gan in Hammerfall sent you, find Tan'jani a little west of Krom'rosh.")),
     accept(93786, p.kromrosh, "Krom'rosh leads the camp. He wants blood from the Alliance farm at Meadowsbrook."),
-    note(accept(94483, p.kromrosh, "He also wants the Farholde soldiers at Turner's Logging Camp thinned out."),
-      "No prerequisite is published; check that he offers it on your first visit."),
+    accept(93787, p.kromrosh, "Take the feed satchels while you are at Meadowsbrook."),
     accept(93788, p.kreza, "Kreza Darkthorn, the camp smith, wants the lumberjacks' axes."),
     accept(94535, p.kreza, "She also wants the ore the gnolls stole from the miners."),
     note(action("sethearth", p.toka, "Make Rog'mar your home at Innkeeper Toka. Each trip in this guide ends back here.", rogmarInn),
@@ -131,15 +132,14 @@ do
     action("goto", turner, "Ride west along the river to Turner's Logging Camp, an Alliance lumber camp."),
     along(note(targets(objective(93788, rg(nil, 37.1, 62.6), "Kill the lumberjacks on the west side of the camp and take their axes.",
       "10 Woodworker's Axe"), "Turner's Mill Lumberjack", "Woodworker"),
-      "Which of the camp's workers carry the axes is not published."), 95951, 94483),
+      "Which of the camp's workers carry the axes is not published."), 95951),
     along(note(withItem(271629, objective(95951, rg(nil, 38.5, 62.5),
       "Pick up Wood Bundles from the Peasant Woodpiles around the camp, then use the bundles to fletch them into spears.", "20 Makeshift Stickin' Spears")),
       "Woodpile spots need an in-game check; a published Forever guide uses the Wood Bundle (271629) to fletch."), 93788),
-    along(targets(objective(94483, rg(nil, 43.5, 64.6), "Kill Farholde Priests and Scouts on the east side of the camp.",
-      "8 Farholde Priests", "12 Farholde Scouts"), "Farholde Priest", "Farholde Scout"), 93788),
     action("goto", meadowsbrook, "Ride south to the Meadowsbrook farm."),
-    targets(objective(93786, meadowsbrook, "Kill Meadowsbrook Farmhands in the fields around the farm.", "12 Meadowsbrook Farmhands"),
-      "Meadowsbrook Farmhand"),
+    along(targets(objective(93786, rg(nil, 46.13, 81.17), "Kill Meadowsbrook Farmhands in the fields around the farm.",
+      "12 Meadowsbrook Farmhands"), "Meadowsbrook Farmhand"), 93787),
+    along(objective(93787, rg(nil, 46.13, 81.17), "Take Feed Satchels from the farm buildings and fields.", "6 Feed Satchels"), 93786),
     action("goto", bristle, "Ride west to the gnoll hills. Pass south of Southern Watch, the Alliance town."),
     along(targets(objective(94532, bristle, "Kill Redridge Mystics, Trappers and Brutes in the Bristle Hills.",
       "8 Redridge Mystics", "8 Redridge Trappers", "6 Redridge Brutes"), "Redridge Mystic", "Redridge Trapper", "Redridge Brute"),
@@ -149,7 +149,8 @@ do
     note(targets(objective(94533, rg("Snargl", 16.6, 71.5), "Snargl leads the gnolls in the middle of the hills. Clear his guards first, "
       .. "then kill him for his snout.", "Snargl's Snout"), "Snargl"), "Elite, level 40: bring a friend if you are below 40."),
     action("hearth", p.toka, "Hearth to Rog'mar.", rogmarInn),
-    finish(93786, p.kromrosh), accept(93787, p.kromrosh), finish(94483, p.kromrosh),
+    finish(93786, p.kromrosh), finish(93787, p.kromrosh), accept(94480, p.kromrosh),
+    accept(94483, p.kromrosh, "Krom'rosh now wants the Farholde soldiers at Turner's Logging Camp thinned out."),
     finish(93788, p.kreza), finish(94535, p.kreza),
     accept(93976, p.kreza, "Kreza has a blade for a goblin trader at Powderfuse Port. Keep it until the end of this guide."),
     finish(95951, p.tanjani), accept(95955, p.tanjani),
@@ -158,21 +159,21 @@ do
     action("goto", sleebo, "Ride east along the road to Sleebo Fizzlespout, who camps on the way to Powderfuse Port."),
     accept(96063, sleebo, "Sleebo wants marsh gas from the pools on the plains."),
     action("goto", pools, "Ride south-west to the pools near the Alliance watchtower."),
-    along(note(objective(96063, pools, "Fill Sleebo's vials with marsh gas at the pools.", "5 Marsh Gas Vials"),
-      "Pool spot from a published Forever guide's route; how the vials are filled needs an in-game check."), 96108),
+    along(objective(96063, pools, "Loot Marsh Gas Vials from the vents beside the pools.", "8 Marsh Gas Vials"), 96108),
     targets(objective(96108, rg(nil, 58.1, 59.8), "Kill Glade Vipers by the same pools for their venom.", "4 Glade Viper Venom"),
       "Glade Viper"),
     targets(objective(96104, rg(nil, 52.9, 57.7), "Ride west and kill Roving Tallstriders until one leaves its beak whole.", "Intact Tallstrider Beak"),
       "Roving Tallstrider"),
-    action("goto", meadowsbrook, "Ride south to Meadowsbrook once more."),
-    note(objective(93787, meadowsbrook, "Take Feed Satchels from around the Meadowsbrook farm.", "6 Feed Satchels"),
-      "Satchel spots are not published; search the barns and fields."),
+    along(targets(part(94483, 1, rg(nil, 47.64, 65.53), "Kill Farholde Priests east of Turner's Logging Camp.",
+      "8 Farholde Priests"), "Farholde Priest"), 95955),
+    targets(part(94483, 2, rg(nil, 44.94, 64.92), "Kill Farholde Scouts along the same road.",
+      "12 Farholde Scouts"), "Farholde Scout"),
     action("goto", rg(nil, 54.6, 48.8), "Ride back north toward Rog'mar. Stop at the river below the camp."),
     note(targets(objective(95955, rg(nil, 54.6, 48.8), "Throw your spears at the Freshwater Crocolisks along the river around Rog'mar.",
       "10 Freshwater Crocolisks"), "Freshwater Crocolisk"),
       "River spots near camp from a published Forever guide's route (the crocolisks also swim by Turner's Logging Camp); check whether the spears are thrown from an item button."),
     action("goto", p.kromrosh, "Ride up into Rog'mar."),
-    finish(95955, p.tanjani), finish(93787, p.kromrosh), accept(94480, p.kromrosh),
+    finish(95955, p.tanjani), finish(94483, p.kromrosh),
     finish(94480, p.gorg, "Bring the stolen feed to Gorg, the camp cook."), accept(94481, p.gorg),
     finish(96108, p.neza), accept(96109, p.neza), finish(96104, p.neza), accept(96105, p.neza),
     note(targets(objective(94481, rg(nil, 55.9, 38.7), "Feed the Rog'mar Trainees at the training grounds just northwest of camp.",
@@ -193,9 +194,9 @@ do
       "From a published Forever guide's route; the objective text is not published."),
     finish(96067, sleebo),
     action("goto", p.friz, "Ride on east along the road to Powderfuse Port, the goblin town on the coast."),
-    note(taxi("getfp", p.portFlight, PORT, "Learn the Powderfuse Port flight path if a flight master is there."),
-      "The client lists a Horde flight point here with no routes yet; a creator found no flight master on the beta."),
     finish(93976, p.friz, "Give Kreza's blade to Friz Frazzlespark and tell her they are even."),
+    B.optional(finish(94895, p.friz, "Hand over the lost crate from Shadowprey Village.")),
+    B.optional(finish(94930, p.friz, "Hand over the lost crate from Freewind Post.")),
     accept(95062, p.friz, "Friz has a crate for Krom'rosh."),
     action("goto", p.kromrosh, "Ride back west to Rog'mar."),
     finish(95062, p.kromrosh),
@@ -247,7 +248,7 @@ do
   need(95428, "Clugfist's Decree", 41, 36, 95424, true)
   need(94744, "The Wayward Warrior", 43, 38, 95428, true)
   need(94556, "Jom-jom's Escape", 42, 36, nil, true)
-  need(95183, "Step One: Rock", 41, 38, nil, true)
+  need(95183, "Step One: Rock", 41, 38, { 95424, 95425 }, true)
   need(94668, "Bloodmaster's Ring", 41, 36, nil, true)
   need(94669, "Pay to Play", 41, 36, 94668, true)
   need(94670, "Bloodmaster's Ring", 41, 36, 94669, true)
@@ -266,9 +267,9 @@ do
   need(94748, "Break Their Chains", 44, 38, nil, true)
   need(94768, "Bring Me His Head", 46, 38, { 94745, 94748 }, true)
   need(95278, "It Is Time, Brother...", 45, 38, 94768, true)
-  need(94968, "Eye of Mugg", 45, 40, nil, true)
-  need(94972, "Tome of Twilight", 44, 39, nil, true)
-  need(94975, "A Token of Vengeance", 42, 38, nil, true)
+  need(94968, "Eye of Mugg", 45, 40, 95278, true)
+  need(94972, "Tome of Twilight", 44, 39, 95278, true)
+  need(94975, "A Token of Vengeance", 42, 38, 94768, true)
 
   local function ringFight(id, foe, level, text)
     return note(targets(objective(id, ring, text, foe), foe),
@@ -280,8 +281,6 @@ do
     taxi("fly", p.flight, ROGMAR, "Fly to Rog'mar. If you have never been there, follow the way in from the Rog'mar guide."),
     taxi("getfp", p.flight, ROGMAR, "Learn the Rog'mar flight path from Grakna if you rode in."),
     accept(94672, p.trangul, "Tran'gul keeps watch on the Twilight's Hammer at Sunnyglade."), accept(94680, p.trangul),
-    dungeon("krol-dok-stronghold", accept(94972, p.trangul, "Tran'gul also wants the Tome of Twilight from Krol'dok Stronghold. Take it if you plan that dungeon.")),
-    dungeon("krol-dok-stronghold", accept(94968, p.kromrosh, "Krom'rosh wants Overseer Mugg of Krol'dok dead.")),
     accept(95992, rg("WANTED!", 59.5, 47.0), "Read the wanted poster at the south end of camp: Ghostmaw, a white crocolisk."),
     accept(95882, rg("Wanted", 59.6, 47.0), "The second poster names Scoutmaster Vargas, an Alliance scout."),
     note(action("sethearth", p.toka, "Make Rog'mar your home at Innkeeper Toka before you leave. This guide hearths back here.", rogmarInn),
@@ -304,9 +303,8 @@ do
     action("goto", gelinda, "Ride west into the Bristle Hills to Gelinda Coppergleam's camp."),
     accept(95792, gelinda, "Gelinda Coppergleam wants the dragon whelps around her camp cleared."),
     accept(95934, gelinda, "She also wants a piece of Cubic Draconia from the same hills."),
-    along(note(targets(objective(95792, rg(nil, 30.1, 72.9), "Kill Cinderscale Whelps and Warriors in the hills just south of her camp.",
-      "8 Cinderscale Whelps", "4 Cinderscale Warriors"), "Cinderscale Whelp", "Cinderscale Warrior"),
-      "Counts from bindonforever (the Alliance file says 8 warriors); the quest log shows the real ones."), 95934),
+    along(targets(objective(95792, rg(nil, 30.1, 72.9), "Kill Cinderscale Whelps and Warriors in the cave south of her camp.",
+      "8 Cinderscale Whelps", "4 Cinderscale Warriors"), "Cinderscale Whelp", "Cinderscale Warrior"), 95934),
     note(objective(95934, rg(nil, 30.1, 73.3), "Search the whelps' hills for a piece of Cubic Draconia.", "Cubic Draconia"),
       "Spot from a published Forever guide's route; what the draconia looks like is not published."),
     B.optional(note(action("collect", rg("Scaldaron", 31.5, 73.3), "Scaldaron, an elite dragon, waits just east of the whelps. "
@@ -349,7 +347,6 @@ do
     finish(94964, jezap), accept(94733, jezap),
     finish(94733, gobam, "Gobam waits just north of the ring."),
     accept(94734, gobam, "Gobam wants Sweetberries and Riverweed. Both grow on your way: the berries in the eastern hills, the weed along the river to Rog'mar."),
-    accept(95183, gorgegut, "Gorgegut, east of the ring, wants good rocks for Hamur's weapons."),
     accept(94556, jomjom, "Jom-jom, east of Gorgegut, wants to go home to Clugfist."),
     note(objective(94556, jomjom, "Keep Jom-jom alive on the walk back to Clugfist.", "Escort Jom-jom"),
       "Escort path not published. If it starts at once, do the next steps after it."),
@@ -357,12 +354,10 @@ do
     action("goto", nazok, "Ride south out of Bolder'ok to Na'zok's farm."),
     accept(95162, nazok, "Na'zok wants boar meat from the Mature Paletusks in the hills around his farm."),
     note(accept(95163, nazok, "He also wants his Young Paletusks brought back to the farm."), "How the young boars are brought back is not published."),
-    along(note(objective(95183, rg(nil, 70.0, 27.0), "Pick up good rocks by the river outside Bolder'ok.", "10 Good Rocks"),
-      "Rock spots are not published; the quest says the river near Bolder'ok."), 95424, 95162),
     along(targets(objective(95162, rg(nil, 67.5, 29.0), "Kill Mature Paletusks in the hills around the farm for Chunks of Boar Meat.",
-      "10 Chunk of Boar Meat"), "Mature Paletusk"), 95183, 95424),
+      "10 Chunk of Boar Meat"), "Mature Paletusk"), 95424),
     along(targets(part(95424, 1, rg(nil, 67.6, 30.2), "Kill Twilight Maulers in the camp south of Bolder'ok.", "7 Twilight Maulers"),
-      "Twilight Mauler"), 95183, 95162),
+      "Twilight Mauler"), 95162),
     along(targets(part(95424, 2, rg(nil, 74.1, 29.2), "Kill Twilight Firecallers farther east, toward the water.", "7 Twilight Firecallers"),
       "Twilight Firecaller"), 95425),
     note(targets(objective(95425, rg("Klunk", 74.8, 27.1), "Klunk took Clugfist's weapon to a cave by the water. Kill him and take it back.",
@@ -378,6 +373,8 @@ do
     finish(95162, nazok), finish(95163, nazok),
     action("goto", p.clugfist, "Go back to Bolder'ok."),
     finish(95424, p.clugfist), finish(95425, p.clugfist), accept(95428, p.clugfist),
+    accept(95183, gorgegut, "After both of Clugfist's tasks, see Gorgegut east of the ring for Hamur's rock errand."),
+    objective(95183, rg(nil, 70.0, 27.0), "Loot the sparkling Rock Piles in the shallows near Bolder'ok. Miners can track them with Find Minerals.", "10 Good Rocks"),
     finish(95183, hamur, "Hamur takes the rocks."),
     action("goto", rg(nil, 62.4, 40.8), "Ride south along the river toward Rog'mar."),
     note(part(94734, 2, rg(nil, 62.4, 40.8), "Pick Riverweed along the banks as you go.", "12 Riverweed"),
@@ -408,7 +405,11 @@ do
       .. "whose cave entrance is a short ride east of here.")),
     action("hearth", p.toka, "Hearth to Rog'mar.", rogmarInn),
     B.withGuide("dungeon-krol-dok-stronghold", finish(95278, p.kromrosh,
-      "Report to Krom'rosh. If you took the Krol'dok quests, the stronghold east of Da'grosh's camp is ready for a group now.")),
+      "Report to Krom'rosh to unlock his and Tran'gul's Krol'dok quests.")),
+    dungeon("krol-dok-stronghold", B.with({ ifDone = 95278 },
+      accept(94968, p.kromrosh, "Krom'rosh wants the Eye of Mugg from Krol'dok Stronghold."))),
+    dungeon("krol-dok-stronghold", B.with({ ifDone = 95278 },
+      accept(94972, p.trangul, "Tran'gul wants the Tome of Twilight from Nar'gurk in Krol'dok Stronghold."))),
     action("goto", p.clugfist, "Ride north to Bolder'ok."),
     finish(95433, p.clugfist, "Give Clugfist the executioner's mace."),
     finish(94734, gobam, "Give Gobam the Sweetberries and Riverweed."), accept(94737, gobam), finish(94737, jezap),
@@ -433,8 +434,6 @@ do
   local islands = rg(nil, 73.6, 73.5)
   local crew = rg(nil, 82.0, 43.8)
   local raiders = rg(nil, 76.0, 32.0)
-  local guts = rg(nil, 67.5, 29.0)
-  local mushrooms = rg(nil, 75.0, 26.1)
 
   need(95295, "I Know a Guy", 40, 36, nil, true)
   need(95118, "Saltwater Savages", 41, 36, nil, true)
@@ -445,10 +444,10 @@ do
   need(95261, "It Takes Guts", 42, 38, 95260, true)
   need(95267, "The Monster Surfaces", 42, 38, 95261, true)
   need(95119, "Unfriendly Competition", 43, 38, nil, true)
-  need(95122, "Unchecked Expansion", 44, 38, nil, true)
-  need(95123, "A Blast Ye Scurvy Dogs!", 44, 38, nil, true)
-  need(95165, "See Ya, Scallywags!", 44, 38, nil, true)
-  need(95124, "Admiral Lamora", 45, 38, nil, true)
+  need(95122, "Unchecked Expansion", 44, 38, 95119, true)
+  need(95123, "A Blast Ye Scurvy Dogs!", 44, 38, 95119, true)
+  need(95165, "See Ya, Scallywags!", 44, 38, { 95122, 95123 }, true)
+  need(95124, "Admiral Lamora", 45, 38, { 95122, 95123 }, true)
   need(95288, "Smuggler's Paradise", 43, 38, nil, true)
   need(95293, "Smuggler's Special", 42, 38, 95288, true)
   need(95294, "Smuggler's Bargain", 42, 38, 95293, true)
@@ -461,9 +460,8 @@ do
   }, { "riverglades-bolderok", "shendralas-pylons" }, {
     action("goto", p.friz, "Travel to Powderfuse Port: take the barge from Steamwheedle Port in Tanaris, or fly to Rog'mar and ride east "
       .. "along the road."),
-    accept(95288, p.friz, "Friz Frazzlespark wants her smuggled goods back from the Eastsea pirates."),
-    note(taxi("getfp", p.portFlight, PORT, "Learn the Powderfuse Port flight path if a flight master is there."),
-      "The client lists a Horde flight point here with no routes yet."),
+    B.optional(finish(95144, p.friz, "Deliver Fizzgrimble's crate from Gadgetzan.")),
+    B.with({ ifDone = 93976 }, accept(95288, p.friz, "After The Goblin Trader, Friz wants her smuggled goods back from the Eastsea pirates.")),
     accept(95118, p.whizzbuzz, "Wharfmaster Whizzbuzz runs the docks. He wants the murlocs and the pirates gone."),
     accept(95119, p.whizzbuzz),
     accept(95121, fimbo, "Fimbo Greasemitz wants seafood for a new stew."),
@@ -486,26 +484,26 @@ do
     action("goto", crew, "Ride north along the coast to the Eastsea crew's camps."),
     along(targets(objective(95119, crew, "Kill Eastsea Buccaneers and Musketeers along the shore.", "10 Eastsea Buccaneers",
       "10 Eastsea Musketeers"), "Eastsea Buccaneer", "Eastsea Musketeer"), 95288),
-    along(note(objective(95288, crew, "Loot Smuggled Goods from the Eastsea pirates.", "8 Smuggled Goods"),
-      "Whether the goods drop or lie in crates is not published."), 95119),
+    B.with({ ifDone = 93976 }, along(objective(95288, crew, "Loot Smuggled Goods from the Eastsea pirates.", "8 Smuggled Goods"), 95119)),
     action("goto", p.whizzbuzz, "Go back to Powderfuse Port."),
     finish(95119, p.whizzbuzz), accept(95122, p.whizzbuzz), accept(95123, p.whizzbuzz),
-    finish(95288, p.friz), accept(95293, p.friz, "Friz has a special delivery for Captain Bentcoin at Windstead. You pass there with the charges later."),
+    B.with({ ifDone = 93976 }, finish(95288, p.friz)), B.with({ ifDone = 95288 }, accept(95293, p.friz,
+      "Friz has a special delivery for Captain Bentcoin at Windstead. You pass there with the charges later.")),
     action("goto", raiders, "Ride north to the pirates who burned Windstead."),
     along(targets(objective(95122, raiders, "Kill Eastsea Raiders and Bombardiers.", "8 Eastsea Raiders", "8 Eastsea Bombardiers"),
       "Eastsea Raider", "Eastsea Bombardier"), 95123),
-    along(note(objective(95123, raiders, "Steal Eastsea Powder Kegs from the pirate camp.", "5 Eastsea Powder Kegs"),
-      "Keg spots are not published."), 95122),
-    note(targets(part(95261, 1, guts, "Ride west into the hills south of Bolder'ok. Kill Mature Paletusks for Beast Entrails.", "15 Beast Entrails"),
-      "Mature Paletusk"), "The paletusks as the entrails' source and their spots are from a published Forever guide's route."),
-    note(part(95261, 2, mushrooms, "Ride back east to the Twilight camp by the water and pick Rotflesh Mushrooms around it.", "8 Rotflesh Mushrooms"),
-      "Mushroom spots from a published Forever guide's route."),
+    along(objective(95123, rg(nil, 79.5, 32.9), "Take Eastsea Powder Kegs around Windstead. Check the basement under the roofless house.",
+      "5 Eastsea Powder Kegs"), 95122),
+    targets(part(95261, 1, rg(nil, 69.0, 26.0), "If you still need entrails, hunt the paletusks or prowlers west of Windstead.",
+      "15 Beast Entrails"), "Juvenile Paletusk", "Plains Prowler"),
+    part(95261, 2, rg(nil, 76.8, 26.7), "Enter the ogre cave northwest of Windstead and pick Rotflesh Mushrooms inside.",
+      "8 Rotflesh Mushrooms"),
     action("goto", p.whizzbuzz, "Ride south back to Powderfuse Port."),
     finish(95122, p.whizzbuzz), finish(95123, p.whizzbuzz), accept(95165, p.whizzbuzz), accept(95124, p.whizzbuzz),
     finish(95261, argo), accept(95267, argo),
     action("goto", bentcoin, "Ride north-east to the ruins of Windstead."),
-    finish(95293, bentcoin, "Deliver the Friz Special to Captain Bentcoin."),
-    accept(95294, haynes, "Captain Haynes has an offer for Friz."),
+    B.with({ ifDone = 95288 }, finish(95293, bentcoin, "Deliver the Friz Special to Captain Bentcoin.")),
+    B.with({ ifDone = 95293 }, accept(95294, haynes, "Captain Haynes has an offer for Friz.")),
     note(part(95165, 3, rg(nil, 91.1, 39.4), "One Eastsea boat lies off Windstead. Board it and plant a charge.", "Third charge planted"),
       "Boat spots from a published Forever guide's route; the objective names are not published."),
     action("goto", rg(nil, 90.5, 29.8), "Ride north to the Eastsea ships and Admiral Lamora's camp."),
@@ -517,8 +515,8 @@ do
       "Boat spot from a published Forever guide's route."),
     action("goto", p.whizzbuzz, "Ride back to Powderfuse Port."),
     finish(95165, p.whizzbuzz), finish(95124, p.whizzbuzz),
-    finish(95294, p.friz),
-    B.optional(accept(95295, p.friz, "If you go to Stranglethorn next, Friz sends you to her contact in Booty Bay.")),
+    B.with({ ifDone = 95293 }, finish(95294, p.friz)),
+    B.with({ ifDone = 95294 }, B.optional(accept(95295, p.friz, "If you go to Stranglethorn next, Friz sends you to her contact in Booty Bay."))),
     action("goto", islands, "Ride south to the murloc islands where you found the painted hide."),
     note(withItem("Big Ball o' Bait", targets(objective(95267, rg("Monstrous Threshadon", 72.9, 73.6),
       "Throw the Big Ball o' Bait into the water by the fresh wreckage, then kill the sea monster and take its head.",
@@ -600,34 +598,44 @@ do
       steps[#steps + 1] = step
     end
   end
+  add("prepare", { B.skipOnceDone(action("note", nil,
+    "If Clugfist has no quests for you, finish the Rog'mar and Sunnyglade story in the Riverglades guides first.",
+    { name = "Rog'mar and Sunnyglade" }), 95420) })
+  local leadIn = { [95424] = true, [95425] = true, [95428] = true, [94744] = true,
+    [94745] = true, [94748] = true, [95431] = true, [94768] = true, [95278] = true,
+    [94975] = true, [94968] = true, [94972] = true }
+  for _, section in ipairs(route.sections) do
+    if section.id == "riverglades-bolderok" then
+      for _, step in ipairs(section.steps) do
+        if leadIn[step.quest] then
+          local copy = {}
+          for key, value in pairs(step) do copy[key] = value end
+          copy.also, copy.guide = nil, nil
+          add("prepare", { copy })
+        end
+      end
+    end
+  end
   add("prepare", {
-    taxi("fly", p.flight, ROGMAR, "Fly to Rog'mar."),
-    accept(94968, p.kromrosh, "Krom'rosh wants proof that Overseer Mugg, the stronghold's leader, is dead."),
-    accept(94972, p.trangul, "Tran'gul wants the Tome of Twilight from inside."),
-    action("goto", p.dagrosh, "Ride west to Da'grosh's camp east of the Twilight's Shroud."),
-    accept(94975, p.dagrosh, "Da'grosh wants ears from the cultists hiding in the stronghold."),
-    note(action("dungeon", rg("Krol'dok Stronghold entrance", 37.5, 37.3), "Ride east to the ogre fortress. The gates stay shut: "
-      .. "the portal is in a cave west of them, next to the meeting stone.", { name = name }),
-      "Entrance from published guides (37.5, 37.3); check it in game."),
+    action("dungeon", rg("Krol'dok Stronghold entrance", 37.5, 37.3),
+      "Go to the ogre fortress west of Sunnyglade. Use the cave west of the closed gates.", { name = name }),
   })
   add("inside", {
     objective(94975, nil, "Take ears from the Twilight's Hammer cultists all through the stronghold.", "15 Cultist Ears"),
-    note(objective(94972, nil, "Kill Nar'gurk and loot the Tome of Twilight.", "Tome of Twilight"),
-      "Which boss carries the tome is from published notes."),
+    action("collect", nil, "After Handler Ashka, find Tunk at the forge and loot the Krol'dok Moulding.",
+      { item = 267137, count = 1, name = "Krol'dok Moulding", unlessDone = 94973 }),
+    withItem(267137, accept(94973, nil, "Use the Krol'dok Moulding from Tunk to start its quest.")),
+    objective(94972, nil, "Kill Nar'gurk and loot the Tome of Twilight.", "Tome of Twilight"),
     objective(94968, nil, "Climb to the top and kill Overseer Mugg for his eye.", "Eye of Mugg"),
-    note(withItem(267137, accept(94973, nil, "If a Krol'dok Moulding drops for you, use it to start its quest.")),
-      "The moulding's drop source is not published."),
   })
   add("after", {
     finish(94975, p.dagrosh, "Leave the dungeon and give Da'grosh the ears."),
     action("goto", p.kromrosh, "Ride east to Rog'mar."),
     finish(94968, p.kromrosh), finish(94972, p.trangul),
     finish(94973, p.kreza, "Show the moulding to Kreza Darkthorn at the forge."),
-    note(accept(94974, p.kreza, "She can cast a key from it if you bring 4 Thick Leather and 12 Iron Bars."),
-      "One source swaps the counts (12 leather, 4 bars); check the quest log."),
-    note(action("collect", p.kreza, "Bring 4 Thick Leather and 12 Iron Bars. Skinners and miners make them; otherwise buy them at an Auction House "
-      .. "(Orgrimmar or the Undercity) and fly back. Use Next if the quest log asks for other counts.",
-      { items = { { 4304, 4 }, { 3575, 12 } }, name = "Thick Leather and Iron Bars" }), "Counts as in the item list; one source swaps them."),
+    accept(94974, p.kreza, "She can cast a key from it if you bring 4 Thick Leather and 12 Iron Bars."),
+    action("collect", p.kreza, "Bring 4 Thick Leather and 12 Iron Bars. Gather them with Skinning and Mining or buy them at an Auction House.",
+      { items = { { 4304, 4 }, { 3575, 12 } }, name = "Thick Leather and Iron Bars", ifOnQuest = 94974 }),
     finish(94974, p.kreza, "Hand over the leather and bars for the Krol'dok Compound Key."),
   })
 

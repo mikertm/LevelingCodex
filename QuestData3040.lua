@@ -88,6 +88,10 @@ do
   road(M.deadwind, M.swamp, on.deadwind(nil, 60.5, 41.4), "Follow the road east into the Swamp of Sorrows")
   road(M.duskwood, M.swamp, on.duskwood(nil, 87.7, 41.1), "Take the east road through Deadwind Pass to the Swamp of Sorrows")
   road(M.swamp, M.blasted, on.swamp(nil, 34.2, 66.4), "Take the road south from the Swamp into the Blasted Lands")
+  road(M.redridge, M.riverglades, on.redridge(nil, 76.0, 35.5), "Take the hill path east of the cave in Galadell Valley into the Riverglades")
+  road(M.swamp, M.riverglades, on.swamp(nil, 72.47, 3.46), "Follow the northeast Swamp shore into the Riverglades")
+  road(M.tanaris, M.riverglades, on.tanaris(nil, 68.6, 23.0), "Take the barge from Steamwheedle Port to Powderfuse Port")
+  road(M.riverglades, M.tanaris, on.riverglades(nil, 80.6, 54.6), "Take the barge from Powderfuse Port to Steamwheedle Port")
   road(M.wetlands, M.arathi, on.wetlands(nil, 50.2, 13.6), "Cross Thandol Span north into Arathi")
   road(M.arathi, M.wetlands, on.arathi(nil, 43.4, 92.1), "Cross Thandol Span south into the Wetlands")
   road(M.hillsbrad, M.arathi, on.hillsbrad(nil, 87.36, 49.62), "Take the east road out of Hillsbrad into Arathi")
@@ -482,7 +486,7 @@ do
   local argo = rg("Argo Brinewhistle", 79.8, 52.4)
   local elbrim = rg("Farmer Elbrim", 52.8, 42.4)
   local claire = rg("Apprentice Claire", 47.6, 47.4)
-  local fuzzle = rg("Fuzzle", 44.4, 47.3)
+  local fuzzle = rg("Fuzzle", 47.31, 51.41)
   local riftan = rg("Sergeant Riftan", 30.6, 49.0)
   local ryan = rg("Marshal Ryan", 26.2, 40.8)
   local dunston = rg("Dunston Willis", 68.6, 12.6)
@@ -495,18 +499,22 @@ do
   local eleanor = rg("Eleanor Holmsby", 43.4, 82.4)
   local robbie = rg("Robbie Holmsby", 43.4, 82.7)
   local twilight = rg(nil, 45.5, 55.8)
-  local farholdeFlight, portFlight = "Farholde Keep, Riverglades", "Powderfuse Port, Riverglades"
+  local farholdeFlight = "Farholde Keep, Riverglades"
   local sources = {
     "https://www.wowhead.com/forever/zone=16591/riverglades",
+    "https://www.wowhead.com/forever/guide/riverglades-zone-overview",
+    "https://polestar.guide/guides/alliance/40-50/01b-riverglades",
     "https://warcraft.wiki.gg/wiki/Riverglades",
     "https://warcraft.wiki.gg/wiki/Farholde_Keep",
     "https://www.icy-veins.com/wow-forever/news/new-leveling-zones-in-wow-forever-riverglades-mount-hyjal/",
   }
   local function rq(id, name, level, min, pre) q(id, name, level, min, pre, true) end
-  -- Breadcrumbs from other guides; see the optional pickups in hillsbrad-32, stv-34 and swamp-38.
+  -- Breadcrumbs from other guides, including Biggs's shipment on the later Swamp visit in stv-41.
   rq(95315, "The Riverglades Report", 38, 36)
-  rq(94929, "Deliver the Second Shipment", 38, 36)
+  rq(94929, "Deliver the Second Shipment", 38, 36, 1398)
   rq(93443, "Lost Shipping Crate", 36, 36)
+  rq(94841, "Lost Shipping Crate", 38, 36)
+  rq(95144, "Overseas Delivery", 38, 36)
   rq(97332, "Twice Misplaced Trust", 41, nil)
   rq(95327, "All's Well That Ends Well", 40, 36, 95326)
   quest[97332].optional, quest[95327].optional = true, true
@@ -534,7 +542,7 @@ do
   rq(95603, "Bats in the Belfry", 38, 36)
   rq(95613, "Keeping the Light On", 38, 36, 95603)
   rq(95615, "In Memoriam", 38, 36, 95613)
-  rq(96081, "Wound Dressings", 40, 36)
+  rq(96081, "Wound Dressings", 40, 36, 94877)
   rq(96082, "Doctor's Orderly", 40, 36, 96081)
   rq(96083, "Clerical Quarantine", 40, 36, 96082)
   rq(96084, "Something's in the Water", 40, 36, 96083)
@@ -556,7 +564,7 @@ do
   -- positions) and the Horde route's Sleebo data; levels from the Horde file or the quest pages.
   rq(95156, "Stuff 'Em and Stick 'Em", 38, 36)
   rq(95943, "Foreman's Plight", 38, 36)
-  rq(95561, "Apple of My Eye", 38, 36)
+  rq(95561, "Apple of My Eye", 38, 36, 94877)
   rq(95913, "Fit for a Princess", 38, 36, 95561)
   rq(96063, "Gaseous Gold", 38, 36)
   -- Added 2026-11-25 (tools/audits/2026-11-25-riverglades.md).
@@ -570,9 +578,9 @@ do
   B.elite(95986, "Ombassa")
 
   section("riverglades-farholde", "Riverglades: Farholde Keep and the Plains", M.riverglades, 36, 41, sources, {
-    note(action("goto", rg(nil, 20.5, 69.5),
-      "From Lakeshire, ride east through Redridge Pass, south of the Bristle Hills, into the Riverglades."),
-      "The pass position is from the zone description; confirm the road in game."),
+    action("goto", rg(nil, 20.5, 69.5),
+      "From Lakeshire, take the hill path east of the cave around 76.0, 35.5 in Galadell Valley. From the Swamp, follow the northeast shore. From Tanaris, take the Steamwheedle barge.",
+      { skipOn = M.riverglades }),
     accept(95147, rg("Scout Bolain", 23.6, 67.8), "Scout Bolain hides near the pass, east of the gnoll hills."),
     finish(95147, dalton, "Follow the road east to Southern Watch and find Captain Dalton."),
     accept(94678, dalton), accept(94679, dalton),
@@ -595,8 +603,8 @@ do
     finish(94999, rg("Watcher Fredericks", 36.4, 75.8), "Take Eleanor's delivery to Watcher Fredericks just west of Southern Watch."),
     action("goto", rg(nil, 20.0, 71.0), "Ride west into the Bristle Hills, where the gnolls camp."),
     along(objective(94678, rg(nil, 17.4, 71.8), "Clear Redridge Brutes, Mystics and Trappers in the gnoll camps.",
-      "8 Redridge Brutes", "8 Redridge Mystics", "8 Redridge Trappers"), 94931, 94679),
-    along(objective(94931, rg("Crates", 18.6, 69.8), "Open the crates in the gnoll camps for Halligan's saws.", "Stolen Saws"), 94678),
+      "8 Redridge Mystics", "8 Redridge Trappers", "6 Redridge Brutes"), 94931, 94679),
+    along(objective(94931, rg("Stolen Tools", 18.6, 69.8), "Open Stolen Tools in the western gnoll camps for Halligan's saw blades.", "8 Saw Blades"), 94678),
     objective(94679, rg("Snargl", 16.1, 73.4), "Snargl, an elite, leads the gnolls from a cave at the west end of the hills. Kill him for his snout.",
       "Snargl's Snout"),
     finish(94678, dalton, "Ride back east to Captain Dalton at Southern Watch."), finish(94679, dalton),
@@ -607,35 +615,26 @@ do
     finish(94614, benjy, "Ride east to Wheeler's Grange and tell Benjy the murlocs are dealt with."),
     action("goto", brant, "Follow the road east to Farholde Keep."),
     finish(95148, brant, "Knight Commander Demar Brant holds the keep's hall."),
-    B.optional(finish(94929, brant, "Hand in the shipment from the Swamp of Sorrows.")),
+    B.optional(finish(94929, brant, "Give Demar Brant the Shipment to Farholde Keep from Watcher Biggs.")),
+    B.optional(finish(95315, brant, "Give Demar Brant Captain Nials's correspondence from Refuge Pointe.")),
     accept(94613, brant),
     accept(95156, ember, "Ember Bladewhisper, in the courtyard, wants the harvest sentries at Wheeler's Grange stopped."),
-    B.ifItems({ { 4338, 20 } }, accept(96081, lowley, "Brother Lowley nurses the wounded inside the keep. You carry 20 Mageweave Cloth: his quest opens three more.")),
-    B.ifReady(finish(96081, lowley, "Give him the cloth for wound dressings.")),
-    accept(96082, lowley),
-    objective(96082, lowley, "Bandage the wounded soldiers lying around Brother Lowley.", "3 Wounded Soldiers Bandaged"),
-    finish(96082, lowley), accept(96083, lowley),
     accept(95943, bertrand, "Bertrand Ironbrow lost a foreman's crate on the plains north of Wheeler's Grange."),
-    accept(95561, tessa, "Tessa Dawnbright wants fresh apples from around the chapel."),
     accept(95330, cassandra, "Cassandra Wheeler has farm goods for Halligan Turner. You will pass his camp again later."),
-    taxi("getfp", rg(nil, 60.6, 81.6), farholdeFlight, "Learn the Farholde Keep flight path."),
+    taxi("getfp", rg("Gretchen Mayberry", 60.6, 81.6), farholdeFlight, "Learn the Farholde Keep flight path from Gretchen Mayberry at the west gate."),
     accept(95603, rowland, "Sister Rowland tends the chapel south of the keep."),
-    finish(96083, rowland), accept(96084, rowland),
-    along(objective(95603, rg(nil, 60.2, 84.4), "Kill the Roosting Duskbats in the chapel's bell tower.", "5 Roosting Duskbats"), 95561),
+    objective(95603, rg(nil, 61.34, 84.84), "Kill the Roosting Duskbats in the chapel's bell tower.", "5 Roosting Duskbats"),
     finish(95603, rowland), accept(95613, rowland),
     action("buy", marla, "Buy 5 Holy Candles from Marla Bell, just south of the chapel.", { item = 17028, count = 5 }),
     finish(95613, rowland), accept(95615, rowland),
-    along(objective(95615, rg("Burned Memorial Candle", 61.6, 83.5), "Place memorial candles on the graves in the chapel yard.",
-      "3 Candles Placed"), 95561),
-    along(objective(95561, rg(nil, 62.6, 83.0), "Pick up the fresh apples lying around the chapel grounds.", "Fresh Apples"), 95615),
-    finish(95615, rowland), finish(95561, tessa), accept(95913, tessa),
+    objective(95615, rg("Burned Memorial Candle", 61.97, 83.67), "Replace the memorial candles on the graves in the chapel yard.", "3 Candles Placed"),
+    finish(95615, rowland),
     finish(94613, benjy, "Ride west to Wheeler's Grange and find Benjy Wheeler."),
     accept(94615, benjy),
     along(objective(94615, rg(nil, 54.3, 77.9), "Search south of the Wheeler stables for signs of the missing horses.", "Evidence Found"), 95156),
     along(objective(95156, rg(nil, 55.0, 75.9), "Destroy the Harvest Sentries in the fields around the grange for Ember.", "Harvest Sentries"), 94615),
     finish(94615, benjy), accept(94617, benjy), accept(94618, benjy),
     along(objective(94617, rg("Sootfur", 53.8, 86.2), "Sootfur, a coyote, prowls south of the farm. Kill it and take its pelt.", "Sootfur's Pelt"), 95913),
-    along(objective(95913, rg(nil, 55.0, 85.0), "The Plains Coyotes around Sootfur carry the pelts Tessa wants.", "Coyote Pelts"), 94617),
     finish(94618, rg("Lost Horse", 53.8, 66.4), "Find the lost horse north of the farm and give it Benjy's feed."),
     accept(94992, rg("Lost Horse", 53.8, 66.4)),
     note(objective(94992, rg("Lost Horse", 53.8, 66.4), "Lead the horse home. Coyote Prowlers come for it on the way: fight them off.", "Horse Rescued"),
@@ -645,8 +644,6 @@ do
     accept(95983, rg("Picked Carcass", 61.6, 58.9), "Look at the picked carcass just north of the watchtower."),
     objective(95983, rg(nil, 61.6, 58.9), "Kill the Low Plains Buzzards picking at the carcass.", "Low Plains Buzzards"),
     finish(95983, cornelius), accept(95984, cornelius),
-    withItem(281229, objective(96084, rg(nil, 62.0, 56.5), "Use Rowland's vial at the stream north of the tower to take a water sample.",
-      "Water Sample")),
     along(objective(94925, rg(nil, 60.1, 53.0), "Hunt Wildplains lions north of the tower for their hides.", "8 Lion Hides"), 94924, 95984),
     along(objective(94924, rg(nil, 61.0, 50.0), "Kill Rog'mar Poachers on the plains farther north.", "12 Rog'mar Poachers"), 94925, 95984),
     along(objective(95984, rg(nil, 57.4, 58.5), "Find a Roving Tallstrider on the plains west of the tower.", "Tallstrider Song"), 94924, 94925),
@@ -662,15 +659,15 @@ do
     accept(95066, cornelius, "Keep his report on Rog'mar for Demar Brant."),
     action("goto", sleebo, "Ride north-east along the road to Sleebo Fizzlespout's camp."),
     accept(96063, sleebo, "Sleebo wants marsh gas from the pools on the plains."),
-    note(objective(96063, rg(nil, 62.1, 57.6), "Fill Sleebo's vials at the marsh gas pools south-west of his camp.", "Marsh Gas"),
-      "Pool spot from the Horde route's published guide data; check how the vials are filled in game."),
+    objective(96063, rg(nil, 61.96, 58.18), "Loot Marsh Gas Vials from the vents beside the pools southwest of Sleebo.", "8 Marsh Gas Vials"),
     finish(96063, sleebo, "Ride back to Sleebo's camp on the road to Powderfuse Port."), accept(96067, sleebo),
     note(objective(96067, rg("G45-B4G", 68.3, 48.7), "Fight Sleebo's machine, G45-B4G, beside his camp.", "G45-B4G tested"),
       "Spot from the Horde route's published guide data; the objective text is not published."),
     finish(96067, sleebo),
     action("goto", friz, "Follow the road east to Powderfuse Port on the coast."),
-    taxi("getfp", rg(nil, 77.5, 53.5), portFlight, "Learn the Powderfuse Port flight path."),
     finish(94928, friz, "Friz Frazzlespark buys the lion hides."), B.optional(finish(93443, friz, "Hand over the lost crate from Stranglethorn.")),
+    B.optional(finish(94841, friz, "Hand over the lost crate from Nijel's Point.")),
+    B.optional(finish(95144, friz, "Deliver Fizzgrimble's crate from Gadgetzan.")),
     finish(95327, friz, "If you recovered Ruzzgot's shipment in Stranglethorn, bring Friz the news."),
     finish(97332, whizzbuzz, "Give Wharfmaster Whizzbuzz the replacement package from Booty Bay."),
     accept(95059, friz, "Friz has a crate for Demar Brant."),
@@ -681,17 +678,16 @@ do
     action("buy", rg("Krikshank", 76.8, 51.1), "Buy Expired Poison from Krikshank on the north side of the port.", { item = 271654, count = 1 }),
     action("buy", rg("Kor'gar", 77.7, 51.2), "Buy Goblin Degreaser from Kor'gar next to him.", { item = 271653, count = 1 }),
     along(objective(95988, rg(nil, 82.0, 47.0), "Kill Shore Crawlers on the beach north-east of the port for their parts.", "Crawler Parts"), 95121, 95254),
-    along(B.objectivePart(95121, 2, rg(nil, 82.0, 47.0), "The same Shore Crawlers give Fimbo's crawler meat.", "Crawler Meat"), 95988),
-    along(B.objectivePart(95121, 1, rg(nil, 74.2, 67.2), "Go south along the shore to the murloc camps and loot their eyes.", "Murloc Eyes"), 95118),
+    along(B.objectivePart(95121, 2, rg(nil, 82.0, 47.0), "Loot Sand Crawler Meat from crawlers along the beach.", "6 Sand Crawler Meat"), 95988),
+    along(B.objectivePart(95121, 1, rg(nil, 74.2, 67.2), "Go south along the shore to the murloc camps and loot their eyes.", "12 Murloc Eyes"), 95118),
     along(objective(95118, rg(nil, 72.4, 69.5), "Kill the murloc oracles and warriors in the same camps.", "8 Murloc Oracles", "8 Murloc Warriors"), 95121),
     along(objective(95254, rg("Trapclaw", 80.5, 53.7), "On the way back, look for Trapclaw, a big crawler that walks the shore by the port.", "Trapclaw's Claw"), 95121),
     finish(95988, zizplink), finish(95254, fimbo), finish(95118, whizzbuzz), finish(95121, fimbo),
-    taxi("fly", B.at(nil, 60.6, 81.6, 2548), farholdeFlight, "Fly back to Farholde Keep."),
+    action("goto", brant, "Ride southwest along the road from Powderfuse Port to Farholde Keep."),
     finish(95059, brant), finish(95066, brant), finish(95156, ember),
     B.ifItems({ { 7964, 8 } }, accept(95184, ember, "You carry 8 Solid Sharpening Stones: Ember has a quick quest for them.")),
     B.ifReady(finish(95184, ember)),
     finish(95943, bertrand), accept(96009, bertrand, "Bertrand now wants wood bundles from Turner's Logging Camp."),
-    finish(95913, tessa), finish(96084, rowland),
     finish(95330, halligan, "Ride west to Turner's Logging Camp and give Halligan the farm goods."),
     objective(96009, rg("Bundle of Wood", 39.2, 61.7), "Pick up the bundles of wood around the logging camp.", "10 Wood Bundles"),
   }, { alternate = true, suggest = { "riverglades-shroud", "dustwallow-40" } })
@@ -710,20 +706,22 @@ do
   rq(95643, "Indiscriminate Purge", 40, 36)
   rq(94961, "Biting the Hand", 40, 36)
   rq(94963, "Biting the Hand", 40, 36, 94961)
-  rq(94886, "The Western Front", 44, 38)
+  rq(94886, "The Western Front", 44, 38, 94879)
   rq(94888, "No Soldier Left Behind", 44, 38, 94886)
   rq(94889, "Carving a Path", 44, 38, 94886)
   rq(96015, "A Miner Problem", 43, 38, 94886)
-  rq(94890, "Bring Me His Head", 46, 38, 94889)
+  rq(94890, "Bring Me His Head", 46, 38, { 94888, 94889 })
   rq(94891, "News to Farholde", 46, 38, 94890)
-  rq(94907, "A Small Favor", 44, 36)
-  rq(94983, "Twilight Mementos", 42, 38, 94886)
+  rq(94907, "A Small Favor", 44, 36, 94881)
+  rq(94983, "Twilight Mementos", 42, 38, 94890)
   rq(94984, "Tome of Twilight", 44, 39, 94907)
-  rq(94982, "Eye of Mugg", 45, 40)
+  rq(94982, "Eye of Mugg", 45, 40, 94891)
   rq(94894, "The Twilight Threat", 45, 38)
   rq(96125, "In Need of Relief", 43, 38)
   rq(96126, "An Ogre's Captive", 44, 38, 96125)
   rq(94927, "Dunston Checks Out", 44, 38, 96126)
+  rq(94926, "Drop the Hammer", 45, 38)
+  quest[94926].startItem = 266889
   rq(95912, "WANTED: Blademaster Kaijo", 42, 38)
   rq(95991, "WANTED: Ghostmaw", 42, 38)
   rq(95119, "Unfriendly Competition", 43, 38)
@@ -765,11 +763,11 @@ do
     objective(94858, rg("Converted Farmer", 53.4, 45.0), "Look for what is left of Elbrim's family among the converted farmers east of the farm.", "Converted Farmer"),
     finish(94858, elbrim),
     accept(95642, claire, "Apprentice Claire is camped west of the farm."), accept(95643, claire),
-    accept(94961, fuzzle, "Fuzzle, a hungry critter, hides in the brush west of Claire."),
+    accept(94961, fuzzle, "Find Fuzzle in the cage at the south end of Sunnyglade."),
     along(objective(94877, twilight, "Defeat Twilight Shadowmancers, Neophytes and Raiders around Sunnyglade.",
       "8 Twilight Shadowmancers", "8 Twilight Neophytes", "8 Twilight Raiders"), 94881, 94961, 94885),
     along(objective(94881, twilight, "Loot trinkets from the Twilight cultists.", "25 Twilight Trinkets"), 94877, 94961),
-    along(objective(94961, twilight, "Fuzzle wants food from the Twilight cultists. Pick it up while you fight.", "20 Morsels"), 94877, 94881),
+    along(objective(94961, twilight, "Loot Twilight Finger Bones from the cultists for Fuzzle.", "20 Twilight Finger Bones"), 94877, 94881),
     along(objective(94879, twilight, "Pick up five Twilight Pages around the cultists' camps for Ashe.", "5 Twilight Pages"), 94877, 94881),
     withItem(266427, accept(94885, nil, "A cultist carries the Field Marshal's log. Read it when it drops.")),
     objective(95991, rg("Ghostmaw", 47.2, 56.7), "Ghostmaw, an elite, prowls the south edge of Sunnyglade. Bring a partner.", "Ghostmaw's Head"),
@@ -785,6 +783,10 @@ do
     finish(94963, rg("Fuzzle's Treasure", 41.7, 47.7)),
     finish(95562, claire), accept(94884, claire, "Claire's findings go to Ashe Amberhall at Farholde Keep."),
     objective(95912, rg("Blademaster Kaijo", 57.4, 36.6), "Blademaster Kaijo trains warriors north of Sunnyglade. Kill him for the bounty.", "Kaijo's Blade"),
+    B.optional(action("collect", rg("Komuk", 68.6, 34.5),
+      "With a group, look for Komuk patrolling the hills between Rog'mar and Bolder'ok and loot his warmaul. Use Next to skip.",
+      { item = 266889, count = 1, name = "Komuk's Warmaul", unlessDone = 94926 })),
+    withItem(266889, accept(94926, nil, "Read Komuk's Warmaul to start the quest.")),
     action("goto", rg(nil, 66.0, 22.0), "Ride north to the ogre camp at Bolder'ok."),
     finish(96125, dunston, "Find Dunston Willis, held by the ogres."), accept(96126, dunston),
     objective(96126, rg("Gronok the Butcher", 67.6, 19.2), "Kill Gronok the Butcher and take the key to Dunston's shackles.", "Shackle Key"),
@@ -792,18 +794,31 @@ do
     objective(94927, dunston, "Escort Dunston out of Bolder'ok. Fight off the ogres that chase you.", "Dunston Escorted"),
     finish(94927, cornelius, "Report to Watcher Cornelius at Terral's Watch."),
     action("goto", brant, "Ride south to Farholde Keep."),
-    finish(94877, brant), accept(94886, brant, "Brant now sends you west to Sergeant Riftan at the Twilight's Shroud."),
+    finish(94877, brant),
+    finish(94926, brant, "Show Komuk's warmaul to Demar Brant."),
     finish(94885, brant), accept(94887, brant),
     finish(94881, ashe), finish(94879, ashe), finish(94884, ashe), accept(94907, ashe),
+    B.with({ ifDone = 94879 }, accept(94886, brant, "Now that Ashe has the Twilight pages, Brant sends you west to Sergeant Riftan.")),
+    B.with({ ifDone = 94877 }, B.ifItems({ { 4338, 20 } }, accept(96081, lowley,
+      "Brother Lowley needs 20 Mageweave Cloth for wound dressings."))),
+    B.ifReady(finish(96081, lowley)),
+    B.with({ ifDone = 96081 }, accept(96082, lowley)),
+    objective(96082, lowley, "Bandage the wounded soldiers around Brother Lowley.", "3 Wounded Soldiers Bandaged"),
+    finish(96082, lowley), B.with({ ifDone = 96082 }, accept(96083, lowley)),
+    finish(96083, rowland), B.with({ ifDone = 96083 }, accept(96084, rowland)),
+    B.with({ ifDone = 94877 }, accept(95561, tessa, "Tessa wants fresh apples from the chapel grounds.")),
+    objective(95561, rg(nil, 62.6, 83.0), "Pick up fresh apples around the chapel.", "6 Fresh Apples"),
+    finish(95561, tessa), B.with({ ifDone = 95561 }, accept(95913, tessa)),
+    objective(95913, rg(nil, 54.86, 84.63), "Hunt the Plains Coyotes on the hills west of the chapel.", "3 Coyote Pelts"),
+    finish(95913, tessa),
     finish(95912, ember), finish(95991, rg("Wheatley", 63.6, 85.0)),
     action("goto", riftan, "Ride west to the Twilight's Shroud and find Sergeant Riftan at the edge of the fog."),
     finish(94886, riftan), accept(94888, riftan), accept(94889, riftan), accept(96015, riftan),
-    forDungeon(accept(94983, riftan, "Riftan wants bangles from the Twilight's Hammer inside Krol'dok."), krol),
     along(objective(94889, rg(nil, 29.6, 44.2), "Fight through the Twilight Fanatics, Corrupters and Champions in the Shroud.",
       "8 Twilight Fanatics", "8 Twilight Corrupters", "8 Twilight Champions"), 94888, 94907, 96015),
     along(objective(94888, rg(nil, 27.4, 38.8), "Free the captured Farholde Scouts in the Shroud.", "5 Farholde Scouts"), 94889, 96015),
     along(objective(94907, rg(nil, 26.6, 47.8),
-      "Summon a Twilight's Thrall at one of the conduits and capture it with the item Ashe gave you.", "Twilight's Thrall"), 94889),
+      "Use a conduit to summon a Twilight Thrall. Weaken it, then use Amberhall's Soulstone before it dies.", "Twilight Thrall captured"), 94889),
     objective(96015, rg(nil, 27.0, 35.6), "Defeat the Ogre Miners and their Twilight Subjugators at the dig in the north of the Shroud.",
       "5 Ogre Miners", "5 Twilight Subjugators"),
     objective(94887, ryan, "Find Marshal Ryan deep in the Shroud.", "Marshal Ryan"),
@@ -812,37 +827,40 @@ do
     note(objective(94890, rg("Overlord Kilgar", 26.6, 44.8), "Overlord Kilgar commands the Shroud. Bring a group or come back at 46.", "Kilgar's Head"),
       "Likely a group fight; check in game."),
     finish(94890, riftan), accept(94891, riftan),
+    forDungeon(B.with({ ifDone = 94890 }, accept(94983, riftan, "Riftan now wants bangles from the Twilight's Hammer inside Krol'dok.")), krol),
     action("goto", brant, "Ride back east to Farholde Keep."),
     finish(94891, ashe), finish(94892, brant), finish(94907, ashe),
     forDungeon(accept(94984, ashe, "Ashe's next task, Nar'gurk, is inside Krol'dok Stronghold."), krol),
     accept(94893, brant),
     accept(94894, brant, "Brant also wants Highlord Bolvar warned. Keep the report until you fly to Stormwind at the end."),
-    withGuide("dungeon-krol-dok-stronghold", forDungeon(accept(94982, brant,
-      "Brant's dungeon task: the Eye of Mugg from Krol'dok Stronghold, north of Sunnyglade. Plan the run here if you want it."), krol)),
-    taxi("fly", B.at(nil, 76.8, 53, 2548), portFlight, "Fly to Powderfuse Port for the pirates on the east coast."),
-    accept(95119, whizzbuzz, "Wharfmaster Whizzbuzz wants the Eastsea pirates' crews thinned out."), accept(95288, friz),
+    withGuide("dungeon-krol-dok-stronghold", forDungeon(B.with({ ifDone = 94891 }, accept(94982, brant,
+      "After News to Farholde, Brant wants the Eye of Mugg from Krol'dok Stronghold.")), krol)),
+    action("goto", friz, "Ride northeast along the road to Powderfuse Port for the pirates on the east coast."),
+    accept(95119, whizzbuzz, "Wharfmaster Whizzbuzz wants the Eastsea pirates' crews thinned out."),
+    B.with({ ifDone = 94928 }, accept(95288, friz, "After A Few Furs for Friz, pick up her errand to recover smuggled goods.")),
     accept(95120, rg("WANTED!", 78.5, 53.9), "Read the wanted poster by the inn: Old Rot-Chum, an elite, swims the south shore."),
     accept(95260, rg("Painted Hide", 72.3, 61.8), "Ride south along the shore and look at the painted hide on the beach."),
     objective(95120, rg("Old Rot-Chum", 77.4, 72.2), "Old Rot-Chum roams the south shore beyond the hide. Bring a partner.", "Proof of Old Rot-Chum"),
     finish(95260, argo, "Ride back to Powderfuse Port and show the hide to Argo Brinewhistle on the docks."), accept(95261, argo),
     finish(95120, whizzbuzz),
-    along(note(B.objectivePart(95261, 1, rg(nil, 82.0, 47.0), "Ride north-east along the beach. Beasts there, the Shore Crawlers first, give the entrails Argo wants.",
-      "Beast Entrails"), "The published guides differ on the entrails' source (shore crawlers here, paletusks south of Bolder'ok)."), 95119),
     along(objective(95119, rg(nil, 85.4, 37.9), "Kill Eastsea Buccaneers and Musketeers along the pirate shore farther north.",
       "10 Eastsea Buccaneers", "10 Eastsea Musketeers"), 95288),
-    along(objective(95288, rg(nil, 85.4, 37.9), "Loot smuggled goods from the same pirates.", "8 Smuggled Goods"), 95119),
+    B.with({ ifDone = 94928 }, along(objective(95288, rg(nil, 85.4, 37.9), "Loot smuggled goods from the same pirates.", "8 Smuggled Goods"), 95119)),
     finish(95119, whizzbuzz, "Ride back to Whizzbuzz at the port."), accept(95122, whizzbuzz), accept(95123, whizzbuzz),
-    finish(95288, friz), accept(95293, friz, "Friz has a special delivery for Captain Bentcoin. You pass him at the pirate shore later."),
+    B.with({ ifDone = 94928 }, finish(95288, friz)), B.with({ ifDone = 95288 }, accept(95293, friz,
+      "Friz has a special delivery for Captain Bentcoin. You pass him at the pirate shore later.")),
     along(objective(95122, rg(nil, 78.5, 34.5), "Ride north to Windstead and kill the Eastsea Raiders and Bombardiers there.",
       "8 Eastsea Raiders", "8 Eastsea Bombardiers"), 95123, 95261),
-    along(note(objective(95123, rg(nil, 78.5, 34.5), "Take the Eastsea powder kegs lying around Windstead.", "Eastsea Powder Kegs"),
-      "Keg spots are not published."), 95122),
-    note(B.objectivePart(95261, 2, rg(nil, 75.0, 26.1), "Ride west to the Twilight camp by the water and pick the mushrooms around it.", "Rotflesh Mushrooms"),
-      "Mushroom spots from the published guides' routes."),
+    along(objective(95123, rg(nil, 79.5, 32.9), "Take Eastsea Powder Kegs around Windstead. Check the basement under the roofless house.",
+      "5 Eastsea Powder Kegs"), 95122),
+    B.objectivePart(95261, 1, rg(nil, 69.0, 26.0), "If you still need entrails, hunt the paletusks or prowlers west of Windstead.",
+      "15 Beast Entrails"),
+    B.objectivePart(95261, 2, rg(nil, 76.8, 26.7), "Enter the ogre cave northwest of Windstead and pick Rotflesh Mushrooms inside.",
+      "8 Rotflesh Mushrooms"),
     finish(95122, whizzbuzz, "Ride back to the port."), finish(95123, whizzbuzz), accept(95165, whizzbuzz), accept(95124, whizzbuzz),
     finish(95261, argo), accept(95267, argo),
-    finish(95293, rg("Captain Bentcoin", 91.3, 39.7), "Ride north-east along the shore and deliver Friz's special to Captain Bentcoin."),
-    accept(95294, rg("Captain Haynes", 91.2, 39.8), "Captain Haynes, beside him, has an offer for Friz."),
+    B.with({ ifDone = 95288 }, finish(95293, rg("Captain Bentcoin", 91.3, 39.7), "Ride north-east along the shore and deliver Friz's special to Captain Bentcoin.")),
+    B.with({ ifDone = 95293 }, accept(95294, rg("Captain Haynes", 91.2, 39.8), "Captain Haynes, beside him, has an offer for Friz.")),
     note(B.objectivePart(95165, 3, rg(nil, 91.1, 39.4), "One Eastsea boat lies right here. Board it and plant a charge.", "Third charge planted"),
       "Boat spots from the published guides' routes; the objective names are not published."),
     along(note(B.objectivePart(95165, 2, rg(nil, 90.6, 29.6), "Ride north to the boat by Lamora's camp and plant a charge.", "Second charge planted"),
@@ -852,15 +870,17 @@ do
     note(B.objectivePart(95165, 1, rg(nil, 88.3, 25.8), "Plant your last charge on the boat farther north-west along the shore.", "First charge planted"),
       "Boat spot from the published guides' routes."),
     finish(95165, whizzbuzz, "Ride back to Powderfuse Port."), finish(95124, whizzbuzz),
-    finish(95294, friz),
+    B.with({ ifDone = 95293 }, finish(95294, friz)),
     withItem(268647, objective(95267, rg("Monstrous Threshadon", 74.4, 72.2),
       "Ride south and use Argo's bait in the water by the wreckage, then kill the Monstrous Threshadon.", "Monstrous Threshadon")),
     finish(95267, argo, "Ride back to Argo with the sea monster's head."),
-    taxi("fly", B.at(nil, 60.6, 81.6, 2548), farholdeFlight, "Fly to Farholde Keep, then ride west past Southern Watch."),
+    withItem(281229, objective(96084, rg(nil, 62.0, 56.5), "On the ride back, use Rowland's vial at the stream north of Terral's Watch.", "Water Sample")),
+    action("goto", brant, "Ride southwest to Farholde Keep, then continue west past Southern Watch."),
+    finish(96084, rowland),
     accept(95792, gelinda, "Gelinda Coppergleam, south-west of Southern Watch, wants the dragon whelps cleared."),
     accept(95934, gelinda, "She also wants a piece of Cubic Draconia from the same hills."),
-    along(note(objective(95792, rg(nil, 30.1, 72.9), "Kill Cinderscale Whelps and Warriors in the hills south of her camp.",
-      "Cinderscale Whelps", "Cinderscale Warriors"), "Counts differ between sources; the quest log shows the real ones."), 95934),
+    along(objective(95792, rg(nil, 30.1, 72.9), "Kill Cinderscale Whelps and Warriors in the cave south of her camp.",
+      "8 Cinderscale Whelps", "4 Cinderscale Warriors"), 95934),
     along(objective(95934, rg(nil, 30.1, 73.2), "Search the whelps' hills for a piece of Cubic Draconia.", "Cubic Draconia"), 95792),
     B.optional(note(action("collect", rg("Scaldaron", 31.5, 73.2), "Scaldaron, an elite dragon, waits just east of the whelps. "
       .. "With a group, kill him for his head. Use Next to skip him.", { item = 271612, name = "Head of Scaldaron" }),
@@ -959,7 +979,9 @@ do
     action("goto", ds(nil, 69.4, 73.4), "Ride south to the Magram centaur village in the southeast."),
     along(objective(1387, ds(nil, 69.4, 73.4), "Kill Magram centaurs for their ears. Every kill also raises your standing with the Gelkis.", "15 Centaur Ears"), 1382, 93224),
     along(objective(93224, ds(nil, 69.0, 69.2), "The same Magram drop the carved totems.", "5 Carved Centaur Totems"), 1387, 1382),
-    objective(261, ds(nil, 64.0, 91.7), "Go south to the Scarlet camp at the edge of the Valley of Bones and kill Undead Ravagers.", "30 Undead Ravagers"),
+    action("goto", ds(nil, 64.0, 91.7), "Take the road south from the Magram village into Shen'dralas through the Valley of Bones.",
+      { ifOnQuest = 261, skipOn = M.shendralas }),
+    objective(261, on.shendralas(nil, 32.09, 28.08), "Kill Undead Ravagers around the giant skeletons in the Valley of Bones.", "30 Undead Ravagers"),
     accept(5561, smeed, "Smeed Scrabblescrew camps beside the Kodo Graveyard."),
     along(withItem(13892, objective(5561, graveyard, "Use the Kodo Kombobulator on one Ancient or Dying Kodo, lead it to Smeed and wait for his acknowledgement. Talk to that Tamed Kodo to get credit before fetching the next; repeat five times.",
       "5 Tamed Kodos")), 5501, 1459),
@@ -1213,6 +1235,8 @@ do
   local sw, sm = on.stormwind, on.swamp
   local biggs = sm("Watcher Biggs", 26.74, 59.83)
   local magtoor = sm("Magtoor", 25.98, 31.4)
+  local karana = sm("Karana", 24.8, 32.5)
+  local pelluk = sm("Pelluk", 26.50, 30.38)
   local galen = sm("Galen Goodward", 65.47, 18.16)
   local brohann = sw("Brohann Caskbelly", 69.45, 40.4)
   local dellis = sw("Acolyte Dellis", 51.4, 73.81)
@@ -1228,10 +1252,15 @@ do
   quest[1392].startItem = 6196
   q(1389, "Draenethyst Crystals", 35, 30)
   q(1393, "Galen's Escape", 38, 30)
-  q(93585, "This Light of Mine", nil, nil, nil, true)
+  q(93585, "This Light of Mine", 34, 30, nil, true)
+  q(93429, "Blood of My Blood", 35, 30, nil, true)
+  q(93430, "Taking the Bait Back", 35, 30, nil, true)
 
   section("swamp-38", "Swamp of Sorrows and Nethergarde", M.swamp, 38, 39, {
     "https://www.wowhead.com/forever/zone=8/swamp-of-sorrows",
+    "https://www.wowhead.com/forever/quest=93585/this-light-of-mine",
+    "https://www.wowhead.com/forever/quest=93429/blood-of-my-blood",
+    "https://forever-xp.com/quests/93430/",
     "Cached quest records (revision 0f7d8ad)",
   }, {
     taxi("fly", B.at("Dungar Longdrink", 71, 72.5, 1453), "Stormwind, Elwynn", "Fly to Stormwind."),
@@ -1241,31 +1270,37 @@ do
     finish(563, sw("Major Samuelson", 75.83, 36.72), "In Stormwind Keep, give Major Samuelson Farren's report from Southshore."),
     accept(543, sw("Count Remington Ridgewell", 76.94, 47.83), "Count Remington Ridgewell, also in the keep, wants the Perenolde Tiara from Alterac. Keep it for later."),
     taxi("fly", B.at("Felicia Maline", 77.49, 44.29, 1431), "Darkshire, Duskwood", "Fly to Darkshire."),
-    action("goto", sm(nil, 10.0, 54.0), "Take the east road out of Darkshire through Deadwind Pass into the Swamp of Sorrows."),
+    action("goto", sm(nil, 3.0, 61.0), "Take the east road out of Darkshire through Deadwind Pass into the Swamp of Sorrows.",
+      { skipOn = M.swamp }),
     accept(1396, biggs, "Watcher Biggs camps by the road at the swamp's western edge."),
-    B.optional(accept(94929, biggs, "Biggs also has a shipment for the Riverglades. Take it if you plan to go there.")),
-    withItem(6196, accept(1392, nil, "If Noboru's Cudgel dropped from the mossy giant Noboru, read it to start the quest.")),
-    accept(93585, sm("Father Tuttle", 22.22, 50.23), "Father Tuttle, north-west of Biggs, wants to reach the draenei refuge at the Harborage. His quest is an escort."),
-    note(objective(93585, magtoor, "Escort Father Tuttle north to the Harborage on the swamp's northwest shore. Stay close and fight off what attacks him.",
-      "Father Tuttle escorted"), "Forever quest: quest database has the giver only; the escort's end and the hand-in at Magtoor come from a published guide."),
+    accept(93585, sm("Father Tuttle", 22.34, 50.42), "Father Tuttle, north-west of Biggs, wants to reach the draenei refuge at the Harborage. His quest is an escort."),
+    objective(93585, magtoor, "Escort Father Tuttle north to the Harborage on the swamp's northwest shore. Stay close and fight off what attacks him.",
+      "Father Tuttle escorted"),
     finish(93585, magtoor, "Magtoor waits at the Harborage."),
     accept(1389, magtoor, "Magtoor also wants Draenethyst crystals from the Lost One villages."),
-    finish(1392, magtoor),
+    B.optional(accept(93429, karana, "Karana wants the Lost Ones at Fallow Sanctuary cleared out. Do this with the crystals and caravan chest.")),
+    B.optional(accept(93430, pelluk, "Pelluk's missing lure is carried by Lost One Fishermen. Pick it up on your way back to the Harborage.")),
     objective(1364, sm(nil, 15.0, 37.3), "Swampwalkers and Tangled Horrors around the western pools carry Khadgar's essays.",
       "Khadgar's Essays on Dimensional Convergence"),
-    objective(1396, sm(nil, 44.0, 41.6), "Hunt Young Sawtooth Crocolisks, Sorrow Spinners and Swamp Jaguars across the western swamp.",
+    objective(1396, sm(nil, 27.02, 47.87), "Hunt Young Sawtooth Crocolisks, Sorrow Spinners and Swamp Jaguars around the pools north of Biggs.",
       "8 Young Sawtooth Crocolisks", "10 Sorrow Spinners", "10 Swamp Jaguars"),
     finish(1396, biggs), accept(1421, biggs),
     action("goto", sm(nil, 63.0, 47.0), "Ride east across the swamp to the lake at its centre-east."),
-    objective(1448, sm(nil, 67.0, 47.0), "Wade into the lake until you see the sunken Temple of Atal'Hakkar.",
+    objective(1448, sm(nil, 66.68, 49.62), "Swim toward the temple ruins in the Pool of Tears until you get discovery credit.",
       "Temple of Atal'Hakkar found"),
     action("goto", sm(nil, 60.5, 23.2), "Ride north to the Lost One villages on the north shore."),
-    along(objective(1389, sm(nil, 60.5, 23.2), "Pick up the glowing Draenethyst crystals around the Lost One villages.", "6 Draenethyst Crystals"), 1421),
-    along(objective(1421, sm("Caravan Chest", 64.5, 18.3), "Open the caravan chest in the Fallow Sanctuary for the Wizards' Reagents.", "Wizards' Reagents"), 1389),
+    along(objective(1389, sm(nil, 60.5, 23.2), "Pick up the glowing Draenethyst crystals around the Lost One villages.", "6 Draenethyst Crystals"), 1421, 93429),
+    along(B.optional(objective(93429, sm(nil, 61.57, 23.35), "Kill Lost Ones inside Fallow Sanctuary while gathering the crystals.",
+      "10 Lost Ones slain")), 1389, 1421),
+    along(objective(1421, sm("Caravan Chest", 64.5, 18.3), "Open the caravan chest in the Fallow Sanctuary for the Wizards' Reagents.", "Wizards' Reagents"), 1389, 93429),
     accept(1393, galen, "Galen Goodward is caged nearby. Free him and accept his escort."),
-    objective(1393, galen, "Escort Galen out of the sanctuary. He runs off once safe, and his strongbox waits at his old camp.", "Galen escorted"),
+    objective(1393, sm(nil, 53.05, 29.64), "Stay with Galen as he heads southwest out of the sanctuary. Fight off the Lost Ones until he reaches safety.", "Galen escorted"),
+    B.optional(objective(93430, sm(nil, 55.0, 30.8), "Loot the Lucky Lure from Lost One Fishermen along the shore near Galen's escort endpoint.", "Lucky Lure")),
+    withItem(6196, accept(1392, nil, "If Noboru the Cudgel dropped his cudgel, use it from your bags before returning to Magtoor.")),
     finish(1393, sm("Galen's Strongbox", 47.81, 39.76), "Open Galen's strongbox at his camp in the middle of the swamp."),
     finish(1389, magtoor, "Ride north-west to the Harborage and give Magtoor the crystals."),
+    finish(1392, magtoor),
+    B.optional(finish(93429, karana)), B.optional(finish(93430, pelluk)),
     finish(1421, biggs),
     action("goto", on.blasted(nil, 60.0, 15.0), "Take the road south from the swamp into the Blasted Lands and follow it to Nethergarde Keep."),
     taxi("getfp", on.blasted("Alexandra Constantine", 65.5, 24.3), "Nethergarde Keep, Blasted Lands", "Learn the Nethergarde Keep flight path."),
@@ -1294,6 +1329,7 @@ do
   local dibbs = hb("Loremaster Dibbs", 50.57, 57.09)
   local redpath = hb("Marshal Redpath", 49.47, 58.73)
   local anderson = hb("Innkeeper Anderson", 51.2, 58.9)
+  local ansirem = al("Archmage Ansirem Runeweaver", 14.15, 59.72)
   local falstad = on.hinterlands("Falstad Wildhammer", 11.81, 46.76)
   local southshore = { bind = "Southshore" }
 
@@ -1344,14 +1380,15 @@ do
   section("arathi-39", "Arathi Highlands, Alterac and Aerie Peak", M.arathi, 39, 40, {
     "https://www.wowhead.com/forever/zone=45/arathi-highlands",
     "https://www.wowhead.com/forever/zone=36/alterac-mountains",
+    "https://forever-xp.com/quests/602/",
     "Cached quest records (revision 0f7d8ad)",
   }, {
-    action("goto", nil, "Take the Deeprun Tram from Stormwind to Ironforge. Use Next when you arrive."),
+    action("goto", nil, "Take the Deeprun Tram from Stormwind's Dwarven District to Ironforge.", { skipOn = M.ironforge }),
     finish(1457, ifg("Roetten Stonehammer", 69.95, 21.26), "Give Karnitol's satchel to Roetten Stonehammer in the Hall of Explorers."),
     accept(525, ifg("Prospector Stormpike", 74.64, 11.74), "Prospector Stormpike has decoded the Syndicate letter. Take it to Southshore."),
     action("collect", ifg("Auctioneer Lympkin", 25.8, 75.5),
-      "Without a water breathing spell, buy an Elixir of Water Breathing at the Auction House (an alchemist can make one): Faldir's Cove's wrecks lie deep. Use Next to skip.",
-      { item = 5996, count = 1, name = "Elixir of Water Breathing" }),
+      "Without a water breathing spell, buy a Draught of Water Breathing at the Auction House. Faldir's Cove's wrecks lie deep. Use Next to skip.",
+      { item = 5996, count = 1, name = "Draught of Water Breathing" }),
     B.optional(action("collect", ifg("Auctioneer Lympkin", 25.8, 75.5),
       "If one is cheap, buy a Moonsteel Broadsword too: Swamp Eye Jarl in Dustwallow has a quest for it at 40. Use Next to skip.",
       { item = 3853, count = 1, name = "Moonsteel Broadsword" })),
@@ -1392,14 +1429,20 @@ do
     note(objective(652, ar(nil, 44.5, 58.8), "Fozruk, a level 42 elite giant with a kobold escort, walks a long loop around Arathi. Wait for him on his path east of the stone and pull him away from the kobolds.",
       "Rod of Order"), "Patrol line from a published guide; quest database spawns him at 67.7, 37.6 near the Stone of East Binding."),
     finish(652, keystone, "Place the rod at the Keystone beside the stone."), accept(653, keystone, "Keep the message for Gerrig Bonegrip in Ironforge."),
-    accept(663, ar("Lolo the Lookout", 31.78, 82.68), "Follow the coast south to Faldir's Cove. Lolo watches from the cliff."),
+    accept(663, ar("Lolo the Lookout", 31.78, 82.68),
+      "Follow the mountain path south from Stromgarde to the tunnel at 21.6, 75.6. Go through to Faldir's Cove and find Lolo on the cliff."),
     finish(663, obreen), accept(662, nilzlix), accept(664, steelgut), accept(665, ar("Professor Phizzlethorpe", 33.87, 80.55)),
     objective(665, ar(nil, 33.9, 80.4), "Escort Professor Phizzlethorpe to the cave on the shore and back. Fight off the surge elemental there.", "Phizzlethorpe escorted"),
     finish(665, draxlegauge), accept(666, draxlegauge),
-    along(withItem(5996, objective(662, ar(nil, 22.5, 85.0),
-      "Drink water breathing and dive to the two wrecks in the cove for their charts and logs.",
-      "Maiden's Folly Charts", "Maiden's Folly Log", "Spirit of Silverpine Charts", "Spirit of Silverpine Log")), 664, 666),
-    along(objective(664, ar(nil, 19.3, 84.1), "Kill Daggerspine Raiders and Sorceresses around the reef.", "10 Daggerspine Raiders", "3 Daggerspine Sorceresses"),
+    along(withItem(5996, B.objectivePart(662, 1, ar(nil, 23.04, 84.51),
+      "Use a water breathing spell or draught if you have one. Dive to the Maiden's Folly wreck for its charts.", "Maiden's Folly Charts")), 664, 666),
+    along(withItem(5996, B.objectivePart(662, 2, ar(nil, 23.41, 85.10),
+      "Search the same wreck for the Maiden's Folly log.", "Maiden's Folly Log")), 664, 666),
+    along(withItem(5996, B.objectivePart(662, 3, ar(nil, 20.45, 85.60),
+      "Swim west to the Spirit of Silverpine wreck for its charts.", "Spirit of Silverpine Charts")), 664, 666),
+    along(withItem(5996, B.objectivePart(662, 4, ar(nil, 20.65, 85.10),
+      "Search the same wreck for the Spirit of Silverpine log.", "Spirit of Silverpine Log")), 664, 666),
+    along(objective(664, ar(nil, 21.51, 87.72), "Kill Daggerspine Raiders and Sorceresses around the reef.", "10 Daggerspine Raiders", "3 Daggerspine Sorceresses"),
       662, 666),
     along(objective(666, ar(nil, 22.7, 88.6), "Wear the Goggles of Gem Hunting and gather Elven Gems from the clams on the reef.", "10 Elven Gems"), 662, 664),
     finish(662, nilzlix), finish(664, steelgut), finish(666, draxlegauge), accept(668, draxlegauge), finish(668, obreen),
@@ -1413,17 +1456,20 @@ do
     finish(525, maleb), accept(537, maleb), accept(512, maleb),
     accept(500, redpath), accept(540, dibbs),
     action("sethearth", anderson, "Bind at the Southshore inn.", southshore),
-    finish(602, al("Archmage Ansirem Runeweaver", 18.84, 78.49), "Follow the road west from Southshore to Archmage Ansirem outside Dalaran."),
-    accept(603, al("Archmage Ansirem Runeweaver", 18.84, 78.49), "Ansirem's key goes to Catelyn the Blade in Booty Bay. Keep it for your next Stranglethorn visit."),
+    finish(602, ansirem, "Follow the road west from Southshore to Dalaran. Find Archmage Ansirem at 14.2, 59.7 on the Alterac map."),
+    accept(603, ansirem, "Ansirem's key goes to Catelyn the Blade in Booty Bay. Keep it for your next Stranglethorn visit."),
     along(objective(543, al("Grel'borg the Miser", 35.6, 54.4), "Ride east to the Ruins of Alterac. Grel'borg the Miser, a level 39 elite ogre, walks the road between here and the ruined keep with the Perenolde Tiara. Pull him alone.",
       "Perenolde Tiara"), 540),
     along(objective(540, al(nil, 38.4, 46.4), "Pick up Recovered Tomes from the Syndicate and ogres in the ruins. The Worn Leather Book is in the keep.",
       "5 Recovered Tomes", "Worn Leather Book"), 543, 500),
     along(objective(500, al(nil, 48.5, 40.7), "Kill Crushridge ogres east of the ruins for Dirty Knucklebones.", "9 Dirty Knucklebones"), 540),
-    along(objective(512, al(nil, 58.7, 30.5), "Go north to the Syndicate camp at Misty Shore and loot Alterac Signet Rings.", "7 Alterac Signet Rings"), 537),
-    along(objective(537, al(nil, 58.7, 30.5), "Kill the Argus Shadow Mages there.", "4 Argus Shadow Mages"), 512),
-    withItem(3706, accept(551, nil, "If the Ensorcelled Parchment dropped, read it.")),
-    objective(537, al("Nagaz", 39.2, 14.3), "Nagaz leads the Syndicate in the tower at the lake's north end. Kill him for his head.", "Head of Nagaz"),
+    along(objective(512, al(nil, 61.94, 43.47), "Loot Alterac Signet Rings from the Syndicate southeast of the Ruins of Alterac.", "7 Alterac Signet Rings"), 537),
+    along(B.objectivePart(537, 1, al(nil, 61.94, 43.47), "Kill the Argus Shadow Mages at the same camp.", "4 Argus Shadow Mages"), 512),
+    B.objectivePart(537, 2, al("Nagaz", 39.22, 14.31), "Find Nagaz in the Syndicate house near the north shore of Lordamere Lake and loot his head.",
+      "Head of Nagaz"),
+    action("collect", al("Worn Wooden Chest", 39.18, 14.66), "Open the Worn Wooden Chest next to Nagaz for the Ensorcelled Parchment.",
+      { name = "Ensorcelled Parchment", item = 3706, count = 1, unlessDone = 551 }),
+    withItem(3706, accept(551, nil, "Read the Ensorcelled Parchment from your bags.")),
     action("goto", hb(nil, 86.4, 32.0), "Ride back down through Hillsbrad and take the northeast pass into the Hinterlands."),
     finish(1449, falstad, "Climb up to Aerie Peak and find High Thane Falstad Wildhammer."), accept(1450, falstad),
     taxi("getfp", on.hinterlands("Guthrum Thunderfist", 11.1, 46.2), "Aerie Peak, The Hinterlands", "Learn the Aerie Peak flight path."),
@@ -1439,7 +1485,7 @@ do
     forDungeon(accept(1050, ifg("Librarian Mae Paledust", 74.97, 12.48), "Librarian Mae Paledust, beside Stormpike, wants a book from the Scarlet Monastery library."),
       "dungeon-scarlet-monastery-library"),
     finish(653, ifg("Gerrig Bonegrip", 50.83, 5.62), "Gerrig Bonegrip is in the Forlorn Cavern."),
-    action("goto", nil, "Take the Deeprun Tram to Stormwind. Use Next when you arrive."),
+    action("goto", nil, "Take the Deeprun Tram from Tinker Town to Stormwind.", { skipOn = M.stormwind }),
     finish(543, at("Count Remington Ridgewell", 76.94, 47.83, M.stormwind)),
     finish(542, at("Milton Sheaf", 77.07, 30.21, M.stormwind)),
   }, { suggest = { "riverglades-farholde", "riverglades-shroud" } })
@@ -1480,15 +1526,15 @@ do
       { name = "Menethil Harbor - Theramore Isle", skipOn = M.dustwallow }),
     action("sethearth", janene, "Bind at the Theramore inn.", { bind = "Theramore Isle" }),
     finish(1260, stern, "Morgan Stern runs the inn's kitchen."), accept(1204, stern),
-    accept(1206, jarl, "Ride north to Swamp Eye Jarl's shack again."),
+    B.with({ ifDone = 1218 }, accept(1206, jarl, "Ride north to Swamp Eye Jarl's shack again.")),
     accept(1177, mudcrush, "Follow the road west to Mudcrush Durtfeet, a friendly ogre by the road."),
     objective(1206, dm(nil, 34.5, 22.1), "Kill Darkmist spiders in the northwest for unpopped eyes.", "40 Unpopped Darkmist Eyes"),
     accept(1222, dm("\"Stinky\" Ignatz", 46.88, 17.52), "\"Stinky\" Ignatz is gathering in the northern bog."),
     objective(1222, dm(nil, 48.8, 24.5), "Escort Stinky while he gathers. Fight off the attackers.", "Stinky escorted"),
     along(objective(1204, dm(nil, 60.2, 17.0), "Kill Mudrock turtles along the north shore for forked tongues.", "8 Forked Mudrock Tongues"), 1177),
-    along(objective(1177, dm(nil, 57.0, 13.0), "Kill Mirefin murlocs on the same shore for their heads.", "8 Mirefin Heads"), 1204),
+    along(objective(1177, dm(nil, 58.59, 17.70), "Kill Mirefin murlocs on the same shore for their heads.", "12 Mirefin Heads"), 1204),
     finish(1206, jarl),
-    B.optional(accept(1203, jarl, "If you carry a Moonsteel Broadsword, Jarl wants it for one more quest.")),
+    B.with({ ifDone = 1206 }, B.optional(accept(1203, jarl, "If you carry a Moonsteel Broadsword, Jarl wants it for one more quest."))),
     B.optional(finish(1203, jarl, "Give Jarl the broadsword.")),
     action("hearth", janene, "Hearth to Theramore.", { bind = "Theramore Isle" }),
     finish(1204, stern), accept(1258, stern, "Morgan Stern's soup also wants crawler legs from the Swamp of Sorrows coast. Keep it for your next Swamp visit."),
@@ -1581,9 +1627,9 @@ do
     accept(1252, dm("Theramore Guard Badge", 29.83, 48.24), "Inspect the Theramore Guard Badge at the burned inn and accept Lieutenant Paval Reethe."),
     accept(1253, dm("Black Shield", 29.63, 48.62), "Inspect the Black Shield at the burned inn and accept its quest."),
     action("goto", dm(nil, 57.0, 13.0), "Ride back north-east across the marsh to the north shore."),
-    objective(1177, dm(nil, 57.0, 13.0), "Kill Mirefin murlocs along the shore for their heads.", "8 Mirefin Heads"),
+    objective(1177, dm(nil, 58.59, 17.70), "Kill Mirefin murlocs along the shore for their heads.", "12 Mirefin Heads"),
     finish(1206, jarl),
-    B.optional(accept(1203, jarl, "If you carry a Moonsteel Broadsword, Jarl wants it for one more quest.")),
+    B.with({ ifDone = 1206 }, B.optional(accept(1203, jarl, "If you carry a Moonsteel Broadsword, Jarl wants it for one more quest."))),
     B.optional(finish(1203, jarl, "Give Jarl the broadsword.")),
     action("hearth", janene, "Hearth to Theramore.", theramore),
     finish(1222, dm("Morgan Stern", 66.34, 45.47), "Stinky's escape ends with Morgan Stern in the inn's kitchen."),

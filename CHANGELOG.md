@@ -1,5 +1,13 @@
 # Leveling Codex
 
+## v0.34.11
+
+- **Fixed Deliver the Second Shipment.** The Alliance Swamp of Sorrows guide now sends you to Watcher Biggs for the second shipment after you turn in Driftwood. The Farholde Keep guide handles the delivery to Demar Brant.
+- **Riverglades routes updated for both factions.** The Alliance route offers the chapel quests after Saving Sunnyglade and points to Komuk outdoors for Drop the Hammer. The Horde route covers both Meadowsbrook quests in one visit and puts Step One: Rock after Clugfist's challenges.
+- **Clearer travel and objectives.** Powderfuse Port directions use roads and the Steamwheedle barge. Updated the marsh gas count, the Windstead powder keg and mushroom waypoints, and Friz's quest prerequisites.
+- **Krol'dok Stronghold preparation fixed.** Both faction guides show the outdoor quest chains that unlock the dungeon pickups and point to Tunk's forge for the key moulding. Alliance players can also pick up Vengeance of the Highborne in Dalaran.
+- **Fixed more mid-level route steps.** Updated Swamp of Sorrows escorts and pickups, split Faldir's Cove salvage into four wreck waypoints, corrected the Mirefin Head count to 12, and placed Ghost-o-plasm Round Up in the Valley of Bones on the Shen'dralas map.
+
 ## v0.34.10
 - **Fixed: party steps never showed.** Party members using the Codex always read "no step shared". Their steps, goals and quest lists now arrive, Ask to share reaches them, and your own call to the party no longer comes back to you.
 - **Fixed: "the game blocked the Codex" when sharing a quest.** The game only lets you share a quest with a click, so a guide quest you accept in a party, or one a party member asks you for, now shows a card: click it to share.

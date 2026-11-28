@@ -5270,6 +5270,93 @@ function S.questTheramoreArrival()
   check(not questText(frame, "Menethil Harbor - Theramore Isle"), "starting the route at the dock skips the completed crossing")
 end
 
+function S.questSwampShipment()
+  MOCK.race, MOCK.level = "NightElf", 38
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1435, 26.74, 59.83
+  MOCK.questDone[1363], MOCK.questDone[563] = true, true
+  MOCK.questLog = { { questID = 1364 }, { questID = 1448 }, { questID = 543 }, { questID = 1396 } }
+  LevelingCodexDB = { questOptional = true }
+  S.login()
+  slash("quests")
+  clickGuide("Swamp of Sorrows and Nethergarde")
+  local frame = questViewer()
+  check(not questText(frame, "Deliver the Second Shipment"), "Biggs has no Riverglades shipment on the first visit")
+
+  MOCK.level = 42
+  MOCK.questDone[1396], MOCK.questDone[1421] = true, true
+  MOCK.questLog = { { questID = 1398, isComplete = true } }
+  MOCK.event("PLAYER_LEVEL_UP", 42)
+  MOCK.event("QUEST_LOG_UPDATE")
+  slash("quests")
+  clickGuide("Stranglethorn and the Swamp of Sorrows")
+  stepTool("Resume active quest")
+  check(questText(frame, "Turn in - Driftwood"), "the later visit leads to the Driftwood turn-in: " .. allText(frame))
+  check(not questText(frame, "Deliver the Second Shipment"), "the Riverglades shipment stays hidden until Driftwood is handed in")
+
+  MOCK.questDone[1398], MOCK.questLog = true, {}
+  MOCK.event("QUEST_TURNED_IN", 1398)
+  check(questText(frame, "Accept - Deliver the First Shipment"), "Driftwood leads to the Nethergarde pickup: " .. allText(frame))
+  MOCK.questLog = { { questID = 1425 } }
+  MOCK.event("QUEST_ACCEPTED", 1425)
+  MOCK.event("QUEST_LOG_UPDATE")
+  check(questText(frame, "Accept - Deliver the Second Shipment"),
+    "turning in Driftwood unlocks the Riverglades pickup at Biggs: " .. allText(frame))
+end
+
+function S.questDarkCouncilProgress()
+  MOCK.race, MOCK.level = "Human", 39
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1416, 61.94, 43.47
+  local mages = { text = "Argus Shadow Mage slain: 0/4", finished = false }
+  local head = { text = "Head of Nagaz: 0/1", finished = false }
+  MOCK.questLog = { { questID = 537, objectives = { mages, head } } }
+  S.login()
+  slash("quests")
+  clickGuide("Arathi Highlands, Alterac and Aerie Peak")
+  stepTool("Resume active quest")
+  local frame, arrow = questViewer(), LevelingCodexQuestArrow
+  check(questText(frame, "Kill the Argus Shadow Mages") and questText(arrow, "Arrived"),
+    "Dark Council starts at the camp: " .. allText(frame))
+
+  mages.text, mages.finished = "Argus Shadow Mage slain: 4/4", true
+  MOCK.event("QUEST_LOG_UPDATE")
+  check(questText(frame, "Find Nagaz in the Syndicate house") and not questText(arrow, "Arrived"),
+    "finishing only the mages advances the arrow to Nagaz: " .. allText(frame))
+  walkTo(1416, 39.22, 14.31)
+  check(questText(arrow, "Arrived"), "the Nagaz arrow reaches the house")
+end
+
+function S.questRivergladesKroldokUnlock()
+  MOCK.faction, MOCK.race, MOCK.level = "Horde", "Orc", 44
+  MOCK.questMap, MOCK.questX, MOCK.questY = 2548, 59.39, 45.63
+  MOCK.bind = "Rog'mar"
+  for _, section in ipairs(LevelingCodexQuests.HORDE.sections) do
+    if section.id == "riverglades-bolderok" then
+      for _, step in ipairs(section.steps) do
+        if step.quest == 95278 then break end
+        if step.quest and step.quest ~= 94968 and step.quest ~= 94972 then MOCK.questDone[step.quest] = true end
+      end
+    end
+  end
+  MOCK.questLog = { { questID = 95278, isComplete = true } }
+  LevelingCodexDB = { questDungeonPlan = { ["dungeon-krol-dok-stronghold"] = true } }
+  S.login()
+  slash("quests")
+  clickGuide("Riverglades: Bolder'ok and the Twilight's Shroud")
+  stepTool("Resume active quest")
+  local frame = questViewer()
+  check(questText(frame, "It Is Time, Brother..."), "the guide resumes at Krom'rosh's report: " .. allText(frame))
+  check(not questText(frame, "Eye of Mugg") and not questText(frame, "Tome of Twilight"),
+    "the two dungeon pickups stay hidden until the report is turned in")
+
+  MOCK.questDone[95278], MOCK.questLog = true, {}
+  MOCK.event("QUEST_TURNED_IN", 95278)
+  check(questText(frame, "Eye of Mugg"), "the report unlocks Eye of Mugg at Krom'rosh: " .. allText(frame))
+  MOCK.questLog = { { questID = 94968 } }
+  MOCK.event("QUEST_ACCEPTED", 94968)
+  MOCK.event("QUEST_LOG_UPDATE")
+  check(questText(frame, "Tome of Twilight"), "the route then leads to Tran'gul for Tome of Twilight: " .. allText(frame))
+end
+
 function S.questBootyBayArrival()
   MOCK.faction, MOCK.race, MOCK.level = "Horde", "Orc", 50
   MOCK.questMap, MOCK.questX, MOCK.questY = 1413, 63.7, 38.6
