@@ -99,9 +99,10 @@ do
       boss(3418, "Katerina the Cleaner", "Control or interrupt the two Alcaz Chaplains before focusing Katerina.",
         { { "Deadly Poison", "Cleanse the tank." },
           { "Grievous Garrote", "Heal the affected player above 90% to remove the bleed." } }),
-      boss(3409, "Blazeroar", "Fight Zarla Ober until she transforms. Loot her journal and look for the Perfumed Note by her cell.",
+      boss(3409, "Blazeroar", "Push Zarla Ober to 30% to trigger dragon form. After the kill, check for the Perfumed Note and have everyone take Mason's quest.",
         { { "Flamestrike", "Use a pillar to draw Zarla out of the fire if melee cannot stay on her." },
-          { "Dragon form", "Face Flame Breath away from the party and save cooldowns for the final phase and its ticking damage." } }),
+          { "Flame Breath and Thrash", "Face her away from the party and save a tank defensive for the dragon's burst." },
+          { "Searing Scales and Fear", "Heal the ticking party damage and use fear protection for the group." } }),
       boss(3415, "The Questioner", "For Mason's quest, fight this boss after the group accepts The Man in the Iron Chains.",
         { { "Drain Life", "Interrupt or dispel the channel. Heal the tank through Rend." } }),
     },
@@ -222,10 +223,23 @@ do
   behemoth.targets = { "Blackmaw Behemoth", "Clawbert" }
   local spirit = boss(3336, "Unbound Spirit", "Speak with Elder Bramblesnap to start the encounter.",
     { { "Profane Totems", "Attack the totem Bramblesnap channels on. The other totems are shielded." },
-      { "Adds and Fire Nova", "Pick up adds threatening Bramblesnap and heal the party through the pulses." } })
+      { "Adds and Fire Nova", "Pick up adds threatening Bramblesnap and heal the party through the pulses." },
+      { "Fireball", "After all three totems fall, focus the Spirit and interrupt Fireball." } })
   local varrox = boss(3334, "Varrox Bleakhoof", "Tank Varrox near the room edge and leave room for the targeted player to move away.",
     { { "Nightmare Detonation and Crimson Wrest", "The target runs away after the pull. The rest of the party moves away from the target." },
       { "Fear and Shadow Bolt Volley", "Rotate interrupts on both casts." } })
+  local wanderer = boss(nil, "Moontouched Wanderer", "Check the southeast of Bonesnout's Thicket for the rare owlbeast.",
+    { { "Moonfire and Enrage", "Dispel Moonfire and stun the rare when it enrages." } }, "rare")
+  wanderer.npc = 269104
+  local matriarch = boss(nil, "Tunnelweb Matriarch", "Watch for a stealthed rare spider while clearing the hold.",
+    { { "Poison and Web", "Cleanse poisoned players and dispel roots if available." } }, "rare")
+  matriarch.npc = 250034
+  local gortek = boss(nil, "Gortek the Apprentice", "Clear nearby packs before pulling this rare caster.",
+    { { "Lightning Bolt and Earth Shock", "Interrupt Lightning Bolt and expect Earth Shock on the tank." } }, "rare")
+  gortek.npc = 269111
+  local mopes = boss(nil, "Mopes", "An imp rare that may be present. Clear nearby packs before pulling.",
+    { { "Shadow Bolt", "Interrupt the cast to spare its target the damage." } }, "rare")
+  mopes.npc = 247412
 
   local dungeon = {
     id = "dungeon-blackmaw-hold", title = name, zone = M.azshara, levels = { 55, 60 }, instanceID = 2974,
@@ -235,7 +249,7 @@ do
       "https://www.playermanual.com/games/world-of-warcraft/forever/dungeons-raids/ekkals-legashi-threat-and-missing-blackmaw-scouts/",
       "https://wowforeveratlas.com/blackmaw-hold-guide",
     },
-    bosses = { impaan, bonesnout, withermaw, bloodmane, behemoth, spirit, varrox },
+    bosses = { impaan, bonesnout, wanderer, withermaw, matriarch, bloodmane, behemoth, spirit, varrox, gortek, mopes },
   }
 
   local preparation = {
@@ -349,14 +363,15 @@ do
       boss(3503, "Cinder", "Clear the fire elementals, then use 15 Red Power Crystals at the red panel along the south wall.",
         { { "Frontal fire", "Face the boss away from the group." },
           { "Conflagration", "Watch the next player on threat when the tank is incapacitated." } }),
-      boss(3597, "Snowtalon", "Use 15 Blue Power Crystals at the panel in the cave behind the waterfall.",
-        { { "Frost Nova and Howling Blast", "Ranged players stay back from the boss. Healers watch for rooted melee." } }),
+      boss(3597, "Snowtalon", "Use 15 Blue Power Crystals at the panel behind the left waterfall. Move the fight away from the large blue crystals.",
+        { { "Frost Nova and Howling Blast", "Ranged players stay back from the boss. Healers watch for rooted melee." },
+          { "Crystal silence", "Keep casters away from the large crystals so they can keep healing and casting." } }),
       boss(3505, "Bolt", "Use 15 Yellow Power Crystals at the yellow panel.",
         { { "Chain Lightning", "Spread out to limit jumps. Use other schools if your Nature spells are immune." } }),
       boss(3600, "Vitrix", "Use 15 Green Power Crystals at the green panel.",
         { { "Poison Shock", "Ranged players stay beyond the pulse. Stun Vitrix to reduce incoming damage when possible." } }),
       boss(3502, "Nanaya", "Defeat all four panel bosses, then return to the Pillar of Assimilation.",
-        { { "Elemental transitions", "As Nanaya draws power from each pillar, adjust to its attack and heal the new damage." } }),
+        { { "Elemental transitions", "Expect a new element near each quarter of her health. Save mitigation and healing cooldowns for later phases." } }),
     },
   }
   local preparation = {
@@ -384,7 +399,7 @@ do
   }, preparation), {
     objective(97049, nil, "Loot eight Seeping Slime Essences from slimes near the tar pools.", "Seeping Slime Essence"),
     objective(95926, nil, "Gather a Drained Crystal Fragment near the Achromatic Crystal at the tar pools.", "Drained Crystal Fragment"),
-    objective(95928, nil, "Collect the Moist, Charged, Noxious and Fiery Crystals as you clear the terrace.", "Moist Crystal", "Charged Crystal", "Noxious Crystal", "Fiery Crystal"),
+    objective(95928, nil, "Collect the Moist, Charged, Noxious and Fiery Crystals as you clear the terrace. These are separate from the Power Crystals used at the panels.", "Moist Crystal", "Charged Crystal", "Noxious Crystal", "Fiery Crystal"),
     panels,
   }, { finish(95928, mayena), finish(97049, fuely), finish(95926, faranell) })
 end

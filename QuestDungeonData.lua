@@ -83,10 +83,10 @@ do
   local thom = at("Thom Filch", 32.18, 44.50, m.ironforge)
   local magni = at("King Magni Bronzebeard", 39.09, 56.20, m.ironforge)
   q(96393, "Old Ironforge Incursion", 16, nil, 96391, true)
-  q(96394, "The Restless Dead", 15, nil, nil, true)
-  q(96395, "An Ancient Grudge", 15, nil, nil, true)
-  q(96403, "Important Heirlooms", 15, nil, nil, true)
-  q(98423, "The Treaty of Understanding", 16, nil, nil, true)
+  q(96394, "The Restless Dead", 15, 10, nil, true)
+  q(96395, "An Ancient Grudge", 15, 10, nil, true)
+  q(96403, "Important Heirlooms", 15, 10, nil, true)
+  q(98423, "The Treaty of Understanding", 16, 9, nil, true)
   local prep = {
     uncertain(accept(96392, farsen, "Climb to Farsen's camp above Gol'Bolar Quarry. If he has no offer, check Beldin Steelgrill at the depot for his introduction."),
       "Check whether Farsen offers the watch directly to characters who did not level in Dun Morogh."),
@@ -111,13 +111,13 @@ do
   add({ id = "dungeon-hall-of-thanes", title = name, zone = m.ironforge, levels = { 13, 18 },
     instanceID = 3065, instance = "The Hall of Thanes",
     bosses = {
-      { name = "Faldrim Anvilmar", encounter = 3493,
+      { name = "Faldrim Anvilmar", encounter = 3493, npc = 261306,
         tip = "Clear the ghosts around his tomb before he circles past. Dispel Anvilmar's Curse from the tank when you can; interrupting his Mind Blast helps but is optional." },
-      { name = "Magmatus", encounter = 3495,
+      { name = "Magmatus", encounter = 3495, npc = 261316,
         tip = "Kill the Dark Iron Summoner first while the tank drags Magmatus away from the group. Ranged stay out of his fire pulses and healers watch everyone in melee." },
-      { name = "Plunder", encounter = 3494,
+      { name = "Plunder", encounter = 3494, npc = 261311,
         tip = "This stone golem patrols the hall after the Dark Iron pack. Tank him with your back to a wall so his knockback cannot throw anyone into other packs." },
-      { name = "Durgen Dirgehammer", encounter = 3496,
+      { name = "Durgen Dirgehammer", encounter = 3496, npc = 261319,
         tip = "Clear the Dark Iron Looters in his chamber, then kill Durgen before his two stone golems. His fear lasts several seconds, so Tremor Totem or Fear Ward on the tank keeps the pull safe." },
     },
     sources = { blizzard, "https://dlonem.com/wow-forever/dungeons/hall-of-thanes/",
@@ -154,17 +154,17 @@ do
   fromItem(95189, 268579, 22, nil, "Crest of Lordaeron", true)
   add({ id = "dungeon-ruins-of-lordaeron", title = name, zone = tirisfal, levels = { 15, 20 }, instanceID = 2999,
     bosses = {
-      { name = "Witherfang", encounter = 3353,
+      { name = "Witherfang", encounter = 3353, npc = 250483,
         tip = "Wait for her alley patrol and pull her alone at range; kill any broodlings that follow. Her poison on the tank can be cleansed but is not urgent." },
-      { name = "The Baron", encounter = 3355,
+      { name = "The Baron", encounter = 3355, npc = 250660,
         tip = "Tank him with your back to a wall and keep melee behind him. His knockout hits hard and stuns the tank, so keep the tank topped up and stun him when you can." },
-      { name = "Viktor the Vile (optional event)", encounter = 3411,
+      { name = "Viktor the Vile (optional event)", encounter = 3411, npc = 256035,
         tip = "The fireplace in the burned house starts five waves before he appears. Begin at full mana because the waves come fast; he is a plain fight after that." },
-      { name = "The Abandoned (optional event)", encounter = 3357,
+      { name = "The Abandoned (optional event)", encounter = 3357, npc = 250631,
         tip = "The statue in the courtyard starts three waves first. Interrupt or stun his Drain Life on the tank and expect Frost Nova on melee." },
-      { name = "Bjork", encounter = 3412,
+      { name = "Bjork", encounter = 3412, npc = 256097,
         tip = "Clear the undead along his path first, ghouls above all. While his green shield is up spells do nothing, so switch to physical attacks or wait it out." },
-      { name = "Rath'mael", encounter = 3354,
+      { name = "Rath'mael", encounter = 3354, npc = 250657,
         tip = "His Flamestrike lands on the tank: interrupt or stun the cast, otherwise melee step out and the tank moves him clear of the fire." },
     },
     sources = { blizzard, "https://wowforeverinfo.com/guides/ruins-of-lordaeron/",
@@ -538,7 +538,7 @@ do
   local rethiel = at("Rethiel the Greenwarden", 56.37, 40.40, m.wetlands)
   local whelgar = at("Prospector Whelgar", 38.81, 52.39, m.wetlands)
   local magellas = at("High Explorer Magellas", 69.6, 18.6, m.ironforge)
-  q(98815, "Highland Hides", 28, nil, nil, true)
+  q(98815, "Highland Hides", 28, nil, 484, true)
   q(95772, "Songblade Search", 31, 24, nil, true)
   q(95795, "Fallen in the Fen", 31, 24, 95772, true)
   q(95647, "Lost in the Thicket Things", 31, 24, nil, true)
@@ -549,9 +549,9 @@ do
   local prep = {
     accept(95772, dorin, "Pick up the search for Daewyn when you are in Lakeshire."),
     accept(95647, caitlin, "Speak to Caitlin in Menethil Harbor about Ardin. If you picked up Seeking Caitlin in Astranaar, turn it in here first."),
-    uncertain(accept(98815, james, "Check whether James offers Highland Hides. If he offers Young Crocolisk Skins first, collect four skins and return to him."),
-      "Sources disagree on Young Crocolisk Skins and Daily Delivery. If James has no offer, check Einar Stonegrip near the east road (49.9, 39.4). The other dungeon quests can be done separately."),
   }
+  append(prep, copySteps("wetlands", function(step) return step.quest == 484 end))
+  append(prep, { accept(98815, james, "Take Highland Hides from James after turning in Young Crocolisk Skins.") })
   append(prep, copySteps("wetlands", function(step)
     return step.quest == 276 or step.quest == 277 or step.quest == 275
   end))
@@ -565,13 +565,13 @@ do
   add({ id = "dungeon-excavation-site", title = name, zone = m.wetlands, levels = { 26, 31 }, instanceID = 2998,
     links = { "seeking-caitlin" },
     bosses = {
-      { name = "Saltspine", encounter = 3480,
+      { name = "Saltspine", encounter = 3480, npc = 260322,
         tip = "Clear a dry spot by the lake before pulling it. Dust Storm hurts and makes the tank miss, so keep ranged and healers away and let the tank build threat first." },
-      { name = "Shadetooth", encounter = 3481,
+      { name = "Shadetooth", encounter = 3481, npc = 260325,
         tip = "Clear the hidden raptors in the tall grass first, since its roar fears players into them. Kill its two Thicket Hunters, then save cooldowns for its enrage at low health." },
       { name = "Highland Horror (optional, Alliance quest)", encounter = 3644, npc = 260808,
         tip = "Only needed for Horrors in the Highland. Pull it away from the Oil Slimes and interrupt Wild Regeneration; its roots last a long time." },
-      { name = "Relic Guardian", encounter = 3482,
+      { name = "Relic Guardian", encounter = 3482, npc = 260326,
         tip = "Clear nearby Dragonmaw, then use the Archival Panel to wake it. Tank it away from the edge, facing away from the group; ranged stay back from its stomp." },
     },
     sources = { blizzard, "https://questing.wiki/wow-forever/dungeons/",
@@ -614,17 +614,17 @@ do
     bosses = {
       { name = "Atrexis the Grave Knight", encounter = 3311, npc = 247126,
         tip = "Kill the Kirin Tor Necromancers with him first; he keeps raising skeletons and disarms the tank. Purge Unholy Frenzy if you can." },
-      { name = "Lyn the Ignored (optional, needs the Tome of Dalaran)", encounter = 3310,
-        tip = "Summoned at a circle near the sewer exit. Remove Curse of Thorns from the tank and kill the skeletons she raises." },
-      { name = "Arcane Anomaly", encounter = 3298,
+      { name = "Lyn the Ignored (optional, needs the Tome of Dalaran)", encounter = 3310, npc = 247032,
+        tip = "Take the Black Tome from Arugal's table in Shadowfang Keep. Empower it at the ley line in Ambermill's town hall, then use the Tome of Dalaran at the summoning circle near the sewer exit." },
+      { name = "Arcane Anomaly", encounter = 3298, npc = 245999,
         tip = "Stay close behind it so the rotating Focal Blast misses you. Its Arcane Bolt hits the tank hard." },
       { name = "Arcanic Enigma", encounter = 3301, npc = 246016,
         tip = "Kill the two Mana Phantoms first and interrupt their Mana Burn. Ranged stay back from its silence, and dispel Manamorph." },
-      { name = "Unstable Sentinel", encounter = 3302,
+      { name = "Unstable Sentinel", encounter = 3302, npc = 246017,
         tip = "Face its Arcing Smash away from the group. Ranged move out of Malfunction range; a stun before the cast stops it." },
       { name = "Fel Ancient", encounter = 3299, npc = 246003,
         tip = "Speak to the mage at the barrier to open the square first. Leave the green Fel Timbers pools and use root breakers on Entangle." },
-      { name = "Mana Devourer", encounter = 3300,
+      { name = "Mana Devourer", encounter = 3300, npc = 246008,
         tip = "Clear the whole Violet Hold room first. Debilitate drains everyone's mana, so kill it fast and keep heals on the tank." },
       { name = "Shade of the Archmage", encounter = 3303, npc = 246020,
         tip = "Speak to Archmage Modera on the Violet Citadel steps for the portal. Dodge Bounding Mana going out and coming back; when the Shade runs dry it polymorphs the group and evocates, then the fight resumes." },

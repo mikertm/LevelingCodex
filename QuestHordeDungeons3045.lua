@@ -422,46 +422,51 @@ do
   local mazu = on.mulgore("Mazu'kon", 32.5, 20.66)
   local gadrin = on.durotar("Master Gadrin", 55.95, 74.72)
   local hollow = on.stv("Sunken Hollow", 21.4, 27.9)
+  local discovery = on.stv("Sunken Hollow", 21.65, 27.67)
   H.need(95775, name, 40, 30, 95770, true)
   H.need(95776, "The Only Good Brinescale...", 38, 30, { 95770, 95773 }, true)
   H.need(96774, "Ancient Gurubashi Idol", 40, 30, nil, true)
   H.need(96078, "A Tale Spun Around the Fire", 40, 30, 95775, true)
 
-  local encounters = bosses(id, nil, {
-    ["Deathless Marrow"] = { name = "Deathless Marrow", encounter = 3478,
-      tip = "Click both Glowing Pearls to open the room. Loot the Ancient Gurubashi Idol if you have Mazu'kon's quest." },
-  })
+  local encounters = bosses(id)
+  for _, boss in ipairs(encounters) do
+    if boss.encounter == 3478 then
+      boss.tip = "The pearls behind Var'Taka and Dreadrise open the west barrier. Loot the Ancient Gurubashi Idol after the fight if you have Mazu'kon's quest."
+    end
+  end
   add({ id = id, title = name, zone = M.stv, levels = { 35, 40 }, instanceID = 2970,
     instance = name, bosses = encounters,
     sources = {
       "https://pullcall.com/forever/db/quest/95775-the-drowned-city",
       "https://pullcall.com/forever/db/quest/95776-the-only-good-brinescale",
       "https://pullcall.com/forever/db/quest/96078-a-tale-spun-around-the-fire",
+      "https://www.wow-pro.com/the-drowned-city-guide-wow-forever/",
+      "https://www.method.gg/wow-forever/dungeons/the-drowned-city",
       "https://www.icy-veins.com/wow-forever/drowned-city-quests/", qdb,
     } }, {
       accept(96774, mazu, "Find Mazu'kon at Camp Gev'rek on Skywatcher Plateau, north-west of Thunder Bluff in Mulgore. This pickup is in Kalimdor, so take it before traveling to Stranglethorn if you can."),
       accept(629, kinweelay, "Start with Kin'weelay in Grom'gol Base Camp."),
-      accept(95773, aggrogosh, "Take Aggro'gosh's reef quest before swimming out. It unlocks his dungeon quest along with Locating the Lost City."),
-      objective(629, on.stv("Gri'lek the Wanderer", 24.8, 23.0),
-        "Dive to the troll statue on the Vile Reef for a Tablet Shard.", "Tablet Shard"),
-      objective(95773, on.stv(nil, 23.4, 25.3), "Kill Brinescale Skirmishers around the reef for their tridents.", "10 Brinescale Tridents"),
-      finish(629, kinweelay), finish(95773, aggrogosh),
+      objective(629, on.stv("Gri'lek the Wanderer", 24.75, 22.84),
+        "Dive to the troll statue on the Vile Reef for a Tablet Shard. Give the elite murlocs room.", "Tablet Shard"),
+      finish(629, kinweelay),
       accept(95748, kinweelay),
       objective(95748, on.stv("Fall of Gurubashi", 23.0, 12.0),
         "Ride north up the coast to the Ruins of Zul'Kunda. Make a rubbing at the Fall of Gurubashi tablet.", "Third Troll Legend"),
       finish(95748, kinweelay), accept(95770, kinweelay),
-      objective(95770, hollow, "Swim west past the reef and explore the entrance to Sunken Hollow. Return to Grom'gol before entering with your group.", "Discover the cavern entrance"),
-      finish(95770, kinweelay),
+      accept(95773, aggrogosh, "Take Aggro'gosh's reef quest before the swim to Sunken Hollow. It unlocks his dungeon quest along with Locating the Lost City."),
+      objective(95770, discovery, "Swim west past the reef and dive to the mouth of Sunken Hollow. Return to Grom'gol before entering with your group.", "Discover the cavern entrance"),
+      objective(95773, on.stv(nil, 22.95, 27.86), "Collect tridents from Brinescale Skirmishers near Sunken Hollow on the same dive. Snare fleeing naga and surface for air between pulls.", "10 Brinescale Tridents"),
+      finish(95770, kinweelay), finish(95773, aggrogosh),
       accept(95775, kinweelay, "Take Kin'weelay's quest for the four tablet rubbings inside the dungeon."),
       accept(95776, aggrogosh, "Take Aggro'gosh's quest to defeat Var'Taka."),
       accept(95789, krazek, "Fly to Booty Bay from Thysta or ride south along the road. Find Krazek inside on the top floor of the Booty Bay inn for two pirate quests."),
       accept(95791, krazek),
-      enter(name, hollow, "Head back to Grom'gol. Swim out south of the Haunted Isle and dive by the large crab remains. Follow the underwater cavern to the portal with your group."),
+      enter(name, hollow, "Head back to Grom'gol and swim past the Vile Reef. Dive near the tablet beside Sunken Hollow and follow the cave to the portal."),
     }, {
-      objective(95775, nil, "Make rubbings of all four tablets. Search the left path after Zul'Alai, the pirate area by the skull, and the rooms near Var'Taka and Min'loth.",
+      objective(95775, nil, "Make four rubbings: first down the left path after Zul'Alai, second partly inside a skull in the pirate area, third near Var'Taka, fourth near Min'loth.",
         "First Tablet of I'lalai", "Second Tablet of I'lalai", "Third Tablet of I'lalai", "Fourth Tablet of I'lalai"),
       objective(95789, nil, "Loot ten artifacts from the Saltseer pirates. Check the count before leaving with the group.", "10 Voodoo-Infused Artifacts"),
-      objective(95791, nil, "Kill three Saltseer Coroners along the pirate route and defeat Captain Dreadrise.", "3 Saltseer Coroners", "Captain Dreadrise"),
+      objective(95791, nil, "Defeat Captain Dreadrise and kill three Saltseer Coroners near his wreck. Interrupt the Coroners' Healing Wave and Chain Lightning.", "Captain Dreadrise", "3 Saltseer Coroners"),
       objective(95776, nil, "Defeat the naga boss Var'Taka.", "Var'Taka"),
       objective(96774, nil, "Loot the Ancient Gurubashi Idol after defeating Deathless Marrow.", "Ancient Gurubashi Idol"),
     }, {

@@ -147,6 +147,26 @@ do
 end
 
 do
+  local name = "Hall of Thanes"
+  add({ id = "dungeon-hall-of-thanes", title = name, zone = m.ironforge, levels = { 13, 18 },
+    instanceID = 3065, instance = "The Hall of Thanes",
+    bosses = B.horde.bosses("dungeon-hall-of-thanes"),
+    sources = {
+      "https://www.method.gg/wow-forever/dungeons/hall-of-thanes",
+      "https://www.wowhead.com/forever/quest=96395/an-ancient-grudge",
+    } }, {
+      note("Horde approach", "The entrance is inside hostile Ironforge. Travel with your group and watch for guards. From the High Seat, take the ramp on the left down into Old Ironforge."),
+      enter(name, B.at("Hall of Thanes portal", 27.98, 47.78, m.ironforge),
+        "Cross Thom's bridge below Old Ironforge and enter the portal.",
+        { { 43.5, 52.0 }, { 38.1, 52.9 }, { 32.2, 44.44 } }),
+    }, {
+      accept(96395, nil, "Take An Ancient Grudge from the Ghostly Attendant in the opening halls before pulling Faldrim."),
+      objective(96395, nil, "Clear the ghosts around the tomb and defeat Faldrim Anvilmar.", "Faldrim Anvilmar"),
+      finish(96395, nil, "Return to the Ghostly Attendant in the opening halls before leaving."),
+    })
+end
+
+do
   local name = "Ruins of Lordaeron"
   local kristof = B.at("Deathguard Kristof", 65.25, 60.2, m.tirisfal)
   local linnea = B.at("Deathguard Linnea", 65.49, 60.25, m.tirisfal)
@@ -175,20 +195,20 @@ do
   q(97292, "Unending Torment", 21, 15, 97291, true)
   add({ id = "dungeon-ruins-of-lordaeron", title = name, zone = m.tirisfal, levels = { 17, 22 }, instanceID = 2999,
     bosses = {
-      { name = "Witherfang", encounter = 3353,
+      { name = "Witherfang", encounter = 3353, npc = 250483,
         tip = "Wait for her alley patrol and pull her alone at range; kill any broodlings that follow. Her poison on the tank can be cleansed but is not urgent." },
-      { name = "The Baron", encounter = 3355,
+      { name = "The Baron", encounter = 3355, npc = 250660,
         tip = "Tank him with your back to a wall and keep melee behind him. His knockout hits hard and stuns the tank, so keep the tank topped up and stun him when you can." },
-      { name = "Viktor the Vile (optional event)", encounter = 3411,
+      { name = "Viktor the Vile (optional event)", encounter = 3411, npc = 256035,
         tip = "The fireplace in the burned house starts five waves before he appears. Begin at full mana because the waves come fast; he is a plain fight after that." },
-      { name = "The Abandoned (optional event)", encounter = 3357,
+      { name = "The Abandoned (optional event)", encounter = 3357, npc = 250631,
         tip = "The statue in the courtyard starts three waves first. Interrupt or stun his Drain Life on the tank and expect Frost Nova on melee." },
-      { name = "Bjork", encounter = 3412,
+      { name = "Bjork", encounter = 3412, npc = 256097,
         tip = "Clear the undead along his path first, ghouls above all. While his green shield is up spells do nothing, so switch to physical attacks or wait it out." },
-      { name = "Rath'mael", encounter = 3354,
+      { name = "Rath'mael", encounter = 3354, npc = 250657,
         tip = "His Flamestrike lands on the tank: interrupt or stun the cast, otherwise melee step out and the tank moves him clear of the fire." },
-      { name = "Lordaeron Captain (rare, may be absent)", encounter = 3408,
-        tip = "He sometimes turns up in the west once the other bosses are dead. Only the Horde can fight him: pull him away from the ruins' patrols." },
+      { name = "Lordaeron Captain (rare, may be absent)", encounter = 3408, npc = 255699,
+        tip = "Check the west side for this rare. Only Horde can fight him. Pull him onto cleared ground, away from the other patrols." },
     },
     sources = { "https://questing.wiki/wow-forever/dungeons/ruins-of-lordaeron/quests/",
       "https://wowforeverinfo.com/guides/ruins-of-lordaeron/" } }, {

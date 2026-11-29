@@ -642,20 +642,7 @@ do
   route.sections[#route.sections + 1] = {
     id = "dungeon-krol-dok-stronghold", title = name, zone = M.riverglades, levels = { 40, 45 },
     instanceID = 3039, instance = name, side = true, category = "dungeon", verified = false,
-    bosses = {
-      { name = "Slavecrusher Grox", encounter = 3450,
-        tip = "Clear the ogre packs on the way slowly and wait for the long patrol to pass. Pull him away from the slave pens." },
-      { name = "Twilight Commander Zarmok", encounter = 3452,
-        tip = "His bleed stacks on the tank, so keep the tank's health high. The big gate behind him opens when he dies." },
-      { name = "Handler Ashka", encounter = 3453,
-        tip = "Two wolves fight with her. Kill or crowd control the wolves first, then her." },
-      { name = "Nar'gurk", encounter = 3449,
-        tip = "Clear or crowd control the gnolls and cultists before engaging Nar'gurk." },
-      { name = "Bossman Toof",
-        tip = "Head across the bridge after Nar'gurk. Look for Toof with his shamans." },
-      { name = "Overseer Mugg", encounter = 3451,
-        tip = "He leaps around the room, so spread out. Kill his adds first: they weaken the healing on the tank." },
-    },
+    bosses = H.bosses("dungeon-krol-dok-stronghold"),
     sources = {
       "https://www.foreverdb.app/en/forever/dungeons-raids/krol-dok-stronghold/quests",
       "https://bindonforever.com/dungeons/kroldok-stronghold",

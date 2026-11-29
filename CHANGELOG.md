@@ -1,5 +1,11 @@
 # Leveling Codex
 
+## v0.34.14
+
+- **New Horde Hall of Thanes checklist.** Find the portal below Old Ironforge and pick up An Ancient Grudge inside before fighting Faldrim Anvilmar.
+- **Dungeon quest routes are clearer.** The Drowned City guide points to all four tablets and explains which pearls open the west barrier. The Alliance Wetlands checklist walks through the prerequisite for Highland Hides. City of Dalaran explains how to prepare the tome that summons Lyn the Ignored.
+- **More boss and rare guides.** Added Pyromancer Braxton, Kroog, and four Blackmaw Hold rares. Updated fight advice for Deathless Marrow, Min'loth, Blazeroar, Unbound Spirit, Snowtalon, and Nanaya.
+
 ## v0.34.13
 
 - **Clearer quest directions.** Raleigh the Devout is upstairs inside the Southshore inn. Mazen Mac'Nadir is in the library by Stormwind's Mage Quarter canal, with Acolyte Dellis upstairs. Corrected more NPC landmarks in Theramore, Booty Bay, Everlook, Gadgetzan, and Ratchet.

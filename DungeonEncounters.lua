@@ -263,18 +263,24 @@ local mechanics = {
   ["Bruegal Ironknuckle"] = { { "Nearby prisoners", "Clear them before pulling the rare." } },
 
   -- The Drowned City
-  ["Zul'Alai"] = { { "Monstrous Slam", "Step out of melee before the cast finishes to avoid the stun." } },
+  ["Zul'Alai"] = {
+    { "Monstrous Slam", "Step out of melee before the cast finishes to avoid the stun." },
+    { "Rotted Strike", "Ranged stay back. Dispel the attack and movement slow from the tank first." },
+    { "Undying Oath", "At 30% he attacks faster and heals himself. Use tank defensives and finish him quickly." },
+  },
   ["Var'Taka"] = {
-    { "Harpoon", "If pulled into melee, move out of the tank's side quickly." },
-    { "Cleave", "Face the boss away. Control the Brinescale Priestesses." },
+    { "Brinescale Priestesses", "Control or kill both priestesses first. They heal themselves and Var'Taka." },
+    { "Harpoon and Cleave", "Tank faces him away from the group. If Harpoon pulls you in, move behind him." },
   },
   ["Captain Dreadrise"] = {
-    { "Waterbolt Volley", "Save an interrupt for the party-wide cast." },
-    { "Embrine", "Destroy the Abyssal Bubble to free the trapped player." },
+    { "Waterbolt Volley", "Interrupt the party-wide cast. Dreadrise can also be stunned." },
+    { "Embrine", "Switch to the Abyssal Bubble immediately and break it before the trapped player drowns." },
   },
+  ['"Pyromancer" Braxton'] = { { "Head Smash", "Keep the tank healthy through the stun and clear nearby pirates before pulling." } },
   ["Deathless Marrow"] = {
-    { "Bloodbolt", "Keep the tank healthy while dealing with the add waves." },
-    { "Reinforcements", "Control sorcerers and focus the Guardians before they can stun players with Shield Slam." },
+    { "Bloodbolt", "Heal through damage to the whole party." },
+    { "Reinforcements", "Kill Shield Slam Guardians first. Bring adds to Marrow for cleave and interrupt Sorcerer Fireballs." },
+    { "Poisoned Blood", "Each add you kill makes Marrow take 20% more damage. Use the opening to focus the boss." },
   },
   ["Gill"] = { { "Throw Dynamite", "Move out of the bomb landing area." } },
   ["Umbra"] = { { "Rend", "Several bleeds can stack up. Kill the Muckdwellers first." } },
@@ -283,14 +289,15 @@ local mechanics = {
     { "Waterbolt", "Watch the tank's health. Surface through the opening above if needed." },
   },
   ["Min'loth the Serpent"] = {
-    { "Drench and Deluge", "Heal heavy tank damage, then cover the group-wide channel." },
+    { "Drench", "In troll form, keep the tank healthy through the heavy single-target hit." },
+    { "Deluge", "Try to interrupt the channel. Heal the group if it goes through. He returns to full health in serpent form." },
     { "Fear and Poison Bolt Volley", "In serpent form, use fear breaks and cleanse the poison quickly." },
   },
 
   -- Krol'dok Stronghold
   ["Slavecrusher Grox"] = { { "Force Compliance", "Pick up the prisoners he pulls into the fight and keep them off the healer." } },
   ["Twilight Commander Zarmok"] = { { "Stacking bleed", "Keep the tank high and use a defensive as the bleed builds." } },
-  ["Handler Ashka"] = { { "Command: Kill!", "Control and kill the wolves first. Help the player they fixate on." } },
+  ["War Handler Ashka"] = { { "Command: Kill!", "Control and kill Snarlfang and Terrorhowl first. Help the player they fixate on." } },
   ["Nar'gurk"] = {
     { "Convert", "Use controlled damage to bring the charmed player to half health and free them." },
     { "Shadow Bolt Volley", "Be ready to heal the whole group." },
@@ -299,7 +306,8 @@ local mechanics = {
     { "Mortal Strike", "Watch the tank while healing on them is reduced." },
     { "Bloodlust and bridge adds", "Focus the shamans and control the Brutes coming from the bridge." },
   },
-  ["Overseer Mugg"] = {
+  ["Kroog"] = { { "Cleave", "Face Kroog away from the group and keep melee behind him." } },
+  ["Overlord Mugg"] = {
     { "Mugg's Fury", "Expect harder tank damage after his weapon swaps." },
     { "Crushing Slam", "Spread so the leap and knockback catch fewer players." },
   },
