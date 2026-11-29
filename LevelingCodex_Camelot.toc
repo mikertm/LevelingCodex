@@ -35,9 +35,12 @@ QuestHorde3040.lua
 QuestHorde4050.lua
 QuestHorde5060.lua
 QuestHordeRiverglades.lua
+QuestAuditRoutes.lua
+QuestHyjalData.lua
 QuestHordeDungeons.lua
 QuestHordeDungeons3045.lua
 QuestHordeDungeons4560.lua
+QuestForeverDungeons.lua
 QuestHordeClassWarriorPaladin.lua
 QuestHordeClassHunterRogue.lua
 QuestHordeClassCasters.lua

@@ -370,6 +370,7 @@ end
 -- 52-53: Orgrimmar, Loh'atu, Valormok and Kim'jael in Azshara.
 do
   local az = on.azshara
+  local izvi = az("Izvi Gildfizz", 22.45, 51.90)
   need(81, "Ripple Delivery", 48, 42, 77)
   need(4300, "Bone-Bladed Weapons", 52, 48)
   need(3504, "Betrayed", 53, 44)
@@ -387,9 +388,14 @@ do
   need(3601, "Kim'jael Indeed!", 53, 47)
   need(5534, "Kim'jael's \"Missing\" Equipment", 53, 47, 3601)
   need(3568, "Seeping Corruption", 52, 45)
+  need(91735, "Remote Contact", 52, 44, nil, true)
+  need(91569, "Blue Gold", 53, 45, nil, true)
+  need(92346, "Beneath Nordrassil", 55, 45, nil, true)
 
   chapter("azshara-52", "Orgrimmar and Azshara", M.azshara, 52, 53, {
     "https://www.wowhead.com/forever/zone=16/azshara",
+    "https://www.forever-xp.com/quests/91569/",
+    "https://www.wowhead.com/forever/quest=92346/beneath-nordrassil",
     QUEST_RECORDS,
   }, { "felwood-alt", "ungoro-alt" }, {
     action("sethearth", P.gryshka, "Bind at the inn in the Valley of Strength.", ORGRIMMAR_BIND),
@@ -398,6 +404,7 @@ do
       { name = "Quest log", drop = { 7068 } }),
     finish(81, P.dran, "Dran Droffers in the Drag takes the barrel from the Hinterlands, if you carry it."),
     B.ifReady(finish(4300, P.jesrimon, "Jes'rimon, in the Cleft of Shadow, takes the eight White Ravasaur Claws from Un'Goro.")),
+    B.optional(accept(91735, P.jesrimon, "Take Jes'rimon's message to Jediga in Valormok.")),
     accept(3504, P.belgrom, "Belgrom Rockmaul in the Valley of Honor gives you a sealed letter for Azshara."),
     accept(4494, P.zilzibin, "Zilzibin Drumlore sends you to an alchemist in Gadgetzan. Keep it for your Tanaris trip."),
     taxi("fly", B.at("Vhulgra", 73.18, 61.59, 1440), F.splintertree, "Fly to Splintertree Post in Ashenvale."),
@@ -409,6 +416,8 @@ do
       "6 Highborne Apparition", "6 Highborne Lichling"), 5536),
     finish(5535, P.lohatu), finish(5536, P.lohatu),
     taxi("getfp", P.kroum, F.valormok, "Ride north to Valormok and learn the flight path from Kroum."),
+    B.optional(finish(91735, P.jediga)),
+    B.optional(accept(91569, izvi, "Izvi wants a Mana-Siphoning Wand from the Blood Elf Arcanists.")),
     finish(3504, P.agtor, "Ag'tor Bloodfist waits in the Valormok camp."), accept(3505, P.agtor),
     accept(3517, P.jediga, "Jediga, next to him, wants four stone tablets from the Ruins of Eldarath."),
     action("goto", P.kimjael, "Ride north-east across Azshara to the cliff above the Thalassian Base Camp."),
@@ -417,6 +426,8 @@ do
       "10 Blood Elf Reclaimer", "10 Blood Elf Surveyor"), 3601),
     along(objective(3601, az(nil, 57.8, 28.0), "Search the crates around the camp for Kim'jael's four missing things.",
       "Kim'Jael's Compass", "Kim'Jael's Scope", "Kim'Jael's Stuffed Chicken", "Kim'Jael's Wizzlegoober"), 3505),
+    B.optional(objective(91569, az(nil, 67.07, 28.10), "Kill Blood Elf Arcanists in the eastern part of the encampment and loot a Mana-Siphoning Wand.",
+      "Mana-Siphoning Wand")),
     finish(3505, P.tome, "Magus Rimtori's camp is at the east end of the base camp. Click the Kaldorei Tome of Summoning there."),
     accept(3506, P.tome),
     objective(3506, P.crystal, "Destroy the arcane focusing crystal beside the tome, then kill Magus Rimtori when she comes for you.",
@@ -434,6 +445,7 @@ do
     finish(5534, P.kimjael),
     action("goto", P.jediga, "Ride back west to Valormok."),
     finish(3517, P.jediga), accept(3561, P.jediga),
+    B.optional(finish(91569, izvi)),
     accept(3518, P.jediga, "Jediga also sends tablets to Magatha in Thunder Bluff and Jes'rimon in Orgrimmar. Keep them for those visits."),
     accept(3541, P.jediga),
     finish(3506, P.agtor), accept(3507, P.agtor, "Ag'tor sends you back to Belgrom in Orgrimmar."),
@@ -589,7 +601,8 @@ do
       "Fly to Marshal's Refuge. Without that flight path, ride west out of Gadgetzan and down the ramp into Un'Goro, then north to the refuge."),
     taxi("getfp", P.gryfe, F.marshal, "Learn the Marshal's Refuge flight path from Gryfe."),
     accept(3883, P.holanyee), accept(3881, P.williden), accept(3882, P.spark),
-    accept(4285, P.collie, "J.D. Collie in the cave asks you to find the three crystal pylons."), accept(4287, P.collie), accept(4288, P.collie),
+    B.withGuide("ungoro-pylons", action("note", P.collie,
+      "For the pylon quests, open Collie's side route. It starts with Crystals of Power.", { name = "The Three Pylons" })),
     accept(4492, P.spraggle, "Spraggle Frock's friend Ringo is lost near the volcano."),
     accept(4501, P.pterrordaxSign, "Read the warning sign next to Spraggle."),
     accept(4145, P.larion, "Larion wants the bloodpetal plants culled."), accept(4503, P.shizzle),
@@ -636,7 +649,7 @@ do
     finish(4491, P.spraggle), finish(4501, P.spraggle),
     finish(3883, P.holanyee), finish(3881, P.williden), finish(3882, P.spark),
     finish(4285, P.collie), finish(4287, P.collie), finish(4288, P.collie),
-    accept(4321, P.collie), finish(4321, P.collie, "Wait for Collie to study the readings."),
+    finish(4321, P.collie, "Wait for Collie to study the readings."),
     finish(4503, P.shizzle), finish(4145, P.larion),
     accept(4147, P.larion, "Larion sends you to Marvon's workshop in Ratchet."),
     objective(4301, ug("U'cha", 68.14, 12.56), "If you took Torwa's last task, U'cha lives at the back of the north-east gorilla cave.", "U'cha's Pelt"),
@@ -718,6 +731,7 @@ do
   }, { "plaguelands-alt", "winterspring-alt" }, {
     taxi("fly", B.at("Kroum", 21.96, 49.62, 1447), F.valormok, "Fly from Ratchet to Valormok in Azshara."),
     finish(3562, P.jediga, "Give Jediga Magatha's note."), finish(3563, P.jediga, "And Jes'rimon's note."),
+    B.optional(accept(92346, P.jediga, "Save Jediga's news for Nara Wildmane on your next Thunder Bluff stop.")),
     accept(3542, P.jediga, "Jediga's last tablet goes to Andron Gant in the Undercity. Keep it for the Plaguelands."),
     taxi("fly", B.at("Brakkar", 34.44, 53.96, 1448), F.bloodvenom, "Fly to Bloodvenom Post in Felwood."),
     accept(4506, P.winna, "Winna gives you a kitten to take to the corrupted moonwell."),
@@ -1114,6 +1128,7 @@ do
     finish(3564, P.jediga, "Give Jediga Andron's payment beside the flight master."),
     taxi("fly", B.at("Tal", 47, 49.82, 1456), F.bluff, "Fly to Thunder Bluff: from Valormok, or from Bloodvenom Post if you skipped Azshara."),
     finish(4987, P.nara, "Nara Wildmane lives on the Elder Rise."), finish(4883, P.nara),
+    B.optional(finish(92346, P.nara, "Tell Nara what Jediga learned about the burrows beneath Nordrassil.")),
     taxi("fly", B.at("Bulkrek Ragefist", 51.6, 25.4, 1446), F.gadgetzan, "Fly to Gadgetzan."),
     accept(4507, P.pestlezugg, "Pestlezugg wants the brain of the Gorishi Hive Queen."),
     withItem(12928, part(5163, 2, P.sprinkle, "Scare Sprinkle with the mechanical yeti.", "Sprinkle scared")),
@@ -1204,7 +1219,9 @@ do
     objective(8282, sil("Noggle's Satchel", 44.56, 91.38), "Noggle's satchel lies among the scorpids.", "Noggle's Satchel"),
     B.optional(objective(8283, sil("Deathclasp", 45.07, 92.31), "Deathclasp lurks nearby. Kill it only with help.", "Deathclasp's Pincer")),
     finish(8279, P.ortell, "Ride north-east to Hermit Ortell."), accept(8287, P.ortell),
-    accept(8323, P.ortell), B.ifReady(finish(8323, P.ortell, "Give Ortell your other ten Encrypted Twilight Texts.")),
+    B.optional(accept(8323, P.ortell, "Ortell wants ten more Encrypted Twilight Texts.")),
+    B.optional(objective(8323, sil(nil, 40.9, 42.2), "If you still need texts, kill Twilight cultists in the camp west of Cenarion Hold.", "10 Encrypted Twilight Text")),
+    B.optional(finish(8323, P.ortell, "Give Ortell the ten Encrypted Twilight Texts.")),
     action("goto", P.noggle, "Ride back to Cenarion Hold."),
     finish(8282, P.noggle), B.optional(finish(8283, P.vish, "Vish Kozus pays for Deathclasp's pincer.")),
     finish(8304, P.maralith), finish(8287, P.maralith),

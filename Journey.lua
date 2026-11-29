@@ -880,6 +880,14 @@ end
 
 local hookedMap
 function J.drawWorld(force)
+  if ns.db().showJourneyMap ~= true then
+    J.worldLine = "off (Journey > Show my trail on the world map)"
+    if wtrail then
+      wtrail.key = nil
+      wtrail:Hide()
+    end
+    return
+  end
   local frame, child = worldCanvas()
   if not child then return end
   if not hookedMap then
@@ -925,13 +933,11 @@ function J.drawWorld(force)
   local shown = frame.IsShown and frame:IsShown()
   local map = try(frame.GetMapID, frame)
   local key = tostring(map) .. ":" .. tostring(J.trailVersion) .. ":" .. tostring(J.version) .. ":" .. worldZoom()
-    .. ":" .. tostring(ns.db().noJourneyMap)
   if not force and key == wtrail.key then return end
   wtrail.key = key
   for _, d in ipairs(wtrail.dots) do d:Hide(); d.edge:Hide() end
   for _, l in ipairs(wtrail.lines or {}) do l:Hide() end
   for _, p in ipairs(wtrail.pins) do p:Hide() end
-  if ns.db().noJourneyMap then J.worldLine = "off (Journey > Show my trail on the world map)"; wtrail:Hide(); return end
   if not shown then J.worldLine = J.worldLine or "the map is closed"; return end
   if type(map) ~= "number" then J.worldLine = "no map shown"; wtrail:Hide(); return end
   local w, h = tonumber(child:GetWidth()) or 0, tonumber(child:GetHeight()) or 0

@@ -5373,6 +5373,51 @@ function S.questBootyBayArrival()
   check(questText(frame, "Turn in - Deliver to MacKinley"), "the turn-in stays current without pressing Next")
 end
 
+function S.questPowderfuseShipping()
+  MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = 42, 2548, 77.1, 52.9
+  S.login()
+  slash("quests")
+  clickGuide("Powderfuse Shipping: Friz and Tazzik")
+  local frame = questViewer()
+  check(questText(frame, "Finish Smuggler's Bargain"), "shipping explains its prerequisite")
+  check(not questText(frame, "Accept - Shipping and Handling"), "Friz's pickup waits for Smuggler's Bargain")
+  MOCK.questDone[95294] = true
+  MOCK.event("QUEST_TURNED_IN", 95294)
+  check(questText(frame, "Accept - Shipping and Handling"), "Friz's pickup appears after turning in Smuggler's Bargain")
+
+  MOCK.questLog = { { questID = 95296, isComplete = true } }
+  MOCK.event("QUEST_ACCEPTED", 95296)
+  MOCK.event("QUEST_LOG_UPDATE")
+  check(questText(frame, "Powderfuse Port - Steamwheedle Port"), "the shipment leads to the outbound ship")
+  walkTo(1446, 67.6, 23.1)
+  check(questText(frame, "Turn in - Shipping and Handling"), "arrival passes the ship step and leads to customs")
+end
+
+function S.questUnGoroPylonUnlock()
+  MOCK.faction, MOCK.race, MOCK.level = "Horde", "Orc", 54
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1449, 41.92, 2.7
+  S.login()
+  slash("quests")
+  clickGuide("Un'Goro: J.D. Collie and the Three Pylons")
+  local frame = questViewer()
+  check(questText(frame, "Accept - Crystals of Power"), "Collie starts the route with Crystals of Power")
+  MOCK.questDone[4284] = true
+  MOCK.event("QUEST_TURNED_IN", 4284)
+  check(questText(frame, "Accept - The Northern Pylon"), "the crystal hand-in advances the route to the pylons")
+end
+
+function S.questGelkisContinuation()
+  MOCK.faction, MOCK.race, MOCK.level = "Horde", "Orc", 41
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1443, 36.22, 79.25
+  MOCK.questDone[1368], MOCK.questDone[1370], MOCK.questDone[1373] = true, true, true
+  S.login()
+  slash("quests")
+  clickGuide("Gelkis Village and the Valley of Bones")
+  local frame = questViewer()
+  check(questText(frame, "Accept - Valley of Bones"), "turning in Ongeku opens the Forever branch at Uthek")
+  check(not questText(frame, "Accept - Khan Jehn"), "the later Khan Jehn does not replace the Valley of Bones pickup")
+end
+
 function S.questSkycutterDalaranJoin()
   MOCK.race, MOCK.level = "Skyborne", 12
   MOCK.questMap, MOCK.questX, MOCK.questY = 1416, 12.3, 56.3
@@ -14425,12 +14470,21 @@ function S.journeyTab()
     WorldMapFrame:Show()
     MOCK.advance(2.1)
     local trail = _G.LevelingCodexJourneyTrail
+    check(not trail or not trail:IsShown(), "the Journey overlay is hidden by default")
+    check(#MOCK.ns.journey.runs(1429, 30) > 0, "the Journey map still has recorded trail runs")
+
+    click(win(), "Show my trail on the world map")
+    trail = _G.LevelingCodexJourneyTrail
     local shown = 0
     for _, r in ipairs(trail and { trail:GetRegions() } or {}) do if r:IsShown() then shown = shown + 1 end end
-    check(trail and trail:IsShown() and shown > 2, "the world map shows the trail (" .. shown .. ")")
+    check(LevelingCodexDB.showJourneyMap == true and trail and trail:IsShown() and shown > 2,
+      "the world map shows the trail after opting in (" .. shown .. ")")
     click(win(), "Show my trail on the world map")
-    MOCK.advance(2.1)
-    check(not trail:IsShown(), "the setting hides the world map trail")
+    check(not LevelingCodexDB.showJourneyMap and not trail:IsShown(), "the setting hides the world map trail")
+    local points = LevelingCodexCharDB.journey.points
+    MOCK.questX = MOCK.questX + 3
+    MOCK.advance(6.3)
+    check(LevelingCodexCharDB.journey.points > points and not trail:IsShown(), "travel recording continues while the overlay is hidden")
     WorldMapFrame:Hide()
   end
   click(win(), "Erase the journal")

@@ -413,6 +413,66 @@ do
     })
 end
 
+-- The Drowned City. Kin'weelay's lead-in and Aggro'gosh's reef quest are also on the leveling route.
+do
+  local id, name = "dungeon-drowned-city", "The Drowned City"
+  local kinweelay = on.stv("Kin'weelay", 32.27, 27.71)
+  local aggrogosh = on.stv("Commander Aggro'gosh", 32.2, 28.9)
+  local krazek = on.stv("Krazek", 26.94, 77.21)
+  local mazu = on.mulgore("Mazu'kon", 32.5, 20.66)
+  local gadrin = on.durotar("Master Gadrin", 55.95, 74.72)
+  local hollow = on.stv("Sunken Hollow", 21.4, 27.9)
+  H.need(95775, name, 40, 30, 95770, true)
+  H.need(95776, "The Only Good Brinescale...", 38, 30, { 95770, 95773 }, true)
+  H.need(96774, "Ancient Gurubashi Idol", 40, 30, nil, true)
+  H.need(96078, "A Tale Spun Around the Fire", 40, 30, 95775, true)
+
+  local encounters = bosses(id, nil, {
+    ["Deathless Marrow"] = { name = "Deathless Marrow", encounter = 3478,
+      tip = "Click both Glowing Pearls to open the room. Loot the Ancient Gurubashi Idol if you have Mazu'kon's quest." },
+  })
+  add({ id = id, title = name, zone = M.stv, levels = { 35, 40 }, instanceID = 2970,
+    instance = name, bosses = encounters,
+    sources = {
+      "https://pullcall.com/forever/db/quest/95775-the-drowned-city",
+      "https://pullcall.com/forever/db/quest/95776-the-only-good-brinescale",
+      "https://pullcall.com/forever/db/quest/96078-a-tale-spun-around-the-fire",
+      "https://www.icy-veins.com/wow-forever/drowned-city-quests/", qdb,
+    } }, {
+      accept(96774, mazu, "Find Mazu'kon at Camp Gev'rek on Skywatcher Plateau, north-west of Thunder Bluff in Mulgore. This pickup is in Kalimdor, so take it before traveling to Stranglethorn if you can."),
+      accept(629, kinweelay, "Start with Kin'weelay in Grom'gol Base Camp."),
+      accept(95773, aggrogosh, "Take Aggro'gosh's reef quest before swimming out. It unlocks his dungeon quest along with Locating the Lost City."),
+      objective(629, on.stv("Gri'lek the Wanderer", 24.8, 23.0),
+        "Dive to the troll statue on the Vile Reef for a Tablet Shard.", "Tablet Shard"),
+      objective(95773, on.stv(nil, 23.4, 25.3), "Kill Brinescale Skirmishers around the reef for their tridents.", "10 Brinescale Tridents"),
+      finish(629, kinweelay), finish(95773, aggrogosh),
+      accept(95748, kinweelay),
+      objective(95748, on.stv("Fall of Gurubashi", 23.0, 12.0),
+        "Ride north up the coast to the Ruins of Zul'Kunda. Make a rubbing at the Fall of Gurubashi tablet.", "Third Troll Legend"),
+      finish(95748, kinweelay), accept(95770, kinweelay),
+      objective(95770, hollow, "Swim west past the reef and explore the entrance to Sunken Hollow. Return to Grom'gol before entering with your group.", "Discover the cavern entrance"),
+      finish(95770, kinweelay),
+      accept(95775, kinweelay, "Take Kin'weelay's quest for the four tablet rubbings inside the dungeon."),
+      accept(95776, aggrogosh, "Take Aggro'gosh's quest to defeat Var'Taka."),
+      accept(95789, krazek, "Fly to Booty Bay from Thysta or ride south along the road. Krazek has two pirate quests on the inn's upper balcony."),
+      accept(95791, krazek),
+      enter(name, hollow, "Head back to Grom'gol. Swim out south of the Haunted Isle and dive by the large crab remains. Follow the underwater cavern to the portal with your group."),
+    }, {
+      objective(95775, nil, "Make rubbings of all four tablets. Search the left path after Zul'Alai, the pirate area by the skull, and the rooms near Var'Taka and Min'loth.",
+        "First Tablet of I'lalai", "Second Tablet of I'lalai", "Third Tablet of I'lalai", "Fourth Tablet of I'lalai"),
+      objective(95789, nil, "Loot ten artifacts from the Saltseer pirates. Check the count before leaving with the group.", "10 Voodoo-Infused Artifacts"),
+      objective(95791, nil, "Kill three Saltseer Coroners along the pirate route and defeat Captain Dreadrise.", "3 Saltseer Coroners", "Captain Dreadrise"),
+      objective(95776, nil, "Defeat the naga boss Var'Taka.", "Var'Taka"),
+      objective(96774, nil, "Loot the Ancient Gurubashi Idol after defeating Deathless Marrow.", "Ancient Gurubashi Idol"),
+    }, {
+      finish(95776, aggrogosh), finish(95775, kinweelay),
+      accept(96078, kinweelay, "Take Kin'weelay's tablet etchings to Master Gadrin in Durotar."),
+      finish(95789, krazek, "Fly or ride to Booty Bay and deliver the artifacts to Krazek."), finish(95791, krazek),
+      finish(96078, gadrin, "Sail from Booty Bay to Ratchet, then ride north into Durotar and south-east to Sen'jin Village. From Grom'gol, take the zeppelin and ride south. Give Master Gadrin the etchings."),
+      finish(96774, mazu, "Return the idol to Mazu'kon. Fly to Thunder Bluff from Ratchet or Orgrimmar, then ride out to Skywatcher Plateau."),
+    })
+end
+
 -- Razorfen Downs. Andrew Brownell's skull, Myriam's outdoor count, Belnistrasz and Varimathras's follow-up.
 do
   local name = "Razorfen Downs"

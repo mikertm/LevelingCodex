@@ -1,5 +1,14 @@
 # Leveling Codex
 
+## v0.34.12
+
+- **Journey trails are off on the world map by default.** Journey still records your travel and shows it on its own maps. To show the overlay again, turn on **Show my trail on the world map** on the Journey Map page.
+
+- **Mount Hyjal leveling for both factions.** Open the level 57–60 alternate for the Darkwhisper Gorge approach, both flight paths, the Foothills and Elderwild quests, and the Summit postal chain.
+- **Four new dungeon checklists.** Horde can follow the Drowned City lead-in from Kin'weelay. Both factions get Alcaz Prison, Blackmaw Hold, and the Shaper's Terrace, with quest pickups, encounter tips, and hand-ins.
+- **Quest chains filled in.** Both factions can follow Friz's shipment from Powderfuse Port to Tanaris and back. Horde can follow the Gelkis through the Valley of Bones, unlock Portals of the Legion with Hand of Iruxos, and start the Un'Goro pylon loop with Crystals of Power.
+- **More late-level quest support.** Added faction quest stops in Azshara and a collection step for True Believers in Silithus. The Morrow Stone step now explains how to get the Sparkling Stone from the monolith.
+
 ## v0.34.11
 
 - **Fixed Deliver the Second Shipment.** The Alliance Swamp of Sorrows guide now sends you to Watcher Biggs for the second shipment after you turn in Driftwood. The Farholde Keep guide handles the delivery to Demar Brant.

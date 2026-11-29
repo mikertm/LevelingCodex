@@ -188,6 +188,9 @@ do
     action("hearth", P.thulbek, "Hearth to Grom'gol.", gromgol),
     finish(572, P.mokthardin), finish(598, P.kinweelay), finish(95770, P.kinweelay),
     finish(585, P.cauldron),
+    B.withGuide("dungeon-drowned-city", action("note", P.kinweelay,
+      "After Locating the Lost City, Kin'weelay offers The Drowned City. Open the dungeon checklist for his quest, Aggro'gosh's follow-up and the other pickups before you swim in.",
+      { name = "The Drowned City", ifDone = 95770, unlessDone = 95775 })),
     accept(1261, P.cauldron, "The cauldron has one more message: Marg's pendant must reach Nazeer in Brackenwall. You pass there at 42."),
     action("goto", P.erlgadin, "Ride north up the road to Nesingwary's Expedition."),
     finish(78823, P.hemet, "If you carry the primitive drawing from the Badlands, show it to Hemet."),
@@ -317,14 +320,15 @@ do
     qdb,
   }, { "tanaris-41", "dustwallow-40" }, {
     taxi("fly", B.at("Thalon", 21.6, 74.1, 1443), "Shadowprey Village, Desolace", "Fly from Thunder Bluff to Shadowprey Village."),
-    accept(5581, taiga, "Taiga Wisemane in Shadowprey Village gives you the box for banishing the Mannoroc portals."),
+    B.optional(B.with({ ifDone = 5381 }, accept(5581, taiga, "After Hand of Iruxos, take Taiga's box for banishing the Mannoroc portals."))),
+    -- Carry-ins for players who already have the older Gelkis quests. The separate
+    -- Gelkis guide follows Forever's Valley of Bones branch after Ongeku.
     finish(1373, uthek, "Ride east to the Gelkis village and give Uthek the Wise Ongeku's shard."),
-    accept(1374, uthek),
     accept(6134, hornizz, "Hornizz Brimbuzzle camps near the Kodo Graveyard. He lends you a crate of ghost magnets."),
     accept(1488, takata, "Takata Steelblade, at Ghost Walker Post, wants the demon lords of Mannoroc Coven dead."),
     action("goto", ds(nil, 53.5, 76.0), "Ride south to Mannoroc Coven."),
-    note(objective(5581, ds(nil, 53.5, 78.0), "Use Taiga's box at the demon portals around the coven and kill the guardian each one sends out.",
-      "6 Demon Portal Guardian"), "The portals' spots are not in the quest data; look around the coven."),
+    B.optional(note(objective(5581, ds(nil, 53.5, 78.0), "Use Taiga's box at the demon portals around the coven and kill the guardian each one sends out.",
+      "6 Portals Banished"), "The portals' spots are not in the quest data; look around the coven.")),
     objective(1488, ds("Lord Azrethoc", 57.0, 75.7), "Kill Lord Azrethoc on the east side of the coven and Jugkar Grim'rod beside the ruins to the south.",
       "Lord Azrethoc", "Jugkar Grim'rod"),
     objective(1374, ds("Khan Jehn", 66.0, 80.4), "Ride east to the Magram village. Khan Jehn waits in the largest tent; clear his guards first.",
@@ -336,15 +340,15 @@ do
       "8 Ghost-o-plasm")),
     finish(1488, takata, "Ride back north to Ghost Walker Post."),
     finish(6134, hornizz),
-    finish(1374, uthek), accept(1380, uthek),
+    finish(1374, uthek),
     note(objective(1380, ds(nil, 33.0, 56.1), "Ride north to the Maraudine centaur camp. Its scouts drop a war horn mouthpiece; use it to call Khan Hratha and kill him for the key fragment.",
       "Maraudine Key Fragment"), "Where the horn is blown is not in the quest data; check it in game."),
     accept(6132, melizza, "Hornizz's cousin Melizza is held in the same Maraudine camp. Free her."),
     objective(6132, melizza, "Escort Melizza out of the camp to safety.", "Melizza escorted"),
     finish(6132, hornizz, "Tell Hornizz his cousin is safe."),
     finish(1380, uthek),
-    action("goto", taiga, "Ride west back to Shadowprey Village."),
-    finish(5581, taiga),
+    B.with({ ifOnQuest = 5581 }, action("goto", taiga, "Ride west back to Shadowprey Village.")),
+    B.optional(finish(5581, taiga)),
   })
 end
 

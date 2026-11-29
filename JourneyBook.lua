@@ -1120,12 +1120,12 @@ local function mapPage(V, y)
   end
   top = ly
   ly = cardTitle(L, "YOUR JOURNAL", 0, ly, W)
-  U.check("Show my trail on the world map", 14, ly, not ns.db().noJourneyMap, function()
+  U.check("Show my trail on the world map", 14, ly, ns.db().showJourneyMap == true, function()
     local db = LevelingCodexDB
-    if type(db) == "table" then db.noJourneyMap = not db.noJourneyMap or nil end
+    if type(db) == "table" then db.showJourneyMap = db.showJourneyMap ~= true or nil end
     J.drawWorld(true)
     U.refresh()
-  end, "Draws your trail, level stars and skulls on the world map you have open.")
+  end, "Draws your trail, level stars and skulls on the world map. The Journey maps show your recorded trail independently.")
   ly = ly + 28
   U.check("Record my trail", 14, ly, not ns.db().noJourneyTrail, function()
     local db = LevelingCodexDB

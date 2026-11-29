@@ -649,7 +649,8 @@ do
     accept(2844, rockbiter, "Rockbiter, a gentle giant, sits at the edge of the Ruins of Ravenwind."),
     finish(2844, shay, "Shay Leafrunner wanders far to the north-west, near the Equinex Monolith."), accept(2845, shay, "Before leaving, take Shay's Bell from the chest beside her."),
     withItem(9263, objective(2879, monolith, "In the Ruins of Ravenwind, collect an essence from each of the four flames: Samha, Imbel, Lahassa and Byltan. With all four in your bags, use Troyas' Stave beside the Equinex Monolith.", "Stave of Equinex")),
-    finish(2879, monolith), accept(2942, monolith),
+    finish(2879, monolith),
+    accept(2942, monolith, "Interact with the Equinex Monolith again for the Sparkling Stone. Take the stone and the charged stave back to Troyas."),
     note(action("collect", fe("Evoroot", 44.6, 10.2),
       "Ride east to the Ruins of Isildien. Set the Bait down beside Miblon Snarltooth and take the Evoroot while he eats.",
       { item = 11242, count = 1, ifOnQuest = 3909 }), "Reference guide A uses the Bait this way; the Evoroot is an object in the ruins (quest database)."),
@@ -676,6 +677,7 @@ end
 do
   local az = on.azshara
   local kimjael = az("Kim'jael", 53.45, 21.82)
+  local truesong = az("Commander Truesong", 11.81, 78.35)
   local wiley = at("Innkeeper Wiley", 62.0, 39.4, M.barrens)
   local ratchet = { bind = "Ratchet" }
 
@@ -685,14 +687,20 @@ do
   q(3461, "Return to Tymor", 52, 45, 3449)
   q(4502, "Volcanic Activity", 55, 49)
   q(3444, "The Stone Circle", 51, 46, 3445)
+  q(88809, "Preserving Eldarath", 52, 45, nil, true)
+  q(88812, "Reclaiming Ravencrest", 55, 47, nil, true)
 
   chapter("azshara-53", "Azshara: Kim'jael and the Runes", M.azshara, 53, 53, {
     "https://www.wowhead.com/forever/zone=16/azshara",
+    "https://www.wowhead.com/forever/quest=88809/preserving-eldarath",
+    "https://www.wowhead.com/forever/quest=88812/reclaiming-ravencrest",
     "Cached quest records (revision 0f7d8ad)",
   }, {
     taxi("fly", B.at("Bragok", 63.1, 37.2, 1413), RATCHET, "Fly to Ratchet."),
     action("sethearth", wiley, "Bind at the Ratchet inn.", ratchet),
     taxi("fly", B.at(nil, 11.9, 77.5, 1447), TALRENDIS, "Fly to Talrendis Point."),
+    B.optional(accept(88809, truesong, "Commander Truesong needs the relics and the head of the naga captain in Eldarath.")),
+    B.optional(accept(88812, truesong, "Take Truesong's ward if you plan to visit Ravencrest Monument on the southern peninsula.")),
     accept(3601, kimjael, "Kim'jael, a goblin, stands on the cliff above the Thalassian camp in northern Azshara."),
     objective(3601, az(nil, 56.6, 28.4), "Search the Thalassian Base Camp below him for his four lost items. The naga guards hit hard in pairs.",
       "Kim'Jael's Compass", "Kim'Jael's Scope", "Kim'Jael's Stuffed Chicken", "Kim'Jael's Wizzlegoober"),
@@ -700,10 +708,20 @@ do
     withItem(10445, objective(3449, az(nil, 42.3, 64.1), "Ride south to the Ruins of Eldarath. Use Tymor's Drawing Kit at each of the four rune stones.",
       "Rubbing: Rune of Beth'Amara", "Rubbing: Rune of Jin'yael", "Rubbing: Rune of Markri", "Rubbing: Rune of Sael'hai")),
     objective(5534, az(nil, 46.0, 52.8), "Spitelash Myrmidons and Sirens in the same ruins carry Some Rune.", "Some Rune"),
+    B.optional(B.objectivePart(88809, 1, az(nil, 45.95, 53.46),
+      "Loot Eldarath Relics from Spitelash Serpent Guards, Sirens and Myrmidons.", "12 Eldarath Relic")),
+    B.optional(B.objectivePart(88809, 2, az("Lord Sarthiss", 37.10, 56.70),
+      "Look for Lord Sarthiss patrolling the western ruins. Kill him and loot his head.", "Lord Sarthiss' Head")),
     finish(5534, kimjael),
     action("grind", az(nil, 56.6, 28.4), "Kill naga and satyrs on the way back if you are short of level 54.", { level = 54 }),
+    B.optional(withItem(238449, B.objectivePart(88812, 3, az(nil, 66.04, 76.94), "Use the Nullifying Ward at the first power stone.", "First Power Stone"))),
+    B.optional(withItem(238449, B.objectivePart(88812, 4, az(nil, 70.57, 81.35), "Use the ward at the second power stone.", "Second Power Stone"))),
+    B.optional(withItem(238449, B.objectivePart(88812, 5, az(nil, 65.98, 91.50), "Use the ward at the third power stone near Ravencrest Monument.", "Third Power Stone"))),
+    B.optional(objective(88812, az(nil, 70.55, 87.64), "Defeat the Spitelash Battlemasters and Enchantresses around the monument.",
+      "5 Spitelash Battlemaster", "5 Spitelash Enchantress")),
     finish(3449, az("Pilot Xiggs Fuselighter", 77.8, 91.3), "Go to the small island off the south-east peninsula and fire the flare gun. Xiggs lands to pick you up."),
     accept(3461, az("Pilot Xiggs Fuselighter", 77.8, 91.3), "Xiggs asks you to return Tymor's drawing kit. Keep it for your Ironforge visit at 56."),
+    B.optional(finish(88809, truesong)), B.optional(finish(88812, truesong)),
     action("hearth", wiley, "Hearth to Ratchet.", ratchet),
     finish(5158, at("Islen Waterseer", 65.83, 43.78, M.barrens), "Islen Waterseer stands outside Ratchet to the south-east."),
     accept(5159, at("Islen Waterseer", 65.83, 43.78, M.barrens), "Take the purified water back to Greta in Felwood."),
@@ -1497,8 +1515,9 @@ do
     objective(8282, sil("Noggle's Satchel", 44.56, 91.38), "Ride a little east into the mountains. Noggle's satchel lies among the scorpids.", "Noggle's Satchel"),
     objective(8283, sil("Deathclasp", 45.07, 92.31), "Deathclasp lurks right beside it.", "Deathclasp's Pincer"),
     finish(8279, ortell, "Ride north-east to Hermit Ortell."), accept(8287, ortell),
-    accept(8323, ortell, "Ortell wants ten more Encrypted Twilight Texts."),
-    B.ifReady(finish(8323, ortell, "Give Ortell your other ten texts.")),
+    B.optional(accept(8323, ortell, "Ortell wants ten more Encrypted Twilight Texts.")),
+    B.optional(objective(8323, sil(nil, 40.9, 42.2), "If you still need texts, kill Twilight cultists in the camp west of Cenarion Hold.", "10 Encrypted Twilight Text")),
+    B.optional(finish(8323, ortell, "Give Ortell the ten Encrypted Twilight Texts.")),
     action("goto", noggle, "Ride back to Cenarion Hold."),
     finish(8282, noggle), finish(8283, sil("Vish Kozus", 50.75, 33.65), "Vish Kozus, Captain of the Guard, pays for Deathclasp's pincer."),
     finish(8304, maralith), finish(8287, maralith),

@@ -522,6 +522,7 @@ do
   local azore = ds("Azore Aldamort", 38.88, 27.16)
   local rackmore = ds("Rackmore's Log", 36.07, 30.41)
   local thunderAxe = ds(nil, 55.5, 26.5)
+  local taiga = ds("Taiga Wisemane", 25.82, 68.21)
   local graveyard = ds(nil, 52.5, 58.3)
   local naga = ds(nil, 36.4, 23.5)
   local muln = mg("Muln Earthfury", 33.41, 22.58)
@@ -554,6 +555,7 @@ do
   need(94873, "Buying Friendship: Gelkis", 45, nil, 93225, true)
   need(6142, "Clam Bait", 35, 31)
   need(6143, "Other Fish to Fry", 36, 32)
+  need(5381, "Hand of Iruxos", 38, 32)
   need(5763, "Hunting in Stranglethorn", 31, 28)
 
   chapter("desolace-34", "Desolace: Ghost Walker Post and Shadowprey", M.desolace, 34, 36, {
@@ -630,6 +632,7 @@ do
     taxi("getfp", P.thalon, "Shadowprey Village, Desolace", "Ride west to Shadowprey Village on the coast and learn the flight path from Thalon."),
     action("sethearth", sikewa, "Bind at the Shadowprey inn.", shadowprey),
     accept(6142, mailahii), accept(6143, drulzegar),
+    B.optional(accept(5381, taiga, "Taiga lends you a Demon Pick for the crystal at Thunder Axe Fortress.")),
     accept(5763, ds("Roon Wildmane", 25.05, 72.27), "Roon Wildmane has a kodo horn for Hemet Nesingwary in Stranglethorn. Keep it for later."),
     action("goto", rackmore, "Ride north along the coast to the shipwreck below Ethel Rethor."),
     accept(6161, rackmore, "Read Rackmore's log at the shipwreck."),
@@ -645,10 +648,12 @@ do
     objective(6027, ds("Lord Kragaru", 28.2, 6.7), "Lord Kragaru leads the ogres on Ranazjar Isle, beside the chest. Kill him for the Book of the Ancients.",
       "Book of the Ancients"),
     finish(6027, azore, "Ride back south to Azore's tower."),
+    B.optional(withItem(14523, objective(5381, thunderAxe, "In the first large building at Thunder Axe Fortress, use the Demon Pick on the red crystal. Defeat the demon it summons and take the Demon Box.", "Demon Box"))),
     action("goto", takata, "Ride south-east to Ghost Walker Post."),
     finish(1482, maurin), accept(1484, maurin), finish(1484, takata),
     finish(5501, bibbly, "Ride north-east to Kormek's Hut."),
     action("hearth", sikewa, "Hearth to Shadowprey Village.", shadowprey),
+    B.optional(finish(5381, taiga, "Bring the Demon Box to Taiga. Her next task is in Mannoroc Coven.")),
     finish(6142, mailahii), finish(6143, drulzegar),
   }, P.tbTrainers))
 end
