@@ -761,7 +761,7 @@ do
     finish(1180, lozgil, "Wharfmaster Lozgil stands on the docks by the tunnel."), accept(1181, lozgil),
     finish(97328, lozgil), finish(97331, lozgil),
     accept(605, crank, "Crank Fizzlebub waits on the inn's lower floor."),
-    accept(189, kebok, "Kebok and Krazek stand on the inn's upper balcony."), accept(213, kebok), accept(201, krazek),
+    accept(189, kebok, "Go up to the top floor of the Booty Bay inn for Kebok and Krazek."), accept(213, kebok), accept(201, krazek),
     finish(1181, revilgaz, "Baron Revilgaz looks over the bay from the top floor of the inn."), accept(1182, revilgaz),
     accept(575, drizzlik, "Drizzlik, in his shop a short walk east of the inn, wants two Large River Crocolisk Skins. The crocolisks swim in the river by Nesingwary's camp."),
     dungeon("gnomeregan", finish(2842, scooty, "Scooty works on the upper platform beside the flight masters. Give him Sovik's errand.")),

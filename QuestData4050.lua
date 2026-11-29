@@ -877,7 +877,7 @@ do
     finish(10, fizzledowser), accept(110, fizzledowser), finish(110, pestlezugg), accept(113, pestlezugg),
     finish(113, fizzledowser), accept(162, fizzledowser, "Fizzledowser's report goes to Darnassus. Keep it for later."),
     accept(5863, andi, "Andi Lynn, by the bank, wants the Dunemaul ogres cleared."),
-    accept(2605, marin, "Marin Noggenfogger, upstairs by the inn, wants a dew gland."),
+    accept(2605, marin, "Find Marin Noggenfogger in southeast Gadgetzan. He wants a dew gland."),
     accept(3362, tranrek),
     finish(3161, marvon, "Ride back south to Marvon with the ornaments."),
     along(objective(5863, tn(nil, 42.6, 55.1), "Go west to the Dunemaul Compound. Clear Brutes and Enforcers, then Gor'marok in the middle.",

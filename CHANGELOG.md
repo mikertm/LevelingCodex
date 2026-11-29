@@ -1,5 +1,11 @@
 # Leveling Codex
 
+## v0.34.13
+
+- **Clearer quest directions.** Raleigh the Devout is upstairs inside the Southshore inn. Mazen Mac'Nadir is in the library by Stormwind's Mage Quarter canal, with Acolyte Dellis upstairs. Corrected more NPC landmarks in Theramore, Booty Bay, Everlook, Gadgetzan, and Ratchet.
+- **Horde leveling fixes.** Pick up Troll Charm on the first Zoram'gar visit and collect the charms during the later Thistlefur Hold loop. Durotar now covers the naga follow-ups, and Ruins of Lordaeron preparation includes both Rear Guard Patrol quests that unlock The Wrath of Rath'mael.
+- **More quest pickups.** Both Razorfen Kraul checklists include the level-30 Shaman quest Elemental Aid. Westfall's Stormwind stop offers Fishin' Time when you carry the supplies, and Lakeshire points out the earlier Blackrock pickups if you've reached level 18.
+
 ## v0.34.12
 
 - **Journey trails are off on the world map by default.** Journey still records your travel and shows it on its own maps. To show the overlay again, turn on **Show my trail on the world map** on the Journey Map page.

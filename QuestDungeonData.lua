@@ -442,7 +442,7 @@ do
       accept(388, nikova, "Find Nikova on her patrol in Old Town."),
       note("Bazil Thredd lead-in", "VanCleef's Unsent Letter starts the Stockade Riots chain. Open the Deadmines detour if you still need the letter. The other Stockade quests can be done separately."),
       withItem(2874, accept(373, nil, "Use VanCleef's Unsent Letter if you still have it in your bags.")),
-      finish(373, baros), accept(389, baros),
+      finish(373, baros, "Bring VanCleef's letter to Baros inside City Hall in Cathedral Square."), accept(389, baros),
       finish(389, thelwater), accept(391, thelwater), accept(387, thelwater),
       enter(name, thelwater, "Meet at the prison on the canal between the Mage Quarter and Cathedral Square. Go down past Thelwater to the portal."),
     }, {
@@ -745,6 +745,10 @@ do
   local journal = at("Henrig Lonebrow", 30.73, 24.35, needles)
   local falfindel = at("Falfindel Waywarder", 89.64, 46.57, feralas)
   local treshala = at("Treshala Fallowbrook", 69.54, 67.75, m.darnassus)
+  local veyric = at("Veyric Thunderhame", 59.84, 27.57, 1417)
+  local eldrun = at("Eldrun Stormbreaker", 47.10, 13.79, m.ironforge)
+  q(94789, "Call of Air", 30, 30, nil, true, "SHAMAN")
+  q(96264, "Elemental Aid", 33, 30, 94789, true, "SHAMAN")
   q(1221, "Blueleaf Tubers", 26, 20)
   fromItem(1100, 5791, 34, 29, "Lonebrow's Journal")
   q(1101, "The Crone of the Kraul", 34, 29, 1100)
@@ -772,7 +776,10 @@ do
     },
     sources = { "https://questing.wiki/wow-forever/dungeons/razorfen-kraul/quests/",
       "https://questing.wiki/wow-forever/dungeons/razorfen-kraul/" } }, {
-      accept(1221, mebok, "Take the tuber quest in Ratchet before travelling south."),
+      accept(94789, eldrun, "Shamans who still need Call of Air: find Eldrun in Ironforge's Mystic Ward."),
+      finish(94789, veyric, "Cross the Thandol Span from the Wetlands into Arathi. Find Veyric at the small camp in the northern hills."),
+      accept(96264, veyric, "After Call of Air, ask Veyric for his Razorfen Kraul quest before travelling to the Barrens."),
+      accept(1221, mebok, "Take the tuber quest from Mebok outside the bank in Ratchet before travelling south."),
       note("Snufflenose supplies", "Take the Crate With Holes, Snufflenose Owner's Manual and Command Stick beside Mebok before leaving Ratchet."),
       action("goto", journal, "For the Crone chain, follow the Barrens road south. Look for Henrig's body near the Great Lift at the north end of Thousand Needles. Check your way down for Horde guards."),
       withItem(5791, accept(1100, journal, "Loot and read Henrig Lonebrow's Journal. Blizzard moved it a little down the road on November 9: if it isn't here, look for a similar skeleton nearby.")),
@@ -784,6 +791,7 @@ do
       objective(1221, nil, "After Ramtusk, find a blueleaf patch on the hills near the bridges. Open the crate and use the stick to send the gopher digging.",
         "6 Blueleaf Tubers"),
       objective(1101, nil, "Defeat Charlga Razorflank and loot her medallion.", "Razorflank's Medallion"),
+      objective(96264, nil, "Shamans with Elemental Aid: loot the Tattered Note from Charlga Razorflank.", "Tattered Note"),
       accept(1142, nil, "Look for Heralath in a tent below Charlga's platform. Use the cleared path down."),
       objective(1142, nil, "Loot the remaining Razorfen quilboar for Treshala's pendant before leaving.", "Treshala's Pendant"),
       uncertain(accept(1144, nil, "Find Willix near the last boss's area. Start the escort only when the party is ready."),
@@ -792,6 +800,7 @@ do
       finish(1144, nil, "Speak to Willix at the entrance after the escort gets credit."),
     }, {
       finish(1101, falfindel), finish(1221, mebok), finish(1142, treshala),
+      finish(96264, veyric, "Bring the Tattered Note back to Veyric in the northern hills of Arathi."),
     })
 end
 

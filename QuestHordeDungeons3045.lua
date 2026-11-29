@@ -454,7 +454,7 @@ do
       finish(95770, kinweelay),
       accept(95775, kinweelay, "Take Kin'weelay's quest for the four tablet rubbings inside the dungeon."),
       accept(95776, aggrogosh, "Take Aggro'gosh's quest to defeat Var'Taka."),
-      accept(95789, krazek, "Fly to Booty Bay from Thysta or ride south along the road. Krazek has two pirate quests on the inn's upper balcony."),
+      accept(95789, krazek, "Fly to Booty Bay from Thysta or ride south along the road. Find Krazek inside on the top floor of the Booty Bay inn for two pirate quests."),
       accept(95791, krazek),
       enter(name, hollow, "Head back to Grom'gol. Swim out south of the Haunted Isle and dive by the large crab remains. Follow the underwater cavern to the portal with your group."),
     }, {
@@ -467,7 +467,7 @@ do
     }, {
       finish(95776, aggrogosh), finish(95775, kinweelay),
       accept(96078, kinweelay, "Take Kin'weelay's tablet etchings to Master Gadrin in Durotar."),
-      finish(95789, krazek, "Fly or ride to Booty Bay and deliver the artifacts to Krazek."), finish(95791, krazek),
+      finish(95789, krazek, "Return to Krazek inside on the top floor of the Booty Bay inn."), finish(95791, krazek),
       finish(96078, gadrin, "Sail from Booty Bay to Ratchet, then ride north into Durotar and south-east to Sen'jin Village. From Grom'gol, take the zeppelin and ride south. Give Master Gadrin the etchings."),
       finish(96774, mazu, "Return the idol to Mazu'kon. Fly to Thunder Bluff from Ratchet or Orgrimmar, then ride out to Skywatcher Plateau."),
     })

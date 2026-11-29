@@ -4539,6 +4539,93 @@ function S.questDuskwoodHandoff()
     "at level 26 the route names the return, flight master and onward flight")
 end
 
+function S.questRaleighDirections()
+  MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = 39, 1424, 51.47, 58.35
+  MOCK.questDone[261] = true
+  MOCK.questLog = { { questID = 1052, isComplete = true } }
+  S.login()
+  slash("quests")
+  stepTool("Resume active quest")
+  local frame = questViewer()
+  check(questText(frame, "Turn in - Down the Scarlet Path"), "resume at Raleigh's turn-in: " .. allText(frame))
+  check(questText(frame, "upstairs inside the Southshore inn"), "Raleigh's visible directions say to enter and go upstairs")
+  local copies = 0
+  for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
+    for _, step in ipairs(section.steps) do
+      if step.quest == 1052 and step.type == "turnin" then
+        check(step.text:find("upstairs inside the Southshore inn", 1, true), section.id .. " gives the indoor directions")
+        copies = copies + 1
+      end
+    end
+  end
+  check(copies >= 2, "the outdoor route and the monastery checklist both give directions")
+end
+
+function S.questMazenDirections()
+  local pickup, handIn
+  for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
+    if section.id == "swamp-38" then
+      for _, step in ipairs(section.steps) do
+        if step.quest == 1363 and step.type == "accept" then pickup = step end
+        if step.quest == 1363 and step.type == "turnin" then handIn = step end
+      end
+    end
+  end
+  check(pickup and pickup.text:find("library by the Mage Quarter canal", 1, true),
+    "the Mazen pickup directs the player to the library")
+  check(handIn and handIn.text:find("upstairs", 1, true),
+    "the hand-in tells the player how to reach Dellis")
+end
+
+function S.questLevelingAuditRoutes()
+  local function section(faction, id)
+    for _, entry in ipairs(LevelingCodexQuests[faction].sections) do
+      if entry.id == id then return entry.steps end
+    end
+    error("missing route " .. id)
+  end
+  local function find(steps, quest, kind)
+    for index, step in ipairs(steps) do
+      if step.quest == quest and step.type == kind then return index, step end
+    end
+    error("missing " .. kind .. " for quest " .. quest)
+  end
+
+  local ruins = section("HORDE", "dungeon-ruins-of-lordaeron")
+  local patrol = find(ruins, 356, "turnin")
+  local riptear = find(ruins, 99156, "turnin")
+  local wrath, wrathStep = find(ruins, 92422, "accept")
+  check(patrol < riptear and riptear < wrath and wrathStep.chain[1] == 99156,
+    "the standalone Ruins guide finishes both patrols before Kristof's pickup")
+
+  local _, charm = find(section("HORDE", "zoramgar"), 6462, "accept")
+  local ashenvale = section("HORDE", "ashenvale-splintertree")
+  check(charm.npc == "Mitsuwa" and find(ashenvale, 6462, "complete") < find(ashenvale, 6482, "accept"),
+    "the early Zoram'gar pickup can be done on the later Ruul visit")
+
+  local _, hand = find(section("HORDE", "durotar"), 99048, "accept")
+  local north = section("HORDE", "northern-durotar")
+  local fins = find(north, 99051, "turnin")
+  local giant, giantStep = find(north, 99052, "accept")
+  check(hand.min == 8 and fins < giant and giantStep.class == "HUNTER" and giantStep.elite and giantStep.optional,
+    "the naga chain starts at the supported level and keeps the elite follow-up optional for Hunters")
+
+  for faction, quest in pairs({ ALLIANCE = 96264, HORDE = 79360 }) do
+    local kraul = section(faction, "dungeon-razorfen-kraul")
+    local _, pickup = find(kraul, quest, "accept")
+    local _, objective = find(kraul, quest, "complete")
+    local _, turnin = find(kraul, quest, "turnin")
+    check(pickup.min == 30 and pickup.class == "SHAMAN" and pickup.phase == "prepare"
+      and objective.phase == "inside" and turnin.phase == "after",
+      faction .. " Shaman Elemental Aid spans all three phases at level 30")
+  end
+
+  local _, fishing = find(section("ALLIANCE", "westfall"), 95065, "accept")
+  check(fishing.optional and fishing.ifItems[1][1] == 6529 and fishing.ifItems[1][2] == 1
+    and fishing.ifItems[2][1] == 6530 and fishing.ifItems[2][2] == 3,
+    "Fishin' Time is optional and requires both supplies before a harbor detour")
+end
+
 function S.questSouthshoreForebodingPlans()
   MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = 33, 1424, 48.14, 59.11
   for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do

@@ -149,6 +149,7 @@ end
 do
   local name = "Ruins of Lordaeron"
   local kristof = B.at("Deathguard Kristof", 65.25, 60.2, m.tirisfal)
+  local linnea = B.at("Deathguard Linnea", 65.49, 60.25, m.tirisfal)
   local tabitha = B.at("Tabitha Heartweaver", 44.52, 43.02, m.silverpine)
   local griffs = uc("Theodore Griffs", 46.31, 71.91)
   local morbin = uc("Morbin Lightbane", 58.08, 89.51)
@@ -157,7 +158,7 @@ do
   local renferrel = B.at("Apothecary Renferrel", 42.8, 40.86, m.silverpine)
   local faranell = uc("Master Apothecary Faranell", 48.82, 69.28)
   local function sp(name, x, y) return B.at(name, x, y, m.silverpine) end
-  q(92422, "The Wrath of Rath'mael", 22, 15, nil, true)
+  q(92422, "The Wrath of Rath'mael", 22, 15, 99156, true)
   q(92401, "A Frightened Request", 22, 15, nil, true)
   -- Griffs only offers The New Plague after the three-part A Recipe For Death (sources in
   -- tools/audits/2026-11-14-horde-1-60-audit.md).
@@ -192,7 +193,16 @@ do
     sources = { "https://questing.wiki/wow-forever/dungeons/ruins-of-lordaeron/quests/",
       "https://wowforeverinfo.com/guides/ruins-of-lordaeron/" } }, {
       note("Getting there", "From Kalimdor, ride the zeppelin from the tower north of Orgrimmar to Tirisfal Glades. The ruined capital sits right above the Undercity."),
-      accept(92422, kristof, "Find Deathguard Kristof in Brill, east of the Undercity."),
+      accept(356, linnea, "Find Deathguard Linnea on the road southeast of Brill. Both Rear Guard Patrol quests unlock Kristof's dungeon quest."),
+      objective(356, B.at("Balnir Farmstead", 74.3, 61.0, m.tirisfal),
+        "Follow the road east to Balnir Farmstead. Kill Bleeding Horrors and Wandering Spirits around the farm.",
+        "8 Bleeding Horrors", "8 Wandering Spirits"),
+      finish(356, linnea),
+      accept(99156, linnea, "Ask Linnea for the next patrol. Bring help for Riptear, a level 13 elite."),
+      objective(99156, B.at("Riptear", 84.1, 43.8, m.tirisfal),
+        "Go northeast from Balnir Farmstead into the woods. Kill Riptear with your group and take his heart.", "Riptear's Heart"),
+      finish(99156, linnea),
+      accept(92422, kristof, "After both patrols, find Deathguard Kristof a few steps west of Linnea."),
       accept(92421, morbin, "Morbin Lightbane waits in the Royal Quarter at the back of the city."),
       taxi("fly", sepulcherFlights, "The Sepulcher, Silverpine Forest",
         "Theodore Griffs's quest needs Renferrel's three-part A Recipe For Death first. Fly to the Sepulcher from the bat handler in the Trade Quarter; without that flight path, ride south-west out of Tirisfal."),
@@ -231,7 +241,7 @@ do
         "Find Edward Heartweaver"),
       objective(92421, nil, "Finish the limb count on the remaining undead before you leave.", "25 Intact Limbs"),
     }, {
-      finish(92422, kristof, "Leave the ruins and ride east to Brill."),
+      finish(92422, kristof, "Leave the ruins and follow the road east past Brill to Deathguard Kristof."),
       finish(95204, oran, "Back in the Undercity, bring the crest to Oran Snakewrithe."),
       finish(95216, griffs),
       finish(97288, faranell, "Bring the head to Master Apothecary Faranell in the Apothecarium."),
@@ -312,7 +322,7 @@ do
       finish(870, tonga),
       accept(877, tonga),
       taxi("fly", ratchetFlights, "Ratchet, The Barrens", "Fly to Ratchet on the east coast."),
-      accept(865, mebok, "Mebok Mizzyrix stands near the inn in Ratchet."),
+      accept(865, mebok, "Find Mebok Mizzyrix outside the bank in Ratchet."),
       accept(959, bigglefuzz, "Bigglefuzz runs the crane on the Ratchet docks."),
       objective(877, ba("The Stagnant Oasis", 55.61, 42.75),
         "Ride west to the Stagnant Oasis and walk to the edge of the murky water.", "Investigate the Stagnant Oasis"),
@@ -490,6 +500,9 @@ end
 do
   local name = "Razorfen Kraul"
   local auld = tb("Auld Stonespire", 35.97, 59.92)
+  local prate = B.at("Prate Cloudseer", 53.54, 42.65, m.needles)
+  local rau = B.at("Rau Cliffrunner", 46.14, 51.71, m.needles)
+  B.q(79360, "Elemental Aid", 33, 30, nil, true, "SHAMAN")
   q(1109, "Going, Going, Guano!", 33, 30)
   q(1102, "A Vengeful Fate", 34, 29)
   q(1221, "Blueleaf Tubers", 26, 20)
@@ -524,19 +537,22 @@ do
       accept(1221, mebok),
       note("Snufflenose kit", "Take the Crate With Holes, the Command Stick and the Owner's Manual from beside Mebok, and read the manual before leaving."),
       taxi("fly", ba("Omusa Thunderhorn", 44.45, 59.15), "Camp Taurajo, The Barrens", "Fly to Camp Taurajo. Without that flight path, ride south-west from Ratchet."),
+      accept(79360, prate, "Shamans: after Call of Air, check Prate on the mesa northeast of Freewind Post. If he has no offer, check Rau in Freewind Post."),
       enter(name, ba("Razorfen Kraul approach", 42.9, 90.2),
-        "Ride south from Camp Taurajo to the far end of the Barrens. West of the road, the thorny Razorfen path leads down to the Kraul portal."),
+        "Ride south from Camp Taurajo, or take the Great Lift up from Thousand Needles. The thorny path west of the road leads to the Kraul portal."),
     }, {
       objective(1109, nil, "Kill Kraul Bats in the early tunnels until a pile of guano drops.", "Kraul Guano"),
       objective(1221, nil, "Once the bridges are clear, open the crate to call the gopher. Use the Command Stick on it at blueleaf patches to dig up tubers.",
         "6 Blueleaf Tubers"),
       objective(1102, nil, "Fight down to Charlga Razorflank's hut, defeat her and loot her heart.", "Razorflank's Heart"),
+      objective(79360, nil, "Shamans with Elemental Aid: loot the Tattered Note from Charlga Razorflank.", "Tattered Note"),
       withItem(17008, accept(6522, nil, "Use the Small Scroll that Charlga drops.")),
       uncertain(accept(1144, nil, "Find Willix the Importer in his pen near Charlga's area. Start the escort only when the party is ready."),
         "Published records give different minimum levels. Check Willix's offer."),
       objective(1144, nil, "Escort Willix back to the entrance and stop the quilboar that ambush him.", "Escort Willix out of the Kraul"),
       finish(1144, nil, "Speak to Willix at the entrance once he is safe."),
     }, {
+      finish(79360, rau, "Take the Tattered Note to Rau Cliffrunner at Freewind Post in Thousand Needles."),
       action("goto", mebok, "Travel back to Ratchet. Fly from Camp Taurajo or the Crossroads if you have the flight path."),
       finish(1221, mebok),
       taxi("fly", tbFlights, "Thunder Bluff, Mulgore", "Fly to Thunder Bluff."),

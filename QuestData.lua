@@ -477,6 +477,8 @@ q(104, "The Coastal Menace", 20, 15)
 -- Baros Alexston's compass (Stormwind, Alexston Farmstead, Stormwind): optional, like the library errand
 -- it is handed in beside (tools/audits/2026-11-12-alliance-westfall-redridge.md).
 q(399, "Humble Beginnings", 15, 10)
+q(95065, "Fishin' Time", 12, 7, nil, true)
+quest[95065].optional = true
 quest[399].optional = true
 
 q(244, "Encroaching Gnolls", 16, 11)
@@ -730,7 +732,10 @@ local west = {
   finish(6281, osric), accept(6261, osric),
   finish(135, shaw, "Find Shaw upstairs in the SI:7 building in Old Town."), accept(141, shaw),
   accept(399, sw("Baros Alexston", 57.74, 47.86),
-    "Optional: Baros Alexston in Cathedral Square, on the way north to the Dwarven District, wants the compass he left at his Westfall farmstead."),
+    "Optional: Find Baros Alexston inside City Hall in Cathedral Square. He left his compass at his Westfall farmstead."),
+  with({ ifItems = { { 6529, 1 }, { 6530, 3 } } }, accept(95065, sw("Gilbert Gray", 26.12, 47.06),
+    "Optional harbor stop: you have the Shiny Bauble and 3 Nightcrawlers Gilbert needs.")),
+  with({ ifReady = true }, finish(95065, sw("Gilbert Gray", 26.12, 47.06), "Give Gilbert the fishing supplies at Stormwind Harbor.")),
   finish(92748, sprite), accept(92749, sprite),
   objectiveAt(92749, sprite, "Bring Sprite 10 Coarse Dynamite from a crafter or the auction house. Use Next to pass this chain if you cannot get it.", "10 Coarse Dynamite"),
   finish(92749, sprite), accept(92750, sprite), finish(92750, jasper), accept(92751, jasper),
@@ -797,6 +802,8 @@ local lakeshire = {
     "10 Redridge Mongrels", "6 Redridge Poachers"), 92),
   finish(246, feldon),
   finish(130, martie), accept(131, martie), finish(131, darcy),
+  action("note", nil, "If you are already level 18, you can pick up Blackrock Menace and Blackrock Blockade from Marshal Marris east of the inn. Keep them for Render's Valley.",
+    { name = "Lakeshire pickups", optional = true, unlessDone = 20 }),
   along(objectiveAt(3741, rr(nil, 33, 54.5), "Check Glinting Mud for Hilary's necklace. Look for the toolbox farther east and loot fish from murlocs you pass.",
     "Hilary's Necklace"), 125, 127),
   along(objectiveAt(125, rr("Sunken Chest", 36.4, 54.7), "Dive for the Sunken Chest beside the wreck. Watch your breath and give the elite Lake Thresher room.",
@@ -810,7 +817,7 @@ local lakeshire = {
   action("goto", marcus, "Continue to Stormwind's front gate and find General Marcus Jonathan."),
   finish(120, marcus), accept(121, marcus),
   accept(97234, sw("Roy Lewells", 38.84, 62.35), "Optional city errand: Roy Lewells in the Cathedral park has a parcel of reading material for the library."),
-  finish(399, sw("Baros Alexston", 57.74, 47.86), "Bring the compass to Baros Alexston in Cathedral Square, on the way to the library."),
+  finish(399, sw("Baros Alexston", 57.74, 47.86), "Bring the compass to Baros Alexston inside City Hall in Cathedral Square."),
   finish(97234, sw("Donyal Tovald", 75.05, 30.12), "Take the parcel to Donyal Tovald in the library north of the Dwarven District."),
   accept(97237, sw("Donyal Tovald", 75.05, 30.12)),
   objectiveAt(97237, sw(nil, 76.0, 30.5), "Pick the four books off the shelves around the library rooms.",
@@ -2739,7 +2746,7 @@ local ds = (function()
   quest[97894].optional = true
 
   local makingDo = accept(97926, sw("Baros Alexston", 57.74, 47.86),
-    "Leaving from Stormwind? Baros Alexston near the Cathedral has a reply for Thundris in Auberdine. Use Next if you are already in Darkshore.")
+    "Leaving from Stormwind? Baros Alexston inside City Hall in Cathedral Square has a reply for Thundris in Auberdine. Use Next if you are already in Darkshore.")
   local makingDoDone = finish(97926, thundris, "Give Baros's reply to Thundris Windweaver north of the inn.")
   makingDo.race = { "HUMAN", "DWARF", "GNOME", "SKYBORNE" }
   makingDoDone.race = { "HUMAN", "DWARF", "GNOME", "SKYBORNE" }

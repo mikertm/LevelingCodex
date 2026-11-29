@@ -789,7 +789,7 @@ do
     objective(92859, ws(nil, 57.0, 39.0), "Hunt Chillwind chimaeras and Winterspring owls in the snow west of Everlook. Return to Evie for the potions.",
       "5 Chillwind Chimaera Fur", "5 Winterspring Owl Feathers"),
     finish(92859, evie, "Evie's potion reduces detection only in Winterspring. Give the demons room if you take the road through Darkwhisper Gorge to Mount Hyjal."),
-    accept(6029, P.gregor, "Gregor Greystone has a report for the Bulwark and a book for Light's Hope Chapel."), accept(6030, P.gregor),
+    accept(6029, P.gregor, "Find Gregor Greystone inside Everlook's inn. He has a report for the Bulwark and a book for Light's Hope Chapel."), accept(6030, P.gregor),
     accept(5601, P.jessica, "Jessica Redpath asks you to find her sister Pamela in Darrowshire."),
     taxi("fly", B.at("Brakkar", 34.44, 53.96, 1448), F.bloodvenom, "Fly to Bloodvenom Post."),
     finish(4521, P.trull), accept(4741, P.trull, "Trull next wants Moontouched Owlbeasts from Winterspring."),

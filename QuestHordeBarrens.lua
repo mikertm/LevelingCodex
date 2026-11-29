@@ -176,6 +176,7 @@ q(98252, "A Void Path", 23, nil, 98251, true)
 q(6442, "Naga at the Zoram Strand", 19, 14)
 q(6641, "Vorsha the Lasher", 23, 20)
 q(216, "Between a Rock and a Thistlefur", 24, 21)
+q(6462, "Troll Charm", 24, 19)
 q(264, "Until Death Do Us Part", 15, 12)
 -- Flight-path errands for new Orcs/Trolls and Tauren.
 q(6365, "Meats to Orgrimmar", 10, 10)
@@ -198,7 +199,6 @@ q(1491, "Smart Drinks", 18, 13, 865)
 q(962, "Serpentbloom", 18, 14)
 B.breadcrumb(853, 962)
 q(914, "Leaders of the Fang", 22, 11, 1490)
-q(6563, "The Essence of Aku'Mai", 22, 17, 6562)
 
 -- The Crossroads, 12-15: hub pickups, Thorn Hill, Ratchet and the coast.
 local crossroads = (function()
@@ -259,7 +259,7 @@ local crossroads = (function()
     taxi("getfp", p.bragok, "Ratchet, The Barrens", "Learn the flight path from Bragok on the hill above the docks."),
     accept(894, p.sputtervalve),
     accept(895, p.poster, "Read the WANTED poster on the wall beside Sputtervalve."),
-    finish(819, p.drohn, "Bring the keg to Brewmaster Drohn by the inn."),
+    finish(819, p.drohn, "Bring the keg to Brewmaster Drohn outside the Plate-n-Chain shop in Ratchet."),
     accept(821, p.drohn),
 
     -- The Southsea pirate camps south of Ratchet.
@@ -574,10 +574,10 @@ local ashenvale = (function()
     taxi("getfp", p.andruk, "Zoram'gar Outpost, Ashenvale",
       "Ride west across Ashenvale to Zoram'gar Outpost on the coast, keeping clear of Astranaar on the main road. Learn the flight path from Andruk."),
     finish(6562, p.jeneu),
-    dungeon(accept(6563, p.jeneu), "blackfathom-deeps"),
+    -- The next Zoram'gar stop offers the dungeon pickup. Early groups have it in the dungeon checklist.
     accept(216, p.karang),
     -- CARRY: complete and turnin 216 Between a Rock and a Thistlefur at Karang Amakkar (22-30 file)
-    -- Not taken: Troll Charm 6462 (level 24, Mitsuwa; Troll Chests near 41, 34); leave it to the 22-30 Ashenvale visit.
+    B.optional(accept(6462, p.mitsuwa, "Go inside the hut at Zoram'gar. Keep Mitsuwa's Troll Charm quest for the later visit to Thistlefur Hold.")),
     accept(6442, p.marukai), accept(6641, p.muglash, "Accept when ready to escort Muglash up the coast."),
     along(objectiveAt(6641, av("Vorsha the Lasher", 9.63, 27.63),
       "Follow Muglash north to the brazier, put it out, then guard him from the naga waves and Vorsha.", "Defeat Vorsha the Lasher"), 6442),

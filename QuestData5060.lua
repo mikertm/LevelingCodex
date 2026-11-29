@@ -996,7 +996,7 @@ do
     "Cached quest records (revision 0f7d8ad)",
   }, {
     action("sethearth", vizzie, "Ride east to Everlook and bind at the inn.", everlook),
-    accept(6028, gregor, "Gregor Greystone, by the inn, has a report for the Argent Dawn at Chillwind Camp."),
+    accept(6028, gregor, "Find Gregor Greystone inside Everlook's inn. He has a report for the Argent Dawn at Chillwind Camp."),
     accept(6030, gregor, "He also sends a book to Duke Nicholas Zverenhoff at Light's Hope Chapel. Keep both for the Plaguelands."),
     accept(3783, umi, "Umi Rumplesnicker, across the street, wants yeti fur."),
     accept(969, mauari, "Witch Doctor Mau'ari wants Frostmaul Shards from the gorge in the south."),
@@ -1450,7 +1450,7 @@ do
     action("fly", on.winterspring("Maethrya", 62.3, 36.6), "Fly to Everlook.",
       { flight = EVERLOOK, skipOn = M.winterspring }),
     action("sethearth", vizzie, "Bind at the Everlook inn.", everlook),
-    finish(4808, felnok, "Felnok Steelspring stands by the inn. Give him Tinkee's letter."), accept(4809, felnok),
+    finish(4808, felnok, "Give Tinkee's letter to Felnok Steelspring east of Everlook's inn."), accept(4809, felnok),
     along(objective(4809, ws(nil, 57.5, 44.4), "Ride south. Chillwind Chimaeras roam the valleys between Everlook and the Altar of Elune; they drop the horns.",
       "8 Uncracked Chillwind Horn"), 4901),
     accept(4901, ranshalla, "Ranshalla's escort is hard at this level. Bring a friend."),

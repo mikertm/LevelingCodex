@@ -118,10 +118,10 @@ do
       "https://www.icy-veins.com/wow-forever/drowned-city-quests/",
     } },
     join(copy("stv-36", { 203, 204, 207, 205 }), copy("stv-41", { 205, 95786 }), {
-      finish(95786, dibbs, "Deliver Nimetz's report to Dibbs in Southshore's town hall."),
+      finish(95786, dibbs, "Deliver Nimetz's report to Dibbs just north of the Southshore inn."),
       accept(95787, dibbs), accept(95788, dibbs),
       accept(97130, timear, "Find Timear outside the Violet Hold in Dalaran while you are north of Stranglethorn."),
-      accept(95789, krazek), accept(95791, krazek),
+      accept(95789, krazek, "Find Krazek inside on the top floor of the Booty Bay inn."), accept(95791, krazek),
       enter(name, on.stv("Sunken Hollow", 21.4, 27.9),
         "Swim out south of the Haunted Isle and dive by the large crab remains. Follow the cavern to the portal."),
     }), {
@@ -132,7 +132,7 @@ do
       objective(95791, nil, "Kill three Saltseer Coroners along the pirate route and defeat Captain Dreadrise.", "3 Saltseer Coroners", "Captain Dreadrise"),
       objective(97130, nil, "Loot the idol from the Deathless Guardians encounter.", "Ancient Gurubashi Idol"),
     }, {
-      finish(95789, krazek), finish(95791, krazek),
+      finish(95789, krazek, "Return to Krazek inside on the top floor of the Booty Bay inn."), finish(95791, krazek),
       finish(95787, dibbs), accept(95799, dibbs),
       finish(95788, dibbs), accept(95798, dibbs),
       finish(95798, abra), finish(97130, timear),
@@ -212,8 +212,8 @@ do
   local raleigh = on.hillsbrad("Raleigh the Devout", 51.47, 58.35)
   need(1053, "In the Name of the Light", 40, 34, 1052)
   local prep = join(copy("desolace-35", { 261, 1052 }), {
-    finish(1052, raleigh, "Bring Anton's letter to Raleigh the Devout by the Southshore inn."),
-    accept(1053, raleigh, "Raleigh wants the four Scarlet leaders dead. The quest covers three wings."),
+    finish(1052, raleigh, "Bring Anton's letter to Raleigh the Devout upstairs inside the Southshore inn."),
+    accept(1053, raleigh, "Find Raleigh upstairs inside the Southshore inn. His quest covers three wings."),
     smApproach,
     enter(name, smDoor, "The Cathedral is the last door in the entry hall. Loksey and Herod are in the Library and Armory wings."),
   })
@@ -233,7 +233,7 @@ do
     part(1053, 2, nil, "Cathedral wing: cross the courtyard, clear the nave and pull Mograine.", "Scarlet Commander Mograine"),
     part(1053, 1, nil, "Whitemane comes when Mograine dies. Kill her and Mograine together.", "High Inquisitor Whitemane"),
   }, {
-    finish(1053, raleigh),
+    finish(1053, raleigh, "Return to Raleigh upstairs inside the Southshore inn."),
   })
 end
 

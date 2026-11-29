@@ -169,7 +169,6 @@ carriedQ(1058, "Jin'Zil's Forest Magic", 26, 20)
 carriedQ(6301, "Cycle of Rebirth", 23, 17)
 carriedQ(6393, "Elemental War", 25, 19)
 carriedQ(216, "Between a Rock and a Thistlefur", 24, 21)
-carriedQ(6462, "Troll Charm", 24, 19)
 
 -- CARRY chains: these prerequisites are turned in by the 12-22 files (or by CARRY lines that
 -- stay commented until integration). Delete this loop once the CARRY lines are live.
@@ -506,8 +505,7 @@ local ashenvale = (function()
     withItem(16408, accept(1918, av("Tideress", 45.9, 70.6), "Kill Tideress, the elemental at the west end of the lake, and use the Befouled Water Globe she drops.")),
     withItem(16303, accept(23, av("Ursangous", 43.78, 68.86), "Find Ursangous, a level 25 bear roaming west of the lake. Use his paw to start the quest.")),
     action("goto", av("Ruul Snowhoof", 41.53, 34.49), "Ride north to Thistlefur Village and the cave of Thistlefur Hold. Give Astranaar, the Alliance town at 36, 50, a wide berth."),
-    -- Troll Charm comes from Mitsuwa at Zoram'gar, which the route only reaches after Thistlefur: these two
-    -- steps show only while the quest is in your log (picked up on the 12-22 Zoram'gar visit or on your own).
+    -- Mitsuwa offers Troll Charm on the earlier Zoram'gar visit.
     with(objectiveAt(6462, av(nil, 41.0, 33.6), "Open the Troll Chests in the back of the hold for Mitsuwa's Troll Charms before you free Ruul.", "8 Troll Charms"),
       { optional = true }),
     accept(6482, av("Ruul Snowhoof", 41.53, 34.49), "Talk to Ruul Snowhoof, caged at the back of the cave. This starts an escort."),
@@ -530,8 +528,9 @@ local ashenvale = (function()
     accept(247, senani), finish(247, senani),
     taxi("fly", fm.zoramgar, "Zoram'gar Outpost, Ashenvale", "Fly from Vhulgra to Zoram'gar Outpost on the west coast."),
     finish(216, karang),
-    with(finish(6462, mitsuwa, "Give Mitsuwa the Troll Charms."), { optional = true }),
+    with(finish(6462, mitsuwa, "Bring the Troll Charms to Mitsuwa inside the hut at Zoram'gar."), { optional = true }),
     finish(824, jeneu),
+    forDungeon(accept(6563, jeneu, "For Blackfathom Deeps, ask Je'neu about the Sapphire of Aku'Mai."), "dungeon-blackfathom-deeps"),
     forDungeon(accept(6921, jeneu, "Je'neu also wants a Fathom Core from inside Blackfathom Deeps."), "dungeon-blackfathom-deeps"),
     taxi("fly", fm.sunrock, "Sun Rock Retreat, Stonetalon Mountains", "Fly from Andruk to Sun Rock Retreat."),
     finish(1088, at("Braelyn Firehand", 45.94, 60.42, M.stonetalon)),

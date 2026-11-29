@@ -292,8 +292,12 @@ do
   q(830, "The Admiral's Orders", 7, 1)
   quest[830].startItem = 4881
   q(831, "The Admiral's Orders", 7, 1, 830)
-  q(99048, "A Missing Hand", 9, 5, nil, true)
-  q(99049, "Threat from Below", 9, 5, 99048, true)
+  q(99048, "A Missing Hand", 9, 8, nil, true)
+  q(99049, "Threat from Below", 9, 8, 99048, true)
+  q(99051, "Threat from Below", 11, 8, 99049, true)
+  q(99052, "Threat from Below", 11, 8, 99051, true, "HUNTER")
+  quest[99051].optional, quest[99052].optional = true, true
+  B.elite(99052, "Aggor the Young")
   q(96825, "This Fruit Could Bite Back", 6, 4, nil, true)
   q(815, "Break a Few Eggs", 8, 6)
   q(791, "Carry Your Weight", 7, 4)
@@ -360,7 +364,7 @@ do
     accept(96825, torka), accept(815, torka),
     finish(96821, garthok, "Gar'Thok stands in front of the barracks in Razor Hill."),
     accept(784, garthok),
-    finish(823, orgnil), accept(99048, orgnil),
+    finish(823, orgnil),
     accept(791, furl, "Climb the watchtower on the west side of town to reach Furl."),
     accept(96822, turroc),
     finish(2161, grosk, "Bring Ukor's bundle to the innkeeper."),
@@ -370,6 +374,7 @@ do
       "Find Grunt Kor'ja south of town. Heal him and cast Power Word: Fortitude on him.", "Heal and fortify Grunt Kor'ja"),
     finish(5648, taijin),
     action("train", nil, "Visit your class trainer in Razor Hill. Train spells for level", { level = 8 }),
+    accept(99048, orgnil, "Ask Orgnil about his missing scout. If he has no offer yet, do the keep quests and check him again when you are level 8 or 9."),
     finish(99048, heglan, "Follow the coast road east of Razor Hill to Heglan's camp."),
     accept(99049, heglan),
     part(99049, 1, du(nil, 58.84, 44.36), "Search the beach just north-west of Heglan for the dagger.", "Orcish Dagger"),
@@ -425,6 +430,7 @@ do
   }
   local north = {
     accept(806, orgnil),
+    accept(99051, orgnil, "After the beach investigation, Orgnil wants proof that the naga scouts are gone."),
     accept(840, takrin, "Takrin stands near the western edge of Razor Hill."),
     objective(837, du(nil, 44.45, 39.74),
       "Follow the road north-west to the far end of the Razormane Grounds. Kill Dustrunners and Battleguards there.",
@@ -432,6 +438,9 @@ do
     accept(816, misha, "Misha lives at the farmstead north-west of Razor Hill."),
     objective(806, du(nil, 42.1, 26.7),
       "Go north-west into Thunder Ridge. Kill Fizzle Darkstorm at the Burning Blade camp and loot his claw.", "Fizzle's Claw"),
+    B.only(objective(99051, du(nil, 57.3, 30.3),
+      "Look for Spitelash Scouts and Attendants near the northeast coast. Pull from the edge of their camp and loot their fins.",
+      "9 Naga Spinefins"), { mobs = { "Spitelash Scout", "Spitelash Attendant" } }),
     accept(834, rezlak, "Head north-east to Rezlak's wrecked caravan near Drygulch Ravine."),
     objective(834, du(nil, 49.7, 21.9), "Search the ravine east of Rezlak for Sacks of Supplies.", "5 Sacks of Supplies"),
     finish(834, rezlak), accept(835, rezlak),
@@ -441,8 +450,13 @@ do
     accept(5726, thrall),
     action("hearth", nil, "Hearth back to Razor Hill.", razorHill),
     finish(806, orgnil), accept(828, orgnil),
+    finish(99051, orgnil),
+    accept(99052, orgnil, "Hunters: Orgnil's follow-up sends you after a level 11 elite sea giant. Bring a group."),
     finish(837, garthok),
     action("train", nil, "Visit your class trainer in Razor Hill. Train spells for level", { level = 12 }),
+    B.only(objective(99052, du("Aggor the Young", 59.2, 17.6),
+      "Find Aggor the Young patrolling the north coast beyond Drygulch Ravine. Kill him with your group and take his belt.",
+      "Aggor's Belt"), { mobs = { "Aggor the Young" } }),
     withItem(277661, accept(97281, du(nil, 54.0, 23.7), "Read the Dull Storm Orb from your bags.")),
     objective(835, du(nil, 54.0, 23.7),
       "Kill Dustwind Savages and Storm Witches in the ravine north-east of Rezlak. A witch may drop a Dull Storm Orb.",
@@ -466,6 +480,7 @@ do
     objective(5726, du(nil, 52.5, 8.6), "Keep clearing Skull Rock until a Lieutenant's Insignia drops.",
       "Lieutenant's Insignia"),
     finish(827, margoz), accept(829, margoz),
+    B.ifReady(finish(99052, orgnil, "If you have Aggor's Belt, take it back to Orgnil in Razor Hill before leaving Durotar.")),
     action("goto", orgGate, "Go back to Orgrimmar's south gate."),
     accept(97246, thatog, "Thatog runs the food stand just inside the gate."),
     finish(97246, borstan, "Borstan's Firepit is in the Valley of Strength."), accept(97249, borstan),
