@@ -6667,6 +6667,34 @@ function S.questLibraryResume()
     "the library follows an unfinished objective from an earlier section")
 end
 
+function S.questRivergladesPreviewProgress()
+  local riverglades = "Riverglades: Sunnyglade and the Twilight's Shroud"
+  MOCK.race, MOCK.level, MOCK.questMap = "Human", 40, 1434
+  S.login()
+  slash("quests")
+  clickGuide("Stranglethorn and the Swamp of Sorrows")
+  MOCK.questLog = { { questID = 617, objectives = { { text = "Bundles of Akiris Reed: 0/10" } } } }
+  MOCK.event("QUEST_LOG_UPDATE")
+  stepTool("Resume active quest")
+  clickGuide("The Drowned City")
+  click(win(), "Follow this guide")
+  check(questText(questViewer(), "The Drowned City"), "the dungeon is now the active guide")
+
+  local tile = guideButton(riverglades)
+  check(tile, "Riverglades is visible in Routes")
+  local function completeBadge()
+    return ("\n" .. MOCK.textUnder(win()) .. "\n"):find("\nComplete\n", 1, true)
+  end
+  check(not completeBadge(), "an untouched Riverglades tile does not show Complete")
+  tile:Click()
+  check(questText(win(), "Saving Sunnyglade") and questText(win(), "Available"), "the first Riverglades quest is still available")
+  check(not completeBadge(), "an untouched Riverglades preview does not show Complete")
+
+  MOCK.questLog[2] = { questID = 94877, objectives = { { text = "Twilight Raiders: 0/8" } } }
+  MOCK.event("QUEST_ACCEPTED", 2, 94877)
+  check(not completeBadge(), "accepting one Riverglades quest does not complete the rest of the guide")
+end
+
 function S.questClassCatchup()
   classSideFixture()
   MOCK.level = 31

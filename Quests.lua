@@ -1000,11 +1000,13 @@ local function calculate()
     row.state = state(row, row.section.side and sideSkips or skips, blocked, later[i], map, x, y)
     local s = row.step
     local entry = s.quest and log[s.quest]
+    row.deferredByOtherGuide = nil
     row.requiredFor = resumeAt and i < resumeAt and needed[s.quest] or nil
     if s.quest and row.state == "skipped" then blocked[s.quest] = "skipped" end
     if not row.section.side and row.state == "pending" and resumeAt and (deferred[s.quest] or
         (i < resumeAt and not needed[s.quest] and not (reached and entry))) then
       row.state = "deferred"
+      row.deferredByOtherGuide = row.section ~= fromSection or nil
     end
     row.cut = nil
     if cut[s.quest] and not row.section.side and not entry and not turnedIn[s.quest]
@@ -1634,6 +1636,8 @@ end
 
 -- The step window's completion bar: the section's steps you're past (done, skipped or missed) out
 -- of its steps that count for you (not filtered, outleveled or cut from a chain).
+-- Resuming in another guide can bypass this section for navigation. Its bypassed steps remain
+-- in the total and only count as passed once there's progress on those steps.
 -- A guide counts nothing until one of its quest steps is passed: steps the client can finish before
 -- you get there (a flight path Forever already lists as known, a lead-in ride skipped because you
 -- stand on that map) would otherwise give a fresh level 1 a few percent of guides it hasn't seen.
@@ -1642,7 +1646,7 @@ function Q.stepProgress(section)
   for _, row in ipairs(steps) do
     if row.section == section and row.state ~= "filtered" and not row.grey and not row.cut then
       total = total + 1
-      if row.state == "done" or row.state == "skipped" or row.state == "deferred" then
+      if row.state == "done" or row.state == "skipped" or (row.state == "deferred" and not row.deferredByOtherGuide) then
         passed = passed + 1
         if row.step.quest then started = true end
       end
