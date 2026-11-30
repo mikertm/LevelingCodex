@@ -12,6 +12,8 @@ from run import new_state
 class NativeModules(unittest.TestCase):
     def test_load_combinations(self):
         files = layout(b"test")
+        for asset in ("paper", "leather", "ornament", "corner"):
+            self.assertIn(f"{CORE}/media/journey-{asset}.tga", files)
         docs = (Path(__file__).resolve().parents[1] / "GUIDE_PACK_API.md").read_text(encoding="utf-8-sig")
         example = docs.split("```lua\n", 1)[1].split("\n```", 1)[0]
         example += '\nassert(ok, reason)'

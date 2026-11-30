@@ -1,7 +1,7 @@
 -- Run summaries use the faction routes in QuestDungeonData3060.lua,
 -- QuestHordeDungeons4560.lua, QuestSpecialData.lua and QuestForeverDungeons.lua.
 local _, ns = ...
-local Q, C = ns.quests, ns.C
+local Q = ns.quests
 
 local BRD = {
   { id = 3802, name = "Dark Iron Legacy", minimum = 48,
@@ -113,7 +113,7 @@ local RUNS = {
   },
 }
 
-local selected, selectedPhase = 1, 1
+local selected, phaseByRun, hideDone = 1, {}, false
 function ns.prepJourneyDungeon(instance)
   for _, run in ipairs(RUNS) do
     if run.instance == instance then return true end
@@ -125,109 +125,130 @@ local phases = {
   { "after", "AFTER THE RUN", "INV_Misc_Note_01" },
 }
 
-local function status(task, phase, level)
-  if not task.id then return task.offer, C.dim end
-  if Q.turnedIn(task.id) then return "Done", C.green end
+local function status(P, task, phase, level)
+  if not task.id then return task.offer, P.inkSoft end
+  if Q.turnedIn(task.id) then return "Done", P.green end
   local entry = Q.log(task.id)
   if entry then
-    if phase == "before" then return "In log", C.green end
+    if phase == "before" then return "In log", P.green end
     if entry.ready then
-      if phase == "inside" and task.after then return "Done", C.green end
-      return "Turn in", C.gold
+      if phase == "inside" and task.after then return "Done", P.green end
+      return "Turn in", P.gold
     end
-    return phase == "after" and "After objective" or "In progress", C.gold
+    return phase == "after" and "After objective" or "In progress", P.gold
   end
-  if task.minimum and level < task.minimum then return "Level " .. task.minimum, C.dim end
-  if task.requires and not Q.turnedIn(task.requires) then return "Needs lead-in", C.dim end
-  if phase == "before" then return task.offer or "Pick up", C.gold end
-  if phase == "inside" and (task.insidePickup or not task.before) then return "Starts inside", C.gold end
-  return "After pickup", C.dim
+  if task.minimum and level < task.minimum then return "Level " .. task.minimum, P.inkSoft end
+  if task.requires and not Q.turnedIn(task.requires) then return "Needs lead-in", P.inkSoft end
+  if phase == "before" then return task.offer or "Pick up", P.gold end
+  if phase == "inside" and (task.insidePickup or not task.before) then return "Starts inside", P.gold end
+  return "After pickup", P.inkSoft
 end
 
 local ACTIONABLE = { ["Pick up"] = true, ["Turn in"] = true, ["In progress"] = true, ["Starts inside"] = true }
 
-local function drawPhase(U, y, w, phase, tasks, level)
+local function drawPhase(U, P, x, y, w, phase, tasks, level)
   local key, title, icon = phase[1], phase[2], phase[3]
-  local rows, ready = {}, 0
+  local rows, ready, done = {}, 0, 0
   for _, task in ipairs(tasks) do
     if task[key] then
-      local label, tone = status(task, key, level)
+      local label, tone = status(P, task, key, level)
       if ACTIONABLE[label] then ready = ready + 1 end
-      rows[#rows + 1] = { task = task, label = label, tone = tone }
+      if label == "Done" then done = done + 1 end
+      if not hideDone or label ~= "Done" then
+        rows[#rows + 1] = { task = task, label = label, tone = tone }
+      end
     end
   end
-  U.icon(icon, 0, y, 20):EnableMouse(false)
-  U.T(title, 29, y + 3, w - 158, "label", C.gold)
-  U.T(ready .. " available now", w - 120, y + 3, 107, "small", ready > 0 and C.gold or C.dim, "RIGHT")
-  U.rect(29, y + 20, w - 29, 1, C.edgeSoft, "border")
-  y = y + 27
-  for _, row in ipairs(rows) do
-    local task, top = row.task, y
-    local label, tone = row.label, row.tone
-    local statusHeight = U.T(label, w - 119, top + 9, 103, "small", tone, "CENTER")
-    U.plate(w - 122, top + 6, 109, statusHeight + 7, C.code, tone)
-    local height = U.T(task.name, 14, top + 8, w - 153, "body", C.light)
-    y = top + 16 + math.max(height, statusHeight)
-    y = y + U.T(task[key], 14, y, w - 28, "small", C.dim) + 11
-    U.box(0, top, w, y - top, C.panel, ACTIONABLE[label] and C.edge or C.edgeSoft)
-    if ACTIONABLE[label] then U.rect(1, top + 6, 3, y - top - 12, C.accent, "border", 2) end
-    y = y + 5
+  U.icon(icon, x, y, 20):EnableMouse(false)
+  local counts = ready .. " available now" .. (done > 0 and ("  |  " .. done .. " done") or "")
+  local statusW = w >= 350 and 173 or 108
+  local h = U.T(title, x + 27, y + 3, w - statusW - 37, "label", P.ink)
+  local statusH = U.T(counts, x + w - statusW, y + 3, statusW, "small",
+    ready > 0 and P.gold or P.inkSoft, "RIGHT")
+  y = y + math.max(20, h + 3, statusH + 3) + 6
+  U.rect(x, y, w, 1, P.edge, "border")
+  y = y + 4
+  if #rows == 0 then
+    local empty = done > 0 and "Everything in this phase is complete." or "No activities for this phase."
+    return y + 8 + U.T(empty, x + 9, y + 8, w - 18, "body", P.inkSoft)
   end
-  return y + 10
+  for _, row in ipairs(rows) do
+    local top, task = y, row.task
+    local titleY = y + 8
+    if w >= 350 then
+      local nameH = U.T(task.name, x + 9, titleY, w - 129, "body", P.ink)
+      local statusH = U.T(row.label, x + w - 112, titleY + 1, 103, "label", row.tone, "RIGHT")
+      y = titleY + math.max(nameH, statusH + 1) + 6
+    else
+      y = titleY + U.T(task.name, x + 9, titleY, w - 18, "body", P.ink) + 3
+      y = y + U.T(row.label, x + 9, y, w - 18, "label", row.tone) + 4
+    end
+    y = y + U.T(task[key], x + 9, y, w - 18, "body", P.inkSoft) + 9
+    if ACTIONABLE[row.label] then
+      U.rect(x, top + 3, w, y - top - 5, P.wash, nil, -2)
+      U.rect(x, top + 3, 2, y - top - 5, P.gold, "border", 2)
+    end
+    U.rect(x, y, w, 1, P.edgeSoft, "border")
+    y = y + 2
+  end
+  return y
 end
 
-function ns.drawPrepDungeon(U, w, level, faction, openGuide, openTask)
-  U.btn("Back to prep checklist", 0, 0, 165, function() openTask(nil) end)
-  local y = 31 + U.T("Plan my next dungeon", 0, 31, w, "head", C.gold) + 10
-  local labels = {}
-  for i, run in ipairs(RUNS) do labels[i] = run.short end
-  y = y + U.segments(0, y, w, labels, selected, function(i)
-    selected, selectedPhase = i, 1
-    U.refreshTop()
-  end) + 10
-
-  local run, top = RUNS[selected], y
-  local artW = math.floor(w * 0.41)
-  local textW = w - artW - 26
-  local ink, muted = { 0.16, 0.11, 0.074 }, { 0.30, 0.22, 0.14 }
-  local titleHeight = U.T(run.name, 14, top + 11, textW, "head", ink)
-  local metaY = top + 15 + titleHeight
-  local metaHeight = U.T(run.place .. "  |  Levels " .. run.level .. "  |  5 players", 14, metaY, textW, "small", muted)
-  y = metaY + metaHeight + 8
-  y = y + U.T(run.note, 14, y, textW, "body", ink) + 13
-  y = math.max(top + 110, y)
-  ns.prepSheet(U, 0, top, w, y - top)
-  ns.prepEmblem(U, run.icon, w - artW, top + 6, artW - 6, y - top - 12)
-  y = y + 9
+local function runIndex(U, P, B, x, y, w, faction, run, openGuide, openTask)
+  y = B.heading(U, P, "CHOOSE A DUNGEON", x, y, w)
+  for i, option in ipairs(RUNS) do
+    y = B.button(U, P, x, y, w, option.short, function()
+      selected = i
+      U.refreshTop()
+    end, i == selected, option.icon)
+  end
 
   local section = Q.section(run.id)
   local canFollow = section and Q.guidanceMode() ~= "off" and not Q.guideMinimum(section)
-  if section and (openGuide or canFollow) then
-    local each = openGuide and canFollow and math.floor((w - 7) / 2) or w
+  if section and (canFollow or openGuide) then
+    y = B.heading(U, P, "DUNGEON GUIDE", x, y + 10, w)
     if canFollow then
       local label = Q.followingPrep(section) and "Show dungeon steps" or "Load dungeon steps"
-      U.btn(label, 0, y, each, function() ns.followPrepQuestGuide(section) end, true)
+      y = B.button(U, P, x, y, w, label, function() ns.followPrepQuestGuide(section) end, true)
     end
     if openGuide then
-      U.btn("Open dungeon guide", canFollow and each + 7 or 0, y, each, function() openGuide(section) end)
+      y = B.button(U, P, x, y, w, "Open dungeon guide", function() openGuide(section) end)
     end
-    y = y + 29
   end
   if selected == 1 then
-    local ids = faction == "Alliance" and { "onyxia", "shadowforge", "core" } or { "shadowforge", "core" }
-    local links = { onyxia = "Onyxia", shadowforge = "Shadowforge Key", core = "Molten Core shortcut" }
-    local each = math.floor((w - (#ids - 1) * 6) / #ids)
-    for i, id in ipairs(ids) do U.btn(links[id], (i - 1) * (each + 6), y, each, function() openTask(id) end) end
-    y = y + 32
+    y = B.heading(U, P, "RELATED CHECKLISTS", x, y + 10, w)
+    if faction == "Alliance" then
+      y = B.button(U, P, x, y, w, "Onyxia", function() openTask("onyxia") end)
+    end
+    y = B.button(U, P, x, y, w, "Shadowforge Key", function() openTask("shadowforge") end)
+    y = B.button(U, P, x, y, w, "Molten Core shortcut", function() openTask("core") end)
   end
+  return y
+end
 
+function ns.drawPrepDungeon(U, P, w, level, faction, openGuide, openTask)
+  local B = ns.prepBook
+  local run = RUNS[selected]
+  local meta = run.place .. "  |  Levels " .. run.level .. "  |  5 players"
+  local y = B.header(U, w, "Back to prep checklist", function() openTask(nil) end,
+    run.icon, run.name, meta, run.note)
+  local V = B.layout(U, P, w, y, 0.35)
+  local left = runIndex(U, P, B, V.lx, y + 17, V.lw, faction, run, openGuide, openTask)
+  local right = y + 18
+  local phase = phaseByRun[selected] or 1
+  right = right + U.segments(V.rx, right, V.rw, { "Before you go", "Inside", "After the run" }, phase, function(i)
+    phaseByRun[selected] = i
+    U.refresh()
+  end) + 7
+  U.check("Hide done", V.rx, right, hideDone, function()
+    hideDone = not hideDone
+    U.refresh()
+  end, "Hide completed activities in the dungeon planner.", P.ink)
+  right = right + 34
   local tasks = {}
   for _, group in ipairs({ run.common, run[faction] }) do
     for _, task in ipairs(group) do tasks[#tasks + 1] = task end
   end
-  y = y + U.segments(0, y, w, { "Before you go", "Inside", "After the run" }, selectedPhase, function(i)
-    selectedPhase = i
-    U.refresh()
-  end) + 15
-  return drawPhase(U, y, w, phases[selectedPhase], tasks, level)
+  right = drawPhase(U, P, V.rx, right, V.rw, phases[phase], tasks, level)
+  return B.finish(V, left, right, 210)
 end
