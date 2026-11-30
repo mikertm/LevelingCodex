@@ -8,7 +8,7 @@
 -- Keep ability names and responses short enough for the in-game step window.
 local mechanics = {
   -- Ragefire Chasm
-  ["Oggleflint"] = { { "Cleave", "Face him away and keep melee behind him." } },
+  ["Oggleflint"] = { { "Cleave", "Tank: face him away from the group. Melee: stay behind him." } },
   ["Taragaman the Hungerer"] = {
     { "Uppercut", "Fight in the middle of the platform to stay out of the lava." },
     { "Fire Nova", "Ranged stay back. Heal melee after the blast." },
@@ -26,7 +26,7 @@ local mechanics = {
   },
   ["Magmatus"] = {
     { "Fire Nova", "Tank away from the group so ranged stay clear." },
-    { "Combust", "Watch for fire damage on a random player." },
+    { "Combust", "Heal whoever takes the fire damage." },
   },
   ["Plunder"] = { { "Knock Away", "Fight with the tank's back to a wall on cleared ground." } },
   ["Durgen Dirgehammer"] = {
@@ -36,14 +36,14 @@ local mechanics = {
 
   -- Ruins of Lordaeron
   ["Witherfang"] = { { "Poison", "Cleanse the tank if you can. Kill loose broodlings." } },
-  ["The Baron"] = { { "Knockout", "Keep the tank topped up before the stun." } },
+  ["The Baron"] = { { "Knockout", "Top up the tank before Knockout stuns them." } },
   ["Viktor the Vile (optional event)"] = { { "Five waves", "Start at full mana and keep waves off the healer." } },
   ["The Abandoned (optional event)"] = {
     { "Drain Life", "Interrupt or stun the channel." },
     { "Frost Nova", "Expect nearby players to be rooted." },
   },
   ["Bjork"] = { { "Green shield", "Use physical attacks while the shield blocks spells." } },
-  ["Rath'mael"] = { { "Flamestrike", "Stop the cast or move the boss and melee off the fire." } },
+  ["Rath'mael"] = { { "Flamestrike", "Interrupt Flamestrike. If it lands, move out of the fire and bring the boss with you." } },
   ["Lordaeron Captain (rare, may be absent)"] = { { "Patrols", "Pull the captain back onto cleared ground." } },
 
   -- Deadmines
@@ -53,14 +53,14 @@ local mechanics = {
     { "Fear", "Clear the mill before the pull so feared players stay safe." },
     { "Disarm", "Sneed jumps out when the Shredder breaks. Let the tank regain threat." },
   },
-  ["Gilnid"] = { { "Molten Metal", "The slow can be removed with Blessing of Freedom." } },
+  ["Gilnid"] = { { "Molten Metal", "Use Blessing of Freedom to clear the slow." } },
   ["Mr. Smite"] = { { "War Stomp", "Kill both Blackguards before the group stun and weapon swaps." } },
   ["Captain Greenskin"] = { { "Cleave", "Keep everyone except the tank behind him." } },
   ["Edwin VanCleef"] = { { "Blackguard reinforcements", "Clear the first pair quickly and be ready for more at lower health." } },
   ["Cookie"] = { { "Self-healing", "Focus Cookie to shorten the fight." } },
 
   -- Wailing Caverns
-  ["Kresh"] = { { "Heavy armor", "Spell damage stays effective against this turtle." } },
+  ["Kresh"] = { { "Heavy armor", "Use spells against Kresh's heavy armor." } },
   ["Lady Anacondra"] = {
     { "Sleep and Healing Touch", "Interrupt Sleep first and use the next interrupt on her heal." },
     { "Thorns", "Watch melee health if the buff stays up." },
@@ -76,7 +76,7 @@ local mechanics = {
   },
   ["Skum"] = { { "Chained lightning", "Spread out to limit jumps." } },
   ["Lord Serpentis"] = { { "Sleep and Healing Touch", "Clear his guards and save interrupts for both casts." } },
-  ["Verdan the Everliving"] = { { "Grasping vines", "Healers stay in range before the group root. Keep the tank high." } },
+  ["Verdan the Everliving"] = { { "Grasping vines", "Healers: get within range of the tank before the root lands. Keep the tank topped up." } },
   ["Mutanus the Devourer"] = {
     { "Escort waves", "Protect the Disciple until the boss arrives." },
     { "Stun, fear and sleep", "Ranged stay clear of melee. Ready fear breaks and dispels." },
@@ -88,14 +88,14 @@ local mechanics = {
   ["Baron Silverlaine"] = { { "Veil of Shadow", "Use a defensive while healing on the tank is reduced." } },
   ["Commander Springvale"] = {
     { "Holy Light", "Interrupt the heal." },
-    { "Divine Shield", "Wait out the immunity." },
+    { "Divine Shield", "Resume attacking when the shield drops." },
   },
   ["Odo the Blindwatcher"] = { { "Rising damage", "Clear the bats first, then burn Odo before his damage ramps up." } },
   ["Deathsworn Captain (rare, may be absent)"] = { { "Cleave", "Keep the group behind the captain." } },
   ["Fenrus the Devourer"] = { { "Toxic Saliva", "Cleanse the poison from the tank." } },
   ["Wolf Master Nandos"] = { { "Summoned worgs", "Pick them up and kill them as they appear." } },
   ["Archmage Arugal"] = {
-    { "Void Bolt", "Use the pillars to break line of sight when needed." },
+    { "Void Bolt", "Step behind a pillar to break line of sight on Void Bolt." },
     { "Teleport", "Reposition when he moves." },
     { "Mind control", "Crowd control the player until the curse wears off." },
   },
@@ -111,7 +111,7 @@ local mechanics = {
   ["Baron Aquanis (Horde quest)"] = { { "Fathom Stone", "Clear around the stone before summoning and let the tank establish threat." } },
   ["Twilight Lord Kelris"] = {
     { "Sleep", "Dispel the healer quickly if they are put to sleep." },
-    { "Mind Blast", "Keep the tank ready for spell damage." },
+    { "Mind Blast", "Be ready to heal the tank through Mind Blast." },
   },
   ["Old Serra'kis"] = { { "Underwater pull", "Start with a full breath bar or use water breathing." } },
   ["Aku'mai"] = {
@@ -120,7 +120,7 @@ local mechanics = {
   },
 
   -- Excavation Site: Wetlands
-  ["Saltspine"] = { { "Dust Storm", "Keep ranged back and give the tank time to build threat through the misses." } },
+  ["Saltspine"] = { { "Dust Storm", "Ranged: stay back. Give the tank time to build threat through the misses." } },
   ["Shadetooth"] = {
     { "Fear roar", "Clear the hidden raptors in the grass before pulling." },
     { "Enrage", "Save defensive cooldowns for low health." },
@@ -133,7 +133,7 @@ local mechanics = {
 
   -- City of Dalaran
   ["Atrexis the Grave Knight"] = {
-    { "Unholy Frenzy", "Purge if available and watch tank health." },
+    { "Unholy Frenzy", "Purge Unholy Frenzy if you can. Keep the tank topped up while it lasts." },
     { "Skeletons and disarm", "Kill the necromancers first. Give a disarmed tank time to recover threat." },
   },
   ["Lyn the Ignored (optional, needs the Tome of Dalaran)"] = { { "Curse of Thorns", "Decurse the tank and pick up the skeletons." } },
@@ -143,7 +143,7 @@ local mechanics = {
   },
   ["Arcanic Enigma"] = {
     { "Mana Burn", "Interrupt the Mana Phantoms and kill them first." },
-    { "Manamorph", "Dispel promptly. Ranged stand outside the silence." },
+    { "Manamorph", "Dispel Manamorph promptly. Ranged: stay outside the silence." },
   },
   ["Unstable Sentinel"] = {
     { "Arcing Smash", "Face the boss away from the party." },
@@ -169,7 +169,7 @@ local mechanics = {
   ["Crowd Pummeler 9-60"] = { { "Crowd Pummel", "Tank against a wall and keep the party away from ledges." } },
   ["Dark Iron Ambassador (rare, may be absent)"] = { { "Fire shield", "Let ranged handle the damage while the shield burns nearby players." } },
   ["Mekgineer Thermaplugg"] = {
-    { "Walking bombs", "Assign a ranged player to the pillar buttons and handle the bombs early." },
+    { "Walking bombs", "Assign a ranged player to the pillar buttons. Deal with walking bombs as they appear." },
     { "Knock Away", "Taunt back after the tank loses threat." },
   },
 
@@ -204,7 +204,7 @@ local mechanics = {
   ["Fallen Champion (rare, may be absent)"] = { { "Cleave", "Face the Champion away from the group." } },
   ["Azshir the Sleepless (rare, may be absent)"] = {
     { "Soul Siphon", "Interrupt the channel." },
-    { "Call of the Grave", "Bring marked players up before the debuff expires." },
+    { "Call of the Grave", "Top up marked players before the debuff expires." },
     { "Fear", "Clear nearby packs before the pull." },
   },
   ["Bloodmage Thalnos"] = { { "Flame Spike", "Melee step back during the cast. Healers stay at range." } },
@@ -230,8 +230,8 @@ local mechanics = {
   ["Tuten'kash"] = { { "Poison and webs", "Cleanse the poison and keep the tank up through the webs." } },
   ["Plaguemaw the Rotting"] = { { "Disease", "Cleanse it from the tank and keep the boss away from other packs." } },
   ["Mordresh Fire Eye"] = {
-    { "Fireball", "Interrupt its cast." },
-    { "Fire Nova", "Keep ranged clear and heal melee through the blast." },
+    { "Fireball", "Interrupt Fireball." },
+    { "Fire Nova", "Ranged: stay clear of the blast. Healers: top up melee afterward." },
   },
   ["Glutton"] = {
     { "Disease Cloud", "Stay out of melee range unless needed." },
@@ -251,13 +251,13 @@ local mechanics = {
   ["The Lost Dwarves (Baelog, Eric and Olaf)"] = { { "Three dwarves", "Control Eric, face Olaf away and use cover against Baelog's arrows." } },
   ["Ironaya"] = {
     { "Arcing Smash", "Keep her front clear except for the tank." },
-    { "Stomp and knock-up", "Spread out and watch tank health when Ironaya knocks them around." },
+    { "Stomp and knock-up", "Spread out. Healers: keep the tank topped up through the stomp and knock-up." },
   },
   ["Obsidian Sentinel"] = { { "Obsidian shards", "Kill summoned shards quickly before they can heal the Sentinel." } },
   ["Ancient Stone Keeper"] = { { "Sand and pulsing damage", "Keep ranged back and move away from sand pools." } },
   ["Galgann Firehammer"] = { { "Fire Nova and Flame Lash", "Interrupt when available and keep ranged clear of the nova." } },
   ["Grimlok"] = { { "Lightning Bolt", "Kill the basilisks first and interrupt the cast." } },
-  ["Archaedas"] = { { "Animated guardians", "Tank holds Archaedas while the party deals with the awakened dwarves and watchers." } },
+  ["Archaedas"] = { { "Animated guardians", "Tank: hold Archaedas. Everyone else: switch to awakened dwarves and watchers." } },
 
   -- The Stockade has its own named boss abilities in the route.
   ["Bruegal Ironknuckle"] = { { "Nearby prisoners", "Clear them before pulling the rare." } },
@@ -265,12 +265,12 @@ local mechanics = {
   -- The Drowned City
   ["Zul'Alai"] = {
     { "Monstrous Slam", "Step out of melee before the cast finishes to avoid the stun." },
-    { "Rotted Strike", "Ranged stay back. Dispel the attack and movement slow from the tank first." },
-    { "Undying Oath", "At 30% he attacks faster and heals himself. Use tank defensives and finish him quickly." },
+    { "Rotted Strike", "Ranged: stay back. Dispel the tank first to clear the attack and movement slows." },
+    { "Undying Oath", "At 30% health, use tank defensives to handle faster attacks. Finish Zul'Alai before he heals back up." },
   },
   ["Var'Taka"] = {
     { "Brinescale Priestesses", "Control or kill both priestesses first. They heal themselves and Var'Taka." },
-    { "Harpoon and Cleave", "Tank faces him away from the group. If Harpoon pulls you in, move behind him." },
+    { "Harpoon and Cleave", "Tank: face Var'Taka away from the group. If Harpoon pulls you in, get behind him to dodge Cleave." },
   },
   ["Captain Dreadrise"] = {
     { "Waterbolt Volley", "Interrupt the party-wide cast. Dreadrise can also be stunned." },
@@ -278,7 +278,7 @@ local mechanics = {
   },
   ['"Pyromancer" Braxton'] = { { "Head Smash", "Keep the tank healthy through the stun and clear nearby pirates before pulling." } },
   ["Deathless Marrow"] = {
-    { "Bloodbolt", "Heal through damage to the whole party." },
+    { "Bloodbolt", "Heal the whole party through Bloodbolt." },
     { "Reinforcements", "Kill Shield Slam Guardians first. Bring adds to Marrow for cleave and interrupt Sorcerer Fireballs." },
     { "Poisoned Blood", "Each add you kill makes Marrow take 20% more damage. Use the opening to focus the boss." },
   },
@@ -286,24 +286,24 @@ local mechanics = {
   ["Umbra"] = { { "Rend", "Several bleeds can stack up. Kill the Muckdwellers first." } },
   ["Primeval Elemental (optional)"] = {
     { "Freeze Water", "Heal through the group hit and keep an eye on breath while slowed." },
-    { "Waterbolt", "Watch the tank's health. Surface through the opening above if needed." },
+    { "Waterbolt", "Keep the tank topped up. If you're running out of breath, surface through the opening above." },
   },
   ["Min'loth the Serpent"] = {
     { "Drench", "In troll form, keep the tank healthy through the heavy single-target hit." },
-    { "Deluge", "Try to interrupt the channel. Heal the group if it goes through. He returns to full health in serpent form." },
+    { "Deluge", "Interrupt Deluge if you can. Heal the group if it goes through. Min'loth returns to full health in serpent form." },
     { "Fear and Poison Bolt Volley", "In serpent form, use fear breaks and cleanse the poison quickly." },
   },
 
   -- Krol'dok Stronghold
   ["Slavecrusher Grox"] = { { "Force Compliance", "Pick up the prisoners he pulls into the fight and keep them off the healer." } },
-  ["Twilight Commander Zarmok"] = { { "Stacking bleed", "Keep the tank high and use a defensive as the bleed builds." } },
+  ["Twilight Commander Zarmok"] = { { "Stacking bleed", "Keep the tank topped up. Use a tank defensive as the bleed stacks build." } },
   ["War Handler Ashka"] = { { "Command: Kill!", "Control and kill Snarlfang and Terrorhowl first. Help the player they fixate on." } },
   ["Nar'gurk"] = {
     { "Convert", "Use controlled damage to bring the charmed player to half health and free them." },
     { "Shadow Bolt Volley", "Be ready to heal the whole group." },
   },
   ["Bossman Toof"] = {
-    { "Mortal Strike", "Watch the tank while healing on them is reduced." },
+    { "Mortal Strike", "Use a tank defensive while Mortal Strike reduces healing." },
     { "Bloodlust and bridge adds", "Focus the shamans and control the Brutes coming from the bridge." },
   },
   ["Kroog"] = { { "Cleave", "Face Kroog away from the group and keep melee behind him." } },
@@ -319,7 +319,7 @@ local mechanics = {
   },
   ["Theka the Martyr"] = { { "Scarab form", "Physical attacks stop working during the transformation. Use spells." } },
   ["Witch Doctor Zum'rah"] = {
-    { "Ward totem", "Destroy it and pick up the zombies." },
+    { "Ward totem", "Destroy the ward totem. Tank: pick up the zombies." },
     { "Shadow Bolt Volley", "Interrupt the party-wide cast." },
   },
   ["Shadowpriest Sezz'ziz"] = { { "Healing", "Interrupt and focus Sezz'ziz before Nekrum." } },
@@ -336,7 +336,7 @@ local mechanics = {
   ["Razorlash"] = { { "Cleave", "Fight behind the boss once the tank pulls it off its patrol." } },
   ["Lord Vyletongue"] = { { "Blink", "Move with him after clearing the satyr guards." } },
   ["Celebras the Cursed"] = { { "Roots and corrupted spirits", "Break roots where possible and kill the summoned spirits." } },
-  ["Landslide"] = { { "Knockback and rock adds", "Keep the tank clear of drops. Deal with the adds at low health." } },
+  ["Landslide"] = { { "Knockback and rock adds", "Tank away from drop-offs. Switch to the rock adds when they spawn at low boss health." } },
   ["Tinkerer Gizlock"] = { { "Goblin Dragon Gun and bombs", "Fight at his side and stay clear of the fire." } },
   ["Rotgrip"] = {
     { "Puncture", "Keep the tank healthy as the bleed stacks." },
@@ -358,12 +358,12 @@ local mechanics = {
   ["Avatar of Hakkar (optional, needs Hakkari Blood)"] = { { "Flames of Hakkar", "Use the blood from the summoned servants to put out all four flames." } },
   ["Shade of Eranikus"] = {
     { "War Stomp", "Keep ranged and the healer clear of the nearby stun." },
-    { "Deep Slumber", "Be ready to help if the healer is put to sleep." },
+    { "Deep Slumber", "If Deep Slumber hits the healer, use defensives or backup heals until they wake." },
   },
 
   -- Blackrock Depths
   ["Lord Roccor"] = {
-    { "Ground Tremor", "Keep ranged clear." },
+    { "Ground Tremor", "Ranged: stay back from the tremor." },
     { "Poison", "Cleanse the tank." },
   },
   ["High Interrogator Gerstahn"] = { { "Mind Blast and Shadow Word: Pain", "Interrupt Mind Blast and dispel the damage over time." } },
@@ -386,7 +386,7 @@ local mechanics = {
   ["Shadow Hunter Vosh'gajin"] = { { "Hex, curse and totems", "Dispel afflicted players and destroy the totems." } },
   ["War Master Voone"] = { { "Thrown axes and cleave", "Ranged spread out. Melee fight behind the boss." } },
   ["Mother Smolderweb"] = { { "Stacking poison", "Cleanse the tank except when the Mother's Milk quest needs the poison." } },
-  ["Urok Doomhowl (event)"] = { { "Ogre waves", "Pick up each wave before the next one reaches the healer." } },
+  ["Urok Doomhowl (event)"] = { { "Ogre waves", "Tank: pick up each ogre wave as it arrives so it cannot reach the healer." } },
   ["Quartermaster Zigris"] = { { "Healing potion", "Save a stun or interrupt for his heal." } },
   ["Halycon and Gizrul the Slavener"] = { { "Gizrul's frenzy", "Gizrul arrives after Halycon. Save a defensive or enrage removal for him." } },
   ["Overlord Wyrmthalak"] = { { "Dragonkin adds", "Save cooldowns and pick up both adds near the end." } },
@@ -414,7 +414,7 @@ local mechanics = {
   ["Illyanna Ravenoak"] = { { "Volley and pet", "Spread and kill or control the bear first." } },
   ["Magister Kalendris"] = { { "Mind Blast and Shadow Word: Pain", "Interrupt Mind Blast and dispel the damage over time." } },
   ["Immol'thar"] = { { "Eyes and Trample", "Kill incoming eyes and keep ranged out of melee." } },
-  ["Prince Tortheldrin"] = { { "Whirlwind and teleport", "Melee move away from the spin and healers watch teleport targets." } },
+  ["Prince Tortheldrin"] = { { "Whirlwind and teleport", "Melee: step out during Whirlwind. Healers: watch whoever he teleports to." } },
 
   -- Dire Maul: North
   ["Guard Mol'dar"] = { { "Cleave", "On a normal kill, face him away from the group." } },
@@ -438,7 +438,7 @@ local mechanics = {
   ["Doctor Theolen Krastinov"] = { { "Frenzy", "Save damage and a tank defensive for the end." } },
   ["Lorekeeper Polkelt"] = { { "Stacking disease", "Cleanse the tank before the stacks build." } },
   ["Lady Illucia Barov"] = { { "Fear and mind control", "Clear the room first and control anyone she takes over." } },
-  ["Lord Alexei Barov"] = { { "Unholy Aura", "Keep the healer ready for damage across the party." } },
+  ["Lord Alexei Barov"] = { { "Unholy Aura", "Healers: keep the whole party topped up through the aura." } },
   ["The Ravenian"] = { { "Wide cleave", "Tank faces the Ravenian away. Melee stay behind it." } },
   ["Instructor Malicia"] = { { "Healing and poison", "Interrupt her heals and cleanse the poisoned player." } },
   ["Darkmaster Gandling"] = { { "Teleport", "Kill the adds in the room you are sent to, then return to the main fight." } },
@@ -448,7 +448,7 @@ local mechanics = {
   ["Ezra Grimm"] = { { "Tobacco box", "Clear the shop entrance before opening the box to call him." } },
   ["Timmy the Cruel"] = { { "Heavy melee", "Let the tank pick him up when he appears after the market clears." } },
   ["Cannon Master Willey"] = { { "Riflemen and cannon", "Deal with the riflemen and stay clear of where the cannon is aimed." } },
-  ["Archivist Galford"] = { { "Fire damage", "Keep the chosen target healed. Burn the archive afterward if your quest calls for it." } },
+  ["Archivist Galford"] = { { "Fire damage", "Heal whoever Galford targets with fire." } },
   ["Balnazzar"] = { { "Psychic Scream and mind control", "Clear the surrounding rooms and control any charmed player after the transformation." } },
   ["Magistrate Barthilas"] = { { "Gate area", "Clear around the route into the undead side before pulling." } },
   ["Baroness Anastari"] = { { "Possession and silence", "Focus the possession and be ready to dispel the silence." } },

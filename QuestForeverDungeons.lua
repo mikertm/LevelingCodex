@@ -95,16 +95,16 @@ do
           { "Frost Nova and Blizzard", "Dispel roots and move out of the storm around the boss." } }),
       boss(3403, "Overseer Wrex", "Clear the central area and its three side rooms before pulling Wrex. Loot the Overseer's Keyring.",
         { { "Linked rooms", "Pull packs into the entrance corridor while Wrex patrols another room." },
-          { "Mortal Strike", "Cover the tank while healing received is reduced." } }),
+          { "Mortal Strike", "Use a tank defensive while Mortal Strike reduces healing." } }),
       boss(3418, "Katerina the Cleaner", "Control or interrupt the two Alcaz Chaplains before focusing Katerina.",
         { { "Deadly Poison", "Cleanse the tank." },
           { "Grievous Garrote", "Heal the affected player above 90% to remove the bleed." } }),
       boss(3409, "Blazeroar", "Push Zarla Ober to 30% to trigger dragon form. After the kill, check for the Perfumed Note and have everyone take Mason's quest.",
         { { "Flamestrike", "Use a pillar to draw Zarla out of the fire if melee cannot stay on her." },
-          { "Flame Breath and Thrash", "Face her away from the party and save a tank defensive for the dragon's burst." },
+          { "Flame Breath and Thrash", "Zarla becomes a dragon at 30% health. Tank: face her away from the party and save a defensive for the burst." },
           { "Searing Scales and Fear", "Heal the ticking party damage and use fear protection for the group." } }),
       boss(3415, "The Questioner", "For Mason's quest, fight this boss after the group accepts The Man in the Iron Chains.",
-        { { "Drain Life", "Interrupt or dispel the channel. Heal the tank through Rend." } }),
+        { { "Drain Life and Rend", "Stop Drain Life with an interrupt or dispel. Keep healing the tank through Rend." } }),
     },
   }
   local warning = tip("Mason Connery", "Leave The Questioner alive on the way in. The group can take Mason's quest after Blazeroar, then return to the Questioner for the key.")
@@ -207,26 +207,27 @@ do
   B.quest[92070].startItem = 249698
 
   local impaan = boss(3316, "Impaan the Imprisoner", "Clear the outdoor packs near the entrance and pick up his imps.",
-    { { "Shadowbolts", "Interrupt his differently named Shadowbolt casts to protect the tank." } })
+    { { "Shadowbolts", "Interrupt Impaan's Shadowbolt casts even when the spell name changes." } })
   local bonesnout = boss(3322, "Bonesnout the Unbroken", "Kill the four Legashi Ritualists around his thicket before pulling.",
-    { { "Profane Bulwark", "Each dead ritualist removes one stack of damage reduction." },
+    { { "Profane Bulwark", "Kill the four Legashi Ritualists around the thicket before pulling. Each removes a stack of damage reduction." },
       { "Trample and Stomp", "Keep ranged players out of melee and heal the stunned tank." } })
   local withermaw = boss(3315, "Withermaw", "Fight in a cleared part of the Festering Grotto.",
-    { { "Intimidating Roar", "Use fear protection or clear the fear, especially on the healer." },
-      { "Maul", "Cover the tank with heals and defensives." } })
+    { { "Intimidating Roar", "Protect the healer from fear or break it quickly if it lands." },
+      { "Maul", "Keep the tank topped up and use a tank defensive for Maul." } })
   local bloodmane = boss(3327, "Elder Shaman Bloodmane", "Clear his room before the pull and loot the Blackmaw Ritual Totem afterward.",
     { { "Feral Spirit", "Let the tank pick up both spirits before using area damage." },
       { "Chain Lightning", "Spread out and interrupt the cast." } })
   local behemoth = boss(3323, "Blackmaw Behemoth", "Pick up both enemies and focus Clawbert first.",
-    { { "Whirlwind", "Move out of melee during the spin, especially after Clawbert dies." },
+    { { "Clawbert", "Tank: pick up both enemies. Everyone else: focus Clawbert first." },
+      { "Whirlwind", "Move out of melee during the spin, especially after Clawbert dies." },
       { "Bestial Roar and Thunder Roar", "Interrupt the roar in both phases." } })
   behemoth.targets = { "Blackmaw Behemoth", "Clawbert" }
   local spirit = boss(3336, "Unbound Spirit", "Speak with Elder Bramblesnap to start the encounter.",
     { { "Profane Totems", "Attack the totem Bramblesnap channels on. The other totems are shielded." },
-      { "Adds and Fire Nova", "Pick up adds threatening Bramblesnap and heal the party through the pulses." },
+      { "Adds and Fire Nova", "Tank: pick up enemies attacking Bramblesnap. Healers: heal the party through the pulses." },
       { "Fireball", "After all three totems fall, focus the Spirit and interrupt Fireball." } })
   local varrox = boss(3334, "Varrox Bleakhoof", "Tank Varrox near the room edge and leave room for the targeted player to move away.",
-    { { "Nightmare Detonation and Crimson Wrest", "The target runs away after the pull. The rest of the party moves away from the target." },
+    { { "Nightmare Detonation and Crimson Wrest", "If you're targeted, run away from the group. Everyone else, move clear of the target." },
       { "Fear and Shadow Bolt Volley", "Rotate interrupts on both casts." } })
   local wanderer = boss(nil, "Moontouched Wanderer", "Check the southeast of Bonesnout's Thicket for the rare owlbeast.",
     { { "Moonfire and Enrage", "Dispel Moonfire and stun the rare when it enrages." } }, "rare")
@@ -332,10 +333,10 @@ do
   })
 
   local hunters = boss(3499, "Ravasaur Hunters", "Control one raptor while the group kills the other.",
-    { { "Izha'Rel and Tor'Rel", "Use Hibernate, Freezing Trap or roots and keep area damage away from the controlled raptor." } })
+    { { "Izha'Rel and Tor'Rel", "Control one raptor with Hibernate, Freezing Trap or roots. Keep area damage away from that raptor." } })
   hunters.targets = { "Izha'Rel", "Tor'Rel" }
   local king = boss(3504, "King Op", "A rare white gorilla. Clear the surrounding packs and let the tank establish threat.", {
-    { "Rare spawn", "Check the route as you pass. The rare may be absent." },
+    { "Pull", "Clear nearby packs first. Wait for the tank to establish threat before attacking." },
   }, "rare")
   local dungeon = {
     id = "dungeon-shapers-terrace", title = name, zone = M.ungoro, levels = { 58, 60 }, instanceID = 3001,
@@ -362,12 +363,12 @@ do
       king,
       boss(3503, "Cinder", "Clear the fire elementals, then use 15 Red Power Crystals at the red panel along the south wall.",
         { { "Frontal fire", "Face the boss away from the group." },
-          { "Conflagration", "Watch the next player on threat when the tank is incapacitated." } }),
+          { "Conflagration", "When Conflagration disables the tank, be ready to heal the next player Cinder attacks." } }),
       boss(3597, "Snowtalon", "Use 15 Blue Power Crystals at the panel behind the left waterfall. Move the fight away from the large blue crystals.",
-        { { "Frost Nova and Howling Blast", "Ranged players stay back from the boss. Healers watch for rooted melee." },
+        { { "Frost Nova and Howling Blast", "Ranged players: stay back. Healers: cover melee players rooted near the boss." },
           { "Crystal silence", "Keep casters away from the large crystals so they can keep healing and casting." } }),
       boss(3505, "Bolt", "Use 15 Yellow Power Crystals at the yellow panel.",
-        { { "Chain Lightning", "Spread out to limit jumps. Use other schools if your Nature spells are immune." } }),
+        { { "Chain Lightning", "Spread out to limit jumps. Switch spell schools if Nature spells have no effect." } }),
       boss(3600, "Vitrix", "Use 15 Green Power Crystals at the green panel.",
         { { "Poison Shock", "Ranged players stay beyond the pulse. Stun Vitrix to reduce incoming damage when possible." } }),
       boss(3502, "Nanaya", "Defeat all four panel bosses, then return to the Pillar of Assimilation.",

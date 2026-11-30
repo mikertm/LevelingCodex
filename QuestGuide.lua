@@ -1012,8 +1012,8 @@ end
 
 -- The step's detail as pieces, top to bottom. Kinds: note (`tone` warn/gold/dim), text (the step's
 -- instruction), goal (`text`, `count` "2/10", `done`, `small`, `indent`), heading, quest (a quest's
--- name above its goals), info, danger and chain (the step window shows it under the title).
--- withStickies: the current step, which also lists the sticky goals still open and nearby elites.
+-- name above its goals), tactic (the mechanic name and response), info, danger and chain.
+-- withStickies is set by the step window. Its boss cards focus on encounter mechanics.
 function Q.detailBlocks(step, requiredFor, withStickies)
   local out = {}
   local function add(block) out[#out + 1] = block end
@@ -1035,13 +1035,16 @@ function Q.detailBlocks(step, requiredFor, withStickies)
     end
   end
   if step.min and level < step.min then add({ kind = "note", tone = "warn", text = "Requires level " .. step.min .. "." }) end
-  add({ kind = "text", text = Q.text(step) })
-  if step.abilities and #step.abilities > 0 then
+  local bossFocus = withStickies and step.type == "boss"
+  local hasAbilities = step.abilities and #step.abilities > 0
+  if not bossFocus or not hasAbilities then add({ kind = "text", text = Q.text(step) }) end
+  if hasAbilities then
     add({ kind = "heading", text = "Watch for" })
     for _, ability in ipairs(step.abilities) do
-      add({ kind = "note", text = ability[1] .. " - " .. ability[2] })
+      add({ kind = "tactic", name = ability[1], text = ability[2], flat = ability[1] .. " - " .. ability[2] })
     end
   end
+  if bossFocus then return out end
   if step.type == "complete" then addGoals(out, Q.log(step.quest), step.objectiveIndex, step.objectives) end
   local have, need = itemCounts(step)
   if have then add(itemGoal("In your bags", have, need, false, "You have " .. have .. "/" .. need .. ".")) end
@@ -1920,6 +1923,10 @@ local function draw(blocks)
     elseif b.kind == "heading" then putHeading(b.text)
     elseif b.kind == "quest" then putText(b.text, "text", "GameFontHighlightSmall", 0)
     elseif b.kind == "text" then putText(b.text, "text", nil, 0, 2)
+    elseif b.kind == "tactic" then
+      putText(b.name, "head", "GameFontNormal", 0)
+      putText(b.text, "text", nil, 8, 2)
+      cursor = cursor + 4
     elseif b.kind == "note" then putText(b.text, b.tone, nil, nil, nil, b.raw)
     elseif b.kind == "danger" then cursor = cursor + 3; putText(b.text, "danger")
     elseif b.kind == "upnext" then putNext(b)
@@ -1991,14 +1998,16 @@ function ns.questRefresh()
       theme = ns.themeVersion
     end
     fitHeader(not sec.pack and sec.title:match("^([^:]+):") or sec.title)
+    local isBossStep = row and row.step.type == "boss"
     local bossTally
-    if row and row.step.type == "boss" then
+    if isBossStep then
       local down, total = Q.bossProgress(sec)
       if total > 0 then bossTally = down .. "/" .. total .. " bosses" end
     end
     levels:SetText(bossTally or "Levels " .. sec.levels[1] .. "-" .. sec.levels[2])
     title:SetWidth(318 - math.ceil(tonumber(try(levels.GetStringWidth, levels)) or 70) - 10)
-    local run, runCount = Q.readyRun()
+    local run, runCount
+    if not isBossStep then run, runCount = Q.readyRun() end
     local blocks = {}
     local hasIcon = row and ns.questMap.setIcon(viewer.titleIcon, row.step, 16)
     -- The step's kind colours the band behind the chip and title.
@@ -2061,7 +2070,7 @@ function ns.questRefresh()
       if run then
         blocks[#blocks + 1] = { kind = "note", tone = "dim", text = "Dungeon quests ready - find a group when you want to run. Use the dungeon icon below." }
       end
-      addPreview(blocks, row, i)
+      if not isBossStep then addPreview(blocks, row, i) end
     else
       title.codexLabel = nil
       title:SetTextColor(ns.rgba(C.gold))
@@ -2069,7 +2078,7 @@ function ns.questRefresh()
       blocks[1] = { kind = "text", text = suggestion and "Try the suggested section below, or open Quests to choose another."
         or "Open Quests to revisit a section or check for missed quests." }
     end
-    addTracking(blocks)
+    if not isBossStep then addTracking(blocks) end
     compactStep = nil
     if compact then
       -- compact: at the right of the title, the first unfinished goal's count, else how far the step
@@ -2115,8 +2124,8 @@ function ns.questRefresh()
       end
     end
     cursor = cursor + 3
-    if paintBar(row) then cursor = cursor + 12 end
-    if not compact then
+    if paintBar(not isBossStep and row) then cursor = cursor + 12 end
+    if not compact or isBossStep then
       draw(blocks)
     else
       nextRows = {}
@@ -2128,7 +2137,7 @@ function ns.questRefresh()
     nextButton:SetShown(row ~= nil)
     local choosing = row and row.step.type == "plan"
     local eliteAsk = row and row.step.type == "elite"
-    local boss = row and row.step.type == "boss" and row.step == Q.autoStep()
+    local boss = isBossStep and row.step == Q.autoStep()
     local skipBoss = boss and Q.bossSkipLabel(row.step)
     nextButton.codexLabel = skipBoss or (choosing or eliteAsk) and "Skip" or boss and "Mark defeated" or "Next"
     nextButton:SetLabel(choosing and "Skip run" or (nextButton.codexLabel == "Next" and "Next step" or nextButton.codexLabel), true)

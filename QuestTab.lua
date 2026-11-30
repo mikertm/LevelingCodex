@@ -878,8 +878,13 @@ local function bossPage(section, bosses, current, y)
   y = y + U.T(done .. "/" .. total .. " bosses", 12, y, W - 124, "label", C.gold) + 8
   y = y + U.T(Q.plain(row.step.name), 12, y, W - 24, "head", C.light) + 8
   for _, block in ipairs(Q.detailBlocks(row.step)) do
-    local color = (block.kind == "heading" or block.tone == "warn") and C.gold or C.light
-    y = y + U.T(Q.plain(block.text), 12, y, W - 24, "small", color) + 5
+    if block.kind == "tactic" then
+      y = y + U.T(Q.plain(block.name), 12, y, W - 24, "label", C.gold) + 2
+      y = y + U.T(Q.plain(block.text), 20, y, W - 32, "body", C.light) + 8
+    else
+      local color = (block.kind == "heading" or block.tone == "warn") and C.gold or C.light
+      y = y + U.T(Q.plain(block.text), 12, y, W - 24, "small", color) + 5
+    end
   end
   if i == active then
     local skip = Q.bossSkipLabel(row.step)

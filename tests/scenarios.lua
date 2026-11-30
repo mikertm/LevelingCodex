@@ -4149,11 +4149,13 @@ end
 
 -- Inside a dungeon: zoning in opens its guide (Settings > Open a dungeon's guide when you enter
 -- it), each boss is a step with its tip, ticked off by ENCOUNTER_END or BOSS_KILL (or Next; never
--- the combat log, which Forever keeps from addons), the quest objectives show as On the way, and
+-- the combat log, which Forever keeps from addons), the tracker focuses on the current boss, and
 -- leaving goes back to the route.
 function S.questBossSteps()
   MOCK.race, MOCK.level, MOCK.questMap = "Human", 20, nil
   MOCK.instanceName, MOCK.instanceID = "Deadmines", 36
+  MOCK.party = true
+  MOCK.partyMembers = { { name = "Ann", level = 20 } }
   MOCK.questLog = { { questID = 166, objectives = { { text = "Head of VanCleef: 0/1" } } } }
   LevelingCodexDB = { noDungeonOpen = true }
   S.login()
@@ -4163,11 +4165,17 @@ function S.questBossSteps()
   MOCK.instanceName, MOCK.instanceID = nil, nil
   MOCK.event("ZONE_CHANGED_NEW_AREA")
   MOCK.instanceName, MOCK.instanceID = "Deadmines", 36
+  LevelingCodexCharDB.questPins = { 166 }
   MOCK.event("ZONE_CHANGED_NEW_AREA")
-  check(questText(frame, "Boss - Rhahk'Zor") and questText(frame, "Pull him back to the group")
+  check(questText(frame, "Boss - Rhahk'Zor")
     and chatHas("The Deadmines: the step window follows its guide"), "zoning in opens the guide at its first boss")
-  check(questText(frame, "ON THE WAY") and questText(frame, "Head of VanCleef 0/1"),
-    "the run's quest objectives show beside the bosses")
+  check(questText(frame, "WATCH FOR") and questText(frame, "Slam"), "the tracker shows the current boss's tactics")
+  check(not questText(frame, "UP NEXT") and not questText(frame, "TRACKING")
+    and not questText(frame, "Ann (20)") and not questText(frame, "%"),
+    "next steps, pins, party and route progress stay out of the boss tracker")
+  check(not questText(frame, "Pull him back to the group"), "the tracker shows the mechanics without the route tip")
+  check(not questText(frame, "ON THE WAY") and not questText(frame, "Head of VanCleef"),
+    "the run's quest objectives stay out of the boss tracker")
   local target = _G.LevelingCodexQuestTarget
   check(target and target:GetAttribute("macrotext") == "/targetexact Rhahk'Zor", "the target button targets the boss")
 
@@ -4211,8 +4219,12 @@ function S.questStockadeBossGuide()
   click(win(), "The Stockade")
   check(questText(win(), "0/5 bosses") and questText(win(), "Thrash") and not questText(win(), "Chain Lightning"),
     "the inside page starts on one encounter")
+  check(questTextStarts(frame, "Keep the tank topped up for sudden extra swings")
+    and questTextStarts(win(), "Keep the tank topped up for sudden extra swings"),
+    "both boss views put the response on its own line")
   click(win(), "Quest checklist")
-  check(questText(win(), "INSIDE"), "the quest checklist is available during the run")
+  check(questText(win(), "INSIDE") and questText(win(), "The Color of Blood"),
+    "the quest checklist still shows dungeon objectives during the run")
   click(win(), "Bosses in order")
   click(win(), "Next boss")
   check(questText(win(), "Shield Slam") and questText(frame, "Boss - Targorr the Dread"),
@@ -4229,12 +4241,14 @@ function S.questStockadeBossGuide()
   check(questText(frame, "Skip rare if you don't see the boss") and hasButton(frame, "Skip rare")
     and hasButton(frame, "Mark defeated") and hasButton(win(), "Skip rare"), "Bruegal is clearly optional in both views")
   click(frame, "Compact")
-  check(questText(frame, "Rare") and hasButton(frame, "Skip rare"), "compact mode still calls out the rare and the skip")
+  check(questText(frame, "Rare") and questText(frame, "WATCH FOR") and questText(frame, "Nearby prisoners")
+    and questTextStarts(frame, "Clear them before pulling the rare")
+    and hasButton(frame, "Skip rare"), "compact mode keeps the rare's tactics and skip control")
   click(frame, "Expand")
   click(win(), "Skip rare")
   check(questText(win(), "4/5 bosses") and questText(frame, "Intimidating Shout")
-    and questText(frame, "Hand of Dextren Ward 0/1") and questText(frame, "Red Wool Bandana 0/10"),
-    "skipping Bruegal advances without counting a kill or losing quest goals")
+    and not questText(frame, "ON THE WAY"),
+    "skipping Bruegal advances to the next fight's tactics without counting a kill")
   click(win(), "Previous boss")
   check(questText(win(), "Skipped") and questText(win(), "Bruegal Ironknuckle"), "the board records a skip")
   click(frame, "Back")
@@ -4282,6 +4296,25 @@ function S.questDungeonEncounterGuides()
   for _ = 1, 6 do click(frame, "Skip boss") end
   check(questText(frame, "Boss - King Gordok") and questText(frame, "Mortal Strike")
     and questText(frame, "0/1 bosses"), "Tribute skips all six optional fights and keeps the required boss")
+
+  MOCK.instanceName, MOCK.instanceID = "Alcaz Prison", 2994
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  for _, id in ipairs({ 3410, 3403, 3418 }) do MOCK.event("BOSS_KILL", id) end
+  check(questText(frame, "Boss - Blazeroar") and questText(frame, "becomes a dragon at 30% health"),
+    "the fight card explains Blazeroar's phase transition")
+
+  MOCK.instanceName, MOCK.instanceID = "Blackmaw Hold", 2974
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.event("BOSS_KILL", 3316)
+  check(questText(frame, "Boss - Bonesnout the Unbroken") and questText(frame, "four Legashi Ritualists"),
+    "the fight card explains how to remove Bonesnout's damage reduction before the pull")
+  MOCK.event("BOSS_KILL", 3322)
+  click(frame, "Skip rare")
+  MOCK.event("BOSS_KILL", 3315)
+  click(frame, "Skip rare")
+  MOCK.event("BOSS_KILL", 3327)
+  check(questText(frame, "Boss - Blackmaw Behemoth") and questText(frame, "focus Clawbert first"),
+    "the fight card names the priority target")
 end
 
 -- A step's `path`: the arrow leads through the way in, in order, then to the step's own spot;
