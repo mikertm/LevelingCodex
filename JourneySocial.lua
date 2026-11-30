@@ -1849,8 +1849,21 @@ function ns.startJourneySocial()
   local b = CreateFrame("Button", "LevelingCodexJourneyAdd", UIParent)
   b:Hide()
   b:SetScript("OnClick", function() S.addTarget() end)
-  -- the unit menus (right-click a player, a party frame or a name in chat)
-  if Menu and Menu.ModifyMenu then
+  -- the unit menus (right-click a player, a party frame or a name in chat).
+  -- An addon's Menu.ModifyMenu callback taints the secure unit menu; with Forever's controller UI
+  -- on, every action in the controller's unit menu then fails ("Interface action failed because
+  -- of an AddOn") until /reload. Registration cannot be undone, so decide once, at login.
+  local function unitMenusAllowed()
+    local ui = type(InputUtil) == "table" and InputUtil.IsGamepadUIEnabled
+    if type(ui) == "function" then
+      local ok, on = pcall(ui)
+      if ok and on then return false, "the controller UI" end
+    end
+    if not (Menu and Menu.ModifyMenu) then return false, "no unit menus" end
+    return true
+  end
+  local menus, menusWhy = unitMenusAllowed()
+  if menus then
     for _, tag in ipairs({ "MENU_UNIT_PLAYER", "MENU_UNIT_PARTY", "MENU_UNIT_RAID_PLAYER", "MENU_UNIT_FRIEND", "MENU_UNIT_TARGET",
       "MENU_UNIT_COMMUNITIES_GUILD_MEMBER", "MENU_UNIT_GUILD" }) do
       pcall(Menu.ModifyMenu, tag, function(_, root, ctx)
@@ -1871,6 +1884,7 @@ function ns.startJourneySocial()
     end
     S.menus = true
   end
+  S.menusOff = menusWhy
   -- Today's entry: one face you miss
   if J.tales and J.tales.todayLines and not S.wrappedToday then
     S.wrappedToday = true
@@ -1890,5 +1904,6 @@ function ns.journeySocialDebugLines()
   for name in pairs(j.sighted) do seen = seen + 1; if S.inBook(name) then books = books + 1 end end
   for _, g in pairs(j.fellowships) do if type(g) == "table" and g.formed then groups = groups + 1 end end
   return { "journey social: " .. seen .. " seen (" .. books .. " in the book), " .. groups .. " fellowships, " .. #j.portraits
-    .. " portraits, menus " .. (S.menus and "on" or "off") .. ", sharing " .. (sharing() and "on" or "off") }
+    .. " portraits, menus " .. (S.menus and "on" or ("off" .. (S.menusOff and (" (" .. S.menusOff .. ")") or "")))
+    .. ", sharing " .. (sharing() and "on" or "off") }
 end

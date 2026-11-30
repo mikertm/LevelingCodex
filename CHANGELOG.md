@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.35.1
+
+- **Fix: the unit menu with a controller.** With Forever's controller UI on, the Journey's "Add to my journey" entry tainted the unit menu, so every action in the controller's menu ("Interface action failed because of an AddOn") failed until /reload. The entry is no longer registered while the controller UI is on. Add people with "Add my target" in Journey > Companions, the key binding under Key Bindings > AddOns, or /codex add. Keyboard and mouse players keep the right-click entry.
+
 ## v0.35.0
 
 - **Enable only the features you want.** Restart WoW after updating, then open its AddOns list. Keep Leveling Codex: Core checked and choose which of the nine feature modules to load. If you use another questing addon, uncheck Quest Guide to keep the rest of Codex available.
