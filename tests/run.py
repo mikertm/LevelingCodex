@@ -1238,6 +1238,8 @@ def main():
         runs.append(("WARRIOR/%s/journey-prose" % variant, "WARRIOR", minimal, ["journeyProse"]))
         runs.append(("WARRIOR/%s/journey-companions" % variant, "WARRIOR", minimal, ["journeyCompanions"]))
         runs.append(("WARRIOR/%s/journey-social" % variant, "WARRIOR", minimal, ["journeySocial"]))
+        if not minimal:
+            runs.append(("WARRIOR/full/journey-social-pad", "WARRIOR", False, ["journeySocialPad"]))
         runs.append(("WARRIOR/%s/window-height" % variant, "WARRIOR", minimal, ["windowHeight"]))
         if not minimal:
             runs.append(("WARRIOR/full/journey-thin", "WARRIOR", False, ["journeyThin"]))

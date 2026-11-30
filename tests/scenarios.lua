@@ -15872,6 +15872,30 @@ function S.journeyCompanions()
   for _, e in ipairs(j.events) do check(not e.s:find("[^\32-\126]"), "moments are ASCII: " .. e.s) end
 end
 
+-- Forever's controller UI opens the unit menu through a secure path: an addon's Menu.ModifyMenu
+-- callback taints it, and every action in the controller's menu then fails until /reload
+-- ("Interface action failed because of an AddOn"). The Journey must not hook the unit menus then.
+function S.journeySocialPad()
+  if not D() or not GamepadMode then return end
+  MOCK.gamepadUI = true
+  S.login()
+  MOCK.advance(3)
+  local So = MOCK.ns.journey.social
+  check(not So.menus, "the Journey leaves the unit menus alone with the controller UI on")
+  local made = MOCK.openMenu("MENU_UNIT_PLAYER", { name = "Fay" })
+  check(#made == 0, "the controller's unit menu keeps its own entries")
+  slash("add Fay")
+  local j = LevelingCodexCharDB.journey
+  check(j.people.Fay and j.people.Fay.added, "/codex add still reaches the book")
+  MOCK.chat = {}; slash("debug")
+  check(chatHas("menus off"), "debug says why the menus are off")
+  slash("")
+  click(win(), "Journey")
+  click(win(), "Companions")
+  check(not questText(win(), "Right-click a player"), "the Companions page does not promise the unit menu")
+  check(questText(win(), "Key Bindings > AddOns"), "it points at the key binding instead")
+end
+
 -- The social side of the Journey: sightings, adding and tagging, whispers, fellowships, bonds, portraits,
 -- Codex to Codex (titles, signatures, toasts, cheers), witnesses, campfires, battlegrounds, reunions,
 -- faces you miss, anniversaries, forgetting someone and the Fellowships page.
