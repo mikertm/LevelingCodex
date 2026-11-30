@@ -78,10 +78,9 @@ TAILOR_LINES = ["skills:TA;150;225:skilllines", "login", "tailorDebug"]
 TAILOR_CLOSED = ["skills:TA;150;225:skilllines", "skillsClosed", "login", "tailorClosed"]
 PROF_BANNER = ["login", "bannerOpensTarget"]
 HERBALISM = ["skills:HE;1;75:professions:Alliance:Human", "login"]
-# The controller: Forever's navigation, the Codex's own as a backup.
-PAD = ["login", "gamepadClose", "padForever", "padThemeRebuild", "padTabs", "padCombatOpen", "padPickUp", "padBackup", "padBackupScroll",
-       "padBackupCombat", "padCopyBox", "padForeverCombat", "padTalents", "padForeverFocus", "padForeverActive",
-       "padStickKeepsFocus", "padTalentPaths"]
+# The controller uses Codex navigation and leaves the protected UI alone.
+PAD = ["login", "gamepadClose", "padProtectedActions", "padThemeRebuild", "padTabs", "padCombatOpen", "padPickUp",
+       "padNavigation", "padBackupScroll", "padBackupCombat", "padCopyBox", "padTalents", "padStickKeepsFocus", "padTalentPaths"]
 # The crafting window: classic trade skill calls, or retail's C_TradeSkillUI.
 CRAFT = ["makeCraftWindow", "login", "craftTrace", "craftEventFirst", "craftNotLearned", "craftFiltered", "craftClassicStubs", "craftGrey",
          "craftScrolled", "craftHandsOff", "craftRowBackoff", "craftOnHide", "craftHintClearsBar", "craftGuideOff", "craftSmelting", "craftSmeltingCases", "craftTailoring", "craftEnchanting", "debugReport"]
@@ -1090,7 +1089,7 @@ def main():
                              "questRedridgeOverlap", "questObjectiveWaypoints", "questDuskwoodHandoff", "questDuskwoodZoneEntry",
                              "questDuskwoodDagger", "questSouthshoreForebodingPlans", "questRaleighDirections", "questMazenDirections", "questLevelingAuditRoutes", "questHordeMissedPickup", "questBrackenwallVenom",
                              "questRecorder",
-                             "questController", "questControllerBackup", "questSkyborne", "questWestfall", "questCatchup", "questLayout",
+                             "questController", "questSkyborne", "questWestfall", "questCatchup", "questLayout",
                              "questBind", "questGossip", "questFlights", "questDuskwood", "questLakeshireHandoff", "questItem",
                              "questRace", "questRaceHuman", "questPassed", "questBreadcrumb",
                              "questWetlands", "questWetlandsTravel", "questWetlandsEnd", "questWetlandsEarly", "questRouteEnd",

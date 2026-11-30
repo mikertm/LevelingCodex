@@ -159,15 +159,6 @@ local function sections()
     onKey("Take a screenshot for each group portrait", "journeyScreenshots",
       "When a level or a boss is framed with your party, the game saves a screenshot too (in your Screenshots folder)."),
   })
-  add("General", "CONTROLLER", {
-    { kind = "check", label = "Use Forever's controller navigation",
-      tip = "Off: the Codex moves its own highlight with the D-pad instead of Forever's focus glow. Turn it off if Forever's controller navigation misbehaves in the Codex.",
-      get = function() return db().padNative ~= false end,
-      set = function()
-        db().padNative = (db().padNative == false) and nil or false
-        ns.gamepad.repick()
-      end },
-  })
   add("General", "MINIMAP BUTTON", {
     offKey("Minimap button", "noMinimap",
       "Drag the Level 60 badge around the edge of the minimap to put it where you like. The Codex is also in the addons button under the clock.",

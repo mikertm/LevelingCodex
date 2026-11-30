@@ -732,6 +732,10 @@ function S.blockedReport()
   MOCK.chat = {}
   slash("debug")
   check(chatHas("blocked by the game: TakeTaxiNode%(%) %(ADDON_ACTION_BLOCKED%)"), "/codex debug lists the blocks")
+  LevelingCodexDB.blocked[10] = { func = "SetPreferredGamepadInteractTarget()", event = "ADDON_ACTION_FORBIDDEN" }
+  slash("debug")
+  check(chatHas("blocked by the game %(previous session%): SetPreferredGamepadInteractTarget"),
+    "saved blocks from before this session are labeled")
   -- The events are synchronous: a blocked call made by the Codex is traced to the Codex line.
   local setWaypoint = C_Map.SetUserWaypoint
   C_Map.SetUserWaypoint = function(point)
@@ -5562,7 +5566,7 @@ function S.questButtonMinimalLayout()
 end
 
 function S.questButtonController()
-  LevelingCodexDB = { padNative = false }
+  LevelingCodexDB = {}
   MOCK.gamepadUI = true
   S.login()
   slash("")
@@ -7809,15 +7813,14 @@ function S.questRecorder()
   check(#LevelingCodexDB.rec == count, "toggling recording off stops new observations")
 end
 
-function S.questController(mode)
+function S.questController()
   MOCK.gamepad, MOCK.gamepadUI = true, true
   S.login()
   local frame = questViewer()
   local manager = GamepadMode.FrameControlsManager
   slash("quests")
   click(win(), "Step")
-  check(manager:GetActiveFrame() == win(), "the Codex has native controller focus")
-  if mode == "backup" then MOCK.padNoFocus = true end
+  check(LevelingCodexPadFocus and LevelingCodexPadFocus:IsShown(), "the Codex has its own controller focus")
   win().padChrome.close:Click()
   MOCK.advance(0.6)
   check(not win():IsShown() and frame:IsShown(), "the X closes the Codex and leaves the step guide visible")
@@ -7828,9 +7831,8 @@ function S.questController(mode)
   MOCK.event("GAME_PAD_ACTIVE_CHANGED")
   check(manager:GetActiveFrame() == nil, "using the controller again leaves focus with gameplay")
 
-  MOCK.padNoFocus = nil
   slash("quests")
-  check(manager:GetActiveFrame() == win(), "opening the Codex gives its controls native focus again")
+  check(LevelingCodexPadFocus:IsShown(), "opening the Codex restores its own focus")
   click(win(), "Next step")
   check(questText(frame, "Accept - Nibbled-On Book"), "Next step in Quests advances the guide")
   click(win(), "Previous step")
@@ -7839,10 +7841,6 @@ function S.questController(mode)
   check(not frame:IsShown(), "the guide can be hidden from Quests")
   click(win(), "Show step window")
   check(frame:IsShown(), "the guide can be shown again from Quests")
-end
-
-function S.questControllerBackup()
-  S.questController("backup")
 end
 
 -- the level the plan puts a point in, as the guide reads (nil before 10)
@@ -8065,7 +8063,7 @@ function S.everyButton()
   end
   if win() then win():Hide() end
   -- clicking every toggle an odd number of times leaves things off: put the defaults back
-  for _, k in ipairs({ "noToast", "quiet", "noAutoMacros", "noTalentGuide", "noMinimap", "noAutoTrack", "noProfCards", "noCraftGuide", "padNative" }) do
+  for _, k in ipairs({ "noToast", "quiet", "noAutoMacros", "noTalentGuide", "noMinimap", "noAutoTrack", "noProfCards", "noCraftGuide" }) do
     if LevelingCodexDB[k] then
       LevelingCodexDB[k] = nil
     end
@@ -8152,52 +8150,57 @@ end
 local function pad(f, b) MOCK.fire(f, "OnGamePadButtonDown", b) end
 local function nav() return GamepadMode.FrameControlsManager end
 
--- Forever's controller UI on: the window joins its navigation.
-function S.padForever()
+-- Forever can block binding changes immediately, then blame the same addon
+-- when Blizzard's action bars change visibility in combat.
+function S.padProtectedActions()
   if not D() or not GamepadMode then return end
+  local manager = nav()
+  local frameShown, frameHidden = manager.FrameShown, manager.FrameHidden
+  local touched
+  function manager:FrameShown(...)
+    touched = true
+    MOCK.event("ADDON_ACTION_FORBIDDEN", "LevelingCodex", "SetPreferredGamepadInteractTarget()")
+    return frameShown(self, ...)
+  end
+  function manager:FrameHidden(...)
+    touched = true
+    return frameHidden(self, ...)
+  end
   MOCK.gamepadUI = true
+  LevelingCodexDB.padNative = true -- an existing save may still opt into Forever
+  local history = LevelingCodexDB.blocked
+  local count = #(history or {})
   openAt(30, "Settings")
-  local shown = false
-  for _, f in ipairs(nav().shown) do if f == win() then shown = true end end
-  check(shown, "window handed to Forever's window manager")
-  check(win()._padScroll ~= nil, "scroll area registered")
-  -- tooltip-only icons ignored, clickable pieces not
-  for _, b in ipairs(MOCK.buttons(win())) do
-    if b:IsShown() and b.padSkip then check(b._padIgnored, "tooltip-only piece ignored") end
-    if b:IsShown() and not b.padSkip then check(not b._padIgnored, "clickable piece not ignored: " .. tostring(b.tipTitle)) end
-  end
-  local n = #MOCK.padRefreshed
-  click(win(), "Professions")
-  check(#MOCK.padRefreshed > n, "buttons re-read after a redraw")
-  -- (Review 4) after switching tabs the marks follow each strip's click
-  for _, b in ipairs(MOCK.buttons(win())) do
-    if b:IsShown() then check((b._padIgnored == true) == (b.padSkip == true), "mark follows the strip after a tab switch") end
-  end
-  MOCK.chat = {}; slash("debug")
-  check(chatHas("controller: Forever navigation"), "debug line")
   win():Hide()
-  check(MOCK.padHidden[win()], "closing hands it back (Review 2: Hide/Esc path)")
-  check(win()._padPropagate ~= false, "input passes through once closed")
-  MOCK.gamepadUI = nil
+  MOCK.event("PLAYER_REGEN_DISABLED")
+  MOCK.combat = true
+  if touched then
+    for _, bar in ipairs({ "TopCenteredAnchorPossessBar", "RightCenteredAnchorRightBar" }) do
+      MOCK.event("ADDON_ACTION_BLOCKED", "LevelingCodex", "GamepadMainActionBarFramePageUnit" .. bar .. ":SetShown()")
+    end
+  end
+  MOCK.combat = false
+  MOCK.event("PLAYER_REGEN_ENABLED")
+  MOCK.gamepadUI, LevelingCodexDB.padNative = nil, nil
+  manager.FrameShown, manager.FrameHidden = frameShown, frameHidden
+  check(#(LevelingCodexDB.blocked or {}) == count, "opening and closing the Codex leaves protected controller actions to the game")
 end
 
--- (Review 1) a theme switch rebuilds the window: the old one is handed back, the new one joins.
+-- A theme switch rebuilds the window and moves the highlight into the new one.
 function S.padThemeRebuild()
   if not D() or not GamepadMode then return end
   MOCK.gamepadUI = true
   openAt(30, "Settings")
   local old = win()
   click(win(), "Codex (gold)")
-  check(MOCK.padHidden[old], "old frame handed back")
-  local shown = false
-  for _, f in ipairs(nav().shown) do if f == win() then shown = true end end
-  check(shown and win() ~= old, "the rebuilt window is handed over")
+  check(not old:IsShown() and win() ~= old, "switching themes replaces the window")
+  check(LevelingCodexPadFocus:IsShown() and LevelingCodexPadFocus.target:IsVisible(), "the new window has a visible highlight")
   click(win(), "Forever (teal)")
   win():Hide()
   MOCK.gamepadUI = nil
 end
 
--- LB/RB switch tabs (both modes), keeping B-to-close.
+-- LB/RB switch tabs, keeping B-to-close.
 function S.padTabs()
   if not D() or not GamepadMode then return end
   MOCK.gamepadUI = true
@@ -8206,45 +8209,40 @@ function S.padTabs()
   check(MOCK.textUnder(win()):find("Talent tree") and win()._padPropagate == false, "RB: next tab (Talents), button kept")
   pad(win(), "PADLSHOULDER"); pad(win(), "PADLSHOULDER")
   check(MOCK.textUnder(win()):find("Minimap button"), "LB twice from Talents wraps to Settings")
-  pad(win(), "PAD1")
-  check(win()._padPropagate == true, "A is Forever's in Forever mode")
+  pad(win(), "PADX")
+  check(win()._padPropagate == true, "unused buttons go to the game")
   pad(win(), "PAD2")
   check(not win():IsShown(), "B closes")
   MOCK.gamepadUI = nil
 end
 
--- Opened in combat: Forever's functions wait until combat ends (the mock flags any call in combat).
+-- A window opened in combat gets its highlight once combat ends.
 function S.padCombatOpen()
   if not D() or not GamepadMode then return end
   MOCK.gamepadUI = true
   MOCK.combat = true
   openAt(30, "Settings")
-  local shown = false
-  for _, f in ipairs(nav().shown) do if f == win() then shown = true end end
-  check(not shown, "not handed over in combat")
+  check(not (LevelingCodexPadFocus and LevelingCodexPadFocus:IsShown()), "no focus in combat")
   MOCK.combat = false
   MOCK.event("PLAYER_REGEN_ENABLED")
-  MOCK.advance(0.6)
-  for _, f in ipairs(nav().shown) do if f == win() then shown = true end end
-  check(shown, "handed over once combat ends")
+  check(LevelingCodexPadFocus and LevelingCodexPadFocus:IsShown(), "highlight appears once combat ends")
   win():Hide()
   MOCK.gamepadUI = nil
 end
 
--- (Review 5) picking up the controller while the window is open.
+-- Picking up and putting down the controller while the window is open.
 function S.padPickUp()
   if not D() or not GamepadMode then return end
   openAt(30, "Settings")
   MOCK.chat = {}; slash("debug")
   check(chatHas("controller: not in use"), "no controller: not in use")
-  MOCK.gamepadUI = true
+  MOCK.gamepad = true
   MOCK.event("GAME_PAD_ACTIVE_CHANGED", true)
-  MOCK.advance(0.6)
-  local shown = false
-  for _, f in ipairs(nav().shown) do if f == win() then shown = true end end
-  check(shown, "joins Forever's navigation without reopening")
+  check(LevelingCodexPadFocus and LevelingCodexPadFocus:IsShown(), "highlight appears without reopening")
+  MOCK.gamepad = nil
+  MOCK.event("GAME_PAD_ACTIVE_CHANGED", false)
+  check(not LevelingCodexPadFocus:IsShown(), "the highlight goes away")
   win():Hide()
-  MOCK.gamepadUI = nil
 end
 
 local function focusLabel()
@@ -8259,41 +8257,31 @@ local function reachSkillUpTick()
   end
 end
 
--- Backup when Forever refuses: the D-pad, A, scrolling, B.
-function S.padBackup()
+-- D-pad focus, tooltips, A to activate, and B to close.
+function S.padNavigation()
   if not D() or not GamepadMode then return end
-  for _, how in ipairs({ "error", "no focus", "setting", "no manager" }) do
-    MOCK.gamepadUI = true
-    local saved = GamepadMode
-    if how == "error" then MOCK.padRefuse = true end
-    if how == "no focus" then MOCK.padNoFocus = true end
-    if how == "setting" then LevelingCodexDB.padNative = false end
-    if how == "no manager" then GamepadMode = nil; MOCK.gamepad = true end
-    openAt(30, "Settings")
-    click(win(), "Helpers")
-    MOCK.advance(0.6)
-    check(LevelingCodexPadFocus and LevelingCodexPadFocus:IsShown(), "highlight shown (" .. how .. ")")
-    check(reachSkillUpTick(), "D-pad reaches the skill-up tick (" .. how .. ")")
-    check(GameTooltip:IsOwned(LevelingCodexPadFocus.target), "focusing shows its tooltip")
-    check(win()._padPropagate == false, "the D-pad is the Codex's in this mode")
-    pad(win(), "PAD1")
-    check(LevelingCodexDB.noProfCards == true, "A ticks it (" .. how .. ")")
-    pad(win(), "PAD1")
-    check(not LevelingCodexDB.noProfCards, "A unticks it")
-    MOCK.chat = {}; slash("debug")
-    check(chatHas("controller: Codex navigation %("), "debug says why (" .. how .. ")")
-    pad(win(), "PAD2")
-    check(not win():IsShown() and not LevelingCodexPadFocus:IsShown(), "B closes, highlight goes")
-    MOCK.padRefuse, MOCK.padNoFocus, LevelingCodexDB.padNative, MOCK.gamepad = nil, nil, nil, nil
-    GamepadMode = saved
-    MOCK.gamepadUI = nil
-  end
+  MOCK.gamepadUI = true
+  openAt(30, "Settings")
+  click(win(), "Helpers")
+  check(LevelingCodexPadFocus and LevelingCodexPadFocus:IsShown(), "highlight shown")
+  check(reachSkillUpTick(), "D-pad reaches the skill-up tick")
+  check(GameTooltip:IsOwned(LevelingCodexPadFocus.target), "focusing shows its tooltip")
+  check(win()._padPropagate == false, "the D-pad moves focus in the Codex")
+  pad(win(), "PAD1")
+  check(LevelingCodexDB.noProfCards == true, "A ticks it")
+  pad(win(), "PAD1")
+  check(not LevelingCodexDB.noProfCards, "A unticks it")
+  MOCK.chat = {}; slash("debug")
+  check(chatHas("controller: Codex navigation"), "debug reports Codex navigation")
+  pad(win(), "PAD2")
+  check(not win():IsShown() and not LevelingCodexPadFocus:IsShown(), "B closes and the highlight goes away")
+  MOCK.gamepadUI = nil
 end
 
 -- Moving past the bottom scrolls; the right stick scrolls.
 function S.padBackupScroll()
   if not D() or not GamepadMode then return end
-  LevelingCodexDB.padNative = false; MOCK.gamepadUI = true
+  MOCK.gamepadUI = true
   openAt(30, "Settings")
   click(win(), "Map and arrow")
   for _ = 1, 80 do -- down past the first screen (the content shows about 480 px)
@@ -8310,14 +8298,14 @@ function S.padBackupScroll()
   check(MOCK.scrollOf(win()) < before, "right stick up scrolls up")
   MOCK.fire(win(), "OnGamePadStick", "Right", 0, 0)
   win():Hide()
-  LevelingCodexDB.padNative, MOCK.gamepadUI = nil, nil
+  MOCK.gamepadUI = nil
 end
 
 -- (Review 3) combat starts while the window is open in Codex mode: a D-pad press must not leave
 -- the window swallowing the controller, and after combat the highlight is back where it was.
 function S.padBackupCombat()
   if not D() or not GamepadMode then return end
-  LevelingCodexDB.padNative = false; MOCK.gamepadUI = true
+  MOCK.gamepadUI = true
   openAt(30, "Settings")
   pad(win(), "PADDDOWN")
   local t = LevelingCodexPadFocus.target
@@ -8330,55 +8318,24 @@ function S.padBackupCombat()
   pad(win(), "PADDDOWN")
   check(LevelingCodexPadFocus.target ~= t, "and the D-pad moves it again")
   win():Hide()
-  LevelingCodexDB.padNative, MOCK.gamepadUI = nil, nil
+  MOCK.gamepadUI = nil
 end
 
--- The copy box: a popup for Forever, the backup otherwise.
+-- The copy box focuses its text and buttons using Codex navigation.
 function S.padCopyBox()
   if not D() or not GamepadMode then return end
   MOCK.gamepadUI = true
-  S.copyOpen()
+  openAt(30, "Macros")
+  local original = LevelingCodexPadFocus.target
+  click(win(), "Copy")
   local copy = _G.LevelingCodexCopy
-  local shown = false
-  for _, f in ipairs(nav().shown) do if f == copy then shown = copy._padPopup == true end end
-  check(shown, "copy box joins as a popup")
-  pad(copy, "PAD2"); check(not copy:IsShown(), "B closes the copy box")
-  LevelingCodexDB.padNative = false
-  S.copyOpen()
-  check(LevelingCodexPadFocus:IsShown() and LevelingCodexPadFocus.target == copy.edit, "backup focuses the text first")
+  check(LevelingCodexPadFocus:IsShown() and LevelingCodexPadFocus.target == copy.edit, "the copy box focuses the text first")
   pad(copy, "PADDRIGHT")
   check(LevelingCodexPadFocus.target ~= copy.edit, "D-pad moves to the box's buttons")
   pad(copy, "PAD2")
-  LevelingCodexDB.padNative, MOCK.gamepadUI = nil, nil
-end
-
--- Review fixes 1-2: combat starting releases the controller (also after LB/RB in Forever mode)
--- and hands the window back to Forever, so closing it in combat leaves no ghost window behind.
-function S.padForeverCombat()
-  if not D() or not GamepadMode then return end
-  MOCK.gamepadUI = true
-  MOCK.padHidden = {}
-  openAt(30, "This Level")
-  pad(win(), "PADRSHOULDER")
-  MOCK.event("PLAYER_REGEN_DISABLED")
-  check(win()._padPropagate == true, "combat starting releases the controller after RB")
-  check(MOCK.padHidden[win()], "and hands the window back to Forever before combat")
-  MOCK.combat = true
-  win():Hide()                                   -- closed with Esc in combat
-  MOCK.combat = false; MOCK.event("PLAYER_REGEN_ENABLED"); MOCK.advance(0.6)
-  local ghost = false
-  for _, f in ipairs(nav().shown) do if f == win() then ghost = true end end
-  check(not ghost, "no ghost window left with Forever")
-  slash(""); MOCK.advance(0.6)
-  MOCK.chat = {}; slash("debug")
-  check(chatHas("controller: Forever navigation"), "the next opening joins Forever again")
-  -- combat that starts without its event reaching us: the hand-back waits for combat to end
-  MOCK.padHidden = {}
-  MOCK.combat = true
+  check(not copy:IsShown(), "B closes the copy box")
+  check(win():IsShown() and LevelingCodexPadFocus.target == original, "closing the copy box restores the main window's focus")
   win():Hide()
-  check(not MOCK.padHidden[win()], "nothing called in combat")
-  MOCK.combat = false; MOCK.event("PLAYER_REGEN_ENABLED"); MOCK.advance(0.1)
-  check(MOCK.padHidden[win()], "handed back once combat ends")
   MOCK.gamepadUI = nil
 end
 
@@ -8386,14 +8343,6 @@ end
 function S.padTalents()
   if not D() or not GamepadMode then return end
   MOCK.gamepadUI = true
-  openAt(30, "Talents")
-  for _, b in ipairs(MOCK.buttons(win())) do
-    if b:IsShown() and b:GetScript("OnClick") then
-      check(not b._padIgnored, "Forever: clickable piece not ignored: " .. tostring(b.tipTitle))
-    end
-  end
-  win():Hide()
-  LevelingCodexDB.padNative = false
   openAt(30, "Talents")
   local node, row
   for _ = 1, 120 do
@@ -8410,49 +8359,13 @@ function S.padTalents()
   check(level and MOCK.textUnder(win()):find("Level " .. level) and not MOCK.textUnder(win()):find("Talent tree"),
     "A on a row opens that level")
   win():Hide()
-  LevelingCodexDB.padNative, MOCK.gamepadUI = nil, nil
-end
-
--- Review fix 4: tooltip-only pieces are out of Forever's focus before the window joins, and a
--- redraw that hides the focused piece puts the focus back on the window.
-function S.padForeverFocus()
-  if not D() or not GamepadMode then return end
-  MOCK.gamepadUI = true
-  openAt(30, "This Level"); win():Hide()          -- This Level has tooltip-only icons
-  for _, b in ipairs(MOCK.buttons(win())) do b._padIgnored = nil end -- fresh widgets
-  slash(""); MOCK.advance(0.1)
-  check(MOCK.padMarksAtJoin == true, "marks in place when the window joins")
-  click(win(), "Settings")
-  local tick
-  for _, b in ipairs(MOCK.buttons(win())) do if b:IsShown() and b._type == "CheckButton" then tick = b end end
-  SmartNavigation._current = tick                -- Forever's focus on a Settings tick
-  pad(win(), "PADRSHOULDER")                     -- Settings -> This Level: the tick is gone
-  local cur = SmartNavigation:GetCurrentButton()
-  check(cur and cur:IsShown() and not cur._padIgnored, "focus back on a shown, clickable piece")
-  win():Hide()
-  MOCK.gamepadUI = nil
-end
-
--- Review fix 9: LB/RB belong to the window Forever's focus is in.
-function S.padForeverActive()
-  if not D() or not GamepadMode then return end
-  MOCK.gamepadUI = true
-  openAt(30, "This Level")
-  local other = CreateFrame("Frame", nil, UIParent)
-  table.insert(nav().shown, other)               -- the player moved the focus to another window (LT/RT)
-  pad(win(), "PADRSHOULDER")
-  check(win()._padPropagate == true and not MOCK.textUnder(win()):find("Talent tree"), "LB/RB left to the focused window")
-  table.remove(nav().shown)
-  pad(win(), "PADRSHOULDER")
-  check(MOCK.textUnder(win()):find("Talent tree"), "back on the Codex, RB switches its tab")
-  win():Hide()
   MOCK.gamepadUI = nil
 end
 
 -- Review fix 7: after the right stick scrolls, the highlight sits on a piece in view.
 function S.padStickKeepsFocus()
   if not D() or not GamepadMode then return end
-  LevelingCodexDB.padNative = false; MOCK.gamepadUI = true
+  MOCK.gamepadUI = true
   openAt(30, "Settings")
   MOCK.fire(win(), "OnGamePadStick", "Right", 0, -1)
   MOCK.advance(1.5)
@@ -8462,7 +8375,7 @@ function S.padStickKeepsFocus()
   local _, _, _, _, ty = LevelingCodexPadFocus.target:GetPoint(1)
   check(ty and -ty >= off - 30 and -ty <= off + 480, "the highlight is on a piece in view (" .. tostring(ty) .. ", " .. off .. ")")
   win():Hide()
-  LevelingCodexDB.padNative, MOCK.gamepadUI = nil, nil
+  MOCK.gamepadUI = nil
 end
 
 -- Forever's addon compartment (the addons button under the clock) lists the Codex.
@@ -9640,7 +9553,6 @@ end
 function S.padTalentPaths()
   if not D() or not GamepadMode then return end
   MOCK.gamepadUI = true
-  LevelingCodexDB.padNative = false
   openAt(30, "Talents")
   local guideLabel = "Path: " .. MOCK.ns.talentPaths()[1].spec
   local card
@@ -9663,7 +9575,7 @@ function S.padTalentPaths()
   end
   check(node, "the D-pad reaches a tree node")
   win():Hide()
-  LevelingCodexDB.padNative, MOCK.gamepadUI = nil, nil
+  MOCK.gamepadUI = nil
   LevelingCodexCharDB.talentPath = nil
 end
 
@@ -14944,7 +14856,6 @@ function S.lootPad()
   MOCK.gamepadUI=true
   lootSetup();click(win(),"Compare");MOCK.advance(0.6)
   check(LevelingCodexLootItem and not LevelingCodexLootItem.padSkip,"controller can focus the item input")
-  MOCK.padRefuse=true;win():Hide();slash("loot");MOCK.advance(0.6)
   check(LevelingCodexPadFocus and LevelingCodexPadFocus:IsShown(),"fallback controller can navigate Loot")
   MOCK.combat=true;MOCK.event("PLAYER_REGEN_DISABLED");MOCK.combat=false;MOCK.event("PLAYER_REGEN_ENABLED")
   MOCK.advance(0.6)
@@ -16968,8 +16879,6 @@ function S.addonOptions()
   check(box(general, "Codex (gold)").codexOn, "the theme switches")
   click(general, "Level-up messages in chat")
   check(LevelingCodexDB.quiet, "chat messages go quiet")
-  click(general, "Use Forever's controller navigation")
-  check(LevelingCodexDB.padNative == false, "the controller setting keeps its false")
   -- opening the game's Options from the Codex and from chat
   MOCK.openedCategory = nil
   slash("options Helpers")

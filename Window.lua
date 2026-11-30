@@ -1265,13 +1265,6 @@ renderers.settings = function()
     end, "WoW: Forever turns gathering tracking off when you log in, zone or die. The Codex turns the one you had back on (out of combat), unless you picked another tracking such as Track Beasts.")
     y = y + 12
   end }
-  sections[#sections + 1] = { "CONTROLLER", "General", function()
-    tick("Use Forever's controller navigation", db.padNative ~= false, function()
-      db.padNative = (db.padNative == false) and nil or false
-      ns.gamepad.repick()
-    end, "Off: the Codex moves its own highlight with the D-pad instead of Forever's focus glow. Turn it off if Forever's controller navigation misbehaves in the Codex.")
-    y = y + 12
-  end }
   sections[#sections + 1] = { "VENDOR", "Helpers", function()
     tick("Sell grey items at vendors", not db.noAutoSell, function() db.noAutoSell = not db.noAutoSell end,
       "When you open a vendor, grey items with a sell price are sold one by one. Items a guide step needs and your Hearthstone are kept. Hold Alt to stop it.")
@@ -2210,7 +2203,7 @@ local function makeCopy()
   ns.skinSupport.fonts(copy) -- the title, help and count (the macro text keeps Arial Narrow)
   copy:HookScript("OnHide", function(self) self.edit:ClearFocus() end) -- give the keyboard back
   -- the controller: the text first, then the box's buttons along one row
-  ns.gamepad.attach(copy, { popup = true, focusables = function()
+  ns.gamepad.attach(copy, { focusables = function()
     local out = { { frame = copy.edit, x = 0, y = 0, fixed = true } }
     local i = 0
     for _, k in ipairs({ copy:GetChildren() }) do
@@ -2280,7 +2273,7 @@ function ns.rebuildForTheme()
   if copy then copy:Hide(); copy = nil end
   if frame then
     local shown = frame:IsShown()
-    frame:Hide(); frame = nil -- hiding first hands it back to Forever's controller navigation
+    frame:Hide(); frame = nil -- hiding first releases the controller highlight
     for _, p in pairs(pools) do for i = 1, #p.list do p.list[i]:Hide() end end
     pools = {}
     makeFrame()

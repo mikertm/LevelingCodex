@@ -92,6 +92,7 @@ end)
 -- the Blizzard UI"). ADDON_ACTION_FORBIDDEN / ADDON_ACTION_BLOCKED name the function: say it once per
 -- function a session and keep the last 10 with what was going on (LevelingCodexDB.blocked, /codex debug).
 local blockedSaid = {}
+local blockedThisSession = setmetatable({}, { __mode = "k" })
 
 -- The events are synchronous: the call stack still holds the blocked call. Below the first [C]
 -- frame (the blocked function itself) are the Codex lines that made it.
@@ -130,6 +131,7 @@ local function noteBlocked(event, addon, func)
     tracking = ns.plain(track:match("last: (.*)$") or ""), where = where, stack = stack }
   local db = ns.db()
   local list = type(db.blocked) == "table" and db.blocked or {}
+  blockedThisSession[entry] = true
   table.insert(list, 1, entry)
   while #list > 10 do table.remove(list) end
   db.blocked = list
@@ -295,7 +297,8 @@ function ns.debugLines()
   for _, line in ipairs(ns.partyDebugLines and ns.partyDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.travelDebugLines and ns.travelDebugLines() or {}) do out[#out + 1] = line end
   for _, b in ipairs(type(ns.db().blocked) == "table" and ns.db().blocked or {}) do
-    out[#out + 1] = "blocked by the game: " .. tostring(b.func) .. " (" .. tostring(b.event) .. ") at " .. tostring(b.at) ..
+    local label = blockedThisSession[b] and "blocked by the game: " or "blocked by the game (previous session): "
+    out[#out + 1] = label .. tostring(b.func) .. " (" .. tostring(b.event) .. ") at " .. tostring(b.at) ..
       (b.taxi and ", in flight" or "") .. (b.ghost and ", dead or ghost" or "") .. (b.combat and ", in combat" or "") ..
       ", tracking: " .. tostring(b.tracking) .. (b.where and (", from " .. b.where) or "")
   end

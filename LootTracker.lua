@@ -110,7 +110,7 @@ local function make()
     frame:ClearAllPoints();frame:SetPoint(p[1],UIParent,p[2],p[3],p[4])
   end
   if ns.gamepad then
-    ns.gamepad.attach(frame,{popup=true,focusables=function()
+    ns.gamepad.attach(frame,{focusables=function()
       local out={{frame=clear,x=WIDTH-50,y=20},{frame=more,x=WIDTH/2,y=frame:GetHeight()-16}}
       for _,row in ipairs(rows) do
         if row.frame:IsShown() then
