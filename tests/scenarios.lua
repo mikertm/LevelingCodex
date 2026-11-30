@@ -944,17 +944,25 @@ function S.nativeModules()
   if MOCK.ns.moduleAvailable("Prep") then
     slash("prep")
     check(questText(win(), "Max Level Prep"), "prep works with this module selection")
-    local paper = MOCK.fileID(MOCK.ns.art.FILES.parchment)
-    local function hasArt(frame)
+    local function bookArt(frame, texture)
       for _, region in ipairs({ frame:GetRegions() }) do
-        if region.GetTexture and region:IsShown() and region:GetTexture() == paper then return true end
+        if region.GetTexture and region:IsShown() and region:GetTexture() == texture then return region end
       end
       for _, child in ipairs({ frame:GetChildren() }) do
-        if child:IsShown() and hasArt(child) then return true end
+        local found = child:IsShown() and bookArt(child, texture)
+        if found then return found end
       end
     end
-    check(hasArt(win()), "the native Prep overview draws the game parchment")
+    local art = "Interface\\AddOns\\LevelingCodex\\media\\"
+    check(bookArt(win(), MOCK.fileID(art .. "journey-paper.tga")), "native Prep draws the shared book paper")
+    local leather = bookArt(win(), MOCK.fileID(art .. "journey-leather.tga"))
+    local _, canvas
+    if leather then _, canvas = leather:GetPoint() end
+    check(canvas and leather:GetWidth() == canvas:GetWidth(), "native Prep fills the expanded canvas")
+    local prepWidth, prepHeight = win():GetWidth(), win():GetHeight()
+    check(canvas:GetWidth() >= 800 and prepHeight > 620, "native Prep has a wider, taller default window")
     click(win(), "Plan my next dungeon")
+    check(win():GetWidth() == prepWidth and win():GetHeight() == prepHeight, "the planner keeps the overview window size")
     check(questText(win(), "BEFORE YOU GO") and questText(win(), "Franclorn"), "Prep has a standalone dungeon plan")
     if not MOCK.ns.moduleAvailable("QuestGuide") then
       check(not findButton(win(), function(label) return label == "Open dungeon guide" end), "the planner only links loaded guides")
@@ -969,6 +977,26 @@ function S.nativeModules()
     click(win(), "Back to prep checklist")
     click(win(), "Start guide: Onyxia's Lair")
     check(questText(win(), "Helendis Riverhorn"), "prep opens its own checklist")
+    check(win():GetWidth() == prepWidth and win():GetHeight() == prepHeight, "the checklist keeps the overview window size")
+    local back = findButton(win(), function(label) return label == "Back to prep checklist" end)
+    local step = findButton(win(), function(label) return label == "Preview: Start Dragonkin Menace" end)
+    local done = findButton(win(), function(label) return label == "Done" end)
+    check(back and step and done, "detail navigation and checklist actions are reachable")
+    local _, _, _, stepX = step:GetPoint()
+    local _, _, _, doneX = done:GetPoint()
+    check(doneX > stepX + step:GetWidth(), "the step reader sits beside the milestone index")
+    local detailLeather = bookArt(win(), MOCK.fileID(art .. "journey-leather.tga"))
+    check(detailLeather and detailLeather:GetWidth() == canvas:GetWidth(), "details use the full book canvas")
+    click(win(), "Next step")
+    check(questText(win(), "Take the report to Magistrate Solomon"), "Next step previews the next milestone")
+    click(win(), "Previous step")
+    check(questText(win(), "Speak to Helendis Riverhorn"), "Previous step previews the preceding milestone")
+    click(win(), "Next step")
+    click(win(), "Back to current step")
+    check(questText(win(), "Speak to Helendis Riverhorn"), "returning to the current step leaves progress unchanged")
+    click(win(), "Back to prep checklist")
+    click(win(), "Resume Onyxia's Lair")
+    check(questText(win(), "Speak to Helendis Riverhorn"), "the cover resumes the last checklist")
     if MOCK.ns.moduleAvailable("QuestGuide") then
       check(questText(win(), "Live guide opens at level 48"), "low-level characters can preview the guide before it opens")
     end
@@ -1260,6 +1288,14 @@ function S.questPrepDungeon()
   MOCK.questDone[7848], MOCK.questLog[2] = true, nil
   MOCK.event("QUEST_TURNED_IN", 7848)
   check(questText(win(), "Done"), "turn-ins mark the corresponding run activity done")
+  click(win(), "Hide done")
+  check(not questText(win(), "Return to Lothos"), "the planner can hide completed activities")
+  click(win(), "Hide done")
+  check(questText(win(), "Return to Lothos"), "the planner can show completed activities again")
+  click(win(), "Blackmaw Hold")
+  check(questText(win(), "BEFORE YOU GO"), "a new dungeon starts with preparation")
+  click(win(), "Blackrock Depths")
+  check(questText(win(), "AFTER THE RUN"), "the planner remembers each dungeon's selected phase")
   click(win(), "Shadowforge Key")
   check(questText(win(), "Franclorn Forgewright"), "run links reach a relevant standalone task")
   click(win(), "Back to dungeon plan")

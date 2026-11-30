@@ -638,3 +638,118 @@ function A.reportLines()
   for _, k in ipairs(keys) do out[#out + 1] = k .. ": " .. A.report[k] end
   return out
 end
+
+-- Book artwork shared by Journey and Max Level Prep.
+do
+  local ART = "Interface\\AddOns\\LevelingCodex\\media\\"
+
+  -- Draw layers inside the book (BACKGROUND sublevels; the pages' own drawing sits at 0 and above):
+  local L_LEATHER, L_GRAIN, L_STACK, L_PAPER, L_FIBRE, L_SHADE = -8, -7, -6, -5, -4, -3
+
+  -- One of the book's art files at (x, y, w, h), tinted; false (and hidden) when the file is missing.
+  -- tile repeats a 256 px file at its own size; coords = { l, r, t, b }.
+  local function art(U, file, x, y, w, h, color, sub, tile, coords)
+    if ns.C.eui then return false end
+    local t = U.rect(x, y, w, h, color, nil, sub, "journeyArt")
+    local ok = t:SetTexture(ART .. file, tile and "REPEAT" or nil, tile and "REPEAT" or nil)
+    if ok == false then t:Hide(); return false end
+    if tile then t:SetTexCoord(0, w / 256, 0, h / 256)
+    elseif coords then t:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
+    else t:SetTexCoord(0, 1, 0, 1) end
+    t:SetVertexColor(color[1], color[2], color[3], color[4] or 1)
+    return t
+  end
+
+  -- A 1 px frame round (x, y, w, h).
+  local function frame(U, x, y, w, h, c, sub)
+    U.rect(x, y, w, 1, c, "border", sub); U.rect(x, y + h - 1, w, 1, c, "border", sub)
+    U.rect(x, y, 1, h, c, "border", sub); U.rect(x + w - 1, y, 1, h, c, "border", sub)
+  end
+
+  -- The page's inks: what a dark card wrote in light colours writes in ink on parchment. external UI's
+  -- "parchment" is a dark panel with light ink, so there the light colours stay.
+  local function palette(C)
+    local P = setmetatable({ book = true }, { __index = C })
+    local ink, soft = C.ink or C.light, C.inkSoft or C.dim
+    if not C.eui then
+      -- every theme's book is old paper in sepia ink, so the pages read as a journal and not a form
+      P.parch = { 0.92, 0.85, 0.7, 1 }
+      ink, soft = { 0.22, 0.14, 0.07 }, { 0.43, 0.31, 0.18 }
+      P.ink, P.inkSoft = ink, soft
+      P.gold = { 0.52, 0.33, 0.08, 1 }
+      P.green = { 0.12, 0.42, 0.12 }
+      P.accent = { 0.45, 0.2, 0.1, 1 }
+    end
+    P.light, P.dim = ink, soft
+    P.edge = { ink[1], ink[2], ink[3], 0.45 }
+    P.edgeSoft = { ink[1], ink[2], ink[3], 0.22 }
+    P.wash = { ink[1], ink[2], ink[3], 0.1 }
+    return P
+  end
+
+  -- The flourish under a heading, centred in w (a rule and a diamond without the art).
+  local function ornament(U, P, x, y, w)
+    local ow = math.min(w, 340)
+    local ink = P.ink or P.light
+    local c = { ink[1], ink[2], ink[3], 0.7 }
+    if art(U, "journey-ornament.tga", x + (w - ow) / 2, y, ow, math.floor(ow * 38 / 512), c, L_SHADE, false,
+        { 0, 1, 0.2, 0.8 }) then
+      return math.floor(ow * 38 / 512)
+    end
+    U.rect(x + (w - ow) / 2, y + 8, ow, 1, { ink[1], ink[2], ink[3], 0.4 }, "border")
+    local g = U.rect(x + w / 2 - 4, y + 5, 7, 7, c, "border", nil, "gem")
+    if g.SetRotation then g:SetRotation(math.rad(45)) end
+    return 18
+  end
+
+  -- A sheet on its own or on one side of a spread.
+  local function sheet(U, P, x, y, w, h, side)
+    local parch = P.parch
+    -- the edges of the pages beneath it, along the outer side and the bottom
+    for i = 3, 1, -1 do
+      local shade = 0.86 - i * 0.07
+      local sx = side == "left" and (x - i * 2) or x
+      U.rect(sx, y + i, side and w + i * 2 or w, h, { parch[1] * shade, parch[2] * shade, parch[3] * shade, 1 }, nil, L_STACK)
+    end
+    U.rect(x, y, w, h, parch, nil, L_PAPER)
+    art(U, "journey-paper.tga", x, y, w, h, { parch[1], parch[2], parch[3], 1 }, L_FIBRE)
+    if side then
+      -- the curve into the spine
+      local shade = U.rect(side == "left" and (x + w - 34) or x, y, 34, h, { 1, 1, 1, 1 }, nil, L_SHADE, "fade")
+      if side == "left" then ns.fade(shade, "HORIZONTAL", 0, 0, 0, 0, 0.22)
+      else ns.fade(shade, "HORIZONTAL", 0, 0, 0, 0.26, 0) end
+    end
+    local ink = P.ink or P.light
+    frame(U, x, y, w, h, { ink[1], ink[2], ink[3], 0.35 }, -6)
+    -- page corners
+    local c = { ink[1], ink[2], ink[3], 0.4 }
+    local s = math.min(36, math.floor((h - 12) / 2))
+    art(U, "journey-corner.tga", x + 6, y + 6, s, s, c, L_SHADE, false, { 0, 1, 0, 1 })
+    art(U, "journey-corner.tga", x + w - 6 - s, y + 6, s, s, c, L_SHADE, false, { 1, 0, 0, 1 })
+    art(U, "journey-corner.tga", x + 6, y + h - 6 - s, s, s, c, L_SHADE, false, { 0, 1, 1, 0 })
+    art(U, "journey-corner.tga", x + w - 6 - s, y + h - 6 - s, s, s, c, L_SHADE, false, { 1, 0, 1, 0 })
+  end
+
+  -- The cover under the text and paper.
+  local function leather(U, C, x, y, w, h)
+    local base = C.bg or C.panel
+    local hide = { math.min(1, base[1] * 1.6 + 0.04), math.min(1, base[2] * 1.4 + 0.03), math.min(1, base[3] * 1.3 + 0.02), 1 }
+    U.rect(x, y, w, h, hide, nil, L_LEATHER)
+    art(U, "journey-leather.tga", x, y, w, h, { math.min(1, hide[1] * 1.35), math.min(1, hide[2] * 1.35), math.min(1, hide[3] * 1.35), 1 },
+      L_GRAIN, true)
+    local edge = U.rect(x, y, w, 14, { 1, 1, 1, 1 }, nil, L_STACK, "fade")
+    ns.fade(edge, "VERTICAL", 0, 0, 0, 0, 0.35)
+    frame(U, x, y, w, h, { 0, 0, 0, 0.8 }, -8)
+  end
+
+  local function gutter(U, x, y, w, h)
+    local half = w / 2
+    local s1 = U.rect(x, y, half, h, { 1, 1, 1, 1 }, nil, L_STACK, "fade")
+    ns.fade(s1, "HORIZONTAL", 0, 0, 0, 0.15, 0.6)
+    local s2 = U.rect(x + half, y, half, h, { 1, 1, 1, 1 }, nil, L_STACK, "fade")
+    ns.fade(s2, "HORIZONTAL", 0, 0, 0, 0.6, 0.15)
+  end
+
+  A.book = { art = art, frame = frame, palette = palette, ornament = ornament, sheet = sheet, leather = leather, gutter = gutter,
+    paperLayer = L_PAPER, fibreLayer = L_FIBRE }
+end

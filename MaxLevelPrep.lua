@@ -175,10 +175,11 @@ local function meter(U, x, y, w, done, total, color, h)
   if done > 0 then U.rect(x, y, w * done / total, h, color, "border", 2) end
 end
 
-local active, selectedStep, backTo
+local active, selectedStep, backTo, lastTask
 
 local function openTask(U, id, from)
   active, selectedStep, backTo = id, nil, from
+  if id and id ~= "dungeon-plan" then lastTask = id end
   U.refreshTop()
 end
 
@@ -192,161 +193,173 @@ local function progressLabel(entry)
   return entry.done .. "/" .. #entry.task.steps .. " complete"
 end
 
-local PAPER, INK, SOFT_INK = { 0.92, 0.85, 0.69 }, { 0.16, 0.11, 0.074 }, { 0.30, 0.22, 0.14 }
-local BRASS, RULE, LEATHER = { 0.74, 0.51, 0.24 }, { 0.47, 0.32, 0.17, 0.46 }, { 0.11, 0.069, 0.047 }
-local FILES = ns.art.FILES
-local EMBLEMS = { onyxia = ICONS.onyxia, dungeon = "INV_Misc_Map_01", keys = ICONS.shadowforge, gear = ICONS["dungeon-set"] }
+local Book = ns.art.book
+local PREP_WIDTH, PREP_HEIGHT = 840, 720
 
-local function border(U, x, y, w, h, color)
-  U.rect(x, y, w, 1, color, "border")
-  U.rect(x, y + h - 1, w, 1, color, "border")
-  U.rect(x, y, 1, h, color, "border")
-  U.rect(x + w - 1, y, 1, h, color, "border")
+local function seal(U, icon, x, y, size, edge)
+  U.rect(x, y, size, size, edge, "border", 2)
+  U.rect(x + 1, y + 1, size - 2, size - 2, C.code, "border", 3)
+  U.icon(icon, x + 3, y + 3, size - 6):EnableMouse(false)
 end
 
-local function emblem(U, icon, x, y, w, h)
-  U.rect(x, y, w, h, LEATHER, nil, 1)
-  U.picture(FILES.dialogDark, x, y, w, h, nil, { 0.56, 0.44, 0.34 }, 3)
-  border(U, x, y, w, h, BRASS)
-  border(U, x + 5, y + 5, w - 10, h - 10, RULE)
-  local size = math.min(86, w - 16, h - 16)
-  local ix, iy = x + math.floor((w - size) / 2), y + math.floor((h - size) / 2)
-  U.picture(FILES.slot, ix - 6, iy - 6, size + 12, size + 12, nil, nil, 4)
-  U.icon(icon, ix, iy, size):EnableMouse(false)
+local function coverFrame(U, w, h)
+  local gold = C.gold
+  local tool = { gold[1], gold[2], gold[3], 0.45 }
+  Book.frame(U, 6, 6, w - 12, h - 12, tool, -6)
+  Book.frame(U, 9, 9, w - 18, h - 18, { gold[1], gold[2], gold[3], 0.18 }, -6)
+  return tool
 end
 
-local function sheet(U, x, y, w, h)
-  U.rect(x + 2, y + 3, w, h, { 0.38, 0.27, 0.17 }, nil, 0)
-  U.rect(x, y, w, h, PAPER, nil, 1)
-  U.picture(FILES.parchment, x, y, w, h, { 0, 0.586, 0, 0.655 }, { 0.95, 0.90, 0.80 }, 2)
-  border(U, x, y, w, h, RULE)
-  border(U, x + 4, y + 4, w - 8, h - 8, RULE)
-end
-
-local function binding(U, y, w, h)
-  U.rect(0, y, w, h, LEATHER, nil, -3)
-  U.picture(FILES.dialogDark, 0, y, w, h, nil, { 0.69, 0.50, 0.34 }, -2)
-  border(U, 0, y, w, h, BRASS)
-end
-
-ns.prepEmblem, ns.prepSheet = emblem, sheet
-
-local function boardHeading(U, y, w, title)
-  local h = U.T(title, 0, y, w, "label", C.gold)
-  U.rect(0, y + h + 4, w, 1, C.edgeSoft, "border")
-  return y + h + 12
-end
-
-local function cover(U, w, level, entry)
-  local task = entry.task
-  local spine = math.floor(w * 0.47)
-  local inset, textW = 18, spine - 35
-  local y = 14
-  y = y + U.T("Max Level Prep", inset, y, textW, "title", INK) + 5
-  y = y + U.T("Level " .. level .. "  |  Raid attunement", inset, y, textW, "label", SOFT_INK) + 7
-  y = y + U.T(task.title, inset, y, textW, "head", INK) + 4
-  local current = entry.first and task.steps[entry.first][1] or "Attunement complete"
-  y = y + U.T(current, inset, y, textW, "small", INK) + 12
-  local h = math.max(144, y + 34)
-  local caption = entry.following and "Live guide" or progressLabel(entry)
-  U.T(caption, inset, h - 29, textW - 14, "small", SOFT_INK)
-  U.T(">", spine - 29, h - 29, 15, "body", SOFT_INK, "RIGHT")
-  meter(U, inset, h - 11, textW, entry.done, #task.steps, BRASS, 3)
-  binding(U, 0, w, h)
-  sheet(U, 5, 5, spine - 5, h - 10)
-  emblem(U, EMBLEMS.onyxia, spine, 5, w - spine - 5, h - 10)
-  U.hit(0, 0, w, h, task.title, task.summary, function() openTask(U, task.id) end,
-    actionLabel(entry) .. ": " .. task.title)
-  return h + 10
-end
-
-local function entryLine(U, x, y, w, entry, level)
-  local task = entry.task
-  local top = y
-  U.icon(ICONS[task.id] or BOOK, x + 3, y + 8, 25):EnableMouse(false)
-  local caption = entry.following and "Live guide" or not entry.first and "Complete"
-    or (level < task.level and ("Suggested " .. task.level .. "+") or task.priority)
-  local textW = w - 40
-  local h = U.T(task.title, x + 36, y + 7, textW, "body", INK)
-  y = y + 10 + h
-  y = y + U.T(caption .. "  |  " .. progressLabel(entry), x + 36, y, textW, "small", SOFT_INK) + 8
-  y = math.max(y, top + 42)
-  U.rect(x + 2, y, w - 4, 1, RULE, "border")
-  U.hit(x, top, w, y - top, task.title, task.summary, function() openTask(U, task.id) end,
-    actionLabel(entry) .. ": " .. task.title)
-  return y + 1
-end
-
-local function chapterHeading(U, kind, title, x, y, w)
-  local h = 41
-  border(U, x, y, w, h, BRASS)
-  U.rect(x + 1, y + 1, w - 2, h - 2, LEATHER, nil, 3)
-  U.icon(EMBLEMS[kind], x + 8, y + 9, 23):EnableMouse(false)
-  U.T(title, x + 40, y + 8, w - 47, "label", { 1, 0.88, 0.63 })
+local function paperButton(U, P, x, y, w, label, onClick, selected, icon)
+  local tone = selected and P.gold or P.ink
+  local inset = icon and 36 or 9
+  local height = U.T(label, x + inset, y + 6, w - inset - 9, "body", tone)
+  local h = math.max(25, height + 12)
+  if icon then U.icon(icon, x + 7, y + math.floor((h - 20) / 2), 20):EnableMouse(false) end
+  U.rect(x, y, w, h, P.wash, nil, -2)
+  Book.frame(U, x, y, w, h, selected and P.gold or P.edge)
+  U.hit(x, y, w, h, label, nil, onClick, label)
   return y + h + 5
 end
 
-local function spread(U, y, w, level, access, other, community)
-  local top, inset, gap = y, 13, 16
-  local col = math.floor((w - gap - 2 * inset) / 2)
-  local x = inset + col + gap
-  local left = chapterHeading(U, "keys", "DUNGEON KEYS & SHORTCUTS", inset, top + 12, col)
-  for _, entry in ipairs(access) do left = entryLine(U, inset, left, col, entry, level) end
-  if #community > 0 then
-    left = left + 10 + U.T("COMMUNITY GUIDES", inset, left + 8, col, "label", SOFT_INK)
-    for _, entry in ipairs(community) do left = entryLine(U, inset, left, col, entry, level) end
-  end
+local function bookLayout(U, P, w, y, split)
+  local edge, spine, pad = 12, 16, 16
+  local pages = w - 2 * edge - spine
+  local leftPage = math.floor(pages * split)
+  local rightX = edge + leftPage + spine
+  return { U = U, P = P, w = w, y = y, edge = edge, spine = spine,
+    leftPage = leftPage, rightPage = pages - leftPage,
+    lx = edge + pad, lw = leftPage - 2 * pad,
+    rx = rightX + pad, rw = pages - leftPage - 2 * pad }
+end
 
-  local j = ns.journey
-  if j and j.openEndgame then
-    local event = j.latestEndgame()
-    local begin = left + 7
-    U.icon("INV_Misc_Book_11", inset + 3, begin + 6, 23):EnableMouse(false)
-    left = begin + 5 + U.T("Endgame in Journey", inset + 36, begin + 4, col - 40, "body", INK)
-    if event then
-      left = left + 3 + U.T(event.s, inset + 36, left + 2, col - 40, "small", SOFT_INK)
-    end
-    left = math.max(begin + 37, left + 7)
-    U.hit(inset, begin, col, left - begin, "Endgame in Journey", event and event.s, j.openEndgame, "Endgame in Journey")
-  end
-
-  local right = chapterHeading(U, "dungeon", "PLAN MY NEXT DUNGEON", x, top + 12, col)
-  U.hit(x, top + 12, col, right - top - 12, "Plan my next dungeon",
-    "See what you can pick up, finish and turn in on your next run.",
-    function() openTask(U, "dungeon-plan") end, "Plan my next dungeon")
-  right = chapterHeading(U, "gear", "GEAR & OTHER PREP", x, right + 6, col)
-  for _, entry in ipairs(other) do right = entryLine(U, x, right, col, entry, level) end
-
-  local bottom = math.max(left, right) + 13
-  binding(U, top, w, bottom - top)
-  local half = math.floor(w / 2)
-  sheet(U, 5, top + 4, half - 7, bottom - top - 10)
-  sheet(U, half + 2, top + 4, w - half - 7, bottom - top - 10)
-  U.rect(half - 1, top + 5, 2, bottom - top - 10, BRASS, "border")
+local function bookFinish(V, ly, ry, minimum)
+  local U, P, edge, leftPage = V.U, V.P, V.edge, V.leftPage
+  local h = math.max(minimum or 0, math.max(ly, ry) - V.y + 16)
+  Book.sheet(U, P, edge, V.y, leftPage, h, "left")
+  Book.sheet(U, P, edge + leftPage + V.spine, V.y, V.rightPage, h, "right")
+  Book.gutter(U, edge + leftPage, V.y, V.spine, h)
+  local bottom = V.y + h + edge
+  Book.leather(U, C, 0, 0, V.w, bottom)
   return bottom + 4
 end
 
-local function taskHeader(U, y, w, entry)
-  local task, top = entry.task, y
-  local artW = math.floor(w * 0.32)
-  local textW = w - artW - 28
-  local name = task.id == "onyxia" and "onyxia" or task.id == "dungeon-set" and "gear"
-    or ACCESS[task.id] and "keys" or "dungeon"
-  y = y + 13 + U.T(task.priority, 15, y + 13, textW, "label", SOFT_INK) + 4
-  y = y + U.T(task.title, 15, y, textW, "head", INK) + 7
-  y = y + U.T(task.summary, 15, y, textW, "body", INK) + 12
-  y = y + U.T("Suggested level " .. task.level .. "+  |  " .. entry.done .. "/" .. #task.steps .. " complete",
-    15, y, textW, "small", SOFT_INK) + 9
-  y = math.max(y, top + 97)
-  meter(U, 15, y, textW, entry.done, #task.steps, BRASS, 4)
-  y = y + 12
-  sheet(U, 0, top, w, y - top)
-  local artX = w - artW
-  emblem(U, EMBLEMS[name], artX, top + 6, artW - 6, y - top - 12)
-  return y + 11
+local function bookHeader(U, w, back, onBack, icon, title, meta, summary)
+  local backW = math.min(186, w - 44)
+  U.T("<  " .. back, 22, 16, backW, "label", C.gold)
+  U.hit(16, 11, backW + 10, 24, back, nil, onBack, back)
+  local titleX, textW = 81, w - 103
+  local y = 40
+  y = y + U.T(title, titleX, y, textW, "title", C.titleInk or C.light) + 4
+  y = y + U.T(meta, titleX, y, textW, "small", C.gold) + 6
+  y = y + U.T(summary, titleX, y, textW, "body", C.light) + 4
+  local h = math.max(101, y + 13)
+  seal(U, icon, 21, 40, 46, C.gold)
+  coverFrame(U, w, h)
+  return h + 8
 end
 
-local function routeActions(U, x, y, w, entry, openGuide)
+local function coverLink(U, x, y, w, label, onClick)
+  local h = U.T(label, x + 7, y + 4, w - 28, "label", C.gold) + 8
+  U.T(">", x + w - 19, y + 3, 12, "body", C.gold, "CENTER")
+  Book.frame(U, x, y, w, h, C.edgeSoft)
+  U.hit(x, y, w, h, label, nil, onClick, label)
+  return y + h + 5
+end
+
+local function cover(U, w, level, entry, recent)
+  local task = entry.task
+  local split = math.floor(w * 0.35)
+  local textX, textW = split + 86, w - split - 106
+  local introW = split - 38
+  local titleH = U.T("Max Level Prep", 20, 16, introW, "title", C.titleInk or C.light)
+  local introY = 16 + titleH + 3
+  local introH = U.T("Level " .. level, 21, introY, introW, "small", C.dim)
+  local links = coverLink(U, 20, introY + introH + 8, introW, "Plan my next dungeon",
+    function() openTask(U, "dungeon-plan") end)
+  if recent then
+    links = coverLink(U, 20, links, introW, "Resume " .. recent.title,
+      function() openTask(U, recent.id) end)
+  end
+  local y = 15 + U.T("RAID ATTUNEMENT", textX, 15, textW, "label", C.gold) + 3
+  y = y + U.T(task.title, textX, y, textW, "head", C.titleInk or C.light) + 4
+  local current = entry.first and task.steps[entry.first][1] or "Attunement complete"
+  y = y + U.T(current, textX, y, textW, "small", C.light) + 8
+  local caption = progressLabel(entry) .. (entry.following and "  |  Live guide" or "")
+  y = y + U.T(caption, textX, y, textW, "small", C.dim) + 5
+  meter(U, textX, y, textW, entry.done, #task.steps, C.gold, 3)
+  y = y + 10
+  y = y + U.T(actionLabel(entry) .. "  >", textX, y, textW, "label", C.gold, "RIGHT")
+  local h = math.max(112, links + 10, y + 14)
+  local tool = coverFrame(U, w, h)
+  U.rect(split, 16, 1, h - 32, tool, "border")
+  seal(U, ICONS.onyxia, split + 15, math.floor((h - 56) / 2), 56, C.gold)
+  U.hit(split + 8, 8, w - split - 16, h - 16, task.title, task.summary, function() openTask(U, task.id) end,
+    actionLabel(entry) .. ": " .. task.title)
+  return h + 8
+end
+
+local function linkRow(U, P, x, y, w, icon, title, caption, tip, onClick, label, tone, highlighted)
+  local textW = w - 59
+  seal(U, icon, x + 3, y + 6, 27, highlighted and tone or P.edge)
+  local bottom = y + 5 + U.T(title, x + 37, y + 5, textW, "body", P.ink)
+  if caption then
+    bottom = bottom + 2
+    bottom = bottom + U.T(caption, x + 37, bottom, textW, "small", tone or P.inkSoft)
+  end
+  local h = math.max(38, bottom - y + 6)
+  if highlighted then U.rect(x, y + 2, w, h - 3, P.wash, nil, -2) end
+  U.T(">", x + w - 16, y + math.floor((h - 12) / 2), 12, "body", P.gold, "CENTER")
+  U.rect(x + 2, y + h, w - 4, 1, P.edgeSoft, "border")
+  U.hit(x, y, w, h, title, tip, onClick, label)
+  return y + h + 1
+end
+
+local function entryLine(U, P, x, y, w, entry, level)
+  local task = entry.task
+  local tone = entry.following and P.accent or not entry.first and P.green or P.inkSoft
+  local progress = progressLabel(entry)
+  if entry.first or entry.following then
+    local caption = entry.following and "Live guide"
+      or (level < task.level and ("Suggested " .. task.level .. "+") or task.priority)
+    progress = caption .. "  |  " .. progress
+  end
+  return linkRow(U, P, x, y, w, ICONS[task.id] or BOOK, task.title,
+    progress, task.summary, function() openTask(U, task.id) end,
+    actionLabel(entry) .. ": " .. task.title, tone, entry.following or not entry.first)
+end
+
+local function chapterHeading(U, P, title, x, y, w)
+  local h = U.T(title, x, y, w, "label", P.ink, "CENTER")
+  return y + h + Book.ornament(U, P, x + 10, y + h + 1, w - 20) + 5
+end
+
+local function spread(U, P, w, level, featured, access, other, community, recent)
+  local top = cover(U, w, level, featured, recent)
+  local V = bookLayout(U, P, w, top, 0.5)
+  local leftX, rightX, col = V.lx, V.rx, V.lw
+  local left = chapterHeading(U, P, "DUNGEON KEYS & SHORTCUTS", leftX, top + 17, col)
+  for _, entry in ipairs(access) do left = entryLine(U, P, leftX, left, col, entry, level) end
+  local right = chapterHeading(U, P, "GEAR & OTHER PREP", rightX, top + 17, V.rw)
+  for _, entry in ipairs(other) do right = entryLine(U, P, rightX, right, V.rw, entry, level) end
+  local j = ns.journey
+  if j and j.openEndgame then
+    local event = j.latestEndgame()
+    right = linkRow(U, P, rightX, right + 8, V.rw, "INV_Misc_Book_11", "Endgame in Journey",
+      event and event.s or "Attunements, keys and endgame milestones", event and event.s, j.openEndgame, "Endgame in Journey")
+  end
+  if #community > 0 then
+    left = chapterHeading(U, P, "COMMUNITY GUIDES", leftX, math.max(left, right) + 14, col)
+    for _, entry in ipairs(community) do left = entryLine(U, P, leftX, left, col, entry, level) end
+  end
+
+  return bookFinish(V, left, right)
+end
+
+ns.prepBook = { layout = bookLayout, finish = bookFinish, header = bookHeader, heading = chapterHeading,
+  button = paperButton }
+
+local function routeActions(U, P, x, y, w, entry, openGuide)
   local section, following = entry.section, entry.following
   if not section then return y end
   local enabled = Q.guidanceMode() ~= "off"
@@ -366,35 +379,39 @@ local function routeActions(U, x, y, w, entry, openGuide)
     local label = Q.guidanceMode() == "prep" and "Stop step guide" or "Return to leveling"
     actions[#actions + 1] = { label, function() ns.returnFromPrepQuestGuide(section) end }
   end
+  if minimum or #actions > 0 then
+    U.rect(x, y, w, 1, P.edgeSoft, "border")
+    y = y + 11
+  end
   if minimum then
-    y = y + U.T("Live guide opens at level " .. minimum .. ".", x, y + 2, w, "small", C.dim) + 10
+    y = y + U.T("Live guide opens at level " .. minimum .. ".", x, y, w, "small", P.inkSoft) + 9
   end
-  if #actions > 0 then
-    local each = math.floor((w - (#actions - 1) * 7) / #actions)
-    for i, action in ipairs(actions) do
-      U.btn(action[1], x + (i - 1) * (each + 7), y, each, action[2], action[3])
+  if #actions == 0 then return y end
+  local each = math.min(172, math.floor((w - (#actions - 1) * 8) / #actions))
+  local bottom = y
+  for i, action in ipairs(actions) do
+    if each >= 140 then
+      bottom = math.max(bottom, paperButton(U, P, x + (i - 1) * (each + 8), y, each, action[1], action[2], action[3]))
+    else
+      bottom = paperButton(U, P, x, bottom, math.min(w, 172), action[1], action[2], action[3])
     end
-    y = y + 32
   end
-  local row = following and Q.routeRow()
-  return y, row and row.section == section and row or nil
+  return bottom
 end
 
-local function liveCard(U, x, y, w, row)
-  local step, top = row.step, y
+local function liveCard(U, P, x, y, w, row)
+  local step = row.step
   local style = ns.questKindStyle(ns.questStepKind(step), step)
   local art = ns.questIcon(step)
-  local xText = x + 12
+  local xText = x
   if art then
-    U.icon(art, xText, y + 10, 22):EnableMouse(false)
-    xText = xText + 30
+    U.icon(art, x, y, 21):EnableMouse(false)
+    xText = x + 29
   end
-  y = y + 10 + U.T("LIVE STEP  |  " .. style.label, xText, y + 10, x + w - xText - 14, "label", C.gold) + 6
-  y = y + U.T(Q.label(step), x + 14, y + 4, w - 28, "head", C.light) + 12
-  y = y + U.T(Q.detail(step, row.requiredFor), x + 14, y, w - 28, "body", C.light) + 15
-  U.box(x, top, w, y - top, C.panel, C.edge)
-  U.rect(x + 1, top + 6, 3, y - top - 12, style.color, "border", 2)
-  return y + 10
+  local h = U.T("LIVE STEP  |  " .. style.label, xText, y + 4, w - (xText - x), "label", P.accent)
+  y = y + math.max(21, h + 4) + 7
+  y = y + U.T(Q.label(step), x, y, w, "head", P.ink) + 9
+  return y + U.T(Q.detail(step, row.requiredFor), x, y, w, "body", P.ink) + 16
 end
 
 local function milestoneStatus(entry, i)
@@ -406,61 +423,97 @@ local function milestoneStatus(entry, i)
   return "To do"
 end
 
-local function stepPage(U, x, y, w, entry, db, live)
+local function milestoneIndex(U, P, x, y, w, entry, current, live)
+  y = chapterHeading(U, P, live and "PREP MILESTONES" or "GUIDE STEPS", x, y, w)
+  for n, row in ipairs(entry.task.steps) do
+    local top = y
+    local selected = current == n
+    local status = milestoneStatus(entry, n)
+    local tone = entry.cleared[n] and P.green or selected and P.accent or P.inkSoft
+    if entry.gear and n == 1 then status = entry.gear.count .. "/" .. #entry.gear.set .. " collected" end
+    Book.frame(U, x + 7, y + 7, 21, 19, selected and P.gold or P.edgeSoft, 1)
+    U.T(entry.cleared[n] and "+" or tostring(n), x + 7, y + 10, 21, "small", tone, "CENTER")
+    local textX, textW = x + 36, w - 44
+    y = y + 6 + U.T(row[1], textX, y + 6, textW, "body", P.ink) + 2
+    y = y + U.T(status, textX, y, textW, "small", tone) + 7
+    U.rect(x, y, w, 1, P.edgeSoft, "border")
+    if selected then
+      U.rect(x, top, w, y - top, P.wash, nil, -2)
+      U.rect(x, top + 3, 2, y - top - 6, P.gold, "border", 2)
+    end
+    U.hit(x, top, w, y - top, row[1], row[2], function() selectedStep = n; U.refreshTop() end,
+      "Preview: " .. row[1])
+    y = y + 2
+  end
+  return y
+end
+
+local function stepReader(U, P, x, y, w, entry, db, live, i)
   local task = entry.task
-  local i = selectedStep or entry.first or #task.steps
   local step = task.steps[i]
   local showingGear = entry.gear and i == 1
-  if live and not selectedStep then
-    y = liveCard(U, x, y, w, live)
-  else
-    local top = y
-    local status = (live and "STEP PREVIEW") or (entry.cleared[i] and "COMPLETE")
-      or (entry.first == i and "CURRENT STEP" or "STEP PREVIEW")
-    U.T(status, x + 15, y + 13, w - 122, "label", C.inkSoft)
-    U.T("Step " .. i .. " of " .. #task.steps, x + w - 100, y + 13, 85, "small", C.inkSoft, "RIGHT")
-    y = y + 33 + U.T(step[1], x + 15, y + 33, w - 30, "head", C.ink) + 6
-    y = y + U.T(step[2], x + 15, y, w - 30, "body", C.ink) + 13
-    U.box(x, top, w, y - top, C.parch, C.edge)
-    if live then
-      U.btn("Back to live step", x, y + 6, w, function() selectedStep = nil; U.refreshTop() end)
-      y = y + 35
-    elseif entry.confirmed[i] and not showingGear then
-      y = y + 7 + U.T("Completed in game", x + 12, y + 7, w - 24, "small", C.green) + 9
-    elseif not showingGear then
-      U.check("Done", x + 5, y + 2, entry.manual and entry.manual[i], function()
-        db.maxLevelPrep = db.maxLevelPrep or {}
-        local manual = db.maxLevelPrep[task.id] or {}
-        db.maxLevelPrep[task.id] = manual
-        manual[i] = not manual[i] or nil
-        selectedStep = nil
-        U.refresh()
-      end, step[1])
-      y = y + 34
-    end
+  if live and not selectedStep then return liveCard(U, P, x, y, w, live) end
+  local status = (live and "STEP PREVIEW") or (entry.cleared[i] and "COMPLETE")
+    or (entry.first == i and "CURRENT STEP" or "STEP PREVIEW")
+  y = y + U.T(status .. "  |  Step " .. i .. " of " .. #task.steps, x, y, w, "label", P.accent) + 8
+  y = y + U.T(step[1], x, y, w, "head", P.ink) + 9
+  y = y + U.T(step[2], x, y, w, "body", P.ink) + 13
+  if live then
+    y = paperButton(U, P, x, y, math.min(w, 172), "Back to live step", function()
+      selectedStep = nil
+      U.refreshTop()
+    end)
+  elseif entry.confirmed[i] and not showingGear then
+    y = y + U.T("Completed in game", x, y, w, "small", P.green) + 8
+  elseif not showingGear then
+    U.check("Done", x, y, entry.manual and entry.manual[i], function()
+      db.maxLevelPrep = db.maxLevelPrep or {}
+      local manual = db.maxLevelPrep[task.id] or {}
+      db.maxLevelPrep[task.id] = manual
+      manual[i] = not manual[i] or nil
+      selectedStep = nil
+      U.refresh()
+    end, step[1], P.ink)
+    y = y + 32
   end
-  y = boardHeading(U, y + 8, w, live and "PREP MILESTONES" or "GUIDE STEPS")
-  local ledger = y
-  for n, row in ipairs(task.steps) do
-    local topRow = y
-    local current = (not live or selectedStep) and i == n
-    local status = milestoneStatus(entry, n)
-    local tone = entry.cleared[n] and { 0.21, 0.38, 0.13 } or current and { 0.49, 0.25, 0.09 } or SOFT_INK
-    if entry.gear and n == 1 then status = entry.gear.count .. "/" .. #entry.gear.set end
-    U.plate(x + 9, y + 7, 23, 19, PAPER, current and BRASS or RULE)
-    U.T(entry.cleared[n] and "+" or tostring(n), x + 9, y + 10, 23, "small", tone, "CENTER")
-    local h = U.T(row[1], x + 42, y + 8, w - 108, "body", INK)
-    U.T(status, x + w - 61, y + 10, 50, "small", tone, "RIGHT")
-    y = y + math.max(33, h + 17)
-    if n < #task.steps then U.rect(x + 8, y, w - 16, 1, RULE, "border") end
-    if current then U.rect(x + 1, topRow + 5, 3, y - topRow - 10, BRASS, "border", 2) end
-    U.hit(x, topRow, w, y - topRow, row[1], row[2], function() selectedStep = n; U.refreshTop() end,
-      "Preview: " .. row[1])
-    y = y + 4
+  local turnW = math.floor((w - 8) / 2)
+  local bottom = y
+  if i > 1 then
+    bottom = paperButton(U, P, x, y, turnW, "Previous step", function()
+      selectedStep = i - 1
+      U.refreshTop()
+    end)
   end
-  sheet(U, x, ledger, w, y - ledger)
-  if entry.gear then y = ns.drawPrepGear(U, x, y + 12, w, entry.gear) end
+  if i < #task.steps then
+    bottom = math.max(bottom, paperButton(U, P, x + turnW + 8, y, turnW, "Next step", function()
+      selectedStep = i + 1
+      U.refreshTop()
+    end))
+  end
+  y = bottom
+  if not live and selectedStep and entry.first and entry.first ~= i then
+    y = paperButton(U, P, x, y, math.min(w, 172), "Back to current step", function()
+      selectedStep = nil
+      U.refreshTop()
+    end)
+  end
   return y
+end
+
+local function taskSpread(U, P, w, entry, db, openGuide)
+  local task = entry.task
+  local meta = task.priority .. "  |  Suggested level " .. task.level .. "+  |  " .. entry.done .. "/" .. #task.steps .. " complete"
+  local y = bookHeader(U, w, backTo and "Back to dungeon plan" or "Back to prep checklist",
+    function() openTask(U, backTo) end, ICONS[task.id] or BOOK, task.title, meta, task.summary)
+  local V = bookLayout(U, P, w, y, 0.35)
+  local live = entry.following and Q.routeRow()
+  live = live and live.section == entry.section and live or nil
+  local i = selectedStep or entry.first or #task.steps
+  local left = milestoneIndex(U, P, V.lx, y + 17, V.lw, entry, (selectedStep or not live) and i, live)
+  local right = stepReader(U, P, V.rx, y + 20, V.rw, entry, db, live, i)
+  right = routeActions(U, P, V.rx, right + 3, V.rw, entry, openGuide)
+  if entry.gear then right = ns.drawPrepGear(U, P, V.rx, right + 9, V.rw, entry.gear) end
+  return bookFinish(V, left, right, 210)
 end
 
 function ns.renderMaxLevelPrep(U, W, level, openGuide)
@@ -470,8 +523,10 @@ function ns.renderMaxLevelPrep(U, W, level, openGuide)
     local y = U.sectionTitle("Max Level Prep", 0)
     return y + U.T("Your faction's checklist will load when your character enters the world.", 0, y, W, "body", C.dim)
   end
+  local P = Book.palette(C)
+  if not C.eui then P.parch = { 0.77, 0.67, 0.52, 1 } end
   if active == "dungeon-plan" then
-    return ns.drawPrepDungeon(U, W, level, faction, openGuide, function(id)
+    return ns.drawPrepDungeon(U, P, W, level, faction, openGuide, function(id)
       openTask(U, id, id and "dungeon-plan")
     end)
   end
@@ -480,9 +535,10 @@ function ns.renderMaxLevelPrep(U, W, level, openGuide)
   for _, guide in ipairs(ns.guidePacks.sections(faction)) do
     if guide.prep then tasks[#tasks + 1] = guide.prep end
   end
-  local db, shown, featured = ns.charDB()
+  local db, shown, featured, recent = ns.charDB()
   local access, other, community = {}, {}, {}
   for _, task in ipairs(tasks) do
+    if task.id == lastTask then recent = task end
     local gear = task.id == "dungeon-set" and ns.prepGear() or nil
     local entry = taskProgress(task, db.maxLevelPrep, gear)
     if task.id == active then shown = entry end
@@ -493,15 +549,9 @@ function ns.renderMaxLevelPrep(U, W, level, openGuide)
     end
   end
 
-  if shown then
-    U.btn(backTo and "Back to dungeon plan" or "Back to prep checklist", 0, 0, 165, function() openTask(U, backTo) end)
-    local y = taskHeader(U, 30, W, shown)
-    local live
-    y, live = routeActions(U, 0, y, W, shown, openGuide)
-    return stepPage(U, 0, y, W, shown, db, live)
-  end
+  if shown then return taskSpread(U, P, W, shown, db, openGuide) end
 
-  return spread(U, cover(U, W, level, featured), W, level, access, other, community)
+  return spread(U, P, W, level, featured, access, other, community, recent)
 end
 
 local gearEvents = CreateFrame("Frame")
@@ -531,5 +581,5 @@ end)
 
 ns.addTab("prep", "Max Level Prep", function()
   local UI = ns.ui
-  return ns.renderMaxLevelPrep(UI, UI.W, UnitLevel("player") or 1, ns.openQuestGuide and function(guide) ns.openQuestGuide(guide, "prepTab") end)
-end, 720)
+  return ns.renderMaxLevelPrep(UI, PREP_WIDTH, UnitLevel("player") or 1, ns.openQuestGuide and function(guide) ns.openQuestGuide(guide, "prepTab") end)
+end, PREP_WIDTH, PREP_HEIGHT)

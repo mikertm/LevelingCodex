@@ -12,7 +12,7 @@ local A = ns.art
 local FONT_HEAD = "head" -- Morpheus, or the external UI font in its theme (ns.headFont)
 local FONT_MONO = "Fonts\\ARIALN.TTF"
 local W = 568 -- content width
-local tabWidths = {}
+local tabWidths, tabHeights = {}, {}
 
 local frame, scroll, content, tabs, levelText, nowBtn
 local subBar, subButtons, page -- the sub-tab strip above the page (a group with more than one tab)
@@ -331,10 +331,11 @@ end
 
 -- A check box with its label (for on/off settings).
 local function newCheck() return A.check(overlay) end
-local function check(label, x, y, on, onClick, tip)
+local function check(label, x, y, on, onClick, tip, color)
   local cb = take("check", newCheck)
   cb:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y)
   cb:SetLabel(label)
+  cb.label:SetTextColor(rgba(color or C.light))
   cb:SetLook(on)
   cb:SetScript("OnClick", onClick)
   cb.tipTitle, cb.tipText = tip and label or nil, tip
@@ -1499,7 +1500,7 @@ renderers.settings = function()
     hb = row("+", 146, 28, false, function() db.windowHeight = ns.windowHeight() + 80; ns.placeWindow() end)
     if hb then hb.codexLabel = "Height +" end
     row("Auto", 186, 70, false, function() db.windowHeight = nil; ns.placeWindow() end,
-      "The default: the Journey book fills the screen, the other tabs keep " .. ns.WINDOW_H .. " px.")
+      "Journey fills the screen. Max Level Prep opens taller, and the other tabs keep " .. ns.WINDOW_H .. " px.")
     row("Fit the screen", 260, 120, false, function() db.windowHeight = ns.WINDOW_FIT; ns.placeWindow() end,
       "Every tab as tall as your screen allows.")
     row("Short", 384, 70, false, function() db.windowHeight = ns.WINDOW_H; ns.placeWindow() end,
@@ -1533,10 +1534,11 @@ local TABS = {
 }
 
 -- Another file adds its own tab (before Settings): renderer(viewLevel) draws with ns.ui and
--- returns the content height. TABS outlives the frame, so a theme rebuild keeps the tab.
-function ns.addTab(key, label, renderer, width)
+-- returns the content height. Width and Auto height are optional. TABS outlives the frame.
+function ns.addTab(key, label, renderer, width, height)
   renderers[key] = renderer
   tabWidths[key] = width
+  tabHeights[key] = height
   for _, t in ipairs(TABS) do if t[1] == key then return end end
   table.insert(TABS, #TABS, { key, label })
 end
@@ -1703,8 +1705,7 @@ function ns.refreshTab(key)
 end
 
 -- The window's height: db.windowHeight (Settings > This window, or the corner grip), kept on screen.
--- Without a saved height (Auto) the long tabs (ns.TALL_TABS: the Journey book) fill the screen
--- (ns.WINDOW_FIT) and the others keep ns.WINDOW_H.
+-- Auto fits Journey to the screen and uses the registered height or ns.WINDOW_H for other tabs.
 ns.WINDOW_H, ns.WINDOW_MIN_H, ns.WINDOW_FIT = 620, 460, 9999
 ns.TALL_TABS = { journey = true }
 local function screenRoom(scale)
@@ -1713,7 +1714,8 @@ local function screenRoom(scale)
   return math.floor((h - 70) / (scale or 1)) -- the banner above and the tabs below stay on screen
 end
 function ns.windowHeight(scale)
-  local want = tonumber(ns.db().windowHeight) or (ns.TALL_TABS[activeTab] and ns.WINDOW_FIT) or ns.WINDOW_H
+  local want = tonumber(ns.db().windowHeight) or (ns.TALL_TABS[activeTab] and ns.WINDOW_FIT)
+    or tabHeights[activeTab] or ns.WINDOW_H
   local room = screenRoom(scale or (frame and frame:GetScale()) or 1)
   if room then want = math.min(want, room) end
   return math.floor(math.max(ns.WINDOW_MIN_H, want))

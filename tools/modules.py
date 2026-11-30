@@ -32,11 +32,11 @@ FEATURES = {
     "Utilities": ("Utilities", "Tracking Vendor Mailbox"),
 }
 SHARED = set("Theme Art SkinSupport QuestClient GuidePacks QuestFlightData Banner Window Gamepad Minimap TrainerGuide Options Init".split())
-FEATURE_ASSETS = {
+ASSETS = {
+    None: ("journey-paper.tga", "journey-leather.tga", "journey-ornament.tga", "journey-corner.tga"),
     "QuestGuide": ("quest-arrow.tga",),
     "Auction": ("loot-ornament.tga",),
     "Loot": ("loot-paper.tga", "loot-stage.tga", "loot-ornament.tga", "loot-ribbon.tga"),
-    "Journey": ("journey-paper.tga", "journey-leather.tga", "journey-ornament.tga", "journey-corner.tga"),
 }
 NAMESPACE = re.compile(rb"^local _,\s*ns = \.\.\.[ \t]*\r?$", re.MULTILINE)
 
@@ -91,13 +91,13 @@ def layout(version=TOKEN):
             data = (ROOT / name).read_bytes()
             if key is not None:
                 data = NAMESPACE.sub(b"local ns = LevelingCodexCore", data, count=1)
-                if key in FEATURE_ASSETS:
+                if key in ASSETS:
                     separator = chr(92) * 2  # Lua source uses an escaped backslash.
                     old = separator.join((CORE, "media", "")).encode("ascii")
                     new = separator.join((addon, "media", "")).encode("ascii")
                     data = data.replace(old, new)
             files[f"{addon}/{name}"] = data
-        for name in FEATURE_ASSETS.get(key, ()):
+        for name in ASSETS.get(key, ()):
             files[f"{addon}/media/{name}"] = (ROOT / "media" / name).read_bytes()
     return files
 
@@ -126,7 +126,7 @@ def stage_release(target):
         for key in FEATURES:
             for path in order[key]:
                 out.write(f"  - {path}\n")
-            for asset in FEATURE_ASSETS.get(key, ()):
+            for asset in ASSETS.get(key, ()):
                 out.write(f"  - media/{asset}\n")
         out.write("\nmove-folders:\n")
         for key in FEATURES:

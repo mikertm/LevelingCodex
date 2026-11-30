@@ -94,7 +94,7 @@ local SETS = {
   },
 }
 
-local Q, C = ns.quests, ns.C
+local Q = ns.quests
 
 local function have(id)
   local count = Q.try(C_Item and C_Item.GetItemCount, id, true)
@@ -127,18 +127,18 @@ function ns.prepGear()
   return { set = set, status = status, count = count, upgrades = upgrades }
 end
 
-local function gearCard(U, x, y, w, row, status)
+local function gearCard(U, P, x, y, w, row, status)
   local upgraded = status == "Upgraded"
   local id, name, icon, source, tradable = upgraded and row[2] or row[1], row[3], row[4], row[5], row[6]
   local hint = source .. (tradable and " or Auction House" or "")
-  local tone = status and C.green or C.gold
+  local tone = status and P.green or P.gold
   U.icon(icon, x + 9, y + 10, 31):EnableMouse(false)
-  local h = U.T(name, x + 49, y + 8, w - 59, "body", C.light)
+  local h = U.T(name, x + 49, y + 8, w - 59, "body", P.ink)
   local cursor = y + 10 + h
   cursor = cursor + U.T(status or "Missing", x + 49, cursor, w - 59, "small", tone) + 3
-  local bottom = math.max(y + 67, cursor + U.T(hint, x + 49, cursor, w - 59, "small", C.dim) + 9)
-  U.box(x, y, w, bottom - y, C.panel, status and C.edge or C.edgeSoft)
-  if status then U.rect(x + 1, y + 6, 3, bottom - y - 12, C.green, "border", 2) end
+  local bottom = math.max(y + 67, cursor + U.T(hint, x + 49, cursor, w - 59, "small", P.inkSoft) + 9)
+  U.rect(x, y, w, bottom - y, P.wash, nil, -2)
+  if status then U.rect(x + 1, y + 6, 3, bottom - y - 12, P.green, "border", 2) end
 
   local function itemTooltip(owner)
     local tip = GameTooltip
@@ -155,23 +155,22 @@ local function gearCard(U, x, y, w, row, status)
   return bottom
 end
 
-function ns.drawPrepGear(U, x, y, w, gear)
+function ns.drawPrepGear(U, P, x, y, w, gear)
   local top, total = y, #gear.set
   local status = gear.count .. "/" .. total .. " collected"
-  local tone = gear.count == total and C.green or C.accent
-  local h = U.T(gear.set.name, x + 12, y + 9, w - 134, "head", C.light)
-  U.T(status, x + w - 111, y + 13, 99, "small", tone, "RIGHT")
-  y = math.max(y + 38, y + h + 15)
+  local tone = gear.count == total and P.green or P.accent
+  y = y + 9 + U.T(gear.set.name, x + 12, y + 9, w - 24, "head", P.ink) + 4
+  y = y + U.T(status, x + 12, y, w - 24, "small", tone) + 7
   if gear.upgrades > 0 then
-    y = y + U.T(gear.upgrades .. "/" .. total .. " upgraded to Dungeon Set 2", x + 12, y - 2, w - 24, "small", C.dim) + 5
+    y = y + U.T(gear.upgrades .. "/" .. total .. " upgraded to Dungeon Set 2", x + 12, y - 2, w - 24, "small", P.inkSoft) + 5
   end
   local gap = 4
   local segment = math.floor((w - 24 - (total - 1) * gap) / total)
   for i = 1, total do
     U.rect(x + 12 + (i - 1) * (segment + gap), y, segment, 5,
-      gear.status[i] and tone or C.edgeSoft, "border", 2)
+      gear.status[i] and tone or P.edgeSoft, "border", 2)
   end
-  U.box(x, top, w, y - top + 15, C.panel, C.edge)
+  ns.art.book.frame(U, x, top, w, y - top + 15, P.edgeSoft)
   y = y + 23
 
   local columns = w >= 420 and 2 or 1
@@ -179,7 +178,7 @@ function ns.drawPrepGear(U, x, y, w, gear)
   local bottom = y
   for i, row in ipairs(gear.set) do
     local column = (i - 1) % columns
-    bottom = math.max(bottom, gearCard(U, x + column * (each + 8), y, each, row, gear.status[i]))
+    bottom = math.max(bottom, gearCard(U, P, x + column * (each + 8), y, each, row, gear.status[i]))
     if column == columns - 1 or i == total then y = bottom + 8 end
   end
   return y + 4
