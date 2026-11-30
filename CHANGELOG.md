@@ -1,5 +1,12 @@
 # Leveling Codex
 
+## v0.35.1
+
+- **More room for Max Level Prep.** The overview shows guide summaries and progress bars. Checklists put milestones beside the selected step, and the window reflows on narrower screens to keep the text readable.
+- **Plan your next dungeon.** Review pickups, objectives and turn-ins for Blackrock Depths, Blackmaw Hold and the Shaper's Terrace. Hide completed activities and return to the last checklist you opened in the session.
+- **Your prep milestones in Journey.** The Endgame view collects attunements, dungeon keys, class set milestones and endgame boss victories.
+- **Clearer dungeon encounters and controller navigation.** Boss steps put fight tactics up front, and the Codex handles its controller navigation without handing its controls to Blizzard's navigation manager.
+
 ## v0.35.0
 
 - **Enable only the features you want.** Restart WoW after updating, then open its AddOns list. Keep Leveling Codex: Core checked and choose which of the nine feature modules to load. If you use another questing addon, uncheck Quest Guide to keep the rest of Codex available.

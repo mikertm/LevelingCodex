@@ -183,7 +183,7 @@ local function drawPhase(U, P, x, y, w, phase, tasks, level)
       y = titleY + U.T(task.name, x + 9, titleY, w - 18, "body", P.ink) + 3
       y = y + U.T(row.label, x + 9, y, w - 18, "label", row.tone) + 4
     end
-    y = y + U.T(task[key], x + 9, y, w - 18, "body", P.inkSoft) + 9
+    y = y + U.T(task[key], x + 9, y, w - 18, w >= 400 and "reading" or "body", P.ink) + 9
     if ACTIONABLE[row.label] then
       U.rect(x, top + 3, w, y - top - 5, P.wash, nil, -2)
       U.rect(x, top + 3, 2, y - top - 5, P.gold, "border", 2)
@@ -226,13 +226,13 @@ local function runIndex(U, P, B, x, y, w, faction, run, openGuide, openTask)
   return y
 end
 
-function ns.drawPrepDungeon(U, P, w, level, faction, openGuide, openTask)
+function ns.drawPrepDungeon(U, P, w, level, faction, openGuide, openTask, viewport)
   local B = ns.prepBook
   local run = RUNS[selected]
   local meta = run.place .. "  |  Levels " .. run.level .. "  |  5 players"
   local y = B.header(U, w, "Back to prep checklist", function() openTask(nil) end,
     run.icon, run.name, meta, run.note)
-  local V = B.layout(U, P, w, y, 0.35)
+  local V = B.layout(U, P, w, y, 0.35, viewport)
   local left = runIndex(U, P, B, V.lx, y + 17, V.lw, faction, run, openGuide, openTask)
   local right = y + 18
   local phase = phaseByRun[selected] or 1

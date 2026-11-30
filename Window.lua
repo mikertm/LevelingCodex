@@ -12,7 +12,7 @@ local A = ns.art
 local FONT_HEAD = "head" -- Morpheus, or the external UI font in its theme (ns.headFont)
 local FONT_MONO = "Fonts\\ARIALN.TTF"
 local W = 568 -- content width
-local tabWidths, tabHeights = {}, {}
+local tabWidths, tabHeights, tabMinWidths = {}, {}, {}
 
 local frame, scroll, content, tabs, levelText, nowBtn
 local subBar, subButtons, page -- the sub-tab strip above the page (a group with more than one tab)
@@ -80,6 +80,7 @@ local STYLES = {
   head  = { "GameFontNormalLarge", FONT_HEAD, 18 },
   label = { "GameFontNormalSmall" },
   small = { "GameFontHighlightSmall" },
+  reading = { "GameFontHighlight", nil, 14 },
   mono  = { "GameFontHighlight", FONT_MONO, 13 },
   body  = { "GameFontHighlight" },
 }
@@ -95,7 +96,7 @@ local function styleFS(fs, kind)
   fs:SetFont(face, st[3] or size, fl)
   local sh = (kind == "head" or kind == "title" or kind == "label") and 1 or 0
   fs:SetShadowOffset(sh, -sh)
-  fs:SetSpacing(kind == "mono" and 3 or 2)
+  fs:SetSpacing((kind == "mono" or kind == "reading") and 3 or 2)
   fs:SetWordWrap(true)
   fs:SetJustifyV("TOP")
 end
@@ -1534,11 +1535,12 @@ local TABS = {
 }
 
 -- Another file adds its own tab (before Settings): renderer(viewLevel) draws with ns.ui and
--- returns the content height. Width and Auto height are optional. TABS outlives the frame.
-function ns.addTab(key, label, renderer, width, height)
+-- returns the content height. A minimum width lets a wide tab reflow before it scales down.
+function ns.addTab(key, label, renderer, width, height, minWidth)
   renderers[key] = renderer
   tabWidths[key] = width
   tabHeights[key] = height
+  tabMinWidths[key] = minWidth
   for _, t in ipairs(TABS) do if t[1] == key then return end end
   table.insert(TABS, #TABS, { key, label })
 end
@@ -1693,6 +1695,10 @@ end
 
 -- The drawing helpers for tabs that live in other files.
 ns.ui = { W = W, T = T, rect = rect, line = line, box = box, plate = plate, surface = surface, picture = picture, folio = folio, icon = icon, btn = btn, check = check, hit = hit,
+  canvasSize = function()
+    local h = scroll:GetHeight()
+    return content:GetWidth(), h and h > 0 and h or frame:GetHeight() - 134
+  end,
   entry = entry, playerPortrait = playerPortrait,
   segments = segments, fold = fold, questButtonOptions = questButtonOptions,
   questSearch = questSearch, sectionTitle = sectionTitle, goldRuleAt = goldRuleAt, refresh = function() refresh() end,
@@ -1740,6 +1746,14 @@ refresh = function(professionSnapshot)
   if not (frame and frame:IsShown()) then return end
   local me = UnitLevel("player")
   local width = tabWidths[activeTab] or W
+  local minWidth = tabMinWidths[activeTab]
+  if minWidth then
+    local screenWidth = UIParent:GetWidth()
+    if screenWidth and screenWidth > 32 then
+      local available = math.floor((screenWidth - 32) / (ns.db().windowScale or 1)) - 72
+      width = math.max(minWidth, math.min(width, available))
+    end
+  end
   if content:GetWidth() ~= width then
     content:SetWidth(width)
     frame:SetWidth(width + 72)

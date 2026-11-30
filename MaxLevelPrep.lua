@@ -169,9 +169,9 @@ local function taskProgress(task, saved, gear)
     manual = manual, gear = gear, section = section, following = following }
 end
 
-local function meter(U, x, y, w, done, total, color, h)
+local function meter(U, x, y, w, done, total, color, h, track)
   h = h or 4
-  U.rect(x, y, w, h, C.code, "border", 1)
+  U.rect(x, y, w, h, track or C.code, "border", 1)
   if done > 0 then U.rect(x, y, w * done / total, h, color, "border", 2) end
 end
 
@@ -194,7 +194,7 @@ local function progressLabel(entry)
 end
 
 local Book = ns.art.book
-local PREP_WIDTH, PREP_HEIGHT = 840, 720
+local PREP_WIDTH, PREP_HEIGHT, PREP_MIN_WIDTH = 1000, 820, 700
 
 local function seal(U, icon, x, y, size, edge)
   U.rect(x, y, size, size, edge, "border", 2)
@@ -222,12 +222,13 @@ local function paperButton(U, P, x, y, w, label, onClick, selected, icon)
   return y + h + 5
 end
 
-local function bookLayout(U, P, w, y, split)
+local function bookLayout(U, P, w, y, split, viewport)
   local edge, spine, pad = 12, 16, 16
+  if viewport then edge, spine, pad = 16, 22, 22 end
   local pages = w - 2 * edge - spine
   local leftPage = math.floor(pages * split)
   local rightX = edge + leftPage + spine
-  return { U = U, P = P, w = w, y = y, edge = edge, spine = spine,
+  return { U = U, P = P, w = w, y = y, edge = edge, spine = spine, viewport = viewport,
     leftPage = leftPage, rightPage = pages - leftPage,
     lx = edge + pad, lw = leftPage - 2 * pad,
     rx = rightX + pad, rw = pages - leftPage - 2 * pad }
@@ -235,7 +236,8 @@ end
 
 local function bookFinish(V, ly, ry, minimum)
   local U, P, edge, leftPage = V.U, V.P, V.edge, V.leftPage
-  local h = math.max(minimum or 0, math.max(ly, ry) - V.y + 16)
+  local viewportMinimum = (V.viewport or 0) - V.y - edge - 4
+  local h = math.max(minimum or 0, math.max(ly, ry) - V.y + 16, viewportMinimum)
   Book.sheet(U, P, edge, V.y, leftPage, h, "left")
   Book.sheet(U, P, edge + leftPage + V.spine, V.y, V.rightPage, h, "right")
   Book.gutter(U, edge + leftPage, V.y, V.spine, h)
@@ -267,7 +269,7 @@ local function coverLink(U, x, y, w, label, onClick)
   return y + h + 5
 end
 
-local function cover(U, w, level, entry, recent)
+local function cover(U, w, level, entry, recent, roomy)
   local task = entry.task
   local split = math.floor(w * 0.35)
   local textX, textW = split + 86, w - split - 106
@@ -284,7 +286,10 @@ local function cover(U, w, level, entry, recent)
   local y = 15 + U.T("RAID ATTUNEMENT", textX, 15, textW, "label", C.gold) + 3
   y = y + U.T(task.title, textX, y, textW, "head", C.titleInk or C.light) + 4
   local current = entry.first and task.steps[entry.first][1] or "Attunement complete"
-  y = y + U.T(current, textX, y, textW, "small", C.light) + 8
+  if roomy then
+    y = y + U.T(task.summary, textX, y, textW, "reading", C.light) + 6
+  end
+  y = y + U.T(current, textX, y, textW, roomy and "body" or "small", C.light) + 8
   local caption = progressLabel(entry) .. (entry.following and "  |  Live guide" or "")
   y = y + U.T(caption, textX, y, textW, "small", C.dim) + 5
   meter(U, textX, y, textW, entry.done, #task.steps, C.gold, 3)
@@ -315,7 +320,7 @@ local function linkRow(U, P, x, y, w, icon, title, caption, tip, onClick, label,
   return y + h + 1
 end
 
-local function entryLine(U, P, x, y, w, entry, level)
+local function entryLine(U, P, x, y, w, entry, level, rowHeight)
   local task = entry.task
   local tone = entry.following and P.accent or not entry.first and P.green or P.inkSoft
   local progress = progressLabel(entry)
@@ -324,9 +329,29 @@ local function entryLine(U, P, x, y, w, entry, level)
       or (level < task.level and ("Suggested " .. task.level .. "+") or task.priority)
     progress = caption .. "  |  " .. progress
   end
-  return linkRow(U, P, x, y, w, ICONS[task.id] or BOOK, task.title,
-    progress, task.summary, function() openTask(U, task.id) end,
-    actionLabel(entry) .. ": " .. task.title, tone, entry.following or not entry.first)
+  local icon = ICONS[task.id] or BOOK
+  local click = function() openTask(U, task.id) end
+  local label = actionLabel(entry) .. ": " .. task.title
+  if rowHeight then
+    local selected = entry.following or not entry.first
+    local top, textX, textW = y, x + 57, w - 90
+    seal(U, icon, x + 10, top + 12, 36, selected and tone or P.edge)
+    y = y + 9 + U.T(task.title, textX, y + 9, textW, "head", P.ink) + 3
+    y = y + U.T(task.summary, textX, y, textW, "reading", P.ink) + 6
+    local metaY = math.max(y, top + rowHeight - 24)
+    y = metaY + U.T(progress, textX, metaY, textW, "small", tone) + 8
+    local total = entry.gear and #entry.gear.set or #task.steps
+    local done = entry.gear and entry.gear.count or entry.done
+    meter(U, textX, y, textW, done, total, selected and tone or P.gold, 2, P.edgeSoft)
+    y = y + 8
+    U.rect(x, top, w, y - top, P.wash, nil, -2)
+    Book.frame(U, x, top, w, y - top, selected and tone or P.edgeSoft)
+    U.T(">", x + w - 25, top + math.floor((y - top - 14) / 2), 16, "body", P.gold, "CENTER")
+    U.hit(x, top, w, y - top, task.title, task.summary, click, label)
+    return y + 9
+  end
+  return linkRow(U, P, x, y, w, icon, task.title, progress, task.summary, click, label, tone,
+    entry.following or not entry.first)
 end
 
 local function chapterHeading(U, P, title, x, y, w)
@@ -334,14 +359,18 @@ local function chapterHeading(U, P, title, x, y, w)
   return y + h + Book.ornament(U, P, x + 10, y + h + 1, w - 20) + 5
 end
 
-local function spread(U, P, w, level, featured, access, other, community, recent)
-  local top = cover(U, w, level, featured, recent)
-  local V = bookLayout(U, P, w, top, 0.5)
+local function spread(U, P, w, level, featured, access, other, community, recent, viewport)
+  local top = cover(U, w, level, featured, recent, viewport)
+  local V = bookLayout(U, P, w, top, 0.5, viewport)
   local leftX, rightX, col = V.lx, V.rx, V.lw
   local left = chapterHeading(U, P, "DUNGEON KEYS & SHORTCUTS", leftX, top + 17, col)
-  for _, entry in ipairs(access) do left = entryLine(U, P, leftX, left, col, entry, level) end
   local right = chapterHeading(U, P, "GEAR & OTHER PREP", rightX, top + 17, V.rw)
-  for _, entry in ipairs(other) do right = entryLine(U, P, rightX, right, V.rw, entry, level) end
+  local rowHeight
+  if viewport then
+    rowHeight = math.max(66, math.min(96, math.floor((viewport - math.max(left, right) - 30) / #access) - 10))
+  end
+  for _, entry in ipairs(access) do left = entryLine(U, P, leftX, left, col, entry, level, rowHeight) end
+  for _, entry in ipairs(other) do right = entryLine(U, P, rightX, right, V.rw, entry, level, rowHeight) end
   local j = ns.journey
   if j and j.openEndgame then
     local event = j.latestEndgame()
@@ -350,7 +379,7 @@ local function spread(U, P, w, level, featured, access, other, community, recent
   end
   if #community > 0 then
     left = chapterHeading(U, P, "COMMUNITY GUIDES", leftX, math.max(left, right) + 14, col)
-    for _, entry in ipairs(community) do left = entryLine(U, P, leftX, left, col, entry, level) end
+    for _, entry in ipairs(community) do left = entryLine(U, P, leftX, left, col, entry, level, rowHeight) end
   end
 
   return bookFinish(V, left, right)
@@ -457,7 +486,7 @@ local function stepReader(U, P, x, y, w, entry, db, live, i)
     or (entry.first == i and "CURRENT STEP" or "STEP PREVIEW")
   y = y + U.T(status .. "  |  Step " .. i .. " of " .. #task.steps, x, y, w, "label", P.accent) + 8
   y = y + U.T(step[1], x, y, w, "head", P.ink) + 9
-  y = y + U.T(step[2], x, y, w, "body", P.ink) + 13
+  y = y + U.T(step[2], x, y, w, w >= 400 and "reading" or "body", P.ink) + 13
   if live then
     y = paperButton(U, P, x, y, math.min(w, 172), "Back to live step", function()
       selectedStep = nil
@@ -500,12 +529,12 @@ local function stepReader(U, P, x, y, w, entry, db, live, i)
   return y
 end
 
-local function taskSpread(U, P, w, entry, db, openGuide)
+local function taskSpread(U, P, w, entry, db, openGuide, viewport)
   local task = entry.task
   local meta = task.priority .. "  |  Suggested level " .. task.level .. "+  |  " .. entry.done .. "/" .. #task.steps .. " complete"
   local y = bookHeader(U, w, backTo and "Back to dungeon plan" or "Back to prep checklist",
     function() openTask(U, backTo) end, ICONS[task.id] or BOOK, task.title, meta, task.summary)
-  local V = bookLayout(U, P, w, y, 0.35)
+  local V = bookLayout(U, P, w, y, 0.35, viewport)
   local live = entry.following and Q.routeRow()
   live = live and live.section == entry.section and live or nil
   local i = selectedStep or entry.first or #task.steps
@@ -516,7 +545,7 @@ local function taskSpread(U, P, w, entry, db, openGuide)
   return bookFinish(V, left, right, 210)
 end
 
-function ns.renderMaxLevelPrep(U, W, level, openGuide)
+function ns.renderMaxLevelPrep(U, W, level, openGuide, viewport)
   local faction = Q.try(UnitFactionGroup, "player")
   local defaults = TASKS[faction]
   if not defaults then
@@ -528,7 +557,7 @@ function ns.renderMaxLevelPrep(U, W, level, openGuide)
   if active == "dungeon-plan" then
     return ns.drawPrepDungeon(U, P, W, level, faction, openGuide, function(id)
       openTask(U, id, id and "dungeon-plan")
-    end)
+    end, viewport)
   end
   local tasks = {}
   for _, task in ipairs(defaults) do tasks[#tasks + 1] = task end
@@ -549,9 +578,9 @@ function ns.renderMaxLevelPrep(U, W, level, openGuide)
     end
   end
 
-  if shown then return taskSpread(U, P, W, shown, db, openGuide) end
+  if shown then return taskSpread(U, P, W, shown, db, openGuide, viewport) end
 
-  return spread(U, P, W, level, featured, access, other, community, recent)
+  return spread(U, P, W, level, featured, access, other, community, recent, viewport)
 end
 
 local gearEvents = CreateFrame("Frame")
@@ -581,5 +610,7 @@ end)
 
 ns.addTab("prep", "Max Level Prep", function()
   local UI = ns.ui
-  return ns.renderMaxLevelPrep(UI, PREP_WIDTH, UnitLevel("player") or 1, ns.openQuestGuide and function(guide) ns.openQuestGuide(guide, "prepTab") end)
-end, PREP_WIDTH, PREP_HEIGHT)
+  local width, height = UI.canvasSize()
+  return ns.renderMaxLevelPrep(UI, width, UnitLevel("player") or 1,
+    ns.openQuestGuide and function(guide) ns.openQuestGuide(guide, "prepTab") end, height)
+end, PREP_WIDTH, PREP_HEIGHT, PREP_MIN_WIDTH)
