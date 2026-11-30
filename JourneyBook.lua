@@ -19,7 +19,8 @@ local COL_W = PAGE_W - 2 * PAD
 J.BOOK = { width = BOOK_W, page = PAGE_W, column = COL_W }
 
 local filter = 1
-local FILTERS = { "All", "Quests", "Battles", "Fortunes", "Fellowship", "Travels", "Deaths" }
+local FILTERS = { "All", "Quests", "Battles", "Fortunes", "Fellowship", "Travels", "Deaths", "Endgame" }
+local ENDGAME_FILTER = #FILTERS
 local FILTER_KINDS = {
   { },
   { quest = true, chain = true, elite = true, abandon = true, milestone = true },
@@ -31,12 +32,14 @@ local FILTER_KINDS = {
     bond = true, fellowship = true, signed = true, toast = true, cheer = true, anniversary = true, thanks = true, memory = true },
   { zone = true, flight = true, start = true, camp = true, mount = true, home = true, rest = true, milestone = true },
   { death = true, close = true, wipe = true, expired = true, abandon = true },
+  { prep = true },
 }
 local FILTER_TIPS = { "Every moment.", "Quests and the stories they finished, and the ones you gave up.",
   "Dungeons, bosses, wipes, elites, rares, close calls, duels, battlegrounds and fights with other players.",
   "Firsts, gear upgrades, crafting, professions, gathering and fishing, the auction house, your purse and your first mount.",
   "Companions, dungeon parties, resurrections, trades, duels, waves and campfires.",
-  "New lands, flight paths, inns, new homes, campfires and the miles behind you.", "Every fall, wipe, near miss and lost cause." }
+  "New lands, flight paths, inns, new homes, campfires and the miles behind you.", "Every fall, wipe, near miss and lost cause.",
+  "Attunements, dungeon keys, class sets and endgame boss victories." }
 local storyLevel, mapPick, highlight
 local storyLeaf, unfolded = 1, {} -- the page of the chapter you're reading; the folded runs you opened
 local confirmReset, confirmAt
@@ -543,7 +546,8 @@ local function chapterData(j)
     local e = j.events[i]
     local l = tonumber(e.l) or 1
     if not byLevel[l] then byLevel[l] = {}; chapters[#chapters + 1] = l end
-    if filter == 1 or kinds[e.k] or e.k == "level" then table.insert(byLevel[l], e) end
+    if filter == 1 or kinds[e.k] or e.k == "level"
+        or (filter == ENDGAME_FILTER and J.isEndgame(e)) then table.insert(byLevel[l], e) end
   end
   table.sort(chapters, function(a, b) return a > b end)
   return chapters, byLevel
@@ -1288,6 +1292,14 @@ function J.openChapter(l)
   openPage(P_STORY, ns.ui)
 end
 
+function J.openEndgame()
+  local latest = J.latestEndgame()
+  filter = ENDGAME_FILTER
+  storyLevel, storyLeaf = latest and latest.l or J.level(), 1
+  pageName = P_STORY
+  ns.openTab("journey", true)
+end
+
 local function turnTo(U, l)
   storyLevel, storyLeaf = l, 1
   U.refreshTop()
@@ -1454,12 +1466,13 @@ local function leafCount(nrows, plate)
 end
 
 -- The weightiest moments of a chapter, for its highlights.
-local HIGHLIGHT = { boss = 10, mount = 9, first = 8, rare = 8, cap = 7, dungeon = 7, chain = 6, run = 6, pvp = 6, bg = 6, elite = 6,
+local HIGHLIGHT = { boss = 10, mount = 9, first = 8, rare = 8, prep = 8, cap = 7, dungeon = 7, chain = 6, run = 6, pvp = 6, bg = 6, elite = 6,
   death = 5, close = 5, wipe = 5, milestone = 4, duel = 4, home = 3, rez = 4, guild = 4 }
 local function highlights(list, n)
   local pick = {}
   for _, e in ipairs(list) do
     local w = HIGHLIGHT[e.k]
+    if e.prep then w = 8 end
     if e.k == "upgrade" and (tonumber(e.iq) or 0) >= 3 then w = 6 end
     if w then pick[#pick + 1] = { e = e, w = w } end
   end

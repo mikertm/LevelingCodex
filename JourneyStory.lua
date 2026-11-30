@@ -788,6 +788,18 @@ local function dayOf(t)
   return ok and type(d) == "table" and tonumber(d.wday) or nil
 end
 
+Vo.M.endgamePrep = {
+  "One milestone stood out on the road to the raids. %moment%",
+  "The next expedition was a little closer. %moment%",
+}
+Vo.noticers[#Vo.noticers + 1] = function(c)
+  local latest
+  for _, e in ipairs(c.events) do
+    if e.prep and type(e.s) == "string" and (not latest or (tonumber(e.t) or 0) >= (tonumber(latest.t) or 0)) then latest = e end
+  end
+  if latest then c.add(9, 7, "endgamePrep", { moment = latest.s:gsub("%.$", "") }) end
+end
+
 -- The weather and the milestone levels: openers.
 Vo.noticers[#Vo.noticers + 1] = function(c)
   local land = c.main

@@ -115,42 +115,72 @@ function ns.prepGear()
     end
     if id then equipped[id] = true end
   end
-  local status, count = {}, 0
+  local status, count, upgrades = {}, 0, 0
   for i, row in ipairs(set) do
     local item, upgrade = row[1], row[2]
-    if equipped[item] or have(item) then status[i] = "Collected"
-    elseif equipped[upgrade] or have(upgrade) then status[i] = "Upgraded" end
+    if equipped[upgrade] or have(upgrade) then
+      status[i] = "Upgraded"
+      upgrades = upgrades + 1
+    elseif equipped[item] or have(item) then status[i] = "Collected" end
     if status[i] then count = count + 1 end
   end
-  return { set = set, status = status, count = count }
+  return { set = set, status = status, count = count, upgrades = upgrades }
+end
+
+local function gearCard(U, x, y, w, row, status)
+  local upgraded = status == "Upgraded"
+  local id, name, icon, source, tradable = upgraded and row[2] or row[1], row[3], row[4], row[5], row[6]
+  local hint = source .. (tradable and " or Auction House" or "")
+  local tone = status and C.green or C.gold
+  U.icon(icon, x + 9, y + 10, 31):EnableMouse(false)
+  local h = U.T(name, x + 49, y + 8, w - 59, "body", C.light)
+  local cursor = y + 10 + h
+  cursor = cursor + U.T(status or "Missing", x + 49, cursor, w - 59, "small", tone) + 3
+  local bottom = math.max(y + 67, cursor + U.T(hint, x + 49, cursor, w - 59, "small", C.dim) + 9)
+  U.box(x, y, w, bottom - y, C.panel, status and C.edge or C.edgeSoft)
+  if status then U.rect(x + 1, y + 6, 3, bottom - y - 12, C.green, "border", 2) end
+
+  local function itemTooltip(owner)
+    local tip = GameTooltip
+    if not tip then return end
+    tip:SetOwner(owner, "ANCHOR_RIGHT")
+    if type(tip.SetHyperlink) ~= "function" or not pcall(tip.SetHyperlink, tip, "item:" .. id) then
+      tip:SetText(upgraded and ("Dungeon Set 2 upgrade for " .. name) or name)
+    end
+    tip:AddLine(upgraded and ("Base piece source - " .. hint) or hint, 0.85, 0.82, 0.65, true)
+    tip:Show()
+  end
+  local hit = U.hit(x, y, w, bottom - y, name, hint, itemTooltip, name)
+  hit:SetScript("OnEnter", itemTooltip)
+  return bottom
 end
 
 function ns.drawPrepGear(U, x, y, w, gear)
-  y = y + U.T(gear.set.name .. "  |  " .. gear.count .. "/" .. #gear.set .. " collected", x, y, w, "head", C.gold) + 7
-  for i, row in ipairs(gear.set) do
-    local id, name, icon, source, tradable = row[1], row[3], row[4], row[5], row[6]
-    local status = gear.status[i]
-    local top = y
-    local color = status and C.green or C.dim
-    U.icon(icon, x + 8, top + 7, 26):EnableMouse(false)
-    U.T(status or "Missing", x + w - 64, top + 8, 56, "small", color, "RIGHT")
-    y = top + 7 + U.T(name, x + 42, top + 7, w - 114, "body", C.light) + 3
-    local hint = source .. (tradable and " or Auction House" or "")
-    y = math.max(top + 40, y + U.T(hint, x + 42, y, w - 50, "small", C.dim) + 7)
-    U.box(x, top, w, y - top, C.panel, status and C.edge or C.edgeSoft)
-    local function itemTooltip(owner)
-      local tip = GameTooltip
-      if not tip then return end
-      tip:SetOwner(owner, "ANCHOR_RIGHT")
-      if type(tip.SetHyperlink) ~= "function" or not pcall(tip.SetHyperlink, tip, "item:" .. id) then
-        tip:SetText(name)
-      end
-      tip:AddLine(hint, 0.85, 0.82, 0.65, true)
-      tip:Show()
-    end
-    local hit = U.hit(x, top, w, y - top, name, hint, itemTooltip, name)
-    hit:SetScript("OnEnter", itemTooltip)
-    y = y + 4
+  local top, total = y, #gear.set
+  local status = gear.count .. "/" .. total .. " collected"
+  local tone = gear.count == total and C.green or C.accent
+  local h = U.T(gear.set.name, x + 12, y + 9, w - 134, "head", C.light)
+  U.T(status, x + w - 111, y + 13, 99, "small", tone, "RIGHT")
+  y = math.max(y + 38, y + h + 15)
+  if gear.upgrades > 0 then
+    y = y + U.T(gear.upgrades .. "/" .. total .. " upgraded to Dungeon Set 2", x + 12, y - 2, w - 24, "small", C.dim) + 5
   end
-  return y + 7
+  local gap = 4
+  local segment = math.floor((w - 24 - (total - 1) * gap) / total)
+  for i = 1, total do
+    U.rect(x + 12 + (i - 1) * (segment + gap), y, segment, 5,
+      gear.status[i] and tone or C.edgeSoft, "border", 2)
+  end
+  U.box(x, top, w, y - top + 15, C.panel, C.edge)
+  y = y + 23
+
+  local columns = w >= 420 and 2 or 1
+  local each = math.floor((w - 8 * (columns - 1)) / columns)
+  local bottom = y
+  for i, row in ipairs(gear.set) do
+    local column = (i - 1) % columns
+    bottom = math.max(bottom, gearCard(U, x + column * (each + 8), y, each, row, gear.status[i]))
+    if column == columns - 1 or i == total then y = bottom + 8 end
+  end
+  return y + 4
 end

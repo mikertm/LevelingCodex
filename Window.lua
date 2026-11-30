@@ -235,13 +235,13 @@ end
 
 -- Loot uses standalone illustrations over solid UI surfaces.
 -- Every file can fall back to a plain surface without a missing-texture square.
-local function picture(path, x, y, w, h)
+local function picture(path, x, y, w, h, coords, color, sublevel)
   if not A.hasFile(path) then return false end
   local t = take("picture", newTex)
-  t:SetDrawLayer("BACKGROUND", 2)
+  t:SetDrawLayer("BACKGROUND", sublevel or 2)
   t:SetTexture(path)
-  t:SetTexCoord(0, 1, 0, 1)
-  t:SetVertexColor(1, 1, 1, 1)
+  if coords then t:SetTexCoord(unpack(coords)) else t:SetTexCoord(0, 1, 0, 1) end
+  if color then t:SetVertexColor(rgba(color)) else t:SetVertexColor(1, 1, 1, 1) end
   t:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y); t:SetSize(w, h)
   return true
 end

@@ -940,12 +940,29 @@ function S.nativeModules()
   if MOCK.ns.moduleAvailable("Prep") then
     slash("prep")
     check(questText(win(), "Max Level Prep"), "prep works with this module selection")
+    local paper = MOCK.fileID(MOCK.ns.art.FILES.parchment)
+    local function hasArt(frame)
+      for _, region in ipairs({ frame:GetRegions() }) do
+        if region.GetTexture and region:IsShown() and region:GetTexture() == paper then return true end
+      end
+      for _, child in ipairs({ frame:GetChildren() }) do
+        if child:IsShown() and hasArt(child) then return true end
+      end
+    end
+    check(hasArt(win()), "the native Prep overview draws the game parchment")
+    click(win(), "Plan my next dungeon")
+    check(questText(win(), "BEFORE YOU GO") and questText(win(), "Franclorn"), "Prep has a standalone dungeon plan")
+    if not MOCK.ns.moduleAvailable("QuestGuide") then
+      check(not findButton(win(), function(label) return label == "Open dungeon guide" end), "the planner only links loaded guides")
+    end
+    click(win(), "Back to prep checklist")
     click(win(), "Start guide: Alliance Argent Dawn Commission")
     check(questText(win(), "My Codex Guide Pack"), "the documented pack appears in Prep")
     if not MOCK.ns.moduleAvailable("QuestGuide") then
       MOCK.event("QUEST_TURNED_IN", 5401)
       check(questText(win(), "2/2 complete"), "the documented pack can track quests without Quest Guide")
     end
+    click(win(), "Back to prep checklist")
     click(win(), "Start guide: Onyxia's Lair")
     check(questText(win(), "Helendis Riverhorn"), "prep opens its own checklist")
     if MOCK.ns.moduleAvailable("QuestGuide") then
@@ -954,6 +971,10 @@ function S.nativeModules()
     if not MOCK.ns.moduleAvailable("QuestGuide") then
       MOCK.event("QUEST_TURNED_IN", 6502)
       check(questText(win(), "7/7 complete"), "standalone Prep reads quest completion")
+      if MOCK.ns.moduleAvailable("Journey") then
+        local moment = MOCK.ns.journey.latestEndgame()
+        check(moment and moment.q == 6502, "Journey records Prep turn-ins without Quest Guide loaded")
+      end
     end
   end
   if MOCK.ns.moduleAvailable("QuestGuide") then
@@ -1057,6 +1078,14 @@ function S.questPrepAlliance()
   slash("quests")
   click(win(), "60 Prep")
   check(questText(win(), "Max Level Prep"), "prep is available independently from the saved guide setting")
+  check(questText(win(), "DUNGEON KEYS & SHORTCUTS") and questText(win(), "GEAR & OTHER PREP"),
+    "the dashboard groups access keys and gear separately")
+  local shadowforge = findButton(win(), function(label) return label == "Start guide: Shadowforge Key" end)
+  local skeleton = findButton(win(), function(label) return label == "Start guide: Skeleton Key" end)
+  check(shadowforge and skeleton, "the first key cards are both reachable")
+  local _, _, _, leftX, leftY = shadowforge:GetPoint()
+  local _, _, _, rightX, rightY = skeleton:GetPoint()
+  check(leftX == rightX and leftY > rightY, "the nested Prep spread stacks keys on the same page")
   click(win(), "Start guide: Onyxia's Lair")
   check(questText(win(), "Helendis Riverhorn") and questText(win(), "CURRENT STEP"),
     "Alliance prep highlights the next unfinished milestone")
@@ -1161,6 +1190,7 @@ function S.questPrepOnly()
   check(not visible(), "later quest-log changes do not bring back the leveling route")
   MOCK.level = 57
   MOCK.event("PLAYER_LEVEL_UP", 57)
+  click(win(), "Back to prep checklist")
   click(win(), "Start guide: Mount Hyjal")
   click(win(), "Load step guide")
   check(visible() and questText(questViewer(), "Mount Hyjal"), "Hyjal works as a Prep-only detour")
@@ -1203,6 +1233,118 @@ function S.questPrepGuidePack()
     "finishing the pack leaves Prep-only guidance paused")
 end
 
+function S.questPrepDungeon()
+  MOCK.level = 55
+  LevelingCodexDB = { questPrepOnly = true }
+  S.login()
+  slash("prep")
+  click(win(), "Plan my next dungeon")
+  check(questText(win(), "Marshal Windsor") and questText(win(), "Needs lead-in")
+    and questText(win(), "If offered") and not questText(win(), "WANTED poster"), "BRD shows Alliance and conditional pickups")
+  MOCK.event("QUEST_TURNED_IN", 4224)
+  MOCK.questLog = { { questID = 4241, title = "Marshal Windsor" }, { questID = 7848, title = "Attunement to the Core" } }
+  MOCK.event("QUEST_LOG_UPDATE")
+  check(questText(win(), "In log"), "accepted quests update pickups")
+  click(win(), "Inside")
+  check(questText(win(), "Core Fragment beside the Molten Core portal") and questText(win(), "Detention Block")
+    and questText(win(), "Jail Break!"), "BRD groups Key, Core and Windsor objectives")
+  check(not questText(win(), "Return to Lothos near the BRD entrance"), "phase switching focuses the view")
+  MOCK.questLog[2].isComplete = true
+  MOCK.event("QUEST_LOG_UPDATE")
+  click(win(), "After the run")
+  check(questText(win(), "Turn in") and questText(win(), "Return to Lothos"), "ready quests update turn-ins")
+  MOCK.questDone[7848], MOCK.questLog[2] = true, nil
+  MOCK.event("QUEST_TURNED_IN", 7848)
+  check(questText(win(), "Done"), "turn-ins mark the corresponding run activity done")
+  click(win(), "Shadowforge Key")
+  check(questText(win(), "Franclorn Forgewright"), "run links reach a relevant standalone task")
+  click(win(), "Back to dungeon plan")
+  check(questText(win(), "AFTER THE RUN"), "returning from a task preserves the run phase")
+  click(win(), "Open dungeon guide")
+  check(questText(win(), "Blackrock Depths"), "the planner opens the existing dungeon guide")
+  local viewer = _G.LevelingCodexQuestViewer
+  check(not (viewer and viewer:IsShown()), "exploring the plan does not take over live guidance")
+  click(win(), "Back to 60 Prep")
+  click(win(), "Load dungeon steps")
+  check(questText(questViewer(), "Blackrock Depths"), "the player can start the dungeon guide explicitly")
+end
+
+function S.questPrepDungeonHorde()
+  MOCK.faction, MOCK.race, MOCK.level = "Horde", "Orc", 57
+  LevelingCodexDB = { noQuestGuide = true }
+  S.login()
+  slash("prep")
+  click(win(), "Plan my next dungeon")
+  check(questText(win(), "WANTED poster") and not questText(win(), "Marshal Windsor"), "BRD shows Horde pickups")
+  click(win(), "Blackmaw Hold")
+  check(questText(win(), "Beneath Nordrassil from Jediga") and questText(win(), "Ekkal"), "Blackmaw has Horde and shared pickups")
+  click(win(), "Inside")
+  check(questText(win(), "Nordrassil Root Caps"), "Blackmaw includes inside objectives")
+  click(win(), "Shaper's Terrace")
+  check(questText(win(), "15 Power Crystals of each color") and questText(win(), "Chemist Fuely"), "Terrace includes group prep")
+  click(win(), "After the run")
+  check(questText(win(), "Return to Mayena Earthseeker"), "Terrace lists turn-in destinations")
+end
+
+function S.questPrepJourney()
+  MOCK.level = 55
+  LevelingCodexDB = { noQuestGuide = true }
+  S.login()
+  local journey = MOCK.ns.journey
+  slash("prep")
+  click(win(), "Start guide: Onyxia's Lair")
+  click(win(), "Done")
+  check(not journey.latestEndgame(), "manual checklist ticks do not create story milestones")
+  MOCK.event("QUEST_TURNED_IN", 6502)
+  MOCK.event("QUEST_TURNED_IN", 6502)
+  local function count(predicate)
+    local total = 0
+    for _, event in ipairs(journey.data().events) do
+      if predicate(event) then total = total + 1 end
+    end
+    return total
+  end
+  check(count(function(e) return e.q == 6502 end) == 1 and journey.latestEndgame().s:find("Drakefire Amulet"),
+    "the attunement replaces the generic quest event and is written once")
+
+  MOCK.bags[18249] = 1
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.event("BAG_UPDATE_DELAYED")
+  check(count(function(e) return e.k == "prep" and e.s:find("Crescent Key", 1, true) end) == 1,
+    "verified keys are recorded once across bag events")
+  for _, id in ipairs({ 16730, 16731, 16732, 16733, 16734, 16735, 16736, 16737 }) do MOCK.bags[id] = 1 end
+  MOCK.event("BAG_UPDATE_DELAYED")
+  check(journey.latestEndgame().s:find("Battlegear of Valor"), "a complete class set reaches Journey")
+  MOCK.bags[21996] = 1
+  MOCK.event("BAG_UPDATE_DELAYED")
+  check(journey.latestEndgame().s:find("first Dungeon Set 2 upgrade"), "the first Tier 0.5 piece is recorded")
+
+  click(win(), "Back to prep checklist")
+  check(questText(win(), "first Dungeon Set 2 upgrade"), "the Prep overview shows the latest moment")
+  click(win(), "Endgame in Journey")
+  check(questText(win(), "WHAT HAPPENED") and questText(win(), "Drakefire Amulet"),
+    "the overview links to the endgame chapter in Journey")
+
+  MOCK.instanceName, MOCK.instanceID = "The Deadmines", 36
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.event("BOSS_KILL", 2639, "Edwin VanCleef")
+  check(journey.latestEndgame().k == "prep", "an unrelated leveling boss stays out of Endgame")
+  MOCK.instanceName, MOCK.instanceID = "Blackrock Depths", 230
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.event("BOSS_KILL", 238, "Hurley Blackbreath")
+  check(journey.latestEndgame().prepDungeon, "a boss from a Prep dungeon joins the filtered story")
+  MOCK.instanceName, MOCK.instanceType = "Onyxia's Lair", "raid"
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.event("ENCOUNTER_END", 1084, "Onyxia", 1, 40, 0)
+  check(journey.latestEndgame().prepDungeon, "failed raid attempts are not victories")
+  MOCK.event("ENCOUNTER_END", 1084, "Onyxia", 1, 40, 1)
+  MOCK.event("BOSS_KILL", 1084, "Onyxia")
+  local raid = journey.latestEndgame()
+  check(raid.k == "boss" and raid.raid and raid.who == "Onyxia"
+    and count(function(e) return e.k == "boss" and e.who == "Onyxia" end) == 1,
+    "a confirmed raid kill joins the story once")
+end
+
 function S.questPrepGear()
   MOCK.level = 55
   LevelingCodexDB = { noQuestGuide = true }
@@ -1225,6 +1367,11 @@ function S.questPrepGear()
   MOCK.bags[16735], MOCK.bags[21996] = nil, 1
   MOCK.event("BAG_UPDATE_DELAYED")
   check(questText(win(), "2/8 collected") and questText(win(), "Upgraded"), "the converted wrists still count")
+  bracers = findButton(win(), function(label) return label == "Bracers of Valor" end)
+  MOCK.fire(bracers, "OnEnter")
+  local _, upgradedLink = GameTooltip:GetItem()
+  check(upgradedLink == "item:21996", "the upgraded row links the actual Tier 0.5 item")
+  MOCK.fire(bracers, "OnLeave")
   MOCK.bags[21996] = nil
   MOCK.event("BAG_UPDATE_DELAYED")
   check(questText(win(), "1/8 collected"), "missing gear comes off the checklist")

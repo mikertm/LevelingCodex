@@ -20,7 +20,7 @@ FEATURES = {
         QuestHordeClass3060 DungeonEncounters QuestClassData QuestMobData QuestNPCData QuestShopData QuestDangerData
         Quests QuestSupport QuestTravel QuestGuide QuestMap QuestPortrait QuestParty QuestTab
     """),
-    "Prep": ("60 Prep", "PrepGear MaxLevelPrep"),
+    "Prep": ("60 Prep", "PrepGear PrepDungeon MaxLevelPrep"),
     "Loot": ("Loot", "LootData Loot LootProfiles LootItems LootCompare LootCatalog LootTargets LootTab LootMap LootHints LootTracker"),
     "Professions": ("Professions", "ProfessionData ProfessionPlaces Professions Disenchant ProfessionTab ProfessionGuide"),
     "Journey": ("Journey", """

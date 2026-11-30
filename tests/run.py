@@ -1075,7 +1075,7 @@ def main():
     for minimal in (False, True):
         variant = "minimal" if minimal else "full"
         runs.append(("WARRIOR/%s/quests" % variant, "WARRIOR", minimal, ["login", "questStart"]))
-        for scenario in ("questPrepAlliance", "questPrepHorde") if minimal else ("questGuideSwitch", "questPrepAlliance", "questPrepHorde", "questPrepGear", "questPrepLiveGuide", "questPrepOnly", "questPrepGuidePack"):
+        for scenario in ("questPrepAlliance", "questPrepHorde", "questPrepDungeonHorde") if minimal else ("questGuideSwitch", "questPrepAlliance", "questPrepHorde", "questPrepGear", "questPrepLiveGuide", "questPrepOnly", "questPrepGuidePack", "questPrepDungeon", "questPrepJourney"):
             runs.append(("WARRIOR/%s/quests-%s" % (variant, scenario), "WARRIOR", minimal, [scenario]))
         for scenario in ("questTabOverview", "questTabItinerary", "questTabDungeonStates", "questTabStagePreview", "questBoardIcons", "questBoardAreaMaps", "questBoardJourney", "questBoardDungeons", "questBoardSearch", "questBoardExternalGuide"):
             runs.append(("WARRIOR/%s/quests-" % variant + scenario, "WARRIOR", minimal, [scenario]))

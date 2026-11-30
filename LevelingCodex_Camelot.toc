@@ -87,6 +87,7 @@ QuestPortrait.lua
 QuestParty.lua
 Pace.lua
 PrepGear.lua
+PrepDungeon.lua
 MaxLevelPrep.lua
 QuestTab.lua
 Stats.lua

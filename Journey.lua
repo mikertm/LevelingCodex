@@ -59,6 +59,7 @@ local ICON = {
   trade = "INV_Misc_Coin_02", emote = "Spell_Holy_Heal", guild = "INV_Misc_TabardSummer01", camp = "Spell_Fire_Fire",
   craft = "Trade_Engineering", skill = "INV_Misc_Book_08", auction = "INV_Misc_Coin_04", sold = "INV_Misc_Coin_01",
   expired = "INV_Misc_Bag_10", gold = "INV_Misc_Coin_03", abandon = "INV_Misc_Note_02",
+  prep = "Achievement_Level_60",
 }
 J.ICON = ICON
 
@@ -471,13 +472,13 @@ end
 ----------------------------------------------------------------------------
 
 -- Moments the journal never drops to make room: the story's spine and its trophies.
-J.KEEP = { level = true, zone = true, start = true, boss = true, first = true, cap = true, rare = true }
+J.KEEP = { level = true, zone = true, start = true, boss = true, first = true, cap = true, rare = true, prep = true }
 
 -- Add a moment. fields: k (kind), s (text), d (detail), q (quest), at = { map, x, y } (else where you are).
 function J.add(kind, text, detail, extra)
   local j = J.data()
   local _, _, map, x, y = here()
-  if J.retell then
+  if J.retell and not (extra and extra.prep) then
     local ok, told = pcall(J.retell, kind, text, extra)
     if ok and type(told) == "string" then text = told end
   end
@@ -485,7 +486,7 @@ function J.add(kind, text, detail, extra)
   if extra and extra.at then map, x, y = extra.at[1], extra.at[2], extra.at[3] end
   if extra and extra.q then e.q = extra.q end
   if extra and extra.l then e.l = extra.l end
-  for _, f in ipairs({ "who", "i", "iq", "fk", "pct", "n", "pvp", "c", "told" }) do
+  for _, f in ipairs({ "who", "i", "iq", "fk", "pct", "n", "pvp", "c", "told", "prep", "raid", "prepDungeon" }) do
     if extra and extra[f] ~= nil then e[f] = type(extra[f]) == "string" and Q.plain(extra[f]) or extra[f] end
   end
   if map and x and y and not inInstance() then
@@ -496,12 +497,34 @@ function J.add(kind, text, detail, extra)
   if #events > J.MAX_EVENTS then
     -- drop the oldest small moment; levels and new zones are the story's spine
     for i = 1, #events do
-      if not J.KEEP[events[i].k] then table.remove(events, i); break end
+      if not J.KEEP[events[i].k] and not events[i].prep then table.remove(events, i); break end
     end
     if #events > J.MAX_EVENTS then table.remove(events, 1) end
   end
   J.version = (J.version or 0) + 1
   return e
+end
+
+function J.recordPrep(key, text, detail, extra, kind)
+  local journal = J.data()
+  if type(journal.prep) ~= "table" then journal.prep = {} end
+  if journal.prep[key] then return end
+  extra = extra or {}
+  extra.prep = true
+  local event = J.add(kind or "prep", text, detail, extra)
+  journal.prep[key] = true
+  ns.refreshTab("journey")
+  ns.refreshTab("prep")
+  return event
+end
+
+function J.isEndgame(e) return e.prep == true or e.k == "boss" and (e.raid == true or e.prepDungeon == true) end
+
+function J.latestEndgame()
+  local events = J.data().events
+  for i = #events, 1, -1 do
+    if J.isEndgame(events[i]) then return events[i] end
+  end
 end
 
 local function pack(x, y)
@@ -688,7 +711,11 @@ local function bossDown(name)
   local wipes = J.wipesOn and J.wipesOn(name) or 0
   local detail = dungeonHere and Q.plain(dungeonHere)
   if wipes > 0 then detail = (detail and (detail .. ", ") or "") .. "after " .. wipes .. (wipes == 1 and " wipe" or " wipes") end
-  J.add("boss", J.bossLine(name, dungeonHere), detail, { who = name })
+  local _, kind, _, _, _, _, _, instance = try(GetInstanceInfo)
+  local planned = kind == "party" and ns.prepJourneyDungeon and ns.prepJourneyDungeon(instance)
+  local event = J.add("boss", J.bossLine(name, dungeonHere), detail,
+    { who = name, raid = kind == "raid" or nil, prepDungeon = planned or nil })
+  if J.isEndgame(event) then ns.refreshTab("prep"); ns.refreshTab("journey") end
 end
 
 local HANDLERS = {
@@ -703,7 +730,11 @@ local HANDLERS = {
     local title = (questFacts[id] and questFacts[id].title) or Q.questName(id)
       or try(C_QuestLog and C_QuestLog.GetTitleForQuestID, id)
     local text, kind = J.questLine(id, title, zoneName())
-    J.add(kind, text, title and ("Quest: " .. Q.plain(title)) or nil, { q = id, who = kind == "elite" and Q.eliteName(id) or nil })
+    local detail = title and ("Quest: " .. Q.plain(title)) or nil
+    local extra = { q = id, who = kind == "elite" and Q.eliteName(id) or nil }
+    local milestone = ns.prepJourneyQuest and ns.prepJourneyQuest(id)
+    if milestone then J.recordPrep(milestone[1], milestone[2], detail or milestone[3], extra, kind)
+    else J.add(kind, text, detail, extra) end
   end,
   PLAYER_DEAD = function()
     local j = J.data()

@@ -585,6 +585,7 @@ local function pageUI(x, y, width)
     local method = rootUI[key]
     out[key] = function(a, b, ...) return method(x + a, y + b, ...) end
   end
+  out.picture = function(path, a, b, ...) return rootUI.picture(path, x + a, y + b, ...) end
   for _, key in ipairs({ "icon", "btn", "check", "fold" }) do
     local method = rootUI[key]
     out[key] = function(s, a, b, ...) return method(s, x + a, y + b, ...) end
