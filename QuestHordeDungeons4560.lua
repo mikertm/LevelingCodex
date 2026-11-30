@@ -1036,3 +1036,15 @@ do
     },
   })
 end
+
+
+do
+  local officer = on.tirisfal("Argent Officer Garush", 83.19, 68.45)
+  special({ id = "argent-dawn-commission", title = "Argent Dawn Commission", zone = M.tirisfal, levels = { 50, 60 },
+    sources = { "https://www.wowhead.com/forever/quest=5405/argent-dawn-commission", "Cached quest records (revision 0f7d8ad)" },
+    steps = {
+      accept(5405, officer, "Speak to Garush at the Bulwark."),
+      finish(5405, officer, "Take the commission and equip it before fighting undead for Scourgestones."),
+    },
+  })
+end

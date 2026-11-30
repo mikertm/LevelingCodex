@@ -1362,13 +1362,15 @@ local function profiles(y,ctx)
   U.rect(12,y,3,64,C.accent,"border",1)
   U.icon("inv_misc_book_11",28,y+14,36,"Scoring profile",p.label):EnableMouse(false)
   local automatic=not ns.charDB().lootProfile and not ns.charDB().lootProfileKey and not (preview and preview.profileKey)
-  line(automatic and "Following your talent path" or "Manual loot profile",80,y+10,310,"small",C.dim)
+  local followsTalent = ns.talentPath ~= nil
+  local automaticLabel = followsTalent and "Following your talent path" or "Using class default"
+  line(automatic and automaticLabel or "Manual loot profile",80,y+10,310,"small",C.dim)
   line(p.label,80,y+28,400,"head",C.gold)
-  button("Follow talent path",WIDTH-203,y+21,175,function()
+  button(followsTalent and "Follow talent path" or "Use class default",WIDTH-203,y+21,175,function()
     L.resetProfile();if preview then preview.profileKey=nil end;editor=nil;refresh()
   end,automatic)
   y=y+80
-  local paths=(ns.TALENT_PATHS or {})[ctx.class] or {}
+  local paths=L.profilePaths(ctx.class)
   local n=math.max(1,#paths);local w=math.floor((WIDTH-24-(n-1)*12)/n)
   for i,p0 in ipairs(paths) do
     local x=12+(i-1)*(w+12);local on=p0.key==p.key

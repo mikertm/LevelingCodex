@@ -29,37 +29,29 @@ local function start()
   ns.started = true
   ns.CLASS_NAME = localized
   ns.D = LevelingCodexData and LevelingCodexData[token]
-  ns.startQuestGuide()
+  ns.guidePacks.lock()
+  if ns.startQuestGuide then ns.startQuestGuide()
+  elseif ns.startJourney or ns.renderMaxLevelPrep then ns.quests.startClient() end
+  ns.configureFeatureTabs()
   ns.startOptions()
-  if not ns.D then return end
-  ns.say("loaded the " .. ns.D.spec .. " " .. localized .. " guide. Type " .. ns.WHITE .. "/codex|r or click the Level 60 badge on your minimap.")
+  local label = ns.D and (ns.D.spec .. " " .. localized .. " guide") or "Leveling Codex"
+  ns.say("loaded the " .. label .. ". Type " .. ns.WHITE .. "/codex|r or click the Level 60 badge on your minimap.")
   -- Macros from an earlier session but no saved settings: they didn't load (a known Forever issue).
-  if (not hadDB or not hadCharDB) and ns.countOurMacros() > 0 then
+  if (not hadDB or not hadCharDB) and ns.countOurMacros and ns.countOurMacros() > 0 then
     ns.settingsLost = true
     ns.say("your settings from last time didn't load (a known WoW: Forever issue), so the defaults are in use. Your macros still update.")
   end
   ns.updateMini()
-  ns.startTalentGuide()
-  ns.startProfessions()
-  ns.startCraftGuide()
-  ns.startTrainerGuide()
-  ns.startVendor()
-  ns.startMailbox()
-  ns.startPace()
-  ns.startStats()
-  ns.startGold()
-  ns.startAuction()
-  ns.startAuctionTrade()
-  if ns.startAuctionMarket then ns.startAuctionMarket() end
-  if ns.startAuctionShare then ns.startAuctionShare() end
-  ns.startJourney()
-  ns.startJourneyDeeds()
-  ns.startJourneyTales()
-  ns.startJourneyLore()
-  ns.startJourneyWilds()
-  ns.startJourneyCompanions()
-  ns.startJourneySocial()
-  ns.startJourneyQuestLines()
+  for _, name in ipairs({
+    "startTalentGuide", "startProfessions", "startCraftGuide", "startTrainerGuide",
+    "startVendor", "startMailbox", "startPace", "startStats",
+    "startGold", "startAuction", "startAuctionTrade", "startAuctionMarket",
+    "startAuctionShare", "startJourney", "startJourneyDeeds", "startJourneyTales",
+    "startJourneyLore", "startJourneyWilds", "startJourneyCompanions", "startJourneySocial",
+    "startJourneyQuestLines",
+  }) do
+    if ns[name] then ns[name]() end
+  end
 end
 
 local events = CreateFrame("Frame")
@@ -74,10 +66,10 @@ events:SetScript("OnEvent", function(_, event, arg1)
     start()
   elseif event == "PLAYER_LEVEL_UP" then
     local level = tonumber(arg1) or UnitLevel("player")
-    ns.levelUpMessage(level)
+    if ns.levelUpMessage then ns.levelUpMessage(level) end
     ns.after(0.3, function() ns.showToast(level) end) -- let the game's own display start first
     ns.after(1, function()
-      if not ns.db().noAutoMacros then
+      if ns.setupMacros and not ns.db().noAutoMacros then
         ns.setupMacros(true) -- refresh only the macros this addon made, so versions follow your level
       end
       ns.refresh()
@@ -86,13 +78,13 @@ events:SetScript("OnEvent", function(_, event, arg1)
     local n = tostring(arg1 or "")
     if n == "LevelingCodex" then
       noteSavedState()
-    elseif n:find("Talent") or n:find("PlayerSpells") or n:find("Trait") or n:find("Legacy") then
+    elseif ns.hookTalentToggles and (n:find("Talent") or n:find("PlayerSpells") or n:find("Trait") or n:find("Legacy")) then
       -- the talent UI loads on demand: its toggle functions may only exist now
       ns.hookTalentToggles()
       ns.after(0.5, function() ns.discoverTalentRoots(true) end)
     end
   elseif event == "PLAYER_REGEN_ENABLED" then
-    ns.flushPendingMacros()
+    if ns.flushPendingMacros then ns.flushPendingMacros() end
   end
 end)
 
@@ -111,9 +103,9 @@ local function blockedStack()
     line = ns.plain(line)
     if #lines < 16 then lines[#lines + 1] = line end
     if sawC then
-      local file, num = line:match("LevelingCodex[/\\]([%w_]+%.lua)[^:]*:(%d+)")
+      local file, num = line:match("LevelingCodex[_%w]*[/\\]([%w_]+%.lua)[^:]*:(%d+)")
       if not file and not line:find("[/\\]tests[/\\]") then
-        file, num = line:match("LevelingCodex[/\\][^/\\]+[/\\]([%w_]+%.lua)[^:]*:(%d+)")
+        file, num = line:match("LevelingCodex[_%w]*[/\\][^/\\]+[/\\]([%w_]+%.lua)[^:]*:(%d+)")
       end
       if file and #below < 6 then below[#below + 1] = file .. ":" .. num end
     elseif line:find("^%s*%[C%]") then
@@ -124,7 +116,7 @@ local function blockedStack()
 end
 
 local function noteBlocked(event, addon, func)
-  if addon ~= "LevelingCodex" then return end
+  if addon ~= "LevelingCodex" and not (type(addon) == "string" and addon:match("^LevelingCodex_")) then return end
   func = ns.plain(tostring(func or "?"))
   local stack, where = blockedStack()
   local function yes(fn, ...)
@@ -176,6 +168,16 @@ SlashCmdList.LEVELINGCODEX = function(msg)
   local cmd, rest = msg:match("^(%S*)%s*(.-)$")
   if not LevelingCodexDB then LevelingCodexDB = {} end
   local db = LevelingCodexDB
+  local feature = ({
+    macros = "Leveling", test = "Leveling", banner = "Leveling", quiet = "Leveling",
+    quests = "QuestGuide", record = "QuestGuide", resync = "QuestGuide", sync = "QuestGuide",
+    loot = "Loot", mail = "Utilities", add = "Journey", camp = "Journey", sign = "Journey",
+    way = "Professions", prep = "Prep",
+  })[cmd]
+  if feature and ns.moduleAvailable and not ns.moduleAvailable(feature) then
+    ns.say("Enable that Leveling Codex feature in WoW's AddOns list.")
+    return
+  end
   if cmd == "" then
     ns.toggleWindow()
   elseif cmd == "macros" then
@@ -198,6 +200,8 @@ SlashCmdList.LEVELINGCODEX = function(msg)
     ns.say("minimap button " .. (db.noMinimap and "hidden." or "shown."))
   elseif cmd == "quests" then
     ns.openTab("quests")
+  elseif cmd == "prep" then
+    ns.openTab("prep")
   elseif cmd == "loot" then
     ns.loot.open()
   elseif cmd == "record" then
@@ -259,37 +263,37 @@ function ns.debugLines()
   local used = A.reportLines()
   if #used > 0 then out[#out + 1] = "art used: " .. table.concat(used, "; ") end
   out[#out + 1] = ns.skinSupport.debugLine()
-  for _, line in ipairs(ns.talentDebugLines()) do out[#out + 1] = line end
-  for _, line in ipairs(ns.trackingDebugLines()) do out[#out + 1] = line end
-  for _, line in ipairs(ns.optionsDebugLines()) do out[#out + 1] = line end
-  for _, line in ipairs(ns.profDebugLines()) do out[#out + 1] = line end
-  for _, line in ipairs(ns.craftDebugLines()) do out[#out + 1] = line end
+  for _, line in ipairs(ns.talentDebugLines and ns.talentDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.trackingDebugLines and ns.trackingDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.optionsDebugLines and ns.optionsDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.profDebugLines and ns.profDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.craftDebugLines and ns.craftDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.loot and ns.loot.debugLines() or {}) do out[#out + 1] = line end
-  for _, line in ipairs(ns.trainerDebugLines()) do out[#out + 1] = line end
-  for _, line in ipairs(ns.classTrainerDebugLines()) do out[#out + 1] = line end
-  for _, line in ipairs(ns.auctionDebugLines()) do out[#out + 1] = line end
-  for _, line in ipairs(ns.auctionTradeDebugLines()) do out[#out + 1] = line end
-  if ns.auctionMarketDebugLines then for _, line in ipairs(ns.auctionMarketDebugLines()) do out[#out + 1] = line end end
-  if ns.auctionShareDebugLines then for _, line in ipairs(ns.auctionShareDebugLines()) do out[#out + 1] = line end end
-  for _, line in ipairs(ns.auctionPanelDebugLines()) do out[#out + 1] = line end
-  for _, line in ipairs(ns.vendorDebugLines()) do out[#out + 1] = line end
-  for _, line in ipairs(ns.mailDebugLines()) do out[#out + 1] = line end
-  for _, line in ipairs(ns.paceDebugLines()) do out[#out + 1] = line end
-  for _, line in ipairs(ns.journeyDebugLines()) do out[#out + 1] = line end
-  for _, line in ipairs(ns.journeyDeedsDebugLines()) do out[#out + 1] = line end
-  for _, line in ipairs(ns.journeyTalesDebugLines()) do out[#out + 1] = line end
-  for _, line in ipairs(ns.journeyLoreDebugLines()) do out[#out + 1] = line end
-  for _, line in ipairs(ns.journeyVoiceDebugLines()) do out[#out + 1] = line end
-  if ns.journeyStoryDebugLines then for _, line in ipairs(ns.journeyStoryDebugLines()) do out[#out + 1] = line end end
-  for _, line in ipairs(ns.journeyWildsDebugLines()) do out[#out + 1] = line end
-  for _, line in ipairs(ns.journeyCompanionsDebugLines()) do out[#out + 1] = line end
-  for _, line in ipairs(ns.journeySocialDebugLines()) do out[#out + 1] = line end
-  for _, line in ipairs(ns.journeyQuestLinesDebugLines()) do out[#out + 1] = line end
-  for _, line in ipairs(ns.questMapDebugLines()) do out[#out + 1] = line end
-  for _, line in ipairs(ns.questDebugLines()) do out[#out + 1] = line end
-  for _, line in ipairs(ns.questSupportDebugLines()) do out[#out + 1] = line end
-  for _, line in ipairs(ns.partyDebugLines()) do out[#out + 1] = line end
-  for _, line in ipairs(ns.travelDebugLines()) do out[#out + 1] = line end
+  for _, line in ipairs(ns.trainerDebugLines and ns.trainerDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.classTrainerDebugLines and ns.classTrainerDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.auctionDebugLines and ns.auctionDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.auctionTradeDebugLines and ns.auctionTradeDebugLines() or {}) do out[#out + 1] = line end
+  if ns.auctionMarketDebugLines then for _, line in ipairs(ns.auctionMarketDebugLines and ns.auctionMarketDebugLines() or {}) do out[#out + 1] = line end end
+  if ns.auctionShareDebugLines then for _, line in ipairs(ns.auctionShareDebugLines and ns.auctionShareDebugLines() or {}) do out[#out + 1] = line end end
+  for _, line in ipairs(ns.auctionPanelDebugLines and ns.auctionPanelDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.vendorDebugLines and ns.vendorDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.mailDebugLines and ns.mailDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.paceDebugLines and ns.paceDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.journeyDebugLines and ns.journeyDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.journeyDeedsDebugLines and ns.journeyDeedsDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.journeyTalesDebugLines and ns.journeyTalesDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.journeyLoreDebugLines and ns.journeyLoreDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.journeyVoiceDebugLines and ns.journeyVoiceDebugLines() or {}) do out[#out + 1] = line end
+  if ns.journeyStoryDebugLines then for _, line in ipairs(ns.journeyStoryDebugLines and ns.journeyStoryDebugLines() or {}) do out[#out + 1] = line end end
+  for _, line in ipairs(ns.journeyWildsDebugLines and ns.journeyWildsDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.journeyCompanionsDebugLines and ns.journeyCompanionsDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.journeySocialDebugLines and ns.journeySocialDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.journeyQuestLinesDebugLines and ns.journeyQuestLinesDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.questMapDebugLines and ns.questMapDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.questDebugLines and ns.questDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.questSupportDebugLines and ns.questSupportDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.partyDebugLines and ns.partyDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.travelDebugLines and ns.travelDebugLines() or {}) do out[#out + 1] = line end
   for _, b in ipairs(type(ns.db().blocked) == "table" and ns.db().blocked or {}) do
     out[#out + 1] = "blocked by the game: " .. tostring(b.func) .. " (" .. tostring(b.event) .. ") at " .. tostring(b.at) ..
       (b.taxi and ", in flight" or "") .. (b.ghost and ", dead or ghost" or "") .. (b.combat and ", in combat" or "") ..

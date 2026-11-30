@@ -1059,6 +1059,11 @@ def main():
     failed = list(problems) + list(errors)
     for p in problems + errors:
         print("FAIL", p)
+    if not only:
+        native_modules = unittest.defaultTestLoader.discover(HERE, pattern="test_native_modules.py")
+        if not unittest.TextTestRunner(verbosity=1).run(native_modules).wasSuccessful():
+            sys.exit(1)
+
 
     runs = []
     for minimal in (False, True):
@@ -1070,6 +1075,8 @@ def main():
     for minimal in (False, True):
         variant = "minimal" if minimal else "full"
         runs.append(("WARRIOR/%s/quests" % variant, "WARRIOR", minimal, ["login", "questStart"]))
+        for scenario in ("questPrepAlliance", "questPrepHorde") if minimal else ("questGuideSwitch", "questPrepAlliance", "questPrepHorde", "questPrepGear", "questPrepLiveGuide", "questPrepOnly", "questPrepGuidePack"):
+            runs.append(("WARRIOR/%s/quests-%s" % (variant, scenario), "WARRIOR", minimal, [scenario]))
         for scenario in ("questTabOverview", "questTabItinerary", "questTabDungeonStates", "questTabStagePreview", "questBoardIcons", "questBoardAreaMaps", "questBoardJourney", "questBoardDungeons", "questBoardSearch", "questBoardExternalGuide"):
             runs.append(("WARRIOR/%s/quests-" % variant + scenario, "WARRIOR", minimal, [scenario]))
         for scenario in (("questButtonMinimalLayout", "questButtonDragPreview") if minimal else

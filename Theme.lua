@@ -5,6 +5,34 @@
 
 local _, ns = ...
 
+-- Each native feature has its own Lua namespace. Optional files join this
+-- table after WoW has loaded the required LevelingCodex core.
+LevelingCodexCore = ns
+
+local featureAPI = {
+  Leveling = "setupMacros", QuestGuide = "startQuestGuide", Prep = "renderMaxLevelPrep",
+  Loot = "loot", Professions = "startProfessions", Journey = "journey",
+  Stats = "stats", Auction = "auction", Utilities = "mailbox",
+}
+
+function ns.moduleAvailable(feature) return ns[featureAPI[feature]] ~= nil end
+
+local settingsFeature = {
+  ["LEVEL-UP BANNER"] = "Leveling", ["MESSAGES AND MACROS"] = "Leveling",
+  ["TALENT WINDOW GUIDE"] = "Leveling", ["CLASS TRAINERS"] = "Leveling",
+  ["PROFESSION TRAINERS"] = "Professions",
+  ["JOURNEY POP-UPS"] = "Journey", ["PROFESSIONS"] = "Professions",
+  ["VENDOR"] = "Utilities", ["MAILBOX"] = "Utilities", ["GATHERING"] = "Utilities",
+  ["PRICE SHARING"] = "Auction", ["LOOT"] = "Loot",
+}
+
+function ns.settingsSectionAvailable(page, title)
+  local feature = settingsFeature[title]
+  if not feature and (page == "Questing" or page == "Map and arrow" or page == "Group") then feature = "QuestGuide" end
+  return not feature or ns.moduleAvailable(feature)
+end
+
+
 ns.GOLD, ns.WHITE, ns.GREEN = "|cffffd100", "|cffffffff", "|cff40ff40"
 ns.QUESTION_ICON = 134400 -- red question mark: with #showtooltip the macro shows the spell it will cast
 

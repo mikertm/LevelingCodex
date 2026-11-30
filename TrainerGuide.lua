@@ -48,7 +48,7 @@ end
 -- services ask for or a rank named after the profession.
 local function professionOf(list)
   for _, s in ipairs(list) do
-    for _, key in ipairs(ns.PROF_ORDER) do
+    for _, key in ipairs(ns.PROF_ORDER or {}) do
       local P = ns.P and ns.P[key]
       if P and (s.skillName == P.name or s.name == P.name or s.name:find(" " .. P.name, 1, true)) then return key end
     end
@@ -289,7 +289,7 @@ local function refresh()
     if prof then showProfession(prof) else hideCard() end
     return
   end
-  if ns.db().noTrainerGuide then hideCard(); return end
+  if not ns.D or ns.db().noTrainerGuide then hideCard(); return end
   if not card then card = makeCard() end
   if theme ~= ns.themeVersion then paint(card) end
   card.label:SetText("CLASS TRAINER")
@@ -323,7 +323,7 @@ local function safeRefresh()
 end
 
 function ns.startTrainerGuide()
-  if place.events then return end
+  if place.events or not (ns.D or ns.PROF_ORDER) then return end
   local events = CreateFrame("Frame")
   place.events = events
   for _, ev in ipairs({ "TRAINER_SHOW", "TRAINER_UPDATE", "TRAINER_CLOSED" }) do

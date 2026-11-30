@@ -502,7 +502,7 @@ function ns.markTaxi(want, again, note)
   pointing = nil
   if mark then mark:Hide() end
   local frame = _G.TaxiFrame or _G.FlightMapFrame
-  if not (want or note) or type(frame) ~= "table" or type(frame.IsShown) ~= "function" then return end
+  if not Q.guideEnabled() or not (want or note) or type(frame) ~= "table" or type(frame.IsShown) ~= "function" then return end
   if not mark then makeMark(frame) end
   mark:SetParent(frame)
   mark:ClearAllPoints()
@@ -533,6 +533,7 @@ end
 -- Quests > Nearest flight master: the arrow leads to the closest flight point of your faction on
 -- your continent until you open a flight map or press it again.
 function ns.pointToFlightMaster()
+  if not Q.guideEnabled() then return end
   if pointing then
     pointing = nil
     ns.questRefresh()

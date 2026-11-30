@@ -1242,9 +1242,11 @@ renderers.settings = function()
       "When you have a talent point to spend and open your talent window, the Codex traces the talent to take and shows a card above the window.")
     y = y + 12
   end }
-  sections[#sections + 1] = { "TRAINERS", "Helpers", function()
+  sections[#sections + 1] = { "CLASS TRAINERS", "Helpers", function()
     tick("Show what to train at my class trainer", not db.noTrainerGuide, function() db.noTrainerGuide = not db.noTrainerGuide end,
       "At your class trainer, a card above the window lists the guide's spells you can learn now and what they cost. The Codex never buys anything for you.")
+  end }
+  sections[#sections + 1] = { "PROFESSION TRAINERS", "Helpers", function()
     tick("Show what to learn at profession trainers", not db.noProfTrainer, function() db.noProfTrainer = not db.noProfTrainer end,
       "At a profession trainer, a card lists the next rank when you can train it and the recipes your route needs from this trainer, and names the trainer or vendor for one it doesn't teach.")
     y = y + 12
@@ -1299,6 +1301,12 @@ renderers.settings = function()
     y = y + 12
   end }
   sections[#sections + 1] = { "QUEST GUIDE", "Questing", function()
+    local Q = ns.quests
+    T("Quest guidance", 0, y + 5, 110, "body", C.ink)
+    y = y + segments(116, y, W - 116, Q.GUIDANCE_LABELS, Q.guidanceIndex(), function(i)
+      ns.setQuestGuidanceIndex(i)
+      refresh()
+    end, Q.GUIDANCE_TIPS) + 8
     tick("Plan every dungeon run", db.questDungeons, function() db.questDungeons = not db.questDungeons; ns.updateQuestSettings() end,
       "Every dungeon's quest pickups join your route (such as the Deadmines run in Westfall). Quests > Guides > Dungeons plans runs one by one, which overrides this.")
     tick("Keep grey quests in the route", db.questKeepGrey, function() db.questKeepGrey = not db.questKeepGrey; ns.updateQuestSettings() end,
@@ -1307,7 +1315,6 @@ renderers.settings = function()
       "Side errands the route can skip, such as Forever's Camping 101 profession introductions.")
     -- Elite quests: ask at each pickup (default), or take or skip them all.
     T("Elite quests", 0, y + 5, 110, "body", C.ink)
-    local Q = ns.quests
     y = y + segments(116, y, W - 116, Q.ELITE_LABELS, Q.eliteModeIndex(), function(i)
       Q.setEliteMode(i)
       ns.updateQuestSettings()
@@ -1450,14 +1457,6 @@ renderers.settings = function()
     providerNote(ns.questSupport.autoComplete(), "Your quest tracker's auto-complete is on and handles quest turn-ins.")
     tick("Mark the best-selling quest reward", not db.noRewardHint, function() db.noRewardHint = not db.noRewardHint end,
       "When a quest offers a choice of rewards, a coin marks the one that sells for the most and chat names it. The Codex never picks a reward for you.")
-    tick("Loot tooltip advice",not db.noLootHints,function() db.noLootHints=not db.noLootHints end,
-      "Compare equipment against your current gear with your selected loot profile.")
-    tick("Mark gear upgrade rewards",not db.noLootRewards,function() db.noLootRewards=not db.noLootRewards end,
-      "A plus marks the strongest conclusive gear upgrade. Vendor value keeps its separate coin mark.")
-    tick("Show loot target tracker",not db.noLootTracker,function() db.noLootTracker=not db.noLootTracker;if ns.loot then ns.loot.refreshTracker() end end,
-      "A small panel lists your tracked items. Drag it to move it.")
-    tick("Loot notifications",db.lootNotifications,function() db.lootNotifications=not db.lootNotifications end,
-      "Off by default. Announce obtained targets and conclusively new bag upgrades once.")
     tick("Open a dungeon's guide when you enter it", not db.noDungeonOpen, function() db.noDungeonOpen = not db.noDungeonOpen end,
       "Zoning into a dungeon the Codex has a guide for switches the step window to it, boss by boss, even if you didn't press Run. Return to leveling takes you back.")
     tick("Plan trips through flight masters", not db.noFlightPlans, function() db.noFlightPlans = not db.noFlightPlans; ns.questRefresh() end,
@@ -1467,6 +1466,16 @@ renderers.settings = function()
     tick("Auto-fly: take the guide's flights and binds", db.questAutoTravel, function() db.questAutoTravel = not db.questAutoTravel end,
       "Off by default. On: at a flight master the Codex takes the flight the guide marks (a Fly step's, or the one the arrow names), and at the step's innkeeper during a bind step it picks the bind option (accept the game's popup yourself: addons may not). Hold Alt to stop it.")
     y = y + 12
+  end }
+  sections[#sections + 1] = { "LOOT", "Helpers", function()
+    tick("Loot tooltip advice",not db.noLootHints,function() db.noLootHints=not db.noLootHints end,
+      "Compare equipment against your current gear with your selected loot profile.")
+    tick("Mark gear upgrade rewards",not db.noLootRewards,function() db.noLootRewards=not db.noLootRewards end,
+      "A plus marks the strongest conclusive gear upgrade. Vendor value keeps its separate coin mark.")
+    tick("Show loot target tracker",not db.noLootTracker,function() db.noLootTracker=not db.noLootTracker;if ns.loot then ns.loot.refreshTracker() end end,
+      "A small panel lists your tracked items. Drag it to move it.")
+    tick("Loot notifications",db.lootNotifications,function() db.lootNotifications=not db.lootNotifications end,
+      "Off by default. Announce obtained targets and conclusively new bag upgrades once.")
   end }
   sections[#sections + 1] = { "MINIMAP BUTTON", "General", function()
     tick("Minimap button", not db.noMinimap, function() db.noMinimap = not db.noMinimap; ns.updateMini() end,
@@ -1513,7 +1522,7 @@ renderers.settings = function()
     refresh()
   end) + 16
   for _, section in ipairs(sections) do
-    if section[2] == SETTINGS_PAGES[settingsPageIndex()] then
+    if section[2] == SETTINGS_PAGES[settingsPageIndex()] and ns.settingsSectionAvailable(section[2], section[1]) then
       head(section[1])
       section[3]()
     end
@@ -1539,6 +1548,19 @@ function ns.addTab(key, label, renderer, width)
   table.insert(TABS, #TABS, { key, label })
 end
 
+-- The stock class tabs share layout code with the window. Keep them out of the tab bar
+-- when the independently loaded class guide is absent.
+function ns.configureFeatureTabs()
+  if ns.D then return end
+  for i = #TABS, 1, -1 do
+    local key = TABS[i][1]
+    if key == "level" or key == "talents" or key == "trainer" or key == "macros" or key == "tips" then
+      table.remove(TABS, i)
+    end
+  end
+  activeTab = "settings"
+end
+
 -- The tabs under the window are groups: a group of several tabs shows them as a strip of choices
 -- above the page and opens the one you used last. A tab no group names (a new file's) stands alone,
 -- in TOP_ORDER's place when it has one, else before Settings.
@@ -1546,7 +1568,7 @@ local GROUPS = {
   leveling = { label = "Leveling", tabs = { "level", "talents", "trainer", "macros", "tips" } },
   stats = { label = "Stats", tabs = { "stats", "gold" } },
 }
-local TOP_ORDER = { "leveling", "quests", "journey", "professions", "loot", "stats", "settings" }
+local TOP_ORDER = { "leveling", "quests", "prep", "journey", "professions", "loot", "stats", "settings" }
 local groupOf = {}
 for key, g in pairs(GROUPS) do
   g.key = key
@@ -1720,7 +1742,7 @@ function ns.placeWindow()
 end
 
 refresh = function(professionSnapshot)
-  if not (frame and frame:IsShown() and ns.D) then return end
+  if not (frame and frame:IsShown()) then return end
   local me = UnitLevel("player")
   local width = tabWidths[activeTab] or W
   if content:GetWidth() ~= width then
@@ -1975,7 +1997,7 @@ local function makeFrame()
   spec.codexHead = 24
   spec:SetTextColor(rgba(C.titleInk))
   spec:SetShadowOffset(1, -1)
-  spec:SetText(ns.D.spec .. " " .. ns.CLASS_NAME)
+  spec:SetText(ns.D and (ns.D.spec .. " " .. ns.CLASS_NAME) or (ns.CLASS_NAME or ""))
   local kicker = header:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   kicker:SetPoint("TOPLEFT", spec, "BOTTOMLEFT", 1, -3)
   kicker:SetTextColor(rgba(C.goldDim))
@@ -2234,10 +2256,7 @@ function ns.showMacroCopy(m, list, step)
 end
 
 function ns.toggleWindow()
-  if not ns.D then
-    ns.say("no guide for your class yet.")
-    return
-  end
+  if not tabLabel(activeTab) then activeTab = "settings" end
   if not frame then makeFrame() end
   if frame:IsShown() then frame:Hide(); return end
   -- opened within a minute of a banner: open what it was about (once)
@@ -2255,7 +2274,7 @@ end
 -- closed (external UI's accent changes rebuild too).
 function ns.rebuildForTheme()
   ns.useTheme(ns.themeName())
-  ns.questRefresh()
+  if ns.questRefresh then ns.questRefresh() end
   if ns.loot then ns.loot.refreshTracker() end
   ns.dropToast()
   if copy then copy:Hide(); copy = nil end
@@ -2270,7 +2289,7 @@ function ns.rebuildForTheme()
 end
 
 function ns.openTab(tab, atTop)
-  if not ns.D then return end
+  if not tabLabel(tab) then return end
   ns.lastBanner = nil -- a banner click (or any direct opening) has used it
   if not frame then makeFrame() end
   if atTop then

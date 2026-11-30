@@ -124,6 +124,7 @@ local function font(parent, y, width, template)
 end
 
 function ns.moveQuestStep(back, skipBoss)
+  if not Q.guideEnabled() then return end
   if back then Q.back() else Q.next(skipBoss) end
   quiet = true
   ns.questRefresh()
@@ -700,6 +701,11 @@ local errand
 function ns.questErrand() return errand end
 
 function ns.pointArrowTo(place, why)
+  if not Q.guideEnabled() then
+    if place then ns.say(Q.plain(place.name .. (place.zone and (" in " .. place.zone) or "")
+      .. string.format(" (%.1f, %.1f).", place.x, place.y))) end
+    return
+  end
   if errand and (not place or (place.name == errand.npc and place.map == errand.map)) then
     errand = nil
     ns.say("the arrow leads to your step again.")
@@ -1470,14 +1476,16 @@ local function onRoute(map, x, y)
 end
 
 local function updateMapPin()
+  if not Q.guideEnabled() and not pinned then return end
   if ns.loot and ns.loot.mapTarget and ns.loot.mapTarget() then return end
   local M = C_Map
   if type(M) ~= "table" or type(M.SetUserWaypoint) ~= "function" then return end
   local row = viewer and viewer:IsShown() and Q.current()
   local step = row and Q.waypoint(row.step)
-  local want = not ns.db().noQuestMapPin and step and step.map and step.x and step.y
+  local want = Q.guidanceMode() == "normal" and not ns.db().noQuestMapPin and step and step.map and step.x and step.y
   local map, x, y = userWaypoint()
-  local ours = map and (pinned and samePoint(pinned, map, x, y) or not pinned and onRoute(map, x, y))
+  local ours = map and (pinned and samePoint(pinned, map, x, y)
+    or Q.guidanceMode() == "normal" and not pinned and onRoute(map, x, y))
   if map and not ours then pinned = nil; return end -- the player's own waypoint
   if not want then
     if ours then try(M.ClearUserWaypoint) end
@@ -1519,9 +1527,10 @@ local function setWatch(id, index, on)
 end
 
 local function updateQuestWatch()
+  if not Q.guideEnabled() and try(InCombatLockdown) == true then return end
   local row = viewer and viewer:IsShown() and Q.current()
   local step = row and row.step
-  local entry = step and step.quest and not ns.db().noQuestWatch and Q.log(step.quest)
+  local entry = Q.guidanceMode() == "normal" and step and step.quest and not ns.db().noQuestWatch and Q.log(step.quest)
   local want = entry and step.quest or nil
   if watched and watched ~= want then
     local old = Q.log(watched)
@@ -1536,6 +1545,7 @@ end
 
 -- Quests tab > Show on map: the world map at the current step's spot.
 function ns.showQuestStepOnMap()
+  if not Q.guideEnabled() then return end
   if ns.loot and ns.loot.clearMapTarget then ns.loot.clearMapTarget() end
   local row = Q.current()
   local spot = row and Q.waypoint(row.step)
@@ -1952,11 +1962,13 @@ local function paintBar(row)
 end
 
 function ns.questRefresh()
-  local row, i = Q.current()
-  local suggestion = Q.suggestions()[1]
-  local _, _, _, _, selected = Q.rows()
-  local sec = row and row.section or selected
-  completionSound(row)
+  local row, i, suggestion, sec
+  if Q.guideEnabled() then
+    row, i = Q.current()
+    suggestion = Q.suggestions()[1]
+    sec = row and row.section or select(5, Q.rows())
+    completionSound(row)
+  end
   if not dismissed and sec then
     painting = true
     if not viewer then makeViewer() end
@@ -1978,7 +1990,7 @@ function ns.questRefresh()
       viewer.portrait:Repaint()
       theme = ns.themeVersion
     end
-    fitHeader(sec.title:match("^([^:]+):") or sec.title)
+    fitHeader(not sec.pack and sec.title:match("^([^:]+):") or sec.title)
     local bossTally
     if row and row.step.type == "boss" then
       local down, total = Q.bossProgress(sec)
@@ -2141,7 +2153,7 @@ function ns.questRefresh()
     suggestionButton:SetShown(offer ~= nil and offer ~= false)
     if offer then
       suggestionButton.codexLabel = eliteAsk and "Take it" or choosing and ("Plan " .. row.step.name)
-        or returnToRoute and "Return to leveling"
+        or returnToRoute and (Q.guidanceMode() == "prep" and "Stop step guide" or "Return to leveling")
         or suggestion and ("Try " .. suggestion.title) or related and ("Plan " .. related.title) or "Set up the guide"
       suggestionButton:SetLabel(suggestionButton.codexLabel)
     end
@@ -2151,18 +2163,19 @@ function ns.questRefresh()
     ns.skinSupport.fonts(viewer) -- the theme's fonts, for rows made this time too (each string once)
     viewer:Show()
     painting = false
-    paintArrow()
   elseif viewer and viewer:IsShown() then
     painting = true
     viewer:Hide()
     painting = false
   end
+  paintArrow()
   updateItemButton()
   updateMapPin()
   ns.questMap.refresh()
   updateQuestWatch()
-  ns.partyStepChanged()
+  if Q.guideEnabled() then ns.partyStepChanged() end
   ns.refreshQuestTab()
+  ns.refreshTab("prep")
 end
 
 -- Quests tab > Report this step: what the guide sees, in the copy box, for a bug report.
@@ -2209,6 +2222,7 @@ function ns.reportQuestStep()
 end
 
 function ns.followSuggestedQuestSection(section)
+  if Q.guidanceMode() ~= "normal" then return end
   section = section or Q.suggestions()[1]
   if not section then return end
   if not Q.resumeActive(section) then Q.jump(section) end
@@ -2216,7 +2230,26 @@ function ns.followSuggestedQuestSection(section)
   ns.showQuestViewer()
 end
 
+-- Prep uses the same quest/position engine as the step viewer. While a
+-- Prep detour is active, entering a different dungeon leaves it selected.
+function ns.followPrepQuestGuide(section)
+  if Q.guidanceMode() == "off" or not section.side or Q.guideMinimum(section) then return end
+  if Q.followingPrep(section) then Q.leaveReview()
+  else Q.jump(section, nil, nil, nil, true) end
+  quiet = true
+  ns.showQuestViewer()
+end
+
+function ns.returnFromPrepQuestGuide(section)
+  if Q.followingPrep(section) then
+    Q.returnToRoute()
+    quiet = true
+    ns.questRefresh()
+  end
+end
+
 function ns.showQuestViewer()
+  if not Q.guideEnabled() then return end
   dismissed = false
   ns.questRefresh()
 end
@@ -2239,6 +2272,7 @@ end
 
 -- /codex resync and Quests > Step > Find my place.
 function ns.questResync()
+  if not Q.guideEnabled() then ns.openQuestRoute(); return end
   local row = Q.resync()
   ns.questRefresh()
   if row then
@@ -2252,6 +2286,26 @@ function ns.updateQuestSettings()
   Q.update()
   ns.questRefresh()
 end
+
+function ns.setQuestGuidanceMode(mode)
+  local db = ns.db()
+  db.noQuestGuide = mode == "off" or nil
+  db.questPrepOnly = mode == "prep" or nil
+  if mode == "normal" then
+    dismissed, quiet = false, true
+  else
+    errand, lastRow, flight.suggested = nil, nil, nil
+    local section = select(5, Q.rows())
+    if section and section.side and (mode == "off" or not Q.followingPrep(section)) then Q.returnToRoute() end
+    ns.markTaxi()
+  end
+  ns.updateQuestSettings()
+end
+
+local guidanceModes = { "normal", "prep", "off" }
+function ns.setQuestGuidanceIndex(i) ns.setQuestGuidanceMode(guidanceModes[i]) end
+
+function ns.setQuestGuideEnabled(enabled) ns.setQuestGuidanceMode(enabled and "normal" or "off") end
 
 -- Elite quest ahead: Take it (the quest stays on the route) or Skip (it passes, with the quests that
 -- need it). The step window's Take it and Skip, and the Quests tab's buttons, come here.
@@ -2361,8 +2415,8 @@ local function heldBack()
 end
 
 -- quest tracker's own auto-accept / auto-complete handles the quest when it is on.
-local function autoAccepting(db) return db.questAutoAccept and not ns.questSupport.autoAccept() end
-local function autoTurningIn(db) return db.questAutoTurnin and not ns.questSupport.autoComplete() end
+local function autoAccepting(db) return Q.questAutomationAllowed() and db.questAutoAccept and not ns.questSupport.autoAccept() end
+local function autoTurningIn(db) return Q.questAutomationAllowed() and db.questAutoTurnin and not ns.questSupport.autoComplete() end
 
 local function interact(event)
   local id = try(GetQuestID)
@@ -2515,7 +2569,7 @@ end
 -- popup from addon code is blocked ("blocked from an action only available to the Blizzard UI")
 -- and taints the popups, so the next protected one (the Spirit Healer's Accept) is blocked too.
 local function travelAllowed()
-  return ns.db().questAutoTravel and try(InCombatLockdown) == false and not try(IsAltKeyDown)
+  return Q.questAutomationAllowed() and ns.db().questAutoTravel and try(InCombatLockdown) == false and not try(IsAltKeyDown)
 end
 
 -- A bind step only binds at its own inn: you must be near the step's innkeeper.
@@ -2662,6 +2716,7 @@ local function handle(event, a, b, c, d, e)
   if event == "PLAYER_REGEN_ENABLED" then
     inCombat = false
     if comfortPending then applyComfort() end
+    if not Q.guideEnabled() then updateQuestWatch() end
   end
   if event == "PLAYER_REGEN_ENABLED" and itemPending then
     updateItemButton()
@@ -2677,9 +2732,9 @@ local function handle(event, a, b, c, d, e)
       if kind == "CURRENT" then flight.origin = Q.plain(name) end
     end
     Q.learnFlights(nodes)
-    takeFlight(nodes)
+    if Q.guideEnabled() then takeFlight(nodes) end
   end
-  if event == "HEARTHSTONE_BOUND" or event == "PLAYER_BIND_CHANGED" then
+  if Q.guideEnabled() and (event == "HEARTHSTONE_BOUND" or event == "PLAYER_BIND_CHANGED") then
     Q.acknowledge("sethearth", function(step)
       local _, distance = Q.vector(step, Q.position())
       return distance and distance <= Q.arrived()
@@ -2756,6 +2811,7 @@ function ns.startQuestGuide()
   end
   ns.startQuestParty()
   ns.every(0.25, function()
+    if not Q.guideEnabled() then recordFlight(); return end
     tickFlight()
     recordFlight()
     followTracker()

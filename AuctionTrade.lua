@@ -2265,6 +2265,7 @@ end
 
 local events
 function ns.startAuctionTrade()
+  if ns.gold then ns.gold.addSection(20, T.renderGoldSection) end
   if events then return end
   events = CreateFrame("Frame")
   for _, ev in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "BAG_UPDATE_DELAYED", "COMMODITY_SEARCH_RESULTS_UPDATED",
@@ -2354,7 +2355,7 @@ end
 -- The Gold tab's settings
 ----------------------------------------------------------------------------
 
-ns.gold.addSection(20, function(y)
+function T.renderGoldSection(y)
   local U, C = ns.ui, ns.C
   local W = U.W
   local db = ns.db()
@@ -2377,4 +2378,4 @@ ns.gold.addSection(20, function(y)
   row("Deals worth at least", T.MINPROFITS, T.minProfit(), "auctionMinProfit")
   U.box(0, top, W, y - top, C.panel, C.edge)
   return y + 12
-end)
+end

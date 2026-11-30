@@ -95,7 +95,9 @@ end
 
 local function sections()
   local list = {}
-  local function add(page, title, items) list[#list + 1] = { page = page, title = title, items = items } end
+  local function add(page, title, items)
+    if ns.settingsSectionAvailable(page, title) then list[#list + 1] = { page = page, title = title, items = items } end
+  end
 
   add("General", "THEME", {
     { kind = "choice", label = "Theme",
@@ -194,6 +196,8 @@ local function sections()
 
   local Q = ns.quests
   add("Questing", "QUEST GUIDE", {
+    { kind = "choice", label = "Quest guidance", labels = Q.GUIDANCE_LABELS, tips = Q.GUIDANCE_TIPS,
+      get = Q.guidanceIndex, set = ns.setQuestGuidanceIndex },
     onKey("Plan every dungeon run", "questDungeons",
       "Every dungeon's quest pickups join your route (such as the Deadmines run in Westfall). Quests > Guides > Dungeons plans runs one by one, which overrides this.", questSettings),
     onKey("Keep grey quests in the route", "questKeepGrey",
@@ -226,11 +230,6 @@ local function sections()
       end },
     offKey("Mark the best-selling quest reward", "noRewardHint",
       "When a quest offers a choice of rewards, a coin marks the one that sells for the most and chat names it. The Codex never picks a reward for you."),
-    offKey("Loot tooltip advice", "noLootHints", "Compare equipment against your current gear with your selected loot profile."),
-    offKey("Mark gear upgrade rewards", "noLootRewards", "A plus marks the strongest conclusive gear upgrade. Vendor value keeps its separate coin mark."),
-    offKey("Show loot target tracker", "noLootTracker", "A small panel lists your tracked items. Drag it to move it.",
-      function() if ns.loot then ns.loot.refreshTracker() end end),
-    onKey("Loot notifications", "lootNotifications", "Off by default. Announce obtained targets and conclusively new bag upgrades once."),
     offKey("Open a dungeon's guide when you enter it", "noDungeonOpen",
       "Zoning into a dungeon the Codex has a guide for switches the step window to it, boss by boss. Return to leveling takes you back."),
     offKey("Plan trips through flight masters", "noFlightPlans",
@@ -336,9 +335,11 @@ local function sections()
     offKey("Trace my talent in the talent window", "noTalentGuide",
       "When you have a talent point to spend and open your talent window, the Codex traces the talent to take and shows a card above the window."),
   })
-  add("Helpers", "TRAINERS", {
+  add("Helpers", "CLASS TRAINERS", {
     offKey("Show what to train at my class trainer", "noTrainerGuide",
       "At your class trainer, a card lists the guide's spells you can learn now and what they cost. The Codex never buys anything for you."),
+  })
+  add("Helpers", "PROFESSION TRAINERS", {
     offKey("Show what to learn at profession trainers", "noProfTrainer",
       "At a profession trainer, a card lists the next rank when you can train it and the recipes your route needs from this trainer."),
   })
@@ -368,6 +369,13 @@ local function sections()
       "At a mailbox, a card shows the items and gold in your inbox with one button that takes them all. Cash on Delivery mail is left for you."),
     onKey("Take all as the mailbox opens", "mailAutoTake",
       "Empties your inbox by itself every time you open a mailbox (Cash on Delivery mail is left alone). Click Stop on the card to stop it."),
+  })
+  add("Helpers", "LOOT", {
+    offKey("Loot tooltip advice", "noLootHints", "Compare equipment against your current gear with your selected loot profile."),
+    offKey("Mark gear upgrade rewards", "noLootRewards", "A plus marks the strongest conclusive gear upgrade. Vendor value keeps its separate coin mark."),
+    offKey("Show loot target tracker", "noLootTracker", "A small panel lists your tracked items. Drag it to move it.",
+      function() if ns.loot then ns.loot.refreshTracker() end end),
+    onKey("Loot notifications", "lootNotifications", "Off by default. Announce obtained targets and conclusively new bag upgrades once."),
   })
   add("Helpers", "PRICE SHARING", {
     { kind = "check", label = "Share auction prices with other Codex users",

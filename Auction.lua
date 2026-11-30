@@ -1959,6 +1959,7 @@ end
 
 local events
 function ns.startAuction()
+  if ns.gold then ns.gold.addSection(10, A.renderGoldSection) end
   if events then return end
   hookTip(GameTooltip)
   hookTip(ItemRefTooltip)
@@ -2049,7 +2050,7 @@ end
 ----------------------------------------------------------------------------
 
 local forgetAt
-ns.gold.addSection(10, function(y)
+function A.renderGoldSection(y)
   local U, C = ns.ui, ns.C
   local W = U.W
   local db = ns.db()
@@ -2119,4 +2120,4 @@ ns.gold.addSection(10, function(y)
   y = y + 4
   U.box(0, top, W, y - top, C.panel, C.edge)
   return y + 12
-end)
+end

@@ -2323,7 +2323,7 @@ end
 
 -- Globals the addon is allowed to create (everything else is a leaked local).
 local ALLOWED_GLOBALS = {
-  LevelingCodexDB = true, LevelingCodexCharDB = true, LevelingCodexData = true, SLASH_LEVELINGCODEX1 = true,
+  LevelingCodexCore = true, LevelingCodexDB = true, LevelingCodexCharDB = true, LevelingCodexData = true, SLASH_LEVELINGCODEX1 = true,
   BINDING_HEADER_LEVELINGCODEX = true, BINDING_NAME_LEVELINGCODEX_TOGGLE = true, ["BINDING_NAME_CLICK LevelingCodexQuestItem:LeftButton"] = true,
   ["BINDING_NAME_CLICK LevelingCodexQuestTarget:LeftButton"] = true,
   ["BINDING_NAME_CLICK LevelingCodexMailTakeAll:LeftButton"] = true,
@@ -2361,10 +2361,14 @@ end
 
 -- Load one addon file the way the client does: (addonName, addonTable) as varargs.
 MOCK.ns = {}
-function MOCK.loadFile(path, chunkName)
+local addonNamespaces = {}
+function MOCK.loadFile(path)
   local f, err = loadfile(path)
   if not f then error("compile error: " .. tostring(err), 0) end
-  return f("LevelingCodex", MOCK.ns)
+  local addon = path:match("/(LevelingCodex_%w+)/[^/]+$") or "LevelingCodex"
+  if addon == "LevelingCodex" then return f(addon, MOCK.ns) end
+  addonNamespaces[addon] = addonNamespaces[addon] or {}
+  return f(addon, addonNamespaces[addon])
 end
 
 -- Run fn and return a traceback string on error (nil on success).

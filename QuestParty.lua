@@ -110,7 +110,7 @@ end
 -- every 2 s: a change sooner goes out when the 2 s are up. `force` (joining, a HELLO, the heartbeat)
 -- sends at once.
 local function broadcast(force)
-  if ns.db().noPartySteps or not inParty() then return end
+  if not Q.guideEnabled() or ns.db().noPartySteps or not inParty() then return end
   local row = myRow()
   local key = row and (row.section.id .. ";" .. tostring(row.pos)) or "none;0"
   local goal = clean(myGoal(row), 80)
@@ -184,6 +184,7 @@ local function offerShare(id, title, sub, why)
   ns.showCard(title, sub,
     { { "INV_Letter_15", Q.plain(questTitle(id, Q.log(id))), why } },
     function()
+      if not Q.guideEnabled() then return end
       local entry = Q.log(id)
       if entry and pushQuest(id, entry.index) then
         ns.say("offered " .. Q.plain(questTitle(id, entry)) .. " to your party.")
@@ -495,6 +496,7 @@ end
 
 -- Switch your guide to the one a member is in.
 function ns.partyFollow(name)
+  if not Q.guideEnabled() then return end
   local m = members[nameKey(name)]
   local section = m and Q.section(m.section)
   if not section then return end
@@ -517,6 +519,7 @@ end
 -- in the route doesn't move, and the window comes back to it once that step is done or you press
 -- Next). A side guide they are in opens as that guide.
 function ns.partyShowStep(name)
+  if not Q.guideEnabled() then return false end
   local row = memberRow(name)
   if not row then
     ns.say(display(name) .. "'s step isn't in your route.")
@@ -587,7 +590,7 @@ local function accepted(a, b)
   local index = b and tonumber(a) or nil
   if not id or not ns.questSharing() or not inParty() or not Q.questMatch(id) then return end
   ns.after(2.5, function()
-    if inParty() and Q.log(id) and not everyoneHas(id) and pushable(id) then
+    if Q.guideEnabled() and inParty() and Q.log(id) and not everyoneHas(id) and pushable(id) then
       offerShare(id, "SHARE WITH YOUR PARTY", "A quest of your guide", "Click to offer it to your party")
     end
   end)
@@ -596,7 +599,7 @@ end
 -- Settings > Say my flights in party chat.
 local chat
 local function announceFlight(node)
-  if not ns.db().questAnnounceFlights or not inParty() then return end
+  if not Q.guideEnabled() or not ns.db().questAnnounceFlights or not inParty() then return end
   local name = Q.plain(try(TaxiNodeName, node) or "")
   if name == "" then return end
   local left = ns.questFlightEstimate and ns.questFlightEstimate()
@@ -762,7 +765,7 @@ end
 local queue, saidAt, pumping = {}, -10, false
 local function pump()
   if pumping or #queue == 0 then return end
-  if not inParty() then queue = {}; return end
+  if not Q.guideEnabled() or not inParty() then queue = {}; return end
   local wait = saidAt + 1 - GetTime()
   if wait > 0 then
     pumping = true
@@ -776,7 +779,7 @@ local function pump()
 end
 
 chat = function(key, text, count, kind)
-  if not inParty() then return end
+  if not Q.guideEnabled() or not inParty() then return end
   text = announcement(kind, text, count)
   if not text then return end
   for _, line in ipairs(queue) do
@@ -972,7 +975,7 @@ end
 -- Every 5 s: the heartbeat, and a redraw when a member goes quiet, offline, online or dies.
 local statusKey
 local function tick()
-  if not inParty() then return end
+  if not Q.guideEnabled() or not inParty() then return end
   local now = GetTime()
   if now - sentAt >= HEARTBEAT then broadcast(true) end
   local bits = {}
@@ -1001,6 +1004,7 @@ function ns.startQuestParty()
   local register = C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix or RegisterAddonMessagePrefix
   if type(register) == "function" then try(register, PREFIX) end
   events:SetScript("OnEvent", function(_, event, a, b, c, d)
+    if not Q.guideEnabled() then return end
     if event == "CHAT_MSG_ADDON" then
       receive(a, b, c, d)
     elseif event == "QUEST_ACCEPTED" then

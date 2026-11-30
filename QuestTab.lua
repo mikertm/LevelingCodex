@@ -322,8 +322,8 @@ local function followGuide(section, phase)
   ns.showQuestViewer()
 end
 
-local function showGuide(section, row)
-  librarySection, pageFrom = section, nil
+local function showGuide(section, row, from)
+  librarySection, pageFrom = section, from
   board.section, board.leg, board.stepPage, board.phase, board.bosses, board.bossPreview = nil, nil, 1, nil, nil, nil
   board.searchRow, board.phase = row, row and row.step.phase or nil
   U.refreshTop()
@@ -889,7 +889,7 @@ local function bossPage(section, bosses, current, y)
     end
     U.btn("Mark defeated", skip and 20 + width or 12, y, width, function() Q.leaveReview(); ns.moveQuestStep(false) end)
     y = y + 28
-  elseif row.state == "pending" then
+  elseif Q.guideEnabled() and row.state == "pending" then
     U.btn("Follow from this boss", 12, y, W - 24, function()
       board.bossPreview = nil
       Q.jump(section, nil, "inside", row)
@@ -902,15 +902,18 @@ local function bossPage(section, bosses, current, y)
 end
 
 local function guidePage(rows, section)
-  local back = pageFrom == "route"
-  U.btn(back and "Back to the route" or "Back to guides", 0, 0, 150, function()
+  local enabled = Q.guideEnabled()
+  local back = pageFrom or (not enabled and "route")
+  local backLabel = (back == "prep" or back == "prepTab") and "Back to 60 Prep" or back == "route" and "Back to the route" or "Back to guides"
+  U.btn(backLabel, 0, 0, 150, function()
     librarySection, pageFrom = nil, nil
-    if back then sub = "route" end
+    if back == "prepTab" then ns.openTab("prep", true); return end
+    if back then sub = back end
     U.refreshTop()
   end)
   local status, done, total = Q.sectionStatus(section)
-  local onIt, dungeon = status == "current", section.category == "dungeon"
-  local current = Q.routeRow()
+  local onIt, dungeon = enabled and status == "current", section.category == "dungeon"
+  local current = enabled and Q.routeRow()
   local preview = not onIt
   local y = 38
   badge(total > 0 and done == total and "Complete" or onIt and "Following" or "Preview", W - 100, y, 100)
@@ -918,9 +921,14 @@ local function guidePage(rows, section)
   y = y + 29
   y = y + U.T(section.title, 0, y, W, "head", C.light) + 8
   y = y + U.T("Area: " .. areaName(section.zone, section) .. "  |  " .. sectionInfo(section), 0, y, W, "small", C.dim) + 10
+  if section.pack then y = y + U.T("Guide pack: " .. section.pack, 0, y, W, "small", C.dim) + 8 end
   if section.reward then y = y + U.T("You get: " .. Q.plain(section.reward), 0, y, W, "small", C.gold) + 10 end
   local minimum = Q.guideMinimum(section)
   if minimum then y = y + U.T("Available at level " .. minimum, 0, y, W, "body", C.dim) + 12
+  elseif Q.guidanceMode() == "prep" then
+    y = y + U.T("Start live guidance from Max Level Prep.", 0, y, W, "body", C.dim) + 12
+  elseif not enabled then
+    y = y + U.T("The Codex quest guide is off. You can browse its steps here.", 0, y, W, "body", C.dim) + 12
   elseif dungeon then
     local each = (W - 16) / 3
     U.btn("Follow this guide", 0, y, each, function() followGuide(section) end)
@@ -1021,7 +1029,7 @@ local function routeBoard(rows, sections, level, dungeon)
   local groups = { leveling = {}, special = {}, class = {}, dungeon = {} }
   for _, section in ipairs(sections) do
     local key = section.category or (section.side and "class" or "leveling")
-    if groups[key] then groups[key][#groups[key] + 1] = section end
+    if groups[key] and not section.prepAlias then groups[key][#groups[key] + 1] = section end
   end
   if query:find("%S") then
     local found, matches = Q.find(query)
@@ -1098,12 +1106,20 @@ local function navigation(selected)
   U.rect(94, 0, 1, 470, C.edgeSoft, "border")
   U.T("QUESTS", 8, 8, 78, "label", C.gold)
   local nav = { { "route", "Journey", "Route", "INV_Misc_Map_01" }, { "guides", "Routes", "Guides", "INV_Misc_Book_09" },
-    { "dungeons", "Dungeons", "Dungeons", "INV_Misc_Head_Dragon_01" }, { "log", "Quest log", "Quest log", "INV_Misc_Note_01" },
+    { "dungeons", "Dungeons", "Dungeons", "INV_Misc_Head_Dragon_01" }, { "prep", "60 Prep", "60 Prep", "Achievement_Level_60" },
+    { "log", "Quest log", "Quest log", "INV_Misc_Note_01" },
     { "party", "Party", "Party", "INV_Misc_GroupLooking" }, { "options", "Options", "Setup", "INV_Misc_Gear_01" } }
+  if not Q.guideEnabled() then nav = { nav[1], nav[4] } end
+  if not ns.renderMaxLevelPrep then
+    for i, entry in ipairs(nav) do
+      if entry[1] == "prep" then table.remove(nav, i); break end
+    end
+  end
   for i, entry in ipairs(nav) do
     local y = 35 + (i - 1) * 46
     local active = sub == entry[1] or sub == "step" and entry[1] == "route"
     if sub == "guides" and librarySection and librarySection.category == "dungeon" then active = entry[1] == "dungeons" end
+    if sub == "guides" and pageFrom == "prep" then active = entry[1] == "prep" end
     if active then
       U.rect(4, y, 86, 38, C.btnOn, "border")
       U.rect(4, y, 3, 38, C.accent, "border", 1)
@@ -1123,8 +1139,8 @@ local function navigation(selected)
     end, entry[3])
   end
   if selected then
-    U.T("FOLLOWING", 8, 340, 78, "label", C.gold)
-    U.T(excerpt(selected.title, 38), 8, 362, 78, "small", C.light)
+    U.T("FOLLOWING", 8, 363, 78, "label", C.gold)
+    U.T(excerpt(selected.title, 38), 8, 385, 78, "small", C.light)
   end
 end
 
@@ -1166,6 +1182,8 @@ local function optionsBoard()
     y = y + 28
   end
   if group == "route" then
+    heading("QUEST GUIDANCE")
+    y = y + U.segments(0, y, W, Q.GUIDANCE_LABELS, Q.guidanceIndex(), ns.setQuestGuidanceIndex, Q.GUIDANCE_TIPS) + 8
     heading("PACE")
     local every, fastest = db.questKeepGrey and db.questOptional, not db.questKeepGrey and not db.questOptional
     y = y + U.segments(0, y, W, { "Fastest", "Every quest" }, fastest and 1 or every and 2 or nil, function(i)
@@ -1290,11 +1308,35 @@ end
 
 local function render()
   local rows, sections, missed, level, selected, ready = Q.rows()
+  local enabled = Q.guideEnabled()
   board.suggestions = {}
-  for _, section in ipairs(Q.suggestions(true)) do board.suggestions[section] = true end
-  navigation(selected)
+  if enabled then
+    for _, section in ipairs(Q.suggestions(true)) do board.suggestions[section] = true end
+  elseif sub ~= "prep" and not (sub == "guides" and librarySection) then
+    sub = "route"
+  end
+  navigation(enabled and selected)
   U, W = pageUI(108, 0, rootWidth - 108), rootWidth - 108
   local ok, height = pcall(function()
+    if sub == "prep" then
+      return ns.renderMaxLevelPrep(U, W, level, function(section)
+        sub = "guides"
+        showGuide(section, nil, "prep")
+      end)
+    end
+    if not enabled and sub == "guides" and librarySection then return guidePage(rows, librarySection) end
+    if not enabled then
+      local prepOnly = Q.guidanceMode() == "prep"
+      local y = U.sectionTitle(prepOnly and "Prep-only guidance" or "Quest guide off", 0)
+      if ns.renderMaxLevelPrep then
+        y = y + U.T("Use Max Level Prep alongside your preferred questing guide.", 0, y, W, "body", C.dim) + 12
+      end
+      U.btn("Enable Codex quest guide", 0, y, W, function()
+        sub = "route"
+        ns.setQuestGuideEnabled(true)
+      end, true)
+      return y + 34
+    end
     if #sections == 0 then return U.T("Your character has no published route yet.", 0, 0, W, "body", C.dim) end
     if sub == "route" then return journey(rows, selected, Q.current()) end
     if sub == "guides" then return routeBoard(rows, sections, level, false) end
@@ -1327,10 +1369,10 @@ function ns.openQuestRoute()
   U.refreshTop()
 end
 
-function ns.openQuestGuide(section)
+function ns.openQuestGuide(section, from)
   board.section, board.leg, board.stepPage, board.phase, board.bosses, board.bossPreview = nil, nil, 1, nil, nil, nil
   board.searchRow = nil
-  sub, librarySection, query, draft, pageFrom = "guides", section, "", "", nil
+  sub, librarySection, query, draft, pageFrom = "guides", section, "", "", from
   ns.openTab("quests")
   U.refreshTop()
 end

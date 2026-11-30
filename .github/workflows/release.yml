@@ -26,6 +26,11 @@ jobs:
       - name: Write the release notes
         run: python3 tools/release_notes.py "$GITHUB_REF_NAME" > RELEASE_NOTES.md
 
+      - name: Prepare native addon folders
+        run: |
+          python3 tools/modules.py --stage-release "$GITHUB_WORKSPACE"
+          git add -f Modules
+
       - name: Package and upload
         uses: BigWigsMods/packager@v2
         with:

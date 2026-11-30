@@ -253,13 +253,13 @@ local function questPage(V, q, x, y, w)
   -- what you can do with it
   local bw = math.floor((tw - 16) / 3)
   local bx = x + 14
-  if q.row then
+  if q.row and Q.guideEnabled() then
     U.btn("Show in guide", bx, y, bw, function()
       Q.followQuest(q.row)
       ns.showQuestViewer()
     end, false, "Follow the guide's step for this quest in the step window.")
   end
-  if not entry.ready then
+  if not entry.ready and Q.guideEnabled() then
     local pinned = false
     for _, p in ipairs(Q.pins()) do if p == id then pinned = true end end
     local b = U.btn(pinned and "Untrack" or "Track", bx + bw + 8, y, bw, function()

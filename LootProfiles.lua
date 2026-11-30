@@ -8,6 +8,34 @@ local ROLES={
   Healer={int=1.3,sta=0.3,spi=0.8,sp=0.4,heal=1.4,mp5=1.5,spellCrit=5,armor=0.003},
   Tank={sta=1.3,armor=0.02,str=0.4,agi=0.6,defense=2,dodge=7,parry=6,block=4,blockValue=0.4,ap=0.1,hit=4,crit=2},
 }
+-- The preset identities and roles can be used without loading the talent plans.
+-- The native addon tests compare this list with TalentPaths.lua.
+local MELEE, RANGED, CASTER, HEALER, TANK = "Melee damage", "Ranged damage", "Caster damage", "Healer", "Tank"
+local presets = {
+  DRUID = { {"guide", "Feral", MELEE}, {"balance", "Balance", CASTER}, {"cat", "Feral Cat", MELEE},
+    {"bear", "Feral Bear", TANK}, {"resto", "Restoration", HEALER} },
+  HUNTER = { {"guide", "Marksmanship", RANGED}, {"bm", "Beast Mastery", RANGED}, {"survival", "Survival", RANGED} },
+  MAGE = { {"guide", "Frost", CASTER}, {"arcane", "Arcane", CASTER}, {"fire", "Fire", CASTER} },
+  PALADIN = { {"guide", "Retribution", MELEE}, {"holy", "Holy", HEALER}, {"prot", "Protection", TANK} },
+  PRIEST = { {"guide", "Shadow", CASTER}, {"disc", "Discipline", HEALER}, {"holy", "Holy", HEALER} },
+  ROGUE = { {"guide", "Combat", MELEE}, {"assassination", "Assassination", MELEE}, {"subtlety", "Subtlety", MELEE} },
+  SHAMAN = { {"guide", "Enhancement", MELEE}, {"elemental", "Elemental", CASTER}, {"resto", "Restoration", HEALER} },
+  WARLOCK = { {"guide", "Affliction", CASTER}, {"demo", "Demonology", CASTER}, {"destro", "Destruction", CASTER} },
+  WARRIOR = { {"guide", "Protection", TANK}, {"arms", "Arms", MELEE}, {"fury", "Fury", MELEE} },
+}
+local fallbackPaths = {}
+for class, rows in pairs(presets) do
+  local paths = {}
+  for i, row in ipairs(rows) do
+    paths[i] = { key = row[1], spec = row[2], role = row[3] }
+  end
+  fallbackPaths[class] = paths
+end
+
+function L.profilePaths(class, standalone)
+  return (not standalone and ns.TALENT_PATHS and ns.TALENT_PATHS[class]) or fallbackPaths[class] or {}
+end
+
 local allowed={health=true,mana=true,hp5=true,mp5=true,spFire=true,spFrost=true,spShadow=true,spNature=true,
   spArcane=true,spHoly=true,haste=true,spellHaste=true,resist=true,resHoly=true,resFire=true,resNature=true,
   resFrost=true,resShadow=true,resArcane=true}
@@ -29,7 +57,8 @@ local function normalize(p)
 end
 function L.profile(ctx)
   ctx=ctx or {class=class()}
-  if not (ns.TALENT_PATHS or {})[ctx.class] then return nil end
+  local paths = L.profilePaths(ctx.class)
+  if #paths == 0 then return nil end
   local saved=ns.charDB().lootProfile
   if ctx.class==class() and not ctx.profileKey and type(saved)=="table" then
     local p=normalize(saved); if p then return p end
@@ -43,13 +72,13 @@ function L.profile(ctx)
     local best,score,tied=nil,-1,false
     for tree,n in pairs(counts) do if n>score then best=tree;score=n;tied=false elseif n==score then tied=true end end
     if not tied then
-      for _,p in ipairs((ns.TALENT_PATHS or {})[ctx.class] or {}) do
+      for _,p in ipairs(paths) do
         if p.spec==best then path=p; break end
       end
     end
     if path.custom then path=nil end
   end
-  for _,p in ipairs((ns.TALENT_PATHS or {})[ctx.class] or {}) do
+  for _,p in ipairs(paths) do
     if p.key==(key or (path and path.key) or "guide") then path=p; break end
   end
   path=path or {key="guide",spec="Leveling",role="Caster damage"}
@@ -68,7 +97,7 @@ end
 function L.setProfile(value)
   if value==nil then L.resetProfile(); return true end
   if type(value)=="string" then
-    for _,p in ipairs((ns.TALENT_PATHS or {})[class()] or {}) do
+    for _,p in ipairs(L.profilePaths(class())) do
       if p.key==value then ns.charDB().lootProfile=nil; ns.charDB().lootProfileKey=value; L.refresh("loot profile"); return true end
     end
     return false,"Unknown profile"

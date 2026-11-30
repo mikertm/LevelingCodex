@@ -350,8 +350,40 @@ local HANDLERS = {
   end,
 }
 
+-- The Quest Guide already reports these while it is loaded. With that module
+-- absent, count the client's dungeon and taxi events directly.
+local function registerStandaloneTravel()
+  local lastInstance, bosses
+  local function dungeonEntered()
+    local name, kind, _, _, _, _, _, id = try(GetInstanceInfo)
+    if kind ~= "party" then lastInstance, bosses = nil, nil; return end
+    local instance = type(id) == "number" and id > 0 and id or name
+    if instance and instance ~= lastInstance then
+      lastInstance, bosses = instance, {}
+      S.count("dungeons")
+    end
+  end
+  local function bossKilled(id, name)
+    local key = type(name) == "string" and name or tonumber(id)
+    if bosses and key and not bosses[key] then
+      bosses[key] = true
+      S.count("bosses")
+    end
+  end
+  HANDLERS.PLAYER_ENTERING_WORLD = dungeonEntered
+  HANDLERS.ZONE_CHANGED_NEW_AREA = dungeonEntered
+  HANDLERS.BOSS_KILL = bossKilled
+  HANDLERS.ENCOUNTER_END = function(id, name, _, _, success)
+    if success == 1 or success == true then bossKilled(id, name) end
+  end
+  if type(TakeTaxiNode) == "function" then
+    try(hooksecurefunc, "TakeTaxiNode", function() S.count("flights") end)
+  end
+end
+
 function ns.startStats()
   if events then return end
+  if not ns.startQuestGuide then registerStandaloneTravel() end
   saved()
   lastMoney = tonumber(try(GetMoney))
   lastRested = tonumber(try(GetXPExhaustion))

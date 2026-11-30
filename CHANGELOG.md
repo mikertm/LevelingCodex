@@ -1,5 +1,13 @@
 # Leveling Codex
 
+## v0.35.0
+
+- **Enable only the features you want.** Restart WoW after updating, then open its AddOns list. Keep Leveling Codex: Core checked and choose which of the nine feature modules to load. If you use another questing addon, uncheck Quest Guide to keep the rest of Codex available.
+- **New Max Level Prep tab.** Plan Onyxia attunement, dungeon keys, Argent Dawn reputation, Mount Hyjal and more. Track all eight pieces of your class dungeon set and hover each item for its tooltip and drop sources.
+- **Live Prep routes.** With Quest Guide enabled, use Settings > Questing > Quest guidance > Prep only to pause the leveling route. Load a Prep route from its checklist and follow it as quests update.
+- **Public Guide Pack API.** Other addon authors can add optional routes and Prep checklists. See the [Guide Pack API documentation](https://github.com/mikertm/LevelingCodex/blob/v0.35.0/GUIDE_PACK_API.md).
+- **Accurate guide progress.** Switching to a different quest guide no longer marks chapters you bypassed as complete.
+
 ## v0.34.14
 
 - **New Horde Hall of Thanes checklist.** Find the portal below Old Ironforge and pick up An Ancient Grudge inside before fighting Faldrim Anvilmar.

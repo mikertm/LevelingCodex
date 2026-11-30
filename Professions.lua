@@ -500,7 +500,7 @@ function ns.profShowWay(place, why)
     ns.say("no profession trainer or vendor to point to yet: open a crafting window or the Professions tab.")
     return
   end
-  if ns.pointArrowTo then ns.pointArrowTo(place, why) end
+  if ns.pointArrowTo then ns.pointArrowTo(place, why) else ns.say(ns.plain(spot(place))) end
 end
 
 -- One banner row (about 60 characters): the NPC for your faction with its spot, else the tier's short text.

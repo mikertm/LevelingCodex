@@ -283,7 +283,7 @@ do
   B.q(6403, "The Great Masquerade", 60, 50, 6402)
   B.q(6501, "The Dragon's Eye", 60, 50, 6403)
   B.q(6502, "Drakefire Amulet", 60, 50, 6501)
-  special({ id = "onyxia-attunement", title = "Drakefire Amulet (Onyxia's Lair)", zone = steppes, levels = { 54, 60 },
+  special({ id = "onyxia-attunement", title = "Drakefire Amulet (Onyxia's Lair)", zone = steppes, levels = { 54, 60 }, minimum = 48,
     links = { "dungeon-blackrock-depths", "dungeon-upper-blackrock-spire" },
     sources = { "https://www.wowhead.com/forever/quest=6502/drakefire-amulet",
       "https://warcraft.wiki.gg/wiki/Drakefire_Amulet",
@@ -383,6 +383,18 @@ do
       goal(3802, nil, "In Blackrock Depths, kill Fineous Darkvire for the hammer Ironfel and place it on Franclorn's statue in the Shrine of Thaurissan.",
         "Ironfel placed"),
       finish(3802, nil, "Take the Shadowforge Key from the statue. It opens the doors deeper in Blackrock Depths."),
+    },
+  })
+end
+
+do
+  local wpl = m.wpl
+  local officer = at("Argent Officer Pureheart", 42.97, 83.55, wpl)
+  special({ id = "argent-dawn-commission", title = "Argent Dawn Commission", zone = wpl, levels = { 50, 60 },
+    sources = { "https://www.wowhead.com/forever/quest=5401/argent-dawn-commission", "Cached quest records (revision 0f7d8ad)" },
+    steps = {
+      accept(5401, officer, "Speak to Pureheart at Chillwind Camp."),
+      finish(5401, officer, "Take the commission and equip it before fighting undead for Scourgestones."),
     },
   })
 end

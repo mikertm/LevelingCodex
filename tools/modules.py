@@ -1,0 +1,141 @@
+"""Build the file layout WoW and the CurseForge packager consume."""
+from pathlib import Path
+import argparse
+import re
+
+ROOT = Path(__file__).resolve().parents[1]
+CORE = "LevelingCodex"
+TOKEN = b"@project-version@"
+
+FEATURES = {
+    "Leveling": ("Class & Leveling", """
+        Data TalentTreeData TalentPaths PathMacros Guide Talents Macros TalentTab TalentGuide
+    """),
+    "QuestGuide": ("Quest Guide", """
+        QuestData QuestAlternateData QuestData3040 QuestData4050 QuestData5060 QuestDungeonData QuestDungeonData3060
+        QuestSpecialData QuestHordeData QuestHordeMulgore QuestHordeTirisfal QuestHordeSkyborne QuestHordeBarrens
+        QuestHorde22to30 QuestHorde3040 QuestHorde4050 QuestHorde5060 QuestHordeRiverglades QuestAuditRoutes
+        QuestHyjalData QuestHordeDungeons QuestHordeDungeons3045 QuestHordeDungeons4560 QuestForeverDungeons
+        QuestHordeClassWarriorPaladin QuestHordeClassHunterRogue QuestHordeClassCasters QuestHordeClassDruidShaman
+        QuestHordeClass3060 DungeonEncounters QuestClassData QuestMobData QuestNPCData QuestShopData QuestDangerData
+        Quests QuestSupport QuestTravel QuestGuide QuestMap QuestPortrait QuestParty QuestTab
+    """),
+    "Prep": ("60 Prep", "PrepGear MaxLevelPrep"),
+    "Loot": ("Loot", "LootData Loot LootProfiles LootItems LootCompare LootCatalog LootTargets LootTab LootMap LootHints LootTracker"),
+    "Professions": ("Professions", "ProfessionData ProfessionPlaces Professions Disenchant ProfessionTab ProfessionGuide"),
+    "Journey": ("Journey", """
+        Journey JourneyBook JourneyDeeds JourneyTales JourneyQuestLog JourneyLore JourneyVoice JourneyStory
+        JourneyWilds JourneyCompanions JourneySocial JourneySocialPage JourneyQuestLines
+    """),
+    "Stats": ("Stats", "Pace Stats Gold"),
+    "Auction": ("Auction House", "Auction AuctionTrade AuctionMarket AuctionShare AuctionPanel"),
+    "Utilities": ("Utilities", "Tracking Vendor Mailbox"),
+}
+SHARED = set("Theme Art SkinSupport QuestClient GuidePacks QuestFlightData Banner Window Gamepad Minimap TrainerGuide Options Init".split())
+FEATURE_ASSETS = {
+    "QuestGuide": ("quest-arrow.tga",),
+    "Auction": ("loot-ornament.tga",),
+    "Loot": ("loot-paper.tga", "loot-stage.tga", "loot-ornament.tga", "loot-ribbon.tga"),
+    "Journey": ("journey-paper.tga", "journey-leather.tga", "journey-ornament.tga", "journey-corner.tga"),
+}
+NAMESPACE = re.compile(rb"^local _,\s*ns = \.\.\.[ \t]*\r?$", re.MULTILINE)
+
+
+def source_lists():
+    """The source TOC preserves the legacy regression harness's full load order."""
+    lines = (ROOT / (CORE + ".toc")).read_text(encoding="utf-8").splitlines()
+    assigned = {}
+    for feature, (_, names) in FEATURES.items():
+        for name in names.split():
+            if name in assigned or name in SHARED:
+                raise ValueError(f"duplicate assignment for {name}.lua")
+            assigned[name] = feature
+    order = {key: [] for key in (None, *FEATURES)}
+    for line in lines:
+        if not line or line.startswith("#"):
+            continue
+        name = Path(line).stem
+        order[None if name in SHARED else assigned.pop(name)].append(line)
+    if assigned:
+        raise ValueError(f"modules include files missing from the source TOC: {assigned}")
+    return [line for line in lines if line.startswith("##")], order
+
+
+def layout(version=TOKEN):
+    """Map each installed path to its packaged bytes."""
+    metadata, order = source_lists()
+    files = {}
+    for key, names in order.items():
+        addon = CORE if key is None else f"{CORE}_{key}"
+        if key is None:
+            header = [
+                "## Title: Leveling Codex: Core" if line.startswith("## Title:") else
+                "## Notes: Shared window and settings for Leveling Codex. /codex" if line.startswith("## Notes:") else
+                line
+                for line in metadata
+            ]
+            files[f"{addon}/Bindings.xml"] = (ROOT / "Bindings.xml").read_bytes()
+        else:
+            header = [
+                next(line for line in metadata if line.startswith("## Interface:")),
+                f"## Title: Leveling Codex: {FEATURES[key][0]}",
+                "## Author: The Leveling Codex",
+                "## Version: @project-version@",
+                f"## Dependencies: {CORE}",
+                "## IconTexture: Interface\\Icons\\Achievement_Level_60",
+            ]
+        body = ("\n".join([*header, "", *names]) + "\n").encode("utf-8").replace(TOKEN, version)
+        files[f"{addon}/{addon}.toc"] = body
+        files[f"{addon}/{addon}_Camelot.toc"] = body
+        for name in names:
+            data = (ROOT / name).read_bytes()
+            if key is not None:
+                data = NAMESPACE.sub(b"local ns = LevelingCodexCore", data, count=1)
+                if key in FEATURE_ASSETS:
+                    separator = chr(92) * 2  # Lua source uses an escaped backslash.
+                    old = separator.join((CORE, "media", "")).encode("ascii")
+                    new = separator.join((addon, "media", "")).encode("ascii")
+                    data = data.replace(old, new)
+            files[f"{addon}/{name}"] = data
+        for name in FEATURE_ASSETS.get(key, ()):
+            files[f"{addon}/media/{name}"] = (ROOT / "media" / name).read_bytes()
+    return files
+
+
+def write_files(target, files):
+    for relative, data in files.items():
+        path = target / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        if path.read_bytes() != data:
+            raise OSError(f"copy verification failed: {path}")
+
+
+def stage_release(target):
+    # Run in the disposable release checkout. BigWigs moves the nested addon
+    # folders beside the core and performs its normal version substitution.
+    files = layout()
+    _, order = source_lists()
+    prepared = {}
+    for path, data in files.items():
+        addon, name = path.split("/", 1)
+        prepared[name if addon == CORE else f"Modules/{path}"] = data
+    write_files(target, prepared)
+    pkgmeta = target / ".pkgmeta"
+    with pkgmeta.open("a", encoding="utf-8") as out:
+        for key in FEATURES:
+            for path in order[key]:
+                out.write(f"  - {path}\n")
+            for asset in FEATURE_ASSETS.get(key, ()):
+                out.write(f"  - media/{asset}\n")
+        out.write("\nmove-folders:\n")
+        for key in FEATURES:
+            name = f"{CORE}_{key}"
+            out.write(f"  {CORE}/Modules/{name}: {name}\n")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--stage-release", type=Path, required=True, help="disposable packager checkout")
+    args = parser.parse_args()
+    stage_release(args.stage_release.resolve())

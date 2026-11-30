@@ -8,6 +8,12 @@ Optional integrations coordinate quest automation, place the step window beside 
 
 The Quests tab opens a journey board with connected area map previews and one selected quest panel. The previews use the client's map artwork and explored terrain; route cards show their zone, and dungeon cards label their entrance-area map. Browse six quest cards at a time within an area. The side rail opens route and dungeon tiles, quest-log categories, party panels and Options. Route previews leave your followed step alone; dungeon pickup plans stay separate from entering a run. Options groups route choices, display controls, helpers and party settings into focused pages.
 
+WoW's **AddOns** list has one entry for each Codex feature. Keep **Leveling Codex: Core** enabled and select any combination of **Class & Leveling**, **Quest Guide**, **60 Prep**, **Loot**, **Professions**, **Journey**, **Stats**, **Auction House**, and **Utilities**. Restart WoW after upgrading so it discovers the new entries. The modules share your existing saved settings.
+
+Using another questing guide? Uncheck **Leveling Codex: Quest Guide** to skip its routes and step window entirely. **60 Prep** has its own tab and saves checklist progress per character. To open live Prep routes alongside another guide, keep **Quest Guide** enabled and choose **Prep only** under **Settings > Questing > Quest guidance**. Choose **Off** for previews and checklists.
+
+Addon authors can register their own routes and Prep checklists with the [public Guide Pack API](GUIDE_PACK_API.md).
+
 The **Loot** tab (`/codex loot`) finds equipment by slot, level and source, compares item links
 and bag items with equipped gear, and tracks where to get upgrades. Profiles follow talent
 paths or use your own weights and share codes. Tooltip advice, a separate gear-upgrade reward

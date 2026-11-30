@@ -1,26 +1,12 @@
 -- Quest state comes from the game. Only manual acknowledgements need SavedVariables.
 local _, ns = ...
-local Q = {}
-ns.quests = Q
-
-local function result(ok, ...)
-  if ok then return ... end
-  return nil -- a missing or failing API reads as nil (tonumber(try(...)) stays safe)
-end
-
-function Q.try(fn, ...) return result(ns.try(fn, ...)) end
+local Q = ns.quests
 local try = Q.try
-function Q.itemCount(item)
-  return tonumber(try(C_Item and C_Item.GetItemCount, item) or try(GetItemCount, item)) or 0
-end
 
-function Q.plain(value)
-  return (ns.plain(value):gsub("[\128-\255]", ""))
-end
 local log, turnedIn, liveDone, removed = {}, {}, {}, {}
 local knownFlights, flightHubs, flightLinks = {}, {}, {}
 local visited, selected, review = {}, nil, nil
-local sideSection
+local sideSection, prepDetour
 local sideFrom, sideResumeAt, sidePrepare
 local history, sideHistory, sideSkips = {}, {}, {}
 local route, race, class
@@ -42,23 +28,9 @@ local RADIUS = 35
 local ARRIVAL = { ["goto"] = true, fly = true, hearth = true }
 local PHASE = { prepare = 1, inside = 2, after = 3 }
 
-function Q.inFlight()
-  local taxi = try(UnitOnTaxi, "player")
-  return taxi == true or taxi == 1
-end
-
+local clientPosition = Q.position
 function Q.position()
-  if not inWorld then return end
-  local map = try(C_Map and C_Map.GetBestMapForUnit, "player")
-  if type(map) ~= "number" or map <= 0 then return end
-  local pos = try(C_Map.GetPlayerMapPosition, map, "player")
-  local x, y = pos and pos.x, pos and pos.y
-  if pos and type(pos.GetXY) == "function" then x, y = try(pos.GetXY, pos) end
-  if type(x) == "number" and type(y) == "number" and x >= 0 and x <= 1 and y >= 0 and y <= 1
-      and (x ~= 0 or y ~= 0) then
-    return map, x * 100, y * 100
-  end
-  return map
+  if inWorld then return clientPosition() end
 end
 
 -- Your corpse while you are a ghost: { map, x, y } on your current map, {} when the client
@@ -76,76 +48,9 @@ function Q.corpse()
   return {}
 end
 
+local clientVector = Q.vector
 function Q.vector(step, map, x, y)
-  if not (step and x and y and step.x and step.y and step.map == map) then return end
-  local size = route and route.extents and route.extents[map]
-  local width, height
-  if size then width, height = size[1], size[2]
-  else width, height = try(C_Map and C_Map.GetMapWorldSize, map) end
-  -- The client's own table (QuestFlightData.lua) when the route and the API don't know the map.
-  local w = not (type(width) == "number" and width > 0) and ns.questWorld and ns.questWorld[map]
-  if w then width, height = w[5], w[4] end
-  if not (type(width) == "number" and width > 0 and type(height) == "number" and height > 0) then return end
-  local east, north = (step.x - x) * width / 100, (y - step.y) * height / 100
-  return math.atan2(east, north), math.sqrt(east * east + north * north)
-end
-
-local function classicObjectives(i)
-  local count = try(GetNumQuestLeaderBoards, i)
-  if type(count) ~= "number" then return end
-  local rows = {}
-  for n = 1, count do
-    local label, kind, done = try(GetQuestLogLeaderBoard, n, i)
-    if type(label) == "string" then
-      local have, need = label:match("(%d+)%s*/%s*(%d+)")
-      rows[#rows + 1] = { text = label, finished = done == true or done == 1, type = type(kind) == "string" and kind or nil,
-        numFulfilled = tonumber(have), numRequired = tonumber(need) }
-    else
-      rows[#rows + 1] = {} -- Keep objective indices aligned when a leaderboard row is unavailable.
-    end
-  end
-  return rows
-end
-
-local function readLog()
-  local newLog = {}
-  local modern = try(C_QuestLog and C_QuestLog.GetNumQuestLogEntries)
-  local classic = try(GetNumQuestLogEntries) or 0
-  for i = 1, math.max(modern or 0, classic) do
-    local info = try(C_QuestLog and C_QuestLog.GetInfo, i)
-    local id, title, questLevel, done
-    if type(info) == "table" and not info.isHeader then
-      id = info.questID or try(C_QuestLog.GetQuestIDForLogIndex, i)
-      title, questLevel, done = info.title, info.level, info.isComplete
-    elseif info == nil and i <= classic then
-      local _, header, questID
-      title, questLevel, _, header, _, done, _, questID = try(GetQuestLogTitle, i)
-      if not header then id = questID end
-    elseif info == nil and i <= (modern or 0) then
-      id = try(C_QuestLog.GetQuestIDForLogIndex, i)
-    end
-    if type(id) == "number" and id > 0 and not removed[id] then
-      local objectives = try(C_QuestLog and C_QuestLog.GetQuestObjectives, id)
-      if type(objectives) ~= "table" or #objectives == 0 then objectives = classicObjectives(i) end
-      local complete, readyForTurnIn
-      local ready = done == true or done == 1
-      if not ready then
-        complete = try(C_QuestLog and C_QuestLog.IsComplete, id)
-        if complete ~= true then readyForTurnIn = try(C_QuestLog and C_QuestLog.ReadyForTurnIn, id) end
-        ready = complete == true or readyForTurnIn == true
-      end
-      if not ready and objectives and #objectives > 0 then
-        ready = true
-        for _, row in ipairs(objectives) do
-          if row.finished ~= true and row.finished ~= 1 then ready = false; break end
-        end
-      end
-      local readyKnown = done ~= nil or complete ~= nil or readyForTurnIn ~= nil or (objectives and #objectives > 0)
-      newLog[id] = { title = title or questNames[id], level = questLevel, objectives = objectives or {},
-        ready = ready, readyKnown = readyKnown, index = i }
-    end
-  end
-  log = newLog
+  return clientVector(step, map, x, y, route and route.extents and route.extents[map])
 end
 
 local function readCompleted()
@@ -325,7 +230,19 @@ local function buildRoute()
   questNames, chainBefore, chainAfter, runQuests, questRun = {}, {}, {}, {}, {}
   eliteQuests, elitePrior = {}, {}
   if not route then return end
+  local available = {}
   for _, section in ipairs(route.sections) do
+    available[#available + 1] = section
+    if section.id == "mount-hyjal" then
+      local detour = {}
+      for key, value in pairs(section) do detour[key] = value end
+      detour.id, detour.side, detour.category = "prep-mount-hyjal", true, "special"
+      detour.prepAlias = true
+      available[#available + 1] = detour
+    end
+  end
+  for _, section in ipairs(ns.guidePacks.sections(faction)) do available[#available + 1] = section end
+  for _, section in ipairs(available) do
     -- start: nil = shared, a race token or a list; class: side sections for one class
     if matches(section.start, race) and matches(section.class, class) then
       sections[#sections + 1] = section
@@ -334,7 +251,9 @@ local function buildRoute()
       local first = #steps + 1
       for n, step in ipairs(section.steps) do
         if matches(step.class, class) and matches(step.race, race) then
-          if step.quest and step.name then questNames[step.quest] = step.name end
+          if step.quest and step.name and (not section.pack or not questNames[step.quest]) then
+            questNames[step.quest] = step.name
+          end
           if step.quest and type(step.elite) == "string" and not section.side then eliteQuests[step.quest] = step.elite end
           if step.quest then
             -- A story chain: links where a quest has exactly one prerequisite and one follow-up.
@@ -892,6 +811,7 @@ end
 local function leaveSide()
   if review and steps[review].section == sideSection then review = nil end
   sideSection, sideFrom, sideResumeAt, sidePrepare, sideHistory, sideSkips = nil, nil, nil, nil, {}, {}
+  prepDetour = nil
 end
 
 -- How far below your level a quest goes grey (the client's own range when it says).
@@ -950,7 +870,7 @@ local function savePlace()
   local count = 0
   for _ in pairs(visited) do count = count + 1 end
   local sig = table.concat({ row and row.key or "-", resume and resume.key or "-", selected and selected.id or "-",
-    sideSection and sideSection.id or "-", tostring(sideFrom), tostring(sidePrepare), tostring(sideResumeAt), count }, "|")
+    sideSection and sideSection.id or "-", tostring(sideFrom), tostring(sidePrepare), tostring(sideResumeAt), tostring(prepDetour), count }, "|")
   if sig == place.last then return end
   place.last = sig
   local db = ns.charDB()
@@ -960,7 +880,7 @@ local function savePlace()
     resume = describeRow(resume), section = selected and selected.id, shapes = {}, visited = {} }
   if selected then saved.shapes[selected.id] = sectionShape(selected) end
   if sideSection then
-    saved.side = { id = sideSection.id, from = sideFrom, prepare = sidePrepare or nil,
+    saved.side = { id = sideSection.id, from = sideFrom, prepare = sidePrepare or nil, prep = prepDetour or nil,
       resume = sideResumeAt and sideResumeAt > 0 and describeRow(steps[sideResumeAt]) or nil }
     saved.shapes[sideSection.id] = sectionShape(sideSection)
   end
@@ -1288,6 +1208,7 @@ local function restorePlace()
   if side and side.side and not sideHidden(side) and not Q.guideMinimum(side) then
     sideSection, sideHistory, sideSkips = side, {}, {}
     sidePrepare = saved.side.prepare == true
+    prepDetour = saved.side.prep == true or nil
     sideFrom = tonumber(saved.side.from) or PHASE.prepare
     sideResumeAt = findRow(saved.side.resume, shapes) or 0
   end
@@ -1465,6 +1386,35 @@ function Q.bagsChanged()
   return true
 end
 
+function Q.guidanceMode()
+  local db = ns.db()
+  if db.noQuestGuide then return "off" end
+  return db.questPrepOnly and "prep" or "normal"
+end
+
+Q.GUIDANCE_LABELS = { "Leveling and Prep", "Prep only", "Off" }
+Q.GUIDANCE_TIPS = {
+  "Follow Codex leveling routes and start Prep guides.",
+  "Open the step window only when you start a Prep guide. Use another addon for leveling.",
+  "Browse route previews and checklists without live Codex guidance.",
+}
+
+function Q.guidanceIndex()
+  local mode = Q.guidanceMode()
+  return mode == "normal" and 1 or mode == "prep" and 2 or 3
+end
+
+function Q.guideEnabled()
+  local mode = Q.guidanceMode()
+  return mode == "normal" or (mode == "prep" and prepDetour == true)
+end
+
+function Q.questAutomationAllowed()
+  return Q.guidanceMode() == "normal" and not (sideSection and sideSection.pack)
+end
+
+function Q.followingPrep(section) return prepDetour == true and sideSection == section end
+
 function Q.update(event, id, newLevel)
   if event == "PLAYER_LEAVING_WORLD" then inWorld = false; return end
   if event == "PLAYER_ENTERING_WORLD" then inWorld = true end
@@ -1493,15 +1443,15 @@ function Q.update(event, id, newLevel)
   -- (Smeed hands you Kodo Roundup) moves the look on to the next thing to do in its guide.
   local looking = review and steps[review]
   local openLook = looking and looking.state ~= "done" and looking.key
-  readLog()
+  log = Q.readLog(removed, questNames)
   readCompleted()
   readStartItems()
   restorePlace()
-  chooseSection()
+  if Q.guidanceMode() ~= "prep" or not selected then chooseSection() end
   local previous = index and steps[index].step
   calculate()
-  if not event or event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA"
-      or event == "QUEST_LOG_UPDATE" or event == "QUEST_QUERY_COMPLETE" or event == "PLAYER_CONTROL_GAINED" then
+  if Q.guidanceMode() == "normal" and (not event or event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA"
+      or event == "QUEST_LOG_UPDATE" or event == "QUEST_QUERY_COMPLETE" or event == "PLAYER_CONTROL_GAINED") then
     resumeLocal(event, previous)
   end
   if event == "QUEST_TURNED_IN" and review and steps[review].step.quest == id then review = nil end
@@ -1514,10 +1464,11 @@ function Q.update(event, id, newLevel)
 end
 
 local function followDungeon(section)
-  if ns.db().noDungeonOpen or dungeonOptOut then return end
+  if not Q.guideEnabled() or ns.db().noDungeonOpen or dungeonOptOut then return end
+  if prepDetour and sideSection ~= section then return end
   if sideSection == section and sideFrom >= PHASE.inside then return end
   local bosses = bossRows[section]
-  Q.jump(section, nil, "inside", bosses and bosses[1])
+  Q.jump(section, nil, "inside", bosses and bosses[1], prepDetour)
   if sideSection == section then
     ns.say(Q.plain(section.title .. ": the step window follows its guide, boss by boss. Return to leveling takes you back."))
     return true
@@ -1537,7 +1488,11 @@ function Q.enteredDungeon()
     if ns.stats then ns.stats.count("dungeons") end
   end
   lastInstance = here
-  if ns.db().noDungeonOpen then return end
+  if not Q.guideEnabled() or ns.db().noDungeonOpen then return end
+  if prepDetour then
+    if inDungeon(sideSection) then return followDungeon(sideSection) end
+    return
+  end
   local subzone = try(GetSubZoneText)
   local candidate, count, followed = nil, 0, nil
   for _, section in ipairs(sections) do
@@ -1689,7 +1644,8 @@ function Q.relatedGuide()
 end
 
 function Q.guideMinimum(section)
-  if section.category == "special" and level < section.levels[1] then return section.levels[1] end
+  local minimum = section.minimum or (section.category == "special" and section.levels[1])
+  if minimum and (level or UnitLevel("player") or 1) < minimum then return minimum end
 end
 
 -- Where a quest sits in its story chain: part, length and the
@@ -1776,18 +1732,6 @@ function Q.dungeons()
 end
 
 -- Quests in your log and the most the game lets you hold (nil when the client doesn't say).
-function Q.logCapacity()
-  local count = 0
-  for _ in pairs(log) do count = count + 1 end
-  local max = try(C_QuestLog and C_QuestLog.GetMaxNumQuestsCanAccept)
-  if type(max) ~= "number" or max <= 0 then
-    max = type(MAX_QUESTLOG_QUESTS) == "number" and MAX_QUESTLOG_QUESTS or nil
-  end
-  return count, max
-end
-
--- Quests in your log that no guide of yours uses, then grey ones not yet finished (little XP
--- left), for the library's cleanup list.
 function Q.unusedQuests()
   local used, result = {}, {}
   for _, row in ipairs(steps) do
@@ -1813,41 +1757,20 @@ function Q.unusedQuests()
 end
 
 -- Abandons a quest in your log (the modern calls, else the classic ones by log index).
-function Q.abandon(id)
-  local entry = log[id]
-  if not entry then return false end
-  local L = C_QuestLog
-  if L and type(L.SetSelectedQuest) == "function" and type(L.SetAbandonQuest) == "function"
-      and type(L.AbandonQuest) == "function" then
-    try(L.SetSelectedQuest, id)
-    try(L.SetAbandonQuest)
-    try(L.AbandonQuest)
-    return true
-  end
-  if entry.index and type(SelectQuestLogEntry) == "function" and type(SetAbandonQuest) == "function"
-      and type(AbandonQuest) == "function" then
-    try(SelectQuestLogEntry, entry.index)
-    try(SetAbandonQuest)
-    try(AbandonQuest)
-    return true
-  end
-  return false
-end
-
 function Q.find(query)
   local foundSections, foundRows, seen = {}, {}, {}
   query = (query or ""):lower():match("^%s*(.-)%s*$")
   if query == "" then return foundSections, foundRows end
   local id = tonumber(query)
   for _, section in ipairs(sections) do
-    if not sideHidden(section) and section.title:lower():find(query, 1, true) then
+    if not section.prepAlias and not sideHidden(section) and section.title:lower():find(query, 1, true) then
       foundSections[#foundSections + 1] = section
     end
   end
   for _, row in ipairs(steps) do
     local s = row.step
     local key = s.quest and row.section.id .. ":" .. s.quest
-    if key and not seen[key] and not sideHidden(row.section)
+    if key and not seen[key] and not row.section.prepAlias and not sideHidden(row.section)
         and (s.quest == id or (s.name and s.name:lower():find(query, 1, true))) then
       foundRows[#foundRows + 1], seen[key] = row, true
     end
@@ -2346,8 +2269,9 @@ function Q.back()
   end
 end
 
-function Q.jump(section, row, phase, resumeRow)
+function Q.jump(section, row, phase, resumeRow, fromPrep)
   if sideHidden(section) then return end
+  if Q.guidanceMode() == "prep" and not fromPrep and not Q.followingPrep(section) then return end
   checkLocalOnLog = false
   if row then
     for i, candidate in ipairs(steps) do
@@ -2356,6 +2280,7 @@ function Q.jump(section, row, phase, resumeRow)
   elseif section.side then
     if Q.guideMinimum(section) then return end
     sideSection, review, sideHistory, sideSkips = section, nil, {}, {}
+    prepDetour = fromPrep or Q.followingPrep(section) or nil
     sidePrepare = phase == "prepareOnly"
     sideFrom = PHASE[phase] or (section.category == "dungeon" and inDungeon(section) and PHASE.inside) or PHASE.prepare
     sideResumeAt = 0
@@ -2417,6 +2342,7 @@ function Q.resync()
 end
 
 function Q.autoStep()
+  if not Q.guideEnabled() then return end
   local row = not review and index and steps[index]
   return row and row.step
 end
@@ -2439,6 +2365,7 @@ function Q.learnFlights(nodes)
 end
 
 function Q.checkPosition()
+  if not Q.guideEnabled() then return end
   if Q.inFlight() then
     if guidedFlight then guidedFlight.started = true end
     return
@@ -2555,7 +2482,7 @@ function Q.text(step)
     return instructions .. " Your hearthstone is set to " .. bind .. "."
   end
   if step.type ~= "train" then return step.text end
-  local visit = ns.trainAt(step.level or level) or ns.nextTrain((step.level or level) - 1)
+  local visit = ns.trainAt and (ns.trainAt(step.level or level) or ns.nextTrain((step.level or level) - 1))
   if not visit then return step.text .. " " .. tostring(step.level or level) .. "." end
   return ns.plain(step.text .. " " .. visit.level .. ": " .. table.concat(visit.spells, ", "))
 end

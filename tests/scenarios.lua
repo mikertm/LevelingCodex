@@ -742,7 +742,7 @@ function S.blockedReport()
   click(questViewer(), "Next")
   C_Map.SetUserWaypoint = setWaypoint
   b = LevelingCodexDB.blocked[1]
-  check(b.func == "UNKNOWN()" and b.where and b.where:find("^Theme%.lua:%d+ < Quests%.lua:%d+ < QuestGuide%.lua:%d+"),
+  check(b.func == "UNKNOWN()" and b.where and b.where:find("^Theme%.lua:%d+ < QuestClient%.lua:%d+ < QuestGuide%.lua:%d+"),
     "a blocked call names the Codex lines right above it (try helpers, then the caller): " .. tostring(b.where))
   check(chatHas("blocked the Codex from UNKNOWN%(%) at .*QuestGuide%.lua:%d+"), "chat names that line")
 end
@@ -925,6 +925,337 @@ function S.questMapPin()
   LevelingCodexDB.noQuestMapPin = true
   MOCK.event("QUEST_LOG_UPDATE")
   check(MOCK.userWaypoint == nil, "the setting clears the Codex's waypoint")
+end
+
+
+function S.nativeModules()
+  S.login()
+  slash("options")
+  slash("")
+  if not win() or not win():IsShown() then slash("") end
+  click(win(), "Settings")
+  for _, page in ipairs({ "General", "Questing", "Map and arrow", "Group", "Helpers" }) do
+    click(win(), page)
+  end
+  if MOCK.ns.moduleAvailable("Prep") then
+    slash("prep")
+    check(questText(win(), "Max Level Prep"), "prep works with this module selection")
+    click(win(), "Start guide: Alliance Argent Dawn Commission")
+    check(questText(win(), "My Codex Guide Pack"), "the documented pack appears in Prep")
+    if not MOCK.ns.moduleAvailable("QuestGuide") then
+      MOCK.event("QUEST_TURNED_IN", 5401)
+      check(questText(win(), "2/2 complete"), "the documented pack can track quests without Quest Guide")
+    end
+    click(win(), "Start guide: Onyxia's Lair")
+    check(questText(win(), "Helendis Riverhorn"), "prep opens its own checklist")
+    if MOCK.ns.moduleAvailable("QuestGuide") then
+      check(questText(win(), "Live guide opens at level 48"), "low-level characters can preview the guide before it opens")
+    end
+    if not MOCK.ns.moduleAvailable("QuestGuide") then
+      MOCK.event("QUEST_TURNED_IN", 6502)
+      check(questText(win(), "7/7 complete"), "standalone Prep reads quest completion")
+    end
+  end
+  if MOCK.ns.moduleAvailable("QuestGuide") then
+    slash("quests")
+    check(_G.LevelingCodexQuestViewer and _G.LevelingCodexQuestViewer:IsShown(), "the quest addon shows its step window")
+  else
+    check(_G.LevelingCodexQuests == nil and not _G.LevelingCodexQuestViewer, "the quest guide data and frame did not load")
+  end
+  if MOCK.ns.moduleAvailable("Loot") then
+    for class, paths in pairs(MOCK.ns.TALENT_PATHS or {}) do
+      local presets = MOCK.ns.loot.profilePaths(class, true)
+      check(#paths == #presets, "standalone Loot has all " .. class .. " presets")
+      for i, path in ipairs(paths) do
+        local preset = presets[i]
+        check(path.key == preset.key and path.spec == preset.spec and path.role == preset.role,
+          "standalone Loot matches the talent path's scoring preset")
+      end
+    end
+    slash("loot")
+    check(questText(win(), "Protection") and not questText(win(), "Loot profiles are not available"),
+      "Warrior Loot scoring works with this module selection")
+    click(win(), "Profiles")
+    click(win(), "Arms")
+    check(LevelingCodexCharDB.lootProfileKey == "arms" and questText(win(), "Melee damage"),
+      "the Arms scoring profile is selectable")
+    click(win(), MOCK.ns.moduleAvailable("Leveling") and "Follow talent path" or "Use class default")
+    check(not LevelingCodexCharDB.lootProfileKey, "the profile can return to automatic scoring")
+  end
+  if MOCK.ns.moduleAvailable("Professions") then click(win(), "Professions") end
+  if MOCK.ns.moduleAvailable("Stats") then click(win(), "Stats") end
+  if MOCK.ns.moduleAvailable("Journey") then click(win(), "Journey") end
+  if MOCK.ns.moduleAvailable("Auction") then
+    MOCK.openAuction()
+    MOCK.closeAuction()
+  end
+  if MOCK.ns.moduleAvailable("Utilities") then
+    MOCK.openMerchant({})
+    MOCK.closeMerchant()
+    MOCK.openMail({})
+    MOCK.closeMail()
+  end
+  if MOCK.ns.moduleAvailable("Stats") and not MOCK.ns.moduleAvailable("QuestGuide") then
+    MOCK.instanceName, MOCK.instanceID = "Deadmines", 36
+    MOCK.event("ZONE_CHANGED_NEW_AREA")
+    MOCK.event("ENCOUNTER_END", 1, "Rhahk'Zor", 1, 5, 1)
+    MOCK.event("BOSS_KILL", 1, "Rhahk'Zor")
+    local totals = MOCK.ns.stats.data().totals
+    check(totals.dungeons == 1 and totals.bosses == 1, "standalone Stats counts dungeon runs and deduplicates boss kills")
+  end
+  slash("debug")
+  MOCK.level = 2
+  MOCK.event("PLAYER_LEVEL_UP", 2)
+  MOCK.advance(1.5)
+end
+
+function S.questGuideSwitch()
+  S.login()
+  local frame = questViewer()
+  check(MOCK.userWaypoint and _G.LevelingCodexQuestTarget:IsShown(), "the enabled guide owns a pin and shows its target button")
+  LevelingCodexDB.questAutoAccept = true
+  MOCK.gossipAvailable = { { questID = 783, title = "A Threat Within" } }
+  slash("quests")
+  click(win(), "Settings")
+  click(win(), "Questing")
+  click(win(), "Off")
+  check(not frame:IsShown() and not _G.LevelingCodexQuestArrow:IsShown()
+    and not _G.LevelingCodexQuestTarget:IsShown() and not MOCK.userWaypoint,
+    "disabling the guide clears its frame, arrow, target and owned waypoint")
+  MOCK.event("GOSSIP_SHOW")
+  MOCK.interactionQuest = 783
+  MOCK.event("QUEST_DETAIL")
+  check(not MOCK.gossipPicked and not MOCK.questAccepted, "the disabled guide cannot accept quests")
+  MOCK.userWaypoint = { uiMapID = 1429, position = { x = 0.4817, y = 0.4294 } }
+  MOCK.advance(1)
+  MOCK.event("QUEST_LOG_UPDATE")
+  check(MOCK.userWaypoint and not frame:IsShown(), "later updates keep the guide off and preserve an external waypoint on a route step")
+  slash("loot")
+  check(not frame:IsShown(), "Loot opens independently of the quest guide")
+  slash("quests")
+  click(win(), "Route")
+  click(win(), "Enable Codex quest guide")
+  check(frame:IsShown() and questText(frame, "A Threat Within"), "resume shows the intended route again")
+  MOCK.event("QUEST_DETAIL")
+  check(MOCK.questAccepted == 783, "resume restores the player's automation settings")
+  MOCK.questLog = { { questID = 783, title = "A Threat Within" } }
+  MOCK.event("QUEST_ACCEPTED", 783)
+  check(MOCK.watches and MOCK.watches[783], "the guide watches its own quest")
+  MOCK.watches[7] = true
+  click(win(), "Settings")
+  click(win(), "Questing")
+  click(win(), "Off")
+  check(not MOCK.watches[783] and MOCK.watches[7], "turning the guide off removes only the watch it added")
+end
+
+function S.questPrepAlliance()
+  MOCK.level = 55
+  LevelingCodexDB = { noQuestGuide = true }
+  -- One old manual check predates inventory-aware progress.
+  LevelingCodexCharDB = { maxLevelPrep = { ["dungeon-set"] = { [1] = true } } }
+  S.login()
+  slash("quests")
+  click(win(), "60 Prep")
+  check(questText(win(), "Max Level Prep"), "prep is available independently from the saved guide setting")
+  click(win(), "Start guide: Onyxia's Lair")
+  check(questText(win(), "Helendis Riverhorn") and questText(win(), "CURRENT STEP"),
+    "Alliance prep highlights the next unfinished milestone")
+  click(win(), "Done")
+  check(questText(win(), "1/7 complete") and questText(win(), "Take the report to Magistrate Solomon"),
+    "checking a step advances the current card to the next unfinished milestone")
+  click(win(), "Preview: Start Dragonkin Menace")
+  click(win(), "Done")
+  check(questText(win(), "0/7 complete"), "a manual check can be undone from its step preview")
+  click(win(), "Preview: Break Windsor out")
+  check(questText(win(), "Jail Break!") and questText(win(), "STEP PREVIEW"), "earlier or later steps can be inspected")
+  click(win(), "Preview: Start Dragonkin Menace")
+  click(win(), "View full route")
+  check(questText(win(), "You can browse its steps here") and not findButton(win(), function(l) return l == "Follow this guide" end),
+    "the full route is a read-only preview while the guide is off")
+  click(win(), "Back to 60 Prep")
+  if not MOCK.minimal then
+    MOCK.event("QUEST_TURNED_IN", 6502)
+    check(questText(win(), "7/7 complete"), "a confirmed final turn-in completes the attunement checklist")
+  end
+  click(win(), "Back to prep checklist")
+  click(win(), "Start guide: Dungeon Set 1")
+  check(questText(win(), "0/8 collected"), "an old manual check cannot hide missing gear")
+  click(win(), "Preview: Ask about An Earnest Proposition")
+  local upgrade = findButton(win(), function(label, button) return label == "Done" and button.tipText == "Ask about An Earnest Proposition" end)
+  check(upgrade, "the upgrade step has a checkbox")
+  upgrade:Click()
+  check(questText(win(), "1/2 complete"), "the trainer milestone can be checked off independently")
+  MOCK.instanceName, MOCK.instanceID = "Blackrock Depths", 230
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  local frame = _G.LevelingCodexQuestViewer
+  check(not (frame and frame:IsShown()) and not MOCK.userWaypoint, "starting prep and entering a dungeon leave live route guidance off")
+end
+
+function S.questPrepLiveGuide()
+  MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = 55, 1428, 85.8, 69
+  S.login()
+  local viewer = questViewer()
+  slash("prep")
+  click(win(), "Start guide: Onyxia's Lair")
+  click(win(), "Load step guide")
+  check(questText(viewer, "Accept - Dragonkin Menace"), "Prep loads the Onyxia starter in the step window")
+  check(questText(win(), "LIVE STEP") and questText(win(), "Accept - Dragonkin Menace"), "Prep displays the live quest step")
+  check(LevelingCodexCharDB.questPlace.side.prep, "the saved guide place records the Prep detour")
+  MOCK.questLog = { { questID = 4182, title = "Dragonkin Menace", objectives = { { text = "Dragonkin 0/5", numFulfilled = 0 } } } }
+  MOCK.event("QUEST_ACCEPTED", 1, 4182)
+  check(questText(viewer, "Dragonkin Menace") and not questText(viewer, "Accept - Dragonkin Menace"),
+    "accepting the quest advances the live step")
+  MOCK.questLog[1].isComplete = true
+  MOCK.event("QUEST_LOG_UPDATE")
+  check(questText(win(), "Ready") and questText(viewer, "Turn in - Dragonkin Menace"),
+    "ready quests change the live step and milestone status")
+  MOCK.questDone[4182], MOCK.questLog = true, {}
+  MOCK.event("QUEST_TURNED_IN", 4182)
+  check(questText(win(), "1/7 complete") and questText(win(), "The True Masters"), "turn-in updates Prep and the live route")
+  MOCK.instanceName, MOCK.instanceID = "Blackrock Depths", 230
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  check(questText(win(), "LIVE STEP") and not questText(viewer, "Boss -"), "entering a dungeon keeps the selected Prep chain")
+  click(win(), "Preview: Break Windsor out")
+  check(questText(win(), "STEP PREVIEW") and questText(viewer, "The True Masters"), "milestone previews leave the live guide active")
+  click(win(), "Back to live step")
+  click(win(), "Return to leveling")
+  check(not questText(win(), "LIVE STEP"), "returning to leveling ends the Prep detour")
+end
+
+function S.questPrepOnly()
+  MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = 48, 1428, 85.8, 69
+  LevelingCodexDB = { questPrepOnly = true, questAutoAccept = true, questAutoTurnin = true }
+  S.login()
+  local function visible()
+    local frame = _G.LevelingCodexQuestViewer
+    return frame and frame:IsShown()
+  end
+  check(not visible(), "Prep-only login does not show the leveling route")
+  slash("")
+  click(win(), "Settings")
+  click(win(), "Questing")
+  click(win(), "Leveling and Prep")
+  check(visible(), "the mode selector can resume normal leveling")
+  click(win(), "Prep only")
+  check(not visible() and not MOCK.userWaypoint, "the mode selector clears normal guidance and its waypoint")
+  MOCK.instanceName, MOCK.instanceID = "Blackrock Depths", 230
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  check(not visible(), "entering a dungeon cannot start live guidance in Prep-only mode")
+  MOCK.instanceName, MOCK.instanceID = nil, nil
+  slash("prep")
+  click(win(), "Start guide: Onyxia's Lair")
+  click(win(), "Load step guide")
+  check(visible() and questText(questViewer(), "Accept - Dragonkin Menace"), "Alliance can load the starter at 48")
+  check(not MOCK.userWaypoint, "a Prep-only live step leaves the shared waypoint alone")
+  MOCK.gossipAvailable = { { questID = 4182, title = "Dragonkin Menace" } }
+  MOCK.interactionQuest = 4182
+  MOCK.event("GOSSIP_SHOW")
+  MOCK.event("QUEST_DETAIL")
+  check(not MOCK.gossipPicked and not MOCK.questAccepted, "Prep-only leaves quest interactions to the player")
+  MOCK.questLog = { { questID = 4182, title = "Dragonkin Menace", isComplete = true } }
+  MOCK.event("QUEST_ACCEPTED", 1, 4182)
+  check(questText(questViewer(), "Turn in - Dragonkin Menace"), "the quest log still drives live steps")
+  click(win(), "Stop step guide")
+  check(not visible() and not LevelingCodexCharDB.questPlace.side, "stopping Prep stays paused")
+  MOCK.event("QUEST_LOG_UPDATE")
+  check(not visible(), "later quest-log changes do not bring back the leveling route")
+  MOCK.level = 57
+  MOCK.event("PLAYER_LEVEL_UP", 57)
+  click(win(), "Start guide: Mount Hyjal")
+  click(win(), "Load step guide")
+  check(visible() and questText(questViewer(), "Mount Hyjal"), "Hyjal works as a Prep-only detour")
+  click(win(), "Stop step guide")
+  check(not visible(), "leaving Hyjal does not start a normal leveling route")
+end
+
+function S.questPrepGuidePack()
+  MOCK.level = 55
+  local api = LevelingCodexAPI
+  check(api.GUIDE_PACK_API_VERSION == 1, "the pack can discover the protocol version")
+  local route = { id = "trial", title = "Community Trial", mapID = 1429, minLevel = 52, prep = true,
+    faction = "Alliance", steps = {
+      { kind = "accept", questID = 199999, title = "The Trial", text = "Speak to the trial master." },
+      { kind = "complete", questID = 199999, title = "The Trial", text = "Complete the trial." },
+      { kind = "turnin", questID = 199999, title = "The Trial", text = "Return to the trial master." },
+    } }
+  local spec = { apiVersion = 1, title = "Community Pack", guides = { route } }
+  spec.guides[2] = { id = "bad" }
+  check(not api.RegisterGuidePack("TrialPack", spec), "bad routes reject the whole pack")
+  spec.guides[2] = nil
+  check(api.RegisterGuidePack("TrialPack", spec), "a valid pack registers")
+  check(not api.RegisterGuidePack("trialpack", spec), "case-insensitive pack IDs cannot collide")
+  route.title = "Changed by caller"
+  LevelingCodexDB = { questPrepOnly = true }
+  S.login()
+  check(not api.RegisterGuidePack("LatePack", spec), "registration closes when the route data loads")
+  slash("prep")
+  click(win(), "Start guide: Community Trial")
+  check(questText(win(), "Community Pack"), "Prep credits the pack and uses the registered snapshot")
+  click(win(), "Load step guide")
+  check(questText(questViewer(), "Accept - The Trial"), "the pack uses the normal step viewer")
+  MOCK.questLog = { { questID = 199999, title = "The Trial", isComplete = true } }
+  MOCK.event("QUEST_ACCEPTED", 1, 199999)
+  check(questText(win(), "2/3 complete") and questText(questViewer(), "Turn in - The Trial"),
+    "registered quest objectives update route and checklist")
+  MOCK.questDone[199999], MOCK.questLog = true, {}
+  MOCK.event("QUEST_TURNED_IN", 199999)
+  check(questText(win(), "3/3 complete") and not _G.LevelingCodexQuestViewer:IsShown(),
+    "finishing the pack leaves Prep-only guidance paused")
+end
+
+function S.questPrepGear()
+  MOCK.level = 55
+  LevelingCodexDB = { noQuestGuide = true }
+  S.login()
+  slash("prep")
+  click(win(), "Start guide: Dungeon Set 1")
+  check(questText(win(), "Battlegear of Valor") and questText(win(), "0/8 collected"), "Warrior checklist lists Valor")
+  local bracers = findButton(win(), function(label) return label == "Bracers of Valor" end)
+  check(bracers, "the bracers row is interactive")
+  MOCK.fire(bracers, "OnEnter")
+  local _, link = GameTooltip:GetItem()
+  check(link == "item:16735", "the row opens the native bracers tooltip")
+  MOCK.fire(bracers, "OnLeave")
+  MOCK.bags[16735] = 1
+  MOCK.event("BAG_UPDATE_DELAYED")
+  check(questText(win(), "1/8 collected"), "a bag pickup updates progress")
+  MOCK.equipped[1] = "item:16731"
+  MOCK.event("PLAYER_EQUIPMENT_CHANGED", 1)
+  check(questText(win(), "2/8 collected"), "equipped pieces update progress")
+  MOCK.bags[16735], MOCK.bags[21996] = nil, 1
+  MOCK.event("BAG_UPDATE_DELAYED")
+  check(questText(win(), "2/8 collected") and questText(win(), "Upgraded"), "the converted wrists still count")
+  MOCK.bags[21996] = nil
+  MOCK.event("BAG_UPDATE_DELAYED")
+  check(questText(win(), "1/8 collected"), "missing gear comes off the checklist")
+  for _, id in ipairs({ 16730, 16732, 16733, 16734, 16735, 16736, 16737 }) do MOCK.bags[id] = 1 end
+  MOCK.event("BAG_UPDATE_DELAYED")
+  check(questText(win(), "1/2 complete") and questText(win(), "At 58, look for Deliana"), "collecting all eight advances the guide")
+  click(win(), "Back to prep checklist")
+  click(win(), "Start guide: Crescent Key")
+  MOCK.bags[18249] = 1
+  MOCK.event("BAG_UPDATE_DELAYED")
+  check(questText(win(), "1/1 complete"), "the Dire Maul key marks itself complete when acquired")
+end
+
+function S.questPrepHorde()
+  MOCK.faction, MOCK.race, MOCK.level = "Horde", "Orc", 55
+  LevelingCodexDB = { noQuestGuide = true }
+  S.login()
+  slash("quests")
+  click(win(), "60 Prep")
+  click(win(), "Start guide: Onyxia's Lair")
+  check(questText(win(), "Warlord Goretooth") and not questText(win(), "Helendis"), "Horde prep follows the Horde chain")
+  if not MOCK.minimal then
+    MOCK.questLog = { { questID = 4903, title = "Warlord's Command" } }
+    MOCK.event("QUEST_ACCEPTED", 1, 4903)
+    check(questText(win(), "1/7 complete"), "the accepted milestone follows the live quest log")
+  end
+  click(win(), "Back to prep checklist")
+  click(win(), "Start guide: Skeleton Key")
+  check(questText(win(), "Scarlet Diversions"), "Horde prep points to the Bulwark")
+  click(win(), "Preview: Mark the towers and collect fragments")
+  check(questText(win(), "Apothecary Dithers"), "the selected Horde milestone names the right quest giver")
 end
 
 -- The step sound: the game finishing a step (an accept, a turn-in) plays it; Next doesn't.
@@ -7510,7 +7841,9 @@ end
 function S.browse()
   if not D() then
     slash("")
-    check(chatHas("no guide for your class"), "unsupported class message")
+    check(win() and win():IsShown(), "the Codex opens for a class without a published class guide")
+    check(not findButton(win(), function(label) return label == "Leveling" end), "unsupported class has no Leveling tab")
+    click(win(), "Settings")
     return
   end
   for _, tab in ipairs(TABS) do
@@ -11554,7 +11887,7 @@ function S.statsTab()
   check(LevelingCodexCharDB.stats.totals.quests == 0, "two clicks reset the saved stats")
 end
 
--- Eleven tabs fit along the bottom of the window (they shrink when the labels are too wide).
+-- The full feature set fits along the bottom of the window.
 function S.tabRowFits()
   S.login()
   slash("")
@@ -11562,7 +11895,7 @@ function S.tabRowFits()
   for _, b in ipairs({ frame:GetChildren() }) do
     if b._type == "Button" and b.label and b.SetSelected then tabs[#tabs + 1] = b end
   end
-  check(#tabs == 7, "seven tabs (" .. #tabs .. ")")
+  check(#tabs == 8, "eight tabs (" .. #tabs .. ")")
   local total = 0
   for _, b in ipairs(tabs) do total = total + b:GetWidth() end
   total = total - 12 * (#tabs - 1)
