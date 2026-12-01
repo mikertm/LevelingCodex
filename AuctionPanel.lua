@@ -1909,7 +1909,7 @@ function pages.deals(W, top, H)
       end
       local stale = d.at and (now() - d.at > 600)
       local sup = (d.source and "Auctionator" or (ns.thousands(d.n) .. " listed"))
-        .. (d.at and not live and ("  " .. A().age(d.at)) or "")
+        .. (d.at and not live and ("  " .. A().age(d.at)) or "") .. (d.shared and not live and "  (shared)" or "")
       text(sup, sx, ry + 25, math.max(40, x + col1W - sx + 2), "dim", stale and ORANGE or ns.C.dim)
 
       -- Col 2: Side-by-side Listed vs Target + Visual Margin Meter
@@ -2294,7 +2294,7 @@ local storeStats = { version = -1 }
 local function storeHealth()
   local v = A().version or 0
   if storeStats.version == v and now() - (storeStats.at or 0) < 60 then return storeStats end
-  local n, hist, fresh, vendor = 0, 0, 0, 0
+  local n, hist, fresh, vendor, shared = 0, 0, 0, 0, 0
   local t = now()
   for _, it in pairs(A().store().items) do
     if type(it) == "table" then
@@ -2304,9 +2304,10 @@ local function storeHealth()
       if d >= 2 then hist = hist + 1 end
       if tonumber(it.at) and t - it.at < 3600 then fresh = fresh + 1 end
       if (tonumber(it.vendor) or 0) > 0 then vendor = vendor + 1 end
+      if it.shAt and it.shAt == it.at then shared = shared + 1 end
     end
   end
-  storeStats = { version = v, at = t, n = n, hist = hist, fresh = fresh, vendor = vendor }
+  storeStats = { version = v, at = t, n = n, hist = hist, fresh = fresh, vendor = vendor, shared = shared }
   return storeStats
 end
 
@@ -2342,6 +2343,9 @@ function pages.scan(W, top, H)
     { "WITH HISTORY", ns.thousands(st.hist), pct(st.hist), MINT, "Items with prices on two days or more: these can show trends, signals and flips." },
     { "FRESH (1 H)", ns.thousands(st.fresh), pct(st.fresh), st.fresh > 0 and GREEN or ORANGE, "Items priced in the last hour." },
     { "VENDOR PRICES", ns.thousands(st.vendor), nil, ns.C.light, "Items whose vendor price is known: under-vendor deals need it." },
+    { "FROM PLAYERS", st.shared > 0 and ns.thousands(st.shared) or "--", st.shared > 0 and pct(st.shared) or (db.auctionNoShare and "sharing off" or nil),
+      st.shared > 0 and CYAN or ns.C.dim,
+      "Items whose newest price came from another Codex user (Share prices). Your own scans replace them, and every buy is still checked live." },
     { "LIVE DB", liveN > 0 and ("+" .. ns.thousands(liveN)) or "--", liveAt and A().age(liveAt) or nil, liveN > 0 and CYAN or ns.C.dim,
       "Prices this session added from searches and the sniper, outside full scans." },
     { "LAST SCAN", age, nil, ageColor, "The last full or paged scan. Scan again to refresh every price." },

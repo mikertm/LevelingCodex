@@ -859,7 +859,8 @@ local function dealAt(id, p, low, qty, vendor, kind, maxBuy)
   if conf == "risky" and T.skipRisky() then return end
   return { id = id, name = p.name or ns.auction.nameOf(id) or ("item " .. id), kind = dealKind,
     low = low, worth = worth, vendor = vendor and vendor > 0 and vendor or nil, usual = p.usual, days = p.days,
-    profit = profit, n = qty, source = p.source, at = p.at, pct = pct, conf = conf, confScore = score, confWhy = why }
+    profit = profit, n = qty, source = p.source, at = p.at, pct = pct, conf = conf, confScore = score, confWhy = why,
+    shared = p.shared and true or nil }
 end
 
 -- An item's price seen through one gear variant (its own low and usual), or with the item's
