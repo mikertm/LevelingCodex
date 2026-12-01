@@ -11,10 +11,19 @@ local A = ns.art
 
 local FONT_HEAD = "head" -- Morpheus, or the external UI font in its theme (ns.headFont)
 local FONT_MONO = "Fonts\\ARIALN.TTF"
-local W = 568 -- content width
-local tabWidths, tabHeights, tabMinWidths = {}, {}, {}
+local WIDTH_PRESETS = { 870, 1000, 1160 }
+local WIDTH_KEYS = { "compact", "standard", "wide" }
+local DEFAULT_WIDTH, MIN_WIDTH = WIDTH_PRESETS[2], WIDTH_PRESETS[1]
+local W = DEFAULT_WIDTH -- shared content width, set before each tab draws
+local PAGE_BOTTOM, SCROLL_PADDING, TAB_GAP = 48, 10, 3
+ns.WINDOW_WIDTH_LABELS = { "Compact", "Standard", "Wide" }
+ns.WINDOW_WIDTH_TIPS = {
+  "Use less screen space and keep the same width across tabs.",
+  "Use the default width on every tab.",
+  "Make more room for columns, cards, and longer titles.",
+}
 
-local frame, scroll, content, tabs, levelText, nowBtn
+local frame, scroll, content, tabs, levelText, nowBtn, listBar
 local subBar, subButtons, page -- the sub-tab strip above the page (a group with more than one tab)
 local viewLevel -- the level the window is showing (defaults to yours)
 local activeTab = "level"
@@ -332,10 +341,15 @@ end
 
 -- A check box with its label (for on/off settings).
 local function newCheck() return A.check(overlay) end
-local function check(label, x, y, on, onClick, tip, color)
+local function check(label, x, y, on, onClick, tip, color, labelWidth)
   local cb = take("check", newCheck)
   cb:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y)
+  cb.label:SetWidth(labelWidth or 0)
+  cb.label:SetJustifyH("LEFT")
   cb:SetLabel(label)
+  if labelWidth and cb.SetHitRectInsets then
+    cb:SetHitRectInsets(0, -math.min(labelWidth + 4, cb.label:GetStringWidth() + 8), 0, 0)
+  end
   cb.label:SetTextColor(rgba(color or C.light))
   cb:SetLook(on)
   cb:SetScript("OnClick", onClick)
@@ -1165,22 +1179,43 @@ renderers.settings = function()
     box(0, top, W, y - top, C.parch, C.edge)
     y = y + 14
   end
+  local left, width = 0, W
+  local drawText, drawButton, drawCheck = T, btn, check
+  local function T(str, x, ...) return drawText(str, left + x, ...) end
+  local function btn(label, x, ...) return drawButton(label, left + x, ...) end
   local function row(label, x, w, on, fn, tip) return btn(label, x, y, w, function() fn(); refresh() end, on, tip) end
   local function tick(label, on, fn, tip)
-    check(label, 0, y, on, function() fn(); refresh() end, tip)
-    y = y + 28
+    local cb = drawCheck(label, left, y, on, function() fn(); refresh() end, tip, nil, width - 30)
+    y = y + math.max(28, cb.label:GetStringHeight() + 10)
   end
-  local function head(str) T(str, 0, y, W, "label", C.gold); y = y + 20 end
+  local function head(str) T(str, 0, y, width, "label", C.gold); y = y + 20 end
   -- Each section draws on one page of Settings (the strip at the top picks the page).
   local sections = {}
+  sections[#sections + 1] = { "WINDOW WIDTH", "General", function()
+    local selected = ns.windowWidthIndex()
+    local each = math.min(136, math.floor((width - 16) / 3))
+    for i, label in ipairs(ns.WINDOW_WIDTH_LABELS) do
+      btn(label, (i - 1) * (each + 8), y, each, function() ns.setWindowWidthIndex(i) end, i == selected, ns.WINDOW_WIDTH_TIPS[i])
+    end
+    y = y + 38
+  end }
+  sections[#sections + 1] = { "POSITION LOCKS", "General", function()
+    tick("Lock the Codex window", db.windowLocked, function() db.windowLocked = not db.windowLocked end,
+      "Keeps the main Codex window from being dragged by its header.")
+    if ns.moduleAvailable("QuestGuide") then
+      tick("Lock the quest step window", db.questLocked, function() db.questLocked = not db.questLocked end)
+      tick("Lock the arrow", db.questArrowLocked, function() db.questArrowLocked = not db.questArrowLocked end)
+    end
+  end }
   sections[#sections + 1] = { "THEME", "General", function()
     local th = ns.themeKey or "forever"
-    row("Forever (teal)", 0, 150, th == "forever", function() ns.setTheme("forever") end,
+    local each = math.min(150, math.floor((width - 12) / 3))
+    row("Forever (teal)", 0, each, th == "forever", function() ns.setTheme("forever") end,
       "WoW: Forever's logo teal for the accents and highlights.")
-    row("Codex (gold)", 156, 150, th == "codex", function() ns.setTheme("codex") end,
+    row("Codex (gold)", each + 6, each, th == "codex", function() ns.setTheme("codex") end,
       "The guide site's gold for the accents and highlights.")
     if ns.skinSupport.available() then
-      row("External skin", 312, 150, th == "ellesmere", function() ns.setTheme("ellesmere") end,
+      row("External skin", 2 * (each + 6), each, th == "ellesmere", function() ns.setTheme("ellesmere") end,
         "Use your installed UI skin's panels, accent colour and font. Its skin settings can turn this off for the Codex.")
     end
     y = y + 40
@@ -1206,7 +1241,7 @@ renderers.settings = function()
     end, "Shows the banner so you can drag it anywhere. Press again to lock it there.")
     row("Reset", 252, 80, false, function() db.toastPos = nil; db.toastScale = 1; ns.placeToast() end)
     y = y + 32
-    T("Size", 0, y + 4, 60, "body", C.light)
+    T("Scale", 0, y + 4, 60, "body", C.light)
     row("-", 60, 28, false, function() db.toastScale = math.max(0.5, (db.toastScale or 1) - 0.1); ns.placeToast() end)
     T(math.floor((db.toastScale or 1) * 100 + 0.5) .. "%", 92, y + 4, 50, "body", C.gold, "CENTER")
     row("+", 146, 28, false, function() db.toastScale = math.min(2, (db.toastScale or 1) + 0.1); ns.placeToast() end)
@@ -1479,9 +1514,8 @@ renderers.settings = function()
     y = y + 40
   end }
   sections[#sections + 1] = { "GAME OPTIONS", "General", function()
-    T("Every setting here is also in the game's Esc > Options > AddOns > Leveling Codex, and a change in either place shows in both.",
-      0, y, W, "small", C.dim)
-    y = y + 20
+    y = y + T("These settings are also in Esc > Options > AddOns > Leveling Codex.",
+      0, y, width, "small", C.dim) + 8
     row("Open in Options > AddOns", 0, 220, false, function() ns.options.open(settingsPage) end,
       "Opens the game's Options at this page of the Codex's settings.")
     y = y + 40
@@ -1500,27 +1534,50 @@ renderers.settings = function()
     T(hNow .. " px", 92, y + 4, 50, "body", C.gold, "CENTER")
     hb = row("+", 146, 28, false, function() db.windowHeight = ns.windowHeight() + 80; ns.placeWindow() end)
     if hb then hb.codexLabel = "Height +" end
-    row("Auto", 186, 70, false, function() db.windowHeight = nil; ns.placeWindow() end,
-      "Journey fills the screen. Max Level Prep opens taller, and the other tabs keep " .. ns.WINDOW_H .. " px.")
-    row("Fit the screen", 260, 120, false, function() db.windowHeight = ns.WINDOW_FIT; ns.placeWindow() end,
-      "Every tab as tall as your screen allows.")
-    row("Short", 384, 70, false, function() db.windowHeight = ns.WINDOW_H; ns.placeWindow() end,
-      "Every tab " .. ns.WINDOW_H .. " px tall.")
-    y = y + 40
-    T("Drag the grip in the window's bottom right corner to make it taller or shorter. Size scales everything down or up: a smaller size fits more of each page on screen.", 0, y, W, "small", C.dim)
     y = y + 30
-    T("Drag the window by its header to move it. /codex reset puts the window and banner back where they started. /codex debug lists what the Codex can see, for bug reports.", 0, y, W, "small", C.dim)
-    y = y + 40
+    row("Default", 0, 70, db.windowHeight == nil, function() db.windowHeight = nil; ns.placeWindow() end,
+      "All tabs use the default height of " .. ns.WINDOW_H .. " px, within the available screen space.")
+    row("Fit the screen", 78, 108, db.windowHeight == ns.WINDOW_FIT, function() db.windowHeight = ns.WINDOW_FIT; ns.placeWindow() end,
+      "Every tab as tall as your screen allows.")
+    row("Short", 194, 64, db.windowHeight == ns.WINDOW_SHORT_H, function() db.windowHeight = ns.WINDOW_SHORT_H; ns.placeWindow() end,
+      "Every tab " .. ns.WINDOW_SHORT_H .. " px tall.")
+    btn("Fit page", 266, y, 90, ns.fitWindowToPage, ns.windowFitsPage(),
+      "Let the window shrink to match short pages. Longer pages scroll.")
+    y = y + 34
+    y = y + T("Drag the lower-right grip to change height. Scale changes the size of text and controls.", 0, y, width, "small", C.dim) + 12
   end }
   y = y + segments(0, y, W, SETTINGS_PAGES, settingsPageIndex(), function(i)
     settingsPage = SETTINGS_PAGES[i]
+    scroll:SetVerticalScroll(0)
     refresh()
   end) + 16
-  for _, section in ipairs(sections) do
-    if section[2] == SETTINGS_PAGES[settingsPageIndex()] and ns.settingsSectionAvailable(section[2], section[1]) then
-      head(section[1])
-      section[3]()
+  local function drawSections(windowControls)
+    local currentPage = SETTINGS_PAGES[settingsPageIndex()]
+    for _, section in ipairs(sections) do
+      local name = section[1]
+      local windowGroup = name == "WINDOW WIDTH" or name == "POSITION LOCKS" or name == "THIS WINDOW"
+        or name == "THEME" or name == "CONTROLLER BUTTON NAMES"
+      if section[2] == currentPage and (windowControls == nil or windowControls == windowGroup)
+          and ns.settingsSectionAvailable(currentPage, name) then
+        head(name)
+        section[3]()
+        y = y + 6
+      end
     end
+  end
+  if settingsPage == "General" then
+    local start = y
+    width = math.floor((W - 12) / 2) - 16
+    left, y = 8, start + 10
+    drawSections(true)
+    local bottomLeft = y
+    left, y = width + 36, start + 10
+    drawSections(false)
+    box(0, start, width + 16, bottomLeft - start, C.panel, C.edgeSoft)
+    box(left - 8, start, width + 16, y - start, C.panel, C.edgeSoft)
+    y = math.max(bottomLeft, y)
+  else
+    drawSections()
   end
   return y
 end
@@ -1535,12 +1592,9 @@ local TABS = {
 }
 
 -- Another file adds its own tab (before Settings): renderer(viewLevel) draws with ns.ui and
--- returns the content height. A minimum width lets a wide tab reflow before it scales down.
-function ns.addTab(key, label, renderer, width, height, minWidth)
+-- returns the content height. The renderer reads the shared canvas width from ns.ui.W.
+function ns.addTab(key, label, renderer)
   renderers[key] = renderer
-  tabWidths[key] = width
-  tabHeights[key] = height
-  tabMinWidths[key] = minWidth
   for _, t in ipairs(TABS) do if t[1] == key then return end end
   table.insert(TABS, #TABS, { key, label })
 end
@@ -1694,14 +1748,26 @@ local function interactivePoolKinds()
 end
 
 -- The drawing helpers for tabs that live in other files.
+local function pageChrome()
+  return (frame.pageTop or 100) + PAGE_BOTTOM + 2 * SCROLL_PADDING + (listBar:IsShown() and 30 or 0)
+end
 ns.ui = { W = W, T = T, rect = rect, line = line, box = box, plate = plate, surface = surface, picture = picture, folio = folio, icon = icon, btn = btn, check = check, hit = hit,
   canvasSize = function()
-    local h = scroll:GetHeight()
-    return content:GetWidth(), h and h > 0 and h or frame:GetHeight() - 134
+    local height = frame.fitLayoutHeight or frame:GetHeight()
+    return content:GetWidth(), math.max(0, height - pageChrome())
   end,
   entry = entry, playerPortrait = playerPortrait,
   segments = segments, fold = fold, questButtonOptions = questButtonOptions,
   questSearch = questSearch, sectionTitle = sectionTitle, goldRuleAt = goldRuleAt, refresh = function() refresh() end,
+  scrollOffset = function() return scroll:GetVerticalScroll() end,
+  scrollTo = function(y) scroll:SetVerticalScroll(math.min(y, scroll:GetVerticalScrollRange())) end,
+  pinListAction = function(label, action)
+    listBar:SetLabel(label)
+    listBar.codexLabel = label
+    listBar:SetScript("OnClick", action)
+    listBar:Show()
+    scroll:SetPoint("TOPLEFT", page, "TOPLEFT", 8, -40)
+  end,
   openLevel = function(l) viewLevel = l; activeTab = "level"; refresh() end,
   refreshTop = function() if scroll then scroll:SetVerticalScroll(0) end; refresh() end }
 
@@ -1711,17 +1777,46 @@ function ns.refreshTab(key)
 end
 
 -- The window's height: db.windowHeight (Settings > This window, or the corner grip), kept on screen.
--- Auto fits Journey to the screen and uses the registered height or ns.WINDOW_H for other tabs.
-ns.WINDOW_H, ns.WINDOW_MIN_H, ns.WINDOW_FIT = 620, 460, 9999
-ns.TALL_TABS = { journey = true }
+ns.WINDOW_H, ns.WINDOW_SHORT_H, ns.WINDOW_MIN_H, ns.WINDOW_FIT = 800, 620, 460, 9999
+function ns.windowWidthIndex()
+  local saved = ns.db().windowWidth
+  for i, key in ipairs(WIDTH_KEYS) do if key == saved then return i end end
+  return 2
+end
+
+function ns.setWindowWidthIndex(i)
+  if not WIDTH_KEYS[i] then return end
+  ns.db().windowWidth = WIDTH_KEYS[i]
+  if frame and frame:IsShown() then refresh() else ns.placeWindow() end
+end
+
+local function windowGeometry()
+  local scale = tonumber(ns.db().windowScale) or 1
+  local screenWidth, screenHeight = UIParent:GetWidth(), UIParent:GetHeight()
+  local preferred = WIDTH_PRESETS[ns.windowWidthIndex()]
+  local available = screenWidth and screenWidth > 32 and math.floor((screenWidth - 32) / scale) - 72 or preferred
+  local width = math.max(MIN_WIDTH, math.min(preferred, available)) + 72
+  if screenWidth and screenWidth > 32 then scale = math.min(scale, (screenWidth - 32) / width) end
+  if screenHeight and screenHeight > 200 then scale = math.min(scale, (screenHeight - 70) / ns.WINDOW_MIN_H) end
+  return width, scale
+end
 local function screenRoom(scale)
   local h = tonumber(UIParent:GetHeight())
   if not h or h < 200 then return nil end
   return math.floor((h - 70) / (scale or 1)) -- the banner above and the tabs below stay on screen
 end
-function ns.windowHeight(scale)
-  local want = tonumber(ns.db().windowHeight) or (ns.TALL_TABS[activeTab] and ns.WINDOW_FIT)
-    or tabHeights[activeTab] or ns.WINDOW_H
+function ns.windowFitsPage() return ns.db().windowHeight == "page" end
+
+function ns.fitWindowToPage()
+  ns.db().windowHeight = "page"
+  if frame and frame:IsShown() then refresh() end
+end
+
+function ns.windowHeight(scale, measured)
+  local want = tonumber(ns.db().windowHeight) or ns.WINDOW_H
+  if ns.windowFitsPage() then
+    want = math.min(ns.WINDOW_H, measured or (frame and frame:GetHeight()) or ns.WINDOW_H)
+  end
   local room = screenRoom(scale or (frame and frame:GetScale()) or 1)
   if room then want = math.min(want, room) end
   return math.floor(math.max(ns.WINDOW_MIN_H, want))
@@ -1729,13 +1824,9 @@ end
 
 function ns.placeWindow()
   if not frame then return end
-  local db = ns.db()
-  local p = db.windowPos
-  local scale = db.windowScale or 1
-  if tabWidths[activeTab] then
-    local screenWidth = UIParent:GetWidth()
-    if screenWidth and screenWidth > 32 then scale = math.min(scale, (screenWidth - 32) / frame:GetWidth()) end
-  end
+  local p = ns.db().windowPos
+  local width, scale = windowGeometry()
+  frame:SetWidth(width)
   frame:SetScale(scale)
   frame:SetHeight(ns.windowHeight(scale))
   frame:ClearAllPoints()
@@ -1745,21 +1836,20 @@ end
 refresh = function(professionSnapshot)
   if not (frame and frame:IsShown()) then return end
   local me = UnitLevel("player")
-  local width = tabWidths[activeTab] or W
-  local minWidth = tabMinWidths[activeTab]
-  if minWidth then
-    local screenWidth = UIParent:GetWidth()
-    if screenWidth and screenWidth > 32 then
-      local available = math.floor((screenWidth - 32) / (ns.db().windowScale or 1)) - 72
-      width = math.max(minWidth, math.min(width, available))
-    end
-  end
-  if content:GetWidth() ~= width then
-    content:SetWidth(width)
-    frame:SetWidth(width + 72)
+  local outerWidth, scale = windowGeometry()
+  if frame:GetWidth() ~= outerWidth or math.abs(frame:GetScale() - scale) > 0.001
+      or math.abs(frame:GetHeight() - ns.windowHeight(scale)) > 1 then
     ns.placeWindow()
-  elseif math.abs((frame:GetHeight() or 0) - ns.windowHeight()) > 1 then
-    ns.placeWindow() -- a tab with another height (the Journey book is tall)
+  end
+  W = outerWidth - 72
+  ns.ui.W = W
+  content:SetWidth(W)
+  if frame.tabRowWidth ~= outerWidth and #tabs > 0 then
+    local available = outerWidth - 28 - TAB_GAP * (#tabs - 1)
+    for i, tab in ipairs(tabs) do
+      tab:SetWidth(math.floor(available * i / #tabs) - math.floor(available * (i - 1) / #tabs))
+    end
+    frame.tabRowWidth = outerWidth
   end
   viewLevel = viewLevel or me
   if viewLevel < 1 then viewLevel = 1 elseif viewLevel > 60 then viewLevel = 60 end
@@ -1786,9 +1876,10 @@ refresh = function(professionSnapshot)
     end
   end
   subBar:SetShown(strip)
+  frame.pageTop = strip and 130 or 100
   page:ClearAllPoints()
-  page:SetPoint("TOPLEFT", 14, strip and -130 or -100)
-  page:SetPoint("BOTTOMRIGHT", -14, 14)
+  page:SetPoint("TOPLEFT", 14, -frame.pageTop)
+  page:SetPoint("BOTTOMRIGHT", -14, PAGE_BOTTOM)
   -- remember where the tab we're leaving (or redrawing) was scrolled to
   if shownTab then scrollPos[shownTab] = scroll:GetVerticalScroll() or 0 end
   local edit = pools.edit and pools.edit.list[1]
@@ -1803,7 +1894,12 @@ refresh = function(professionSnapshot)
     end
   end
   releaseAll()
+  listBar:Hide()
+  scroll:SetPoint("TOPLEFT", page, "TOPLEFT", 8, -10)
+  if ns.windowFitsPage() then frame.fitLayoutHeight = math.min(ns.WINDOW_H, screenRoom(scale) or ns.WINDOW_H) end
   local h = renderers[activeTab](viewLevel, professionSnapshot) or 0
+  frame.fitLayoutHeight = nil
+  if ns.windowFitsPage() then frame:SetHeight(ns.windowHeight(scale, h + pageChrome())) end
   content:SetHeight(math.max(h, 10))
   shownTab = activeTab
   if scroll.UpdateScrollChildRect then scroll:UpdateScrollChildRect() end
@@ -1892,6 +1988,7 @@ local function listFocusables()
     if c[1] and c[1]:IsShown() then out[#out + 1] = { frame = c[1], x = c[2], y = -40, fixed = true } end
   end
   local h = content:GetHeight() or 0
+  if listBar:IsShown() then out[#out + 1] = { frame = listBar, x = 75, y = -16, fixed = true } end
   for i, t in ipairs(tabs) do out[#out + 1] = { frame = t, x = i * W / #tabs, y = h + 40, fixed = true } end
   local shown = {}
   for _, b in pairs(subButtons or {}) do if b:IsShown() then shown[#shown + 1] = b end end
@@ -1971,7 +2068,7 @@ end
 
 local function makeFrame()
   frame = A.frame("Frame", "LevelingCodexFrame", UIParent)
-  frame:SetSize(640, 620)
+  frame:SetSize(DEFAULT_WIDTH + 72, ns.WINDOW_H)
   frame:SetFrameStrata("DIALOG")
   frame:SetMovable(true)
   frame:EnableMouse(true)
@@ -1989,8 +2086,14 @@ local function makeFrame()
   header:SetPoint("TOPLEFT", 12, -12); header:SetPoint("TOPRIGHT", -12, -12); header:SetHeight(84)
   header:EnableMouse(true)
   header:RegisterForDrag("LeftButton")
-  header:SetScript("OnDragStart", function() frame:StartMoving() end)
+  header:SetScript("OnDragStart", function()
+    if ns.db().windowLocked then return end
+    header.moving = true
+    frame:StartMoving()
+  end)
   header:SetScript("OnDragStop", function()
+    if not header.moving then return end
+    header.moving = nil
     frame:StopMovingOrSizing()
     local p1, _, p2, x, y = frame:GetPoint(1)
     ns.db().windowPos = { p1, p2, x, y }
@@ -2038,11 +2141,11 @@ local function makeFrame()
   -- the page: a dark inset with the scrolling content
   page = inset(frame)
   page:SetPoint("TOPLEFT", 14, -100)
-  page:SetPoint("BOTTOMRIGHT", -14, 14)
+  page:SetPoint("BOTTOMRIGHT", -14, PAGE_BOTTOM)
   -- the grip in the bottom right corner: drag it to make the window taller or shorter
   local grip = CreateFrame("Button", "LevelingCodexSizeGrip", frame)
   grip:SetSize(16, 16)
-  grip:SetPoint("BOTTOMRIGHT", -4, 4)
+  grip:SetPoint("BOTTOMRIGHT", -4, PAGE_BOTTOM - 5)
   grip:SetFrameLevel(frame:GetFrameLevel() + 30)
   local gt = grip:CreateTexture(nil, "OVERLAY")
   gt:SetAllPoints(grip)
@@ -2069,8 +2172,11 @@ local function makeFrame()
     ns.placeWindow()
   end)
   scroll = CreateFrame("ScrollFrame", nil, page, "UIPanelScrollFrameTemplate")
-  scroll:SetPoint("TOPLEFT", 8, -10)
+  scroll:SetPoint("TOPLEFT", page, "TOPLEFT", 8, -10)
   scroll:SetPoint("BOTTOMRIGHT", -28, 10)
+  listBar = A.button(page, 150, 22)
+  listBar:SetPoint("TOPLEFT", 8, -10)
+  listBar:Hide()
   ns.skinSupport.scrollBar(scroll)
   content = CreateFrame("Frame", nil, scroll)
   content:SetSize(W, 10)
@@ -2082,13 +2188,13 @@ local function makeFrame()
   top:SetAllPoints(content)
   top:SetFrameLevel(content:GetFrameLevel() + 20) -- above the icons (overlay + 1)
 
-  -- tabs hang below the window, like the character sheet's
+  -- Equal-width tabs sit inside the footer and follow the page's edges.
   tabs = {}
   local prev
   for i, t in ipairs(topTabs()) do
-    local b = A.tab(frame, t[2])
-    if i == 1 then b:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 16, 8)
-    else b:SetPoint("LEFT", prev, "RIGHT", -12, 0) end
+    local b = A.dockedTab(frame, t[2])
+    if i == 1 then b:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 14, 13)
+    else b:SetPoint("LEFT", prev, "RIGHT", TAB_GAP, 0) end
     b.key = t[1]
     b:SetScript("OnClick", function()
       local last = lastInGroup[t[1]]
@@ -2115,14 +2221,6 @@ local function makeFrame()
       subButtons[key] = b
     end
   end
-  -- Too many tabs for the window's width: every tab shrinks by the same share (12 px overlap each).
-  local total, avail = -12 * (#tabs - 1), (tonumber(frame:GetWidth()) or 0) - 32
-  for _, b in ipairs(tabs) do total = total + (tonumber(b:GetWidth()) or 0) end
-  if avail > 0 and total > avail then
-    local share = (avail + 12 * (#tabs - 1)) / (total + 12 * (#tabs - 1))
-    for _, b in ipairs(tabs) do b:SetWidth(math.floor((tonumber(b:GetWidth()) or 0) * share)) end
-  end
-
   ns.skinSupport.fonts(frame) -- the title, kicker and tabs (the pooled text sets its own: styleFS)
   frame:SetScript("OnShow", function() viewLevel = viewLevel or UnitLevel("player"); refresh() end)
   -- after OnShow is set: the controller (Gamepad.lua) hooks it
@@ -2213,6 +2311,9 @@ local function makeCopy()
   end)
   copy.useB.codexLabel = "Use this code"
   copy.useB:SetPoint("RIGHT", copy.done, "LEFT", -6, 0)
+  eb:SetScript("OnEnterPressed", function()
+    if copy.singleLine and copy.useB:IsShown() then copy.useB:Click() end
+  end)
   local close = CreateFrame("Button", nil, copy, "UIPanelCloseButton")
   close:SetPoint("TOPRIGHT", -6, -6)
   if C.eui then ns.skinSupport.call("CloseButton", close) end
@@ -2251,6 +2352,10 @@ function ns.showMacroCopy(m, list, step)
   copy.count:SetText(many and ("Macro " .. copy.index .. " of " .. #copy.list .. " to make yourself") or "")
   copy.nextB:SetShown(many); copy.prevB:SetShown(many)
   copy.paste = cur.paste and true or false
+  copy.singleLine = cur.singleLine and true or false
+  copy:SetHeight(copy.singleLine and 168 or 330)
+  copy.edit:SetMultiLine(not copy.singleLine)
+  copy.edit:SetHeight(copy.singleLine and 22 or 180)
   copy.useB:SetShown(copy.paste)
   -- a paste box names its own action ("Save note"); Done then reads Cancel, since it keeps nothing
   local use = cur.acceptLabel or "Use this code"

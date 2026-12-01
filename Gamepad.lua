@@ -189,12 +189,12 @@ end
 -- A never presses something you can't see.
 local function keepInView(st)
   local cur, sc = st.focus, st.opts.scroll
-  if not (cur and sc) or cur.fixed then return end
+  if not (cur and sc) then return end
   local okOff, off = pcall(sc.GetVerticalScroll, sc)
   off = okOff and tonumber(off) or 0
   local okH, visible = pcall(sc.GetHeight, sc)
   visible = (okH and tonumber(visible) and visible > 0) and visible or 480
-  if cur.y >= off and cur.y <= off + visible then return end
+  if not cur.fixed and cur.y >= off and cur.y <= off + visible then return end
   local best, bestD
   for _, it in ipairs(list(st)) do
     if not it.fixed and it.y >= off and it.y <= off + visible then
@@ -214,7 +214,9 @@ local function stickUpdate(_, elapsed)
   local ok, off = pcall(sc.GetVerticalScroll, sc)
   local okR, range = pcall(sc.GetVerticalScrollRange, sc)
   off, range = (ok and tonumber(off)) or 0, (okR and tonumber(range)) or 0
-  pcall(sc.SetVerticalScroll, sc, math.max(0, math.min(off - st.stickY * STICK_SPEED * elapsed, range)))
+  local want = math.max(0, math.min(off - st.stickY * STICK_SPEED * elapsed, range))
+  if want == off then return end
+  pcall(sc.SetVerticalScroll, sc, want)
   keepInView(st)
 end
 

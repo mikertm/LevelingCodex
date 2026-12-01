@@ -9,13 +9,9 @@ local function try(...) return Q.try(...) end
 local zoneOf, here, now, level = J.zoneOf, J.here, J.now, J.level
 local PIN, ICON = J.PIN, J.ICON
 
-local BOOK_W = 900 -- the tab's width
 local EDGE = 12 -- leather showing round the pages
 local SPINE = 20 -- between the two pages
 local PAD = 20 -- inside a page
-local PAGE_W = (BOOK_W - 2 * EDGE - SPINE) / 2
-local COL_W = PAGE_W - 2 * PAD
-J.BOOK = { width = BOOK_W, page = PAGE_W, column = COL_W }
 
 local filter = 1
 local FILTERS = { "All", "Quests", "Battles", "Fortunes", "Fellowship", "Travels", "Deaths", "Endgame" }
@@ -1858,17 +1854,19 @@ local FOOTER = 34 -- the page numbers under the columns
 
 local function render()
   local U, C = ns.ui, ns.C
+  local pageWidth = (U.W - 2 * EDGE - SPINE) / 2
+  local columnWidth = pageWidth - 2 * PAD
   local st = ns.stats and select(2, ns.stats.data())
   if ns.settingsLost or not st then st = ns.stats and (ns.stats.data()) end
   local _, curName = here()
-  local V = { U = U, C = C, W = BOOK_W, j = J.data(), lvl = level(), totals = st and st.totals or {}, curName = curName,
+  local V = { U = U, C = C, W = U.W, j = J.data(), lvl = level(), totals = st and st.totals or {}, curName = curName,
     name = J.voice and J.voice.fullName() or Q.plain(try(UnitName, "player") or "Adventurer"), className = Q.plain((try(UnitClass, "player")) or ""),
     race = Q.plain((try(UnitRace, "player")) or "") }
   local P = Book.palette(C)
   V.readable = function(c) return readable(C, c) end
   V.P = P
-  V.L = column(V, P, EDGE + PAD, COL_W)
-  V.R = column(V, P, EDGE + PAGE_W + SPINE + PAD, COL_W)
+  V.L = column(V, P, EDGE + PAD, columnWidth)
+  V.R = column(V, P, EDGE + pageWidth + SPINE + PAD, columnWidth)
   local y = cover(V)
   local lit
   y, lit = ribbons(V, y)
@@ -1876,13 +1874,13 @@ local function render()
   if pg.pre then y = pg.pre(V, y) end
   -- the spread: running heads, the columns, page numbers, then the sheets under them
   local top = y + 4
-  local lx, rx = EDGE, EDGE + PAGE_W + SPINE
+  local lx, rx = EDGE, EDGE + pageWidth + SPINE
   local headY = top + 14
-  U.T("THE JOURNEY OF " .. V.name:upper(), lx + PAD, headY, COL_W, "label", P.inkSoft, "CENTER")
-  U.T((pg.name or ""):upper(), rx + PAD, headY, COL_W, "label", P.inkSoft, "CENTER")
+  U.T("THE JOURNEY OF " .. V.name:upper(), lx + PAD, headY, columnWidth, "label", P.inkSoft, "CENTER")
+  U.T((pg.name or ""):upper(), rx + PAD, headY, columnWidth, "label", P.inkSoft, "CENTER")
   local ink = P.ink or P.light
-  U.rect(lx + PAD + 40, headY + 16, COL_W - 80, 1, { ink[1], ink[2], ink[3], 0.25 }, "border")
-  U.rect(rx + PAD + 40, headY + 16, COL_W - 80, 1, { ink[1], ink[2], ink[3], 0.25 }, "border")
+  U.rect(lx + PAD + 40, headY + 16, columnWidth - 80, 1, { ink[1], ink[2], ink[3], 0.25 }, "border")
+  U.rect(rx + PAD + 40, headY + 16, columnWidth - 80, 1, { ink[1], ink[2], ink[3], 0.25 }, "border")
   local draw = pg.draw or overviewPage
   -- a page that fails keeps the book standing: a line says so, and the chat names the error once
   local ok, ly, ry = pcall(draw, V, headY + 30)
@@ -1890,24 +1888,24 @@ local function render()
     local why = Q.plain(tostring(ly))
     J.pageError = why
     if not J.pageErrorSaid then J.pageErrorSaid = true; ns.say("journey page error: " .. why) end
-    U.T("This page hit a snag and could not be drawn: " .. why, lx + PAD, headY + 30, COL_W, "small", DEATH_INK)
+    U.T("This page hit a snag and could not be drawn: " .. why, lx + PAD, headY + 30, columnWidth, "small", DEATH_INK)
     ly, ry = headY + 90, headY + 90
   end
   ry = ry or ly
   local bottom = math.max(ly, ry, top + 260) + 6
   local h = bottom - top + FOOTER
   local n = V.pageNo or lit * 2
-  U.T("- " .. n .. " -", lx + PAD, bottom + 8, COL_W, "small", P.inkSoft, "CENTER")
-  U.T("- " .. (n + 1) .. " -", rx + PAD, bottom + 8, COL_W, "small", P.inkSoft, "CENTER")
-  Book.sheet(U, P, lx, top, PAGE_W, h, "left")
-  Book.sheet(U, P, rx, top, PAGE_W, h, "right")
+  U.T("- " .. n .. " -", lx + PAD, bottom + 8, columnWidth, "small", P.inkSoft, "CENTER")
+  U.T("- " .. (n + 1) .. " -", rx + PAD, bottom + 8, columnWidth, "small", P.inkSoft, "CENTER")
+  Book.sheet(U, P, lx, top, pageWidth, h, "left")
+  Book.sheet(U, P, rx, top, pageWidth, h, "right")
   -- the spine between the sheets and a ribbon marking your chapter
-  Book.gutter(U, lx + PAGE_W, top, SPINE, h)
+  Book.gutter(U, lx + pageWidth, top, SPINE, h)
   local band = J.bandColor(V.lvl)
   local mark = { band[1] * 0.7, band[2] * 0.7, band[3] * 0.7, 1 }
-  U.rect(rx + PAGE_W - 46, top - 6, 14, 52, mark, "border", 6)
-  U.rect(rx + PAGE_W - 46, top - 6, 1, 52, { 0, 0, 0, 0.35 }, "border", 7)
-  U.rect(rx + PAGE_W - 33, top - 6, 1, 52, { 0, 0, 0, 0.35 }, "border", 7)
+  U.rect(rx + pageWidth - 46, top - 6, 14, 52, mark, "border", 6)
+  U.rect(rx + pageWidth - 46, top - 6, 1, 52, { 0, 0, 0, 0.35 }, "border", 7)
+  U.rect(rx + pageWidth - 33, top - 6, 1, 52, { 0, 0, 0, 0.35 }, "border", 7)
   local total = top + h + EDGE
   Book.leather(U, C, 0, 0, V.W, total)
   return total + 8
@@ -1918,4 +1916,4 @@ J.draw = { page = page, cardTitle = cardTitle, dayOf = dayOf, plural = plural, d
   listCard = listCard, itemIcon = itemIcon, DEATH_INK = DEATH_INK, flow = flow, initialed = initialed,
   readable = readable, ornament = ornament, mapArt = mapArt }
 
-ns.addTab("journey", "Journey", render, BOOK_W)
+ns.addTab("journey", "Journey", render)

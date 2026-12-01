@@ -509,6 +509,31 @@ end
 -- 3 px lower, as in the game's CharacterFrameTabButtonTemplate.
 local TAB_X = { { 0, 0.15625 }, { 0.15625, 0.84375 }, { 0.84375, 1 } }
 local TAB_BOTTOM = { inactive = 1, active = 0.546875 }
+-- The Codex footer uses full-width plates without the character-sheet art's transparent ends.
+function A.dockedTab(parent, text)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetHeight(28)
+  b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  b.label:SetPoint("CENTER")
+  b.label:SetText(text)
+
+  local bg = b:CreateTexture(nil, "BACKGROUND")
+  bg:SetAllPoints()
+  local line = b:CreateTexture(nil, "ARTWORK")
+  line:SetPoint("TOPLEFT")
+  line:SetPoint("TOPRIGHT")
+  line:SetHeight(2)
+  local hover = b:CreateTexture(nil, "HIGHLIGHT")
+  hover:SetAllPoints()
+  hover:SetColorTexture(1, 1, 1, 0.10)
+  function b:SetSelected(on)
+    bg:SetColorTexture(rgba(on and C.btnOn or C.panel))
+    line:SetColorTexture(rgba(on and C.accent or C.edgeSoft))
+    b.label:SetTextColor(rgba(on and C.btnOnInk or C.light))
+  end
+  return b
+end
+
 function A.tab(parent, text)
   local b = CreateFrame("Button", nil, parent)
   b:SetHeight(32)

@@ -169,34 +169,41 @@ end
 local function equippedName(it,known)
   return it and it.name or (known and "Empty slot" or "Equipment unavailable")
 end
-local function paperSlot(n,x,y,w,ctx)
+local function paperSlot(n,x,y,w,h,ctx)
   local it=ctx.snapshot.slots[n]
   local label=L.slotNames[n]
-  U.surface(x,y,w,29,it and C.btnOff or C.background,C.edgeSoft)
+  U.surface(x,y,w,h,it and C.btnOff or C.background,C.edgeSoft)
   local art=it and it.icon or ("Interface\\PaperDoll\\UI-PaperDoll-Slot-"..(SLOT_ART[n] or "Chest"))
   local name=equippedName(it,ctx.snapshot.equipmentKnown)
-  itemIcon(it,x+5,y+3,23,label,name,art):EnableMouse(false)
-  line(label,x+38,y+1,w-56,"small",C.dim)
-  line(name,x+38,y+14,w-56,"small",it and quality(it.quality) or C.dim)
-  line(">",x+w-16,y+8,10,"small",C.accent)
-  local b=action(x,y,w,29,"Browse "..label,name,function() chooseSlot(n,slotKey(n,ctx)) end,"Browse "..label)
+  local pad=math.floor((h-29)/2)
+  itemIcon(it,x+5,y+3+pad,23,label,name,art):EnableMouse(false)
+  line(label,x+38,y+1+pad,w-56,"small",C.dim)
+  line(name,x+38,y+14+pad,w-56,"small",it and quality(it.quality) or C.dim)
+  line(">",x+w-16,y+8+pad,10,"small",C.accent)
+  local b=action(x,y,w,h,"Browse "..label,name,function() chooseSlot(n,slotKey(n,ctx)) end,"Browse "..label)
   if it then itemTip(b,it) end
 end
 local function character(y,ctx)
   line("Your equipment",16,y+1,330,"head",C.gold)
   line("Select a slot to browse upgrades",WIDTH-352,y+7,336,"small",C.dim,"RIGHT")
   local top=y+34
-  local left,center,right=12,316,566
-  U.surface(left,top,292,330,C.panel,C.edgeSoft)
-  U.surface(right,top,292,330,C.panel,C.edgeSoft)
-  line("Armor",left+12,top+10,266,"body",C.gold)
-  line("Accessories",right+12,top+10,266,"body",C.gold)
-  line("Weapons",right+12,top+198,266,"body",C.gold)
-  for i,n in ipairs(ARMOR_SLOTS) do paperSlot(n,left+12,top+32+(i-1)*32,268,ctx) end
-  for i,n in ipairs(ACCESSORY_SLOTS) do paperSlot(n,right+12,top+32+(i-1)*32,268,ctx) end
-  for i,n in ipairs(WEAPON_SLOTS) do paperSlot(n,right+12,top+224+(i-1)*32,268,ctx) end
+  local _,viewport=U.canvasSize()
+  local extra=ns.windowFitsPage() and 0 or math.max(0,math.min(17,math.floor((viewport-top-348)/9)))
+  local rowHeight,pitch=29+extra,32+extra
+  local height=330+9*extra
+  local sideWidth=(WIDTH-286)/2
+  local left,center,right=12,24+sideWidth,274+sideWidth
+  U.surface(left,top,sideWidth,height,C.panel,C.edgeSoft)
+  U.surface(right,top,sideWidth,height,C.panel,C.edgeSoft)
+  line("Armor",left+12,top+10,sideWidth-24,"body",C.gold)
+  line("Accessories",right+12,top+10,sideWidth-24,"body",C.gold)
+  line("Weapons",right+12,top+198+5*extra,sideWidth-24,"body",C.gold)
+  for i,n in ipairs(ARMOR_SLOTS) do paperSlot(n,left+12,top+32+(i-1)*pitch,sideWidth-24,rowHeight,ctx) end
+  for i,n in ipairs(ACCESSORY_SLOTS) do paperSlot(n,right+12,top+32+(i-1)*pitch,sideWidth-24,rowHeight,ctx) end
+  for i,n in ipairs(WEAPON_SLOTS) do paperSlot(n,right+12,top+224+5*extra+(i-1)*pitch,sideWidth-24,rowHeight,ctx) end
 
-  U.surface(center,top,238,330,C.panel,C.edgeSoft)
+  U.surface(center,top,238,height,C.panel,C.edgeSoft)
+  top=top+math.floor((height-330)/2)
   if not Theme.eui then U.picture(ART.."loot-stage.tga",center+1,top+1,236,249) end
   U.surface(center+47,top+30,144,144,C.background,C.edge)
   U.rect(center+48,top+31,142,142,C.background,nil,3)
@@ -217,7 +224,7 @@ local function character(y,ctx)
   U.rect(center+1,top+250,236,1,C.edgeSoft,"border")
   button("Compare an item",center+17,top+259,204,function() section="Compare";message=nil;refresh(true) end,true)
   button("Open tracked items",center+17,top+287,204,function() section="Tracked";message=nil;refresh(true) end)
-  return top+340
+  return y+44+height
 end
 
 local function baseline(y,ctx)
@@ -1486,6 +1493,7 @@ local function detailSidebar(y,ctx)
 end
 
 local function render()
+  WIDTH=U.W
   palette()
   local ctx=context();local p=ctx.profile
   local mapPin=L.mapTarget and L.mapTarget()
@@ -1551,10 +1559,14 @@ local function render()
   elseif section=="Tracked" then y=tracked(y)
   else y=profiles(y,ctx) end
   local height=math.max(484,y+8,(sideBottom or 0)+8)
+  if not ns.windowFitsPage() then
+    local _, viewport=U.canvasSize()
+    height=math.max(height,viewport)
+  end
   U.folio(height,C.background,WIDTH)
   return height
 end
-ns.addTab("loot","Loot",render,WIDTH)
+ns.addTab("loot","Loot",render)
 function L.open(want,ref,source)
   if want then section=want end
   if ref then

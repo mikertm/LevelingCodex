@@ -194,7 +194,6 @@ local function progressLabel(entry)
 end
 
 local Book = ns.art.book
-local PREP_WIDTH, PREP_HEIGHT, PREP_MIN_WIDTH = 1000, 820, 700
 
 local function seal(U, icon, x, y, size, edge)
   U.rect(x, y, size, size, edge, "border", 2)
@@ -613,4 +612,4 @@ ns.addTab("prep", "Max Level Prep", function()
   local width, height = UI.canvasSize()
   return ns.renderMaxLevelPrep(UI, width, UnitLevel("player") or 1,
     ns.openQuestGuide and function(guide) ns.openQuestGuide(guide, "prepTab") end, height)
-end, PREP_WIDTH, PREP_HEIGHT, PREP_MIN_WIDTH)
+end)

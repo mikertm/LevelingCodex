@@ -217,9 +217,13 @@ local function makeViewer()
   viewer:EnableMouse(true)
   viewer:RegisterForDrag("LeftButton")
   viewer:SetScript("OnDragStart", function(self)
-    if not ns.db().questLocked then self:StartMoving() end
+    if ns.db().questLocked then return end
+    self.dragging = true
+    self:StartMoving()
   end)
   viewer:SetScript("OnDragStop", function(self)
+    if not self.dragging then return end
+    self.dragging = nil
     self:StopMovingOrSizing()
     local point, _, relative, x, y = self:GetPoint()
     if point then ns.db().questPosition = { point, relative, x, y } end
@@ -1892,6 +1896,171 @@ local function putNext(b)
   cursor = cursor + 14
 end
 
+-- Keep the viewer's rendering helpers scoped within Lua 5.1's chunk-local limit.
+do
+local GUIDE_ROW_H, GUIDE_LIST_H = 34, 170
+local GUIDE_STATUS = { done = "Done", skipped = "Skipped", deferred = "Earlier", blocked = "Blocked" }
+
+local function makeGuideList()
+  local list = CreateFrame("ScrollFrame", nil, viewer, "UIPanelScrollFrameTemplate")
+  list:SetSize(WIDTH - 24, GUIDE_LIST_H)
+  list:EnableMouseWheel(true)
+  list:SetScript("OnMouseWheel", function(self, delta)
+    if try(IsControlKeyDown) then viewer:GetScript("OnMouseWheel")(viewer, delta); return end
+    local y = self:GetVerticalScroll() - delta * GUIDE_ROW_H * 3
+    self:SetVerticalScroll(math.max(0, math.min(y, self:GetVerticalScrollRange())))
+  end)
+  ns.skinSupport.scrollBar(list)
+  local body = CreateFrame("Frame", nil, list)
+  body:SetSize(WIDTH - 24, 1)
+  list:SetScrollChild(body)
+  list.body, list.buttons = body, {}
+  for i = 1, GUIDE_LIST_H / GUIDE_ROW_H + 1 do
+    local b = CreateFrame("Button", nil, body)
+    b:SetSize(WIDTH - 24, GUIDE_ROW_H)
+    local bg = b:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    b.bg = bg
+    b.rule = b:CreateTexture(nil, "ARTWORK")
+    b.rule:SetPoint("BOTTOMLEFT")
+    b.rule:SetPoint("BOTTOMRIGHT")
+    b.rule:SetHeight(1)
+    b.mark = b:CreateTexture(nil, "ARTWORK")
+    b.mark:SetPoint("TOPLEFT")
+    b.mark:SetPoint("BOTTOMLEFT")
+    b.mark:SetWidth(3)
+    local hover = b:CreateTexture(nil, "HIGHLIGHT")
+    hover:SetAllPoints()
+    hover:SetColorTexture(1, 1, 1, 0.08)
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetSize(14, 14)
+    b.icon:SetPoint("LEFT", 5, 0)
+    local function label(x, y, w)
+      local s = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+      s:SetPoint("TOPLEFT", x, -y)
+      s:SetWidth(w)
+      s:SetJustifyH("LEFT")
+      s:SetWordWrap(false)
+      return s
+    end
+    b.action = label(26, 10, 64)
+    b.name = label(93, 3, WIDTH - 123)
+    b.status = label(93, 17, WIDTH - 123)
+    b:SetScript("OnClick", function(self)
+      if not self.row then return end
+      Q.jump(self.row.section, self.row)
+      ns.questRefresh()
+    end)
+    b:SetScript("OnEnter", A.showTip)
+    b:SetScript("OnLeave", A.hideTip)
+    list.buttons[i] = b
+  end
+  function list:DrawRows()
+    local first = math.floor(self:GetVerticalScroll() / GUIDE_ROW_H) + 1
+    local current, active = Q.current(), Q.routeRow()
+    for i, button in ipairs(self.buttons) do
+      local n = first + i - 1
+      local row = self.rows and self.rows[n]
+      button.row = row
+      button:SetShown(row ~= nil)
+      if row then
+        local step = row.step
+        local style = ns.questKindStyle(ns.questStepKind(step), step)
+        local selected = row == current
+        button:ClearAllPoints()
+        button:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -(n - 1) * GUIDE_ROW_H)
+        ns.questMap.paintIcon(button.icon, step, 14, 7)
+        button.codexLabel = Q.plain(step.name or Q.label(step))
+        button.name:SetText(button.codexLabel)
+        button.action:SetText(style.label)
+        button.tipTitle = button.codexLabel
+        button.tipText = step.quest and Q.questStatus(row) or GUIDE_STATUS[row.state] or "To do"
+        button.status:SetText(button.tipText)
+        button.bg:SetColorTexture(ns.rgba(selected and ns.C.btnOn or n % 2 == 0 and ns.C.panel or ns.C.btnOff))
+        button.rule:SetColorTexture(ns.rgba(ns.C.edgeSoft))
+        button.mark:SetColorTexture(ns.rgba(ns.C.gold))
+        button.mark:SetShown(row == active)
+        button.name:SetTextColor(ns.rgba(ns.C.light))
+        button.status:SetTextColor(ns.rgba(selected and ns.C.light or ns.C.dim))
+        button.action:SetTextColor(ns.rgba(style.color))
+      end
+    end
+  end
+  list:HookScript("OnVerticalScroll", function(self) self:DrawRows() end)
+  viewer.guideList = list
+  return list
+end
+
+local function drawGuideList(section, row, compact)
+  local toggle, list = viewer.guideListToggle, viewer.guideList
+  if list and list.section and list.section ~= section then
+    viewer.guideListOpen, list.section = nil, nil
+  end
+  if viewer.guideListResume then viewer.guideListResume:Hide() end
+  if section.category ~= "special" or compact then
+    if toggle then toggle:Hide() end
+    if list then list:Hide() end
+    if section.category ~= "special" then viewer.guideListOpen = nil end
+    return
+  end
+  if not toggle then
+    toggle = A.button(viewer, 150, 22)
+    toggle:SetScript("OnClick", function()
+      viewer.guideListOpen = not viewer.guideListOpen
+      ns.questRefresh()
+    end)
+    viewer.guideListToggle = toggle
+    local resume = A.button(viewer, 150, 22)
+    resume:SetLabel("Back to current step")
+    resume.codexLabel = "Back to current step"
+    resume:SetScript("OnClick", function()
+      if viewer.guideList then viewer.guideList:Hide() end -- reset the scroll to the active step
+      Q.leaveReview()
+      ns.questRefresh()
+    end)
+    resume:Hide()
+    viewer.guideListResume = resume
+  end
+  local open = viewer.guideListOpen
+  toggle.codexLabel = open and "Hide guide steps" or "Show guide steps"
+  toggle:SetLabel(toggle.codexLabel)
+  toggle:ClearAllPoints()
+  toggle:SetPoint("TOPLEFT", viewer, "TOPLEFT", LEFT, -cursor)
+  toggle:Show()
+  local active = Q.routeRow()
+  if row and active and active ~= row then
+    local resume = viewer.guideListResume
+    resume:ClearAllPoints()
+    resume:SetPoint("TOPLEFT", viewer, "TOPLEFT", LEFT + 162, -cursor)
+    resume:Show()
+  end
+  cursor = cursor + 28
+  if not open then
+    if list then list:Hide() end
+    return
+  end
+  list = list or makeGuideList()
+  local rows, selected = {}, 1
+  for _, candidate in ipairs(Q.rows()) do
+    if candidate.section == section and candidate.state ~= "filtered" then
+      rows[#rows + 1] = candidate
+      if candidate == row then selected = #rows end
+    end
+  end
+  local offset = list:IsShown() and list.section == section and list:GetVerticalScroll() or (selected - 1) * GUIDE_ROW_H
+  list.section, list.rows = section, rows
+  local height = math.max(GUIDE_ROW_H, math.min(#rows * GUIDE_ROW_H, GUIDE_LIST_H))
+  list:ClearAllPoints()
+  list:SetPoint("TOPLEFT", viewer, "TOPLEFT", LEFT, -cursor)
+  list:SetHeight(height)
+  list.body:SetHeight(math.max(1, #rows * GUIDE_ROW_H))
+  list:Show()
+  if list.UpdateScrollChildRect then list:UpdateScrollChildRect() end
+  list:SetVerticalScroll(math.min(offset, list:GetVerticalScrollRange()))
+  list:DrawRows()
+  cursor = cursor + height + 4
+end
+
 -- Party rows: green on your step, orange behind you (wait for them), the theme's accent ahead,
 -- dim in another guide or with no step shared.
 local function putParty(b)
@@ -2070,11 +2239,11 @@ function ns.questRefresh()
       if run then
         blocks[#blocks + 1] = { kind = "note", tone = "dim", text = "Dungeon quests ready - find a group when you want to run. Use the dungeon icon below." }
       end
-      if not isBossStep then addPreview(blocks, row, i) end
+      if not isBossStep and not (sec.category == "special" and viewer.guideListOpen) then addPreview(blocks, row, i) end
     else
       title.codexLabel = nil
       title:SetTextColor(ns.rgba(C.gold))
-      title:SetText(sec.alternate and "End of the alternate route" or "End of the leveling guide")
+      title:SetText(sec.side and "End of this guide" or sec.alternate and "End of the alternate route" or "End of the leveling guide")
       blocks[1] = { kind = "text", text = suggestion and "Try the suggested section below, or open Quests to choose another."
         or "Open Quests to revisit a section or check for missed quests." }
     end
@@ -2125,6 +2294,7 @@ function ns.questRefresh()
     end
     cursor = cursor + 3
     if paintBar(not isBossStep and row) then cursor = cursor + 12 end
+    drawGuideList(sec, row, compact)
     if not compact or isBossStep then
       draw(blocks)
     else
@@ -2185,6 +2355,7 @@ function ns.questRefresh()
   if Q.guideEnabled() then ns.partyStepChanged() end
   ns.refreshQuestTab()
   ns.refreshTab("prep")
+end
 end
 
 -- Quests tab > Report this step: what the guide sees, in the copy box, for a bug report.

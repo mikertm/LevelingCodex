@@ -967,7 +967,8 @@ function S.nativeModules()
     local displayWidth = UIParent:GetWidth()
     UIParent:SetWidth(950)
     MOCK.ns.ui.refresh()
-    check(win():GetWidth() <= 918 and win():GetScale() == 1, "Prep reflows on a narrower screen before shrinking text")
+    check(win():GetWidth() * win():GetScale() <= 918.01 and canvas:GetWidth() == 870,
+      "the shared window reflows the Prep canvas before scaling it to fit")
     UIParent:SetWidth(displayWidth)
     MOCK.ns.ui.refresh()
     click(win(), "Plan my next dungeon")
@@ -2400,6 +2401,62 @@ function S.guideRewards()
   click(win(), "Special")
   click(win(), "Cozy Sleeping Bag")
   check(questText(win(), "You get: " .. reward), "and so does its page")
+end
+
+function S.specialGuideLists()
+  MOCK.race, MOCK.level = "Human", 20
+  local sections = LevelingCodexQuests.ALLIANCE.sections
+  for i = 1, 132 do
+    local steps = {}
+    for j = 1, (i == 132 and 108 or 1) do
+      steps[j] = { type = "note", name = "Test step " .. j, text = "Test instructions " .. j,
+        map = j % 2 == 0 and 1429 or 1432 }
+    end
+    sections[#sections + 1] = { id = "test-special-" .. i, title = "Test guide " .. i,
+      zone = 1429, levels = { 1, 60 }, side = true, category = "special", steps = steps }
+  end
+  S.login()
+  slash("quests")
+  guidesView("Special")
+  local Q = MOCK.ns.quests
+  local before = Q.current()
+  local U = MOCK.ns.ui
+  local outer = win():GetWidth()
+  check(U.canvasSize() >= 800, "Special uses the wide canvas")
+  U.scrollTo(100000)
+  local offset = U.scrollOffset()
+  check(offset > 0, "the full guide library has a scroll range")
+  click(win(), "Test guide 132")
+  local back = findButton(win(), function(label) return label == "Back to guides" end)
+  check(back and select(2, back:GetPoint()) ~= select(2, findButton(win(), function(label) return label == "Test step 108" end):GetPoint()),
+    "Back to guides stays outside the scrolling step rows")
+  back:Click()
+  check(U.scrollOffset() == offset, "returning from a guide restores the library scroll position")
+  click(win(), "Test guide 132")
+  check(Q.current() == before, "browsing the guide leaves the current step alone")
+  click(win(), "Test step 108")
+  check(Q.current() == before and questText(win(), "Test instructions 108"), "selecting a library row previews it")
+  click(win(), "Follow this guide")
+  local overlay = questViewer()
+  click(overlay, "Show guide steps")
+  local list = overlay.guideList
+  check(list and list:GetVerticalScrollRange() > 0, "the viewer scrolls through the followed guide")
+  MOCK.fire(list, "OnMouseWheel", -1)
+  check(list:GetVerticalScroll() > 0, "the viewer's wheel scrolls the list")
+  list:SetVerticalScroll(list:GetVerticalScrollRange())
+  click(overlay, "Test step 108")
+  check(Q.current().step.name == "Test step 108" and Q.routeRow().step.name == "Test step 1",
+    "selecting a viewer row opens it without advancing the route")
+  click(overlay, "Back to current step")
+  check(Q.current() == Q.routeRow() and list:GetVerticalScroll() == 0, "the viewer returns to the active step and scrolls to it")
+  list:SetVerticalScroll(list:GetVerticalScrollRange())
+  click(overlay, "Test step 108")
+  click(overlay, "Hide guide steps")
+  click(overlay, "Back to current step")
+  check(Q.current() == Q.routeRow(), "the return control also works with the list closed")
+  click(win(), "See current step")
+  check(Q.current().step.name == "Test step 1", "the followed guide opens its current step")
+  check(win():GetWidth() == outer, "the wider Special canvas keeps the shared window size")
 end
 
 -- World map: a dotted route line from you, through a step's way-in points, to the step.
@@ -5474,6 +5531,7 @@ function S.questButtonSavedLayout()
   local _, _, _, tx, ty = target:GetPoint()
   check(math.abs(tx - (frame:GetLeft() * 0.7 + 56 - 30)) < 0.001
     and math.abs(ty - ((frame:GetTop() - frame:GetHeight()) * 0.7 - 10 + 11)) < 0.001, "bottom placement follows the scaled panel height")
+  MOCK.fire(frame, "OnDragStart", "LeftButton")
   frame._left, frame._top = 200, 600
   MOCK.fire(frame, "OnDragStop")
   check(math.abs(select(4, item:GetPoint()) - ((200 + frame:GetWidth()) * 0.7 + 30)) < 0.001,
@@ -5543,6 +5601,7 @@ function S.questButtonDragging()
   dragQuestHandle(targetMover, 13, -17)
   check(select(4, target:GetPoint()) == topX + 13 and select(5, target:GetPoint()) == topY - 17, "top handle saves the button's bottom anchor")
   local savedX = select(4, item:GetPoint())
+  MOCK.fire(frame, "OnDragStart", "LeftButton")
   frame._left = frame:GetLeft() + 60
   MOCK.fire(frame, "OnDragStop")
   check(select(4, item:GetPoint()) == savedX + 60, "dragged buttons still follow the step panel")
@@ -6561,7 +6620,8 @@ function S.questBoardJourney()
   clickGuide("Test journey board")
   local opener = findButton(win(), function(l) return l == "Hide step window" or l == "Show step window" end)
   local _, content = opener:GetPoint()
-  check(content:GetHeight() <= 480, "the default journey fits one screen instead of drawing the full itinerary")
+  local _, viewport = MOCK.ns.ui.canvasSize()
+  check(content:GetHeight() <= viewport, "the route overview fits the available space without drawing the full itinerary")
   local before = MOCK.textUnder(questViewer())
   click(win(), "Area 2: Darkshore")
   check(questText(win(), "Coastal stop") and questText(win(), "AREA PREVIEW"), "an area node opens its own quest panel")
@@ -6583,12 +6643,12 @@ function S.questBoardDungeons()
   S.login()
   slash("quests")
   guidesView("Dungeons")
-  local a = findButton(win(), function(l) return l == "The Deadmines" end)
-  local b = findButton(win(), function(l) return l == "Wailing Caverns" end)
+  local a = findButton(win(), function(l) return l == "Hall of Thanes" end)
+  local b = findButton(win(), function(l) return l == "Ruins of Lordaeron" end)
   check(a and b, "the dungeon board includes the early runs")
   local _, _, _, ax, ay = a:GetPoint()
   local _, _, _, bx, by = b:GetPoint()
-  check(ax ~= bx and ay == by, "dungeons are peer tiles in two columns, not a vertical button list")
+  check(bx >= ax + a:GetWidth() and ay == by, "dungeon cards sit side by side with space between them")
   click(win(), "Plan The Deadmines")
   check(LevelingCodexDB.questDungeonPlan["dungeon-deadmines"], "a tile plans its run without following it")
   check(not questText(questViewer(), "Enter the Deadmines"), "planning leaves the leveling guide active")
@@ -9661,6 +9721,32 @@ function S.talentCustom()
   LevelingCodexCharDB.talentPath, LevelingCodexCharDB.customTalents = nil, nil
 end
 
+function S.talentPresets()
+  LevelingCodexCharDB = { talentPath = "custom", customTalents = { "Improved Rend" } }
+  S.login()
+  openAt(60, "Talents")
+  local function save(name)
+    click(win(), "Save preset")
+    LevelingCodexCopy.edit:SetText(name)
+    click(LevelingCodexCopy, "Save preset")
+  end
+  save("Leveling")
+  click(win(), "Undo")
+  click(win(), "Start from: Protection")
+  save("Tank")
+  click(win(), "Load preset: Leveling")
+  check(#MOCK.ns.customPoints() == 1, "the migrated custom path can be saved and loaded")
+  click(win(), "Undo")
+  click(win(), "Load preset: Tank")
+  check(#MOCK.ns.customPoints() == 51, "a second build is saved separately")
+  click(win(), "Load preset: Leveling")
+  check(#MOCK.ns.customPoints() == 1, "edits to a loaded path leave the saved preset intact")
+  click(win(), "Delete preset: Tank")
+  click(win(), "Confirm delete: Tank")
+  check(not findButton(win(), function(label) return label == "Load preset: Tank" end)
+    and #MOCK.ns.customPoints() == 1, "deleting a preset leaves the active path alone")
+end
+
 -- Share codes: copy one out, paste one back (a bad one says why and changes nothing).
 function S.talentCode()
   if not D() or MOCK.class ~= "WARRIOR" then return end
@@ -11044,7 +11130,7 @@ function S.enchantTab()
   local b = profButton("Enchanting")
   check(b and not (profButton("Blacksmithing") or profButton("Mining") or profButton("Tailoring")), "only learned Enchanting button")
   local _, _, _, x = b:GetPoint(1)
-  check(x and x + b:GetWidth() <= 568, "Enchanting button fits the content width")
+  check(x and x + b:GetWidth() <= MOCK.ns.ui.canvasSize(), "Enchanting button fits the content width")
   MOCK.staleUnder(win(), "Professions")
   win():Hide()
 end
@@ -12028,15 +12114,24 @@ end
 function S.tabRowFits()
   S.login()
   slash("")
-  local frame, tabs, left, right = win(), {}, nil, nil
+  local frame, tabs = win(), {}
   for _, b in ipairs({ frame:GetChildren() }) do
     if b._type == "Button" and b.label and b.SetSelected then tabs[#tabs + 1] = b end
   end
   check(#tabs == 8, "eight tabs (" .. #tabs .. ")")
   local total = 0
-  for _, b in ipairs(tabs) do total = total + b:GetWidth() end
-  total = total - 12 * (#tabs - 1)
-  check(total <= frame:GetWidth() - 32 + 0.5, "the tab row fits under the window: " .. total .. " of " .. frame:GetWidth())
+  local anchor, _, _, left, base = tabs[1]:GetPoint()
+  check(anchor == "BOTTOMLEFT" and left == 14 and base > 0, "the footer starts inside the window")
+  for _, b in ipairs(tabs) do
+    check(math.abs(b:GetWidth() - tabs[1]:GetWidth()) <= 1, "bottom tabs have equal widths")
+    total = total + b:GetWidth()
+  end
+  for i = 2, #tabs do
+    local _, previous, _, gap = tabs[i]:GetPoint()
+    check(previous == tabs[i - 1] and gap == 3, "adjacent tabs have one consistent gap")
+    total = total + gap
+  end
+  check(total == frame:GetWidth() - 28, "the footer spans the page width")
 end
 
 -- The Gold tab's mount fund: progress against the goal, steppers, a riding trainer's price and the
@@ -14440,8 +14535,10 @@ function S.lootCardViews()
   end
   click(win(),"Scoring settings")
   local protection=findButton(win(),function(label) return label=="Protection" end)
-  check(protection and protection:GetWidth()>240 and protection:GetWidth()<300 and protection:GetHeight()>=80,
-    "specialization cards use the wider workspace")
+  local arms=findButton(win(),function(label) return label=="Arms" end)
+  check(protection and arms and protection:GetWidth()>240 and protection:GetHeight()>=80
+    and select(4, arms:GetPoint()) >= select(4, protection:GetPoint()) + protection:GetWidth(),
+    "specialization cards use the available workspace without overlapping")
   click(win(),"Arms")
   check(LevelingCodexCharDB.lootProfileKey=="arms","specialization cards apply their selected scoring profile")
   click(win(),"Export profile")
@@ -15096,7 +15193,7 @@ function S.journeyLore()
   check(J.levelLine(20, "Elwynn Forest"):find("no longer a beginner", 1, true), "level 20 reads as a milestone")
   slash("")
   click(win(), "Journey")
-  check(math.floor(_G.LevelingCodexFrame:GetWidth() + 0.5) == 972, "the Journey opens as a wide book ("
+  check(math.floor(_G.LevelingCodexFrame:GetWidth() + 0.5) == 1072, "the Journey opens in the shared wide window ("
     .. tostring(_G.LevelingCodexFrame:GetWidth()) .. ")")
   for _, t in ipairs({ "THE JOURNEY OF", "OVERVIEW", "- 2 -", "- 3 -", "TODAY'S ENTRY", "THE ROAD TO 60" }) do
     check(questText(win(), t), "the book's Overview spread has " .. t)
@@ -16251,28 +16348,58 @@ function S.journeySocial()
   for _, e in ipairs(j.events) do check(not e.s:find("[^\32-\126]"), "moments are ASCII: " .. e.s) end
 end
 
--- The window's height: Auto keeps the plain tabs at 620 and lets the Journey book fill the screen;
--- Fit the screen and Short apply to every tab; Settings steps it.
+-- All tabs share the same dimensions, with one height setting for the whole window.
 function S.windowHeight()
   S.login()
   slash("")
   local f = _G.LevelingCodexFrame
-  check(math.floor(f:GetHeight() + 0.5) == 620, "a plain tab starts at 620 (" .. tostring(f:GetHeight()) .. ")")
-  click(win(), "Journey")
-  check(f:GetHeight() > 900 and f:GetHeight() <= 1080, "the Journey book fills the screen (" .. tostring(f:GetHeight()) .. ")")
-  click(win(), "Loot")
-  check(math.floor(f:GetHeight() + 0.5) == 620, "the Loot tab keeps 620 (" .. tostring(f:GetHeight()) .. ")")
-  click(win(), "Journey")
-  check(f:GetHeight() > 900, "back on the Journey it fills the screen again")
-  click(win(), "Settings")
-  check(math.floor(f:GetHeight() + 0.5) == 620, "back on a plain tab it is 620 again (" .. tostring(f:GetHeight()) .. ")")
+  local width, height, scale = f:GetWidth(), f:GetHeight(), f:GetScale()
+  check(height == 800, "the shared default height is 800 px")
+  for _, label in ipairs({ "Max Level Prep", "Journey", "Loot", "Settings" }) do
+    click(win(), label)
+    check(f:GetWidth() == width and f:GetHeight() == height and f:GetScale() == scale,
+      label .. " keeps the shared window dimensions")
+  end
+  click(win(), "Lock the Codex window")
+  click(win(), "Lock the quest step window")
+  click(win(), "Lock the arrow")
+  check(LevelingCodexDB.windowLocked and LevelingCodexDB.questLocked and LevelingCodexDB.questArrowLocked,
+    "General settings expose all three lock controls")
+  local header
+  for _, child in ipairs({ f:GetChildren() }) do
+    if child:GetScript("OnDragStart") then header = child; break end
+  end
+  check(header, "the Codex has a drag header")
+  MOCK.fire(header, "OnDragStart")
+  MOCK.fire(header, "OnDragStop")
+  check(not LevelingCodexDB.windowPos, "the main position lock blocks dragging")
+  click(win(), "Lock the Codex window")
+  MOCK.fire(header, "OnDragStart")
+  MOCK.fire(header, "OnDragStop")
+  check(LevelingCodexDB.windowPos, "unlocking the Codex restores dragging")
+  local overlay = questViewer()
+  MOCK.drag(overlay, 30, 30)
+  check(not LevelingCodexDB.questPosition, "dragging a locked viewer leaves its saved position alone")
+  click(win(), "Lock the quest step window")
+  MOCK.drag(overlay, 30, 30)
+  check(LevelingCodexDB.questPosition, "unchecking the lock lets you move the viewer")
   click(win(), "Height +")
-  check(math.floor(f:GetHeight() + 0.5) == 700, "Height + makes it taller (" .. tostring(f:GetHeight()) .. ")")
+  check(math.floor(f:GetHeight() + 0.5) == 880, "Height + makes it taller (" .. tostring(f:GetHeight()) .. ")")
   click(win(), "Fit the screen")
   check(f:GetHeight() > 900 and f:GetHeight() <= 1080, "Fit the screen fills the screen (" .. tostring(f:GetHeight()) .. ")")
   click(win(), "Short")
   check(math.floor(f:GetHeight() + 0.5) == 620, "Short makes it 620 (" .. tostring(f:GetHeight()) .. ")")
-  click(win(), "Auto")
+  click(win(), "Fit page")
+  local _, _, _, widthX = findButton(f, function(label) return label == "Wide" end):GetPoint()
+  local _, _, _, rightX = findButton(f, function(label) return label == "Open in Options > AddOns" end):GetPoint()
+  check(rightX > widthX, "General settings use both columns")
+  click(win(), "Loot")
+  local fitted, width = f:GetHeight(), f:GetWidth()
+  check(fitted < 800 and fitted > 460, "Fit page shrinks the equipment overview")
+  click(win(), "Max Level Prep")
+  check(f:GetHeight() >= fitted and f:GetWidth() == width, "Fit page makes room for longer tabs at the same width")
+  click(win(), "Settings")
+  click(win(), "Default")
   local grip = _G.LevelingCodexSizeGrip
   check(grip, "the window has a size grip")
   if grip then
@@ -16281,8 +16408,36 @@ function S.windowHeight()
     MOCK.cursor = { 500, 400 }
     grip:GetScript("OnUpdate")(grip, 0.1)
     grip:GetScript("OnMouseUp")(grip)
-    check(f:GetHeight() > 650, "dragging the grip down makes it taller (" .. tostring(f:GetHeight()) .. ")")
+    check(f:GetHeight() > 850, "dragging the grip down makes it taller (" .. tostring(f:GetHeight()) .. ")")
   end
+end
+
+function S.windowWidth()
+  S.login()
+  slash("")
+  local frame, U = win(), MOCK.ns.ui
+  for index, choice in ipairs({ "Compact", "Standard", "Wide" }) do
+    click(frame, "Settings")
+    click(frame, choice)
+    local width, height, scale = frame:GetWidth(), frame:GetHeight(), frame:GetScale()
+    check(width == ({ 942, 1072, 1232 })[index], choice .. " applies to the whole window")
+    for _, tab in ipairs({ "This Level", "Talents", "Quests", "Max Level Prep", "Journey", "Loot", "Professions", "Stats", "Settings" }) do
+      click(frame, tab)
+      if tab == "Quests" then
+        click(frame, "Dungeons")
+        local list = {}
+        for _, b in ipairs(MOCK.buttons(frame)) do
+          if labelOf(b) and labelOf(b):find("^Prepare: ") then list[#list + 1] = b end
+        end
+        check(#list == (index == 1 and 6 or 9), "the dungeon grid fits the selected width and height")
+      end
+      check(frame:GetWidth() == width and frame:GetHeight() == height and frame:GetScale() == scale
+        and U.canvasSize() == width - 72, tab .. " fills the selected window width")
+    end
+  end
+  local panel = MOCK.openOptions("Leveling Codex")
+  click(panel, "Compact")
+  check(frame:GetWidth() == 942 and LevelingCodexDB.windowWidth == "compact", "game Options applies and saves the same width")
 end
 
 -- Journey: past the point limit the busiest zone's trail is thinned, never cut off.

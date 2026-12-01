@@ -7,9 +7,8 @@ local _, ns = ...
 local C, plain = ns.C, ns.plain
 
 local GOLD = { 1, 0.82, 0, 1 }
-local CARD_W, CARD_H = 280, 64
-local TREE_W, TREE_GAP = 184, 8
-local CELL_W, CELL_H, NODE = 42, 52, 32
+local CARD_H, TREE_GAP = 64, 8
+local CELL_H, NODE = 52, 32
 local CUSTOM_ICON = "inv_misc_note_01"
 
 local selectedTalent
@@ -83,28 +82,29 @@ end
 
 local function drawCards(y)
   local U = ns.ui
+  local cardWidth = (U.W - 8) / 2
   local key, how = ns.talentPathKey()
   local paths = ns.talentPaths()
   for i, p in ipairs(paths) do
-    local x = ((i - 1) % 2) * (CARD_W + 8)
+    local x = ((i - 1) % 2) * (cardWidth + 8)
     local cy = y + math.floor((i - 1) / 2) * (CARD_H + 8)
     local chosen = p.key == key
-    U.box(x, cy, CARD_W, CARD_H, C.panel, chosen and GOLD or C.edge)
-    if chosen then U.rect(x + 3, cy + 3, CARD_W - 6, CARD_H - 6, accent(0.16)) end
+    U.box(x, cy, cardWidth, CARD_H, C.panel, chosen and GOLD or C.edge)
+    if chosen then U.rect(x + 3, cy + 3, cardWidth - 6, CARD_H - 6, accent(0.16)) end
     local plan = pathPlan(p)
     local first = plan[1]
     -- three lines: the spec, then its role and split, then its tags (long names never meet the tags)
     U.icon(p.custom and CUSTOM_ICON or (first and first.icon) or CUSTOM_ICON, x + 10, cy + 14, 34)
-    U.T(p.spec, x + 54, cy + 7, CARD_W - 64, "head", chosen and C.titleInk or C.light)
+    U.T(p.spec, x + 54, cy + 7, cardWidth - 64, "head", chosen and C.titleInk or C.light)
     U.T(p.role ~= "" and p.role or " ", x + 54, cy + 29, 140, "small", C.dim)
-    U.T(p.custom and (#ns.customPoints() .. " of 51 placed") or splitText(plan), x + 150, cy + 29, CARD_W - 160,
+    U.T(p.custom and (#ns.customPoints() .. " of 51 placed") or splitText(plan), x + 150, cy + 29, cardWidth - 160,
       "small", C.light, "RIGHT")
     local tag = p.guide and "Codex guide" or ""
     if chosen then tag = tag ~= "" and (tag .. "  -  Chosen") or "Chosen" end
-    U.T(tag, x + 54, cy + 45, CARD_W - 64, "label", chosen and GOLD or C.goldDim)
+    U.T(tag, x + 54, cy + 45, cardWidth - 64, "label", chosen and GOLD or C.goldDim)
     local tip = plain(p.note or "") .. (p.custom and "" or ("\n\nAt 60: " .. splitText(plan) .. " (" .. table.concat(ns.talentTree().tabs, " / ") .. ")"))
       .. (chosen and "\n\nYou follow this path." or "\n\nClick to follow this path. It's saved for this character.")
-    U.hit(x, cy, CARD_W, CARD_H, p.spec .. (p.guide and " (Codex guide)" or ""), tip, function()
+    U.hit(x, cy, cardWidth, CARD_H, p.spec .. (p.guide and " (Codex guide)" or ""), tip, function()
       ns.setTalentPath(p.key)
       selectedTalent, lastRefusal = nil, nil
       if p.key ~= "custom" then editing = false end
@@ -135,15 +135,15 @@ end
 -- The tree: three trees side by side, every talent at the game's row and column
 ----------------------------------------------------------------------------
 
-local function nodeSpot(px, gy, t)
-  return px + 8 + (t.col - 1) * CELL_W + math.floor((CELL_W - NODE) / 2), gy + (t.row - 1) * CELL_H
+local function nodeSpot(px, gy, cellWidth, t)
+  return px + 8 + (t.col - 1) * cellWidth + math.floor((cellWidth - NODE) / 2), gy + (t.row - 1) * CELL_H
 end
 
 -- Prerequisite lines: from the prerequisite's bottom (or its side) to the talent's top.
-local function drawLink(px, gy, from, to, lit)
+local function drawLink(px, gy, cellWidth, from, to, lit)
   local rect = ns.ui.rect
-  local fx, fy = nodeSpot(px, gy, from)
-  local tx, ty = nodeSpot(px, gy, to)
+  local fx, fy = nodeSpot(px, gy, cellWidth, from)
+  local tx, ty = nodeSpot(px, gy, cellWidth, to)
   local color = lit and GOLD or { 0.45, 0.45, 0.45, 0.8 }
   local cx = tx + NODE / 2 - 1
   if from.col == to.col then
@@ -159,6 +159,8 @@ end
 
 local function drawTrees(m, V, y, sel, editing, onNode)
   local U = ns.ui
+  local treeWidth = (U.W - 2 * TREE_GAP) / 3
+  local cellWidth = (treeWidth - 16) / 4
   local top = y
   local rows = 7 -- Forever's trees mostly stop at 7, but Affliction runs to 9
   for _, t in ipairs(m.talents) do rows = math.max(rows, t.row) end
@@ -166,26 +168,26 @@ local function drawTrees(m, V, y, sel, editing, onNode)
   local placed = editing and ns.customPoints()
   local last = placed and placed[#placed] -- the editor marks where the last point went
   for tab = 1, 3 do
-    local px = (tab - 1) * (TREE_W + TREE_GAP)
-    U.box(px, top, TREE_W, height, C.panel, C.edge)
+    local px = (tab - 1) * (treeWidth + TREE_GAP)
+    U.box(px, top, treeWidth, height, C.panel, C.edge)
     local got = 0
     for _, t in ipairs(m.talents) do
       if t.tab == tab then got = got + rankAt(t, V) end
     end
-    U.T(m.tabs[tab], px + 10, top + 10, TREE_W - 50, "label", C.gold)
-    U.T(tostring(got), px + 10, top + 10, TREE_W - 20, "label", got > 0 and C.light or C.dim, "RIGHT")
+    U.T(m.tabs[tab], px + 10, top + 10, treeWidth - 50, "label", C.gold)
+    U.T(tostring(got), px + 10, top + 10, treeWidth - 20, "label", got > 0 and C.light or C.dim, "RIGHT")
     local gy = top + 34
     for _, t in ipairs(m.talents) do
       if t.tab == tab then
         for _, pn in ipairs(t.prereq or {}) do
           local from = m.byName[pn]
-          if from and from.tab == tab then drawLink(px, gy, from, t, rankAt(from, V) >= from.max) end
+          if from and from.tab == tab then drawLink(px, gy, cellWidth, from, t, rankAt(from, V) >= from.max) end
         end
       end
     end
     for _, t in ipairs(m.talents) do
       if t.tab == tab then
-        local nx, ny = nodeSpot(px, gy, t)
+        local nx, ny = nodeSpot(px, gy, cellWidth, t)
         local r, nextP, here = rankAt(t, V)
         if editing then here = t.name == last end
         if here then U.rect(nx - 5, ny - 5, NODE + 10, NODE + 10, accent(0.5), "border", 0) end
@@ -242,6 +244,53 @@ local PASTE_HELP = "Paste a Leveling Codex talent code here with Ctrl+V (Cmd+V o
   "It replaces your custom path."
 
 local function buttonWidth(label) return math.max(64, #label * 7 + 22) end
+
+local presetMessage, deletePreset, deleteUntil
+
+local function drawPresets(U, y, count)
+  U.T("SAVED PRESETS", 16, y + 4, 230, "label", C.gold)
+  local save = U.btn("Save preset", U.W - 128, y, 112, count > 0 and function()
+    ns.showMacroCopy({ copyTitle = "Name your talent preset", body = "", paste = true, singleLine = true, acceptLabel = "Save preset",
+      help = "Save a copy of your current custom path under a name, such as Leveling or Tank.",
+      onAccept = function(text)
+        local ok, why = ns.saveTalentPreset(text)
+        if ok then presetMessage = nil; U.refresh() end
+        return ok, why
+      end })
+  end or nil, false, count == 0 and "Place at least one point before saving a preset." or nil)
+  save.codexLabel = "Save preset"
+  y = y + 30
+  if #ns.talentPresets() == 0 then
+    y = y + U.T("Save a custom path to switch between builds later.", 16, y, U.W - 32, "small", C.dim) + 6
+  end
+  for _, preset in ipairs(ns.talentPresets()) do
+    local label = "Load preset: " .. preset.name
+    local h = U.T(preset.name, 26, y + 5, U.W - 274, "body", C.light)
+    U.T(#preset.points .. " of 51 points", 26, y + h + 6, U.W - 274, "small", C.dim)
+    h = h + 23
+    U.rect(16, y, U.W - 32, h, C.wash)
+    U.rect(16, y + h - 1, U.W - 32, 1, C.edgeSoft, "border")
+    U.btn("Load", U.W - 228, y + (h - 22) / 2, 82, function()
+      local ok, why = ns.loadTalentPreset(preset)
+      if ok then editing, clearArmed, lastRefusal = false, nil, nil end
+      deletePreset, presetMessage = nil, why
+      U.refresh()
+    end, false, "Load " .. #preset.points .. " points into your custom path. This replaces the points in the editor.").codexLabel = label
+    local confirm = deletePreset == preset and GetTime() < deleteUntil
+    U.btn(confirm and "Confirm delete" or "Delete", U.W - 138, y + (h - 22) / 2, 112, function()
+      if deletePreset == preset and GetTime() < deleteUntil then
+        ns.deleteTalentPreset(preset)
+        deletePreset = nil
+      else
+        deletePreset, deleteUntil = preset, GetTime() + 5
+      end
+      U.refresh()
+    end, confirm).codexLabel = (confirm and "Confirm delete: " or "Delete preset: ") .. preset.name
+    y = y + h + 4
+  end
+  if presetMessage then y = y + U.T(presetMessage, 16, y, U.W - 32, "small", C.gold) + 6 end
+  return y
+end
 
 local function drawEditor(y)
   local U = ns.ui
@@ -322,6 +371,7 @@ local function drawEditor(y)
     start("Start empty", "Start empty", "Place every point yourself.", function() return true end)
     y = y + 28
   end
+  y = drawPresets(U, y, n)
   y = y + 4
   U.box(0, top, U.W, y - top, C.panel, C.edge)
   return y + 12

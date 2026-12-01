@@ -4,7 +4,8 @@
 -- the choice: This Level, the level-up banner and chat, the minimap tooltip, the talent-window trace.
 --
 -- Saved per character: LevelingCodexCharDB.talentPath (a key) and .customTalents (talent names, the
--- first one at level 10). Forever may not load SavedVariables back, so with no saved key the Codex
+-- first one at level 10), plus named snapshots in .talentPresets. Forever may not load
+-- SavedVariables back, so with no saved key the Codex
 -- picks the spec path that the talents you already spent follow.
 
 local _, ns = ...
@@ -275,9 +276,10 @@ function ns.talentPath()
   return pathByKey((ns.talentPathKey()))
 end
 
-function ns.setTalentPath(key)
+function ns.setTalentPath(key, customPoints)
   if not pathByKey(key) then return false end
   local before = ns.pathMacros()
+  if key == "custom" and customPoints then saveCustom(customPoints) end
   LevelingCodexCharDB = LevelingCodexCharDB or {}
   LevelingCodexCharDB.talentPath = key
   bump()
@@ -289,6 +291,43 @@ function ns.setTalentPath(key)
       "/codex macros|r sets up any new ones.")
   end
   return true
+end
+
+function ns.talentPresets()
+  local saved = ns.charDB().talentPresets
+  return type(saved) == "table" and saved or {}
+end
+
+function ns.saveTalentPreset(text)
+  local name = ns.plain(text):gsub("[^ -~]", " "):gsub("|", " "):match("^%s*(.-)%s*$")
+  if name == "" then return false, "Enter a preset name." end
+  if #name > 28 then return false, "Use 28 characters or fewer." end
+  local points = ns.customPoints()
+  if #points == 0 then return false, "Place at least one point first." end
+  local presets = ns.talentPresets()
+  for _, preset in ipairs(presets) do
+    if preset.name:lower() == name:lower() then return false, "That preset name is already in use." end
+  end
+  presets[#presets + 1] = { name = name, points = points }
+  ns.charDB().talentPresets = presets
+  return true
+end
+
+function ns.loadTalentPreset(preset)
+  local points = {}
+  for _, name in ipairs(preset.points) do
+    local ok, why = ns.talentCanAdd(points, name)
+    if not ok then return false, "Level " .. (FIRST + #points) .. ": " .. why end
+    points[#points + 1] = name
+  end
+  return ns.setTalentPath("custom", points)
+end
+
+function ns.deleteTalentPreset(preset)
+  local presets = ns.talentPresets()
+  for i, saved in ipairs(presets) do
+    if saved == preset then table.remove(presets, i); return end
+  end
 end
 
 ----------------------------------------------------------------------------
@@ -449,9 +488,7 @@ function ns.readTalentCode(text)
       points[#points + 1] = t.name
     end
   end
-  saveCustom(points)
-  ns.setTalentPath("custom")
-  return true
+  return ns.setTalentPath("custom", points)
 end
 
 ----------------------------------------------------------------------------
