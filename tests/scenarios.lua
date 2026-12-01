@@ -12917,10 +12917,12 @@ function S.auctionTrade()
   check(T.isWatched(2589) and A.snipeList()[1] == "Linen Cloth", "pinned watch item jumps to #1 on the Watch list")
   T.toggleWatch(2589, "Linen Cloth", false)
   MOCK.bagItems[#MOCK.bagItems + 1] = { id = 99911, name = "Deep Page Gem", sell = 400, quality = 2, level = 20 }
+  MOCK.bagItems[#MOCK.bagItems + 1] = { id = 99912, name = "Shallow Pool Gem", sell = 300, quality = 2, level = 20 }
   MOCK.auctions = {
     { id = 2589, name = "Linen Cloth", count = 1, buyout = 180 },
     { id = 2592, name = "Wool Cloth", count = 1, buyout = 290 },
     { id = 99911, name = "Deep Page Gem", count = 1, buyout = 80 },
+    { id = 99912, name = "Shallow Pool Gem", count = 1, buyout = 150 },
   }
   MOCK.browsePage = 1
   local moreBefore = MOCK.moreRequested or 0
@@ -12937,6 +12939,16 @@ function S.auctionTrade()
   local pop = _G.LevelingCodexSnipeAlert
   check(pop and pop:IsShown() and questText(pop, "Deep Page Gem") and questText(pop, "Listed 80c"),
     "the snipe pop-up shows the live deal with its Buy button")
+  check(questText(pop, "VENDOR") and questText(pop, "each"), "the pop-up tags the deal's kind and shows its profit per item")
+  if T.isLive(99912) then
+    check(questText(pop, "1 of 2"), "the pop-up counts both live deals")
+    click(pop, "Next deal")
+    check(questText(pop, "Shallow Pool Gem") and questText(pop, "2 of 2"), "Next shows the second live deal")
+    click(pop, "Next deal")
+    check(questText(pop, "Deep Page Gem"), "Next wraps round to the first")
+  else
+    check(false, "the second under-vendor gem goes live too")
+  end
   -- the pop-up follows the Deals page's choices: a vendor deal leaves it on Flips, a minimum it
   -- doesn't reach or a pay cap under its price, and comes back when they're undone
   click(card, "Flips")
