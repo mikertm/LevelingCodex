@@ -1619,21 +1619,21 @@ function pages.deals(W, top, H)
   local y2 = top + 31
   local flips, flipLit = {}, nil
   for i, e in ipairs(T().FLIPS) do flips[i] = e[1]; if e[2] == T().flipPct() then flipLit = i end end
-  text("Flip", x + 8, y2 + 3, 28, "dim", ns.C.dim)
+  text("Flip", x + 8, y2 + 3, 28, "dim", ns.C.gold)
   proPills(x + 36, y2, 126, 19, flips, flipLit, function(i)
     db.auctionFlipPct = T().FLIPS[i][2]; offsets.deals = 0; A().retarget(view.deals)
   end, "Flip at ")
 
   local maxLabels, maxLit, curMax = {}, nil, T().maxBuy()
   for i, e in ipairs(T().MAXBUYS) do maxLabels[i] = e[1]; if e[2] == curMax then maxLit = i end end
-  text("Max pay", x + 168, y2 + 3, 50, "dim", ns.C.dim, "RIGHT")
+  text("Max pay", x + 168, y2 + 3, 50, "dim", ns.C.gold, "RIGHT")
   proPills(x + 222, y2, 232, 19, maxLabels, maxLit, function(i)
     T().setMaxBuy(T().MAXBUYS[i][2]); offsets.deals = 0
   end, "Max buy ")
 
   local sortLabels, sortLit, curSort = {}, 1, T().dealSort()
   for i, e in ipairs(T().SORTS) do sortLabels[i] = e[1]; if e[2] == curSort then sortLit = i end end
-  text("Sort", x + 460, y2 + 3, 30, "dim", ns.C.dim, "RIGHT")
+  text("Sort", x + 460, y2 + 3, 30, "dim", ns.C.gold, "RIGHT")
   proPills(x + 494, y2, w - 502, 19, sortLabels, sortLit, function(i)
     db.auctionDealSort = T().SORTS[i][2]; offsets.deals = 0
   end, "Sort deals ")
@@ -1642,7 +1642,7 @@ function pages.deals(W, top, H)
   local y3 = top + 55
   local budLabels, budLit, curBud = {}, nil, T().budget()
   for i, e in ipairs(T().BUDGETS) do budLabels[i] = e[1]; if e[2] == curBud then budLit = i end end
-  text("Budget", x + 8, y3 + 3, 44, "dim", ns.C.dim)
+  text("Budget", x + 8, y3 + 3, 44, "dim", ns.C.gold)
   proPills(x + 54, y3, 262, 19, budLabels, budLit, function(i) db.auctionBudget = T().BUDGETS[i][2] end, "Budget ",
     { "No spending cap.", "Buy at most 1g of deals this visit.", "Buy at most 5g of deals this visit.",
       "Buy at most 25g of deals this visit.", "Buy at most 100g of deals this visit." })
