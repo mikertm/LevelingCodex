@@ -80,7 +80,7 @@ PROF_BANNER = ["login", "bannerOpensTarget"]
 HERBALISM = ["skills:HE;1;75:professions:Alliance:Human", "login"]
 # The controller uses Codex navigation and leaves the protected UI alone.
 PAD = ["login", "gamepadClose", "padProtectedActions", "padThemeRebuild", "padTabs", "padCombatOpen", "padPickUp",
-       "padNavigation", "padBackupScroll", "padBackupCombat", "padCopyBox", "padTalents", "padStickKeepsFocus", "padTalentPaths"]
+       "padNavigation", "padBackupScroll", "padBackupCombat", "padCopyBox", "padTalents", "padStickKeepsFocus", "padTalentPaths", "padHighlightClips"]
 # The crafting window: classic trade skill calls, or retail's C_TradeSkillUI.
 CRAFT = ["makeCraftWindow", "login", "craftTrace", "craftEventFirst", "craftNotLearned", "craftFiltered", "craftClassicStubs", "craftGrey",
          "craftScrolled", "craftHandsOff", "craftRowBackoff", "craftOnHide", "craftHintClearsBar", "craftGuideOff", "craftSmelting", "craftSmeltingCases", "craftTailoring", "craftEnchanting", "debugReport"]
@@ -1238,6 +1238,9 @@ def main():
         runs.append(("WARRIOR/%s/journey-companions" % variant, "WARRIOR", minimal, ["journeyCompanions"]))
         runs.append(("WARRIOR/%s/journey-social" % variant, "WARRIOR", minimal, ["journeySocial"]))
         runs.append(("WARRIOR/%s/window-height" % variant, "WARRIOR", minimal, ["windowHeight"]))
+        runs.append(("WARRIOR/%s/window-width" % variant, "WARRIOR", minimal, ["windowWidth"]))
+        runs.append(("WARRIOR/%s/special-guide-lists" % variant, "WARRIOR", minimal, ["specialGuideLists"]))
+        runs.append(("WARRIOR/%s/talent-presets" % variant, "WARRIOR", minimal, ["talentPresets"]))
         if not minimal:
             runs.append(("WARRIOR/full/journey-thin", "WARRIOR", False, ["journeyThin"]))
             runs.append(("WARRIOR/full/journey-story-pages", "WARRIOR", False, ["journeyStoryPages"]))

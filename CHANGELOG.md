@@ -1,5 +1,14 @@
 # Leveling Codex
 
+## v0.36.0
+
+- **Choose how much room the Codex takes.** Pick Compact, Standard, or Wide in Settings > General. Tabs share the selected width and sit in one evenly spaced footer. Choose Fit page to shrink shorter views, or choose a shared height. General settings uses two columns, and Loot and the quest overview use extra room for equipment and upcoming steps.
+- **Controller focus stays inside the window.** The outline follows its control and clips at the scroll pane when a card moves behind the footer.
+- **Find the window locks in General settings.** Lock the Codex window, quest step window, and arrow independently.
+- **Scroll through Special guides.** Quests > Routes > Special shows guides and steps in lists with action icons, colors, and quest statuses. Select a step to preview it. While following a Special guide, open Show guide steps in the quest window to review any step and return to the active one.
+- **Save named talent presets.** Save custom builds per character and load them from Talents > Custom when you switch specs.
+- **Set a profession skill target.** See the materials and route budget for the skill you want to reach.
+
 ## v0.35.1
 
 - **More room for Max Level Prep.** The overview shows guide summaries and progress bars. Checklists put milestones beside the selected step, and the window reflows on narrower screens to keep the text readable.

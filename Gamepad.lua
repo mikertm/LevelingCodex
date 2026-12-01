@@ -54,7 +54,6 @@ end
 
 local function makeHighlight()
   local h = CreateFrame("Frame", "LevelingCodexPadFocus", UIParent)
-  h:SetFrameStrata("FULLSCREEN_DIALOG")
   h:EnableMouse(false)
   h.edges = {}
   for i = 1, 4 do
@@ -112,18 +111,57 @@ local function scrollTo(st, item)
   pcall(sc.SetVerticalScroll, sc, want)
 end
 
+-- Region coordinates are in the region's own scale. Compare the rectangles in
+-- screen coordinates, then anchor the outline in the focused control's units.
+local function bounds(f)
+  local l, b, r, t = f:GetLeft(), f:GetBottom(), f:GetRight(), f:GetTop()
+  if not (l and b and r and t) or l >= r or b >= t then return end
+  local scale = f.GetEffectiveScale and f:GetEffectiveScale() or 1
+  if scale <= 0 then return end
+  return l * scale, b * scale, r * scale, t * scale, scale
+end
+
+local function paintHighlight(st)
+  local item = st.focus
+  if not (highlight and item and highlight.target == item.frame) then return end
+  local target = item.frame
+  local left, top, right, bottom = 1, -1, -1, 1
+  local l, b, r, t, scale = bounds(target)
+  if scale then
+    local function trim(frame)
+      local x1, y1, x2, y2 = bounds(frame)
+      if x1 then
+        left, bottom = math.max(left, (x1 - l) / scale), math.max(bottom, (y1 - b) / scale)
+        right, top = math.min(right, (x2 - r) / scale), math.min(top, (y2 - t) / scale)
+      end
+    end
+    trim(UIParent)
+    trim(st.frame)
+    if not item.fixed and st.opts.scroll then trim(st.opts.scroll) end
+    if (r - l) / scale + right - left < 4 or (t - b) / scale + top - bottom < 4 then
+      if highlight:IsShown() then tooltip(target, false) end
+      highlight:Hide()
+      return
+    end
+  end
+  highlight:ClearAllPoints()
+  highlight:SetPoint("TOPLEFT", target, "TOPLEFT", left, top)
+  highlight:SetPoint("BOTTOMRIGHT", target, "BOTTOMRIGHT", right, bottom)
+  highlight:Show()
+end
+
 local function focusOn(st, item)
   local old = highlight and highlight.target
   if old and old ~= item.frame then tooltip(old, false) end
   st.focus = item
   highlight = highlight or makeHighlight()
   scrollTo(st, item)
+  if highlight:GetParent() ~= item.frame then highlight:SetParent(item.frame) end
+  highlight:SetFrameStrata(item.frame:GetFrameStrata())
+  highlight:SetFrameLevel(item.frame:GetFrameLevel() + 1)
   highlight.target = item.frame
-  highlight:ClearAllPoints()
-  pcall(highlight.SetPoint, highlight, "TOPLEFT", item.frame, "TOPLEFT", -3, 3)
-  pcall(highlight.SetPoint, highlight, "BOTTOMRIGHT", item.frame, "BOTTOMRIGHT", 3, -3)
-  highlight:Show()
-  if old ~= item.frame then tooltip(item.frame, true) end
+  paintHighlight(st)
+  if old ~= item.frame and highlight:IsShown() then tooltip(item.frame, true) end
 end
 
 -- Focus the piece nearest to (x, y), or the first piece of the content in reading order (the
@@ -180,7 +218,7 @@ end
 
 local function press(st)
   local piece = st.focus and st.focus.frame
-  if not (piece and shown(piece)) then return end
+  if not (piece and shown(piece) and highlight and highlight:IsShown()) then return end
   if type(piece.Click) == "function" then pcall(piece.Click, piece)
   elseif type(piece.SetFocus) == "function" then pcall(piece.SetFocus, piece) end
 end
@@ -189,12 +227,12 @@ end
 -- A never presses something you can't see.
 local function keepInView(st)
   local cur, sc = st.focus, st.opts.scroll
-  if not (cur and sc) or cur.fixed then return end
+  if not (cur and sc) then return end
   local okOff, off = pcall(sc.GetVerticalScroll, sc)
   off = okOff and tonumber(off) or 0
   local okH, visible = pcall(sc.GetHeight, sc)
   visible = (okH and tonumber(visible) and visible > 0) and visible or 480
-  if cur.y >= off and cur.y <= off + visible then return end
+  if not cur.fixed and cur.y >= off and cur.y <= off + visible then return end
   local best, bestD
   for _, it in ipairs(list(st)) do
     if not it.fixed and it.y >= off and it.y <= off + visible then
@@ -214,7 +252,9 @@ local function stickUpdate(_, elapsed)
   local ok, off = pcall(sc.GetVerticalScroll, sc)
   local okR, range = pcall(sc.GetVerticalScrollRange, sc)
   off, range = (ok and tonumber(off)) or 0, (okR and tonumber(range)) or 0
-  pcall(sc.SetVerticalScroll, sc, math.max(0, math.min(off - st.stickY * STICK_SPEED * elapsed, range)))
+  local want = math.max(0, math.min(off - st.stickY * STICK_SPEED * elapsed, range))
+  if want == off then return end
+  pcall(sc.SetVerticalScroll, sc, want)
   keepInView(st)
 end
 
@@ -297,8 +337,14 @@ end
 -- opts: { main, scroll, focusables, onTab }.
 -- focusables() returns { { frame, x, y, fixed }, ... } at logical positions (y grows downwards).
 function G.attach(f, opts)
-  states[f] = { opts = opts or {} }
+  local st = { frame = f, opts = opts or {} }
+  states[f] = st
   if opts and opts.main then main = f end
+  if st.opts.scroll then
+    st.opts.scroll:HookScript("OnVerticalScroll", function()
+      if active == f then paintHighlight(st) end
+    end)
+  end
   if f.EnableGamePadButton and f.SetPropagateGamePadInput and f.HasScript
       and pcall(f.HasScript, f, "OnGamePadButtonDown")
       and pcall(f.EnableGamePadButton, f, true) and pcall(f.SetPropagateGamePadInput, f, true) then

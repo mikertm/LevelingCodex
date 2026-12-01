@@ -323,10 +323,18 @@ local function followGuide(section, phase)
 end
 
 local function showGuide(section, row, from)
+  if not librarySection then
+    board.libraryScroll = sub == "guides" and guideView == "special" and U.scrollOffset() or nil
+  end
   librarySection, pageFrom = section, from
   board.section, board.leg, board.stepPage, board.phase, board.bosses, board.bossPreview = nil, nil, 1, nil, nil, nil
   board.searchRow, board.phase = row, row and row.step.phase or nil
+  board.specialStep = row and row.key or nil
   U.refreshTop()
+  if board.specialScroll then
+    U.scrollTo(board.specialScroll)
+    board.specialScroll = nil
+  end
 end
 
 -- Start this route / Start this guide: switch, say so, and show the route you're now on.
@@ -575,13 +583,13 @@ end
 
 -- The board uses the same pooled widgets and controller tagging as every other tab.
 -- This local coordinate space keeps the rail separate from the selected page.
-local rootUI, rootWidth = U, W
+local rootUI = U
 local function pageUI(x, y, width)
   local out = {}
   for key, value in pairs(rootUI) do out[key] = value end
   out.W = width
   out.T = function(s, a, b, ...) return rootUI.T(s, x + a, y + b, ...) end
-  for _, key in ipairs({ "rect", "box", "plate", "hit", "segments" }) do
+  for _, key in ipairs({ "rect", "box", "plate", "surface", "hit", "segments" }) do
     local method = rootUI[key]
     out[key] = function(a, b, ...) return method(x + a, y + b, ...) end
   end
@@ -679,7 +687,68 @@ local function pager(y, n, size, key, label)
   return (board[key] - 1) * size + 1, pages > 1 and 32 or 0
 end
 
+local function specialSteps(rows, section, y, preview)
+  local actionX, stepX, statusX = 34, 126, W - 184
+  U.rect(0, y, W, 26, C.panel)
+  U.T("ACTION", actionX, y + 6, 80, "label", C.gold)
+  U.T("STEP", stepX, y + 6, statusX - stepX - 12, "label", C.gold)
+  U.T("STATUS", statusX, y + 6, 172, "label", C.gold)
+  y = y + 28
+  local current = Q.current()
+  local count = 0
+  for _, row in ipairs(rows) do
+    if row.section == section and row.state ~= "filtered" then
+      count = count + 1
+      local step = row.step
+      local style = ns.questKindStyle(ns.questStepKind(step), step)
+      local status = step.quest and Q.questStatus(row) or STATUS[row.state] or "Details"
+      local title = Q.plain(step.name or Q.label(step))
+      local selected = row.key == board.specialStep
+      if board.searchRow == row then
+        board.specialScroll, board.searchRow = y, nil
+      end
+      local lit = selected or current == row
+      local statusColor = (row.state == "done" or status == "Available" or status == "Ready to turn in") and C.green
+        or (row.state == "blocked" or status == "Pick up quest first") and C.gold or C.dim
+      local h = math.max(
+        U.T(style.label, actionX, y + 8, 80, "small", style.color),
+        U.T(title, stepX, y + 7, statusX - stepX - 16, "body", lit and C.gold or C.light),
+        (U.T(status, statusX, y + 8, 172, "small", statusColor))) + 16
+      h = math.max(h, 34)
+      U.rect(0, y, W, h, (lit or count % 2 == 0) and C.panel or C.wash)
+      U.rect(0, y + h - 1, W, 1, C.edgeSoft, "border")
+      if lit then U.rect(0, y, 3, h, C.accent, "border", 1) end
+      local file = ns.questIcon(step)
+      if file then glyph(file, 9, y + 8, 16) end
+      U.hit(0, y, W, h, title, status, function()
+        if not preview then openStep(row); return end
+        board.specialStep = not selected and row.key or nil
+        U.refresh()
+      end, title)
+      y = y + h + 2
+      if preview and selected then
+        local top = y
+        y = y + U.T(Q.detail(step, row.requiredFor), 12, y + 8, W - 24, "small", C.light) + 16
+        if Q.guideEnabled() and Q.sectionStatus(section) == "current" then
+          U.btn("View in step window", 12, y, 160, function() openStep(row) end)
+          y = y + 28
+        end
+        U.box(0, top, W, y - top, C.panel, C.edgeSoft)
+        y = y + 4
+      end
+    end
+  end
+  if count == 0 then y = y + U.T("No steps are available in this guide.", 8, y + 8, W - 16, "body", C.dim) + 16 end
+  return y
+end
+
 local function areaCards(rows, section, y, preview)
+  if section.category == "special" then
+    if not preview then
+      U.pinListAction("Back to journey", function() board.expanded = false; U.refreshTop() end)
+    end
+    return specialSteps(rows, section, y, preview)
+  end
   local legs, selected = prepareBoard(rows, section)
   local leg = legs[selected]
   if not preview then
@@ -784,9 +853,11 @@ local function journey(rows, selected, current)
   end
   lineText("Area: " .. (leg and leg.name or areaName(selected.zone, selected)), left + 14, y + 4, W - left - 14, "small", C.dim)
   U.T("COMING UP", left + 14, y + 25, W - left - 14, "label", C.gold)
+  local _, viewport = U.canvasSize()
+  local limit = math.max(2, math.min(6, math.floor((viewport - 438) / 26) + 2))
   local nextY, count, seen = y + 48, 0, not row
   for _, candidate in ipairs(leg and leg.rows or {}) do
-    if seen and candidate ~= row and candidate.state == "pending" and count < 2 then
+    if seen and candidate ~= row and candidate.state == "pending" and count < limit then
       local file = ns.questIcon(candidate.step)
       if file then glyph(file, left + 14, nextY, 16) end
       local h = U.T(excerpt(candidate.step.name or Q.label(candidate.step), 48), left + 38, nextY, W - left - 38, "small", C.light)
@@ -794,7 +865,11 @@ local function journey(rows, selected, current)
     end
     if candidate == row then seen = true end
   end
-  if count == 0 then U.T("Next area follows when this one is finished.", left + 14, nextY, W - left - 14, "small", C.dim) end
+  if count == 0 then
+    nextY = nextY + U.T("Next area follows when this one is finished.", left + 14, nextY, W - left - 28, "small", C.dim)
+  end
+  U.surface(left + 8, y, W - left - 8, math.max(bottom, nextY + 6) - y, C.panel, C.edgeSoft)
+  bottom = math.max(bottom, nextY + 6)
   y = bottom + 12
   y = y + stepButtons(current, 0, y, W) + 12
   local state, n = dungeonState()
@@ -807,36 +882,40 @@ local function journey(rows, selected, current)
   return y + 24
 end
 
+local DUNGEON_CARD_HEIGHT = 164
 local function guideTile(section, x, y, w, dungeon)
   local status, done, total = Q.sectionStatus(section, board.suggestions)
   local kind, file, color = guideStyle(section)
-  local h = dungeon and 174 or 158
+  local h = dungeon and DUNGEON_CARD_HEIGHT or 158
   U.box(x, y, w, h, C.panel, status == "current" and C.accent or C.edgeSoft)
   local art = U.rect(x + 5, y + 5, w - 10, 46, C.panel, nil, 0, "questTileFade")
   ns.fade(art, "HORIZONTAL", color[1], color[2], color[3], 0.22, 0.03)
   if not mapPreview(section.zone, x + 5, y + 5, w - 10, 46) then
     glyph(file, x + 14, y + 13, 28)
   end
-  if dungeon then U.T("Entrance area", x + 12, y + 34, w - 24, "small", C.light) end
+  if dungeon then
+    U.rect(x + 5, y + 5, w - 10, 46, { 0.02, 0.05, 0.08, 0.40 }, "border", -1)
+    U.T("Entrance area", x + 12, y + 34, w - 24, "small", C.light)
+  end
   local tag = dungeon and (total > 0 and done == total and "Complete" or status == "current" and "Following" or Q.planned(section.id) and "Planned" or "Not planned") or guideTag(section, status, done, total)
   if tag then badge(tag, x + w - 104, y + 14, 90, (status == "done" or status == "outleveled") and C.dim or color) end
   U.T(excerpt(section.title, 48), x + 12, y + 58, w - 24, "body", status == "outleveled" and C.dim or C.light)
-  U.T("Levels " .. section.levels[1] .. "-" .. section.levels[2], x + 12, y + 97, w - 24, "small", C.dim)
-  local barY = y + (dungeon and 119 or 151)
+  U.T("Levels " .. section.levels[1] .. "-" .. section.levels[2], x + 12, y + (dungeon and 92 or 97), w - 24, "small", C.dim)
+  local barY = y + (dungeon and 108 or 151)
   U.rect(x + 12, barY, w - 24, 3, TRACK)
   if total > 0 and done > 0 then U.rect(x + 12, barY, (w - 24) * done / total, 3, C.accent) end
   if not dungeon and section.reward then U.T(Q.plain(section.reward), x + 12, y + 120, w - 24, "small", C.dim) end
-  U.hit(x, y, w, dungeon and 136 or h, section.title,
+  U.hit(x, y, w, dungeon and 130 or h, section.title,
     kind .. ": " .. areaName(section.zone, section) .. ". " .. (section.reward or "Preview the guide before following it."),
     function() showGuide(section) end, section.title)
   if dungeon then
     local planned = Q.planned(section.id)
     local inLog, left = Q.runReadiness(section)
-    lineText(inLog .. " in log, " .. left .. " to pick up", x + 12, y + 124, w - 24, "small", C.dim)
-    U.btn("Prepare", x + 12, y + 144, w - 90, function()
+    lineText(inLog .. " in log, " .. left .. " to pick up", x + 12, y + 115, w - 24, "small", C.dim)
+    U.btn("Prepare", x + 12, y + 133, w - 90, function()
       Q.setPlanned(section.id, true); Q.jump(section, nil, "prepareOnly"); ns.showQuestViewer(); U.refresh()
     end, false, "Follow outdoor pickups before entering the dungeon.").codexLabel = "Prepare: " .. section.title
-    U.btn(planned and "Planned" or "Plan", x + w - 70, y + 144, 58, function()
+    U.btn(planned and "Planned" or "Plan", x + w - 70, y + 133, 58, function()
       Q.setPlanned(section.id, not planned); ns.updateQuestSettings()
     end, planned).codexLabel = (planned and "Unplan " or "Plan ") .. section.title
   end
@@ -844,15 +923,58 @@ local function guideTile(section, x, y, w, dungeon)
 end
 
 local function tileGrid(list, y, dungeon, key)
-  local first, ph = pager(y, #list, 4, key, dungeon and "dungeons" or "guides")
+  local columns = W >= 850 and 3 or 2
+  local h = dungeon and DUNGEON_CARD_HEIGHT or 158
+  local _, viewport = U.canvasSize()
+  local gapY = dungeon and 8 or 12
+  local rows = dungeon and math.max(2, math.min(3, math.floor((viewport - y - 32) / (h + gapY)))) or 2
+  local pageSize = columns * rows
+  local first, ph = pager(y, #list, pageSize, key, dungeon and "dungeons" or "guides")
   y = y + ph
-  local each, h = (W - 12) / 2, dungeon and 174 or 158
-  for i = first, math.min(first + 3, #list) do
+  local each = (W - (columns - 1) * 12) / columns
+  local last = math.min(first + pageSize - 1, #list)
+  for i = first, last do
     local n = i - first
-    guideTile(list[i], (n % 2) * (each + 12), y + math.floor(n / 2) * (h + 12), each, dungeon)
+    guideTile(list[i], (n % columns) * (each + 12), y + math.floor(n / columns) * (h + gapY), each, dungeon)
   end
   if #list == 0 then return y + U.T("No guides in this view yet.", 0, y, W, "body", C.dim) + 12 end
-  return y + math.ceil(math.min(4, #list) / 2) * (h + 12)
+  return y + math.ceil((last - first + 1) / columns) * (h + gapY)
+end
+
+local function specialGuideList(list, rows, y)
+  local byGuide = {}
+  for _, section in ipairs(list) do byGuide[section] = {} end
+  for _, row in ipairs(rows) do
+    local guide = byGuide[row.section]
+    if guide then guide[#guide + 1] = row end
+  end
+  U.rect(0, y, W, 26, C.panel)
+  U.T("GUIDE", 40, y + 6, W - 248, "label", C.gold)
+  U.T("LEVELS", W - 196, y + 6, 58, "label", C.gold)
+  U.T("PROGRESS", W - 124, y + 6, 91, "label", C.gold)
+  y = y + 28
+  for i, section in ipairs(list) do
+    local status, done, total = Q.sectionStatus(section, board.suggestions, byGuide[section])
+    local _, file = guideStyle(section)
+    local h = U.T(Q.plain(section.title), 40, y + 8, W - 252, "body", C.light) + 16
+    if section.reward then
+      h = h + U.T(Q.plain(section.reward), 40, y + h - 4, W - 252, "small", C.dim)
+    end
+    h = math.max(36, h)
+    U.rect(0, y, W, h, (status == "current" or i % 2 == 0) and C.panel or C.wash)
+    U.rect(0, y + h - 1, W, 1, C.edgeSoft, "border")
+    if status == "current" then U.rect(0, y, 3, h, C.accent, "border", 1) end
+    glyph(file, 9, y + 8, 20)
+    U.T(section.levels[1] .. "-" .. section.levels[2], W - 196, y + 10, 58, "small", C.dim)
+    U.T(guideTag(section, status, done, total) or "Available", W - 124, y + 10, 91, "small",
+      status == "current" and C.gold or (status == "done" or done == total and total > 0) and C.green or C.dim)
+    U.T(">", W - 24, y + 9, 16, "body", C.gold, "CENTER")
+    U.hit(0, y, W, h, section.title, section.pack and Q.plain(section.pack),
+      function() showGuide(section) end, section.title)
+    y = y + h + 2
+  end
+  if #list == 0 then y = y + U.T("No matching special guides.", 0, y, W, "body", C.dim) + 8 end
+  return y
 end
 
 local function bossPage(section, bosses, current, y)
@@ -911,17 +1033,21 @@ local function guidePage(rows, section)
   local enabled = Q.guideEnabled()
   local back = pageFrom or (not enabled and "route")
   local backLabel = (back == "prep" or back == "prepTab") and "Back to 60 Prep" or back == "route" and "Back to the route" or "Back to guides"
-  U.btn(backLabel, 0, 0, 150, function()
+  local function goBack()
     librarySection, pageFrom = nil, nil
     if back == "prepTab" then ns.openTab("prep", true); return end
     if back then sub = back end
     U.refreshTop()
-  end)
+    if not back and board.libraryScroll then U.scrollTo(board.libraryScroll) end
+    board.libraryScroll = nil
+  end
+  local special = section.category == "special"
+  if special then U.pinListAction(backLabel, goBack) else U.btn(backLabel, 0, 0, 150, goBack) end
   local status, done, total = Q.sectionStatus(section)
   local onIt, dungeon = enabled and status == "current", section.category == "dungeon"
   local current = enabled and Q.routeRow()
   local preview = not onIt
-  local y = 38
+  local y = special and 0 or 38
   badge(total > 0 and done == total and "Complete" or onIt and "Following" or "Preview", W - 100, y, 100)
   U.T(preview and "PREVIEW" or "FOLLOWING THIS GUIDE", 0, y + 3, W - 112, "label", C.gold)
   y = y + 29
@@ -963,6 +1089,12 @@ local function guidePage(rows, section)
     local _, _, _, level, selected = Q.rows()
     if not onIt and selected then y = y + U.T("You are on " .. Q.plain(selected.title) .. " until you start this one.", 0, y, W, "small", C.dim) + 10 end
     if status == "later" then y = y + U.T("It starts at level " .. section.levels[1] .. "; you are " .. level .. ".", 0, y, W, "small", C.gold) + 10 end
+  elseif special and onIt then
+    U.btn("See current step", 0, y, W, function()
+      Q.leaveReview()
+      ns.showQuestViewer()
+    end)
+    y = y + 34
   else
     U.btn("Follow this guide", 0, y, W, function() followGuide(section) end)
     y = y + 34
@@ -972,6 +1104,7 @@ local function guidePage(rows, section)
     if linked then U.btn(linked.title, 0, y, W, function() showGuide(linked) end); y = y + 28 end
   end
   local list = rows
+  if section.category == "special" then return specialSteps(list, section, y, true) end
   if dungeon then
     local phases, labels = { "prepare", "inside", "after" }, { "Prepare", "Inside", "Turn-ins" }
     local phase = board.phase or (onIt and current and current.section == section and current.step.phase) or "prepare"
@@ -1016,12 +1149,14 @@ end
 local function routeBoard(rows, sections, level, dungeon)
   if librarySection then return guidePage(rows, librarySection) end
   U.T(dungeon and "YOUR DUNGEON BOARD" or "CHOOSE YOUR ADVENTURE", 0, 0, W, "label", C.gold)
-  U.T(dungeon and "Prepare. Group up. Go." or "Routes for your level", 0, 17, W, "head", C.light)
+  U.T(dungeon and "Prepare. Group up. Go." or guideView == "special" and "Special guides" or "Routes for your level",
+    0, 17, W, "head", C.light)
   local y = 48
   if dungeon then
     y = y + dungeonChoices(0, y, W) + 12
     return tileGrid(Q.dungeons(), y, true, "dungeonPage")
   end
+  if guideView == "special" then U.pinListAction("Back to top", function() U.scrollTo(0) end) end
   local labels, views = { "Your level", "All levels", "Special", "Class" }, { "level", "all", "special", "class" }
   local lit = 1
   for i, view in ipairs(views) do if guideView == view then lit = i end end
@@ -1039,6 +1174,30 @@ local function routeBoard(rows, sections, level, dungeon)
   end
   if query:find("%S") then
     local found, matches = Q.find(query)
+    if guideView == "special" then
+      local list = {}
+      for _, section in ipairs(found) do
+        if section.category == "special" then list[#list + 1] = section end
+      end
+      U.btn("Clear search", 0, y, 120, function() query, draft = "", ""; U.refreshTop() end)
+      y = specialGuideList(list, rows, y + 34)
+      local heading
+      for _, row in ipairs(matches) do
+        if row.section.category == "special" and row.state ~= "filtered" then
+          if not heading then y = y + U.sectionTitle("Matching steps", y); heading = true end
+          local title = Q.plain(row.step.name or Q.label(row.step))
+          local h = U.T(title, 32, y + 6, W - 44, "body", C.light) + 12
+          h = h + U.T(Q.plain(row.section.title), 32, y + h - 4, W - 44, "small", C.dim)
+          U.rect(0, y, W, h, C.wash)
+          local file = ns.questIcon(row.step)
+          if file then glyph(file, 8, y + 6, 16) end
+          U.hit(0, y, W, h, title, row.section.title .. "\n" .. Q.detail(row.step),
+            function() showGuide(row.section, row) end, title)
+          y = y + h + 3
+        end
+      end
+      return y
+    end
     local list, filtered = {}, 0
     for _, section in ipairs(found) do list[#list + 1] = { section = section } end
     for _, row in ipairs(matches) do
@@ -1090,7 +1249,8 @@ local function routeBoard(rows, sections, level, dungeon)
     return tileGrid(list, y + 34, false, "routePage")
   end
   local list = {}
-  if guideView == "class" or guideView == "special" then list = groups[guideView]
+  if guideView == "special" then return specialGuideList(groups.special, rows, y)
+  elseif guideView == "class" then list = groups.class
   else
     local suggested = {}
     for _, section in ipairs(Q.suggestions(true)) do suggested[section] = true end
@@ -1108,8 +1268,10 @@ local function routeBoard(rows, sections, level, dungeon)
 end
 
 local function navigation(selected)
-  U.rect(0, 0, 94, 470, C.panel)
-  U.rect(94, 0, 1, 470, C.edgeSoft, "border")
+  local _, viewport = U.canvasSize()
+  local height = ns.windowFitsPage() and 470 or math.max(470, viewport)
+  U.rect(0, 0, 94, height, C.panel)
+  U.rect(94, 0, 1, height, C.edgeSoft, "border")
   U.T("QUESTS", 8, 8, 78, "label", C.gold)
   local nav = { { "route", "Journey", "Route", "INV_Misc_Map_01" }, { "guides", "Routes", "Guides", "INV_Misc_Book_09" },
     { "dungeons", "Dungeons", "Dungeons", "INV_Misc_Head_Dragon_01" }, { "prep", "60 Prep", "60 Prep", "Achievement_Level_60" },
@@ -1322,7 +1484,8 @@ local function render()
     sub = "route"
   end
   navigation(enabled and selected)
-  U, W = pageUI(108, 0, rootWidth - 108), rootWidth - 108
+  local canvasWidth = U.canvasSize()
+  U, W = pageUI(108, 0, canvasWidth - 108), canvasWidth - 108
   local ok, height = pcall(function()
     if sub == "prep" then
       return ns.renderMaxLevelPrep(U, W, level, function(section)
@@ -1354,7 +1517,7 @@ local function render()
     local y = Q.current() and stepCard(Q.current(), 36) or (36 + stepButtons(nil, 0, 36, W) + 14)
     return renderStepView(Q.current(), selected, y)
   end)
-  U, W = rootUI, rootWidth
+  U, W = rootUI, canvasWidth
   if not ok then error(height) end
   return math.max(470, height + 8)
 end

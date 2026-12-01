@@ -99,6 +99,16 @@ local function sections()
     if ns.settingsSectionAvailable(page, title) then list[#list + 1] = { page = page, title = title, items = items } end
   end
 
+  local locks = { onKey("Lock the Codex window", "windowLocked", "Keeps the main Codex window from being dragged by its header.") }
+  if ns.moduleAvailable("QuestGuide") then
+    locks[#locks + 1] = onKey("Lock the quest step window", "questLocked")
+    locks[#locks + 1] = onKey("Lock the arrow", "questArrowLocked")
+  end
+  add("General", "WINDOW WIDTH", {
+    { kind = "choice", label = "Width", labels = ns.WINDOW_WIDTH_LABELS, tips = ns.WINDOW_WIDTH_TIPS,
+      get = ns.windowWidthIndex, set = ns.setWindowWidthIndex },
+  })
+  add("General", "POSITION LOCKS", locks)
   add("General", "THEME", {
     { kind = "choice", label = "Theme",
       labels = function()
@@ -166,19 +176,21 @@ local function sections()
     { kind = "buttons", { label = "Reset minimap button", width = 200, run = function() db().minimapAngle = nil; ns.updateMini() end } },
   })
   add("General", "THE CODEX WINDOW", {
-    { kind = "stepper", label = "Window size", text = function() return pct(db().windowScale) end,
+    { kind = "stepper", label = "Window scale", text = function() return pct(db().windowScale) end,
       dec = function() db().windowScale = math.max(0.6, (tonumber(db().windowScale) or 1) - 0.1); ns.placeWindow() end,
       inc = function() db().windowScale = math.min(1.6, (tonumber(db().windowScale) or 1) + 0.1); ns.placeWindow() end },
     { kind = "stepper", label = "Window height", text = function() return ns.windowHeight() .. " px" end,
       dec = function() db().windowHeight = math.max(ns.WINDOW_MIN_H, ns.windowHeight() - 80); ns.placeWindow() end,
       inc = function() db().windowHeight = ns.windowHeight() + 80; ns.placeWindow() end },
     { kind = "buttons",
-      { label = "Auto height", run = function() db().windowHeight = nil; ns.placeWindow() end,
-        tip = "The default: the Journey book fills the screen, the other tabs keep " .. ns.WINDOW_H .. " px." },
+      { label = "Default height", run = function() db().windowHeight = nil; ns.placeWindow() end,
+        tip = "All tabs use the default height of " .. ns.WINDOW_H .. " px, within the available screen space." },
       { label = "Fit the screen", run = function() db().windowHeight = ns.WINDOW_FIT; ns.placeWindow() end,
         tip = "Every tab as tall as your screen allows." },
-      { label = "Short", run = function() db().windowHeight = ns.WINDOW_H; ns.placeWindow() end,
-        tip = "Every tab " .. ns.WINDOW_H .. " px tall." } },
+      { label = "Short", run = function() db().windowHeight = ns.WINDOW_SHORT_H; ns.placeWindow() end,
+        tip = "Every tab " .. ns.WINDOW_SHORT_H .. " px tall." },
+      { label = "Fit page", run = ns.fitWindowToPage,
+        tip = "Let the window shrink to match short pages. Longer pages scroll." } },
     { kind = "buttons",
       { label = "Reset window position", width = 200, run = function() db().windowPos = nil; ns.placeWindow() end },
       { label = "Open the Codex", width = 160, run = function() O.closePanel(); ns.toggleWindow() end,

@@ -1596,9 +1596,9 @@ end
 -- A guide counts nothing until one of its quest steps is passed: steps the client can finish before
 -- you get there (a flight path Forever already lists as known, a lead-in ride skipped because you
 -- stand on that map) would otherwise give a fresh level 1 a few percent of guides it hasn't seen.
-function Q.stepProgress(section)
+function Q.stepProgress(section, rows)
   local passed, total, started = 0, 0, false
-  for _, row in ipairs(steps) do
+  for _, row in ipairs(rows or steps) do
     if row.section == section and row.state ~= "filtered" and not row.grey and not row.cut then
       total = total + 1
       if row.state == "done" or row.state == "skipped" or (row.state == "deferred" and not row.deferredByOtherGuide) then
@@ -1614,8 +1614,8 @@ end
 function Q.sectionProgress(section) return Q.stepProgress(section) end
 
 -- "current", "done", "outleveled", "suggested", "later" or "open", with the step counts.
-function Q.sectionStatus(section, suggested)
-  local done, total = Q.stepProgress(section)
+function Q.sectionStatus(section, suggested, rows)
+  local done, total = Q.stepProgress(section, rows)
   local lvl = level or 1
   if section == (sideSection or selected) then return "current", done, total end
   if total > 0 and done == total then return "done", done, total end
