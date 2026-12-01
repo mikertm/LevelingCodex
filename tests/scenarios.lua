@@ -12911,6 +12911,17 @@ function S.auctionTrade()
   for _, deal in ipairs(T.deals("vendor", false, true)) do
     check(deal.id ~= 4390 and deal.id ~= 247754, "the Deals list uses the corrected vendor prices")
   end
+  -- watch-list learning: an item that comes back with nothing near a deal three times rests a lap
+  A.noteSnipeResult("Restless Pebble", false)
+  A.noteSnipeResult("Restless Pebble", false)
+  check(not A.snipeRests("Restless Pebble"), "two misses don't rest an item yet")
+  A.noteSnipeResult("Restless Pebble", false)
+  check(A.snipeRests("Restless Pebble") and not A.snipeRests("Restless Pebble"), "three misses rest it for one lap")
+  A.noteSnipeResult("Restless Pebble", true)
+  for _ = 1, 9 do A.noteSnipeResult("Restless Pebble", false) end
+  check(A.snipeResting() >= 1, "the session counts resting items")
+  A.retarget(A.sniper.kind)
+  check(not A.snipeRests("Restless Pebble"), "a filter change gives every item a fresh look")
   -- Watch-list pinning (*) puts a chosen item at #1 priority, and Pages mode continuously walks
   -- multi-page browse results, updating market price histories and finding deals past page 1.
   T.toggleWatch(2589, "Linen Cloth", true)

@@ -1814,7 +1814,7 @@ function pages.deals(W, top, H)
     ss.buys > 0 and (ss.est >= 0 and GREEN or RED) or ns.C.light)
   local sessRows = {
     { "Running", runText .. (sn.on and "  (on now)" or "") },
-    { "Searches", ns.thousands(ss.searches) },
+    { "Searches", ns.thousands(ss.searches) .. (ss.perMin and ("  (" .. ss.perMin .. " a minute)") or "") },
     { "Deals found", ns.thousands(ss.alerts) .. "  (" .. ns.thousands(ss.checks) .. " checked)" },
     { "Bought", ss.buys > 0 and (ss.buys .. "  for " .. money(ss.spent)) or "nothing yet" },
   }
@@ -1825,6 +1825,9 @@ function pages.deals(W, top, H)
     if ss.bestName then
       sessRows[#sessRows + 1] = { "Best buy", Q.plain(ss.bestName) .. "  " .. money(ss.bestEst, true), nil, gainColour(ss.bestEst) }
     end
+  end
+  if (ss.resting or 0) > 0 then
+    sessRows[#sessRows + 1] = { "Resting", ss.resting .. (ss.resting == 1 and " item" or " items") .. " with no deal lately" }
   end
   sessRows[#sessRows + 1] = note("Estimates assume you resell at the deal's price.")
   local sessHit = hit(cx + 3 * (mw + 4), y + 23, mw, 29, "Sniper session", nil, nil, "Sniper session")
