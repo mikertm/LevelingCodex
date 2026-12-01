@@ -12937,6 +12937,20 @@ function S.auctionTrade()
   local pop = _G.LevelingCodexSnipeAlert
   check(pop and pop:IsShown() and questText(pop, "Deep Page Gem") and questText(pop, "Listed 80c"),
     "the snipe pop-up shows the live deal with its Buy button")
+  -- the pop-up follows the Deals page's choices: a vendor deal leaves it on Flips, a minimum it
+  -- doesn't reach or a pay cap under its price, and comes back when they're undone
+  click(card, "Flips")
+  check(not pop:IsShown(), "switching to Flips takes the vendor deal off the snipe pop-up")
+  click(card, "Under vendor")
+  check(pop:IsShown() and questText(pop, "Deep Page Gem"), "switching back to Under vendor brings the deal back")
+  click(card, "At least 1g")
+  check(not pop:IsShown(), "a minimum profit the deal doesn't reach hides the pop-up")
+  click(card, "At least Any")
+  check(pop:IsShown(), "lowering the minimum brings the pop-up back")
+  click(card, "Max buy 10s")
+  MOCK.advance(1)
+  check(pop:IsShown(), "a pay cap over the deal's price keeps it")
+  click(card, "Max buy No cap")
   local boughtBefore = #MOCK.purchases
   click(pop, "Buy deal")
   MOCK.advance(1)

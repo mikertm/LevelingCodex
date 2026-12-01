@@ -435,7 +435,12 @@ local function hit(x, y, w, h, title, tipText, onClick, label)
   b:SetSize(math.max(1, w), math.max(1, h))
   b:SetFrameLevel(body:GetFrameLevel() + 3)
   b.tipTitle, b.tipText, b.codexLabel, b.tipRows = title, tipText, label, nil
-  b:SetScript("OnClick", onClick and function() onClick(); P.refresh() end or nil)
+  b:SetScript("OnClick", onClick and function()
+    onClick(); P.refresh()
+    -- a filter choice changes which live deals the snipe pop-up may offer
+    local trade = T()
+    if trade and trade.refreshPopup then trade.refreshPopup() end
+  end or nil)
   return b
 end
 
@@ -572,7 +577,12 @@ local function proBtn(label, x, y, w, h, style, onClick, opts)
   b.codexLabel = opts.label or label
   b.codexOn = opts.lit and true or nil
   b.tipTitle, b.tipText = opts.tip, opts.tipText
-  b:SetScript("OnClick", onClick and function() onClick(); P.refresh() end or nil)
+  b:SetScript("OnClick", onClick and function()
+    onClick(); P.refresh()
+    -- a filter choice changes which live deals the snipe pop-up may offer
+    local trade = T()
+    if trade and trade.refreshPopup then trade.refreshPopup() end
+  end or nil)
   return b
 end
 

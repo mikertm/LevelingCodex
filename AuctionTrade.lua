@@ -2152,13 +2152,36 @@ local popupPlace = {}
 local function popupEst(b)
   return b and (b.est or b.estAll)
 end
--- The live deals ready to buy, best estimate first.
+-- Does a live deal still pass the Deals page's choices (Under vendor / Flips, Worth at least, Flip at,
+-- Max pay, risky flips, hidden, the budget left)? Checked against its verified price each time, so
+-- switching a filter takes a deal off the pop-up at once and switching back brings it again.
+-- A purchase already under way (price locked, buying) stays: the player started it.
+function T.liveFits(id)
+  local b = buying[id]
+  if not (b and b.deal) then return false end
+  if b.stage == "pricing" or b.stage == "confirm" or b.stage == "buying" or b.stage == "buyingItem" then return true end
+  if T.isHidden(id) then return false end
+  local A = ns.auction
+  local p = A.price(id) or { name = b.deal.name }
+  local vendor = dealVendorPrice(id, p)
+  if not vendor then return false end
+  local low = b.deal.low
+  local d = dealAt(id, variantView(id, p, b.deal.suffix), low, math.max(1, tonumber(b.allQty or b.qty or b.deal.n) or 1),
+    vendor, A.sniper and A.sniper.kind, T.maxBuy())
+  if not d then return false end
+  local left = T.budgetLeft()
+  if left and left < (b.deal.low or 0) then return false end
+  return true
+end
+
+-- The live deals ready to buy that fit the current choices, best estimate first.
 function T.popupDeals()
   local out = {}
   for id in pairs(T.live) do
     local b = buying[id]
     if T.isLive(id) and b and (b.stage == "ready" or b.stage == "confirm" or b.stage == "pricing" or b.stage == "buying"
-      or b.stage == "buyingItem") and not (T.popupSkipped[id] and (b.deal.low or 0) >= T.popupSkipped[id]) then
+      or b.stage == "buyingItem") and not (T.popupSkipped[id] and (b.deal.low or 0) >= T.popupSkipped[id])
+      and T.liveFits(id) then
       out[#out + 1] = id
     end
   end
