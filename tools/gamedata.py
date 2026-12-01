@@ -1073,6 +1073,10 @@ def audit_professions(profdata, ref):
                     add("error", f"{where}: {name} needs station {r.get('station')}, guide says {x.get('station')}")
             if isinstance(x.get("makes"), list) and [x["makes"][0], int(x["makes"][1])] != r.get("makes"):
                 add("error", "%s: %s makes %s in game, data says %s" % (where, name, r.get("makes"), x["makes"]))
+            if x.get("product") and x["product"] != r.get("makes"):
+                add("error", f"{where}: {name} makes {r.get('makes')} in game, data says {x['product']}")
+            if x.get("from") and r.get("makes") and not (x.get("makes") or x.get("product")):
+                add("error", f"{where}: {name} needs a product for the vendor estimate")
             if x.get("icon") and r.get("icon") and x["icon"].lower() != r["icon"]:
                 add("warn", "%s: %s icon is %s in game, data uses %s" % (where, name, r["icon"], x["icon"]))
             clash = (R.get("clashes") or {}).get(name)

@@ -1254,6 +1254,8 @@ def main():
         runs.append(("WARRIOR/%s/prof-learned-switch" % variant, "WARRIOR", minimal, ["login", "profLearnedSwitch"]))
         runs.append(("WARRIOR/%s/prof-shop-scope" % variant, "WARRIOR", minimal,
                      ["skills:BS;97;150,MI;140;225:professions", "login", "profShopScope"]))
+        runs.append(("WARRIOR/%s/prof-route-overview" % variant, "WARRIOR", minimal,
+                     ["skills:AL;1;75,TA;20;75:professions", "login", "profRouteOverview"]))
         runs.append(("WARRIOR/%s/prof-browse" % variant, "WARRIOR", minimal,
                      ["skills:BS;97;150,MI;140;225:professions", "login", "profBrowse"]))
         runs.append(("WARRIOR/%s/prof-reader" % variant, "WARRIOR", minimal, ["login", "profReaderRecovery"]))

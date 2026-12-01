@@ -298,9 +298,10 @@ local function icon(name, x, y, size, title, text)
 end
 
 local function newBtn() return A.button(overlay, 100, 22) end
+local function newThemedBtn() return A.button(overlay, 100, 22, true) end
 
-local function btn(label, x, y, w, onClick, on, tip)
-  local b = take("btn", newBtn)
+local function btn(label, x, y, w, onClick, on, tip, themed)
+  local b = take(themed and "themedBtn" or "btn", themed and newThemedBtn or newBtn)
   b:SetSize(w, 22)
   b:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y)
   b:SetLabel(label)
@@ -1688,7 +1689,7 @@ local function playerPortrait(x,y,size,class,live)
   ns.setIcon(tex,"classicon_"..class:lower())
 end
 local function interactivePoolKinds()
-  local kinds={"icon","btn","check","hit","edit"}
+  local kinds={"icon","btn","themedBtn","check","hit","edit"}
   for kind in pairs(pools) do if kind:sub(1,6)=="input:" then kinds[#kinds+1]=kind end end
   return kinds
 end
@@ -1700,6 +1701,12 @@ ns.ui = { W = W, T = T, rect = rect, line = line, box = box, plate = plate, surf
     return content:GetWidth(), h and h > 0 and h or frame:GetHeight() - 134
   end,
   entry = entry, playerPortrait = playerPortrait,
+  scrollTo = function(y)
+    if scroll and y then
+      local range = scroll.GetVerticalScrollRange and scroll:GetVerticalScrollRange() or y
+      scroll:SetVerticalScroll(math.max(0, math.min(y, range)))
+    end
+  end,
   segments = segments, fold = fold, questButtonOptions = questButtonOptions,
   questSearch = questSearch, sectionTitle = sectionTitle, goldRuleAt = goldRuleAt, refresh = function() refresh() end,
   openLevel = function(l) viewLevel = l; activeTab = "level"; refresh() end,

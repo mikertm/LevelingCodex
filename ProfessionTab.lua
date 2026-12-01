@@ -1,6 +1,6 @@
 -- ProfessionTab.lua: the Professions tab of the /codex window. What to do at your skill (the
 -- recipe, how many more, materials against your bags, where to learn it), training when it's
--- due, the whole route, and a shopping list to 300. Gathering guides show nodes for your faction,
+-- due, a route estimate and the shopping list. Gathering guides show nodes for your faction,
 -- Tailoring the cloth (mob levels and zones), and its shopping list counts bolts as their cloth.
 
 local _, ns = ...
@@ -13,6 +13,64 @@ local displayed = {}  -- last rendered reading can differ from the skill-up watc
 local browse       -- a guide you haven't learned, opened from Other guides (shown as at skill 1)
 local grid = false -- the Other guides picker is open
 local shopAll = false -- this session: the shopping list counts to 300, not to your cap
+local targets = {} -- custom goals for this session
+local showCosts = false
+
+local function craftTime(ms)
+  local seconds = math.ceil(ms / 1000)
+  if seconds < 60 then return seconds .. " sec" end
+  local minutes = math.ceil(seconds / 60)
+  if minutes < 60 then return minutes .. " min" end
+  return math.floor(minutes / 60) .. " h " .. minutes % 60 .. " min"
+end
+
+local function routeBudget(y, list, plan)
+  local ui = ns.ui
+  local estimate = ns.profRouteEstimate(list, plan)
+  local width = (ui.W - 32) / 4
+  local rowHeight = 0
+  local function stat(i, label, value, color)
+    local x = 24 + (i - 1) * width
+    ui.T(label, x, y, width - 16, "label", i == 4 and C.gold or C.dim)
+    local h = ui.T(value, x, y + 17, width - 16, "reading", color or C.light)
+    rowHeight = math.max(rowHeight, h)
+  end
+  local function subtotal(amount, missing, total, sign)
+    if missing > 0 and missing == total then return "Unpriced" end
+    return (amount > 0 and sign or "") .. ns.money(amount) .. (missing > 0 and "*" or "")
+  end
+  local products = 0
+  for _ in pairs(plan.products) do products = products + 1 end
+  local expense, income = { 1, 0.68, 0.57 }, C.green
+  stat(1, "MATERIALS", subtotal(estimate.cost, estimate.unpriced, #list, "-"), estimate.cost > 0 and expense or nil)
+  stat(2, "VENDOR SALES", subtotal(estimate.revenue, estimate.unvalued, products, "+"), estimate.revenue > 0 and income or nil)
+  stat(3, "CRAFTING", estimate.untimed and (ns.thousands(estimate.crafts) .. " crafts") or craftTime(estimate.ms))
+  local net = estimate.net
+  stat(4, "NET BEFORE FEES", net and ((net < 0 and "+" or net > 0 and "-" or "") .. ns.money(math.abs(net))) or "Unpriced",
+    net and (net < 0 and income or net > 0 and expense) or nil)
+  ui.surface(16 + 3 * width, y - 5, width, 27 + rowHeight, C.panel, C.edgeSoft)
+  for i = 1, 2 do
+    ui.rect(16 + i * width, y, 1, 17 + rowHeight, C.edgeSoft, "border")
+  end
+  y = y + 28 + rowHeight
+  local notes = {}
+  if estimate.oldest then notes[#notes + 1] = "Oldest AH price " .. ns.auction.age(estimate.oldest) end
+  if estimate.undated then notes[#notes + 1] = "Undated AH prices" end
+  if estimate.unpriced > 0 then notes[#notes + 1] = estimate.unpriced .. " material prices missing" end
+  if estimate.unvalued > 0 then notes[#notes + 1] = estimate.unvalued .. " vendor values missing" end
+  if #notes > 0 then
+    y = y + ui.T(table.concat(notes, "  |  "), 24, y, ui.W - 48, "small", C.dim) + 5
+  end
+  if showCosts then
+    local detail = "Materials use saved AH unit prices for the full list. Vendor sales count leftover output. " ..
+      "Net excludes trainer fees, tools and recipe purchases."
+    if estimate.untimed then detail = detail .. " Some cast times are unavailable."
+    else detail = detail .. " Time covers casts only." end
+    if estimate.unpriced > 0 or estimate.unvalued > 0 then detail = detail .. " * Priced items only." end
+    y = y + ui.T(detail, 24, y, ui.W - 48, "small", C.light) + 5
+  end
+  return y
+end
 
 -- Where to go for a tier or step, for your faction, with the NPC's map spot when the guide knows it.
 local function whereLine(key, entry)
@@ -170,11 +228,11 @@ local function renderer(_, snapshot)
     for i, k in ipairs(learned) do
       local name = ns.P[k].name
       local bx, by = place(i)
-      btn(name, bx, by, bw, function() choose(k); ui.refresh() end, k == shown and not (browse or grid), "Show the " .. name .. " guide.")
+      btn(name, bx, by, bw, function() choose(k); ui.refreshTop() end, k == shown and not (browse or grid), "Show the " .. name .. " guide.")
     end
     if #others > 0 then
       local bx, by = place(n)
-      btn(#learned > 0 and "Other guides" or "All guides", bx, by, bw, function() grid = not grid; ui.refresh() end, picker or browse ~= nil,
+      btn(#learned > 0 and "Other guides" or "All guides", bx, by, bw, function() grid = not grid; ui.refreshTop() end, picker or browse ~= nil,
         "Browse trainers, leveling routes and shopping lists for other professions.")
     end
     y = y + math.ceil(n / per) * 28 + 6
@@ -191,7 +249,7 @@ local function renderer(_, snapshot)
       local name = ns.P[k].name
       btn(name, ((i - 1) % per) * (gw + 6), y + math.floor((i - 1) / per) * 28, gw, function()
         browse, grid = k, false
-        ui.refresh()
+        ui.refreshTop()
       end, k == browse, "Open the " .. name .. " guide from skill 1.")
     end
     return y + math.ceil(#others / per) * 28 + 10
@@ -202,9 +260,17 @@ local function renderer(_, snapshot)
   local reading = snapshot[key] or {}
   local skill, cap = reading.rank, reading.cap
   local level = UnitLevel("player") or 1
+  local crafting = P.steps[1].name ~= nil
+  local limit, which = ns.profShopLimit(key, skill, cap)
+  local custom = targets[key]
+  local upto = custom or ((not shopAll) and limit or nil)
+  local target = upto or P.steps[#P.steps].to
+  local plan = crafting and { crafts = {}, products = {} } or nil
+  local list = ns.profShopping(key, skill, cap, upto, plan)
+  local routeY, materialsY
 
   -- header card: your skill (or where to learn a guide you're browsing)
-  local top = y
+  local headerY, top = y, y
   y = y + 14
   icon(P.icon, 16, y, 40, P.name, nil)
   if skill then
@@ -219,11 +285,48 @@ local function renderer(_, snapshot)
     end
     y = math.max(y + 52, barY + 15)
   else
-    T(P.name .. "  -  not learned", 66, y + 2, W - 90, "head", C.ink)
-    local h = T(plain(P.tiers[1].where) .. ".", 66, y + 26, W - 90, "small", C.inkSoft)
+    T(crafting and P.name or (P.name .. "  -  not learned"), 66, y + 2, W - 90, "head", C.ink)
+    local status = crafting and "Not learned  |  " or ""
+    local h = T(status .. plain(P.tiers[1].where) .. ".", 66, y + 26, W - 90, "small", C.inkSoft)
     y = y + math.max(50, 30 + h)
   end
-  box(0, top, W, y - top, C.parch, C.edge)
+  if crafting then
+    ui.plate(0, top, W, y - top, C.parch, C.edge)
+    top = y + 4
+    y = top + 10
+    local function setTarget(value)
+      local n = tonumber(value)
+      if n then
+        targets[key] = math.max(math.min((skill or 1) + 1, 300), math.min(300, math.floor(n)))
+        picked[key] = nil
+      end
+      ui.refresh()
+    end
+    T("Target skill", 16, y + 5, 68, "small", C.light)
+    btn("-", 84, y, 23, function() setTarget(target - 5) end, false, "Lower the target by 5 skill points.", true)
+    local entry = ui.entry("ProfessionTarget", 115, y, 46, tostring(target), nil, setTarget, 3)
+    entry:SetJustifyH("CENTER")
+    entry:SetTextInsets(3, 3, 0, 0)
+    entry:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+    entry.tipTitle, entry.tipText = "Target skill", "Type a skill and press Enter to update the route."
+    entry:SetScript("OnEnter", ns.art.showTip)
+    entry:SetScript("OnLeave", ns.art.hideTip)
+    btn("+", 169, y, 23, function() setTarget(target + 5) end, false, "Raise the target by 5 skill points.", true)
+    if custom then
+      btn("Reset", 200, y, 56, function() targets[key] = nil; ui.refresh() end, false, "Return to the default target for this guide.", true)
+    end
+    btn("Route", W - 268, y, 72, function() ui.scrollTo(routeY) end, true, "Jump to the leveling route.", true)
+    if #list > 0 or limit or custom then
+      btn("Materials", W - 189, y, 83, function() ui.scrollTo(materialsY) end, false, "Jump to the shopping list.", true)
+    end
+    btn(showCosts and "Hide costs" or "Costs", W - 99, y, 83, function() showCosts = not showCosts; ui.refresh() end, showCosts,
+      "Toggle the details behind the route budget.", true)
+    y = y + 36
+    y = routeBudget(y, list, plan) + 4
+    box(0, top, W, y - top, C.panel, C.edgeSoft)
+  else
+    box(0, top, W, y - top, C.parch, C.edge)
+  end
   y = y + 12
 
   -- training
@@ -271,25 +374,28 @@ local function renderer(_, snapshot)
   end
 
   -- the step to do now (or the one clicked in the route)
+  local stepY = y
   local step, index, browsing = viewStep(key, P, skill)
+  if custom and (skill or 1) >= target and not browsing then step, index = nil, nil end
   top = y
   y = y + 14
   if not step then
     T("ROUTE COMPLETE", 16, y, W - 32, "label", C.inkSoft)
     y = y + 18
-    y = y + T("You reached " .. (skill or 300) .. " " .. P.name .. ".", 16, y, W - 32, "body", C.ink) + 14
+    y = y + T("You reached " .. (skill or target) .. " " .. P.name .. ".", 16, y, W - 32, "body", C.ink) + 14
   else
     local label = browsing and "STEP PREVIEW" or (skill and "CURRENT STEP" or "FIRST STEP")
     T(label, 16, y, W / 2 - 16, "label", C.inkSoft)
-    T("Skill " .. step.from .. "-" .. step.to, W / 2, y, W / 2 - 16, "label", C.inkSoft, "RIGHT")
+    T("Skill " .. step.from .. "-" .. math.min(step.to, custom or step.to), W / 2, y, W / 2 - 16, "label", C.inkSoft, "RIGHT")
     y = y + 22
   end
   if step and step.name then
     icon(step.icon, 16, y, 46, step.name, plain(step.note))
     local from = (skill and not browsing) and skill or step.from
-    local n = ns.craftsLeft(step, from) or 0
+    local stepEnd = math.min(step.to, custom or step.to)
+    local n = ns.craftsLeft(step, from, stepEnd) or 0
     local h = T(step.name, 74, y, W - 100, "head", C.ink)
-    local sub = "About " .. n .. (n == 1 and " craft" or " crafts") .. " to skill " .. step.to
+    local sub = "About " .. n .. (n == 1 and " craft" or " crafts") .. " to skill " .. stepEnd
     if skill and not browsing then sub = sub .. "  |  " .. recipeColor(step, skill):gsub("^%l", string.upper) end
     local subH = T(sub, 74, y + h + 3, W - 100, "small", C.inkSoft)
     y = y + math.max(54, h + subH + 12)
@@ -381,67 +487,72 @@ local function renderer(_, snapshot)
 
   -- next
   local nxt = step and P.steps[(index or 0) + 1]
-  if nxt then
+  if nxt and (not custom or nxt.from < target) then
     T("NEXT", 0, y + 4, 45, "label", C.goldDim)
     if nxt.icon then icon(nxt.icon, 52, y, 22, nxt.name or nxt.title, plain(nxt.note)) end
     T(nxt.from .. ": " .. (nxt.name or nxt.title), nxt.icon and 82 or 52, y + 4, W - 90, "body", C.light)
     y = y + 32
   end
 
-  -- the whole route
+  routeY = y
   T("LEVELING ROUTE", 0, y, W / 2, "label", C.gold)
-  T("Select a step to preview", W / 2, y, W / 2 - 10, "small", C.dim, "RIGHT")
+  if crafting then
+    btn("Overview", W - 92, y - 3, 92, function() ui.scrollTo(headerY) end, false, "Return to the route overview.")
+  else
+    T("Select a step to preview", W / 2, y, W / 2 - 10, "small", C.dim, "RIGHT")
+  end
   y = y + 20
   T("SKILL", 8, y, 60, "label", C.dim, "RIGHT")
   T("STEP", 78, y, W - 184, "label", C.dim)
   if P.steps[1].name then T("EST. CRAFTS", W - 104, y, 94, "label", C.dim, "RIGHT") end
   y = y + 17
   for i, s in ipairs(P.steps) do
-    local mine = skill and skill >= s.from and skill < s.to
-    local done = skill and skill >= s.to
-    T(s.from .. "-" .. s.to, 8, y + 4, 60, "label", done and C.goldDim or C.gold, "RIGHT")
+    if custom and s.from >= target then break end
+    local finish = math.min(s.to, custom or s.to)
+    local mine = skill and skill >= s.from and skill < finish
+    local done = skill and skill >= finish
+    T(s.from .. "-" .. finish, 8, y + 4, 60, "label", done and C.goldDim or C.gold, "RIGHT")
     local height = math.max(22, 8 + T(s.name or s.title, 78, y + 4, W - 184, "body", done and C.dim or C.light))
     if mine then rect(0, y, 3, height, C.edge, "border") end
     if index == i then rect(0, y, W, height, { C.accent[1], C.accent[2], C.accent[3], 0.18 }, nil, 2)
     elseif i % 2 == 0 then rect(0, y, W, height, { 1, 1, 1, 0.035 }) end
-    local n = s.name and ns.craftsLeft(s, s.from)
+    local n = s.name and ns.craftsLeft(s, custom and mine and skill or s.from, finish)
     if n then T(tostring(n), W - 104, y + 5, 94, "small", C.dim, "RIGHT") end
-    hit(0, y, W, height, s.from .. "-" .. s.to .. ": " .. (s.name or s.title), plain(s.note), function()
+    hit(0, y, W, height, s.from .. "-" .. finish .. ": " .. (s.name or s.title), plain(s.note), function()
       -- your own step takes you back to "do this now"
       picked[key] = (not mine) and { index = i, at = skill } or nil
       ui.refresh()
+      ui.scrollTo(stepY)
     end)
     y = y + height + 2
     for at, note in pairs(P.notes or {}) do
-      if tonumber(at) == s.to then
+      if tonumber(at) == finish then
         y = y + T("At " .. at .. ": " .. plain(note), 78, y, W - 90, "small", C.dim) + 4
       end
     end
   end
   y = y + 10
 
-  -- shopping list (crafting): to your cap (the next one once you're at it) or, picked, to 300
-  local limit, which = ns.profShopLimit(key, skill, cap)
-  local upto = (limit and not shopAll) and limit or nil
-  local list = ns.profShopping(key, skill, cap, upto)
-  if #list > 0 or (upto and #ns.profShopping(key, skill, cap) > 0) then
+  -- Shopping list and its scope controls.
+  if #list > 0 or (crafting and (limit or custom)) then
+    materialsY = y
     top = y
     y = y + 12
     T("SHOPPING LIST TO " .. (upto or 300), 16, y, W - 32, "label", C.gold)
     T(skill and ("from " .. skill) or "from 1", 16, y, W - 32, "small", C.dim, "RIGHT")
     y = y + 20
-    if limit then
+    if limit or custom then
       local mine = which == "cap"
-      y = y + ui.segments(16, y, W - 32, { "To " .. limit .. (mine and " (your cap)" or " (next cap)"), "To 300" },
-        upto and 1 or 2, function(i)
-          shopAll = i == 2
+      local labels = limit and { "To " .. limit .. (mine and " (your cap)" or " (next cap)"), "To 300" } or { "To 300" }
+      y = y + ui.segments(16, y, W - 32, labels,
+        not custom and (upto and 1 or #labels) or nil, function(i)
+          targets[key] = nil
+          shopAll = i == #labels
           ui.refresh()
-        end, { mine and ("What your steps need before you can train past " .. limit .. ".")
-            or ("What you need from your next training up to its cap, " .. limit .. "."),
-          "Everything the route needs from your skill to 300." }) + 10
+        end) + 10
     end
     if #list == 0 then
-      y = y + T("Nothing to buy before " .. upto .. ".", 16, y, W - 32, "body", C.light) + 6
+      y = y + T("Nothing to buy before " .. target .. ".", 16, y, W - 32, "body", C.light) + 6
     end
     local col = (W - 32) / 2
     local rowH = 0  -- the taller text of the pair: a long cloth row wraps

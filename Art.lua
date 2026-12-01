@@ -261,9 +261,9 @@ end
 
 -- The red Blizzard panel button (the flat button in the external UI theme). SetLabel(text);
 -- SetLook(on) keeps a chosen option lit.
-function A.button(parent, w, h)
+function A.button(parent, w, h, themed)
   local ok, b = false, nil
-  if not eui() then ok, b = pcall(CreateFrame, "Button", nil, parent, "UIPanelButtonTemplate") end
+  if not themed and not eui() then ok, b = pcall(CreateFrame, "Button", nil, parent, "UIPanelButtonTemplate") end
   if ok and b then
     note("panel button", "ok")
     b.SetLabel = function(self, s) self:SetText(s) end
@@ -275,7 +275,7 @@ function A.button(parent, w, h)
       end
     end
   else
-    note("panel button", eui() and "external UI" or "fallback")
+    if not themed then note("panel button", eui() and "external UI" or "fallback") end
     b = A.flatButton(CreateFrame("Button", nil, parent))
   end
   b:SetSize(w or 100, h or 22)

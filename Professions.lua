@@ -237,11 +237,22 @@ end
 -- via = { part = name, n = parts still to make, raw = units of this material used for them }.
 -- upto (optional) stops the count at that skill: steps past it drop out, a step that crosses it
 -- counts its crafts to it, and a tier's materials count when that tier opens by then.
-function ns.profShopping(key, skill, cap, upto)
+-- An optional plan collects { spell, count } in crafts and saleable surplus by name in products.
+function ns.profShopping(key, skill, cap, upto, plan)
   local P = ns.P and ns.P[key]
   local list = {}
-  if not P then return list end
+  if not P or (upto and skill and skill >= upto) then return list end
   local byItem, made, partMade = {}, {}, {}
+  local products, reserved = {}, {}
+  local function countCrafts(recipe, n)
+    if not plan or n <= 0 then return end
+    plan.crafts[#plan.crafts + 1] = { recipe.spell, n }
+    if recipe.product then
+      local item, per = unpack(recipe.product)
+      products[item] = (products[item] or 0) + n * per
+    end
+    for _, item in ipairs(recipe.tools or {}) do reserved[item] = true end
+  end
   -- a part that needs a rod can't be made for the step that makes that rod: keep it as a row to buy
   local rodPart, keep = {}, {}
   for _, p in ipairs(P.parts or {}) do
@@ -255,6 +266,7 @@ function ns.profShopping(key, skill, cap, upto)
   for _, s in ipairs(P.steps) do
     if s.to > (skill or 0) and s.mats and (not upto or s.from < upto) then
       local n = ns.craftsLeft(s, skill, upto) or 0
+      countCrafts(s, n)
       for _, m in ipairs(s.mats) do
         local need = n * m[2]
         local own = math.min(made[m[1]] or 0, need)
@@ -267,7 +279,7 @@ function ns.profShopping(key, skill, cap, upto)
         partMade[s.makes[1]] = (partMade[s.makes[1]] or 0) + n * s.makes[2]
       end
       if (skill or 0) < s.from then
-        for _, m in ipairs(s.extra or {}) do add(m[1], m[2]) end
+        for _, m in ipairs(s.extra or {}) do add(m[1], m[2]); reserved[m[1]] = true end
       end
     end
   end
@@ -275,7 +287,7 @@ function ns.profShopping(key, skill, cap, upto)
   local _, trained = ns.profTier(key, skill, cap)
   for i = trained + 1, #P.tiers do
     if not upto or P.tiers[i].skill <= upto then
-      for _, m in ipairs(P.tiers[i].mats or {}) do add(m[1], m[2]) end
+      for _, m in ipairs(P.tiers[i].mats or {}) do add(m[1], m[2]); reserved[m[1]] = true end
     end
   end
   -- A part that uses another part must come first so its demand reaches the later recipe.
@@ -286,7 +298,14 @@ function ns.profShopping(key, skill, cap, upto)
     if row then row[2] = 0 end
     local per = p.makes[2]
     local crafts = math.ceil(left / per)
+    countCrafts(p, crafts)
     for _, m in ipairs(p.mats or {}) do add(m[1], crafts * m[2]) end
+    -- Remaining parts offset other demand in this pass. Only the surplus can be sold.
+    if plan then
+      local surplus = math.max(0, (made[item] or 0) - left)
+      products[item] = (products[item] or 0) + surplus
+      made[item] = nil
+    end
     local total = left + (partMade[item] or 0)
     if total > 0 then
       for _, m in ipairs(p.mats or {}) do
@@ -296,6 +315,13 @@ function ns.profShopping(key, skill, cap, upto)
       end
     end
   end
+  if plan then
+    for _, rod in ipairs(P.rods or {}) do reserved[rod.name] = true end
+    for item, n in pairs(made) do products[item] = (products[item] or 0) + n end
+    for item, n in pairs(products) do
+      if n > 0 and not reserved[item] then plan.products[item] = n end
+    end
+  end
   for item, n in pairs(keep) do add(item, n) end
   for i = #list, 1, -1 do if list[i][2] <= 0 then table.remove(list, i) end end
   table.sort(list, function(a, b)
@@ -303,6 +329,49 @@ function ns.profShopping(key, skill, cap, upto)
     return a[1] < b[1]
   end)
   return list
+end
+
+local function castMilliseconds(spell)
+  local ok, info = ns.try(C_Spell and C_Spell.GetSpellInfo, spell)
+  if ok and type(info) == "table" and type(info.castTime) == "number" then return info.castTime end
+  local found, _, _, _, milliseconds = ns.try(GetSpellInfo, spell)
+  if found and type(milliseconds) == "number" then return milliseconds end
+end
+
+-- The route's budget uses saved unit prices and the full material list. It reads auction data
+-- without initiating a scan. Missing prices stay out of subtotals and prevent a net estimate.
+function ns.profRouteEstimate(list, plan)
+  local estimate = { cost = 0, revenue = 0, unpriced = 0, unvalued = 0, crafts = 0, ms = 0 }
+  local auction = ns.auction
+  for _, row in ipairs(list) do
+    local id = auction and auction.idFor(row[1])
+    local price = id and auction.price(id)
+    if price and price.n > 0 and price.low and price.low > 0 then
+      estimate.cost = estimate.cost + price.low * row[2]
+      if price.at then estimate.oldest = math.min(estimate.oldest or price.at, price.at)
+      else estimate.undated = true end
+    else
+      estimate.unpriced = estimate.unpriced + 1
+    end
+  end
+  for item, n in pairs(plan.products) do
+    local id = auction and auction.idFor(item)
+    local value = tonumber((select(11, ns.itemInfo(id or item))))
+    if auction and id then
+      local price = value == nil and auction.price(id)
+      value = auction.vendorValue(id, value or (price and price.vendor))
+    end
+    if value then estimate.revenue = estimate.revenue + n * value
+    else estimate.unvalued = estimate.unvalued + 1 end
+  end
+  for _, craft in ipairs(plan.crafts) do
+    local ms = castMilliseconds(craft[1])
+    estimate.crafts = estimate.crafts + craft[2]
+    if ms then estimate.ms = estimate.ms + ms * craft[2]
+    else estimate.untimed = true end
+  end
+  if estimate.unpriced == 0 and estimate.unvalued == 0 then estimate.net = estimate.cost - estimate.revenue end
+  return estimate
 end
 
 -- What your current step in each profession you have still needs, for the vendor's shopping card:
