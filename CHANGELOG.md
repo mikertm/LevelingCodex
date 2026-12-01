@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.36.1
+
+- **No more "blocked" error when you close a game window with a controller.** Pressing B (or Escape) at a vendor or quest giver could show "LevelingCodex has been blocked from an action only available to the Blizzard UI". The Codex windows now close on Escape their own way and leave the game's close alone.
+
 ## v0.36.0
 
 - **Choose how much room the Codex takes.** Pick Compact, Standard, or Wide in Settings > General. Tabs share the selected width and sit in one evenly spaced footer. Choose Fit page to shrink shorter views, or choose a shared height. General settings uses two columns, and Loot and the quest overview use extra room for equipment and upcoming steps.

@@ -2066,10 +2066,41 @@ local function inset(parent)
   return f
 end
 
-local function closeWithEsc(name)
-  if type(UISpecialFrames) ~= "table" then return end
-  for _, n in ipairs(UISpecialFrames) do if n == name then return end end
-  table.insert(UISpecialFrames, name)
+-- Escape closes a Codex window through an override binding of ESCAPE, set while it shows, to a
+-- hidden button of ours. Never through UISpecialFrames: the game's CloseSpecialWindows (Escape and
+-- the pad's B, at a gossip or vendor window too) reads every name there, an addon's entry runs it
+-- tainted, and Forever then forbids SetPreferredGamepadInteractTarget ("LevelingCodex_Journey has
+-- been blocked"). Override bindings are protected in combat: a change then waits for
+-- PLAYER_REGEN_ENABLED.
+local escapes = {} -- frame -> its button
+local escapeWait = {} -- frames whose binding waits for the end of combat
+local escapeEvents
+local function escapeBind(f)
+  if InCombatLockdown and InCombatLockdown() then
+    escapeWait[f] = true
+    if escapeEvents then return end
+    escapeEvents = CreateFrame("Frame")
+    escapeEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
+    escapeEvents:SetScript("OnEvent", function()
+      local list = escapeWait
+      escapeWait = {}
+      for frame in pairs(list) do escapeBind(frame) end
+    end)
+    return
+  end
+  if type(ClearOverrideBindings) ~= "function" or type(SetOverrideBindingClick) ~= "function" then return end
+  pcall(ClearOverrideBindings, f)
+  if f:IsShown() then pcall(SetOverrideBindingClick, f, true, "ESCAPE", escapes[f]:GetName(), "LeftButton") end
+end
+local function closeWithEsc(f)
+  if escapes[f] then return end
+  local name = f:GetName() .. "Escape"
+  local b = _G[name] or CreateFrame("Button", name, UIParent) -- a rebuilt window reuses it (no size: never seen)
+  b:SetScript("OnClick", function() if f:IsShown() then f:Hide() end end)
+  escapes[f] = b
+  f:HookScript("OnShow", escapeBind)
+  f:HookScript("OnHide", escapeBind)
+  if f:IsShown() then escapeBind(f) end
 end
 
 local function makeFrame()
@@ -2082,7 +2113,6 @@ local function makeFrame()
   if frame.SetClampRectInsets then pcall(frame.SetClampRectInsets, frame, 0, 0, 30, -34) end -- keep banner and tabs on screen
   frame:Hide()
   shownTab = nil -- a new scroll frame: keep the saved offsets, don't read the empty one
-  closeWithEsc("LevelingCodexFrame") -- by name, so a rebuilt frame needs no second entry
 
   chrome(frame, 110)
   A.header(frame, "The Leveling Codex", 360)
@@ -2229,7 +2259,8 @@ local function makeFrame()
   end
   ns.skinSupport.fonts(frame) -- the title, kicker and tabs (the pooled text sets its own: styleFS)
   frame:SetScript("OnShow", function() viewLevel = viewLevel or UnitLevel("player"); refresh() end)
-  -- after OnShow is set: the controller (Gamepad.lua) hooks it
+  -- after OnShow is set: Escape and the controller (Gamepad.lua) hook it
+  closeWithEsc(frame)
   ns.gamepad.attach(frame, { main = true, scroll = scroll, focusables = listFocusables, onTab = cycleTab })
   ns.placeWindow()
 end
@@ -2253,7 +2284,7 @@ local function makeCopy()
   copy:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
   copy:SetPoint("CENTER", UIParent, "CENTER", 0, 60)
   copy:Hide()
-  closeWithEsc("LevelingCodexCopy")
+  closeWithEsc(copy)
 
   chrome(copy, 80)
   local _, title = A.header(copy, "Copy a macro", 300)

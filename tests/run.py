@@ -79,7 +79,7 @@ TAILOR_CLOSED = ["skills:TA;150;225:skilllines", "skillsClosed", "login", "tailo
 PROF_BANNER = ["login", "bannerOpensTarget"]
 HERBALISM = ["skills:HE;1;75:professions:Alliance:Human", "login"]
 # The controller uses Codex navigation and leaves the protected UI alone.
-PAD = ["login", "gamepadClose", "padProtectedActions", "padThemeRebuild", "padTabs", "padCombatOpen", "padPickUp",
+PAD = ["login", "escapeClose", "gamepadClose", "padProtectedActions", "padThemeRebuild", "padTabs", "padCombatOpen", "padPickUp",
        "padNavigation", "padBackupScroll", "padBackupCombat", "padCopyBox", "padTalents", "padStickKeepsFocus", "padTalentPaths", "padHighlightClips"]
 # The crafting window: classic trade skill calls, or retail's C_TradeSkillUI.
 CRAFT = ["makeCraftWindow", "login", "craftTrace", "craftEventFirst", "craftNotLearned", "craftFiltered", "craftClassicStubs", "craftGrey",

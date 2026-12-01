@@ -8120,6 +8120,29 @@ local function openAt(level, tab)
   click(win(), tab)
 end
 
+-- Escape and the pad's B close the Codex through an override binding, never UISpecialFrames:
+-- the game's CloseSpecialWindows reads every name there, so a Codex entry tainted a B press at a
+-- gossip window and Forever forbade SetPreferredGamepadInteractTarget (2026-12-01).
+function S.escapeClose()
+  if not D() then return end
+  slash("")
+  check(win() and win():IsShown(), "the window opens")
+  for _, name in ipairs(UISpecialFrames) do
+    check(not name:find("^LevelingCodex"), "no Codex frame in UISpecialFrames (" .. name .. ")")
+  end
+  check(MOCK.pressEscape() == "override" and not win():IsShown(), "Escape closes the Codex window")
+  check(#MOCK.overrides == 0, "closing it lets go of Escape")
+  -- an Escape with the window closed is the game's own again (a gossip window's B)
+  check(MOCK.pressEscape() == "special", "Escape goes to the game while the Codex is closed")
+  -- opened in combat: the binding waits for the end of the fight
+  MOCK.event("PLAYER_REGEN_DISABLED"); MOCK.combat = true
+  slash("")
+  check(win():IsShown() and #MOCK.overrides == 0, "no binding change in combat")
+  MOCK.combat = false; MOCK.event("PLAYER_REGEN_ENABLED")
+  check(MOCK.pressEscape() == "override" and not win():IsShown(), "after the fight Escape closes it")
+  check(#MOCK.overrides == 0, "and lets go again")
+end
+
 -- Browse every level 1-60 on every tab with the arrows, hovering everything.
 function S.browse()
   if not D() then

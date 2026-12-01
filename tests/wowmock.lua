@@ -1012,6 +1012,44 @@ for name, size in pairs({ GameFontNormal = 12, GameFontNormalSmall = 10, GameFon
 end
 
 UISpecialFrames = {}
+-- Override bindings (protected in combat, like the client). The most recent binding of a key wins.
+MOCK.overrides = {}
+function SetOverrideBindingClick(owner, priority, key, button, mouse)
+  if MOCK.combat then error("SetOverrideBindingClick: protected in combat", 2) end
+  if type(key) ~= "string" or type(button) ~= "string" then error("SetOverrideBindingClick: key and button name expected", 2) end
+  for i = #MOCK.overrides, 1, -1 do
+    local o = MOCK.overrides[i]
+    if o.owner == owner and o.key == key then table.remove(MOCK.overrides, i) end
+  end
+  MOCK.overrides[#MOCK.overrides + 1] = { owner = owner, key = key, button = button }
+end
+function ClearOverrideBindings(owner)
+  if MOCK.combat then error("ClearOverrideBindings: protected in combat", 2) end
+  for i = #MOCK.overrides, 1, -1 do
+    if MOCK.overrides[i].owner == owner then table.remove(MOCK.overrides, i) end
+  end
+end
+-- Escape (and the pad's B): an override binding of ESCAPE clicks its button; otherwise the game's
+-- CloseSpecialWindows walks UISpecialFrames, where any addon's name taints the press (Forever then
+-- forbids SetPreferredGamepadInteractTarget).
+function MOCK.pressEscape()
+  for i = #MOCK.overrides, 1, -1 do
+    local o = MOCK.overrides[i]
+    if o.key == "ESCAPE" then
+      local b = _G[o.button]
+      if b then MOCK.fire(b, "OnClick", "LeftButton", false) end
+      return "override"
+    end
+  end
+  for _, name in ipairs(UISpecialFrames) do
+    if type(name) == "string" and name:find("^LevelingCodex") then
+      problem("forbidden", "SetPreferredGamepadInteractTarget() after CloseSpecialWindows read " .. name)
+    end
+    local f = _G[name]
+    if f and f.IsShown and f:IsShown() then f:Hide() end
+  end
+  return "special"
+end
 SlashCmdList = {}
 tinsert = table.insert
 tremove = table.remove
