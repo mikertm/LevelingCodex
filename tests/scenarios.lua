@@ -12934,16 +12934,29 @@ function S.auctionTrade()
   for _, deal in ipairs(T.deals("vendor", false, true)) do
     check(deal.id ~= 4390 and deal.id ~= 247754, "the Deals list uses the corrected vendor prices")
   end
+  -- watch-list learning: an item that comes back with nothing near a deal three times rests a lap
+  A.noteSnipeResult("Restless Pebble", false)
+  A.noteSnipeResult("Restless Pebble", false)
+  check(not A.snipeRests("Restless Pebble"), "two misses don't rest an item yet")
+  A.noteSnipeResult("Restless Pebble", false)
+  check(A.snipeRests("Restless Pebble") and not A.snipeRests("Restless Pebble"), "three misses rest it for one lap")
+  A.noteSnipeResult("Restless Pebble", true)
+  for _ = 1, 9 do A.noteSnipeResult("Restless Pebble", false) end
+  check(A.snipeResting() >= 1, "the session counts resting items")
+  A.retarget(A.sniper.kind)
+  check(not A.snipeRests("Restless Pebble"), "a filter change gives every item a fresh look")
   -- Watch-list pinning (*) puts a chosen item at #1 priority, and Pages mode continuously walks
   -- multi-page browse results, updating market price histories and finding deals past page 1.
   T.toggleWatch(2589, "Linen Cloth", true)
   check(T.isWatched(2589) and A.snipeList()[1] == "Linen Cloth", "pinned watch item jumps to #1 on the Watch list")
   T.toggleWatch(2589, "Linen Cloth", false)
   MOCK.bagItems[#MOCK.bagItems + 1] = { id = 99911, name = "Deep Page Gem", sell = 400, quality = 2, level = 20 }
+  MOCK.bagItems[#MOCK.bagItems + 1] = { id = 99912, name = "Shallow Pool Gem", sell = 300, quality = 2, level = 20 }
   MOCK.auctions = {
     { id = 2589, name = "Linen Cloth", count = 1, buyout = 180 },
     { id = 2592, name = "Wool Cloth", count = 1, buyout = 290 },
     { id = 99911, name = "Deep Page Gem", count = 1, buyout = 80 },
+    { id = 99912, name = "Shallow Pool Gem", count = 1, buyout = 150 },
   }
   MOCK.browsePage = 1
   local moreBefore = MOCK.moreRequested or 0
@@ -12960,6 +12973,30 @@ function S.auctionTrade()
   local pop = _G.LevelingCodexSnipeAlert
   check(pop and pop:IsShown() and questText(pop, "Deep Page Gem") and questText(pop, "Listed 80c"),
     "the snipe pop-up shows the live deal with its Buy button")
+  check(questText(pop, "VENDOR") and questText(pop, "each"), "the pop-up tags the deal's kind and shows its profit per item")
+  if T.isLive(99912) then
+    check(questText(pop, "1 of 2"), "the pop-up counts both live deals")
+    click(pop, "Next deal")
+    check(questText(pop, "Shallow Pool Gem") and questText(pop, "2 of 2"), "Next shows the second live deal")
+    click(pop, "Next deal")
+    check(questText(pop, "Deep Page Gem"), "Next wraps round to the first")
+  else
+    check(false, "the second under-vendor gem goes live too")
+  end
+  -- the pop-up follows the Deals page's choices: a vendor deal leaves it on Flips, a minimum it
+  -- doesn't reach or a pay cap under its price, and comes back when they're undone
+  click(card, "Flips")
+  check(not pop:IsShown(), "switching to Flips takes the vendor deal off the snipe pop-up")
+  click(card, "Under vendor")
+  check(pop:IsShown() and questText(pop, "Deep Page Gem"), "switching back to Under vendor brings the deal back")
+  click(card, "At least 1g")
+  check(not pop:IsShown(), "a minimum profit the deal doesn't reach hides the pop-up")
+  click(card, "At least Any")
+  check(pop:IsShown(), "lowering the minimum brings the pop-up back")
+  click(card, "Max buy 10s")
+  MOCK.advance(1)
+  check(pop:IsShown(), "a pay cap over the deal's price keeps it")
+  click(card, "Max buy No cap")
   local boughtBefore = #MOCK.purchases
   click(pop, "Buy deal")
   MOCK.advance(1)
@@ -13130,6 +13167,28 @@ end
 -- Quick Sell lists every tradeable item in your bags: an item some route step names somewhere
 -- (Silk Cloth, a level 40 turn-in) used to vanish from it; one your profession still needs is kept
 -- back (KEEP N), or stays listed as NEEDED when all of it is needed.
+-- The vendor card's SNIPED FOR VENDOR list: one line per item (a long name never wraps into its
+-- profit line), the most valuable first, and a last line for what doesn't fit.
+function S.vendorSnipeCard()
+  MOCK.bagItems = {}
+  local names = { "Jagged Star of Healing", "Raider's Boots of Arcane Protection", "Shimmering Trousers of Arcane Protection",
+    "Huntsman's Armor of the Whale", "Tigerseye", "Malachite", "Shadowgem", "Moss Agate" }
+  for i, name in ipairs(names) do
+    MOCK.bagItems[#MOCK.bagItems + 1] = { name = name, id = 90000 + i, quality = 2, level = 20, sell = 1000 * i, count = 1, class = "Armor" }
+  end
+  S.login()
+  local T = MOCK.ns.auctionTrade
+  for i = 1, #names do T.notes().paid[90000 + i] = { each = 500 * i, qty = 1, kind = "vendor" } end
+  MOCK.openMerchant({ items = {} })
+  MOCK.advance(0.5)
+  local shop = _G.LevelingCodexShopCard
+  check(shop and shop:IsShown() and questText(shop, "SNIPED FOR VENDOR"), "the vendor card lists the snipes")
+  check(questText(shop, "1 x Moss Agate") and questText(shop, "paid"), "the most valuable snipe comes first, with what it cost")
+  check(questText(shop, "and 3 more items"), "the snipes that don't fit are summed on one line")
+  check((shop.sellSnipes:GetText() or ""):find("Sell 8 snipes", 1, true), "the button sells all of them (" .. tostring(shop.sellSnipes:GetText()) .. ")")
+  MOCK.closeMerchant()
+end
+
 function S.auctionQuickSellKept()
   local day = math.floor((1700000000 + math.floor(MOCK.time)) / 86400)
   local function hist(name, low)

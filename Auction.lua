@@ -965,6 +965,8 @@ function A.snipeSession()
   for k, v in pairs(session) do out[k] = v end
   out.run = session.run + (session.onAt and math.max(0, clk() - session.onAt) or 0)
   out.perHour = out.run >= 60 and math.floor(out.est * 3600 / out.run) or nil
+  out.perMin = out.run >= 30 and math.floor(out.searches * 60 / out.run + 0.5) or nil
+  out.resting = A.snipeResting and A.snipeResting() or 0
   out.hitRate = out.alerts > 0 and math.floor(math.min(out.buys, out.alerts) * 100 / out.alerts + 0.5) or nil
   return out
 end
@@ -1031,6 +1033,40 @@ function A.snipeList()
   return out
 end
 
+-- Watch-list learning: per item name, how many searches in a row found nothing near a deal
+-- (snipe.idle[name] = { streak, rest }). Every A.SNIPE_REST_AFTER misses in a row it sits out one
+-- more lap, up to A.SNIPE_REST_MAX; a deal (or a pinned item, or a filter change) clears it.
+A.SNIPE_REST_AFTER, A.SNIPE_REST_MAX = 3, 3
+function A.snipeRests(name)
+  local idle = snipe.idle and snipe.idle[name]
+  if not idle or (idle.rest or 0) <= 0 then return false end
+  local T = ns.auctionTrade
+  local id = A.idFor(name)
+  if id and T and ((T.isWatched and T.isWatched(id)) or (T.isLive and T.isLive(id))) then return false end
+  idle.rest = idle.rest - 1
+  session.rested = (session.rested or 0) + 1
+  return true
+end
+function A.noteSnipeResult(name, found)
+  if type(name) ~= "string" then return end
+  snipe.idle = snipe.idle or {}
+  if found then
+    snipe.idle[name] = nil
+    session.hits = (session.hits or 0) + 1
+    return
+  end
+  local idle = snipe.idle[name] or { streak = 0, rest = 0 }
+  idle.streak = idle.streak + 1
+  idle.rest = math.min(A.SNIPE_REST_MAX, math.floor(idle.streak / A.SNIPE_REST_AFTER))
+  snipe.idle[name] = idle
+end
+-- How many watch-list items are resting right now.
+function A.snipeResting()
+  local n = 0
+  for _, idle in pairs(snipe.idle or {}) do if (idle.rest or 0) > 0 then n = n + 1 end end
+  return n
+end
+
 function A.snipeAvailable() return has(api(), "SendBrowseQuery") end
 
 local function normalizeSnipeMode(m)
@@ -1066,6 +1102,7 @@ function A.toggleSnipe(on)
   if not open or not A.snipeAvailable() then ns.say("Open the auction house first."); return false end
   local mode = A.snipeMode()
   snipe.list, snipe.i, snipe.checked, snipe.laps, snipe.found = A.snipeList(), 0, 0, 0, 0
+  snipe.idle = {}
   snipe.page, snipe.priced, snipe.moreMode, snipe.verify, snipe.seen, snipe.verifiedAt, snipe.seenPage = 0, 0, nil, {}, {}, {}, {}
   if mode == "watch" and #snipe.list == 0 then
     ns.say("Nothing to watch yet: Scan all first, or switch the sniper to Newest or Pages.")
@@ -1091,6 +1128,7 @@ end
 function A.retarget(kind)
   kind = kind == "flip" and "flip" or "vendor"
   snipe.kind, snipe.pending, snipe.seen, snipe.verifiedAt = kind, nil, {}, {}
+  snipe.idle = {} -- other choices: every item gets a fresh look
   if not snipe.on then return end
   snipe.list, snipe.i = A.snipeList(), 0
   if snipe.mode == "watch" and #snipe.list == 0 then
@@ -1211,9 +1249,15 @@ function A.pump()
       return
     end
     if not snipe.pending then
-      snipe.i = snipe.i % math.max(1, #snipe.list) + 1
-      if snipe.i == 1 and snipe.checked > 0 then snipe.list, snipe.laps = A.snipeList(), snipe.laps + 1 end
-      snipe.pending = snipe.list[snipe.i]
+      -- items that keep coming back with nothing near a deal rest for a lap or few (A.snipeRests),
+      -- so the searches go to the ones that do find deals; one full pass never rests everything
+      for _ = 1, math.max(1, #snipe.list) do
+        snipe.i = snipe.i % math.max(1, #snipe.list) + 1
+        if snipe.i == 1 and snipe.checked > 0 then snipe.list, snipe.laps = A.snipeList(), snipe.laps + 1 end
+        local name = snipe.list[snipe.i]
+        if not name or not A.snipeRests(name) then snipe.pending = name; break end
+      end
+      if not snipe.pending then snipe.pending = snipe.list[snipe.i] end
       if not snipe.pending then setSnipeOn(false); refreshCard(); return end
     end
     fromSniper = true
@@ -1403,6 +1447,11 @@ local function readBrowse(added)
     else
       snipe.moreMode = nil
     end
+  end
+  if j.snipe and snipe.on then
+    local near = #candidates > 0
+    for _, agg in pairs(byItem) do if agg.candidate then near = true end end
+    A.noteSnipeResult(j.name, near)
   end
   if #candidates > 0 and snipe.on then
     table.sort(candidates, function(a, b)

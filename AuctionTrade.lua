@@ -859,7 +859,8 @@ local function dealAt(id, p, low, qty, vendor, kind, maxBuy)
   if conf == "risky" and T.skipRisky() then return end
   return { id = id, name = p.name or ns.auction.nameOf(id) or ("item " .. id), kind = dealKind,
     low = low, worth = worth, vendor = vendor and vendor > 0 and vendor or nil, usual = p.usual, days = p.days,
-    profit = profit, n = qty, source = p.source, at = p.at, pct = pct, conf = conf, confScore = score, confWhy = why }
+    profit = profit, n = qty, source = p.source, at = p.at, pct = pct, conf = conf, confScore = score, confWhy = why,
+    shared = p.shared and true or nil }
 end
 
 -- An item's price seen through one gear variant (its own low and usual), or with the item's
@@ -2152,13 +2153,36 @@ local popupPlace = {}
 local function popupEst(b)
   return b and (b.est or b.estAll)
 end
--- The live deals ready to buy, best estimate first.
+-- Does a live deal still pass the Deals page's choices (Under vendor / Flips, Worth at least, Flip at,
+-- Max pay, risky flips, hidden, the budget left)? Checked against its verified price each time, so
+-- switching a filter takes a deal off the pop-up at once and switching back brings it again.
+-- A purchase already under way (price locked, buying) stays: the player started it.
+function T.liveFits(id)
+  local b = buying[id]
+  if not (b and b.deal) then return false end
+  if b.stage == "pricing" or b.stage == "confirm" or b.stage == "buying" or b.stage == "buyingItem" then return true end
+  if T.isHidden(id) then return false end
+  local A = ns.auction
+  local p = A.price(id) or { name = b.deal.name }
+  local vendor = dealVendorPrice(id, p)
+  if not vendor then return false end
+  local low = b.deal.low
+  local d = dealAt(id, variantView(id, p, b.deal.suffix), low, math.max(1, tonumber(b.allQty or b.qty or b.deal.n) or 1),
+    vendor, A.sniper and A.sniper.kind, T.maxBuy())
+  if not d then return false end
+  local left = T.budgetLeft()
+  if left and left < (b.deal.low or 0) then return false end
+  return true
+end
+
+-- The live deals ready to buy that fit the current choices, best estimate first.
 function T.popupDeals()
   local out = {}
   for id in pairs(T.live) do
     local b = buying[id]
     if T.isLive(id) and b and (b.stage == "ready" or b.stage == "confirm" or b.stage == "pricing" or b.stage == "buying"
-      or b.stage == "buyingItem") and not (T.popupSkipped[id] and (b.deal.low or 0) >= T.popupSkipped[id]) then
+      or b.stage == "buyingItem") and not (T.popupSkipped[id] and (b.deal.low or 0) >= T.popupSkipped[id])
+      and T.liveFits(id) then
       out[#out + 1] = id
     end
   end
@@ -2173,7 +2197,7 @@ end
 local function makePopup()
   local A = ns.art
   local h = A.frame("Frame", "LevelingCodexSnipeAlert", UIParent)
-  h:SetSize(270, 104)
+  h:SetSize(300, 124)
   h:SetFrameStrata("FULLSCREEN_DIALOG")
   h:SetClampedToScreen(true)
   h:EnableMouse(true)
@@ -2181,18 +2205,30 @@ local function makePopup()
   A.cardChrome(h)
   h.label = h:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   h.label:SetPoint("TOPLEFT", 12, -9)
+  -- the deal's kind (and a flip's confidence) on a tinted tag, top right
+  h.tagBg = h:CreateTexture(nil, "ARTWORK")
+  h.tagBg:SetPoint("TOPRIGHT", -10, -6)
+  h.tagBg:SetSize(60, 15)
+  h.tag = h:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  h.tag:SetPoint("CENTER", h.tagBg, "CENTER", 0, 0)
   h.icon = h:CreateTexture(nil, "ARTWORK")
-  h.icon:SetSize(28, 28)
-  h.icon:SetPoint("TOPLEFT", 12, -24)
+  h.icon:SetSize(32, 32)
+  h.icon:SetPoint("TOPLEFT", 12, -26)
   h.name = h:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  h.name:SetPoint("TOPLEFT", 46, -24)
-  h.name:SetWidth(212)
+  h.name:SetPoint("TOPLEFT", 52, -26)
+  h.name:SetWidth(236)
   h.name:SetJustifyH("LEFT")
   h.name:SetWordWrap(false)
   h.line = h:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  h.line:SetPoint("TOPLEFT", 46, -40)
-  h.line:SetWidth(212)
+  h.line:SetPoint("TOPLEFT", 52, -43)
+  h.line:SetWidth(236)
   h.line:SetJustifyH("LEFT")
+  h.line:SetWordWrap(false)
+  h.gain = h:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  h.gain:SetPoint("TOPLEFT", 52, -57)
+  h.gain:SetWidth(236)
+  h.gain:SetJustifyH("LEFT")
+  h.gain:SetWordWrap(false)
   h.buy = A.button(h, 170, 24)
   h.buy:SetPoint("BOTTOMLEFT", 12, 10)
   h.buy:SetScript("OnClick", function()
@@ -2204,7 +2240,7 @@ local function makePopup()
   end)
   h.buy.tipTitle = "Buy this deal"
   h.buy.tip = "Buys at the checked price (a commodity asks once more to confirm). The Codex checks the price again first when the quote is old."
-  h.skip = A.button(h, 70, 24)
+  h.skip = A.button(h, 52, 24)
   h.skip:SetPoint("BOTTOMRIGHT", -12, 10)
   h.skip:SetLabel("Skip")
   h.skip.codexLabel = "Skip deal"
@@ -2215,12 +2251,39 @@ local function makePopup()
     if b then T.popupSkipped[popupID] = b.deal.low or 0 end
     T.refreshPopup()
   end)
+  -- Next: the following live deal (the pop-up keeps showing the one you picked)
+  h.next = A.button(h, 52, 24)
+  h.next:SetPoint("RIGHT", h.skip, "LEFT", -4, 0)
+  h.next:SetLabel(">")
+  h.next.codexLabel = "Next deal"
+  h.next.tipTitle = "Next deal"
+  h.next.tip = "Shows the next live deal. Nothing is skipped or bought."
+  h.next:SetScript("OnClick", function()
+    local list = T.popupDeals()
+    if #list < 2 then return end
+    local at = 0
+    for i, id in ipairs(list) do if id == popupID then at = i end end
+    popupID = list[at % #list + 1]
+    T.refreshPopup()
+  end)
   h.elapsed = 0
   h:SetScript("OnUpdate", function(self, el)
     self.elapsed = self.elapsed + (tonumber(el) or 0)
     if self.elapsed >= 0.5 then self.elapsed = 0; T.refreshPopup() end
   end)
   return h
+end
+
+T.POPUP_TAGS = {
+  vendor = { "VENDOR", { 0.18, 0.62, 0.32 } },
+  safe = { "FLIP SAFE", { 0.18, 0.62, 0.32 } },
+  fair = { "FLIP FAIR", { 0.72, 0.56, 0.12 } },
+  risky = { "FLIP RISKY", { 0.75, 0.22, 0.18 } },
+}
+
+local function signedMoney(v)
+  v = tonumber(v) or 0
+  return (v >= 0 and "+" or "-") .. ns.money(math.abs(v))
 end
 
 function T.refreshPopup()
@@ -2241,15 +2304,27 @@ function T.refreshPopup()
   local idx = 1
   for i, id in ipairs(list) do if id == popupID then idx = i end end
   popup.label:SetText("SNIPE DEAL" .. (#list > 1 and ("  (" .. idx .. " of " .. #list .. ")") or ""))
+  local tag = T.POPUP_TAGS[d.kind == "vendor" and "vendor" or (d.conf or "fair")] or T.POPUP_TAGS.fair
+  popup.tag:SetText(tag[1])
+  popup.tagBg:SetColorTexture(tag[2][1], tag[2][2], tag[2][3], 0.85)
+  popup.tagBg:SetWidth(math.max(50, (tonumber(popup.tag:GetStringWidth()) or 44) + 12))
   ns.setIcon(popup.icon, ns.auction.iconOf and ns.auction.iconOf(popupID) or nil)
   popup.name:SetText(Q.plain(d.name or ("item " .. popupID)))
-  local est = popupEst(b)
   popup.line:SetText("Listed " .. ns.money(d.low or 0) .. ", " .. (d.kind == "vendor" and "vendor pays " or "usual ")
-    .. ns.money(d.worth or 0) .. (est and ("\nEst. " .. (est >= 0 and "+" or "-") .. ns.money(math.abs(est)) .. " for " .. (b.qty or 1)) or ""))
+    .. ns.money(d.worth or 0))
+  -- the gain: each, its return on the price, and the estimate for what the next click buys
+  local est = popupEst(b)
+  local each = tonumber(d.profit) or 0
+  local roi = (d.low or 0) > 0 and math.floor(each * 100 / d.low + 0.5) or nil
+  popup.gain:SetText(signedMoney(each) .. " each" .. (roi and ("  (" .. roi .. "%)") or "")
+    .. (est and ("   Est. " .. signedMoney(est) .. " for " .. (b.qty or 1)) or ""))
+  if (est or each) >= 0 then popup.gain:SetTextColor(0.45, 0.95, 0.55) else popup.gain:SetTextColor(1, 0.4, 0.35) end
   local label = T.dealLabel(popupID)
   popup.buy:SetLabel(label)
   popup.buy.codexLabel = "Buy deal"
   popup.buy:SetEnabled(b.stage == "ready" or b.stage == "confirm")
+  if #list > 1 then popup.next:Show() else popup.next:Hide() end
+  popup.buy:SetWidth(#list > 1 and 166 or 222)
   ns.placeByWindow(popup, root, popupPlace)
   popup:Show()
 end

@@ -435,7 +435,12 @@ local function hit(x, y, w, h, title, tipText, onClick, label)
   b:SetSize(math.max(1, w), math.max(1, h))
   b:SetFrameLevel(body:GetFrameLevel() + 3)
   b.tipTitle, b.tipText, b.codexLabel, b.tipRows = title, tipText, label, nil
-  b:SetScript("OnClick", onClick and function() onClick(); P.refresh() end or nil)
+  b:SetScript("OnClick", onClick and function()
+    onClick(); P.refresh()
+    -- a filter choice changes which live deals the snipe pop-up may offer
+    local trade = T()
+    if trade and trade.refreshPopup then trade.refreshPopup() end
+  end or nil)
   return b
 end
 
@@ -572,18 +577,23 @@ local function proBtn(label, x, y, w, h, style, onClick, opts)
   b.codexLabel = opts.label or label
   b.codexOn = opts.lit and true or nil
   b.tipTitle, b.tipText = opts.tip, opts.tipText
-  b:SetScript("OnClick", onClick and function() onClick(); P.refresh() end or nil)
+  b:SetScript("OnClick", onClick and function()
+    onClick(); P.refresh()
+    -- a filter choice changes which live deals the snipe pop-up may offer
+    local trade = T()
+    if trade and trade.refreshPopup then trade.refreshPopup() end
+  end or nil)
   return b
 end
 
-local function proPills(x, y, w, h, labels, lit, onPick, prefix, tips)
+local function proPills(x, y, w, h, labels, lit, onPick, prefix, tips, enabled)
   local n = #labels
   local gap = 3
   local bw = math.floor((w - (n - 1) * gap) / n)
   for i, label in ipairs(labels) do
     local w2 = i == n and (w - (n - 1) * (bw + gap)) or bw
     proBtn(label, x + (i - 1) * (bw + gap), y, w2, h or 20, "pill", function() onPick(i) end,
-      { label = (prefix or "") .. label, lit = i == lit, tip = tips and tips[i] and label or nil, tipText = tips and tips[i] or nil })
+      { label = (prefix or "") .. label, lit = i == lit, enabled = enabled, tip = tips and tips[i] and label or nil, tipText = tips and tips[i] or nil })
   end
   return h or 20
 end
@@ -1609,21 +1619,29 @@ function pages.deals(W, top, H)
   local y2 = top + 31
   local flips, flipLit = {}, nil
   for i, e in ipairs(T().FLIPS) do flips[i] = e[1]; if e[2] == T().flipPct() then flipLit = i end end
-  text("Flip", x + 8, y2 + 3, 28, "dim", ns.C.dim)
+  -- Flip at and risky flips only matter on Flips: dimmed (still clickable) under vendor
+  local onFlips = view.deals == "flip"
+  text("Flip", x + 8, y2 + 3, 28, "dim", onFlips and ns.C.gold or ns.C.dim)
   proPills(x + 36, y2, 126, 19, flips, flipLit, function(i)
     db.auctionFlipPct = T().FLIPS[i][2]; offsets.deals = 0; A().retarget(view.deals)
-  end, "Flip at ")
+  end, "Flip at ", { "Flips at least 20% under the usual price.", "Flips at least 30% under the usual price.",
+    "Flips at least 50% under the usual price." })
+  if not onFlips then
+    hit(x + 8, y2, 154, 19, "Flip at", "Only used on Flips: how far under its usual price a listing must be.", function()
+      view.deals = "flip"; offsets.deals = 0; A().retarget(view.deals)
+    end, "Flip at (Flips only)")
+  end
 
   local maxLabels, maxLit, curMax = {}, nil, T().maxBuy()
   for i, e in ipairs(T().MAXBUYS) do maxLabels[i] = e[1]; if e[2] == curMax then maxLit = i end end
-  text("Max pay", x + 168, y2 + 3, 50, "dim", ns.C.dim, "RIGHT")
+  text("Max pay", x + 168, y2 + 3, 50, "dim", ns.C.gold, "RIGHT")
   proPills(x + 222, y2, 232, 19, maxLabels, maxLit, function(i)
     T().setMaxBuy(T().MAXBUYS[i][2]); offsets.deals = 0
   end, "Max buy ")
 
   local sortLabels, sortLit, curSort = {}, 1, T().dealSort()
   for i, e in ipairs(T().SORTS) do sortLabels[i] = e[1]; if e[2] == curSort then sortLit = i end end
-  text("Sort", x + 460, y2 + 3, 30, "dim", ns.C.dim, "RIGHT")
+  text("Sort", x + 460, y2 + 3, 30, "dim", ns.C.gold, "RIGHT")
   proPills(x + 494, y2, w - 502, 19, sortLabels, sortLit, function(i)
     db.auctionDealSort = T().SORTS[i][2]; offsets.deals = 0
   end, "Sort deals ")
@@ -1632,7 +1650,7 @@ function pages.deals(W, top, H)
   local y3 = top + 55
   local budLabels, budLit, curBud = {}, nil, T().budget()
   for i, e in ipairs(T().BUDGETS) do budLabels[i] = e[1]; if e[2] == curBud then budLit = i end end
-  text("Budget", x + 8, y3 + 3, 44, "dim", ns.C.dim)
+  text("Budget", x + 8, y3 + 3, 44, "dim", ns.C.gold)
   proPills(x + 54, y3, 262, 19, budLabels, budLit, function(i) db.auctionBudget = T().BUDGETS[i][2] end, "Budget ",
     { "No spending cap.", "Buy at most 1g of deals this visit.", "Buy at most 5g of deals this visit.",
       "Buy at most 25g of deals this visit.", "Buy at most 100g of deals this visit." })
@@ -1804,7 +1822,7 @@ function pages.deals(W, top, H)
     ss.buys > 0 and (ss.est >= 0 and GREEN or RED) or ns.C.light)
   local sessRows = {
     { "Running", runText .. (sn.on and "  (on now)" or "") },
-    { "Searches", ns.thousands(ss.searches) },
+    { "Searches", ns.thousands(ss.searches) .. (ss.perMin and ("  (" .. ss.perMin .. " a minute)") or "") },
     { "Deals found", ns.thousands(ss.alerts) .. "  (" .. ns.thousands(ss.checks) .. " checked)" },
     { "Bought", ss.buys > 0 and (ss.buys .. "  for " .. money(ss.spent)) or "nothing yet" },
   }
@@ -1815,6 +1833,9 @@ function pages.deals(W, top, H)
     if ss.bestName then
       sessRows[#sessRows + 1] = { "Best buy", Q.plain(ss.bestName) .. "  " .. money(ss.bestEst, true), nil, gainColour(ss.bestEst) }
     end
+  end
+  if (ss.resting or 0) > 0 then
+    sessRows[#sessRows + 1] = { "Resting", ss.resting .. (ss.resting == 1 and " item" or " items") .. " with no deal lately" }
   end
   sessRows[#sessRows + 1] = note("Estimates assume you resell at the deal's price.")
   local sessHit = hit(cx + 3 * (mw + 4), y + 23, mw, 29, "Sniper session", nil, nil, "Sniper session")
@@ -1888,7 +1909,7 @@ function pages.deals(W, top, H)
       end
       local stale = d.at and (now() - d.at > 600)
       local sup = (d.source and "Auctionator" or (ns.thousands(d.n) .. " listed"))
-        .. (d.at and not live and ("  " .. A().age(d.at)) or "")
+        .. (d.at and not live and ("  " .. A().age(d.at)) or "") .. (d.shared and not live and "  (shared)" or "")
       text(sup, sx, ry + 25, math.max(40, x + col1W - sx + 2), "dim", stale and ORANGE or ns.C.dim)
 
       -- Col 2: Side-by-side Listed vs Target + Visual Margin Meter
@@ -2273,7 +2294,7 @@ local storeStats = { version = -1 }
 local function storeHealth()
   local v = A().version or 0
   if storeStats.version == v and now() - (storeStats.at or 0) < 60 then return storeStats end
-  local n, hist, fresh, vendor = 0, 0, 0, 0
+  local n, hist, fresh, vendor, shared = 0, 0, 0, 0, 0
   local t = now()
   for _, it in pairs(A().store().items) do
     if type(it) == "table" then
@@ -2283,9 +2304,10 @@ local function storeHealth()
       if d >= 2 then hist = hist + 1 end
       if tonumber(it.at) and t - it.at < 3600 then fresh = fresh + 1 end
       if (tonumber(it.vendor) or 0) > 0 then vendor = vendor + 1 end
+      if it.shAt and it.shAt == it.at then shared = shared + 1 end
     end
   end
-  storeStats = { version = v, at = t, n = n, hist = hist, fresh = fresh, vendor = vendor }
+  storeStats = { version = v, at = t, n = n, hist = hist, fresh = fresh, vendor = vendor, shared = shared }
   return storeStats
 end
 
@@ -2321,6 +2343,9 @@ function pages.scan(W, top, H)
     { "WITH HISTORY", ns.thousands(st.hist), pct(st.hist), MINT, "Items with prices on two days or more: these can show trends, signals and flips." },
     { "FRESH (1 H)", ns.thousands(st.fresh), pct(st.fresh), st.fresh > 0 and GREEN or ORANGE, "Items priced in the last hour." },
     { "VENDOR PRICES", ns.thousands(st.vendor), nil, ns.C.light, "Items whose vendor price is known: under-vendor deals need it." },
+    { "FROM PLAYERS", st.shared > 0 and ns.thousands(st.shared) or "--", st.shared > 0 and pct(st.shared) or (db.auctionNoShare and "sharing off" or nil),
+      st.shared > 0 and CYAN or ns.C.dim,
+      "Items whose newest price came from another Codex user (Share prices). Your own scans replace them, and every buy is still checked live." },
     { "LIVE DB", liveN > 0 and ("+" .. ns.thousands(liveN)) or "--", liveAt and A().age(liveAt) or nil, liveN > 0 and CYAN or ns.C.dim,
       "Prices this session added from searches and the sniper, outside full scans." },
     { "LAST SCAN", age, nil, ageColor, "The last full or paged scan. Scan again to refresh every price." },

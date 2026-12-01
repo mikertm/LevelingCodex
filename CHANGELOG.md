@@ -2,6 +2,11 @@
 
 ## v0.36.1
 
+- **The snipe pop-up follows your Deals filters.** Switch between Under vendor and Flips, or change Min profit, Flip %, Max pay, risky flips or your budget, and the pop-up updates right away. Deals you've already started buying stay on it.
+- **A clearer snipe pop-up.** Step through live deals with Next. Each deal shows a VENDOR or FLIP tag (flips include SAFE, FAIR or RISKY), its profit per item and its return.
+- **A smarter sniper.** On Watch, items that keep turning up nothing near a deal sit out a lap or two, so more searches go to items that do find deals. The session tooltip shows searches per minute and how many items are resting.
+- **A tidier Sniped for vendor list.** Each item fits on one line with what you paid. The most valuable items come first, and anything that doesn't fit is summed on the last line.
+- **See where prices come from.** The Scan page counts items whose newest price came from another Codex user, and deals priced from shared data say so.
 - **No more "blocked" error when you close a game window with a controller.** Pressing B (or Escape) at a vendor or quest giver could show "LevelingCodex has been blocked from an action only available to the Blizzard UI". The Codex windows now close on Escape their own way and leave the game's close alone.
 
 ## v0.36.0
