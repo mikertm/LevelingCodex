@@ -586,14 +586,14 @@ local function proBtn(label, x, y, w, h, style, onClick, opts)
   return b
 end
 
-local function proPills(x, y, w, h, labels, lit, onPick, prefix, tips)
+local function proPills(x, y, w, h, labels, lit, onPick, prefix, tips, enabled)
   local n = #labels
   local gap = 3
   local bw = math.floor((w - (n - 1) * gap) / n)
   for i, label in ipairs(labels) do
     local w2 = i == n and (w - (n - 1) * (bw + gap)) or bw
     proBtn(label, x + (i - 1) * (bw + gap), y, w2, h or 20, "pill", function() onPick(i) end,
-      { label = (prefix or "") .. label, lit = i == lit, tip = tips and tips[i] and label or nil, tipText = tips and tips[i] or nil })
+      { label = (prefix or "") .. label, lit = i == lit, enabled = enabled, tip = tips and tips[i] and label or nil, tipText = tips and tips[i] or nil })
   end
   return h or 20
 end
@@ -1619,10 +1619,18 @@ function pages.deals(W, top, H)
   local y2 = top + 31
   local flips, flipLit = {}, nil
   for i, e in ipairs(T().FLIPS) do flips[i] = e[1]; if e[2] == T().flipPct() then flipLit = i end end
-  text("Flip", x + 8, y2 + 3, 28, "dim", ns.C.gold)
+  -- Flip at and risky flips only matter on Flips: dimmed (still clickable) under vendor
+  local onFlips = view.deals == "flip"
+  text("Flip", x + 8, y2 + 3, 28, "dim", onFlips and ns.C.gold or ns.C.dim)
   proPills(x + 36, y2, 126, 19, flips, flipLit, function(i)
     db.auctionFlipPct = T().FLIPS[i][2]; offsets.deals = 0; A().retarget(view.deals)
-  end, "Flip at ")
+  end, "Flip at ", { "Flips at least 20% under the usual price.", "Flips at least 30% under the usual price.",
+    "Flips at least 50% under the usual price." })
+  if not onFlips then
+    hit(x + 8, y2, 154, 19, "Flip at", "Only used on Flips: how far under its usual price a listing must be.", function()
+      view.deals = "flip"; offsets.deals = 0; A().retarget(view.deals)
+    end, "Flip at (Flips only)")
+  end
 
   local maxLabels, maxLit, curMax = {}, nil, T().maxBuy()
   for i, e in ipairs(T().MAXBUYS) do maxLabels[i] = e[1]; if e[2] == curMax then maxLit = i end end

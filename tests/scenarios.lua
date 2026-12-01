@@ -13144,6 +13144,28 @@ end
 -- Quick Sell lists every tradeable item in your bags: an item some route step names somewhere
 -- (Silk Cloth, a level 40 turn-in) used to vanish from it; one your profession still needs is kept
 -- back (KEEP N), or stays listed as NEEDED when all of it is needed.
+-- The vendor card's SNIPED FOR VENDOR list: one line per item (a long name never wraps into its
+-- profit line), the most valuable first, and a last line for what doesn't fit.
+function S.vendorSnipeCard()
+  MOCK.bagItems = {}
+  local names = { "Jagged Star of Healing", "Raider's Boots of Arcane Protection", "Shimmering Trousers of Arcane Protection",
+    "Huntsman's Armor of the Whale", "Tigerseye", "Malachite", "Shadowgem", "Moss Agate" }
+  for i, name in ipairs(names) do
+    MOCK.bagItems[#MOCK.bagItems + 1] = { name = name, id = 90000 + i, quality = 2, level = 20, sell = 1000 * i, count = 1, class = "Armor" }
+  end
+  S.login()
+  local T = MOCK.ns.auctionTrade
+  for i = 1, #names do T.notes().paid[90000 + i] = { each = 500 * i, qty = 1, kind = "vendor" } end
+  MOCK.openMerchant({ items = {} })
+  MOCK.advance(0.5)
+  local shop = _G.LevelingCodexShopCard
+  check(shop and shop:IsShown() and questText(shop, "SNIPED FOR VENDOR"), "the vendor card lists the snipes")
+  check(questText(shop, "1 x Moss Agate") and questText(shop, "paid"), "the most valuable snipe comes first, with what it cost")
+  check(questText(shop, "and 3 more items"), "the snipes that don't fit are summed on one line")
+  check((shop.sellSnipes:GetText() or ""):find("Sell 8 snipes", 1, true), "the button sells all of them (" .. tostring(shop.sellSnipes:GetText()) .. ")")
+  MOCK.closeMerchant()
+end
+
 function S.auctionQuickSellKept()
   local day = math.floor((1700000000 + math.floor(MOCK.time)) / 86400)
   local function hist(name, low)

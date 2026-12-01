@@ -337,7 +337,7 @@ local function shopping()
   return rows, total
 end
 
-local SNIPE_ROWS = 4
+local SNIPE_ROWS = 6
 local snipeWatch
 
 local function bagCountOf(targetID)
@@ -469,6 +469,11 @@ local function snipeBagQueue()
       end
     end
   end
+  -- the most valuable first: the card shows SNIPE_ROWS of them and sums the rest
+  table.sort(rows, function(a, b)
+    if a.gross ~= b.gross then return a.gross > b.gross end
+    return a.id < b.id
+  end)
   return rows, slots, grossTotal, profitTotal, totalCount
 end
 
@@ -514,15 +519,23 @@ local function makeCard()
     r.icon = h:CreateTexture(nil, "ARTWORK")
     r.icon:SetSize(20, 20)
     r.name = h:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    r.name:SetWidth(190)
+    r.name:SetWidth(180)
     r.name:SetJustifyH("LEFT")
+    r.name:SetWordWrap(false) -- a long name ran into the profit line under it
     r.price = h:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     r.price:SetJustifyH("RIGHT")
     r.sub = h:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     r.sub:SetWidth(250)
     r.sub:SetJustifyH("LEFT")
+    r.sub:SetWordWrap(false)
     h.snipeRows[i] = r
   end
+  h.snipeTotal = h:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  h.snipeTotal:SetJustifyH("RIGHT")
+  h.snipeMore = h:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  h.snipeMore:SetWidth(276)
+  h.snipeMore:SetJustifyH("LEFT")
+  h.snipeMore:SetWordWrap(false)
   h.sellSnipes = A.button(h, 276, 22)
   h.sellSnipes:SetScript("OnClick", function() V.sellSnipes() end)
   -- Never attached to the controller (ns.gamepad): the card shows up by itself at every vendor, and
@@ -577,7 +590,16 @@ local function refreshCard()
   if #snipes > 0 then
     card.snipeHead:ClearAllPoints()
     card.snipeHead:SetPoint("TOPLEFT", 12, -y)
+    card.snipeHead:SetText("SNIPED FOR VENDOR")
+    card.snipeTotal:ClearAllPoints()
+    card.snipeTotal:SetPoint("TOPRIGHT", -12, -y)
+    card.snipeTotal:SetText(Q.plain((snipeProfit >= 0 and "+" or "-") .. ns.money(math.abs(snipeProfit)) .. " profit"))
+    if snipeProfit >= 0 then card.snipeTotal:SetTextColor(0.3, 0.9, 0.35) else card.snipeTotal:SetTextColor(1, 0.4, 0.35) end
+    card.snipeTotal:Show()
     local showN = math.min(#snipes, SNIPE_ROWS)
+    -- a full card leaves its last row to say what else the button sells
+    local extra = #snipes - showN
+    if extra > 0 then showN = SNIPE_ROWS - 1; extra = #snipes - showN end
     for i, r in ipairs(card.snipeRows) do
       local s = i <= showN and snipes[i] or nil
       local shown = s ~= nil
@@ -591,21 +613,38 @@ local function refreshCard()
         ns.setIcon(r.icon, s.icon or "INV_Misc_Coin_01")
         r.name:SetText(Q.plain(s.n .. " x " .. s.name))
         r.price:SetText(ns.money(s.gross))
-        r.sub:SetText(Q.plain((s.profit >= 0 and "+" or "-") .. ns.money(math.abs(s.profit)) .. " snipe profit"))
-        r.sub:SetTextColor(0.3, 0.9, 0.35)
+        local paid = s.gross - s.profit
+        r.sub:SetText(Q.plain((s.profit >= 0 and "+" or "-") .. ns.money(math.abs(s.profit)) .. " profit"
+          .. (paid > 0 and ("  (paid " .. ns.money(paid) .. ")") or "")))
+        if s.profit >= 0 then r.sub:SetTextColor(0.3, 0.9, 0.35) else r.sub:SetTextColor(1, 0.4, 0.35) end
       end
+    end
+    local moreH = 0
+    if extra > 0 then
+      local g, n = 0, 0
+      for i = showN + 1, #snipes do g, n = g + snipes[i].gross, n + snipes[i].n end
+      card.snipeMore:ClearAllPoints()
+      card.snipeMore:SetPoint("TOPLEFT", 12, -(y + 18 + showN * 30))
+      card.snipeMore:SetText(Q.plain("and " .. extra .. (extra == 1 and " more item" or " more items") .. " (" .. n .. " in all, "
+        .. ns.money(g) .. ")"))
+      card.snipeMore:Show()
+      moreH = 16
+    else
+      card.snipeMore:Hide()
     end
     local slabel = "Sell " .. snipeCount .. (snipeCount == 1 and " snipe for " or " snipes for ") .. ns.money(snipeGross)
       .. (snipeProfit > 0 and (" (+" .. ns.money(snipeProfit) .. ")") or "")
     card.sellSnipes:SetLabel(slabel)
     card.sellSnipes.codexLabel = "Sell snipes"
     card.sellSnipes:ClearAllPoints()
-    card.sellSnipes:SetPoint("TOPLEFT", 12, -(y + 20 + showN * 30))
+    card.sellSnipes:SetPoint("TOPLEFT", 12, -(y + 20 + showN * 30 + moreH))
     card.sellSnipes:Show()
-    y = y + 20 + showN * 30 + 28
+    y = y + 20 + showN * 30 + moreH + 28
   else
     for _, r in ipairs(card.snipeRows) do r.icon:Hide(); r.name:Hide(); r.price:Hide(); r.sub:Hide() end
     card.sellSnipes:Hide()
+    card.snipeTotal:Hide()
+    card.snipeMore:Hide()
   end
   card:SetHeight(y + 6)
   local root = MerchantFrame
