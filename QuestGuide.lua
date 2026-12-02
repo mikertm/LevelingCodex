@@ -390,6 +390,17 @@ local function makeViewer()
   viewer.markBoss:SetPoint("BOTTOMLEFT", nextButton, "BOTTOMRIGHT", 6, 0)
   viewer.markBoss.tipTitle = "Record a boss kill manually"
   viewer.markBoss:Hide()
+  -- Boss steps: share the fight's plan and mechanics, in party chat or as a whisper to one player.
+  -- Placed under the tactics by the refresh.
+  viewer.shareParty = primary("Post tactics", 16, 156, function() ns.postBossTactics() end)
+  viewer.shareParty.tipTitle = "Post the tactics in chat"
+  viewer.shareParty.tipText = "Sends this boss's plan and mechanics to your party (raid or instance group) chat, a line each. On your own, they show only in your chat window."
+  viewer.shareParty:Hide()
+  viewer.shareWhisper = primary("Whisper tactics", 178, 156, function() ns.askBossWhisper() end)
+  viewer.shareWhisper:SetLabel("Whisper a friend")
+  viewer.shareWhisper.tipTitle = "Whisper the tactics"
+  viewer.shareWhisper.tipText = "Sends them to one player only, so the party chat stays quiet. Fills in your target or the last name you used."
+  viewer.shareWhisper:Hide()
   suggestionButton = primary("", 16, 318, function()
     local row = Q.current()
     if row and row.step.type == "plan" then
@@ -1017,8 +1028,9 @@ end
 -- The step's detail as pieces, top to bottom. Kinds: note (`tone` warn/gold/dim), text (the step's
 -- instruction), goal (`text`, `count` "2/10", `done`, `small`, `indent`), heading, quest (a quest's
 -- name above its goals), tactic (the mechanic name and response), info, danger and chain.
--- withStickies is set by the step window. Its boss cards focus on encounter mechanics.
-function Q.detailBlocks(step, requiredFor, withStickies)
+-- withStickies is set by the step window; focus (Q.dungeonFocus) keeps a dungeon step to itself: a
+-- boss card is the plan and the mechanics, other steps drop quests nearby, dangers and sticky goals.
+function Q.detailBlocks(step, requiredFor, withStickies, focus)
   local out = {}
   local function add(block) out[#out + 1] = block end
   if step.type == "plan" then add({ kind = "text", text = Q.planText(step) }); return out end
@@ -1039,9 +1051,9 @@ function Q.detailBlocks(step, requiredFor, withStickies)
     end
   end
   if step.min and level < step.min then add({ kind = "note", tone = "warn", text = "Requires level " .. step.min .. "." }) end
-  local bossFocus = withStickies and step.type == "boss"
+  local bossFocus = withStickies and step.type == "boss" and focus
   local hasAbilities = step.abilities and #step.abilities > 0
-  if not bossFocus or not hasAbilities then add({ kind = "text", text = Q.text(step) }) end
+  add({ kind = "text", text = Q.text(step) })
   if hasAbilities then
     add({ kind = "heading", text = "Watch for" })
     for _, ability in ipairs(step.abilities) do
@@ -1055,6 +1067,7 @@ function Q.detailBlocks(step, requiredFor, withStickies)
   if step.type == "grind" and step.level then
     for _, line in ipairs(grindLines(step, level)) do add({ kind = "info", text = line }) end
   end
+  if focus then return out end
   local danger = withStickies and dangerText(step)
   if danger then add({ kind = "danger", text = danger }) end
   local alsoShown
@@ -1607,6 +1620,12 @@ local function addPreview(out, row, i)
   end
 end
 
+-- In a dungeon (Q.dungeonFocus) the steps ahead shrink to one dim line.
+local function addNextLine(out, i)
+  local nextRow = Q.upcoming(i, 1)[1]
+  if nextRow then out[#out + 1] = { kind = "note", tone = "dim", gap = 4, text = "Then: " .. Q.label(nextRow.step) } end
+end
+
 -- Quests pinned in the Quests tab, with their open goals, then the party's steps.
 local function addTracking(out)
   local shown
@@ -2105,6 +2124,102 @@ local function draw(blocks)
   end
 end
 
+-- Boss tactics in chat: the boss's plan, then each mechanic, one message each, plain ASCII cut at
+-- a sentence (or word) to fit the 255-byte limit. "Rhahk'Zor tactics: ..." then "- Slam: ...".
+local CHAT_LIMIT = 250
+
+local function chatPieces(text, out)
+  text = Q.plain(text):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
+  while #text > CHAT_LIMIT do
+    local cut = text:sub(1, CHAT_LIMIT):match("^(.*[%.!?;:]) ") or text:sub(1, CHAT_LIMIT):match("^(.*) ") or text:sub(1, CHAT_LIMIT)
+    out[#out + 1] = cut
+    text = text:sub(#cut + 1):gsub("^ ", "")
+  end
+  if text ~= "" then out[#out + 1] = text end
+end
+
+function ns.bossChatLines(step)
+  local lines = {}
+  if not (step and step.type == "boss") then return lines end
+  local name = Q.plain(step.name):gsub(" %(.*%)$", "")
+  chatPieces(name .. " tactics: " .. Q.plain(step.text or ""), lines)
+  for _, ability in ipairs(step.abilities or {}) do chatPieces("- " .. ability[1] .. ": " .. ability[2], lines) end
+  return lines
+end
+
+-- Where Post tactics sends: the instance group, the raid, the party, else nil (solo).
+local function groupChannel()
+  local instance = LE_PARTY_CATEGORY_INSTANCE and try(IsInGroup, LE_PARTY_CATEGORY_INSTANCE)
+  if instance and not (LE_PARTY_CATEGORY_HOME and try(IsInGroup, LE_PARTY_CATEGORY_HOME)) then return "INSTANCE_CHAT", "instance" end
+  if try(IsInRaid) then return "RAID", "raid" end
+  if try(IsInGroup) then return "PARTY", "party" end
+end
+
+local function shownBoss(step)
+  if step then return step end
+  local row = Q.current()
+  return row and row.step.type == "boss" and row.step or nil
+end
+
+-- Post (no name: the group's chat, or your own chat window when solo) or whisper (name) the
+-- tactics. Returns ok, why (for the whisper box). Only ever from a click.
+function ns.postBossTactics(step, whisperTo)
+  step = shownBoss(step)
+  if not step then ns.say("there is no boss step to share."); return false, "No boss step to share." end
+  local lines = ns.bossChatLines(step)
+  local boss = Q.plain(step.name):gsub(" %(.*%)$", "")
+  if whisperTo ~= nil then
+    local name = tostring(whisperTo):gsub("^%s+", ""):gsub("%s+$", "")
+    if name == "" or name:find("[%s,;]") then return false, "Type one player's name." end
+    ns.db().tacticsWhisper = name
+    for _, line in ipairs(lines) do try(SendChatMessage, line, "WHISPER", nil, name) end
+    ns.say(Q.plain("whispered the " .. boss .. " tactics to ") .. name .. ".")
+    return true
+  end
+  local channel = groupChannel()
+  if not channel then
+    ns.say("you're not in a group, so the " .. boss .. " tactics are only shown here:")
+    for _, line in ipairs(lines) do ns.say(line) end
+    return true
+  end
+  for _, line in ipairs(lines) do try(SendChatMessage, line, channel) end
+  return true
+end
+
+-- Whisper tactics: a box for the player's name, filled with your friendly player target or the
+-- name you whispered last.
+function ns.askBossWhisper(step)
+  step = shownBoss(step)
+  if not step then ns.say("there is no boss step to share."); return end
+  local default = ns.db().tacticsWhisper or ""
+  if try(UnitIsPlayer, "target") and try(UnitIsFriend, "player", "target") and not try(UnitIsUnit, "target", "player") then
+    default = try(UnitName, "target") or default
+  end
+  ns.showMacroCopy({ copyTitle = "Whisper the " .. Q.plain(step.name):gsub(" %(.*%)$", "") .. " tactics",
+    body = default, paste = true, singleLine = true, acceptLabel = "Whisper",
+    help = "Type the name of the player to whisper. Only they get the tactics; your party chat stays quiet.",
+    onAccept = function(text) return ns.postBossTactics(step, text) end })
+end
+
+-- The two share buttons sit under a boss card's tactics; other steps hide them.
+local function placeShareButtons(step)
+  local party, whisper = viewer.shareParty, viewer.shareWhisper
+  party:SetShown(step and true or false)
+  whisper:SetShown(step and true or false)
+  if not step then return end
+  local _, kind = groupChannel()
+  party:SetLabel(kind == "raid" and "Post to raid" or kind == "instance" and "Post to group" or kind and "Post to party"
+    or "Show in my chat")
+  party.codexLabel = "Post tactics"
+  whisper.codexLabel = "Whisper tactics"
+  cursor = cursor + 6
+  party:ClearAllPoints()
+  party:SetPoint("TOPLEFT", LEFT, -cursor)
+  whisper:ClearAllPoints()
+  whisper:SetPoint("TOPLEFT", LEFT + 162, -cursor)
+  cursor = cursor + 26
+end
+
 -- The bar's fill slides from where it is to the new share over 0.5 s, easing out.
 local function slideBar(self)
   local t = math.min(1, (GetTime() - self.t0) / 0.5)
@@ -2162,12 +2277,15 @@ function ns.questRefresh()
       for _, b in ipairs(viewer.buttons) do b:Repaint() end
       nextButton:Repaint()
       viewer.markBoss:Repaint()
+      viewer.shareParty:Repaint()
+      viewer.shareWhisper:Repaint()
       suggestionButton:Repaint()
       viewer.portrait:Repaint()
       theme = ns.themeVersion
     end
     fitHeader(not sec.pack and sec.title:match("^([^:]+):") or sec.title)
     local isBossStep = row and row.step.type == "boss"
+    local focus = row and Q.dungeonFocus(row) or false
     local bossTally
     if isBossStep then
       local down, total = Q.bossProgress(sec)
@@ -2176,7 +2294,7 @@ function ns.questRefresh()
     levels:SetText(bossTally or "Levels " .. sec.levels[1] .. "-" .. sec.levels[2])
     title:SetWidth(318 - math.ceil(tonumber(try(levels.GetStringWidth, levels)) or 70) - 10)
     local run, runCount
-    if not isBossStep then run, runCount = Q.readyRun() end
+    if not focus then run, runCount = Q.readyRun() end
     local blocks = {}
     local hasIcon = row and ns.questMap.setIcon(viewer.titleIcon, row.step, 16)
     -- The step's kind colours the band behind the chip and title.
@@ -2235,11 +2353,12 @@ function ns.questRefresh()
         title:SetTextColor(style.color[1] * shade, style.color[2] * shade, style.color[3] * shade)
       end
       -- Keep the current instructions first; a ready run has a short footer reminder.
-      for _, b in ipairs(Q.detailBlocks(row.step, row.requiredFor, true)) do blocks[#blocks + 1] = b end
+      for _, b in ipairs(Q.detailBlocks(row.step, row.requiredFor, true, focus)) do blocks[#blocks + 1] = b end
       if run then
         blocks[#blocks + 1] = { kind = "note", tone = "dim", text = "Dungeon quests ready - find a group when you want to run. Use the dungeon icon below." }
       end
-      if not isBossStep and not (sec.category == "special" and viewer.guideListOpen) then addPreview(blocks, row, i) end
+      if focus then addNextLine(blocks, i)
+      elseif not isBossStep and not (sec.category == "special" and viewer.guideListOpen) then addPreview(blocks, row, i) end
     else
       title.codexLabel = nil
       title:SetTextColor(ns.rgba(C.gold))
@@ -2247,7 +2366,7 @@ function ns.questRefresh()
       blocks[1] = { kind = "text", text = suggestion and "Try the suggested section below, or open Quests to choose another."
         or "Open Quests to revisit a section or check for missed quests." }
     end
-    if not isBossStep then addTracking(blocks) end
+    if not focus then addTracking(blocks) end
     compactStep = nil
     if compact then
       -- compact: at the right of the title, the first unfinished goal's count, else how far the step
@@ -2301,8 +2420,9 @@ function ns.questRefresh()
       nextRows = {}
       -- compact: the party in one line ("Party: all on this step", "Party: Ann same step, Bo 4 behind")
       local partyLine = ns.partySummary()
-      if partyLine then putText(partyLine, "dim", nil, nil, nil, true) end
+      if partyLine and not focus then putText(partyLine, "dim", nil, nil, nil, true) end
     end
+    placeShareButtons(isBossStep and row.step)
     seenCounts = newCounts
     nextButton:SetShown(row ~= nil)
     local choosing = row and row.step.type == "plan"

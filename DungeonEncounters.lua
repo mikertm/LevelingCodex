@@ -90,7 +90,7 @@ local mechanics = {
     { "Holy Light", "Interrupt the heal." },
     { "Divine Shield", "Resume attacking when the shield drops." },
   },
-  ["Odo the Blindwatcher"] = { { "Rising damage", "Clear the bats first, then burn Odo before his damage ramps up." } },
+  ["Odo the Blindwatcher"] = { { "Rising damage", "He hits harder at 75, 45 and 25 percent health. Tank: save a defensive for the last stretch." } },
   ["Deathsworn Captain (rare, may be absent)"] = { { "Cleave", "Keep the group behind the captain." } },
   ["Fenrus the Devourer"] = { { "Toxic Saliva", "Cleanse the poison from the tank." } },
   ["Wolf Master Nandos"] = { { "Summoned worgs", "Pick them up and kill them as they appear." } },
@@ -254,9 +254,9 @@ local mechanics = {
     { "Stomp and knock-up", "Spread out. Healers: keep the tank topped up through the stomp and knock-up." },
   },
   ["Obsidian Sentinel"] = { { "Obsidian shards", "Kill summoned shards quickly before they can heal the Sentinel." } },
-  ["Ancient Stone Keeper"] = { { "Sand and pulsing damage", "Keep ranged back and move away from sand pools." } },
+  ["Ancient Stone Keeper"] = { { "Sand Storms and pulses", "Ranged stay back. Everyone steps out of the moving sand storms." } },
   ["Galgann Firehammer"] = { { "Fire Nova and Flame Lash", "Interrupt when available and keep ranged clear of the nova." } },
-  ["Grimlok"] = { { "Lightning Bolt", "Kill the basilisks first and interrupt the cast." } },
+  ["Grimlok"] = { { "Lightning Bolt and Shrink", "Kill the basilisks first. Interrupt Lightning Bolt." } },
   ["Archaedas"] = { { "Animated guardians", "Tank: hold Archaedas. Everyone else: switch to awakened dwarves and watchers." } },
 
   -- The Stockade has its own named boss abilities in the route.
@@ -364,13 +364,13 @@ local mechanics = {
   -- Blackrock Depths
   ["Lord Roccor"] = {
     { "Ground Tremor", "Ranged: stay back from the tremor." },
-    { "Poison", "Cleanse the tank." },
+    { "Flame Shock and Earth Shock", "Dispel Flame Shock and keep the tank topped up." },
   },
   ["High Interrogator Gerstahn"] = { { "Mind Blast and Shadow Word: Pain", "Interrupt Mind Blast and dispel the damage over time." } },
   ["Ring of Law"] = { { "Arena waves", "Fight in the middle and save damage cooldowns for the random final opponent." } },
   ["Pyromancer Loregrain"] = { { "Searing Totem and Flame Shock", "Kill the totems and remove the fire damage over time if available." } },
   ["Lord Incendius"] = { { "Fire Storm and knockback", "Tank with your back to a wall and keep clear of the fire." } },
-  ["Fineous Darkvire"] = { { "Healing", "Save a stun or interrupt for his heal." } },
+  ["Fineous Darkvire"] = { { "Holy Light", "Save an interrupt or stun for his heal." } },
   ["Bael'Gar"] = { { "Fire elementals", "Pick up the elementals and kill them quickly." } },
   ["General Angerforge"] = { { "Reinforcements", "Use damage cooldowns at low health and keep adds off the healer." } },
   ["Golem Lord Argelmach"] = { { "Chain Lightning", "Interrupt after clearing the nearby golems." } },
@@ -453,7 +453,7 @@ local mechanics = {
   ["Magistrate Barthilas"] = { { "Gate area", "Clear around the route into the undead side before pulling." } },
   ["Baroness Anastari"] = { { "Possession and silence", "Focus the possession and be ready to dispel the silence." } },
   ["Nerub'enkan"] = { { "Scarabs and poison", "Kill the summoned scarabs and cleanse poison." } },
-  ["Maleki the Pallid"] = { { "Frostbolt and Drain Life", "Interrupt the damage cast or the healing channel." } },
+  ["Maleki the Pallid"] = { { "Frostbolt and Drain Life", "Interrupt both. Dispel Ice Tomb from a frozen player." } },
   ["Ramstein the Gorger"] = { { "Knockback", "Tank Ramstein against a wall and heal through his melee hits." } },
   ["Baron Rivendare"] = { { "Skeletons and Death Pact", "Kill summoned skeletons before the Baron can consume them to heal." } },
 }

@@ -1399,6 +1399,8 @@ renderers.settings = function()
       "Adds the current step's quest to the game's objective tracker. Quests you track yourself are left alone.")
     tick("Warn about elites and rares near the step", not db.noDangerWarnings, function() db.noDangerWarnings = not db.noDangerWarnings; ns.questRefresh() end,
       "The step window names hostile elites and rares close to the current step until you outlevel them.")
+    tick("Keep the step window short in dungeons", not db.noDungeonFocus, function() db.noDungeonFocus = not db.noDungeonFocus; ns.questRefresh() end,
+      "Inside a dungeon the step window shows only the step and the boss tactics: no party list, steps ahead, tracked quests or other quests nearby.")
     y = y + 6
   end }
   sections[#sections + 1] = { "PARTY", "Group", function()

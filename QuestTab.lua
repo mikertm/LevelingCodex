@@ -1247,6 +1247,13 @@ local function bossPage(section, bosses, current, y)
       y = y + U.T(Q.plain(block.text), 12, y, W - 24, "small", color) + 5
     end
   end
+  -- share this fight: the group's chat, or one player
+  local half = (W - 32) / 2
+  U.btn("Post tactics", 12, y, half, function() ns.postBossTactics(row.step) end, false,
+    "Sends this boss's plan and mechanics to your party chat, a line each. On your own, they show only in your chat window.")
+  U.btn("Whisper tactics", 20 + half, y, half, function() ns.askBossWhisper(row.step) end, false,
+    "Sends them to one player only, so the party chat stays quiet.")
+  y = y + 32
   if i == active then
     local skip = Q.bossSkipLabel(row.step)
     local width = (W - 32) / 2

@@ -276,6 +276,8 @@ local function sections()
       "Adds the current step's quest to the game's objective tracker. Quests you track yourself are left alone.", questRefresh),
     offKey("Warn about elites and rares near the step", "noDangerWarnings",
       "The step window names hostile elites and rares close to the current step until you outlevel them.", questRefresh),
+    offKey("Keep the step window short in dungeons", "noDungeonFocus",
+      "Inside a dungeon the step window shows only the step and the boss tactics: no party list, steps ahead, tracked quests or other quests nearby.", questRefresh),
   })
   add("Map and arrow", "STEP WINDOW AND MAP", {
     { kind = "stepper", label = "Steps shown ahead", text = function() return tostring(ns.questPreviewCount()) end,

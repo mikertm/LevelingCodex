@@ -172,7 +172,7 @@ SlashCmdList.LEVELINGCODEX = function(msg)
   local db = LevelingCodexDB
   local feature = ({
     macros = "Leveling", test = "Leveling", banner = "Leveling", quiet = "Leveling",
-    quests = "QuestGuide", record = "QuestGuide", resync = "QuestGuide", sync = "QuestGuide",
+    quests = "QuestGuide", record = "QuestGuide", resync = "QuestGuide", tactics = "QuestGuide", sync = "QuestGuide",
     loot = "Loot", mail = "Utilities", add = "Journey", camp = "Journey", sign = "Journey",
     way = "Professions", prep = "Prep",
   })[cmd]
@@ -228,6 +228,11 @@ SlashCmdList.LEVELINGCODEX = function(msg)
     else
       S.addTarget()
     end
+  elseif cmd == "tactics" then
+    -- the current boss's tactics: /codex tactics = the group's chat, /codex tactics Name = a whisper
+    if not ns.postBossTactics then return end
+    local ok, why = ns.postBossTactics(nil, rawRest ~= "" and rawRest or nil)
+    if not ok and why and rawRest ~= "" then ns.say(why) end
   elseif cmd == "resync" or cmd == "sync" then
     ns.questResync()
   elseif cmd == "camp" then
@@ -241,7 +246,7 @@ SlashCmdList.LEVELINGCODEX = function(msg)
   elseif cmd == "debug" then
     for _, line in ipairs(ns.debugLines()) do ns.say(line) end
   else
-    ns.say("/codex opens the guide - everything else is under its Settings button (also in Esc > Options > AddOns > Leveling Codex, or /codex options). Also: /codex macros, /codex resync (find your guide step again from your quest log), /codex packs (installed guide packs and their problems), /codex mail (take all at a mailbox), /codex way (point the arrow at the trainer or vendor a profession card named), /codex add [name] (add your target or a name to your journey), /codex sign, /codex camp (your camp buffs), /codex test, /codex reset, /codex debug")
+    ns.say("/codex opens the guide - everything else is under its Settings button (also in Esc > Options > AddOns > Leveling Codex, or /codex options). Also: /codex macros, /codex resync (find your guide step again from your quest log), /codex tactics [name] (post the current boss tactics to your party, or whisper them), /codex packs (installed guide packs and their problems), /codex mail (take all at a mailbox), /codex way (point the arrow at the trainer or vendor a profession card named), /codex add [name] (add your target or a name to your journey), /codex sign, /codex camp (your camp buffs), /codex test, /codex reset, /codex debug")
   end
 end
 

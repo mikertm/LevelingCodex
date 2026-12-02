@@ -316,7 +316,7 @@ do
   add({ id = "dungeon-wailing-caverns", title = name, zone = m.barrens, levels = { 17, 25 }, instanceID = 43,
     bosses = {
       { name = "Kresh", encounter = 587, npc = 3653,
-        tip = "This turtle wanders the first river. His armor slows physical damage, but he only bites, so it is a plain tank fight." },
+        tip = "This turtle wanders the first river. His armor soaks physical damage, but he only bites, so it is a plain tank fight." },
       { name = "Lady Anacondra", encounter = 585, npc = 3671,
         tip = "Pull her away from the nearby Druids of the Fang and raptors. Interrupt her Sleep and Healing Touch; melee mind her thorns." },
       { name = "Lord Cobrahn", encounter = 586, npc = 3669,
@@ -421,7 +421,7 @@ do
       { name = "Commander Springvale", encounter = 2751, npc = 4278,
         tip = "Kill the Wailing Guardsman first to stop its silences. Interrupt his Holy Light and wait out his Divine Shield." },
       { name = "Odo the Blindwatcher", encounter = 2752, npc = 4279,
-        tip = "Kill his bats first and face them away from the group. Odo grows stronger the longer the fight lasts, so burn him." },
+        tip = "Kill his bats first and face them away from the group. Odo hits harder each time his health drops, so save cooldowns for the end." },
       { name = "Deathsworn Captain (rare, may be absent)", npc = 3872,
         tip = "Pull him without trash and face his cleave away from the group." },
       { name = "Fenrus the Devourer", encounter = 2753, npc = 4274,

@@ -4557,7 +4557,8 @@ function S.questBossSteps()
   check(not questText(frame, "UP NEXT") and not questText(frame, "TRACKING")
     and not questText(frame, "Ann (20)") and not questText(frame, "%"),
     "next steps, pins, party and route progress stay out of the boss tracker")
-  check(not questText(frame, "Pull him back to the group"), "the tracker shows the mechanics without the route tip")
+  check(questText(frame, "Pull him back to the group"), "the boss card leads with the fight's plan")
+  check(questText(frame, "Then: Boss - Miner Johnson"), "one dim line names the next boss")
   check(not questText(frame, "ON THE WAY") and not questText(frame, "Head of VanCleef"),
     "the run's quest objectives stay out of the boss tracker")
   local target = _G.LevelingCodexQuestTarget
@@ -4585,6 +4586,60 @@ function S.questBossSteps()
   MOCK.instanceName, MOCK.instanceID = "Deadmines", 36
   MOCK.event("ZONE_CHANGED_NEW_AREA")
   check(questText(frame, "Boss - Edwin VanCleef"), "running back in keeps the bosses already down")
+end
+
+-- Inside a dungeon the step window keeps to the step: no party, steps ahead, tracked quests or quests
+-- nearby. Boss tactics go to party chat or a whisper, and show only to you when solo.
+function S.dungeonFocusShare()
+  MOCK.race, MOCK.level, MOCK.questMap = "Human", 20, nil
+  MOCK.instanceName, MOCK.instanceID = "Deadmines", 36
+  MOCK.party = true
+  MOCK.partyMembers = { { name = "Ann", level = 20 } }
+  S.login()
+  local frame = questViewer()
+  check(questText(frame, "Boss - Rhahk'Zor") and hasButton(frame, "Post tactics") and hasButton(frame, "Whisper tactics"),
+    "a boss card offers both share buttons")
+  MOCK.said = {}
+  click(frame, "Post tactics")
+  local said = MOCK.said
+  check(#said >= 2 and said[1].channel == "PARTY" and said[1].text:find("^Rhahk'Zor tactics: Pull him back")
+    and said[2].text == "- Slam: Healers keep the tank healthy through the stun.", "Post tactics sends the plan and each mechanic to party chat")
+  for _, line in ipairs(said) do check(#line.text <= 255 and not line.text:find("[\128-\255]"), "chat lines are short ASCII") end
+  MOCK.said = {}
+  click(frame, "Whisper tactics")
+  check(#MOCK.said == 0, "the whisper waits for a name")
+  local copy = _G.LevelingCodexCopy
+  if copy and copy.edit then copy.edit:SetText("Bo") end
+  click(copy, "Whisper")
+  check(#MOCK.said >= 2 and MOCK.said[1].channel == "WHISPER", "the whisper goes to one player")
+  check(LevelingCodexDB.tacticsWhisper == "Bo", "the whisper name is kept for next time")
+  MOCK.said = {}
+  slash("tactics Cy")
+  check(#MOCK.said >= 2 and MOCK.said[1].channel == "WHISPER", "/codex tactics Name whispers")
+  -- every boss of both factions fits the chat limit
+  for _, faction in ipairs({ "ALLIANCE", "HORDE" }) do
+    for _, section in ipairs(LevelingCodexQuests[faction].sections) do
+      for _, boss in ipairs(section.bosses or {}) do
+        local lines = LevelingCodexCore.bossChatLines({ type = "boss", name = boss.name, text = boss.tip, abilities = boss.abilities })
+        check(#lines >= 2, boss.name .. " has a plan and mechanics to share")
+        for _, l in ipairs(lines) do check(#l <= 255, boss.name .. " fits a chat line") end
+      end
+    end
+  end
+  MOCK.party, MOCK.partyMembers = false, nil
+  MOCK.said = {}
+  click(frame, "Post tactics")
+  check(#MOCK.said == 0 and chatHas("only shown here"), "solo, the tactics show only in your own chat")
+  -- a non-boss step while inside: no party block, preview or tracking
+  MOCK.party = true
+  MOCK.partyMembers = { { name = "Ann", level = 20 } }
+  LevelingCodexCharDB.questPins = { 166 }
+  click(frame, "Back")
+  check(not questText(frame, "UP NEXT") and not questText(frame, "TRACKING") and not questText(frame, "Ann (20)")
+    and not hasButton(frame, "Post tactics"), "inside the dungeon other steps stay short too")
+  LevelingCodexDB.noDungeonFocus = true
+  MOCK.event("QUEST_LOG_UPDATE")
+  check(questText(frame, "Ann (20)"), "the setting brings the party list back")
 end
 
 function S.questStockadeBossGuide()

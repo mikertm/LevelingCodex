@@ -1577,6 +1577,19 @@ end
 
 function Q.bossRows(section) return bossRows[section] end
 
+-- Inside a dungeon the step window keeps to the step and the boss tactics (Settings > Keep the
+-- step window short in dungeons, `db.noDungeonFocus`): a boss step, any step while you stand in a
+-- party instance, and a dungeon guide's inside steps.
+function Q.inDungeon(section) return section and inDungeon(section) or false end
+
+function Q.dungeonFocus(row)
+  if not row or ns.db().noDungeonFocus then return false end
+  if row.step.type == "boss" then return true end
+  local _, kind = try(GetInstanceInfo)
+  if kind == "party" then return true end
+  return row.section.category == "dungeon" and row.step.phase == "inside"
+end
+
 function Q.bossProgress(section)
   local done, total = 0, 0
   for _, row in ipairs(bossRows[section] or {}) do
