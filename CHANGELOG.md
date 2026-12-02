@@ -2,6 +2,7 @@
 
 ## v0.36.1
 
+- **Better gear upgrade advice.** Upgrades are now scored with each Forever class and spec's own stat weights (with leveling adjustments and talent conversions such as Mental Dexterity), follow the talent tree you've spent points in, and name the build they scored for. Warriors no longer see Agility gear rated over Strength, and tanks value armor properly.
 - **Estimated sales.** Listings that vanish between two of your price readings in a day are counted as likely sold (a cancelled or expired auction looks the same, so it's an estimate). Deals and Quick Sell rows show about how many sell a day, the Market chart adds "Sold a day", and the Market's new **Sales** view lists the top sellers by gold a day and the items whose sales moved most against earlier days.
 - **Quick Sell is easier to read and use.** Each row shows the price each and "you get" (after the AH's cut and deposit), with the vendor comparison in its tooltip. The summary reads Sells for / You get / More than a vendor, Post next names the item on its own line, and status tags no longer get cut off. Hover an item for its own tooltip; click the price to check it again.
 - Live price checks run only while Quick Sell is open and stop when you leave it. The sniper waits for them, then carries on by itself.
