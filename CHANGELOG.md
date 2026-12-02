@@ -7,6 +7,8 @@
 - **A smarter sniper.** On Watch, items that keep turning up nothing near a deal sit out a lap or two, so more searches go to items that do find deals. The session tooltip shows searches per minute and how many items are resting.
 - **The sniper waits when you can't buy.** Once this visit's budget is spent, or your gold won't cover the cheapest deal, the sniper stops searching and says so on the Deals page. It starts again on its own when you can buy.
 - **Plainer sniper wording.** The Deals page says what the sniper is doing in plain words, and the snipe pop-up shows how long ago it found the deal.
+- **Sell sniped items for you (optional).** Turn on Settings > Helpers > Sell sniped items at vendors, and the items the Codex sniped to sell to a vendor are sold as soon as you open one. Hold Alt to keep them. It's off unless you turn it on.
+- **The Sniped for vendor card stays put.** It no longer jumps from under the vendor window to above it after you sell something.
 - **A tidier Sniped for vendor list.** Each item fits on one line with what you paid. The most valuable items come first, and anything that doesn't fit is summed on the last line.
 - **A roomier Deals page.** The filters fold into one summary line (Min, Max pay, Budget, what you've spent this visit), leaving room for more deals. Click Filters or the summary to change them, and the Codex remembers which way you left them.
 - **Catch up on prices when you log in.** If your last scan is over an hour old, the Codex asks other Codex users on the realm once. One player with a scan under 30 minutes old sends back up to 900 of their most valuable prices, so tooltips and deals work before you scan. Shared prices are checked the same way as always, and you can turn sharing off on the Scan page.

@@ -352,10 +352,13 @@ function ns.placeByWindow(h, root, state)
   hs = type(hs) == "number" and hs > 0 and hs or 1
   local up, down = state.edgeUp or 0, state.edgeDown or 0
   local need = ((h:GetHeight() or 100) + 12) * hs
-  local where = "above"
-  if top and screen and top + up + need > screen then
-    where = (bottom and bottom - down - need > 0) and "below" or "inside"
-  end
+  local fitsAbove = not (top and screen and top + up + need > screen)
+  local fitsBelow = bottom and bottom - down - need > 0
+  local where = fitsAbove and "above" or (fitsBelow and "below" or "inside")
+  -- a card that changes height (rows sold or bought) stays on the side it was on while it still
+  -- fits there, so it doesn't jump across the window under the cursor (state.side; clear it to re-pick)
+  if state.sideRoot == root and state.side == "below" and fitsBelow then where = "below" end
+  state.side, state.sideRoot = where, root
   local ok
   if where == "above" then ok = pcall(h.SetPoint, h, "BOTTOM", root, "TOP", 0, 6 + up / hs)
   elseif where == "below" then ok = pcall(h.SetPoint, h, "TOP", root, "BOTTOM", 0, -6 - down / hs)

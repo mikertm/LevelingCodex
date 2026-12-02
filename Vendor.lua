@@ -660,6 +660,7 @@ local function refreshCard()
   end
   card:Show()
 end
+V.refreshCard = function() refreshCard() end
 
 -- Whether the client can count your bags; without it a purchase is taken on trust.
 local function canCount()
@@ -740,8 +741,26 @@ function V.buy()
   refreshCard()
 end
 
+-- Settings > Helpers > VENDOR "Sell sniped items at vendors" (db.vendorSellSnipes, off by default):
+-- the items the Sniped for vendor card lists are sold as the window shows, like Sell snipes.
+local function autoSellSnipes(v)
+  if not ns.db().vendorSellSnipes then return end
+  ns.after(STEP, function()
+    if visit ~= v or not isOpen() then return end
+    local _, _, gross, profit, count = snipeBagQueue()
+    if (count or 0) <= 0 then return end
+    local sold = V.sellSnipes()
+    if sold > 0 then
+      v.snipes = sold
+      ns.say("Sold " .. sold .. (sold == 1 and " sniped item for " or " sniped items for ") .. ns.money(gross)
+        .. ((profit or 0) > 0 and (" (+" .. ns.money(profit) .. " profit)") or "") .. ". Hold Alt at the vendor to keep them.")
+    end
+  end)
+end
+
 -- The window is there: sell the greys, then repair.
 local function begin(v)
+  autoSellSnipes(v)
   local r = { queue = ns.db().noAutoSell and {} or scan(), sold = 0, total = 0, visit = v }
   v.greys = ns.db().noAutoSell and "selling off" or #r.queue
   if #r.queue == 0 then repair(); return end
@@ -755,6 +774,7 @@ end
 -- as the vendor opens.
 local function onShow()
   merchantOpen = true
+  place.side = nil -- the card picks its side afresh each visit, then keeps it
   seen.visits = seen.visits + 1
   snapshotSnipes()
   if run then finish(true) end

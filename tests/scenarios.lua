@@ -13221,7 +13221,25 @@ function S.vendorSnipeCard()
   check(questText(shop, "1 x Moss Agate") and questText(shop, "paid"), "the most valuable snipe comes first, with what it cost")
   check(questText(shop, "and 3 more items"), "the snipes that don't fit are summed on one line")
   check((shop.sellSnipes:GetText() or ""):find("Sell 8 snipes", 1, true), "the button sells all of them (" .. tostring(shop.sellSnipes:GetText()) .. ")")
+  -- the card keeps its side while it changes height
+  local side = shop.where
+  MOCK.bagItems[8] = { empty = true }
+  MOCK.ns.vendor.refreshCard()
+  check(shop.where == side, "the card stays on its side as it shrinks (" .. tostring(side) .. " -> " .. tostring(shop.where) .. ")")
   MOCK.closeMerchant()
+  -- Sell sniped items at vendors (off by default): sold as the vendor window shows
+  local soldBefore = #(MOCK.sold or {})
+  MOCK.openMerchant({ items = {} })
+  MOCK.advance(1)
+  check(#(MOCK.sold or {}) == soldBefore, "sniped items are kept unless the setting is on")
+  MOCK.closeMerchant()
+  MOCK.ns.db().vendorSellSnipes = true
+  MOCK.openMerchant({ items = {} })
+  MOCK.advance(2)
+  check(#(MOCK.sold or {}) == soldBefore + 7 and chatHas("Sold 7 sniped items"), "with the setting on they are sold as the vendor opens ("
+    .. (#(MOCK.sold or {}) - soldBefore) .. ")")
+  MOCK.closeMerchant()
+  MOCK.ns.db().vendorSellSnipes = nil
 end
 
 function S.auctionQuickSellKept()

@@ -362,6 +362,8 @@ local function sections()
       "When you open a vendor, grey items with a sell price are sold one by one. Items a guide step needs and your Hearthstone are kept. Hold Alt to stop it."),
     offKey("Repair at vendors", "noAutoRepair",
       "Repairs all your gear with your own money when you open a vendor that repairs. Hold Alt to stop it."),
+    onKey("Sell sniped items at vendors", "vendorSellSnipes",
+      "When you open a vendor, the items the Codex sniped on the auction house to sell to a vendor are sold for you. Hold Alt to keep them."),
     offKey("Show what to buy for the guide", "noShopCard",
       "At a vendor, a card lists items your coming steps need that this vendor sells, with one button to buy them."),
     offKey("Include profession supplies", "noProfShop",
