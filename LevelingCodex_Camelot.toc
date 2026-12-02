@@ -110,6 +110,9 @@ JourneyCompanions.lua
 JourneySocial.lua
 JourneySocialPage.lua
 JourneyQuestLines.lua
+JourneyDungeons.lua
+JourneyParty.lua
+JourneyOverview.lua
 Minimap.lua
 Tracking.lua
 TalentGuide.lua

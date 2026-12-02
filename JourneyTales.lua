@@ -551,6 +551,21 @@ do
       "Lit the only warm light for miles in %zone% and sat down beside it", "Made camp in %zone% and did not look too hard at the shadows" },
     weary = { "Hours on the road, and at last a campfire in %zone%", "After a long day, a campfire in %zone% was very welcome",
       "Sat down heavily by a fire in %zone%: it had been a long session" },
+    postRun = { "Out of the dungeon and straight to a campfire in %zone%, still smelling of the deep",
+      "Sat by a fire in %zone% after the run and counted the loot twice", "Let a campfire in %zone% dry out the dungeon damp",
+      "Swapped dungeon stories by a fire in %zone%, each one a little taller than the truth" },
+    ding = { "Celebrated the new level by a campfire in %zone%", "Sat by a fire in %zone% and turned the new level over in your hands",
+      "A new level and a warm fire in %zone%: a good evening's work", "Toasted your own new level at a campfire in %zone%" },
+    shaken = { "Hands still shaking from a near thing, you sat by a fire in %zone%", "Sat by a campfire in %zone% until the close call stopped replaying",
+      "Found a fire in %zone% and checked you still had all your limbs", "Nursed your wounds by a campfire in %zone% after that close one" },
+    newLand = { "Your first fire in %zone%: new stars overhead, the same old flames", "Made camp in %zone% for the first time and listened to its night noises",
+      "Sat by a fire in %zone% and got to know the place: you had only just arrived", "A new land, %zone%, and a fire to make it feel like home" },
+    angler = { "Cooked the day's catch over a campfire in %zone%", "Sat by a fire in %zone% with a line still drying beside you",
+      "Fresh fish and a campfire in %zone%: the angler's reward", "Warmed up by a fire in %zone% after hours with your feet in the water" },
+    streak = { "Another night, another fire: %n% days running now, this time in %zone%", "Day %n% of camping in a row, here in %zone%. It's a habit now",
+      "The campfire in %zone% made %n% days in a row. The road feels kinder like this" },
+    deep = { "Sat by a fire in %zone% in the small hours, when even the owls had gone quiet", "Kept a fire alive in %zone% past midnight, alone with your thoughts",
+      "A campfire in %zone% at an hour honest folk are asleep" },
   }
   local SLEEP = {
     alone = { "Unrolled the old sleeping bag in %zone% and slept a while", "Crawled into the Cozy Sleeping Bag in %zone% for a nap",
@@ -750,6 +765,29 @@ do
     if camp.litAt and t - camp.litAt < 900 then return "lit" end
     local h = math.floor((J.salt and #J.salt or 0) + t / 60) % 2 == 0
     if camp.fellAt and t - camp.fellAt < 900 then return "fall" end
+    -- what came just before the fire: a dungeon, a level, a close call, a new land, the fishing
+    local function recent(kind, secs, test)
+      local events = J.data().events
+      for i = #events, math.max(1, #events - 30), -1 do
+        local e = events[i]
+        if t - (tonumber(e.t) or 0) > secs then break end
+        if e.k == kind and (not test or test(e)) then return e end
+      end
+    end
+    if recent("run", 1800) then return "postRun" end
+    if recent("close", 900) then return "shaken" end
+    if recent("level", 900) and h then return "ding" end
+    if recent("zone", 1800) then return "newLand" end
+    if recent("fish", 1800) and not h then return "angler" end
+    local days = j.campDays
+    if type(days) == "table" then
+      local d = math.floor(t / 86400)
+      local run = 0
+      while days[d - run - 1] do run = run + 1 end
+      if run >= 2 and not days[d] then c.streak = run + 1; return "streak" end
+    end
+    local hr = hour(t)
+    if hr and hr >= 1 and hr < 4 and not h then return "deep" end
     local spots = j.campSpots
     if type(spots) == "table" and (tonumber(spots[c.key]) or 0) >= 2 and h then return "haunt" end
     if J.partyText() then return "with" end
@@ -779,6 +817,7 @@ do
         c.situation = situation(c, j)
         if c.situation == "haunt" then c.n = (tonumber(j.campSpots[key]) or 0) + 1 end
         if c.situation == "crowd" then c.n = c.crowd end
+        if c.situation == "streak" then c.n = c.streak end
       end
       camp.open = c
     end
@@ -793,6 +832,10 @@ do
       if not c.counted then
         c.counted = true
         bump("camps")
+        if type(j.campDays) ~= "table" then j.campDays = {} end
+        local today = math.floor(t / 86400)
+        j.campDays[today] = true
+        for d in pairs(j.campDays) do if today - (tonumber(d) or 0) > 30 then j.campDays[d] = nil end end
         j.campSpots[c.key] = (tonumber(j.campSpots[c.key]) or 0) + 1
         if type(j.campPlaces) ~= "table" then j.campPlaces = {} end
         j.campPlaces[c.key] = c.place

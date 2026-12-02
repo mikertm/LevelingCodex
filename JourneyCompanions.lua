@@ -50,6 +50,7 @@ local function journal()
   local j = J.data()
   if type(j.fellows) ~= "table" then j.fellows = {} end
   if type(j.notes) ~= "table" then j.notes = {} end
+  if type(j.noteAt) ~= "table" then j.noteAt = {} end
   return j
 end
 
@@ -165,15 +166,35 @@ function Co.moments(name, limit)
   return out, n
 end
 
--- Notes
+-- Notes. Kept by the name you wrote them under; found by first name too, because Forever gives some
+-- names with a surname and some without ("Ann" and "Ann Rowan" are the same person).
+local function firstOf(name) return (tostring(name or ""):match("^([^%s%-%._|]+)") or ""):lower() end
+function Co.noteKey(name)
+  local notes = journal().notes
+  if type(notes[name]) == "string" then return name end
+  local f = firstOf(name)
+  if f == "" then return nil end
+  for k, v in pairs(notes) do if type(v) == "string" and firstOf(k) == f then return k end end
+  return nil
+end
 function Co.note(name)
-  local v = journal().notes[name]
+  local key = Co.noteKey(name)
+  local v = key and journal().notes[key]
   return type(v) == "string" and v ~= "" and v or nil
+end
+-- when the note was last written (or nil)
+function Co.noteAt(name)
+  local key = Co.noteKey(name)
+  return key and tonumber(journal().noteAt[key]) or nil
 end
 function Co.setNote(name, text)
   text = plain(text):gsub("[%c]", " "):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
   if #text > Co.NOTE_MAX then return false, "A note holds up to " .. Co.NOTE_MAX .. " characters (this one has " .. #text .. ")." end
-  journal().notes[name] = text ~= "" and text or nil
+  local j = journal()
+  local key = Co.noteKey(name) or name
+  j.notes[key] = text ~= "" and text or nil
+  j.noteAt[key] = text ~= "" and now() or nil
+  if text == "" and J.social and J.social.setNoteRemind then J.social.setNoteRemind(key, false) end
   return true
 end
 
@@ -466,33 +487,129 @@ local function personPage(R, p, best, y)
   end
   U.box(0, top, W, y - top, C.panel, C.edge)
   y = y + 12
-  -- YOUR NOTE
+  -- YOUR NOTE: a few words that follow them around: on their tooltip, in chat when they join you, and
+  -- (with Remind me on) a card when they come into view or whisper you
   top = y
-  y = D.cardTitle(R, "YOUR NOTE", 0, y, W)
+  y = D.cardTitle(R, "YOUR NOTE", 0, y, W, Co.noteAt(p.name) and ("day " .. D.dayOf(j, Co.noteAt(p.name))) or nil)
   local note = Co.note(p.name)
   if note then
-    y = y + U.T('"' .. note .. '"', 20, y, W - 40, "body", C.ink) + 8
+    y = y + U.T('"' .. note .. '"', 20, y, W - 40, "body", C.ink) + 6
+    y = y + U.T("Shown on their tooltip when you point at them, and in chat when they join your party.", 14, y, W - 28,
+      "small", C.inkSoft or C.dim) + 8
   else
-    y = y + U.T("Write down who they are to you: a guildmate, the healer who saved a run, a friend from home.", 14, y, W - 28,
+    y = y + U.T("Something to remember them by when you meet again: the healer who saved a run, owes you 5 gold, "
+      .. "wants Copper Ore, sells bags. Your note shows on their tooltip and in chat when they join your party.", 14, y, W - 28,
       "small", C.dim) + 8
   end
   local name = p.name
   local b = U.btn(note and "Edit the note" or "Write a note", 14, y, 140, function()
     ns.showMacroCopy({ copyTitle = "A note on " .. Co.nameText(name), body = Co.note(name) or "", paste = true,
       acceptLabel = "Save note",
-      help = "A few words to remember them by, up to " .. Co.NOTE_MAX .. " characters. Click Save note when you are done; save it empty to remove the note.",
+      help = "A few words to remember them by, up to " .. Co.NOTE_MAX .. " characters: it shows on their tooltip and reminds you "
+        .. "when they join your party. Click Save note when you are done; save it empty to remove the note.",
       onAccept = function(text)
         local ok, why = Co.setNote(name, text)
         if ok then ns.ui.refresh() end
         return ok, why
       end })
-  end, false, "Your own words on this page, kept with the journal.")
+  end, false, "Your own words: they follow this person on their tooltip and when you meet again.")
   if b then b.codexLabel = "Note " .. plain(name) end
+  if note and J.social and J.social.noteRemind then
+    local key = Co.noteKey(name) or name
+    local cb = U.check("Remind me when I see them", 164, y + 2, J.social.noteRemind(key), function()
+      J.social.setNoteRemind(key, not J.social.noteRemind(key))
+      ns.ui.refresh()
+    end, "A card with your note when they come into view, become your target, join your party or whisper you (once a session).")
+    if cb then cb.codexLabel = "Remind " .. plain(name) end
+  end
   y = y + 32
   U.box(0, top, W, y - top, C.panel, C.edge)
   y = y + 12
   if J.social then y = J.social.personMore(R, p, y) end
   return y
+end
+
+-- FELLOW ADVENTURERS in views, a page at a time: a long list of everyone you ever grouped with for a
+-- minute buried the few who matter. Close = with you now, an Ally or closer, tagged, noted or an hour
+-- together; Recent = met in the last two weeks, newest first; Noted = notes, tags and dated entries; All.
+Co.VIEWS = { "Close", "Recent", "Noted", "All" }
+Co.VIEW_TIPS = { "The people who matter: in your party now, an Ally or closer, tagged, with a note, or an hour together.",
+  "Everyone you travelled with in the last two weeks, the latest first.", "Everyone you wrote a note, an entry or a tag for.",
+  "Everyone who ever shared your road, the longest together first." }
+Co.PAGE = 8
+Co.RECENT_DAYS = 14
+local view, pageAt -- kept for the session (view nil = the first that has anyone)
+
+local function lastSeen(p)
+  local t = J.social and J.social.lastContact and J.social.lastContact(p.name)
+  return tonumber(t) or tonumber(p.f.last) or tonumber(p.pal and p.pal.first) or 0
+end
+local function noted(p)
+  if Co.note(p.name) then return true end
+  local S = J.social
+  if S and S.tagged and S.tagged(p.name) then return true end
+  return S and S.diary and #S.diary(p.name) > 0 or false
+end
+function Co.inView(p, key)
+  if key == "All" then return true end
+  if key == "Noted" then return noted(p) end
+  if key == "Recent" then return now() - lastSeen(p) <= Co.RECENT_DAYS * 86400 end
+  -- Close
+  if Co.withYou(p.name) or noted(p) or p.secs >= 3600 then return true end
+  return J.social and J.social.bond and (J.social.bond(p.name)) >= 3 or false
+end
+function Co.view() return view end
+function Co.setView(v) view, pageAt = v, 1 end
+
+function Co.listCard(L, pals, pick, best, ly)
+  local U, C, W = L.U, L.C, L.W
+  local counts, lists = {}, {}
+  for _, key in ipairs(Co.VIEWS) do
+    local list = {}
+    for _, p in ipairs(pals) do if Co.inView(p, key) then list[#list + 1] = p end end
+    if key == "Recent" then table.sort(list, function(a, b) return lastSeen(a) > lastSeen(b) end) end
+    lists[key], counts[key] = list, #list
+  end
+  local cur = view
+  if not cur or not lists[cur] then
+    cur = counts.Close > 0 and "Close" or counts.Recent > 0 and "Recent" or "All"
+  end
+  local labels, lit = {}, 1
+  for i, key in ipairs(Co.VIEWS) do
+    labels[i] = key .. " (" .. counts[key] .. ")"
+    if key == cur then lit = i end
+  end
+  ly = ly + U.segments(14, ly - 2, W - 28, labels, lit, function(i) Co.setView(Co.VIEWS[i]); U.refresh() end, Co.VIEW_TIPS) + 8
+  local list = lists[cur]
+  local pages = math.max(1, math.ceil(#list / Co.PAGE))
+  local at = math.max(1, math.min(pageAt or 1, pages))
+  -- the chosen person's page opens where they are
+  if not pageAt and pick then
+    for i, p in ipairs(list) do if p == pick then at = math.ceil(i / Co.PAGE) end end
+  end
+  pageAt = at
+  if #list == 0 then
+    local why = { Close = "Nobody close yet: an hour together, a tag, a note or an Ally bond brings someone here.",
+      Recent = "Nobody in the last two weeks.", Noted = "No notes, tags or entries yet: open someone's page to write one." }
+    ly = ly + U.T(why[cur] or "Nobody here.", 14, ly, W - 28, "small", C.dim) + 8
+  end
+  local most = math.max(60, best and best.secs or 60)
+  for i = (at - 1) * Co.PAGE + 1, math.min(#list, at * Co.PAGE) do
+    ly = ly + row(L, list[i], most, 14, ly, W - 28, list[i] == pick)
+  end
+  if pages > 1 then
+    local b = U.btn("<", 14, ly, 30, function() pageAt = math.max(1, at - 1); U.refresh() end, false, "Previous page")
+    if b then b.codexLabel = "Companions previous" end
+    U.T("Page " .. at .. " of " .. pages, 50, ly + 5, W - 100, "small", C.inkSoft or C.dim, "CENTER")
+    b = U.btn(">", W - 44, ly, 30, function() pageAt = math.min(pages, at + 1); U.refresh() end, false, "Next page")
+    if b then b.codexLabel = "Companions next" end
+    ly = ly + 30
+  end
+  if cur ~= "All" and counts.All > #list then
+    ly = ly + U.T(plural(counts.All - #list, "other") .. " shared your road more briefly: see All.", 14, ly + 2, W - 28, "small",
+      C.inkSoft or C.dim) + 6
+  end
+  return ly
 end
 
 -- The Companions page (JourneyBook.lua calls it): ly, ry.
@@ -518,12 +635,7 @@ function Co.page(V, y)
     ly = ly + U.T("Nobody has shared the road with you yet. Group up and they are remembered here: who they are, when you met, "
       .. "what you did together and how long you travelled.", 14, ly, W - 28, "small", C.dim) + 8
   else
-    ly = ly + U.T("Click a name to open their page.", 14, ly - 2, W - 28, "small", C.inkSoft or C.dim) + 6
-  end
-  local most = math.max(60, best and best.secs or 60)
-  for i, p in ipairs(pals) do
-    if i > 40 then break end
-    ly = ly + row(L, p, most, 14, ly, W - 28, p == pick)
+    ly = Co.listCard(L, pals, pick, best, ly)
   end
   ly = ly + 6
   U.box(0, top, W, ly - top, C.panel, C.edge)

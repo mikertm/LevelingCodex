@@ -294,6 +294,13 @@ local L = {
     fireside = { "You did not stop. %Q% and %f%, one after another.", "A busy one: %q% and %f%. Your hands still ache.",
       "%Q%, %f%. Somebody had to do it, and it was you." },
     bard = { "Long was the list and longer the fight: %q% and %f%.", "%Q% and %f%: a heavy chapter, nobly borne." } },
+  questsFew = {
+    chronicle = { "Only %q% %qv% set down in this chapter, and the sword stayed mostly in its sheath.",
+      "The ledger of this chapter is short: %q%, finished with little bloodshed." },
+    fireside = { "Just %q% this time, and you hardly had to draw a blade for it.",
+      "You handed in %q%, then spent the rest of the level looking at the scenery.",
+      "There was not much to it: %q%, a lot of walking, and a quiet road." },
+    bard = { "A quiet verse: %q%, and the blade at rest.", "Little was asked of %name% here: %q%, gently kept." } },
   questsOnly = {
     chronicle = { "%Q% %qv% completed without much bloodshed.", "%name% finished %q%, and drew steel rarely." },
     fireside = { "%Q% done, and hardly a sword drawn.", "%Q% finished, each one a promise kept.",
@@ -737,7 +744,7 @@ function Vo.chapterProse(l, events, rec, current)
     f = count(foes, "foe"), F = capital(count(foes, "foe")) }
   if quests > 0 and foes > 0 then
     cand(8, 2, (quests >= 15 or foes >= 150) and "workHeavy" or (quests <= 3 and foes < 30) and "workLight" or "work", wv)
-  elseif quests > 0 then cand(8, 2, "questsOnly", wv)
+  elseif quests > 0 then cand(8, 2, quests <= 2 and "questsFew" or "questsOnly", wv)
   elseif foes > 0 then cand(8, 2, "foesOnly", wv) end
   -- named quests: a finished chain first, else two titles picked by the chapter
   if #chains > 0 then

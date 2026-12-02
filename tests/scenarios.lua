@@ -15967,6 +15967,15 @@ function S.journeyCamp()
     "the chapter tells the camps: " .. prose)
   for _, e in ipairs(c) do print("CAMP: " .. e.s .. " [" .. tostring(e.d) .. "]") end
   print("PROSE: " .. prose)
+  -- straight out of a dungeon to a fire: the camp remembers the run
+  MOCK.advance(1300)
+  J.add("run", "Ran the Deadmines with friends", nil, { who = "The Deadmines" })
+  MOCK.buffs = { { name = "Camp Benefits", id = 41, exp = MOCK.time + 7300,
+    tip = { "Gained the following camp benefits:", "", "Lodestone: Melee Attack Power increased by 49.", "2 hours remaining" } } }
+  MOCK.advance(12)
+  c = camps()
+  local last = c[#c] and c[#c].s or ""
+  check(last:find("dungeon", 1, true) or last:find("run", 1, true) or last:find("loot", 1, true), "a camp after a dungeon says so: " .. last)
 end
 
 function S.journeyTales()
@@ -16523,6 +16532,10 @@ function S.journeySocial()
   local lv
   for _, m in ipairs(MOCK.addonSent) do if m.text == "LV;6" then lv = m end end
   check(lv, "your level-up is told to the party's Codex")
+  -- a level their party frame doesn't show is refused (a spoofed or spammed cheer)
+  MOCK.event("CHAT_MSG_ADDON", "LevCodexJ", "LV;30", "PARTY", "Ann")
+  check(not journeyHas("cheer", "level 30"), "a cheer for a level Ann isn't is ignored")
+  MOCK.partyMembers[1].level = 7
   MOCK.event("CHAT_MSG_ADDON", "LevCodexJ", "LV;7", "PARTY", "Ann")
   local cheer
   for _, e in ipairs(j.events) do if e.k == "cheer" and e.who == "Ann" then cheer = e end end
@@ -16541,12 +16554,19 @@ function S.journeySocial()
   check(j.signatures.Bo == nil, "a signature nobody asked for is ignored")
   MOCK.event("CHAT_MSG_ADDON", "LevCodexJ", "SG;Tester;Best mage in Elwynn; truly", "PARTY", "Ann")
   check(j.signatures.Ann and j.signatures.Ann[1].s == "Best mage in Elwynn; truly", "the signature is kept")
-  -- the asker hears whether the request arrived
+  -- the asker hears whether the request arrived; the button rests a minute between asks
   MOCK.addonSent = {}
+  click(win(), "Sign Ann")
+  check(#MOCK.addonSent == 0, "asking twice within a minute sends nothing (" .. tostring(MOCK.addonSent[1] and MOCK.addonSent[1].text) .. ")")
+  local signB = findButton(win(), function(l) return l == "Sign Ann" end)
+  check(signB and (signB.GetText and tostring(signB:GetText()) or ""):find("Again in", 1, true),
+    "the button rests and says when (" .. tostring(signB and signB.GetText and signB:GetText()) .. ")")
+  MOCK.advance(61)
   click(win(), "Sign Ann")
   MOCK.event("CHAT_MSG_ADDON", "LevCodexJ", "QA;Tester", "PARTY", "Ann")
   check(J.social.signState("Ann") == "seen" and questText(win(), "has your request"), "Ann's Codex says it has the request")
   MOCK.addonSent = {}
+  MOCK.advance(61)
   click(win(), "Sign Ann")
   MOCK.advance(7)
   check(J.social.signState("Ann") == "waiting", "asking again waits for an answer")
@@ -16615,7 +16635,7 @@ function S.journeySocial()
   MOCK.addonSent = {}
   MOCK.event("CHAT_MSG_ADDON", "LevCodexJ", "TY;Tester;rez", "PARTY", "Bo")
   check(MOCK.addonSent[1] and MOCK.addonSent[1].text == "YA;Bo", "thanks are answered")
-  check(journeyHas("thanks", "Bo thanked you for the resurrection") and j.people.Bo.thanksGot == 1, "thanks received are written")
+  check(journeyHas("thanks", "Bo") and journeyHas("thanks", "the resurrection") and j.people.Bo.thanksGot == 1, "thanks received are written")
   -- memories: one you shared, sent into their book
   local bossDown = J.add("boss", "Felled Hogger with friends", "Boss", { who = "Hogger" })
   check(bossDown and bossDown.with and bossDown.with:find("Ann"), "a boss in the party is a shared moment")
@@ -16758,6 +16778,7 @@ function S.journeySocial()
   click(win(), "Reroll fellowship")
   check(fg.roll and fg.roll >= 1 and fg.named and fg.named ~= before and questText(win(), fg.named),
     "New name gives the band another name (" .. tostring(before) .. " -> " .. tostring(fg.named) .. ")")
+  MOCK.advance(61)
   local shared
   for i = sent0 + 1, #MOCK.addonSent do if tostring(MOCK.addonSent[i].text):find("^FN;") then shared = true end end
   check(shared, "the new name is shared with the band")
@@ -17584,4 +17605,192 @@ function S.addonOptions()
   slash("debug")
   check(chatHas("game options: " .. (MOCK.minimal and "interface options" or "settings")), "debug says how the pages were added")
   check(not chatHas("last error"), "no page failed to draw")
+end
+
+-- Codex to Codex: a flood is cut off, a blocked journal is not heard, a stranger's whisper is not a
+-- request, cards from one player wait their turn; notes show on tooltips and when they join.
+function S.journeyGuard()
+  MOCK.mapInfo = STATS_MAPS
+  S.login()
+  MOCK.advance(3)
+  local J = MOCK.ns.journey
+  local So = J.social
+  local j = LevelingCodexCharDB.journey
+  MOCK.party = true
+  MOCK.partyMembers = { { name = "Mal", level = 5, class = "ROGUE" }, { name = "Ann", level = 5, class = "MAGE" } }
+  MOCK.event("GROUP_ROSTER_UPDATE")
+  MOCK.advance(1)
+  if not MOCK.minimal then
+  -- a flood from one player: the bucket runs dry, then the sender is ignored for the session
+  for i = 1, 30 do MOCK.event("CHAT_MSG_ADDON", "LevCodexJ", "TS;Tester", "PARTY", "Mal") end
+  check(So.flooded.Mal and So.guard.flooded == 1, "a player who keeps sending is ignored (" .. tostring(So.guard.dropped) .. " dropped)")
+  check(chatHas("sending too much"), "the flood is said in chat once")
+  local toasts = 0
+  for _, e in ipairs(j.events) do if e.k == "toast" and e.who == "Mal" then toasts = toasts + 1 end end
+  check(toasts <= 1, "thirty toasts write at most one moment (" .. toasts .. ")")
+  -- a stranger's whispered request is dropped
+  MOCK.event("CHAT_MSG_ADDON", "LevCodexJ", "SQ;Tester", "WHISPER", "Nobody")
+  check(So.guard.strangers == 1, "a whispered request from a stranger is dropped")
+  -- a blocked journal
+  So.setBlocked("Ann", true)
+  check(So.blocked("Ann") and j.blocked.Ann, "a journal can be blocked")
+  MOCK.event("CHAT_MSG_ADDON", "LevCodexJ", "TS;Tester", "PARTY", "Ann")
+  check(So.guard.blocked >= 1 and not journeyHas("toast", "Ann"), "a blocked journal's toast is not heard")
+  So.setBlocked("Ann", false)
+  check(not So.blocked("Ann"), "and unblocked again")
+  -- the card budget: a second card from the same player within two minutes goes to chat
+  check(So.cardIn("Ann", "A", "b", {}) == true and So.cardIn("Ann", "A", "b", {}) == false, "one card per player at a time")
+  end
+  -- a note: on the tooltip, and said when they join the party
+  J.companions.setNote("Bo", "Lent me 2g, pay back")
+  local lines = So.tooltipLines("Bo")
+  check(lines and lines[2] and lines[2]:find("pay back", 1, true), "the note shows on their tooltip")
+  LevelingCodexDB.noJourneyTooltip = true
+  check(So.tooltipLines("Bo") == nil, "the tooltip setting turns it off")
+  LevelingCodexDB.noJourneyTooltip = nil
+  MOCK.chat = {}
+  MOCK.partyMembers[3] = { name = "Bo", level = 6, class = "WARRIOR" }
+  MOCK.event("GROUP_ROSTER_UPDATE")
+  MOCK.advance(1)
+  check(MOCK.minimal or chatHas("Your note on Bo"), "joining the party says your note")
+  -- the sender side: a second toast too soon says when
+  MOCK.chat = {}
+  So.toast("Bo")
+  So.toast("Bo")
+  check(MOCK.minimal or chatHas("raise another toast to Bo in"), "a second toast says when it can go")
+  -- the list of companions: views and pages
+  for i = 1, 20 do
+    j.pals["Pal" .. i] = { seconds = 120 + i, class = "MAGE", first = time() - i * 86400 * 3, level = 5 }
+  end
+  slash("")
+  click(win(), "Journey")
+  click(win(), "Companions")
+  check(J.pageError == nil, "the Companions page draws: " .. tostring(J.pageError))
+  local allB = findButton(win(), function(l) return l:find("^All %(%d+%)$") ~= nil end)
+  local allLabel = allB and labelOf(allB)
+  check(allLabel ~= nil, "the list has an All view with a count")
+  click(win(), allLabel)
+  check(questText(win(), "Page 1 of"), "a long list is paged")
+  click(win(), "Companions next")
+  check(questText(win(), "Page 2 of"), "the next page turns")
+end
+
+-- What happens inside a dungeon: a boss's time, a clutch save, a find, someone leaving, the run's story.
+function S.journeyDungeons()
+  MOCK.mapInfo = STATS_MAPS
+  S.login()
+  MOCK.advance(3)
+  local J = MOCK.ns.journey
+  local j = LevelingCodexCharDB.journey
+  if MOCK.minimal then
+    slash("")
+    click(win(), "Journey")
+    click(win(), "Trophies")
+    check(J.pageError == nil, "Trophies draws without dungeon events: " .. tostring(J.pageError))
+    return
+  end
+  MOCK.party = true
+  MOCK.partyMembers = { { name = "Ann", level = 20, class = "MAGE" }, { name = "Bo", level = 20, class = "PRIEST" },
+    { name = "Cy", level = 20, class = "ROGUE" } }
+  MOCK.event("GROUP_ROSTER_UPDATE")
+  MOCK.instanceName, MOCK.instanceID = "The Deadmines", 36
+  MOCK.event("PLAYER_ENTERING_WORLD", false, false)
+  MOCK.event("ENCOUNTER_START", 1, "Rhahk'Zor", 1, 5)
+  MOCK.advance(42)
+  MOCK.event("ENCOUNTER_END", 1, "Rhahk'Zor", 1, 5, 1)
+  MOCK.advance(1)
+  local boss = journeyHas("boss", "Rhahk'Zor")
+  check(boss and boss.d and boss.d:find("down in 0:4", 1, true) and boss.d:find("nobody fell", 1, true),
+    "a boss remembers how long it took (" .. tostring(boss and boss.d) .. ")")
+  -- two of the party down when the next boss falls, and you still standing
+  MOCK.partyMembers[1].dead, MOCK.partyMembers[2].dead = true, true
+  MOCK.advance(2)
+  MOCK.event("ENCOUNTER_START", 2, "Sneed", 1, 5)
+  MOCK.advance(30)
+  MOCK.event("ENCOUNTER_END", 2, "Sneed", 1, 5, 1)
+  check(journeyHas("clutch", "Sneed"), "a boss downed with the party on the floor is a clutch moment")
+  MOCK.partyMembers[1].dead, MOCK.partyMembers[2].dead = nil, nil
+  -- a blue drop
+  MOCK.lootItems[5196] = { name = "Smite's Reaver", quality = 3 }
+  MOCK.event("CHAT_MSG_LOOT", "You receive loot: |cff0070dd|Hitem:5196::::::::|h[Smite's Reaver]|h|r.")
+  MOCK.advance(3)
+  check(journeyHas("loot", "Smite's Reaver"), "a blue found inside is a moment")
+  -- someone leaves after a while, someone fills the gap
+  MOCK.advance(200)
+  MOCK.partyMembers[3] = { name = "Dee", level = 20, class = "WARRIOR" }
+  MOCK.event("GROUP_ROSTER_UPDATE")
+  check(journeyHas("left", "Cy") and journeyHas("joined", "Dee"), "a change of company mid-run is written")
+  MOCK.advance(400)
+  MOCK.instanceName, MOCK.instanceID = nil, nil
+  MOCK.event("PLAYER_ENTERING_WORLD", false, false)
+  local run = journeyHas("run", "The Deadmines")
+  check(run and run.d and run.d:find("Smite's Reaver", 1, true), "the run's story names its best find (" .. tostring(run and run.d) .. ")")
+  local rec = j.delves and j.delves["The Deadmines"]
+  check(rec and rec.runs == 1 and rec.bosses["Rhahk'Zor"] and rec.bosses["Rhahk'Zor"].k == 1, "the dungeon's record is kept")
+  slash("")
+  click(win(), "Journey")
+  click(win(), "Trophies")
+  check(questText(win(), "DUNGEON RECORDS") and questText(win(), "The Deadmines"), "Trophies has the dungeon records")
+  check(J.pageError == nil, "Trophies draws: " .. tostring(J.pageError))
+end
+
+-- The party's own moments: a level at your side, a raise, a stranger's invite, the parting.
+function S.journeyParty()
+  MOCK.mapInfo = STATS_MAPS
+  S.login()
+  MOCK.advance(3)
+  local J = MOCK.ns.journey
+  if MOCK.minimal then return end
+  MOCK.event("PARTY_INVITE_REQUEST", "Ann-Realm")
+  MOCK.party = true
+  MOCK.partyMembers = { { name = "Ann", level = 6, class = "MAGE" } }
+  MOCK.event("GROUP_ROSTER_UPDATE")
+  check(journeyHas("invite", "Ann"), "a stranger's invite you took is a moment")
+  MOCK.advance(70)
+  MOCK.partyMembers[1].level = 7
+  MOCK.advance(2)
+  check(journeyHas("cheer", "Ann"), "a companion's level at your side is a cheer")
+  MOCK.partyMembers[1].dead = true
+  MOCK.advance(2)
+  MOCK.spells[2006] = "Resurrection"
+  MOCK.event("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-9", 2006)
+  MOCK.partyMembers[1].dead = nil
+  MOCK.advance(2)
+  check(journeyHas("raised", "Ann"), "raising a party member is a moment")
+  MOCK.advance(1000)
+  MOCK.partyMembers = {}
+  MOCK.party = nil
+  MOCK.event("GROUP_ROSTER_UPDATE")
+  local parted = journeyHas("parted", "Ann")
+  check(parted and parted.with == "Ann", "a long group's end is written")
+end
+
+-- The storybook Overview: today's entry in the narrator's voice and the tale so far.
+function S.journeyOverview()
+  MOCK.mapInfo = STATS_MAPS
+  S.login()
+  MOCK.advance(3)
+  local J = MOCK.ns.journey
+  slash("")
+  click(win(), "Journey")
+  check(questText(win(), "TODAY'S ENTRY") and questText(win(), "THE TALE SO FAR"), "the Overview has today's entry and the tale so far")
+  check(J.pageError == nil and J.overview.lastError == nil, "the Overview draws: " .. tostring(J.pageError or J.overview.lastError))
+  for _, style in ipairs({ "chronicle", "fireside", "bard" }) do
+    J.voice.setStyle(style)
+    local t, tale = J.deeds.today(), J.overview.tale()
+    check(type(t) == "string" and #t > 20 and type(tale) == "string" and #tale > 20, style .. " tells the day and the tale")
+    check(not t:find("%%") and not tale:find("%%"), style .. " leaves no placeholder (" .. t .. " / " .. tale .. ")")
+  end
+  -- a fuller day: quests, a level, two falls to the same foe
+  MOCK.advance(3000)
+  for i = 1, 3 do J.add("quest", "Finished an errand " .. i) end
+  J.add("level", "Reached level 6", nil, nil)
+  J.add("death", "Fell to Hogger", nil, { who = "Hogger" })
+  J.add("death", "Fell to Hogger again", nil, { who = "Hogger" })
+  for _, style in ipairs({ "chronicle", "fireside", "bard" }) do
+    J.voice.setStyle(style)
+    local t, tale = J.deeds.today(), J.overview.tale()
+    check(not t:find("%%") and not tale:find("%%") and t:find("twice", 1, true), style .. " tells a fuller day: " .. t)
+    check(tale:find("Hogger", 1, true), style .. " names the nemesis in the tale: " .. tale)
+  end
 end

@@ -164,6 +164,8 @@ local function sections()
       "Reunions, bonds, fellowships, signatures, toasts and anniversaries. They are still written in the Journey."),
     offKey("Swap journal titles and signatures with other Codex players", "noJourneyShare",
       "In a party, Codex players see each other's journal title and can sign each other's journals and raise toasts."),
+    offKey("Show my journal and notes on player tooltips", "noJourneyTooltip",
+      "Hover a player you know and the tooltip adds your bond, time together and your note about them."),
     offKey("Remind me when Well-Rested or Camp Benefits is about to fade", "noCampNudge",
       "A chat line about five minutes before your camp's buffs run out, so you can sit by a fire or unroll the bag again."),
     onKey("Take a screenshot for each group portrait", "journeyScreenshots",
