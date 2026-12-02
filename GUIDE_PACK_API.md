@@ -1,6 +1,6 @@
 # Leveling Codex Guide Pack API
 
-A guide pack is a separate WoW: Forever addon that adds your own guides to Leveling Codex. Players install it like any addon, and its guides show in **/codex > Quests > Routes > Packs**, grouped by pack. Each guide uses Codex's step window, arrow, map pins, quest tracking and progress. A guide with `prep = true` also shows in **Max Level Prep**.
+A guide pack is a separate WoW: Forever addon that adds your own guides to Leveling Codex. Players install it like any addon, and its guides show in **/codex > Quests > Packs**: a card per pack, then the pack's guides grouped by `group` (or level band). Each guide uses Codex's step window, arrow, map pins, quest tracking and progress. A guide with `prep = true` also shows in **Max Level Prep**.
 
 API version: **2** (Leveling Codex 0.37.0 and newer). Version 1 packs (Codex 0.35-0.36) keep working unchanged.
 
