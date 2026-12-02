@@ -1890,6 +1890,23 @@ function A.sparkline(id, days)
   return table.concat(parts, " ")
 end
 
+-- A small gauge for the tooltip: GAUGE_CELLS cells from lo to hi, the cell holding `mark` taller
+-- and gold (cheap end left). Inline textures, so it sits between the two prices on one line.
+A.GAUGE_CELLS = 10
+function A.gauge(lo, hi, mark)
+  local cells = A.GAUGE_CELLS
+  local at
+  if mark and hi > lo then at = math.max(1, math.min(cells, math.floor((mark - lo) * (cells - 1) / (hi - lo) + 1.5))) end
+  local parts = {}
+  for i = 1, cells do
+    local on = i == at
+    local h = on and 12 or 6
+    local c = on and { 255, 209, 0 } or { 70, 150, 140 }
+    parts[#parts + 1] = string.format("|T%s:%d:%d:0:0:8:8:0:8:0:8:%d:%d:%d|t", BAR, h, on and 4 or 5, c[1], c[2], c[3])
+  end
+  return table.concat(parts, "")
+end
+
 -- The usual price over the last days: lowest and highest daily value, how many days (nil under two).
 function A.weekRange(id, days)
   local hist = A.history(id)
@@ -1960,20 +1977,24 @@ function A.tooltipLines(id, shift)
   if A.auctionator() then vendor = nil end
   local function add(l, r, lc, rc) out[#out + 1] = { l, r, lc or INK, rc or INK } end
   if p then
-    add("|T" .. "Interface\\Icons\\" .. ns.ADDON_ICON .. ":14:14:0:0:64:64:5:59:5:59|t Codex prices", A.age(p.at)
+    add("|T" .. "Interface\\Icons\\" .. ns.ADDON_ICON .. ":14:14:0:0:64:64:5:59:5:59|t Codex prices", "checked " .. A.age(p.at)
       .. (fromAtor and " (Auctionator)" or (p.shared and " (shared)" or "")), GOLD, SOFT)
     -- Compact (Michael, 2026-11-27: "compress the tooltip, some of the info looks redundant"):
     -- the usual price carries the days' range, the verdict carries the change against usual (its
     -- arrow from the trend), and Shift adds one line with the dearest listing and the count.
+    -- Readable (Michael, 2026-12-01: "kind of hard to understand"): every price says it is per
+    -- item, and the days' range is a small gauge with today's price marked on it.
     if fromAtor then -- Auctionator shows it
-    elseif p.n > 0 and p.low then add("  Lowest now", A.coins(p.low)) else add("  Lowest now", "none listed", nil, SOFT) end
+    elseif p.n > 0 and p.low then add("  Cheapest now (each)", A.coins(p.low)) else add("  Cheapest now", "none listed", nil, SOFT) end
     local lo, hi, n = A.weekRange(id)
     if p.usual and (p.usual ~= p.low or (lo and hi and hi > lo)) then
-      local right = A.coins(p.usual)
-      if lo and hi and hi > lo then right = right .. "  (" .. A.coins(lo) .. " - " .. A.coins(hi) .. ")" end
-      add("  Usual" .. (p.days and p.days > 1 and (" (" .. p.days .. " days)") or ""), right)
+      add("  Usual price" .. (p.days and p.days > 1 and (" (" .. p.days .. " days)") or ""), A.coins(p.usual))
     end
-    if vendor and vendor > 0 then add("  Vendor pays", A.coins(vendor)) end
+    if lo and hi and hi > lo then
+      local mark = (not fromAtor and p.n > 0 and p.low) or p.usual
+      add("  Last " .. n .. " days", A.coins(lo) .. " " .. A.gauge(lo, hi, mark) .. " " .. A.coins(hi), SOFT)
+    end
+    if vendor and vendor > 0 then add("  Vendor pays (each)", A.coins(vendor)) end
     local v, vc = A.verdict(p, vendor)
     if v then
       local dir = p.trend and (p.trend > 5 and "up" or (p.trend < -5 and "down")) or nil
@@ -1983,7 +2004,7 @@ function A.tooltipLines(id, shift)
       add("  Trend", words, nil, c)
     end
     if shift and p.low and p.n > 0 then
-      add("  Listed: " .. ns.thousands(p.n), "up to " .. A.coins(p.high or p.low), SOFT, SOFT)
+      add("  " .. ns.thousands(p.n) .. " listed now", "dearest " .. A.coins(p.high or p.low), SOFT, SOFT)
     end
   elseif shift and not A.auctionator() then
     add("|T" .. "Interface\\Icons\\" .. ns.ADDON_ICON .. ":14:14:0:0:64:64:5:59:5:59|t Codex prices", "not seen yet", GOLD, SOFT)

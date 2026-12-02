@@ -12301,7 +12301,7 @@ function S.auctionTools()
     for _, line in ipairs(GameTooltip._lines or {}) do if line:find(text, 1, true) then return true end end
     return false
   end
-  check(tipHas("Codex prices") and tipHas("Lowest now") and tipHas("Usual"), "the tooltip has the saved price block")
+  check(tipHas("Codex prices") and tipHas("Cheapest now (each)") and tipHas("Usual price"), "the tooltip has the saved price block")
   MOCK.auctions = { { id = 2589, name = "Linen Cloth", count = 20, buyout = 2000 },
     { id = 2589, name = "Linen Cloth", count = 10, buyout = 1500 },
     { id = 2592, name = "Wool Cloth", count = 5, buyout = 1000 } }
@@ -12405,12 +12405,12 @@ function S.auctionTools()
   click(panel, "Look up Linen Cloth")
   check(questText(panel, "Lowest now") and questText(panel, "Linen Cloth"), "a recent look-up opens again")
   GameTooltip:SetHyperlink("item:2592")
-  check(tipHas("a good time to sell") and tipHas("above usual") and not tipHas("Trend") and not tipHas("WHITE8X8"),
+  check(tipHas("a good time to sell") and tipHas("above usual") and not tipHas("Trend"),
     "the verdict says how far the price is from usual, without a separate trend line")
-  check(tipHas("Usual (") and tipHas(" - ") and not tipHas("Range over "), "the usual price carries the days' range")
+  check(tipHas("Usual price (") and tipHas("Last ") and tipHas("WHITE8X8") and not tipHas("Range over "), "the days' range is a gauge on its own line")
   MOCK.shift = true
   GameTooltip:SetHyperlink("item:2589")
-  check(tipHas("Listed: 30") and tipHas("up to ") and not tipHas("Listings at the last look") and not tipHas("Middle listing"),
+  check(tipHas("30 listed now") and tipHas("dearest ") and not tipHas("Listings at the last look") and not tipHas("Middle listing"),
     "Shift adds one line: how many are listed and the dearest")
   MOCK.shift = false
   MOCK.closeAuction()
@@ -12571,7 +12571,7 @@ function S.auctionAuctionator()
   rec.days[day - 2] = { low = 60, med = 60 }
   GameTooltip:SetHyperlink("item:2591")
   GameTooltip:SetHyperlink("item:2589")
-  check(tipHas("Codex prices") and tipHas("(Auctionator)") and tipHas("usual") and not tipHas("Lowest now"),
+  check(tipHas("Codex prices") and tipHas("(Auctionator)") and tipHas("sual") and not tipHas("Cheapest now"),
     "with days of history the block adds the trend and leaves the price to Auctionator")
   MOCK.auctions = { { id = 2589, name = "Linen Cloth", count = 20, buyout = 2000 } }
   -- Auctionator's tabs: unnamed buttons on a frame of their own, in the row after Auctions
