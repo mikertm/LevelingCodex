@@ -82,6 +82,12 @@ function L.item(ref)
       local alias=aliases[short] or (short=="RESISTANCE0_NAME" and "armor")
       if alias and type(value)=="number" and value==value then item.stats[alias]=math.max(item.stats[alias] or -math.huge,value) end
     end
+    -- A green "+80 Armor" line can come apart from the base armor: it adds to it.
+    local extra=raw.ITEM_MOD_EXTRA_ARMOR_SHORT or raw.EXTRA_ARMOR
+    local baseArmor=raw.RESISTANCE0_NAME or raw.ITEM_MOD_ARMOR_SHORT
+    if type(extra)=="number" and extra>0 and type(baseArmor)=="number" then
+      item.stats.armor=math.max(item.stats.armor or 0,baseArmor+extra)
+    end
     item.complete.stats=true
   end
   local modified=modifications(key)

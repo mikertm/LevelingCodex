@@ -74,6 +74,15 @@ class LootProfileTests(unittest.TestCase):
             local a,b=ns.loot.score(falcon,p).value,ns.loot.score(belt,p).value
             assert(b>a,key..": the strength belt wins ("..b.." vs "..a..")")
           end
+          -- Michael's second report (2026-12-02): Heavy Mithril Gauntlet (268 armor with its +80, +8 Sta)
+          -- against Ogre Grips (136 armor, +4 Str, +10 Sta) is an upgrade for a Protection warrior.
+          local prot=ns.loot.profile({class="WARRIOR",profileKey="guide"})
+          local gauntlet={stats={armor=268,sta=8},complete={stats=true,effects=true}}
+          local grips={stats={armor=136,str=4,sta=10},complete={stats=true,effects=true}}
+          local g,o=ns.loot.score(gauntlet,prot).value,ns.loot.score(grips,prot).value
+          assert(g>o,"the armor gloves win for a tank ("..g.." vs "..o..")")
+          local arms=ns.loot.profile({class="WARRIOR",profileKey="arms"})
+          assert(ns.loot.score(grips,arms).value>ns.loot.score(gauntlet,arms).value,"Arms still takes the Strength gloves")
           local r=ns.loot.profile({class="ROGUE",profileKey="guide"})
           assert(r.weights.agi>r.weights.str,"a rogue still prefers agility")
         ''')

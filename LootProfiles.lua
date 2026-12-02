@@ -6,7 +6,7 @@ local ROLES={
   ["Ranged damage"]={agi=2,str=0.1,sta=0.4,int=0.5,rap=0.5,ap=0.2,hit=8,crit=7,armor=0.003},
   ["Caster damage"]={int=1,sta=0.4,spi=0.5,sp=1.8,mp5=0.8,spellHit=8,spellCrit=6,spellPen=0.4,armor=0.003},
   Healer={int=1.3,sta=0.3,spi=0.8,sp=0.4,heal=1.4,mp5=1.5,spellCrit=5,armor=0.003},
-  Tank={sta=1.3,armor=0.02,str=0.4,agi=0.6,defense=2,dodge=7,parry=6,block=4,blockValue=0.4,ap=0.1,hit=4,crit=2},
+  Tank={sta=1.3,armor=0.05,str=0.4,agi=0.6,defense=2,dodge=7,parry=6,block=4,blockValue=0.4,ap=0.1,hit=4,crit=2},
 }
 -- What a point of a stat does differs by class (Classic rules): Strength is 2 attack power for a
 -- warrior, paladin, shaman or druid but 1 for a rogue or hunter; Agility is attack power only for
@@ -16,11 +16,11 @@ local ROLES={
 local CLASS_ROLES={
   WARRIOR={
     ["Melee damage"]={str=1,agi=0.5,sta=0.4,ap=0.5,hit=8,crit=7,armor=0.002},
-    Tank={sta=1.3,armor=0.02,str=0.7,agi=0.45,defense=2,dodge=7,parry=6,block=4,blockValue=0.4,ap=0.2,hit=4,crit=2},
+    Tank={sta=1.3,armor=0.05,str=0.7,agi=0.45,defense=2,dodge=7,parry=6,block=4,blockValue=0.4,ap=0.2,hit=4,crit=2},
   },
   PALADIN={
     ["Melee damage"]={str=1,agi=0.45,sta=0.4,int=0.15,ap=0.5,hit=8,crit=7,sp=0.2,armor=0.002},
-    Tank={sta=1.3,armor=0.02,str=0.5,agi=0.4,int=0.3,defense=2,dodge=7,parry=6,block=4,blockValue=0.4,sp=0.3,ap=0.1,hit=4,crit=2},
+    Tank={sta=1.3,armor=0.05,str=0.5,agi=0.4,int=0.3,defense=2,dodge=7,parry=6,block=4,blockValue=0.4,sp=0.3,ap=0.1,hit=4,crit=2},
   },
   SHAMAN={
     ["Melee damage"]={str=1,agi=0.5,sta=0.4,int=0.2,ap=0.5,hit=8,crit=7,armor=0.002},
@@ -30,7 +30,7 @@ local CLASS_ROLES={
   },
   DRUID={
     ["Melee damage"]={str=1,agi=0.9,sta=0.4,ap=0.5,feralAp=0.5,hit=8,crit=7,armor=0.002},
-    Tank={sta=1.3,armor=0.02,agi=0.7,str=0.5,defense=1,dodge=7,ap=0.2,feralAp=0.2,hit=4,crit=2},
+    Tank={sta=1.3,armor=0.05,agi=0.7,str=0.5,defense=1,dodge=7,ap=0.2,feralAp=0.2,hit=4,crit=2},
   },
   HUNTER={
     ["Ranged damage"]={agi=2,str=0.05,sta=0.4,int=0.4,rap=0.5,ap=0.1,hit=8,crit=7,armor=0.003},
@@ -41,6 +41,9 @@ L.roleWeights=function(class, role)
   if not w then return nil end
   local o={}; for k,v in pairs(w) do o[k]=v end; return o
 end
+-- Tanks: at level 40 with about 2,000 armor, 26 armor cuts physical damage taken about as much as
+-- one Stamina adds health, so armor is 0.05 against Stamina's 1.3 (Michael, 2026-12-02: +132 armor
+-- on plate gloves lost to +4 Str +2 Sta at 0.02). Green "+N Armor" lines count the same as base armor.
 -- Talent trees by spec name ("Feral Cat" and "Feral Bear" are both the Feral Combat tree).
 local function treeOf(spec)
   if not spec then return nil end
