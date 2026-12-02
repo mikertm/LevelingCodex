@@ -1,5 +1,15 @@
 # Leveling Codex
 
+## v0.37.1
+
+- **A storybook Overview.** Today's entry is now told by your narrator (Chronicler, Fireside or Bard) instead of a list of numbers, and a new card, **The Tale So Far**, tells your whole journey in a few lines: where it began, how far you've come, who walked beside you, what keeps killing you and what folk call you. Chapter prose reads more smoothly, and a chapter with only a quest or two gets its own lines.
+- **Dungeons in the Journey.** Boss kills say how long they took and whether anyone fell. A boss downed with most of the party on the floor, a blue or better found inside, someone leaving or joining mid-run, and a new best time all become moments. Each run's entry tells its story (falls, flawless bosses, best find), and Trophies has **Dungeon Records**: runs, best times, falls and best finds per dungeon.
+- **Party moments.** A companion levelling up at your side, raising a fallen party member, taking up a stranger's invite, your first full party of five, and the end of a long group ("Parted ways with Ann after two hours...") are written in the Journey.
+- **More campfire moments.** A camp right after a dungeon, a close call, a new level or a new land, a night camp, a fishing camp and a streak of camps on several days each get their own lines.
+- **Fellow Adventurers stays tidy.** The list has views (Close, Recent, Noted, All) and pages of eight, so the people who matter aren't buried under everyone you grouped with for a minute.
+- **Notes now do something.** Your note about a player shows on their tooltip with your bond and time together, the Codex says it in chat when they join your party, and "Remind me when I see them" also pops a card when you meet them. Settings > General > Journey pop-ups can turn the tooltip off.
+- **Protection from spam between Codex players.** Each player can only send so much: someone who keeps sending toasts, sign requests or memories is ignored until you reload, and anyone can be blocked for good with "Ignore their journal" on their page. Whispered requests from strangers are dropped, other players' cards wait their turn (and at most ten an hour), and your own Sign, Toast, Thank and Share buttons show when you can use them again.
+
 ## v0.37.0
 
 - **Community guide packs get their own home.** Guide packs from other addons now have their own **Packs** entry in the Quests tab. Each pack is one card with its author, how many of its guides you've done and the guide that fits your level; the pack you're following comes first. A pack's page shows the guides for your level first, then all its guides folded by group or level band, so a pack with 60 guides is no longer one long list. A pack that couldn't load shows there too, with what's wrong.
@@ -14,7 +24,8 @@
 - The price tooltip's range gauge shows the lowest and highest price of the last days on either side again, on its own line under Auction so the tooltip stays narrow, with how old the price is in short form ("22m") to its right.
 - New option: Scan on open (auction house Scan page, or Esc > Options > AddOns > Leveling Codex > Helpers) starts Scan all when you open the auction house, at most once every 15 minutes.
 - Shorter tooltip lines: "Better to vendor: 50c vs 50c AH" with coin icons, and Shift's "Listed: 367, up to 75c".
-- The Scan page's figure tiles no longer print their notes over the headings.
+- The Scan page's figure tiles no longer print their notes over the headings or the figures: a note shows beside the figure only where it fits, else in the tile's tooltip.
+- Deals that turn out to be gone no longer sit in the Deals list until you click them: they show Gone for a few seconds, then leave by themselves (until their price changes).
 
 ## v0.36.1
 

@@ -1267,6 +1267,9 @@ renderers.settings = function()
     tick("Swap journal titles and signatures with other Codex players", not db.noJourneyShare,
       function() db.noJourneyShare = not db.noJourneyShare or nil end,
       "In a party, Codex players see each other's journal title and can sign each other's journals and raise toasts.")
+    tick("Show my journal and notes on player tooltips", not db.noJourneyTooltip,
+      function() db.noJourneyTooltip = not db.noJourneyTooltip or nil end,
+      "Hover a player you know and the tooltip adds your bond, time together and your note about them.")
     tick("Remind me when Well-Rested or Camp Benefits is about to fade", not db.noCampNudge,
       function() db.noCampNudge = not db.noCampNudge or nil end,
       "A chat line about five minutes before your camp's buffs run out, so you can sit by a fire or unroll the bag again.")

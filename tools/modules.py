@@ -25,7 +25,8 @@ FEATURES = {
     "Professions": ("Professions", "ProfessionData ProfessionPlaces Professions Disenchant ProfessionTab ProfessionGuide"),
     "Journey": ("Journey", """
         Journey JourneyBook JourneyDeeds JourneyTales JourneyQuestLog JourneyLore JourneyVoice JourneyStory
-        JourneyWilds JourneyCompanions JourneySocial JourneySocialPage JourneyQuestLines JourneyAPI
+        JourneyWilds JourneyCompanions JourneySocial JourneySocialPage JourneyQuestLines
+        JourneyDungeons JourneyParty JourneyOverview JourneyAPI
     """),
     "Stats": ("Stats", "Pace Stats Gold"),
     "Auction": ("Auction House", "Auction AuctionTrade AuctionMarket AuctionShare AuctionPanel"),

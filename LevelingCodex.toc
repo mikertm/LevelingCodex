@@ -111,6 +111,9 @@ JourneyCompanions.lua
 JourneySocial.lua
 JourneySocialPage.lua
 JourneyQuestLines.lua
+JourneyDungeons.lua
+JourneyParty.lua
+JourneyOverview.lua
 JourneyAPI.lua
 Minimap.lua
 Tracking.lua

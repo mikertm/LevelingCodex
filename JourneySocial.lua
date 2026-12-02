@@ -93,7 +93,7 @@ end
 S.partySet = Co_party
 
 local TABLES = { "sighted", "trace", "tags", "diary", "forgotten", "bonds", "fellowships", "disbanded", "portraits", "signatures", "anniv",
-  "people", "pals", "fellows", "wrote", "memories" }
+  "people", "pals", "fellows", "wrote", "memories", "blocked", "noteRemind" }
 local function journal()
   local j = J.data()
   for _, k in ipairs(TABLES) do if type(j[k]) ~= "table" then j[k] = {} end end
@@ -197,6 +197,7 @@ function S.inBook(name)
   if type(pal) == "table" and n0(pal.seconds) >= 300 then return true end
   if type(j.people[name]) == "table" then return true end
   if S.tagged(name) then return true end
+  if type(j.notes) == "table" and j.notes[name] then return true end
   return n0(j.bonds[name]) >= 2
 end
 
@@ -401,6 +402,7 @@ function S.sighted(info)
     if book and last and now() - last >= S.REUNION_GAP and not Co_party()[name] then S.reunion(name, false, now() - last) end
   end
   s.l = now()
+  if book then S.remindNote(name, info.how or "seen") end
 end
 
 
@@ -1016,6 +1018,7 @@ function S.whisper(sender, incoming, flag)
   if flag == "GM" or flag == "DEV" then return end
   local name = short(sender)
   if not name or isMe(name) or J.isForgotten(name) then return end
+  if incoming then S.remindNote(name, "whisper") end
   local t = now()
   local w = talk[name] or {}
   talk[name] = w
@@ -1067,6 +1070,76 @@ function S.addTarget()
   if not info then ns.say("Target a player to add them to your journey."); return false end
   return S.add(info.name, "target")
 end
+
+----------------------------------------------------------------------------
+-- Your note at work: on their tooltip, and a reminder when they turn up
+----------------------------------------------------------------------------
+-- journey.noteRemind[name] = t: "Remind me when I see them" (a card when they come near, join you or
+-- whisper). Without it the note still shows on their tooltip and in chat when they join your party.
+local reminded = {}
+S.reminded = reminded
+function S.noteRemind(name)
+  local r = journal().noteRemind
+  return name ~= nil and r[name] ~= nil
+end
+function S.setNoteRemind(name, on)
+  if not name then return end
+  journal().noteRemind[name] = on and now() or nil
+end
+local REMIND_HOW = { party = " joined your party", whisper = " whispered you", seen = " is nearby", target = " is your target" }
+-- Once a session per person: a chat line (always when they join you) and, with the reminder on, a card.
+function S.remindNote(name, how)
+  local Co = J.companions
+  local note = Co and Co.note(name)
+  if not note or reminded[firstName(name) or name] then return false end
+  local remind = S.noteRemind(name) or (Co.noteKey and S.noteRemind(Co.noteKey(name)))
+  if not remind and how ~= "party" then return false end
+  reminded[firstName(name) or name] = true
+  ns.say("Your note on " .. Co_name(name) .. ": \"" .. note .. "\"")
+  if remind then
+    local _, bondName = S.bond(name)
+    S.card("YOUR NOTE ON " .. Co_name(name):upper(), Co_name(name) .. (REMIND_HOW[how] or " is here"),
+      { { J.ICON.signed, "", note }, { J.ICON.bond, "Your bond", bondName } }, name)
+  end
+  return true
+end
+
+-- The lines a player's tooltip gets: your bond and time together, your tags, your note.
+function S.tooltipLines(name)
+  name = short(name)
+  if not name or isMe(name) or J.isForgotten(name) or ns.db().noJourneyTooltip then return nil end
+  local Co = J.companions
+  local note = Co and Co.note(name)
+  if not note and not S.inBook(name) then return nil end
+  local j = journal()
+  local _, bondName = S.bond(name)
+  local bits = { bondName }
+  local pal = j.pals[name]
+  local secs = type(pal) == "table" and n0(pal.seconds) or 0
+  if secs >= 60 and J.draw and J.draw.duration then bits[#bits + 1] = J.draw.duration(secs) .. " together" end
+  local tags = S.tagList(name)
+  if #tags > 0 then bits[#bits + 1] = table.concat(tags, ", ") end
+  local out = { "Your journey: " .. table.concat(bits, ", ") }
+  if note then out[#out + 1] = "\"" .. note .. "\"" end
+  return out
+end
+local function unitTip(tip)
+  if type(tip) ~= "table" or not tip.GetUnit then return end
+  local ok, _, unit = pcall(tip.GetUnit, tip)
+  if not ok or type(unit) ~= "string" then return end
+  if type(issecretvalue) == "function" and issecretvalue(unit) then return end
+  if try(UnitIsPlayer, unit) ~= true then return end
+  local name = short((try(UnitName, unit)))
+  local lines = name and S.tooltipLines(name)
+  if not lines then return end
+  if tip.codexJourneyFor == name and tip.codexJourneyAt == GetTime() then return end
+  tip.codexJourneyFor, tip.codexJourneyAt = name, GetTime()
+  for i, l in ipairs(lines) do
+    if i == 1 then tip:AddLine(l, 0.85, 0.7, 0.35) else tip:AddLine(l, 1, 0.92, 0.7, true) end
+  end
+  if tip.Show then pcall(tip.Show, tip) end
+end
+S.unitTip = unitTip
 
 function S.toggleTag(name, tag)
   local j = journal()
@@ -1280,6 +1353,134 @@ end
 local asked, requests, toasted, gotToast, hiTo, cheered = {}, {}, {}, {}, {}, {}
 S.asked, S.requests = asked, requests
 
+----------------------------------------------------------------------------
+-- Guarding against a flood: what another Codex may send you, and how often you may send
+----------------------------------------------------------------------------
+S.IN_BURST = 8        -- messages a sender may send at once
+S.IN_REFILL = 15      -- seconds for one more
+S.FLOOD_DROPS = 12    -- dropped messages before a sender is ignored for the session
+S.CARD_GAP_SENDER = 120 -- seconds between two pop-up cards from the same player
+S.CARD_HOUR = 10      -- pop-up cards from other players in an hour (the rest go to chat)
+S.STRANGER_SEEN = 600 -- a whispered request from outside the party needs a face seen this recently
+-- Your own buttons: seconds between two of the same to the same person, and how many an hour.
+S.COOLDOWN = { sign = 60, toast = 600, thank = 300, memory = 120, band = 600, name = 60 }
+S.HOURLY = { sign = 4, toast = 3, thank = 4, memory = 5, band = 3, name = 5 }
+S.guard = { dropped = 0, blocked = 0, strangers = 0, cardsToChat = 0, flooded = 0 }
+local bucket, flooded, cardFrom, cardHour = {}, {}, {}, {}
+S.flooded = flooded
+local ACKS = { QA = true, GA = true, TA = true, YA = true, MA = true, BA = true }
+-- the requests a whisper from outside your party may carry
+local REQUESTS = { SQ = true, TS = true, TY = true, MM = true }
+
+-- Have you blocked this person's journal? (by first name, as every record)
+function S.blocked(name)
+  local b = journal().blocked
+  name = short(name)
+  if not name then return false end
+  if b[name] then return true end
+  local f = firstName(name)
+  for k in pairs(b) do if firstName(k) == f then return true end end
+  return false
+end
+function S.setBlocked(name, on)
+  name = short(name)
+  if not name then return end
+  local b = journal().blocked
+  if on then
+    b[name] = now()
+    flooded[name] = nil
+  else
+    local f = firstName(name)
+    for k in pairs(b) do if firstName(k) == f then b[k] = nil end end
+  end
+end
+
+-- May a message from this sender go through? Acknowledgements cost nothing (they only close what you
+-- asked); everything else spends a token, and a sender who keeps going past the bucket is ignored.
+local function admit(from, kind, channel)
+  if S.blocked(from) then S.guard.blocked = S.guard.blocked + 1; return false end
+  if flooded[from] then S.guard.dropped = S.guard.dropped + 1; return false end
+  if ACKS[kind] then return true end
+  if REQUESTS[kind] and channel == "WHISPER" and not Co_party()[from] then
+    -- from outside the party: only someone in your book or a face you saw a moment ago
+    local s = journal().sighted[from]
+    local seen = type(s) == "table" and now() - n0(s.l) <= S.STRANGER_SEEN
+    if not (S.inBook(from) or seen) then S.guard.strangers = S.guard.strangers + 1; return false end
+  end
+  local t = GetTime()
+  local b = bucket[from]
+  if not b then b = { tokens = S.IN_BURST, at = t, drops = 0 }; bucket[from] = b end
+  b.tokens = math.min(S.IN_BURST, b.tokens + (t - b.at) / S.IN_REFILL)
+  b.at = t
+  if b.tokens < 1 then
+    b.drops = b.drops + 1
+    S.guard.dropped = S.guard.dropped + 1
+    if b.drops >= S.FLOOD_DROPS then
+      flooded[from] = true
+      S.guard.flooded = S.guard.flooded + 1
+      ns.say(Co_name(from) .. "'s journal is sending too much: ignoring it until you reload. (Their page has Ignore their journal.)")
+    end
+    return false
+  end
+  b.tokens = b.tokens - 1
+  return true
+end
+S.admit = admit
+
+-- A card from another player, within its budget; past it the card's words go to chat once.
+local function cardIn(from, title, sub, rows, onClick, hint, urgent)
+  local t = GetTime()
+  while cardHour[1] and t - cardHour[1] > 3600 do table.remove(cardHour, 1) end
+  -- someone waiting on you (a sign request) skips the gap, but still counts towards the hour
+  if (not urgent and cardFrom[from] and t - cardFrom[from] < S.CARD_GAP_SENDER) or #cardHour >= S.CARD_HOUR then
+    S.guard.cardsToChat = S.guard.cardsToChat + 1
+    return false
+  end
+  cardFrom[from] = t
+  cardHour[#cardHour + 1] = t
+  S.card(title, sub, rows, from, onClick, hint, urgent)
+  return true
+end
+S.cardIn = cardIn
+
+-- Your own sends: seconds until you may send kind to name again (0 = now), and why not.
+local sentLog = {}
+function S.wait(kind, name)
+  local list = sentLog[kind .. ":" .. tostring(firstName(name) or name)]
+  if not list or #list == 0 then return 0 end
+  local t = GetTime()
+  local gap = S.COOLDOWN[kind] or 0
+  local left = gap - (t - list[#list])
+  local cap = S.HOURLY[kind]
+  local n, oldest = 0, nil
+  for _, at in ipairs(list) do if t - at < 3600 then n = n + 1; oldest = oldest or at end end
+  if cap and n >= cap then left = math.max(left, 3600 - (t - oldest)) end
+  return math.max(0, math.ceil(left))
+end
+local function noteSent(kind, name)
+  local key = kind .. ":" .. tostring(firstName(name) or name)
+  local list = sentLog[key] or {}
+  sentLog[key] = list
+  list[#list + 1] = GetTime()
+  while #list > 12 do table.remove(list, 1) end
+end
+S.noteSent = noteSent
+-- "in 4 min" / "in 40 s"
+function S.waitText(secs)
+  secs = tonumber(secs) or 0
+  if secs >= 90 then return "in " .. math.ceil(secs / 60) .. " min" end
+  return "in " .. math.max(1, secs) .. " s"
+end
+local WAIT_WORDS = { sign = "ask %who% to sign again", toast = "raise another toast to %who%", thank = "thank %who% again",
+  memory = "send %who% another memory", band = "toast the fellowship again", name = "share another name" }
+local function tooSoon(kind, name)
+  local w = S.wait(kind, name)
+  if w <= 0 then return false end
+  ns.say("You can " .. (WAIT_WORDS[kind] or "do that again"):gsub("%%who%%", Co_name(name)) .. " " .. S.waitText(w) .. ".")
+  return true
+end
+S.tooSoon = tooSoon
+
 local function sharing() return not ns.db().noJourneyShare end
 function S.sharing() return sharing() end
 
@@ -1361,7 +1562,9 @@ function S.askSign(name)
   if not S.reachable(name) then ns.say("Group up with " .. Co_name(name) .. " or target them to ask."); return false end
   local a = asked[name]
   if a and not a.seen and GetTime() - a.at < S.ACK_WAIT then return false end
+  if tooSoon("sign", name) then return false end
   if not send("SQ;" .. name, name) then ns.say("Couldn't reach " .. Co_name(name) .. " right now."); return false end
+  noteSent("sign", name)
   asked[name] = { at = GetTime() }
   ns.say("Asked " .. Co_name(name) .. " to sign your journal...")
   expectAck("QA:" .. name, name, function()
@@ -1374,8 +1577,9 @@ end
 
 function S.toast(name)
   if not S.reachable(name) then ns.say("Group up with " .. Co_name(name) .. " or target them to raise a toast."); return false end
-  if toasted[name] and GetTime() - toasted[name] < 600 then ns.say("You raised a toast to " .. Co_name(name) .. " a moment ago."); return false end
+  if tooSoon("toast", name) then return false end
   if not send("TS;" .. name, name) then ns.say("Couldn't reach " .. Co_name(name) .. " right now."); return false end
+  noteSent("toast", name)
   toasted[name] = GetTime()
   local who = plain(name)
   person(name, "toastsGiven")
@@ -1463,9 +1667,10 @@ local THANK_WORDS = { rez = "the resurrection", save = "trying to save you", car
 
 function S.thank(name)
   if not S.reachable(name) then ns.say("Group up with " .. Co_name(name) .. " or target them to thank them."); return false end
-  if thanked[name] and GetTime() - thanked[name] < 300 then ns.say("You thanked " .. Co_name(name) .. " a moment ago."); return false end
+  if tooSoon("thank", name) then return false end
   local why = S.thanksReason(name)
   if not send("TY;" .. name .. ";" .. why, name) then ns.say("Couldn't reach " .. Co_name(name) .. " right now."); return false end
+  noteSent("thank", name)
   thanked[name] = GetTime()
   person(name, "thanksGiven")
   local who = plain(name)
@@ -1518,6 +1723,7 @@ end
 
 function S.shareMemory(name, e)
   if not S.reachable(name) then ns.say("Group up with " .. Co_name(name) .. " or target them to share a memory."); return false end
+  if tooSoon("memory", name) then return false end
   e = e or S.memories(name)[1]
   if not e then ns.say("No shared moment left to send " .. Co_name(name) .. ": go make some more."); return false end
   local text = plain(e.s):gsub("[%c;]", " "):sub(1, S.MEMORY_MAX)
@@ -1526,6 +1732,7 @@ function S.shareMemory(name, e)
     ns.say("Couldn't reach " .. Co_name(name) .. " right now.")
     return false
   end
+  noteSent("memory", name)
   memoryRec(name).sent[memoryKey(e)] = now()
   person(name, "memGiven")
   ns.say("You sent " .. Co_name(name) .. " a memory: \"" .. text .. "\"")
@@ -1544,9 +1751,10 @@ function S.toastBand(key)
   if type(g) ~= "table" then return false end
   local here = S.bandHere(key)
   if #here == 0 then ns.say("Group up with your fellowship to raise a toast to it."); return false end
-  if bandToasted[key] and GetTime() - bandToasted[key] < 600 then ns.say("You toasted the fellowship a moment ago."); return false end
+  if tooSoon("band", key) then return false end
   local fname = S.fellowshipName(g, key)
   if not send("TB;" .. key .. ";" .. fname) then ns.say("Couldn't reach your party right now."); return false end
+  noteSent("band", key)
   bandToasted[key] = GetTime()
   g.toasts = n0(g.toasts) + 1
   local e = J.add("toast", fill({ "Raised a toast to %name% in %zone%: %who% drank with you", "Lifted a mug to %name%, with %who%, in %zone%" },
@@ -1556,9 +1764,24 @@ function S.toastBand(key)
   return true
 end
 
+local namePending = {}
 function S.shareName(key, text)
   if not sharing() or #S.bandHere(key) == 0 then return end
-  send("FN;" .. key .. ";" .. text)
+  -- one name a minute: a quick run of renames sends only the last one, when the minute is up
+  local w = S.wait("name", key)
+  if w > 0 then
+    local first = not namePending[key]
+    namePending[key] = text
+    if first then
+      ns.after(w + 0.1, function()
+        local latest = namePending[key]
+        namePending[key] = nil
+        if latest then S.shareName(key, latest) end
+      end)
+    end
+    return
+  end
+  if send("FN;" .. key .. ";" .. text) then noteSent("name", key) end
 end
 -- Take the name a fellow gave the band.
 function S.useOfferedName(key)
@@ -1585,15 +1808,15 @@ end
 function HANDLE.SQ(from, f)
   if not isMe(f[2]) then return end
   send("QA;" .. from, from)
-  local again = requests[from] and GetTime() - requests[from] < 60
+  local again = requests[from] and GetTime() - requests[from] < 300
   requests[from] = GetTime()
   S.lastRequest = from
   if again then return end
   ns.say(Co_name(from) .. " asks you to sign their journal: click the card, or type /codex sign.")
-  S.card(Co_name(from):upper() .. " ASKS FOR A LINE", "Sign their journal: they'll keep what you write", {
+  cardIn(from, Co_name(from):upper() .. " ASKS FOR A LINE", "Sign their journal: they'll keep what you write", {
     { J.ICON.signed, "Suggested", S.suggestLine(from) },
     { J.ICON.pal, "Or later", "/codex sign" },
-  }, from, function() S.openSign(from) end, "Click to write your line  -  right-click to dismiss", true)
+  }, function() S.openSign(from) end, "Click to write your line  -  right-click to dismiss", true)
   if ns.ui and ns.ui.refresh then pcall(ns.ui.refresh) end
 end
 -- The other Codex has the request / your line / your toast.
@@ -1606,12 +1829,12 @@ end
 function HANDLE.GA(from, f)
   if not isMe(f[2]) or not gotAck("GA:" .. from) then return end
   ns.say(Co_name(from) .. " has your line in their journal.")
-  S.card("YOUR LINE ARRIVED", Co_name(from) .. " keeps it in their journal", { { J.ICON.signed, "Signed", "Day " .. (J.draw and J.draw.dayOf(journal(), now()) or 1) } }, from)
+  cardIn(from, "YOUR LINE ARRIVED", Co_name(from) .. " keeps it in their journal", { { J.ICON.signed, "Signed", "Day " .. (J.draw and J.draw.dayOf(journal(), now()) or 1) } })
 end
 function HANDLE.TA(from, f)
   if not isMe(f[2]) or not gotAck("TA:" .. from) then return end
   ns.say(Co_name(from) .. " got your toast.")
-  S.card("TOAST RECEIVED", Co_name(from) .. " drank to that", { { J.ICON.toast, "Where", zone() } }, from)
+  cardIn(from, "TOAST RECEIVED", Co_name(from) .. " drank to that", { { J.ICON.toast, "Where", zone() } })
 end
 function HANDLE.SG(from, f, raw)
   if not isMe(f[2]) then return end
@@ -1628,7 +1851,7 @@ function HANDLE.SG(from, f, raw)
   while #list > 5 do table.remove(list) end
   local who = plain(from)
   J.add("signed", who .. " signed your journal in " .. zone() .. ": \"" .. text .. "\"", "Signature", { who = from })
-  S.card("YOUR JOURNAL IS SIGNED", Co_name(from) .. " wrote a line", { { J.ICON.signed, "", text } }, from)
+  cardIn(from, "YOUR JOURNAL IS SIGNED", Co_name(from) .. " wrote a line", { { J.ICON.signed, "", text } })
   S.checkBond(from)
 end
 function HANDLE.TS(from, f)
@@ -1641,7 +1864,7 @@ function HANDLE.TS(from, f)
   J.add("toast", fill({ "%who% raised a toast to you in %zone%", "In %zone%, %who% lifted a mug in your name",
     "%who% drank to your health in %zone%" }, who .. now(), { who = who, zone = zone() }), "A toast", { who = from })
   local back = toasted[from] and GetTime() - toasted[from] < 600
-  S.card("A TOAST", Co_name(from) .. " raised a toast to you", { { J.ICON.toast, "Where", zone() } }, from,
+  cardIn(from, "A TOAST", Co_name(from) .. " raised a toast to you", { { J.ICON.toast, "Where", zone() } },
     not back and function() if not S.toast(from) then
       if J.companions then J.companions.select(from) end
       if J.openPage then J.openPage("Companions") end
@@ -1651,10 +1874,14 @@ function HANDLE.TS(from, f)
 end
 function HANDLE.LV(from, f)
   local lvl = tonumber(f[2])
-  if not lvl or not Co_party()[from] then return end
+  local p = Co_party()[from]
+  if not lvl or not p or lvl < 2 or lvl > 60 or lvl ~= math.floor(lvl) then return end
+  -- their party frame must agree (a level or so behind while the game catches up), and only rising
+  if p.level and (lvl < p.level or lvl > p.level + 1) then return end
+  if (cheered[from] or 0) >= lvl then return end
+  cheered[from] = lvl
+  if J.party and J.party.cheered and J.party.cheered(from, lvl) then return end
   local key = from .. ":" .. lvl
-  if cheered[key] then return end
-  cheered[key] = true
   local who = plain(from)
   J.add("cheer", fill({ "%who% reached level %n% at your side in %zone%", "Cheered as %who% hit level %n% in %zone%" }, key,
     { who = who, n = lvl, zone = zone() }), "Level " .. lvl, { who = from })
@@ -1663,7 +1890,7 @@ end
 function HANDLE.TY(from, f)
   if not isMe(f[2]) then return end
   send("YA;" .. from, from)
-  if gotThanks[from] and GetTime() - gotThanks[from] < 300 then return end
+  if gotThanks[from] and GetTime() - gotThanks[from] < 600 then return end
   gotThanks[from] = GetTime()
   if not person(from, "thanksGot") then return end
   local what = THANK_WORDS[f[3] or ""] or THANK_WORDS.help
@@ -1671,7 +1898,7 @@ function HANDLE.TY(from, f)
   J.add("thanks", fill({ "%who% thanked you for %what% in %zone%", "In %zone%, %who% came to thank you for %what%",
     "%who% sought you out in %zone% to say thanks for %what%" }, who .. now(), { who = who, what = what, zone = zone() }),
     "Thanks", { who = from })
-  S.card("THANK YOU", Co_name(from) .. " thanked you for " .. what, { { J.ICON.thanks, "Where", zone() } }, from)
+  cardIn(from, "THANK YOU", Co_name(from) .. " thanked you for " .. what, { { J.ICON.thanks, "Where", zone() } })
   if ns.refreshTab then ns.refreshTab("journey") end
   S.checkBond(from)
 end
@@ -1686,6 +1913,9 @@ function HANDLE.MM(from, f, raw)
   if text == "" or not person(from, "memGot") then return end
   local r = memoryRec(from)
   for _, m in ipairs(r.got) do if m.s == text then return end end
+  local hour = 0
+  for _, m in ipairs(r.got) do if now() - n0(m.t) < 3600 then hour = hour + 1 end end
+  if hour >= 3 then S.guard.dropped = S.guard.dropped + 1; return end
   local days = tonumber(f[5]) or 0
   table.insert(r.got, 1, { t = now(), s = text, k = f[3], l = tonumber(f[4]), ago = days })
   while #r.got > 8 do table.remove(r.got) end
@@ -1694,7 +1924,7 @@ function HANDLE.MM(from, f, raw)
   J.add("memory", fill({ "%who% sent you a memory from their journal: \"%text%\"", "%who% remembered a day with you (%when%): \"%text%\"",
     "From %who%'s journal, a page about you: \"%text%\"" }, who .. text, { who = who, text = text, when = when }),
     "A memory", { who = from })
-  S.card("A MEMORY FROM " .. Co_name(from):upper(), "From their journal, " .. when, { { J.ICON.memory, "", text } }, from)
+  cardIn(from, "A MEMORY FROM " .. Co_name(from):upper(), "From their journal, " .. when, { { J.ICON.memory, "", text } })
   if ns.refreshTab then ns.refreshTab("journey") end
 end
 function HANDLE.MA(from, f)
@@ -1717,7 +1947,7 @@ function HANDLE.TB(from, f)
     "In %zone%, %who% lifted a mug to the fellowship: %name%" }, who .. now(), { who = who, name = mine, zone = zone() }),
     "A toast to the fellowship", { who = from })
   if type(e) == "table" and type(g) == "table" then e.with = key end
-  S.card("TO THE FELLOWSHIP!", Co_name(from) .. " raised a toast to " .. mine, { { J.ICON.toast, "Where", zone() } }, from)
+  cardIn(from, "TO THE FELLOWSHIP!", Co_name(from) .. " raised a toast to " .. mine, { { J.ICON.toast, "Where", zone() } })
   if ns.refreshTab then ns.refreshTab("journey") end
 end
 function HANDLE.BA(from, f)
@@ -1729,10 +1959,10 @@ function HANDLE.FN(from, f)
   local key = S.keyFrom(f[2] or "", from)
   local g = key and journal().fellowships[key]
   local text = plain(f[3] or ""):gsub("^%s+", ""):gsub("%s+$", "")
-  if type(g) ~= "table" or #text < 3 or #text > 32 or g.named == text then return end
+  if type(g) ~= "table" or #text < 3 or #text > 32 or g.named == text or g.offered == text then return end
   g.offered, g.offeredBy = text, from
   if ns.refreshTab then ns.refreshTab("journey") end
-  S.card("A NAME FOR YOUR FELLOWSHIP", Co_name(from) .. " calls it " .. text, { { J.ICON.fellowship, "Click", "to use the name" } }, nil,
+  cardIn(from, "A NAME FOR YOUR FELLOWSHIP", Co_name(from) .. " calls it " .. text, { { J.ICON.fellowship, "Click", "to use the name" } },
     function()
       S.useOfferedName(key)
       if S.openFellowship then S.openFellowship(key) end
@@ -1757,10 +1987,13 @@ local function addonMessage(prefix, text, channel, sender)
   if prefix ~= S.PREFIX or type(text) ~= "string" or not sharing() then return end
   local from = S.knownName(short(sender))
   if not from or isMe(from) or J.isForgotten(from) then return end
+  if channel ~= "PARTY" and channel ~= "WHISPER" and channel ~= "RAID" then return end
+  local kind = text:match("^(%u%u);") or text:match("^(%u%u)$")
+  local h = kind and HANDLE[kind]
+  if not h or not admit(from, kind, channel) then return end
   local f = {}
-  for part in (text .. ";"):gmatch("([^;]*);") do f[#f + 1] = part end
-  local h = HANDLE[f[1]]
-  if h then h(from, f, text) end
+  for part in (text:sub(1, 255) .. ";"):gmatch("([^;]*);") do f[#f + 1] = part end
+  h(from, f, text)
 end
 
 ----------------------------------------------------------------------------
@@ -1782,6 +2015,7 @@ local function rosterChanged()
       local last = S.lastContact(p.name)
       if S.inBook(p.name) and last and now() - last >= S.REUNION_GAP then S.reunion(p.name, true, now() - last) end
       s.l = now()
+      S.remindNote(p.name, "party")
     end
   end
   roster = now_
@@ -1801,7 +2035,11 @@ end
 
 local HANDLERS = {
   NAME_PLATE_UNIT_ADDED = function(unit) S.sighted(unitInfo(unit)) end,
-  PLAYER_TARGET_CHANGED = function() S.sighted(unitInfo("target")) end,
+  PLAYER_TARGET_CHANGED = function()
+    local info = unitInfo("target")
+    if info then info.how = "target" end
+    S.sighted(info)
+  end,
   UPDATE_MOUSEOVER_UNIT = function() S.sighted(unitInfo("mouseover")) end,
   GROUP_ROSTER_UPDATE = rosterChanged,
   CHAT_MSG_WHISPER = function(_, sender, _, _, _, flag) S.whisper(sender, true, flag) end,
@@ -1845,6 +2083,15 @@ function ns.startJourneySocial()
     if not ok and not S.errored then S.errored = true; ns.say("journey social error: " .. plain(err)) end
   end)
   ns.after(20, function() pcall(S.anniversaries) end)
+  -- your note and bond on a player's tooltip
+  if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType
+      and Enum.TooltipDataType.Unit then
+    pcall(TooltipDataProcessor.AddTooltipPostCall, Enum.TooltipDataType.Unit, function(tip) pcall(unitTip, tip) end)
+    S.tooltipHook = "data"
+  elseif GameTooltip and GameTooltip.HookScript then
+    pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetUnit", function(tip) pcall(unitTip, tip) end)
+    S.tooltipHook = "script"
+  end
   -- the key binding's button (CLICK LevelingCodexJourneyAdd:LeftButton)
   local b = CreateFrame("Button", "LevelingCodexJourneyAdd", UIParent)
   b:Hide()
