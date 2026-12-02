@@ -2135,12 +2135,14 @@ function A.tooltipLines(id, shift, count, vendorLine)
     local gauge = ""
     if lo and hi and hi > lo then
       local mark = (not fromAtor and p.n > 0 and p.low) or p.usual
-      gauge = "   " .. A.coins(lo) .. " " .. A.gauge(lo, hi, mark) .. " " .. A.coins(hi)
+      gauge = A.coins(lo) .. " " .. A.gauge(lo, hi, mark) .. " " .. A.coins(hi)
     end
-    if fromAtor then -- Auctionator shows the price: the gauge alone
-      if gauge ~= "" then add(stamped("Auction range:" .. gauge)) end
-    elseif p.n > 0 and p.low then add(stamped("Auction: " .. each(p.low) .. gauge))
-    else add(stamped("Auction: none listed" .. gauge)) end
+    -- the price (with its age) on the Auction line, the last days' range on its own line under it
+    -- (Michael, 2026-12-02: on one line the tooltip grew too wide)
+    if fromAtor then -- Auctionator shows the price
+    elseif p.n > 0 and p.low then add(stamped("Auction: " .. each(p.low)))
+    else add(stamped("Auction: none listed")) end
+    if gauge ~= "" then add(stamped("Range: " .. gauge)) end
     local v, vc = A.verdict(p, vendor)
     if v then
       local dir = p.trend and (p.trend > 5 and "up" or (p.trend < -5 and "down")) or nil

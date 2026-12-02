@@ -12429,13 +12429,13 @@ function S.auctionTools()
   GameTooltip:SetHyperlink("item:2592")
   check(tipHas("a good time to sell") and tipHas("above usual") and not tipHas("Trend"),
     "the verdict says how far the price is from usual, without a separate trend line")
-  check(tipHas("Auction: ") and tipHas("WHITE8X8") and not tipHas("Usual: ") and not tipHas("Last "), "the days' range is a gauge on the Auction line, no Usual or Last days lines")
+  check(tipHas("Auction: ") and tipHas("Range: ") and tipHas("WHITE8X8") and not tipHas("Usual: ") and not tipHas("Last "), "the days' range is a gauge on its own line, no Usual or Last days lines")
   do
     local line
-    for _, l in ipairs(GameTooltip._lines or {}) do if l:find("Auction: ", 1, true) then line = l end end
+    for _, l in ipairs(GameTooltip._lines or {}) do if l:find("Range: ", 1, true) then line = l end end
     local _, coinsN = (line or ""):gsub("MoneyFrame", "")
     local g = (line or ""):find("WHITE8X8", 1, true)
-    check(coinsN >= 3 and g and (line:sub(1, g)):find("MoneyFrame", (line:find("|t", 1, true) or 1) + 2, true) and line:sub(g):find("MoneyFrame", 1, true),
+    check(coinsN >= 2 and g and line:sub(1, g):find("MoneyFrame", 1, true) and line:sub(g):find("MoneyFrame", 1, true),
       "the gauge has the low and high price either side (" .. tostring(line) .. ")")
   end
   MOCK.shift = true
@@ -12601,7 +12601,7 @@ function S.auctionAuctionator()
   rec.days[day - 2] = { low = 60, med = 60 }
   GameTooltip:SetHyperlink("item:2591")
   GameTooltip:SetHyperlink("item:2589")
-  check(tipHas("Auctionator)") and tipHas("Auction range:") and not tipHas("Auction: ") and not tipHas("Vendor: "),
+  check(tipHas("Auctionator)") and tipHas("Range: ") and not tipHas("Auction: ") and not tipHas("Vendor: "),
     "with days of history the block adds the trend and leaves the price to Auctionator")
   MOCK.auctions = { { id = 2589, name = "Linen Cloth", count = 20, buyout = 2000 } }
   -- Auctionator's tabs: unnamed buttons on a frame of their own, in the row after Auctions
