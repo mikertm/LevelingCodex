@@ -1011,6 +1011,10 @@ local function moverTip(r)
   if r.trend then lines[#lines + 1] = "Against earlier days: " .. M().pctText(r.trend) end
   if r.move then lines[#lines + 1] = "Since the reading " .. A().age(now() - (r.moveAge or 0)):gsub(" ago$", "") .. " before: " .. M().pctText(r.move) end
   lines[#lines + 1] = ns.thousands(r.n) .. " listed" .. (r.supply and (" (" .. M().pctText(r.supply) .. ")") or "")
+  if r.sold then
+    lines[#lines + 1] = "Sold a day (estimate): about " .. (r.sold >= 10 and ns.thousands(r.sold) or (string.format("%.1f", r.sold):gsub("%.0$", "")))
+      .. ", " .. ns.money(math.floor(r.soldGold or 0)) .. (r.soldTrend and (", " .. M().pctText(r.soldTrend) .. " against earlier days") or "")
+  end
   local sig = M().SIGNALS[r.signal]
   if sig then lines[#lines + 1] = sig[1] .. ": " .. sig[3] end
   lines[#lines + 1] = "Click to chart it."
@@ -1018,6 +1022,14 @@ local function moverTip(r)
 end
 
 -- One mover: icon, name, a little line, the price and the change as a tag (22 px).
+-- estimated sales a day (Auction.lua's A.volume): "12", "2.5"
+local function volShort(v)
+  if v >= 10 then return ns.thousands(v) end
+  return (string.format("%.1f", v):gsub("%.0$", ""))
+end
+local VOL_TIP = "Listings that vanished between your price readings, per day: most were bought, though a cancelled"
+  .. " or expired auction looks the same, so it's an estimate. It needs two readings in a day (Scan all, the sniper or a search)."
+
 local function moverRow(r, x, y, w, opts)
   opts = opts or {}
   local sel = view.market == r.id and P.page() == "market"
@@ -1030,9 +1042,15 @@ local function moverRow(r, x, y, w, opts)
   text(Q.plain(r.name), x + 24, y + 4, w - 24 - right, "small", sel and ns.C.gold or ns.C.light)
   if not opts.compact then
     lineChart((chartPoints(r.id)), x + w - 190, y + 3, 58, 15, { mini = true })
-    text(ns.money(r.last), x + w - 126, y + 4, 70, "small", ns.C.light, "RIGHT")
+    if not opts.sold then text(ns.money(r.last), x + w - 126, y + 4, 70, "small", ns.C.light, "RIGHT") end
   end
-  if opts.tag then
+  if opts.sold then
+    -- top sellers: what a day's sales come to, and how many
+    if not opts.compact then text(ns.money(math.floor(r.soldGold or 0)) .. "/day", x + w - 126, y + 4, 70, "small", ns.C.light, "RIGHT") end
+    pill("~" .. volShort(r.sold or 0) .. "/d", x + w - 52, y + 3, 50, ns.C.gold)
+  elseif opts.soldTrend then
+    pill(M().pctText(r.soldTrend), x + w - 52, y + 3, 50, M().pctColor(r.soldTrend))
+  elseif opts.tag then
     local sig = M().SIGNALS[r.signal] or M().SIGNALS.new
     pill(sig[1], x + w - 52, y + 3, 50, sig[2])
   else
@@ -1227,7 +1245,7 @@ end
 -- Market
 ----------------------------------------------------------------------------
 
-local MARKET_VIEWS = { { "movers", "Movers" }, { "hot", "Hot and signals" }, { "trades", "Your trades" } }
+local MARKET_VIEWS = { { "movers", "Movers" }, { "hot", "Hot and signals" }, { "sales", "Sales" }, { "trades", "Your trades" } }
 
 -- The chart card: the item, its signal, a line of its days (or readings), and its numbers.
 local function chartCard(x, y, w, h, id)
@@ -1253,7 +1271,7 @@ local function chartCard(x, y, w, h, id)
   sec = view.interval
   segments(x + 12, y + 64, w - 24, labels, lit, function(k) view.interval = P.INTERVALS[k][2] end, "Interval ")
   local pts, kind = chartPoints(id, sec)
-  local ch = math.max(60, h - 94 - 104)
+  local ch = math.max(60, h - 94 - 120)
   local empty = sec and sec < 86400 and ("Fewer than two prices in the last " .. spanText(sec * 30)
     .. ": Search it now, again a little later, or pick a longer interval.") or nil
   lineChart(pts, x + 12, y + 94, w - 24, ch, { usual = p and p.days and p.days >= 2 and p.usual or nil, empty = empty })
@@ -1281,7 +1299,10 @@ local function chartCard(x, y, w, h, id)
     lo and (ns.money(lo) .. " - " .. ns.money(hi)) or "--")
   local vendor = p and p.vendor
   stat("Vendor pays", vendor and vendor > 0 and ns.money(vendor) or "--")
-  local by = sy + 3 * 16 + 4
+  -- listings that vanished between your readings: likely sold (a cancel looks the same)
+  local vol = A().volumeText(id)
+  stat("Sold a day", vol and (vol:gsub(" sold a day", "") .. " (est.)") or "needs 2 looks", vol and ns.C.light or ns.C.dim)
+  local by = sy + 4 * 16 + 4
   local bw = math.floor((w - 32) / 2)
   button("Search it now", x + 12, by, bw, function()
     if A().searchNow(name) then ns.say("Searching " .. Q.plain(name) .. ".") end
@@ -1431,7 +1452,7 @@ function pages.market(W, top, H)
   local mode = view.marketMode or "movers"
   local labels, lit = {}, 1
   for i, v in ipairs(MARKET_VIEWS) do labels[i] = v[2]; if v[1] == mode then lit = i end end
-  segments(16, top, 380, labels, lit, function(i) view.marketMode = MARKET_VIEWS[i][1] end)
+  segments(16, top, 440, labels, lit, function(i) view.marketMode = MARKET_VIEWS[i][1] end)
   local mins, minLit = {}, nil
   for i, e in ipairs(M().MINPRICES) do mins[i] = e[1]; if e[2] == M().minPrice() then minLit = i end end
   if mode ~= "trades" then
@@ -1489,6 +1510,13 @@ function pages.market(W, top, H)
       { empty = "Nothing rising yet. A price moves here once it has been read twice: Scan all now, and again later." })
     moverCard("losers", "TOP LOSERS", counts.down .. " falling", downs, 16, y + h1 + 12, lw, bottom - y - h1 - 12,
       { empty = "Nothing falling yet." })
+  elseif mode == "sales" then
+    local sellers, moving = M().topSellers(MOVER_CAP), M().salesMovers(MOVER_CAP)
+    first = sellers[1] or moving[1]
+    moverCard("sellers", "TOP SELLERS", "gold a day, estimated", sellers, 16, y, lw, h1,
+      { sold = true, empty = "No sales seen yet. Sales are estimated from listings that vanish between two readings of an item in a day: Scan all now and again later, or run the sniper." })
+    moverCard("salesmove", "SALES MOVING", "today against earlier days", moving, 16, y + h1 + 12, lw, bottom - y - h1 - 12,
+      { soldTrend = true, empty = "No sales moves yet: these need sales seen on two days." })
   else
     local hot, sig = M().hot(MOVER_CAP), M().signals(MOVER_CAP)
     first = hot[1] or sig[1]
@@ -2004,9 +2032,14 @@ function pages.deals(W, top, H)
         sx = sx + 42
       end
       local stale = d.at and (now() - d.at > 600)
+      local vol = A().volume(d.id); if vol and vol < 0.05 then vol = nil end
       local sup = (d.source and "Auctionator" or (ns.thousands(d.n) .. " listed"))
+        .. (vol and ("  ~" .. volShort(vol) .. " sold/day") or "")
         .. (d.at and not live and ("  " .. A().age(d.at)) or "") .. (d.shared and not live and "  (shared)" or "")
       text(sup, sx, ry + 25, math.max(40, x + col1W - sx + 2), "dim", stale and ORANGE or ns.C.dim)
+      if vol then
+        hit(sx, ry + 23, math.max(40, x + col1W - sx + 2), 16, "Sold a day (estimate)", VOL_TIP)
+      end
 
       -- Col 2: Side-by-side Listed vs Target + Visual Margin Meter
       local c2x = x + w - 490
@@ -2244,6 +2277,8 @@ function pages.selling(W, top, H)
       if s.live then tag("LIVE", 34, GREEN, "Live price", "Checked against what's listed right now.")
       elseif T().sellChecking(row.id) then tag(waiting == row.id and "..." or "QUEUED", 46, CYAN, "Checking", "A live price check is on its way.")
       elseif live then tag("OLD PRICE", 64, ORANGE, "Price from the last scan", "Not checked live yet: Post searches it first, then the next click posts it.") end
+      local vol = A().volume(row.id); if vol and vol < 0.05 then vol = nil end
+      if vol then tag("~" .. volShort(vol) .. "/DAY", 58, ns.C.light, "Sold a day: about " .. volShort(vol), VOL_TIP) end
       if s.matched then tag("YOURS", 44, GREEN, "Your price", "You're already the cheapest: it matches your own listing.") end
       if s.skipped then tag("LONE", 38, ORANGE, "Lone listing passed over", sellTip(row, s, nil)) end
       -- price each, and what reaches your mailbox
@@ -2655,7 +2690,8 @@ P.REFRESH = {
   end },
   market = { "Recheck movers", "Searches the items on this page again now, so their lines and changes are fresh.", function()
     local rows = {}
-    local lists = view.marketMode == "hot" and { M().hot(15), M().signals(15) } or { M().gainers(15), M().losers(15) }
+    local lists = view.marketMode == "hot" and { M().hot(15), M().signals(15) }
+      or view.marketMode == "sales" and { M().topSellers(15), M().salesMovers(15) } or { M().gainers(15), M().losers(15) }
     if view.marketMode == "trades" then
       lists = { M().record().holdings }
     end

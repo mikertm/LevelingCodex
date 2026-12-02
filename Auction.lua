@@ -254,6 +254,7 @@ function A.record(id, name, low, n, med, high)
     if indexFor == s then nameIndex[name:lower()] = id end
   end
   local oldLow, oldAt, oldN = tonumber(it.low), tonumber(it.at), tonumber(it.n)
+  local d0 = today()
   it.n, it.at, it.ator = tonumber(n) or 0, A.recordAt or now(), nil
   -- the vendor price and quality, kept for the deal finder and market filters;
   -- a full scan or wide page sweep leaves uncached items for later (A.recordFast)
@@ -267,6 +268,20 @@ function A.record(id, name, low, n, med, high)
   local d = today()
   -- a price from another Codex user (AuctionShare.lua) joins the daily history only once two players agree
   local intoDays = not A.recordShared or A.recordDays
+  -- estimated sales: listings that vanish between two of your own readings (a day apart at most:
+  -- auctions run 12-48 h) count as likely sold; a cancel looks the same, so it stays an estimate
+  if not A.recordShared and not A.recordAt then
+    local newN = tonumber(n) or 0
+    if low or newN == 0 then
+      local vol = type(it.vol) == "table" and it.vol or {}
+      it.vol = vol
+      local rec = vol[d0]
+      if type(rec) ~= "table" then rec = { g = 0, r = 0 }; vol[d0] = rec end
+      rec.r = rec.r + 1
+      if oldN and oldAt and newN < oldN and now() - oldAt <= 86400 then rec.g = rec.g + (oldN - newN) end
+      for k in pairs(vol) do if type(k) ~= "number" or k <= d0 - A.VOL_DAYS then vol[k] = nil end end
+    end
+  end
   if low then
     -- an item priced before the readings were kept: its last price is the first reading
     if type(it.tk) ~= "table" and oldLow and oldAt and oldAt < now() then
@@ -326,6 +341,52 @@ function A.absorb(id)
   if not A.dealDirtyFull then A.dealDirtyIDs[id] = true end
   A.version = A.version + 1
   A.recordVersion = A.version
+end
+
+-- Estimated sales a day: what vanished between readings over the last A.VOL_DAYS days, per day
+-- with two readings or more. nil without such a day. -> perDay, days
+A.VOL_DAYS = 7
+function A.volume(id)
+  local it = tonumber(id) and A.store().items[tonumber(id)]
+  if type(it) ~= "table" or type(it.vol) ~= "table" then return nil end
+  local gone, days = 0, 0
+  for day, rec in pairs(it.vol) do
+    if type(day) == "number" and type(rec) == "table" and (tonumber(rec.r) or 0) >= 2 then
+      gone, days = gone + (tonumber(rec.g) or 0), days + 1
+    end
+  end
+  if days == 0 then return nil end
+  return gone / days, days
+end
+-- How sales move: the newest day with two readings or more against the average of the earlier
+-- such days, in percent (nil under two days or with no earlier sales). -> trend, newest, earlier
+function A.volumeTrend(id)
+  local it = tonumber(id) and A.store().items[tonumber(id)]
+  if type(it) ~= "table" or type(it.vol) ~= "table" then return nil end
+  local newestDay, newest
+  for day, rec in pairs(it.vol) do
+    if type(day) == "number" and type(rec) == "table" and (tonumber(rec.r) or 0) >= 2 and (not newestDay or day > newestDay) then
+      newestDay, newest = day, tonumber(rec.g) or 0
+    end
+  end
+  if not newestDay then return nil end
+  local sum, n = 0, 0
+  for day, rec in pairs(it.vol) do
+    if type(day) == "number" and day ~= newestDay and type(rec) == "table" and (tonumber(rec.r) or 0) >= 2 then
+      sum, n = sum + (tonumber(rec.g) or 0), n + 1
+    end
+  end
+  if n == 0 or sum <= 0 then return nil end
+  local earlier = sum / n
+  return math.floor((newest - earlier) * 100 / earlier + 0.5), newest, earlier
+end
+-- "~12 sold a day" (estimated), nil without readings
+function A.volumeText(id)
+  local v = A.volume(id)
+  if not v then return nil end
+  if v < 0.05 then return "none sold lately" end
+  local n = v >= 10 and ns.thousands(v) or (string.format("%.1f", v):gsub("%.0$", ""))
+  return "~" .. n .. " sold a day"
 end
 
 -- What the history says about an item: { name, low, med, high, n, at, usual, trend, days }.

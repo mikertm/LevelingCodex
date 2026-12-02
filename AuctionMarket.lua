@@ -70,6 +70,16 @@ function M.row(id, bulk)
   if not p.name and name and not name:find("^item %d+$") and type(it) == "table" then it.name = name end
   local r = { id = id, name = name, last = p.low, n = p.n, usual = p.usual, days = p.days or 0,
     trend = p.days and p.days >= 2 and p.trend or nil, vendor = p.vendor, at = p.at }
+  -- estimated sales a day (listings that vanished between readings), what they come to, and how
+  -- the newest day compares with the earlier ones
+  if type(it) == "table" and type(it.vol) == "table" then
+    local v = A().volume(id)
+    if v and v >= 0.05 then
+      r.sold, r.soldGold = v, v * p.low
+      local tr, newest, earlier = A().volumeTrend(id)
+      if tr and math.max(newest or 0, earlier or 0) >= 2 then r.soldTrend = tr end
+    end
+  end
   -- Read the last two ticks directly from it.tk without allocating a full ticks array per item
   local tk = type(it) == "table" and type(it.tk) == "table" and it.tk or nil
   local tkLen = tk and #tk or 0
@@ -291,6 +301,18 @@ end
 function M.signals(n)
   return memoized("sig:" .. tostring(n), function()
     return top(isSignal, function(r) return math.abs(pct(r.last, r.usual) or 0) * math.max(1, math.log10(r.last)) end, n)
+  end)
+end
+-- Sales (estimated from vanished listings): the items selling the most gold a day, and those whose
+-- sales moved most against their earlier days (25% or more either way).
+function M.topSellers(n)
+  return memoized("sellers:" .. tostring(n), function()
+    return top(function(r) return r.soldGold ~= nil end, function(r) return r.soldGold end, n)
+  end)
+end
+function M.salesMovers(n)
+  return memoized("salesmove:" .. tostring(n), function()
+    return top(function(r) return r.soldTrend and math.abs(r.soldTrend) >= 25 end, function(r) return math.abs(r.soldTrend) end, n)
   end)
 end
 -- How many rows rise, fall, run hot or signal: one pass, for the Market page's strip.
