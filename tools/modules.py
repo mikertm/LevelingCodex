@@ -26,12 +26,13 @@ FEATURES = {
     "Journey": ("Journey", """
         Journey JourneyBook JourneyDeeds JourneyTales JourneyQuestLog JourneyLore JourneyVoice JourneyStory
         JourneyWilds JourneyCompanions JourneySocial JourneySocialPage JourneyQuestLines
+        JourneyDungeons JourneyParty JourneyOverview JourneyAPI
     """),
     "Stats": ("Stats", "Pace Stats Gold"),
     "Auction": ("Auction House", "Auction AuctionTrade AuctionMarket AuctionShare AuctionPanel"),
     "Utilities": ("Utilities", "Tracking Vendor Mailbox"),
 }
-SHARED = set("Theme Art SkinSupport QuestClient GuidePacks QuestFlightData Banner Window Gamepad Minimap TrainerGuide Options Init".split())
+SHARED = set("Theme Art SkinSupport QuestClient GuidePacks QuestFlightData Banner Window AddonAPI Gamepad Minimap TrainerGuide Options Init".split())
 ASSETS = {
     None: ("journey-paper.tga", "journey-leather.tga", "journey-ornament.tga", "journey-corner.tga"),
     "QuestGuide": ("quest-arrow.tga",),

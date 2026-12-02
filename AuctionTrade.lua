@@ -924,7 +924,7 @@ local function buildDealForID(id, it, kind, hidden, maxBuy, notes)
   return d
 end
 
-function T.deals(kind, hidden, fresh)
+function T.allDeals(kind, hidden, fresh)
   local A = ns.auction
   local store = A.store()
   local items = store.items
@@ -1062,6 +1062,51 @@ function T.isLive(id) return T.live[id] and now() - T.live[id] < 120 or false en
 --   item:      { stage = "search"|"ready"|"buying"|"none", commodity = false,
 --                lots = { { auction, total, qty, unit } }, qty, total, auction, allQty, allTotal, limit, deal }
 local buying = {}
+
+-- A deal whose check found nothing left to buy ("Gone", "No profit left") stays T.GONE_FADE seconds so
+-- you see it went, then leaves the list until its price changes (Michael, 2026-12-02: they never left).
+T.GONE_FADE = 8
+local goneSeen = {}
+local function goneLabel(id)
+  local b = buying[id]
+  if not b or b.stage ~= "none" then return nil end
+  local l = T.dealLabel(id)
+  return (l == "Gone" or l == "No profit left") and l or nil
+end
+local function dropGone(list)
+  local t = tonumber(GetTime and GetTime()) or 0
+  local out
+  for i, d in ipairs(list) do
+    local drop = false
+    if goneLabel(d.id) then
+      local g = goneSeen[d.id]
+      if not g or g.low ~= d.low then
+        goneSeen[d.id] = { at = t, low = d.low }
+        ns.after(T.GONE_FADE + 0.2, function() T.refresh() end)
+      elseif t - g.at >= T.GONE_FADE then
+        drop = true
+      end
+    else
+      goneSeen[d.id] = nil
+    end
+    if drop and not out then
+      out = {}
+      for k = 1, i - 1 do out[k] = list[k] end
+    elseif out and not drop then
+      out[#out + 1] = d
+    end
+  end
+  return out or list
+end
+function T.goneDropped(id)
+  local g = goneSeen[id]
+  return g and goneLabel(id) and (tonumber(GetTime and GetTime()) or 0) - g.at >= T.GONE_FADE or false
+end
+
+function T.deals(kind, hidden, fresh)
+  return dropGone(T.allDeals(kind, hidden, fresh))
+end
+
 T.buying = buying
 
 -- Price protection: a quote older than T.QUOTE_TTL seconds is searched again before Buy spends

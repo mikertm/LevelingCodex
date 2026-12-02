@@ -48,7 +48,7 @@ local function start()
     "startGold", "startAuction", "startAuctionTrade", "startAuctionMarket",
     "startAuctionShare", "startJourney", "startJourneyDeeds", "startJourneyTales",
     "startJourneyLore", "startJourneyWilds", "startJourneyCompanions", "startJourneySocial",
-    "startJourneyQuestLines",
+    "startJourneyQuestLines", "startJourneyDungeons", "startJourneyParty",
   }) do
     if ns[name] then ns[name]() end
   end
@@ -243,10 +243,12 @@ SlashCmdList.LEVELINGCODEX = function(msg)
     ns.profShowWay()
   elseif cmd == "packs" then
     ns.guidePacks.report(ns.say)
+  elseif cmd == "tabs" then
+    ns.addonAPI.report()
   elseif cmd == "debug" then
     for _, line in ipairs(ns.debugLines()) do ns.say(line) end
   else
-    ns.say("/codex opens the guide - everything else is under its Settings button (also in Esc > Options > AddOns > Leveling Codex, or /codex options). Also: /codex macros, /codex resync (find your guide step again from your quest log), /codex tactics [name] (post the current boss tactics to your party, or whisper them), /codex packs (installed guide packs and their problems), /codex mail (take all at a mailbox), /codex way (point the arrow at the trainer or vendor a profession card named), /codex add [name] (add your target or a name to your journey), /codex sign, /codex camp (your camp buffs), /codex test, /codex reset, /codex debug")
+    ns.say("/codex opens the guide - everything else is under its Settings button (also in Esc > Options > AddOns > Leveling Codex, or /codex options). Also: /codex macros, /codex resync (find your guide step again from your quest log), /codex tactics [name] (post the current boss tactics to your party, or whisper them), /codex packs (installed guide packs and their problems), /codex tabs (other addons' tabs and Journey entries), /codex mail (take all at a mailbox), /codex way (point the arrow at the trainer or vendor a profession card named), /codex add [name] (add your target or a name to your journey), /codex sign, /codex camp (your camp buffs), /codex test, /codex reset, /codex debug")
   end
 end
 
@@ -274,6 +276,7 @@ function ns.debugLines()
   out[#out + 1] = ns.skinSupport.debugLine()
   out[#out + 1] = "guide packs: " .. #ns.guidePacks.packs() .. " loaded, " .. #ns.guidePacks.rejected() .. " refused"
     .. (ns.guidePacks.lastError and (", last callback error: " .. ns.plain(ns.guidePacks.lastError)) or "")
+  for _, line in ipairs(ns.addonAPI.debugLines()) do out[#out + 1] = line end
   for _, line in ipairs(ns.talentDebugLines and ns.talentDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.trackingDebugLines and ns.trackingDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.optionsDebugLines and ns.optionsDebugLines() or {}) do out[#out + 1] = line end
@@ -300,6 +303,9 @@ function ns.debugLines()
   for _, line in ipairs(ns.journeyCompanionsDebugLines and ns.journeyCompanionsDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.journeySocialDebugLines and ns.journeySocialDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.journeyQuestLinesDebugLines and ns.journeyQuestLinesDebugLines() or {}) do out[#out + 1] = line end
+  for _, name in ipairs({ "journeyDungeonsDebugLines", "journeyPartyDebugLines", "journeyOverviewDebugLines" }) do
+    if ns[name] then for _, line in ipairs(ns[name]() or {}) do out[#out + 1] = line end end
+  end
   for _, line in ipairs(ns.questMapDebugLines and ns.questMapDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.questDebugLines and ns.questDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.questSupportDebugLines and ns.questSupportDebugLines() or {}) do out[#out + 1] = line end

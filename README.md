@@ -12,7 +12,7 @@ WoW's **AddOns** list has one entry for each Codex feature. Keep **Leveling Code
 
 Using another questing guide? Uncheck **Leveling Codex: Quest Guide** to skip its routes and step window entirely. **60 Prep** has its own tab and saves checklist progress per character. To open live Prep routes alongside another guide, keep **Quest Guide** enabled and choose **Prep only** under **Settings > Questing > Quest guidance**. Choose **Off** for previews and checklists.
 
-Addon authors can register their own routes and Prep checklists with the [public Guide Pack API](GUIDE_PACK_API.md).
+Addon authors can register their own routes and Prep checklists with the [public Guide Pack API](GUIDE_PACK_API.md). They can also add their own tab to the Codex window and write moments, pages and Trophies sections into the Journey with the [Add-on API](ADDON_API.md).
 
 The **Loot** tab (`/codex loot`) finds equipment by slot, level and source, compares item links
 and bag items with equipped gear, and tracks where to get upgrades. Profiles follow talent

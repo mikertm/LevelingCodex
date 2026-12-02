@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: My Codex Tab
+## Notes: An example of a Leveling Codex add-on tab and Journey entries.
+## Dependencies: LevelingCodex
+## OptionalDeps: LevelingCodex_Journey
+## SavedVariablesPerCharacter: MyCodexTabDB
+Tab.lua

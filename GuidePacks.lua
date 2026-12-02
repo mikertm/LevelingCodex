@@ -451,6 +451,9 @@ function GP.packs() return packOrder end
 function GP.rejected() return rejected end
 function GP.pack(id) return id and packs[id] end
 
+-- Other public APIs (AddonAPI.lua) add their own events to RegisterCallback.
+function GP.addEvent(name) callbacks[name] = callbacks[name] or {} end
+
 GP.lastError = nil
 function GP.fire(event, ...)
   for _, fn in ipairs(callbacks[event] or {}) do
