@@ -384,6 +384,10 @@ local function sections()
       function() if ns.loot then ns.loot.refreshTracker() end end),
     onKey("Loot notifications", "lootNotifications", "Off by default. Announce obtained targets and conclusively new bag upgrades once."),
   })
+  add("Helpers", "AUCTION HOUSE", {
+    onKey("Scan when the auction house opens", "auctionAutoScan",
+      "Starts Scan all as you open the auction house, when the last scan is 15 minutes old or more."),
+  })
   add("Helpers", "PRICE SHARING", {
     { kind = "check", label = "Share auction prices with other Codex users",
       tip = "Your auction house scans go out over a hidden channel, and other Codex users' prices keep your tooltips and deals fresh. Your own scans always win.",

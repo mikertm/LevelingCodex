@@ -19,6 +19,9 @@
 ## v0.36.2
 
 - The price tooltip's range gauge shows the lowest and highest price of the last days on either side again, on its own line under Auction so the tooltip stays narrow, with how old the price is in short form ("22m") to its right.
+- New option: Scan on open (auction house Scan page, or Esc > Options > AddOns > Leveling Codex > Helpers) starts Scan all when you open the auction house, at most once every 15 minutes.
+- Shorter tooltip lines: "Better to vendor: 50c vs 50c AH" with coin icons, and Shift's "Listed: 367, up to 75c".
+- The Scan page's figure tiles no longer print their notes over the headings.
 
 ## v0.36.1
 

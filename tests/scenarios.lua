@@ -12560,7 +12560,7 @@ function S.auctionTools()
   end
   MOCK.shift = true
   GameTooltip:SetHyperlink("item:2589")
-  check(tipHas("30 listed now") and tipHas("dearest at ") and not tipHas("Listings at the last look") and not tipHas("Middle listing"),
+  check(tipHas("Listed: 30, up to ") and not tipHas("Listings at the last look") and not tipHas("Middle listing"),
     "Shift adds one line: how many are listed and the dearest")
   MOCK.shift = false
   MOCK.closeAuction()
@@ -13443,6 +13443,62 @@ function S.auctionQuickSellKept()
   check(#(MOCK.posted or {}) == posted, "the first Post on a needed item only asks")
   MOCK.ns.profSupplies = supplies
   MOCK.closeAuction()
+end
+
+-- Live check off: opening the auction house (straight onto Quick Sell) searches none of your bag items.
+function S.auctionLiveOff()
+  LevelingCodexDB = LevelingCodexDB or {}
+  LevelingCodexDB.auctionNoLiveCheck = true
+  MOCK.bagItems = {
+    { name = "Linen Cloth", id = 2589, quality = 1, level = 1, sell = 13, count = 20, class = "Trade Goods" },
+    { name = "Wool Cloth", id = 2592, quality = 1, level = 1, sell = 33, count = 5, class = "Trade Goods" },
+  }
+  MOCK.auctions = { { id = 2589, name = "Linen Cloth", count = 30, buyout = 3000 }, { id = 2592, name = "Wool Cloth", count = 4, buyout = 640 } }
+  S.login()
+  if MOCK.minimal then return end
+  MOCK.searched, MOCK.browsed = 0, {}
+  MOCK.openAuction()
+  MOCK.advance(2)
+  for _, pg in ipairs({ "Codex", "Market", "Deals", "Scan", "Quick Sell" }) do click(AuctionHouseFrame, pg); MOCK.advance(5) end
+  check((MOCK.searched or 0) == 0 and #MOCK.browsed == 0, "the first visit after login, through every page, searches nothing with Live check off")
+  MOCK.ns.auctionTrade.checkSellPrices({ 2589 }, true)
+  MOCK.advance(3)
+  do
+    local out = table.concat(MOCK.ns.auctionTradeDebugLines(), "/")
+    check(out:find("quick sell live checks: 1 batches, 1 items", 1, true) and out:find("with Live check off", 1, true), "/codex debug says what started live checks (" .. out:sub(1, 300) .. ")")
+  end
+  MOCK.closeAuction()
+  MOCK.advance(1)
+  MOCK.searched, MOCK.browsed = 0, {}
+  MOCK.openAuction()
+  MOCK.advance(15)
+  check((MOCK.searched or 0) == 0 and #MOCK.browsed == 0,
+    "with Live check off, opening the auction house searches nothing (" .. (MOCK.searched or 0) .. " item searches, " .. #MOCK.browsed .. " browses)")
+  -- Scan on open: Scan all as the house opens, then not again within 15 min
+  MOCK.closeAuction()
+  MOCK.advance(1)
+  local A = MOCK.ns.auction
+  MOCK.openAuction()
+  MOCK.advance(2)
+  click(AuctionHouseFrame, "Scan")
+  click(_G.LevelingCodexAHPanel, "Scan on open")
+  check(LevelingCodexDB.auctionAutoScan, "the Scan page turns Scan on open on")
+  MOCK.closeAuction()
+  MOCK.advance(1)
+  MOCK.browsed = {}
+  MOCK.openAuction()
+  MOCK.advance(30)
+  check(A.autoScans == 1 and #MOCK.browsed > 0 and A.lastScanAt(), "opening the house starts Scan all (" .. A.autoScans .. ", " .. #MOCK.browsed .. " browses)")
+  MOCK.closeAuction()
+  MOCK.advance(60)
+  MOCK.openAuction()
+  MOCK.advance(10)
+  check(A.autoScans == 1, "not again within 15 min")
+  MOCK.closeAuction()
+  MOCK.advance(16 * 60)
+  MOCK.openAuction()
+  MOCK.advance(10)
+  check(A.autoScans == 2, "and again once 15 min have passed")
 end
 
 function S.auctionQuickSell()

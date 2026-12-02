@@ -662,7 +662,7 @@ local function statTile(x, y, w, h, label, value, sub, color, tip, onClick)
   text(label, x + 8, y + 4, w - 12, "dim", ns.C.dim)
   text(value, x + 8, y + 17, w - 12, "body", col)
   if sub then
-    if h < 40 then text(sub, x + 8, y + 4, w - 12, "dim", ns.C.dim, "RIGHT")
+    if h < 40 then text(sub, x + 8, y + 19, w - 12, "dim", ns.C.dim, "RIGHT")
     else text(sub, x + 8, y + h - 15, w - 12, "dim", ns.C.dim) end
   end
   if tip or onClick then hit(x, y, w, h, label, tip, onClick, "Tile " .. label) end
@@ -2565,6 +2565,9 @@ function pages.scan(W, top, H)
     check("Share prices", lx + 10 + cw, sy, Sh.on(), function() Sh.setOn(not Sh.on()) end,
       "Share prices with other Codex users on the realm. Your scans and searches go out over a hidden channel, and theirs keep your tooltips and deals fresh. Your own scans always win, odd prices wait for a second player, and every buy is still checked live.")
   end
+  sy = sy + 26
+  check("Scan on open", lx + 10, sy, db.auctionAutoScan and true or false, function() db.auctionAutoScan = not db.auctionAutoScan or nil end,
+    "Starts Scan all as you open the auction house, when the last scan is 15 minutes old or more.")
   sy = sy + 26
   if Sh then
     text(Sh.summary(), lx + 14, sy + 2, lw - 28, "dim", ns.C.dim)
