@@ -12440,7 +12440,7 @@ function S.auctionTools()
   end
   MOCK.shift = true
   GameTooltip:SetHyperlink("item:2589")
-  check(tipHas("30 listed now") and tipHas("dearest at ") and not tipHas("Listings at the last look") and not tipHas("Middle listing"),
+  check(tipHas("Listed: 30, up to ") and not tipHas("Listings at the last look") and not tipHas("Middle listing"),
     "Shift adds one line: how many are listed and the dearest")
   MOCK.shift = false
   MOCK.closeAuction()
@@ -13347,6 +13347,31 @@ function S.auctionLiveOff()
   MOCK.advance(15)
   check((MOCK.searched or 0) == 0 and #MOCK.browsed == 0,
     "with Live check off, opening the auction house searches nothing (" .. (MOCK.searched or 0) .. " item searches, " .. #MOCK.browsed .. " browses)")
+  -- Scan on open: Scan all as the house opens, then not again within 15 min
+  MOCK.closeAuction()
+  MOCK.advance(1)
+  local A = MOCK.ns.auction
+  MOCK.openAuction()
+  MOCK.advance(2)
+  click(AuctionHouseFrame, "Scan")
+  click(_G.LevelingCodexAHPanel, "Scan on open")
+  check(LevelingCodexDB.auctionAutoScan, "the Scan page turns Scan on open on")
+  MOCK.closeAuction()
+  MOCK.advance(1)
+  MOCK.browsed = {}
+  MOCK.openAuction()
+  MOCK.advance(30)
+  check(A.autoScans == 1 and #MOCK.browsed > 0 and A.lastScanAt(), "opening the house starts Scan all (" .. A.autoScans .. ", " .. #MOCK.browsed .. " browses)")
+  MOCK.closeAuction()
+  MOCK.advance(60)
+  MOCK.openAuction()
+  MOCK.advance(10)
+  check(A.autoScans == 1, "not again within 15 min")
+  MOCK.closeAuction()
+  MOCK.advance(16 * 60)
+  MOCK.openAuction()
+  MOCK.advance(10)
+  check(A.autoScans == 2, "and again once 15 min have passed")
 end
 
 function S.auctionQuickSell()

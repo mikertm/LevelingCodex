@@ -2064,10 +2064,11 @@ end
 -- The verdict line for an item with a price: text, colour. Concrete, with the numbers it compares
 -- (Michael, 2026-12-01: "they pay more than buyers here, who are the buyers?"): the AH is the
 -- auction house, and a sale there is counted after its 5% cut.
-function A.verdict(p, vendor)
+function A.verdict(p, vendor, coins)
+  coins = coins or ns.money
   local low = p.n > 0 and p.low or nil
   if vendor and vendor > 0 and low and vendor >= math.floor(low * 0.95) then
-    return "Better to vendor: " .. ns.money(vendor) .. " vs " .. ns.money(math.floor(low * 0.95)) .. " on the AH after its cut", RED
+    return "Better to vendor: " .. coins(vendor) .. " vs " .. coins(math.floor(low * 0.95)) .. " AH", RED
   end
   if p.n == 0 then return "None on the AH right now: you can set the price", GOLD end
   if p.usual and p.usual > 0 and p.days and p.days >= 2 and low then
@@ -2156,7 +2157,7 @@ function A.tooltipLines(id, shift, count, vendorLine)
     elseif p.n > 0 and p.low then add(onAuction("Auction: " .. each(p.low)))
     else add(onAuction("Auction: none listed")) end
     if gauge ~= "" then add(stamped("Range: " .. gauge)) end
-    local v, vc = A.verdict(p, vendor)
+    local v, vc = A.verdict(p, vendor, A.coins)
     if v then
       local dir = p.trend and (p.trend > 5 and "up" or (p.trend < -5 and "down")) or nil
       add((dir and arrow(dir, vc) or "") .. v, vc)
@@ -2165,7 +2166,7 @@ function A.tooltipLines(id, shift, count, vendorLine)
       add(stamped("Trend: " .. words), c)
     end
     if shift and p.low and p.n > 0 then
-      add(ns.thousands(p.n) .. " listed now, the dearest at " .. A.coins(p.high or p.low), SOFT)
+      add("Listed: " .. ns.thousands(p.n) .. ", up to " .. A.coins(p.high or p.low), SOFT)
     end
   elseif shift and not A.auctionator() then
     add("Auction: not seen yet. Scan at the auction house.", SOFT)
@@ -2245,6 +2246,28 @@ end
 -- Events
 ----------------------------------------------------------------------------
 
+-- Scan on open (db.auctionAutoScan, Scan page > SETTINGS and the game options): Scan all once the
+-- house opens, when the last scan of either kind is A.FULL_COOLDOWN (15 min) old or more. A quick
+-- search or a buy in progress holds it back for up to A.AUTO_TRIES tries, A.AUTO_GAP s apart.
+A.AUTO_DELAY, A.AUTO_GAP, A.AUTO_TRIES = 2, 2, 8
+A.autoScans = 0
+function A.autoScanDue()
+  local last = A.lastScanAt()
+  return not last or now() - last >= A.FULL_COOLDOWN
+end
+local function autoScan(try)
+  if not open or not ns.db().auctionAutoScan or A.scanning() or not A.autoScanDue() then return end
+  if A.canScanAll() then
+    A.autoScans = A.autoScans + 1
+    ns.say("Scanning the auction house (Scan on open; again in 15 min).")
+    A.scanAll()
+    if refreshCard then refreshCard() end
+  elseif (try or 1) < A.AUTO_TRIES then
+    ns.after(A.AUTO_GAP, function() autoScan((try or 1) + 1) end)
+  end
+end
+A.autoScan = autoScan
+
 local function onShow()
   open = true
   queue, searched = {}, {}
@@ -2252,6 +2275,7 @@ local function onShow()
   if ns.auctionPanel then ns.auctionPanel.onShow(root) end
   ns.after(1, function() if open then queueNeeds(); refreshCard() end end)
   ns.after(3, function() if open then A.fillVendors() end end)
+  ns.after(A.AUTO_DELAY, function() autoScan(1) end)
 end
 
 local function onClose()
