@@ -29,14 +29,14 @@ end
 
 -- The signal for an item: key -> { tag, colour, why }.
 M.SIGNALS = {
-  buy = { "BUY", GREEN, "Listed well under its usual price" },
-  sell = { "SELL", GOLD, "Listed well over its usual price: a good time to sell yours" },
-  hot = { "HOT", ORANGE, "Rising while the supply dries up" },
+  buy = { "BUY", GREEN, "Selling well under its usual price: cheap to buy" },
+  sell = { "SELL", GOLD, "Selling well over its usual price: a good time to sell yours" },
+  hot = { "HOT", ORANGE, "The price is rising and fewer are for sale" },
   rising = { "RISING", GREEN, "The price is climbing" },
   falling = { "FALLING", RED, "The price is dropping: sell soon, or wait to buy" },
   wild = { "SWINGS", TEAL, "The price swings a lot: buy the dips, sell the peaks" },
-  steady = { "STEADY", SOFT, "Near its usual price" },
-  new = { "NEW", SOFT, "Too little history to say" },
+  steady = { "STEADY", SOFT, "Close to its usual price" },
+  new = { "NEW", SOFT, "Not enough price history to say yet" },
 }
 
 local function pct(a, b)

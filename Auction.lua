@@ -1139,16 +1139,16 @@ function A.toggleSnipe(on)
   snipe.idle, snipe.paused, snipe.holdRead = {}, nil, nil
   snipe.page, snipe.priced, snipe.moreMode, snipe.verify, snipe.seen, snipe.verifiedAt, snipe.seenPage = 0, 0, nil, {}, {}, {}, {}
   if mode == "watch" and #snipe.list == 0 then
-    ns.say("Nothing to watch yet: Scan all first, or switch the sniper to Newest or Pages.")
+    ns.say("Nothing to watch yet: press Scan all first, or set the sniper to Newest or Pages.")
     return false
   end
   setSnipeOn(true)
   if mode == "sweep" then
-    ns.say("Sniping deals (page scanner): walking auction house pages for deals and updating live prices.")
+    ns.say("Sniping deals: reading every auction house page in turn. Buying stays your click.")
   elseif mode == "newest" then
-    ns.say("Sniping deals (newest listings): sweeping recent and low-priced pages on the auction house.")
+    ns.say("Sniping deals: reading the newest and cheapest listings. Buying stays your click.")
   else
-    ns.say("Sniping deals: watching " .. #snipe.list .. " items. Buying stays a click.")
+    ns.say("Sniping deals: watching " .. #snipe.list .. " items. Buying stays your click.")
   end
   A.pump()
   refreshCard()
@@ -1953,16 +1953,16 @@ end
 function A.verdict(p, vendor)
   local low = p.n > 0 and p.low or nil
   if vendor and vendor > 0 and low and vendor >= math.floor(low * 0.95) then
-    return "Vendor it: a vendor pays more than a sale here", RED
+    return "Sell it to a vendor: they pay more than buyers here", RED
   end
-  if p.n == 0 then return "None listed: you set the price", GOLD end
+  if p.n == 0 then return "None for sale right now: you can set the price", GOLD end
   if p.usual and p.usual > 0 and p.days and p.days >= 2 and low then
     local words, pct = againstUsual(low, p.usual)
-    if pct >= 10 then return "Now " .. words .. ": a good time to sell", GREEN end
-    if pct <= -30 then return "Now " .. words .. ": cheap, buy or hold yours", ORANGE end
-    if p.trend and p.trend <= -10 then return "Falling: sell soon", ORANGE end
-    if pct >= -2 and pct <= 2 then return "Now " .. words, SOFT end
-    return "Now " .. words .. ": a normal price", SOFT
+    if pct >= 10 then return "Selling " .. words .. ": a good time to sell", GREEN end
+    if pct <= -30 then return "Cheap: " .. words .. ". Buy now, or keep yours for later", ORANGE end
+    if p.trend and p.trend <= -10 then return "The price is dropping: sell soon", ORANGE end
+    if pct >= -2 and pct <= 2 then return "Selling " .. words, SOFT end
+    return "Selling " .. words .. ": a normal price", SOFT
   end
 end
 

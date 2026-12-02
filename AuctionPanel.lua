@@ -1075,7 +1075,7 @@ function pages.overview(W, top, H)
   button("See trades", lx + lw - 104, y + 30, 92, function() view.marketMode = "trades"; P.open("market") end, { label = "See trades" })
   local ty = y + 34
   if #T().notes().log == 0 then
-    text("Buys from Deals, vendor-snipe sales, posts from Quick Sell and AH sales are tracked here with wins and losses.",
+    text("Your buys from Deals, posts from Quick Sell and what sells (here or at a vendor) show up here, with what you made or lost.",
       lx + 14, ty, lw - 130, "small", ns.C.dim, nil, true)
   else
     text("Made " .. signed(made), lx + 14, ty, lw - 130, "small", made > 0 and GREEN or ns.C.dim)
@@ -1343,7 +1343,7 @@ local function tradesView(W, y, bottom)
       .. (only.via == "vendor" and " (vendored)" or " (AH sale)") .. ". Close one more to plot your profit curve.",
       x + 14, y + 42, w - 28, "small", only.profit >= 0 and GREEN or RED, nil, true)
   else
-    text("Buy a deal and sell it at a vendor or on the AH: every closed snipe or flip plots your cumulative profit here.",
+    text("Buy a deal and sell it, at a vendor or here: each finished trade adds to this profit line.",
       x + 14, y + 36, w - 28, "small", ns.C.dim, nil, true)
   end
   y = y + chh + 44
@@ -1365,17 +1365,17 @@ local function tradesView(W, y, bottom)
       hit(ix, iy, iw - actW - 4, 30, hd.name, "Click to chart it.", function() chartItem(hd.id, "movers") end, "Chart " .. hd.name)
       proBtn("Vendor", ix + iw - actW, iy + 5, 52, 20, "emerald", function() T().resolveHolding(hd.id, hd.name, hd.qty, "vendor") end,
         { label = "Vendored " .. hd.name, enabled = (hd.vendor or 0) > 0, tip = "Mark as vendored",
-          tipText = "Already sold this item to an NPC vendor? Logs " .. hd.qty .. " x " .. Q.plain(hd.name) .. " at " .. ns.money(hd.vendor or 0) .. " each." })
+          tipText = "Sold it to a vendor already? This records " .. hd.qty .. " x " .. Q.plain(hd.name) .. " sold at " .. ns.money(hd.vendor or 0) .. " each." })
       proBtn("x", ix + iw - 24, iy + 5, 22, 20, "ghost", function() T().resolveHolding(hd.id, hd.name, hd.qty, "clear") end,
         { label = "Clear holding " .. hd.name, tip = "Clear holding",
-          tipText = "Remove from open holdings without logging a sale (for items you equipped, learned or used)." })
+          tipText = "Takes it off your holdings without counting a sale (for items you equipped, learned or used)." })
     end)
   end
   local rx = x + hw + 16
   card(rx, y, hw, h, "RECENT TRADES")
   local recent = M().recent(60)
   if #recent == 0 then
-    text("Nothing yet. Buys from Deals, vendor-snipe sales, posts from Quick Sell and AH sales land here.",
+    text("Nothing yet. Your buys, posts and sales show up here.",
       rx + 14, y + 34, hw - 28, "small", ns.C.dim, nil, true)
   else
     list("trades", recent, rx + 6, y + 30, hw - 12, 22, h - 36, function(e, ix, iy, iw)
@@ -1499,7 +1499,7 @@ local function dealTip(d)
       lines[#lines + 1] = "Left out " .. b.trimmed .. " priced too close to that listing to keep your profit."
     end
   elseif b and b.why == "no margin" then
-    lines[#lines + 1] = "No margin: the next listing (" .. ns.money(b.nextListing or 0) .. ") leaves no profit after the cut once you buy these."
+    lines[#lines + 1] = "No profit left: you could only resell at the next listing (" .. ns.money(b.nextListing or 0) .. "), and after the auction house cut that makes nothing."
   end
   if b and (b.stage == "ready" or b.stage == "confirm") then
     local age = T().quoteAge(d.id)
@@ -1627,7 +1627,7 @@ function pages.deals(W, top, H)
     -- Custom minimum profit stepper + editable coin box
     local mx = x + 486
     proBtn("-", mx, y1, 20, 21, "ghost", function() T().stepMinProfit(-1); offsets.deals = 0; A().retarget(view.deals) end,
-      { label = "Min profit -", tip = "Lower min profit", tipText = "Step minimum profit down." })
+      { label = "Min profit -", tip = "Lower min profit", tipText = "Lowers the minimum profit." })
     rect(mx + 22, y1, 68, 21, { 0.02, 0.03, 0.05, 0.96 }, "BORDER")
     rect(mx + 22, y1, 68, 1, { ns.C.gold[1], ns.C.gold[2], ns.C.gold[3], 0.55 }, "ARTWORK")
     rect(mx + 22, y1 + 20, 68, 1, { ns.C.gold[1], ns.C.gold[2], ns.C.gold[3], 0.55 }, "ARTWORK")
@@ -1641,9 +1641,9 @@ function pages.deals(W, top, H)
     end
     minBox:Show()
     proBtn("+", mx + 92, y1, 20, 21, "ghost", function() T().stepMinProfit(1); offsets.deals = 0; A().retarget(view.deals) end,
-      { label = "Min profit +", tip = "Raise min profit", tipText = "Step minimum profit up." })
+      { label = "Min profit +", tip = "Raise min profit", tipText = "Raises the minimum profit." })
     proBtn("Set", mx + 114, y1, 32, 21, "gold", function() applyMinBox() end,
-      { label = "Set min profit", tip = "Apply custom min profit", tipText = "Filter out deals below the typed coin amount (e.g. 25c, 5s, 50s, 2g)." })
+      { label = "Set min profit", tip = "Set the minimum profit", tipText = "Hides deals that make less than the amount you type (for example 25c, 5s or 2g)." })
 
     -- Deal count badge on top right
     local badgeX = mx + 152
@@ -1741,7 +1741,7 @@ function pages.deals(W, top, H)
   if A().scanning() then
     proBtn("Scanning auction house", x + w - actionW - 8, y + 6, actionW, 46, "ghost", nil,
       { label = "Next deal", enabled = false, tip = "Scanning auction house",
-        tipText = "Top deal actions resume when the scan finishes." })
+        tipText = "This button buys again once the scan finishes." })
   elseif nextDeal then
     local displayed = T().dealLabel(nextDeal.id)
     local itemName = Q.plain(nextDeal.name):sub(1, 22)
@@ -1903,9 +1903,9 @@ function pages.deals(W, top, H)
   rect(x, y, w, 18, { 0.03, 0.05, 0.08, 0.94 }, "BORDER")
   rect(x, y + 17, w, 1, { ns.C.gold[1], ns.C.gold[2], ns.C.gold[3], 0.30 }, "ARTWORK")
   text("ITEM & SUPPLY" .. (#rows > 0 and ("  (" .. #rows .. (#rows == 1 and " deal)" or " deals)")) or ""), x + 10, y + 3, 220, "dim", ns.C.gold)
-  text("LISTED vs TARGET", x + w - 490, y + 3, 160, "dim", ns.C.gold)
-  text("EST. GAIN", x + w - 312, y + 3, 114, "dim", ns.C.gold, "RIGHT")
-  text("SNIPE ACTION", x + w - 190, y + 3, 182, "dim", ns.C.gold, "CENTER")
+  text("PRICE vs WORTH", x + w - 490, y + 3, 160, "dim", ns.C.gold)
+  text("PROFIT", x + w - 312, y + 3, 114, "dim", ns.C.gold, "RIGHT")
+  text("BUY", x + w - 190, y + 3, 182, "dim", ns.C.gold, "CENTER")
 
   local listY = y + 20
   local listH = top + H - 2 - listY
@@ -1983,13 +1983,13 @@ function pages.deals(W, top, H)
       text("+" .. ns.money(amount), c3x, ry + 4, 114, "body", GREEN, "RIGHT")
       if b and b.commodity and b.stage == "ready" and (b.fullQty or 0) > 1 then
         proBtn("1", c3x + 2, ry + 21, 24, 18, "pill", function() T().setDealQty(d.id, "one") end,
-          { label = "Buy 1 " .. d.name, lit = b.qty == 1, tip = "Buy 1", tipText = "Cap this commodity purchase to 1 unit." })
+          { label = "Buy 1 " .. d.name, lit = b.qty == 1, tip = "Buy 1", tipText = "Buy just one." })
         proBtn("1/2", c3x + 28, ry + 21, 32, 18, "pill", function() T().setDealQty(d.id, "half") end,
           { label = "Buy half " .. d.name, lit = b.qty == math.max(1, math.floor(b.fullQty / 2)) and b.qty ~= 1 and b.qty ~= b.fullQty,
-            tip = "Buy half", tipText = "Buy half (" .. math.max(1, math.floor(b.fullQty / 2)) .. ") of the profitable stack." })
+            tip = "Buy half", tipText = "Buy half of them (" .. math.max(1, math.floor(b.fullQty / 2)) .. "), the cheapest first." })
         proBtn("All " .. b.fullQty, c3x + 62, ry + 21, 52, 18, "pill", function() T().setDealQty(d.id, "all") end,
-          { label = "Buy all " .. d.name, lit = b.qty == b.fullQty, tip = "Buy all under limit",
-            tipText = "Buy all " .. b.fullQty .. " profitable units under " .. ns.money(b.limit) .. " each." })
+          { label = "Buy all " .. d.name, lit = b.qty == b.fullQty, tip = "Buy all",
+            tipText = "Buy all " .. b.fullQty .. " listed under " .. ns.money(b.limit) .. " each: each one still makes a profit." })
       else
         local note = not exact and ("+" .. d.pct .. "% each")
           or (lots and lots > 1 and (lots .. " separate lots") or (qty .. " under limit" .. ((tonumber(d.pct) or 0) >= 1 and (" (+" .. d.pct .. "%)") or "")))
@@ -2013,7 +2013,7 @@ function pages.deals(W, top, H)
         T().toggleWatch(d.id, d.name, not watched)
       end, { label = (watched and "Unwatch " or "Watch ") .. d.name, lit = watched,
         tip = watched and "Pinned to Watch list" or "Pin to Watch list",
-        tipText = "Starred (*) items jump to #1 priority on the Sniper's Watch list." })
+        tipText = "Starred (*) items come first on the sniper's watch list." })
       local inLock = b and (b.stage == "pricing" or b.stage == "confirm")
       proBtn(inLock and "X" or "R", c4x + 147, ry + 9, 21, 25, inLock and "danger" or "ghost", function()
         if inLock then T().cancelBuy(d.id) else T().check(d) end
@@ -2173,7 +2173,7 @@ function pages.selling(W, top, H)
   end
   y = y + 20
   if #rows == 0 then
-    text("Nothing priced to sell in your bags. Reprice bags, top right, prices what you carry.", x + 8, y + 8, lw - 16, "small", ns.C.dim, nil, true)
+    text("Nothing priced to sell in your bags yet. Reprice bags (top right) prices what you carry.", x + 8, y + 8, lw - 16, "small", ns.C.dim, nil, true)
   else
     sellUsed = list("selling", rows, x, y, lw, 40, top + H - 2 - y, function(row, ix, iy, iw)
       local s = row.sell
@@ -2235,11 +2235,12 @@ function pages.selling(W, top, H)
         { label = "Raise " .. row.name, enabled = not s.blocked, tip = "Raise the price", tipText = "5% more each click." })
       local armed = T().armed("post:" .. row.id)
       local needs = T().needsCheck(row)
-      local plabel = s.blocked and "Vendor it" or (needs and (T().sellChecking(row.id) and "..." or "Check") or (armed and "Sure?" or (row.kept and "Post all" or "Post")))
+      local plabel = s.blocked and "Vendor" or (needs and (T().sellChecking(row.id) and "..." or "Check") or (armed and "Sure?" or (row.kept and "Post all" or "Post")))
       proBtn(plabel, bx + 44, iy + 8, 64, 24, s.blocked and "ghost" or (needs and "gold" or (armed and "danger" or (row.kept and "ghost" or "emerald"))),
         function() T().post(row) end,
         { label = "Post " .. row.name, enabled = not s.blocked and T().available(), lit = armed,
-          tip = needs and "Check, then post" or "Post", tipText = needs and "Searches what's listed now; click again to post at that price."
+          tip = s.blocked and "Sell it to a vendor" or (needs and "Check, then post" or "Post"),
+          tipText = s.blocked and "A vendor pays more than you'd get here after the auction house's cut." or needs and "Searches what's listed now; click again to post at that price."
             or ("Posts " .. (row.count) .. " at " .. ns.money(s.price) .. " each" .. (net and (": you keep " .. ns.money(net.net)) or "") .. ".") })
       local hidden = T().isHidden(row.id)
       proBtn(hidden and "+" or "x", bx + 110, iy + 8, 22, 24, "ghost", function() T().hide(row.id, not hidden) end,
@@ -2583,7 +2584,7 @@ function pages.scan(W, top, H)
   button(watched and "Pinned on Watch (*)" or "Pin to Watch list", rx + 20 + halfAct, ly, halfAct, function()
     T().toggleWatch(v.id, p.name or v.name, not watched)
   end, { label = (watched and "Unwatch " or "Watch ") .. (p.name or v.name), lit = watched,
-    tip = "Sniper Watch list", tipText = "Pin this item to #1 priority on the Deals Sniper Watch list." })
+    tip = "Sniper Watch list", tipText = "Puts this item first on the sniper's watch list." })
 end
 
 ----------------------------------------------------------------------------

@@ -560,14 +560,14 @@ end
 -- How the market looks for selling this item: key, label, colour { r, g, b }.
 -- The fourth return is a short tag for the Quick Sell rows (the label goes in its tooltip).
 T.STATUS = {
-  vendor = { "Vendor pays more", { 1, 0.35, 0.3 }, "VENDOR IT" },
-  none = { "None listed: name your price", { 1, 0.82, 0 }, "NONE LISTED" },
-  high = { "Above usual: sell now", { 0.3, 0.9, 0.35 }, "SELL NOW" },
-  few = { "Few listed: good spot", { 0.3, 0.9, 0.35 }, "FEW LISTED" },
-  fair = { "Fair price", { 0.85, 0.85, 0.85 }, "FAIR" },
-  falling = { "Falling: sell soon", { 1, 0.82, 0 }, "FALLING" },
-  low = { "Below usual: hold?", { 1, 0.55, 0.2 }, "BELOW USUAL" },
-  new = { "New: little history", { 0.6, 0.6, 0.6 }, "NEW" },
+  vendor = { "A vendor pays more than buyers here", { 1, 0.35, 0.3 }, "SELL TO VENDOR" },
+  none = { "None for sale: you can set the price", { 1, 0.82, 0 }, "NONE LISTED" },
+  high = { "Selling above usual: a good time to sell", { 0.3, 0.9, 0.35 }, "SELL NOW" },
+  few = { "Only a few for sale: a good time to sell", { 0.3, 0.9, 0.35 }, "FEW LISTED" },
+  fair = { "A normal price", { 0.85, 0.85, 0.85 }, "FAIR" },
+  falling = { "The price is dropping: sell soon", { 1, 0.82, 0 }, "FALLING" },
+  low = { "Selling below usual: maybe keep it for now", { 1, 0.55, 0.2 }, "BELOW USUAL" },
+  new = { "New to the Codex: not much price history yet", { 0.6, 0.6, 0.6 }, "NEW" },
 }
 function T.status(id, sell)
   sell = sell or T.sellPrice(id)
@@ -1804,7 +1804,7 @@ function T.resolveHolding(id, name, qty, how)
   if how == "vendor" then
     local v = vendorPrice(id, ns.auction.price(id))
     if not v or v <= 0 then
-      ns.say(Q.plain(name or "That item") .. " has no known vendor price yet: hover or equip/bag it once first.")
+      ns.say(Q.plain(name or "That item") .. " has no known vendor price yet: hover over it once so the game loads it.")
       return false
     end
     T.recordVendorSale(id, name, qty, v)
@@ -1876,7 +1876,7 @@ function T.buy(id)
   local liveVendor = dealVendorPrice(id, ns.auction.price(id) or b.deal)
   if not liveVendor or (b.deal.kind == "vendor" and liveVendor <= 0) then
     T.cancelBuy(id)
-    ns.say(Q.plain(b.deal.name) .. ": excluded from Deals without an eligible NPC sell price.")
+    ns.say(Q.plain(b.deal.name) .. ": skipped, because the Codex doesn't know what a vendor pays for it.")
     return false
   end
   -- a vendor deal is only as good as what the vendor pays today
@@ -1900,7 +1900,7 @@ function T.buy(id)
   if math.max(unit, b.maxUnit or 0) > limit then
     if b.stage == "confirm" then try(C.CancelCommoditiesPurchase) end
     b.stage, b.why = "none", "over limit"
-    ns.say(Q.plain(b.deal.name) .. ": above your current deal limit (" .. ns.money(math.max(0, limit)) .. "). Check listings again.")
+    ns.say(Q.plain(b.deal.name) .. ": it now costs more than your deal limit (" .. ns.money(math.max(0, limit)) .. "). Check the listings again.")
     T.refresh()
     return false
   end
@@ -1912,7 +1912,7 @@ function T.buy(id)
       if b.commodity and b.qty > 1 then
         T.setDealQty(id, "afford")
         if b.total <= money() and b.qty >= 1 then
-          ns.say("Adjusted quantity to " .. b.qty .. " " .. Q.plain(b.deal.name) .. " (" .. ns.money(b.total) .. ") to fit your gold. Click Buy again.")
+          ns.say("Cut to " .. b.qty .. " " .. Q.plain(b.deal.name) .. " (" .. ns.money(b.total) .. ") to fit your gold. Click Buy again.")
           return false
         end
       end
@@ -1958,7 +1958,7 @@ function T.buy(id)
       local info = try(C.GetAuctionInfoByID, b.auction)
       if type(info) == "table" and info.buyoutAmount and tonumber(info.buyoutAmount) ~= b.total then
         b.stage, b.why = "none", "price went up"
-        ns.say(Q.plain(b.deal.name) .. ": listing buyout changed to " .. ns.money(info.buyoutAmount) .. ". Blocked.")
+        ns.say(Q.plain(b.deal.name) .. ": the price changed to " .. ns.money(info.buyoutAmount) .. ", so the Codex didn't buy it.")
         T.refresh()
         return false
       end
@@ -2035,8 +2035,8 @@ local function priced(unit, total)
       if not total or total > b.expect or (b.limit and avgUnit and avgUnit > b.limit) then
         try(api().CancelCommoditiesPurchase)
         b.stage, b.why = "none", "price went up"
-        ns.say(Q.plain(b.deal.name) .. ": server quoted " .. ns.money(total or 0) .. " (was " .. ns.money(b.expect)
-          .. "), so the Codex cancelled it to protect your gold.")
+        ns.say(Q.plain(b.deal.name) .. ": the auction house asked " .. ns.money(total or 0) .. " (it was " .. ns.money(b.expect)
+          .. "), so the Codex cancelled the buy to protect your gold.")
       else
         b.stage, b.total, b.lockedAt = "confirm", total, now()
         quoteEst(b)
@@ -2113,13 +2113,13 @@ function T.dealLabel(id)
     end
     return "Buy " .. b.qty .. " for " .. ns.money(b.total)
   end
-  if b.stage == "pricing" then return "Locking..." end
+  if b.stage == "pricing" then return "Getting price..." end
   if b.stage == "confirm" then return "Confirm " .. ns.money(b.total) end
   if b.stage == "buying" or b.stage == "buyingItem" then return "Buying..." end
   if b.why == "price went up" then return "Price rose" end
   if b.why == "no answer" then return "Retry check" end
   if b.why == "over limit" then return "Check again" end
-  if b.why == "no margin" then return "No margin" end
+  if b.why == "no margin" then return "No profit left" end
   return "Gone"
 end
 

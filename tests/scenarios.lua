@@ -12668,7 +12668,7 @@ function S.auctionTrade()
   check(questText(card, "A vendor pays 50c each: sell it there"), "a price under the vendor's is blocked")
   local T = MOCK.ns.auctionTrade
   check(T.sellPrice(774).blocked and T.sellPrice(2589).price == 99, "the undercut is a copper, the vendor floor holds")
-  check(select(2, T.status(2592)) == "Below usual: hold?" and select(2, T.status(774)) == "Vendor pays more", "each row says how its price looks")
+  check(select(2, T.status(2592)) == "Selling below usual: maybe keep it for now" and select(2, T.status(774)) == "A vendor pays more than buyers here", "each row says how its price looks")
   check(#MOCK.posted == 0, "nothing posts by itself")
   click(card, "Raise Linen Cloth")
   check(T.sellPrice(2589).price == 103 and T.sellPrice(2589).custom and questText(card, "(your price)"), "+ raises the price 5%")
@@ -12748,7 +12748,7 @@ function S.auctionTrade()
   check(T.dealLabel(818) == "Buy 2 for 40c", "per-row Refresh re-checks the item right away (" .. T.dealLabel(818) .. ")")
   click(card, "Deal Tigerseye")
   MOCK.advance(1)
-  check(MOCK.cancelledPurchase and #MOCK.purchases == 2 and chatHas("cancelled it to protect your gold"),
+  check(MOCK.cancelledPurchase and #MOCK.purchases == 2 and chatHas("cancelled the buy to protect your gold"),
     "even a 1c price increase above the shown total is cancelled")
   MOCK.priceBump = nil
   -- multi-item non-commodity auctions (like bags/patterns): never say 'Buy 80 for 2s 50c' and log 80
@@ -13152,7 +13152,7 @@ function S.auctionSnipeGuard()
   check(questText(card, "Ready to buy: 1 deal"), "the basket line counts the checked deal")
   click(card, "Deal Tin Bar")
   MOCK.advance(1)
-  check(T.dealLabel(3576) == "No margin" and T.buying[3576].why == "no margin",
+  check(T.dealLabel(3576) == "No profit left" and T.buying[3576].why == "no margin",
     "a flip the next listing leaves no profit on isn't offered (" .. T.dealLabel(3576) .. ")")
   -- a stale quote is searched again before anything is spent
   MOCK.advance(50)
@@ -13195,7 +13195,7 @@ function S.auctionSnipeGuard()
   MOCK.ns.auction.store().items[3577].vendor = 25
   MOCK.ns.auction.version = MOCK.ns.auction.version + 1
   click(card, "Deal Gold Bar")
-  check(#MOCK.purchases == 1 and MOCK.cancelledPurchase and chatHas("above your current deal limit"), "a vendor price that fell blocks the buy")
+  check(#MOCK.purchases == 1 and MOCK.cancelledPurchase and chatHas("more than your deal limit"), "a vendor price that fell blocks the buy")
   check(MOCK.ns.auctionPanel.lastError == nil, "the Deals page draws without errors")
 end
 
