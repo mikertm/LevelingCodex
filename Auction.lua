@@ -1944,25 +1944,26 @@ end
 -- How the lowest price now stands against the usual one: "5% above usual", "right at usual".
 local function againstUsual(low, usual)
   local pct = math.floor((low - usual) * 100 / usual + 0.5)
-  if math.abs(pct) <= 2 then return "right at its usual price", pct end
+  if math.abs(pct) <= 2 then return "at its usual price", pct end
   return math.abs(pct) .. "% " .. (pct > 0 and "above" or "under") .. " usual", pct
 end
 
--- The verdict line for an item with a price: text, colour. It says what it compares (Michael,
--- 2026-11-27: "Near its usual price" next to two different prices read as a contradiction).
+-- The verdict line for an item with a price: text, colour. Concrete, with the numbers it compares
+-- (Michael, 2026-12-01: "they pay more than buyers here, who are the buyers?"): the AH is the
+-- auction house, and a sale there is counted after its 5% cut.
 function A.verdict(p, vendor)
   local low = p.n > 0 and p.low or nil
   if vendor and vendor > 0 and low and vendor >= math.floor(low * 0.95) then
-    return "Sell it to a vendor: they pay more than buyers here", RED
+    return "Better to vendor: " .. ns.money(vendor) .. " vs " .. ns.money(math.floor(low * 0.95)) .. " on the AH after its cut", RED
   end
-  if p.n == 0 then return "None for sale right now: you can set the price", GOLD end
+  if p.n == 0 then return "None on the AH right now: you can set the price", GOLD end
   if p.usual and p.usual > 0 and p.days and p.days >= 2 and low then
     local words, pct = againstUsual(low, p.usual)
-    if pct >= 10 then return "Selling " .. words .. ": a good time to sell", GREEN end
-    if pct <= -30 then return "Cheap: " .. words .. ". Buy now, or keep yours for later", ORANGE end
-    if p.trend and p.trend <= -10 then return "The price is dropping: sell soon", ORANGE end
-    if pct >= -2 and pct <= 2 then return "Selling " .. words, SOFT end
-    return "Selling " .. words .. ": a normal price", SOFT
+    if pct >= 10 then return "AH price " .. words .. ": a good time to sell", GREEN end
+    if pct <= -30 then return "AH price " .. words .. ": cheap to buy, keep yours for later", ORANGE end
+    if p.trend and p.trend <= -10 then return "AH price down " .. math.abs(p.trend) .. "% from earlier days: sell soon", ORANGE end
+    if pct >= -2 and pct <= 2 then return "AH price " .. words, SOFT end
+    return "AH price " .. words .. ": a normal price", SOFT
   end
 end
 

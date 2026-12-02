@@ -12668,7 +12668,7 @@ function S.auctionTrade()
   check(questText(card, "A vendor pays 50c each: sell it there"), "a price under the vendor's is blocked")
   local T = MOCK.ns.auctionTrade
   check(T.sellPrice(774).blocked and T.sellPrice(2589).price == 99, "the undercut is a copper, the vendor floor holds")
-  check(select(2, T.status(2592)) == "Selling below usual: maybe keep it for now" and select(2, T.status(774)) == "A vendor pays more than buyers here", "each row says how its price looks")
+  check(select(2, T.status(2592)) == "AH price below usual: maybe keep it for now" and select(2, T.status(774)) == "A vendor pays more than the AH (after its cut)", "each row says how its price looks")
   check(#MOCK.posted == 0, "nothing posts by itself")
   click(card, "Raise Linen Cloth")
   check(T.sellPrice(2589).price == 103 and T.sellPrice(2589).custom and questText(card, "(your price)"), "+ raises the price 5%")

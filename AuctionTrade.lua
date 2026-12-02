@@ -560,14 +560,14 @@ end
 -- How the market looks for selling this item: key, label, colour { r, g, b }.
 -- The fourth return is a short tag for the Quick Sell rows (the label goes in its tooltip).
 T.STATUS = {
-  vendor = { "A vendor pays more than buyers here", { 1, 0.35, 0.3 }, "SELL TO VENDOR" },
-  none = { "None for sale: you can set the price", { 1, 0.82, 0 }, "NONE LISTED" },
-  high = { "Selling above usual: a good time to sell", { 0.3, 0.9, 0.35 }, "SELL NOW" },
-  few = { "Only a few for sale: a good time to sell", { 0.3, 0.9, 0.35 }, "FEW LISTED" },
+  vendor = { "A vendor pays more than the AH (after its cut)", { 1, 0.35, 0.3 }, "SELL TO VENDOR" },
+  none = { "None on the AH: you can set the price", { 1, 0.82, 0 }, "NONE LISTED" },
+  high = { "AH price above usual: a good time to sell", { 0.3, 0.9, 0.35 }, "SELL NOW" },
+  few = { "Only a few on the AH: a good time to sell", { 0.3, 0.9, 0.35 }, "FEW LISTED" },
   fair = { "A normal price", { 0.85, 0.85, 0.85 }, "FAIR" },
-  falling = { "The price is dropping: sell soon", { 1, 0.82, 0 }, "FALLING" },
-  low = { "Selling below usual: maybe keep it for now", { 1, 0.55, 0.2 }, "BELOW USUAL" },
-  new = { "New to the Codex: not much price history yet", { 0.6, 0.6, 0.6 }, "NEW" },
+  falling = { "AH price dropping: sell soon", { 1, 0.82, 0 }, "FALLING" },
+  low = { "AH price below usual: maybe keep it for now", { 1, 0.55, 0.2 }, "BELOW USUAL" },
+  new = { "Not much AH price history yet", { 0.6, 0.6, 0.6 }, "NEW" },
 }
 function T.status(id, sell)
   sell = sell or T.sellPrice(id)

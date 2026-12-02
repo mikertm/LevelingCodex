@@ -2240,7 +2240,7 @@ function pages.selling(W, top, H)
         function() T().post(row) end,
         { label = "Post " .. row.name, enabled = not s.blocked and T().available(), lit = armed,
           tip = s.blocked and "Sell it to a vendor" or (needs and "Check, then post" or "Post"),
-          tipText = s.blocked and "A vendor pays more than you'd get here after the auction house's cut." or needs and "Searches what's listed now; click again to post at that price."
+          tipText = s.blocked and "A vendor pays more than you'd get on the AH after its 5% cut." or needs and "Searches what's listed now; click again to post at that price."
             or ("Posts " .. (row.count) .. " at " .. ns.money(s.price) .. " each" .. (net and (": you keep " .. ns.money(net.net)) or "") .. ".") })
       local hidden = T().isHidden(row.id)
       proBtn(hidden and "+" or "x", bx + 110, iy + 8, 22, 24, "ghost", function() T().hide(row.id, not hidden) end,
