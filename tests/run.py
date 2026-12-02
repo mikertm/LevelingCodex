@@ -1231,6 +1231,8 @@ def main():
         runs.append(("WARRIOR/%s/auction-per-char" % variant, "WARRIOR", minimal, ["auctionPerChar"]))
         runs.append(("WARRIOR/%s/journey-record" % variant, "WARRIOR", minimal, ["journeyRecord"]))
         runs.append(("WARRIOR/%s/journey-tab" % variant, "WARRIOR", minimal, ["journeyTab"]))
+        runs.append(("WARRIOR/%s/addon-tab-api" % variant, "WARRIOR", minimal, ["addonTabApi"]))
+        runs.append(("WARRIOR/%s/journey-api" % variant, "WARRIOR", minimal, ["journeyApi"]))
         runs.append(("WARRIOR/%s/journey-deeds" % variant, "WARRIOR", minimal, ["journeyDeeds"]))
         runs.append(("WARRIOR/%s/journey-tales" % variant, "WARRIOR", minimal, ["journeyTales"]))
         runs.append(("WARRIOR/%s/journey-camp" % variant, "WARRIOR", minimal, ["journeyCamp"]))

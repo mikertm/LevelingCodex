@@ -74,6 +74,7 @@ Disenchant.lua
 Macros.lua
 Banner.lua
 Window.lua
+AddonAPI.lua
 TalentTab.lua
 ProfessionTab.lua
 Gamepad.lua
@@ -110,6 +111,7 @@ JourneyCompanions.lua
 JourneySocial.lua
 JourneySocialPage.lua
 JourneyQuestLines.lua
+JourneyAPI.lua
 Minimap.lua
 Tracking.lua
 TalentGuide.lua

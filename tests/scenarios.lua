@@ -1374,6 +1374,138 @@ function S.guidePackApi()
   check(api.GetTheme().colors.gold, "GetTheme hands out the palette")
 end
 
+-- Add-on tabs (AddonAPI.lua): friendly validation, the example addon, the Add-ons group, page and
+-- canvas layouts, OnShow / OnHide, a tab that errors (its own card, the rest of the Codex fine),
+-- a late registration after the window was built, wide tabs and /codex tabs.
+function S.addonTabApi()
+  local api = LevelingCodexAPI
+  check(api.TAB_API_VERSION == 1, "the API says tab version 1")
+  local ok, first, all = api.RegisterTab("bad tab", { apiVersion = 1, title = "Caf\195\169", layout = "grid" })
+  check(not ok and first:find("id must be a name") and #all == 4, "every tab problem is listed: " .. table.concat(all or {}, " / "))
+  check(all[3]:find("layout is \"grid\"; use one of page, canvas") and all[4]:find("draw must be a function"), "the layout and draw are explained")
+  local valid, errors, warnings = api.ValidateTab("Typo", { apiVersion = 1, title = "Typo", draw = print, OnShwo = print })
+  check(valid and #errors == 0 and warnings[1]:find('unknown field "OnShwo" is ignored'), "a typo is a warning")
+  local root = debug.getinfo(1, "S").source:match("^@(.*)tests/[^/]*$") or ""
+  assert(loadfile(root .. "docs/addon-api-example/MyCodexTab/Tab.lua"))("MyCodexTab", {})
+  local shown, hidden, created, drawn = 0, 0, 0, 0
+  check(api.RegisterTab("CanvasTab", { apiVersion = 1, title = "Canvas", layout = "canvas", width = "wide",
+    create = function(f) created = created + 1; f.label = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight"); f.label:SetText("Drawn by hand") end,
+    draw = function(f, ctx) drawn = drawn + 1; check(ctx.width > 0 and ctx.height > 0, "a canvas knows its size") end,
+    OnShow = function() shown = shown + 1 end, OnHide = function() hidden = hidden + 1 end }), "a canvas tab registers")
+  check(api.RegisterTab("BoomTab", { apiVersion = 1, title = "Boom", draw = function(ui) ui.text("half", 0, 0, 100); error("kaboom") end }),
+    "a broken tab registers")
+  check(not api.RegisterTab("CanvasTab", { apiVersion = 1, title = "Again", draw = print }), "an id registers once")
+  S.login()
+  slash("")
+  click(win(), "Add-ons")
+  check(findButton(win(), function(l) return l == "Coin Purse" end) and findButton(win(), function(l) return l == "Boom" end),
+    "the Add-ons strip lists the tabs")
+  click(win(), "Coin Purse")
+  check(questText(win(), "YOUR COINS") and questText(win(), "Add-on tab") and questText(win(), "by Your name"),
+    "the page tab draws under its header")
+  if not MOCK.minimal then
+    MOCK.setMoney(500)
+    MOCK.setMoney(1500)
+    check(questText(win(), "0g 15s 0c"), "RefreshTab redraws it with new data")
+  end
+  click(win(), "Best gain")
+  check(questText(win(), "your best single gain"), "a choice row works")
+  click(win(), "Canvas")
+  MOCK.advance(0.1)
+  local canvas
+  for _, child in ipairs({ win():GetChildren() }) do
+    for _, c in ipairs({ child:GetChildren() }) do if c.label and c.label._text == "Drawn by hand" then canvas = c end end
+  end
+  check(created == 1 and drawn >= 1 and canvas and canvas:IsShown(), "the canvas is created once and shown")
+  check(shown == 1 and api.IsTabShown("CanvasTab"), "OnShow fires: " .. shown)
+  local wide = win():GetWidth()
+  click(win(), "Coin Purse")
+  check(not canvas:IsShown() and hidden == 1, "leaving hides the canvas and fires OnHide: " .. tostring(canvas:IsShown()) .. " " .. hidden)
+  check(win():GetWidth() < wide, "a wide tab widens the window only while it shows")
+  MOCK.chat = {}
+  click(win(), "Boom")
+  check(questText(win(), "Boom hit an error") and questText(win(), "kaboom") and chatHas("Boom"), "a broken tab shows its own error card")
+  click(win(), "Try again")
+  click(win(), "Try again")
+  click(win(), "Try again")
+  check(questText(win(), "Boom hit an error"), "it keeps its card")
+  click(win(), "Settings")
+  check(questText(win(), "WINDOW WIDTH"), "the rest of the Codex is fine")
+  check(api.RegisterTab("LateTab", { apiVersion = 1, title = "Late", draw = function(ui) return ui.text("Late text", 0, 0) end }),
+    "a tab registers after the window was built")
+  click(win(), "Add-ons")
+  click(win(), "Late")
+  check(questText(win(), "Late text"), "the late tab shows")
+  check(api.OpenTab("MyCodexTab") and questText(win(), "YOUR COINS"), "OpenTab opens a tab")
+  MOCK.chat = {}
+  slash("tabs")
+  check(chatHas("tab Coin Purse 1.0.0 by Your name") and chatHas("tab Boom") and chatHas("kaboom") and chatHas("was not loaded: id must be a name"),
+    "/codex tabs lists tabs and problems")
+  local listed = api.GetTabs()
+  check(#listed == 6 and listed[6].loaded == false, "GetTabs lists loaded and refused tabs: " .. #listed)
+end
+
+-- The Journey API (JourneyAPI.lua): sources and their kinds, entries (waiting for the journal,
+-- keys, limits, checks), the Story filter, a page and a Trophies section, a page that errors.
+function S.journeyApi()
+  local api = LevelingCodexAPI
+  local ok, first = api.RegisterJourneySource("Bad", { apiVersion = 1, title = "Bad", kinds = { ["no way"] = {} } })
+  check(not ok and first:find("kinds has the name"), "a bad kind name is explained: " .. tostring(first))
+  check(api.RegisterJourneySource("Fishing", { apiVersion = 1, title = "Fish Log", icon = "Trade_Fishing",
+    kinds = { catch = { label = "Catch", group = "fortunes", keep = true }, lost = { label = "Lost one", icon = "INV_Misc_Bag_10", group = "deaths" } } }),
+    "a source registers")
+  check(api.AddJourneyEntry("Fishing", { kind = "catch", text = "Landed a whopper before breakfast", key = "whopper" }), "an entry waits for the journal")
+  local bad, why = api.AddJourneyEntry("Fishing", { kind = "fish", text = "x" })
+  check(not bad and why:find('kind is "fish"; this source has catch, lost'), "a wrong kind is explained: " .. tostring(why))
+  bad, why = api.AddJourneyEntry("Fishing", { kind = "catch", text = "x", mapID = 1429, x = 120, y = 3 })
+  check(not bad and why:find("x must be a map coordinate"), "coordinates are checked")
+  local heard = {}
+  api.RegisterCallback("JOURNEY_ENTRY", function(_, e) heard[#heard + 1] = e end)
+  check(api.RegisterJourneyPage("FishPage", { apiVersion = 1, title = "Fish Log", tip = "Every fish.", after = "Trophies",
+    draw = function(left, right, ctx)
+      local h = left.heading("THE CATCH", 0)
+      h = h + left.text("Caught at level " .. ctx.level, 0, h, left.width, "body", "ink")
+      return h, right.text("The other sheet", 0, 0, right.width)
+    end }), "a page registers")
+  check(api.RegisterJourneyPage("BrokenPage", { apiVersion = 1, title = "Broken", draw = function() error("snapped line") end }), "a broken page registers")
+  check(api.RegisterJourneyTrophy("FishTrophy", { apiVersion = 1, title = "BIGGEST FISH", subtitle = "Fish Log",
+    draw = function(col) return col.text("A whopper", 10, 0, col.width - 20, "small", "ink") end }), "a trophy section registers")
+  S.login()
+  local list = api.GetJourneyEntries("Fishing")
+  check(#list == 1 and list[1].text == "Landed a whopper before breakfast" and list[1].kind == "catch", "the waiting entry is written at login")
+  check(not api.AddJourneyEntry("Fishing", { kind = "catch", text = "Landed a whopper again", key = "whopper" }), "a key is written once")
+  check(api.AddJourneyEntry("Fishing", { kind = "lost", text = "The line snapped", pin = false }), "a second entry is written")
+  check(heard[#heard] and heard[#heard].source == "fishing" and heard[#heard].kind == "lost", "JOURNEY_ENTRY names the source and kind")
+  local limited
+  for i = 1, 25 do
+    local done, reason = api.AddJourneyEntry("Fishing", { kind = "catch", text = "Fish " .. i })
+    if not done then limited = reason end
+  end
+  check(limited and limited:find("a minute"), "entries are limited per minute")
+  slash("")
+  click(win(), "Journey")
+  click(win(), "Story")
+  check(questText(win(), "The line snapped"), "the entry is in the story")
+  click(win(), "Deaths")
+  check(questText(win(), "The line snapped") and not questText(win(), "Landed a whopper"), "a kind joins its group's filter")
+  click(win(), "Trophies")
+  check(questText(win(), "BIGGEST FISH") and questText(win(), "A whopper"), "the trophy section draws")
+  click(win(), "Fish Log")
+  check(questText(win(), "THE CATCH") and questText(win(), "Caught at level") and questText(win(), "The other sheet"), "the page draws on both sheets")
+  MOCK.chat = {}
+  click(win(), "Broken")
+  check(questText(win(), "hit an error: ") and questText(win(), "snapped line") and chatHas("Broken"), "a broken page shows a line on its sheet")
+  click(win(), "Overview")
+  check(questText(win(), "THE ROAD TO 60"), "the rest of the book draws")
+  MOCK.chat = {}
+  slash("tabs")
+  check(chatHas("journey source Fish Log") and chatHas("journey page Broken: error") and chatHas("journey source Bad was not loaded"),
+    "/codex tabs lists the Journey parts")
+  MOCK.level = MOCK.level + 1
+  MOCK.event("PLAYER_LEVEL_UP", MOCK.level)
+  check(heard[#heard].source == nil and heard[#heard].kind, "JOURNEY_ENTRY fires for the Codex's own moments too")
+end
+
 -- TrepGuides' way (version 1): packs split into parts, then steps tuned through Codex internals
 -- after registration (gates and the top level). That must keep working.
 function S.guidePackTrepStyle()

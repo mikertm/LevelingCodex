@@ -1621,14 +1621,28 @@ end
 local GROUPS = {
   leveling = { label = "Leveling", tabs = { "level", "talents", "trainer", "macros", "tips" } },
   stats = { label = "Stats", tabs = { "stats", "gold" } },
+  addons = { label = "Add-ons", tabs = {} }, -- other addons' tabs (AddonAPI.lua): one shows under its own name
 }
-local TOP_ORDER = { "leveling", "quests", "prep", "journey", "professions", "loot", "stats", "settings" }
+local TOP_ORDER = { "leveling", "quests", "prep", "journey", "professions", "loot", "stats", "addons", "settings" }
 local groupOf = {}
 for key, g in pairs(GROUPS) do
   g.key = key
   for _, tab in ipairs(g.tabs) do groupOf[tab] = g end
 end
 local lastInGroup = {}
+
+-- Another addon's tab (AddonAPI.lua): it joins the Add-ons group. Registered after the window was
+-- built, the window is built again so the tab row and the strip include it.
+local rebuildWindow
+function ns.addAddonTab(key, label, renderer)
+  local known = renderers[key] ~= nil
+  ns.addTab(key, label, renderer)
+  if known then return end
+  local list = GROUPS.addons.tabs
+  list[#list + 1] = key
+  groupOf[key] = GROUPS.addons
+  if frame then rebuildWindow() end
+end
 
 local function tabLabel(key)
   for _, t in ipairs(TABS) do if t[1] == key then return t[2] end end
@@ -1766,6 +1780,9 @@ ns.ui = { W = W, T = T, rect = rect, line = line, box = box, plate = plate, surf
       scroll:SetVerticalScroll(math.max(0, math.min(y, range)))
     end
   end,
+  pageFrame = function() return page end,
+  hideScroll = function() if scroll then scroll:Hide() end end,
+  shownTab = function() return frame and frame:IsShown() and shownTab or nil end,
   segments = segments, fold = fold, questButtonOptions = questButtonOptions,
   questSearch = questSearch, sectionTitle = sectionTitle, goldRuleAt = goldRuleAt, refresh = function() refresh() end,
   scrollOffset = function() return scroll:GetVerticalScroll() end,
@@ -1802,6 +1819,7 @@ local function windowGeometry()
   local scale = tonumber(ns.db().windowScale) or 1
   local screenWidth, screenHeight = UIParent:GetWidth(), UIParent:GetHeight()
   local preferred = WIDTH_PRESETS[ns.windowWidthIndex()]
+  if ns.wideTabs and ns.wideTabs[activeTab] then preferred = math.max(preferred, WIDTH_PRESETS[#WIDTH_PRESETS]) end
   local available = screenWidth and screenWidth > 32 and math.floor((screenWidth - 32) / scale) - 72 or preferred
   local width = math.max(MIN_WIDTH, math.min(preferred, available)) + 72
   if screenWidth and screenWidth > 32 then scale = math.min(scale, (screenWidth - 32) / width) end
@@ -1826,6 +1844,7 @@ function ns.windowHeight(scale, measured)
     want = math.min(ns.WINDOW_H, measured or (frame and frame:GetHeight()) or ns.WINDOW_H)
   end
   local room = screenRoom(scale or (frame and frame:GetScale()) or 1)
+  if ns.tallTabs and ns.tallTabs[activeTab] and not measured then want = math.max(want, room or want) end
   if room then want = math.min(want, room) end
   return math.floor(math.max(ns.WINDOW_MIN_H, want))
 end
@@ -1903,7 +1922,9 @@ refresh = function(professionSnapshot)
   end
   releaseAll()
   listBar:Hide()
+  scroll:Show() -- a canvas tab (AddonAPI.lua) hides it while it shows
   scroll:SetPoint("TOPLEFT", page, "TOPLEFT", 8, -10)
+  if ns.onTabDraw then ns.onTabDraw(activeTab) end
   if ns.windowFitsPage() then frame.fitLayoutHeight = math.min(ns.WINDOW_H, screenRoom(scale) or ns.WINDOW_H) end
   local h = renderers[activeTab](viewLevel, professionSnapshot) or 0
   frame.fitLayoutHeight = nil
@@ -2261,6 +2282,7 @@ local function makeFrame()
   end
   ns.skinSupport.fonts(frame) -- the title, kicker and tabs (the pooled text sets its own: styleFS)
   frame:SetScript("OnShow", function() viewLevel = viewLevel or UnitLevel("player"); refresh() end)
+  frame:SetScript("OnHide", function() if ns.onTabDraw then ns.onTabDraw(nil) end end)
   -- after OnShow is set: Escape and the controller (Gamepad.lua) hook it
   closeWithEsc(frame)
   ns.gamepad.attach(frame, { main = true, scroll = scroll, focusables = listFocusables, onTab = cycleTab })
@@ -2431,14 +2453,20 @@ function ns.rebuildForTheme()
   if ns.loot then ns.loot.refreshTracker() end
   ns.dropToast()
   if copy then copy:Hide(); copy = nil end
-  if frame then
-    local shown = frame:IsShown()
-    frame:Hide(); frame = nil -- hiding first releases the controller highlight
-    for _, p in pairs(pools) do for i = 1, #p.list do p.list[i]:Hide() end end
-    pools = {}
-    makeFrame()
-    if shown then frame:Show() end
-  end
+  rebuildWindow()
+  if ns.addonTabsThemeChanged then ns.addonTabsThemeChanged() end
+end
+
+-- Build the window again (a theme switch, or another addon's tab registered late).
+rebuildWindow = function()
+  if not frame then return end
+  local shown = frame:IsShown()
+  frame:Hide(); frame = nil -- hiding first releases the controller highlight
+  for _, p in pairs(pools) do for i = 1, #p.list do p.list[i]:Hide() end end
+  pools = {}
+  shownTab = nil
+  makeFrame()
+  if shown then frame:Show() end
 end
 
 function ns.openTab(tab, atTop)

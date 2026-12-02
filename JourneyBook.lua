@@ -29,6 +29,7 @@ local FILTER_KINDS = {
   { death = true, close = true, wipe = true, expired = true, abandon = true },
   { prep = true },
 }
+J.FILTER_KINDS = FILTER_KINDS -- other addons' kinds join a filter (JourneyAPI.lua)
 local FILTER_TIPS = { "Every moment.", "Quests and the stories they finished, and the ones you gave up.",
   "Dungeons, bosses, wipes, elites, rares, close calls, duels, battlegrounds and fights with other players.",
   "Firsts, gear upgrades, crafting, professions, gathering and fishing, the auction house, your purse and your first mount.",
@@ -189,6 +190,11 @@ function J.addPage(name, tip, draw, after)
   table.insert(PAGES, at, { name = name, tip = tip, draw = draw })
 end
 
+function J.hasPage(name)
+  for _, p in ipairs(PAGES) do if p.name:lower() == tostring(name):lower() then return true end end
+  return false
+end
+
 -- One disc-shaped dot (a square without the circle art).
 local function disc(U, x, y, size, c, sub, kind, onTop)
   local file = ns.art.hasFile(ns.art.FILES.circle) and ns.art.FILES.circle
@@ -265,6 +271,7 @@ local LAYERS = {
   { key = "camps", label = "Camps", icon = ICON.camp, color = { 1, 0.55, 0.2 }, kinds = { camp = true },
     tip = "Every campfire you sat at and every night in the sleeping bag." },
 }
+J.LAYERS = LAYERS
 local function layerOf(e)
   for i = 2, #LAYERS do if LAYERS[i].kinds[e.k] then return LAYERS[i] end end
   return LAYERS[6] -- anything else is part of the road
