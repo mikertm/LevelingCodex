@@ -974,6 +974,7 @@ local function itemTooltip(name)
   local tip=CreateFrame("Frame",name,UIParent)
   tip:Hide()
   function tip:SetOwner(owner,anchor) self._owner=owner;self._lines={} end
+  function tip:GetOwner() return self._owner end
   function tip:SetText(s) ascii(s,name..":SetText");self._lines={s} end
   function tip:AddLine(s) ascii(s,name..":AddLine");self._lines[#self._lines+1]=s end
   function tip:AddDoubleLine(a,b) ascii(a,name);ascii(b,name);self._lines[#self._lines+1]=a.."  "..b end

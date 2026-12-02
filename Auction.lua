@@ -1976,7 +1976,9 @@ end
 -- The tooltip lines, compact (Michael, 2026-12-01): no heading or blank line; the vendor price
 -- first, right under the game's Sell Price (as Auctioneer and Auctionator place theirs, and left
 -- out while one of them runs), then the auction lines, the first carrying how old the price is.
-function A.tooltipLines(id, shift)
+function A.tooltipLines(id, shift, count)
+  -- Styled like the game's own "Sell Price: 2s 50c" line (Michael, 2026-12-01: "quick and clear
+  -- instantly"): white, the label then the coins on the left, one fact per line.
   local out = {}
   local p = A.price(id)
   local vendor = A.vendorValue(id, (select(11, ns.itemInfo(id))))
@@ -1984,44 +1986,77 @@ function A.tooltipLines(id, shift)
   -- when the price is Auctionator's, the lowest price; it adds the usual price, the trend and the
   -- verdict from the history (which Auctionator's scans feed too)
   local fromAtor = p and p.source == "Auctionator"
-  local showVendor = vendor and vendor > 0 and not A.otherShowsVendor()
-  local function add(l, r, lc, rc) out[#out + 1] = { l, r, lc or GOLD, rc or INK } end
+  local WHITE = { 1, 1, 1 }
+  local GREY = "|cff9e9e9e"
+  local function add(l, lc) out[#out + 1] = { l, nil, lc or WHITE, WHITE } end
+  -- the game's Sell Price line already gives the vendor price (for the whole stack), so the
+  -- Auction line comes right under it, for the stack too when the tooltip is a bag stack
+  count = tonumber(count) or 1
+  local function each(c)
+    if count > 1 then return A.coins(c * count) .. GREY .. "  (" .. count .. " x " .. ns.money(c) .. ")|r" end
+    return A.coins(c)
+  end
   if p then
-    if showVendor then add("Vendor (each)", A.coins(vendor)) end
     -- the price's age (and where it came from) rides on the first auction line, in grey
     local stamp = A.age(p.at) .. (fromAtor and ", Auctionator" or (p.shared and ", shared" or ""))
-    local function stamped(label)
-      if not stamp then return label end
-      local l = label .. "  |cff9e9e9e(" .. stamp .. ")|r"
+    local function stamped(line)
+      if not stamp then return line end
+      local l = line .. "  " .. GREY .. "(" .. stamp .. ")|r"
       stamp = nil
       return l
     end
     if fromAtor then -- Auctionator shows it
-    elseif p.n > 0 and p.low then add(stamped("Auction (each)"), A.coins(p.low)) else add(stamped("Auction"), "none listed", nil, SOFT) end
+    elseif p.n > 0 and p.low then add(stamped("Auction: " .. each(p.low)))
+    else add(stamped("Auction: none listed")) end
     local lo, hi, n = A.weekRange(id)
     if p.usual and (p.usual ~= p.low or (lo and hi and hi > lo)) then
-      add(stamped("Usual" .. (p.days and p.days > 1 and (" (" .. p.days .. " days)") or "")), A.coins(p.usual))
+      add(stamped("Usual: " .. A.coins(p.usual) .. (p.days and p.days > 1 and (GREY .. "  (" .. p.days .. " days)|r") or "")))
     end
     if lo and hi and hi > lo then
       local mark = (not fromAtor and p.n > 0 and p.low) or p.usual
-      add(stamped("Last " .. n .. " days"), A.coins(lo) .. " " .. A.gauge(lo, hi, mark) .. " " .. A.coins(hi), nil, INK)
+      add(stamped("Last " .. n .. " days: " .. A.coins(lo) .. " " .. A.gauge(lo, hi, mark) .. " " .. A.coins(hi)))
     end
     local v, vc = A.verdict(p, vendor)
     if v then
       local dir = p.trend and (p.trend > 5 and "up" or (p.trend < -5 and "down")) or nil
-      add((dir and arrow(dir, vc) or "") .. v, nil, vc)
+      add((dir and arrow(dir, vc) or "") .. v, vc)
     elseif p.trend then
       local words, c = A.trendWords(p)
-      add(stamped("Trend"), words, nil, c)
+      add(stamped("Trend: " .. words), c)
     end
     if shift and p.low and p.n > 0 then
-      add(ns.thousands(p.n) .. " listed now", "dearest " .. A.coins(p.high or p.low), SOFT, SOFT)
+      add(ns.thousands(p.n) .. " listed now, the dearest at " .. A.coins(p.high or p.low), SOFT)
     end
-  else
-    if showVendor then add("Vendor (each)", A.coins(vendor)) end
-    if shift and not A.auctionator() then add("Auction: not seen yet. Scan at the auction house.", nil, SOFT) end
+  elseif shift and not A.auctionator() then
+    add("Auction: not seen yet. Scan at the auction house.", SOFT)
   end
   return out
+end
+
+-- How many are in the stack the tooltip shows, when it is a bag slot (the owner button knows its
+-- bag and slot); nil otherwise.
+function A.tipStackCount(tip)
+  local ok, owner = pcall(tip.GetOwner, tip)
+  if not ok or type(owner) ~= "table" then return nil end
+  -- the bag from the button (modern bags) or its ContainerFrameN parent (classic bags); any other
+  -- button with an ID (a vendor's, the mail's) isn't a bag slot
+  local bag = has(owner, "GetBagID") and select(2, pcall(owner.GetBagID, owner))
+  if not bag and has(owner, "GetParent") then
+    local par = owner:GetParent()
+    local okN, pname = pcall(function() return par and par.GetName and par:GetName() end)
+    if okN and type(pname) == "string" and pname:match("^ContainerFrame%d+$") and has(par, "GetID") then
+      bag = select(2, pcall(par.GetID, par))
+    end
+  end
+  local slot = has(owner, "GetID") and select(2, pcall(owner.GetID, owner))
+  bag, slot = tonumber(bag), tonumber(slot)
+  if not (bag and slot) or bag < 0 or bag > 4 then return nil end
+  local C = type(C_Container) == "table" and C_Container
+  if C and type(C.GetContainerItemInfo) == "function" then
+    local okI, info = pcall(C.GetContainerItemInfo, bag, slot)
+    if okI and type(info) == "table" then return tonumber(info.stackCount) end
+  end
+  return nil
 end
 
 local hooked = {}
@@ -2034,7 +2069,7 @@ local function annotate(tip, ref)
   local key = tostring(link)
   if tip.codexPriceKey == key then return end
   tip.codexPriceKey = key
-  local lines = A.tooltipLines(id, IsShiftKeyDown and IsShiftKeyDown() and true or false)
+  local lines = A.tooltipLines(id, IsShiftKeyDown and IsShiftKeyDown() and true or false, A.tipStackCount(tip))
   if #lines == 0 then return end
   for _, e in ipairs(lines) do
     local l, r, lc, rc = e[1], e[2], e[3], e[4]

@@ -12301,7 +12301,23 @@ function S.auctionTools()
     for _, line in ipairs(GameTooltip._lines or {}) do if line:find(text, 1, true) then return true end end
     return false
   end
-  check(tipHas("Auction (each)") and tipHas("Usual") and tipHas("|cff9e9e9e(") and not tipHas("Codex prices"), "the tooltip has the saved price lines, the age on the first, no heading")
+  check(tipHas("Auction: ") and tipHas("Usual") and tipHas("|cff9e9e9e(") and not tipHas("Codex prices"), "the tooltip has the saved price lines, the age on the first, no heading")
+  -- over a bag stack the Auction line prices the stack, like the game's Sell Price line
+  do
+    local slot = #MOCK.bagItems + 1
+    MOCK.bagItems[slot] = { name = "Wool Cloth", id = 2592, quality = 1, level = 1, sell = 33, count = 5, class = "Trade Goods" }
+    do
+      local owner = CreateFrame("Button", nil, UIParent)
+      owner.GetBagID = function() return 0 end
+      owner.GetID = function() return slot end
+      GameTooltip:SetOwner(owner)
+      GameTooltip:SetHyperlink("item:2592")
+      check(tipHas("(5 x "), "the Auction line prices the stack and says each")
+      GameTooltip:SetOwner(UIParent)
+      GameTooltip:SetHyperlink("item:2592")
+      MOCK.bagItems[slot] = { empty = true }
+    end
+  end
   MOCK.auctions = { { id = 2589, name = "Linen Cloth", count = 20, buyout = 2000 },
     { id = 2589, name = "Linen Cloth", count = 10, buyout = 1500 },
     { id = 2592, name = "Wool Cloth", count = 5, buyout = 1000 } }
@@ -12407,10 +12423,10 @@ function S.auctionTools()
   GameTooltip:SetHyperlink("item:2592")
   check(tipHas("a good time to sell") and tipHas("above usual") and not tipHas("Trend"),
     "the verdict says how far the price is from usual, without a separate trend line")
-  check(tipHas("Usual (") and tipHas("Last ") and tipHas("WHITE8X8") and not tipHas("Range over "), "the days' range is a gauge on its own line")
+  check(tipHas("Usual: ") and tipHas("Last ") and tipHas("WHITE8X8") and not tipHas("Range over "), "the days' range is a gauge on its own line")
   MOCK.shift = true
   GameTooltip:SetHyperlink("item:2589")
-  check(tipHas("30 listed now") and tipHas("dearest ") and not tipHas("Listings at the last look") and not tipHas("Middle listing"),
+  check(tipHas("30 listed now") and tipHas("dearest at ") and not tipHas("Listings at the last look") and not tipHas("Middle listing"),
     "Shift adds one line: how many are listed and the dearest")
   MOCK.shift = false
   MOCK.closeAuction()
@@ -12424,7 +12440,7 @@ function S.auctionTools()
   check(questText(win(), "FOR YOUR GUIDE") and questText(win(), "Linen Cloth"), "the Gold tab lists what the guide needs with prices")
   click(win(), "Price lines on item tooltips")
   GameTooltip:SetHyperlink("item:2589")
-  check(not tipHas("Auction (each)") and not tipHas("Usual"), "the setting turns the tooltip lines off")
+  check(not tipHas("Auction: ") and not tipHas("Usual"), "the setting turns the tooltip lines off")
   click(win(), "Forget prices")
   click(win(), "Forget prices")
   check(questText(win(), "No price history yet"), "Forget prices clears the history")
@@ -12561,7 +12577,7 @@ function S.auctionAuctionator()
     for _, line in ipairs(GameTooltip._lines or {}) do if line:find(text, 1, true) then return true end end
     return false
   end
-  check(#asked > 0 and not tipHas("Usual") and not tipHas("Vendor (each)"),
+  check(#asked > 0 and not tipHas("Usual") and not tipHas("Vendor: "),
     "Auctionator draws its own tooltip lines: the Codex adds none from its price")
   local day = math.floor((1700000000 + math.floor(MOCK.time)) / 86400)
   local rec = LevelingCodexDB.auction.realms.Mockrealm.items[2589]
@@ -12571,7 +12587,7 @@ function S.auctionAuctionator()
   rec.days[day - 2] = { low = 60, med = 60 }
   GameTooltip:SetHyperlink("item:2591")
   GameTooltip:SetHyperlink("item:2589")
-  check(tipHas("Auctionator)") and tipHas("Usual") and not tipHas("Auction (each)") and not tipHas("Vendor (each)"),
+  check(tipHas("Auctionator)") and tipHas("Usual") and not tipHas("Auction: ") and not tipHas("Vendor: "),
     "with days of history the block adds the trend and leaves the price to Auctionator")
   MOCK.auctions = { { id = 2589, name = "Linen Cloth", count = 20, buyout = 2000 } }
   -- Auctionator's tabs: unnamed buttons on a frame of their own, in the row after Auctions
@@ -12612,7 +12628,7 @@ function S.auctionAuctionator()
   MOCK.advance(2)
   check(MOCK.replicated == 1, "Scan all still builds a history of your own")
   GameTooltip:SetHyperlink("item:2589")
-  check(tipHas("Auction (each)"), "with its own scan the Codex block comes back")
+  check(tipHas("Auction: "), "with its own scan the Codex block comes back")
   local debug = table.concat(MOCK.ns.auctionDebugLines(), "\n")
   check(debug:find("Auctionator loaded", 1, true), "/codex debug names Auctionator")
   MOCK.closeAuction()
