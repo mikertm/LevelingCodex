@@ -1,5 +1,11 @@
 # Leveling Codex
 
+## v0.37.0
+
+- **Community guide packs get their own home.** Guides from guide pack addons now show in **Quests > Routes > Packs**, one section per pack with its author, version and the pack's own groups (Speed leveling, Dungeon quests and so on). A pack that couldn't load shows there too, with what's wrong.
+- **`/codex packs`** lists your installed guide packs and any problems, so you can tell a pack author exactly what to fix.
+- **Guide pack API 2 for authors.** Guides can be limited to a class or race, have a top level, chain into the next guide (it starts by itself, even when it waits for your next level), group under headings, and use every Codex step kind: flights, flight paths, hearthstone, grinding, collecting and buying items, plus quest and level conditions on any step. Packs can hold up to 200 guides of 1,000 steps. Error messages now say exactly which guide, step and field is wrong. Version 2 guides use your Codex auto-accept, auto turn-in and auto-fly settings. Packs made for version 1 keep working as before. See GUIDE_PACK_API.md and the example pack on GitHub.
+
 ## v0.36.2
 
 - The price tooltip's range gauge shows the lowest and highest price of the last days on either side again, on its own line under Auction so the tooltip stays narrow, with how old the price is in short form ("22m") to its right.

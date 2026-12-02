@@ -979,7 +979,7 @@ function S.nativeModules()
     end
     click(win(), "Back to prep checklist")
     click(win(), "Start guide: Alliance Argent Dawn Commission")
-    check(questText(win(), "My Codex Guide Pack"), "the documented pack appears in Prep")
+    check(questText(win(), "My Codex Guides"), "the documented pack appears in Prep")
     if not MOCK.ns.moduleAvailable("QuestGuide") then
       MOCK.event("QUEST_TURNED_IN", 5401)
       check(questText(win(), "2/2 complete"), "the documented pack can track quests without Quest Guide")
@@ -1243,7 +1243,7 @@ end
 function S.questPrepGuidePack()
   MOCK.level = 55
   local api = LevelingCodexAPI
-  check(api.GUIDE_PACK_API_VERSION == 1, "the pack can discover the protocol version")
+  check(api.GUIDE_PACK_API_VERSION == 2, "the pack can discover the protocol version")
   local route = { id = "trial", title = "Community Trial", mapID = 1429, minLevel = 52, prep = true,
     faction = "Alliance", steps = {
       { kind = "accept", questID = 199999, title = "The Trial", text = "Speak to the trial master." },
@@ -1273,6 +1273,126 @@ function S.questPrepGuidePack()
   MOCK.event("QUEST_TURNED_IN", 199999)
   check(questText(win(), "3/3 complete") and not _G.LevelingCodexQuestViewer:IsShown(),
     "finishing the pack leaves Prep-only guidance paused")
+end
+
+-- Guide pack API 2: friendly validation, the template pack, the Packs view, class and race
+-- filters, `next` chaining (waiting for its level), callbacks, /codex packs and automation.
+function S.guidePackApi()
+  local api = LevelingCodexAPI
+  check(api.GUIDE_PACK_API_VERSION == 2, "the API says version 2")
+  local ok, first, all = api.RegisterGuidePack("BadPack", { apiVersion = 2, title = "Bad Pack", guides = {
+    { id = "one", title = "One", mapID = 1429, minLevel = 1, steps = {
+      { kind = "accept", questID = "33", title = "Wolves", text = "Go." },
+      { kind = "fly", text = "Fly.", mapID = 1429, x = 10, y = 10 },
+      { kind = "walk", text = "Walk." },
+    } } } })
+  check(not ok and first:find('guide 1 %("one"%) step 1: questID must be a whole number, got "33"'), "the first problem names where and what: " .. tostring(first))
+  check(#all == 3 and all[2]:find("step 2: flight must be text") and all[3]:find('kind is "walk"; use one of'),
+    "every problem is listed: " .. table.concat(all, " / "))
+  local valid, errors, warnings = api.ValidateGuidePack("Typo", { apiVersion = 2, title = "Typo", guides = {
+    { id = "a", title = "A", mapID = 1429, minLevel = 1, steps = { { kind = "note", text = "Hi.", questId = 5 } } } } })
+  check(valid and #errors == 0 and warnings[1] and warnings[1]:find('unknown field "questId" is ignored'), "a typo is a warning")
+  valid, errors = api.ValidateGuidePack("Fancy", { apiVersion = 2, title = "Fancy", guides = {
+    { id = "a", title = "Caf\195\169", mapID = 1429, minLevel = 1, steps = { { kind = "note", text = "a|cff00ff00b" } } } } })
+  check(not valid and errors[1]:find("title has a character WoW's font can't draw") and errors[2]:find("has a |"), "text problems are explained")
+  -- the documented template registers as it ships
+  local root = debug.getinfo(1, "S").source:match("^@(.*)tests/[^/]*$") or ""
+  local template = assert(loadfile(root .. "docs/guide-pack-template/MyCodexGuides/Guides.lua"))
+  template("MyCodexGuides", {})
+  check(api.RegisterGuidePack("ClassPack", { apiVersion = 2, title = "Class Pack", guides = {
+    { id = "mage", title = "Mage Only Guide", mapID = 1429, minLevel = 1, class = "MAGE", steps = { { kind = "note", text = "Mages." } } },
+    { id = "old", title = "Classic Pack Guide", mapID = 1429, minLevel = 1, faction = "Alliance", steps = {
+      { kind = "accept", questID = 783, title = "A Threat Within", text = "Talk to Willem.", mapID = 1429, x = 48.17, y = 42.94 } } },
+  } }), "a class pack registers")
+  check(api.RegisterGuidePack("OldPack", { apiVersion = 1, title = "Old Pack", guides = {
+    { id = "old", title = "Version One Guide", mapID = 1429, minLevel = 1, faction = "Alliance", steps = {
+      { kind = "accept", questID = 783, title = "A Threat Within", text = "Talk to Willem.", mapID = 1429, x = 48.17, y = 42.94 } } } } }),
+    "a version 1 pack still registers")
+  local events = {}
+  check(api.RegisterCallback("GUIDE_STARTED", function(e, id) events[#events + 1] = e .. " " .. id end)
+    and api.RegisterCallback("GUIDE_FINISHED", function(e, id) events[#events + 1] = e .. " " .. id end)
+    and not api.RegisterCallback("NOPE", print), "callbacks register for known events only")
+  MOCK.level = 1
+  S.login()
+  check(not api.RegisterGuidePack("LatePack", { apiVersion = 2, title = "Late", guides = {} }), "registration closes at login")
+  slash("quests")
+  guidesView("Packs")
+  check(questText(win(), "MY CODEX GUIDES") and questText(win(), "STARTING ZONES") and questText(win(), "Northshire: First Steps")
+    and questText(win(), "by Your name"), "the Packs view lists the pack, its group and guides")
+  check(not questText(win(), "Mage Only Guide"), "a class guide is hidden from other classes")
+  check(questText(win(), "BAD PACK") and questText(win(), "Not loaded"), "a refused pack shows why")
+  guidesView("Special")
+  check(not questText(win(), "Northshire: First Steps"), "pack guides have their own view")
+  -- version 1 guides leave automation to their pack
+  LevelingCodexDB.questAutoAccept = true
+  check(api.StartGuide(api.GetGuideID("OldPack", "old")), "StartGuide starts a pack guide")
+  MOCK.interactionQuest, MOCK.questAccepted = 783, nil
+  MOCK.event("QUEST_DETAIL")
+  check(not MOCK.questAccepted, "Codex does not automate a version 1 pack's guide")
+  check(api.StartGuide(api.GetGuideID("ClassPack", "old")), "StartGuide switches guides")
+  MOCK.event("QUEST_DETAIL")
+  check(MOCK.questAccepted == 783, "Codex automates a version 2 pack's guide")
+  local bad, why = api.StartGuide("pack:nope:none")
+  check(not bad and why:find("no guide"), "StartGuide says why it can't")
+  -- the template's first guide, then its next one at level 2
+  guidesView("Packs")
+  click(win(), "Northshire: First Steps")
+  check(questText(win(), "Next guide: Northshire: Wolves"), "the guide page names its next guide")
+  click(win(), "Follow this guide")
+  local id, title, pack = api.GetCurrentGuide()
+  check(id == "pack:mycodexguides:northshire-start" and title == "Northshire: First Steps" and pack == "mycodexguides",
+    "GetCurrentGuide names the pack guide: " .. tostring(id))
+  check(questText(questViewer(), "A Threat Within"), "the step window follows the pack guide")
+  local done, total = api.GetGuideProgress(id)
+  check(done == 0 and total == 5, "the mage-only note is left out for a warrior: " .. tostring(done) .. "/" .. tostring(total))
+  MOCK.chat = {}
+  for _, q in ipairs({ 783, 7 }) do MOCK.questDone[q] = true end
+  MOCK.questLog = {}
+  MOCK.event("QUEST_TURNED_IN", 7)
+  check(chatHas("It starts by itself at level 2"), "a next guide above your level waits for it")
+  check(events[#events] == "GUIDE_FINISHED pack:mycodexguides:northshire-start", "GUIDE_FINISHED fires: " .. tostring(events[#events]))
+  MOCK.level = 2
+  MOCK.event("PLAYER_LEVEL_UP", 2)
+  check(api.GetCurrentGuide() == "pack:mycodexguides:northshire-wolves" and chatHas("starting the next guide: Northshire: Wolves"),
+    "the next guide starts at its level")
+  check(events[#events] == "GUIDE_STARTED pack:mycodexguides:northshire-wolves", "GUIDE_STARTED fires for a chained guide")
+  MOCK.chat = {}
+  slash("packs")
+  check(chatHas("My Codex Guides 1.0.0: 2 guides") and chatHas("Bad Pack was not loaded") and chatHas("questID must be a whole number"),
+    "/codex packs lists packs and problems")
+  local listed = api.GetPacks()
+  check(#listed == 5 and listed[4].loaded == false and listed[5].problems[1]:find("registration closed") and listed[1].guides == 2, "GetPacks lists loaded and refused packs")
+  check(api.GetTheme().colors.gold, "GetTheme hands out the palette")
+end
+
+-- TrepGuides' way (version 1): packs split into parts, then steps tuned through Codex internals
+-- after registration (gates and the top level). That must keep working.
+function S.guidePackTrepStyle()
+  local api = LevelingCodexAPI
+  local steps = {}
+  for i = 1, 250 do steps[i] = { kind = "note", text = "Step " .. i .. "." } end
+  steps[1] = { kind = "accept", questID = 783, title = "A Threat Within", text = "Talk to Willem.", mapID = 1429, x = 48.17, y = 42.94 }
+  steps[2] = { kind = "note", title = "Only after 999", text = "Gated." }
+  check(api.RegisterGuidePack("tg-trepguides-speedrun-a-1", { apiVersion = 1, title = "TrepGuides SpeedRun (A)", guides = {
+    { id = "g001-1-6-elwynn-p1", title = "SpeedRun - 1-6 - Elwynn (1/2)", mapID = 1429, minLevel = 1, faction = "Alliance", steps = steps },
+  } }), "a split version 1 pack registers")
+  for _, section in ipairs(LevelingCodexCore.guidePacks.sections("Alliance")) do
+    if section.id == "pack:tg-trepguides-speedrun-a-1:g001-1-6-elwynn-p1" then
+      section.levels[2] = 6
+      section.steps[2].ifDone = 999
+      section.tuned = true
+    end
+  end
+  MOCK.level = 1
+  S.login()
+  slash("quests")
+  guidesView("Packs")
+  check(questText(win(), "TREPGUIDES SPEEDRUN (A)") and questText(win(), "1-6"), "the tuned top level shows")
+  LevelingCodexDB.questAutoAccept = true
+  check(api.StartGuide("pack:tg-trepguides-speedrun-a-1:g001-1-6-elwynn-p1"), "the pack guide starts")
+  check(not LevelingCodexCore.quests.questAutomationAllowed(), "Codex leaves automation to a version 1 pack")
+  local _, total = api.GetGuideProgress("pack:tg-trepguides-speedrun-a-1:g001-1-6-elwynn-p1")
+  check(total == 249, "a step gated through the internals stays hidden: " .. tostring(total))
 end
 
 function S.questPrepDungeon()

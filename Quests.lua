@@ -6,7 +6,7 @@ local try = Q.try
 local log, turnedIn, liveDone, removed = {}, {}, {}, {}
 local knownFlights, flightHubs, flightLinks = {}, {}, {}
 local visited, selected, review = {}, nil, nil
-local sideSection, prepDetour
+local sideSection, prepDetour, pendingNext -- pendingNext: a pack guide's next guide, waiting for its level
 local sideFrom, sideResumeAt, sidePrepare
 local history, sideHistory, sideSkips = {}, {}, {}
 local route, race, class
@@ -809,6 +809,7 @@ local function markGrey(grey)
 end
 
 local function leaveSide()
+  pendingNext = nil
   if review and steps[review].section == sideSection then review = nil end
   sideSection, sideFrom, sideResumeAt, sidePrepare, sideHistory, sideSkips = nil, nil, nil, nil, {}, {}
   prepDetour = nil
@@ -1034,8 +1035,37 @@ local function calculate()
       if side then seen[row.section] = true end
     end
   end
+  -- A guide pack's guide waiting for its level (its previous guide ended below it).
+  if not sideSection and pendingNext and not Q.guideMinimum(pendingNext) then
+    local waiting = pendingNext
+    pendingNext = nil
+    if Q.guidanceMode() == "normal" and not sideHidden(waiting) and Q.hasPending(waiting) then
+      Q.startSide(waiting)
+      ns.say("starting the next guide: " .. Q.plain(waiting.title) .. ".")
+      return calculate()
+    end
+  end
   if sideSection and not sideIndex then
+    local ended, wasPrep = sideSection, prepDetour
     leaveSide()
+    ns.guidePacks.fire("GUIDE_FINISHED", ended.id)
+    -- (a guide that ends as soon as it starts passes on, but never more than 10 in one go)
+    local depth = Q.chainDepth or 0
+    local nextGuide = depth < 10 and (wasPrep or Q.guidanceMode() == "normal") and Q.nextGuide(ended)
+    if nextGuide then
+      local minimum = Q.guideMinimum(nextGuide)
+      if minimum then
+        pendingNext = nextGuide
+        ns.say("next guide: " .. Q.plain(nextGuide.title) .. ". It starts by itself at level " .. minimum .. ".")
+      else
+        Q.startSide(nextGuide, wasPrep)
+        ns.say("starting the next guide: " .. Q.plain(nextGuide.title) .. ".")
+        Q.chainDepth = depth + 1
+        calculate()
+        Q.chainDepth = depth
+        return
+      end
+    end
     return calculate() -- restore temporarily skipped rows to the browser and pickup queue
   end
   mainIndex = nearbyPickup or mainIndex
@@ -1409,8 +1439,10 @@ function Q.guideEnabled()
   return mode == "normal" or (mode == "prep" and prepDetour == true)
 end
 
+-- Guide packs from API version 2 use Codex's quest and travel automation; a version 1 pack's guides
+-- leave it to the pack (TrepGuides does its own, and steps aside when this says Codex does it).
 function Q.questAutomationAllowed()
-  return Q.guidanceMode() == "normal" and not (sideSection and sideSection.pack)
+  return Q.guidanceMode() == "normal" and not (sideSection and sideSection.pack and not sideSection.packAutomation)
 end
 
 function Q.followingPrep(section) return prepDetour == true and sideSection == section end
@@ -2269,8 +2301,43 @@ function Q.back()
   end
 end
 
+-- A guide with something left to do (a pending step).
+function Q.hasPending(section)
+  for _, row in ipairs(steps) do
+    if row.section == section and row.state == "pending" then return true end
+  end
+  return false
+end
+
+-- A guide pack guide's `next`: the first of its next guides this character has; one with nothing
+-- left to do passes on to its own next (up to 20 guides on).
+function Q.nextGuide(section)
+  local seen = {}
+  for _ = 1, 20 do
+    local found
+    for _, id in ipairs(section.nextIDs or {}) do
+      local candidate = sectionsById[id]
+      if candidate and not sideHidden(candidate) then found = candidate; break end
+    end
+    if not found or seen[found] then return nil end
+    seen[found] = true
+    if Q.guideMinimum(found) or Q.hasPending(found) then return found end
+    section = found
+  end
+end
+
+-- Follow a side guide from its first step (Q.jump's side branch; no calculate()).
+function Q.startSide(section, fromPrep)
+  sideSection, review, sideHistory, sideSkips = section, nil, {}, {}
+  prepDetour = fromPrep or nil
+  sidePrepare, sideResumeAt = false, 0
+  sideFrom = (section.category == "dungeon" and inDungeon(section) and PHASE.inside) or PHASE.prepare
+  ns.guidePacks.fire("GUIDE_STARTED", section.id)
+end
+
 function Q.jump(section, row, phase, resumeRow, fromPrep)
   if sideHidden(section) then return end
+  if not row then pendingNext = nil end
   if Q.guidanceMode() == "prep" and not fromPrep and not Q.followingPrep(section) then return end
   checkLocalOnLog = false
   if row then
@@ -2284,6 +2351,7 @@ function Q.jump(section, row, phase, resumeRow, fromPrep)
     sidePrepare = phase == "prepareOnly"
     sideFrom = PHASE[phase] or (section.category == "dungeon" and inDungeon(section) and PHASE.inside) or PHASE.prepare
     sideResumeAt = 0
+    ns.guidePacks.fire("GUIDE_STARTED", section.id)
     if resumeRow then
       for i, candidate in ipairs(steps) do
         if candidate == resumeRow then sideResumeAt = i; break end
