@@ -656,9 +656,10 @@ end
 function Sh.summary()
   local s = Sh.stats
   if not Sh.on() then return "Off." end
-  local where = channel() and "the realm channel" or (try(IsInGuild) and "your guild" or "nobody yet")
-  return "Sharing with " .. where .. ": sent " .. ns.thousands(s.sentItems) .. (s.sentItems == 1 and " price" or " prices")
-    .. ", filed " .. ns.thousands(s.filed) .. " from " .. ns.thousands(s.peers) .. (s.peers == 1 and " player" or " players") .. " this session."
+  -- one short line: the Scan page's SETTINGS card cuts anything longer
+  local where = channel() and "Realm channel" or (try(IsInGuild) and "Guild" or "Nobody yet")
+  return where .. ": sent " .. ns.thousands(s.sentItems) .. (s.sentItems == 1 and " price" or " prices")
+    .. ", got " .. ns.thousands(s.filed) .. " from " .. ns.thousands(s.peers) .. (s.peers == 1 and " player" or " players") .. " this session."
 end
 
 -- For Settings > Helpers > PRICE SHARING (Michael, 2026-11-26: see what sharing did away from

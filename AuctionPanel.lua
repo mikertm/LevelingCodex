@@ -943,6 +943,7 @@ local pages = {}
 
 local function signed(c)
   c = math.floor(tonumber(c) or 0)
+  if c == 0 then return ns.money(0) end -- no "+0c" / "-0c"
   return (c < 0 and "-" or "+") .. ns.money(math.abs(c))
 end
 -- Money for a small tile: the two largest coins only ("2g 5s", "15s 3c"), so it fits.
@@ -956,6 +957,7 @@ local function shortMoney(c)
 end
 local function shortSigned(c)
   c = math.floor(tonumber(c) or 0)
+  if c == 0 then return shortMoney(0) end
   return (c < 0 and "-" or "+") .. shortMoney(c)
 end
 
@@ -1059,7 +1061,7 @@ function pages.overview(W, top, H)
   text(ns.thousands(A().count()) .. " items priced", lx + 14, y + 32, lw - 28, "small")
   local liveN, liveAt = 0, nil
   if A().liveStats then liveN, liveAt = A().liveStats() end
-  local scanSummary = age .. ((liveN > 0 and liveAt) and ("  |  Live DB: +" .. ns.thousands(liveN) .. " (" .. A().age(liveAt) .. ")") or "")
+  local scanSummary = age .. ((liveN > 0 and liveAt) and ("  |  +" .. ns.thousands(liveN) .. " from searches (" .. A().age(liveAt) .. ")") or "")
   text("Last scan:", lx + 14, y + 49, 80, "small", ns.C.dim)
   text(scanSummary, lx + 90, y + 49, lw - 104, "small", (liveN > 0 and liveAt and now() - liveAt < 120) and GREEN or ageColor)
   scanAllButton(nil, lx + 14, y + 68, math.floor((lw - 36) / 2))
@@ -1076,8 +1078,8 @@ function pages.overview(W, top, H)
     text("Buys from Deals, vendor-snipe sales, posts from Quick Sell and AH sales are tracked here with wins and losses.",
       lx + 14, ty, lw - 130, "small", ns.C.dim, nil, true)
   else
-    text("Made +" .. ns.money(made), lx + 14, ty, lw - 130, "small", GREEN)
-    text("Lost -" .. ns.money(lost) .. (#rec.holdings > 0 and ("  |  holding " .. signed(rec.unrealized)) or ""), lx + 14, ty + 14, lw - 130, "small",
+    text("Made " .. signed(made), lx + 14, ty, lw - 130, "small", made > 0 and GREEN or ns.C.dim)
+    text("Lost " .. signed(-lost) .. (#rec.holdings > 0 and ("  |  holding " .. signed(rec.unrealized)) or ""), lx + 14, ty + 14, lw - 130, "small",
       lost > 0 and ORANGE or ns.C.dim)
     ty = ty + 34
     local pts, run = {}, 0
@@ -1232,7 +1234,7 @@ local function chartCard(x, y, w, h, id)
   end
   local lo, hi
   for _, pt in ipairs(pts) do lo, hi = math.min(lo or pt.v, pt.v), math.max(hi or pt.v, pt.v) end
-  stat("Against days", r and r.trend and M().pctText(r.trend) or "--", M().pctColor(r and r.trend))
+  stat("Against days", r and r.trend and M().pctText(r.trend) or "needs 2 days", r and r.trend and M().pctColor(r.trend) or ns.C.dim)
   -- "Since last look" and "Listed" compare the last two readings (a search or a scan each);
   -- "Swings" is how far the daily prices spread, from two days of prices on
   stat("Since last look", r and r.move and M().pctText(r.move) or "needs 2 looks", r and r.move and M().pctColor(r.move) or ns.C.dim)
@@ -1431,7 +1433,7 @@ function pages.market(W, top, H)
     { "TRACKED", ns.thousands(#all) .. " items", nil, ns.C.gold, "Items priced at least " .. ns.money(M().minPrice()) .. " and not hidden." },
     { "RISING", tostring(#ups), nil, GREEN, "Items up 3% or more.", function() view.marketMode = "movers" end },
     { "FALLING", tostring(#downs), nil, RED, "Items down 3% or more.", function() view.marketMode = "movers" end },
-    { "BREADTH", breadth and (breadth .. "% up") or "--", nil, breadth and (breadth >= 50 and GREEN or RED) or ns.C.dim,
+    { "SHARE RISING", breadth and (breadth .. "% up") or "--", nil, breadth and (breadth >= 50 and GREEN or RED) or ns.C.dim,
       "Of the items that moved, the share that went up." },
     { "HOT / SIGNALS", hotN .. " / " .. sigN, nil, ORANGE, "Big moves with supply drying up / far from the usual price.", function() view.marketMode = "hot" end },
     { "DATA", liveText, fresh > 0 and A().age(fresh) or nil, (liveText == "STALE" or liveText == "NO DATA") and ORANGE or MINT,
@@ -1645,11 +1647,15 @@ function pages.deals(W, top, H)
 
     -- Deal count badge on top right
     local badgeX = mx + 152
-    local badgeW = math.max(96, x + w - 8 - badgeX) - 92
+    -- the badge fills the space up to the Filters button (x + w - 96); left out when there's no
+    -- room for "12 deals" (a narrow auction house), the list header counts them too
+    local badgeW = x + w - 100 - badgeX
     filterToggle(x + w - 96, y1, 21)
-    rect(badgeX, y1, badgeW, 21, #rows > 0 and { 0.06, 0.20, 0.12, 0.92 } or { 0.06, 0.08, 0.10, 0.85 }, "BORDER")
-    rect(badgeX, y1, 2, 21, #rows > 0 and GREEN or ns.C.dim, "ARTWORK")
-    text(#rows .. (#rows == 1 and " deal" or " deals"), badgeX + 6, y1 + 4, badgeW - 10, "small", #rows > 0 and MINT or ns.C.dim, "CENTER")
+    if badgeW >= 64 then
+      rect(badgeX, y1, badgeW, 21, #rows > 0 and { 0.06, 0.20, 0.12, 0.92 } or { 0.06, 0.08, 0.10, 0.85 }, "BORDER")
+      rect(badgeX, y1, 2, 21, #rows > 0 and GREEN or ns.C.dim, "ARTWORK")
+      text(#rows .. (#rows == 1 and " deal" or " deals"), badgeX + 6, y1 + 4, badgeW - 10, "small", #rows > 0 and MINT or ns.C.dim, "CENTER")
+    end
 
     -- Row 2 of Filter Console: Flip %, Max Pay Cap, Sort Mode
     local y2 = top + 31
@@ -1826,9 +1832,10 @@ function pages.deals(W, top, H)
     text(valS, sx + 6, sy + 14, mw - 8, "small", col)
   end
   -- short figures: the tiles are a quarter of the console wide (the full ones are in the tooltip)
-  miniStat(1, closed > 0 and ("WON " .. rec.winRate .. "%") or "WON / LOST", rec.wins .. " - " .. rec.losses,
+  miniStat(1, closed > 0 and ("WON " .. rec.winRate .. "%") or "WON / LOST", closed > 0 and (rec.wins .. " - " .. rec.losses) or "none yet",
     closed > 0 and (rec.wins >= rec.losses and GREEN or RED) or ns.C.light)
-  miniStat(2, "MADE / LOST", "+" .. shortMoney(made) .. " / -" .. shortMoney(lost), made >= lost and MINT or ORANGE)
+  miniStat(2, "MADE / LOST", (made == 0 and lost == 0) and "nothing yet" or (shortSigned(made) .. " / " .. shortSigned(-lost)),
+    (made == 0 and lost == 0) and ns.C.light or (made >= lost and MINT or ORANGE))
   miniStat(3, closed > 0 and "NET PROFIT" or (#rec.holdings > 0 and "HOLDING EST." or "NET PROFIT"),
     (closed == 0 and #rec.holdings > 0 and rec.net == 0) and shortSigned(rec.unrealized) or shortSigned(rec.net),
     ((closed == 0 and #rec.holdings > 0 and rec.net == 0) and rec.unrealized or rec.net) >= 0 and GREEN or RED)
@@ -1895,7 +1902,7 @@ function pages.deals(W, top, H)
   y = top + deckH + 66
   rect(x, y, w, 18, { 0.03, 0.05, 0.08, 0.94 }, "BORDER")
   rect(x, y + 17, w, 1, { ns.C.gold[1], ns.C.gold[2], ns.C.gold[3], 0.30 }, "ARTWORK")
-  text("ITEM & SUPPLY", x + 10, y + 3, 180, "dim", ns.C.gold)
+  text("ITEM & SUPPLY" .. (#rows > 0 and ("  (" .. #rows .. (#rows == 1 and " deal)" or " deals)")) or ""), x + 10, y + 3, 220, "dim", ns.C.gold)
   text("LISTED vs TARGET", x + w - 490, y + 3, 160, "dim", ns.C.gold)
   text("EST. GAIN", x + w - 312, y + 3, 114, "dim", ns.C.gold, "RIGHT")
   text("SNIPE ACTION", x + w - 190, y + 3, 182, "dim", ns.C.gold, "CENTER")
@@ -1985,7 +1992,7 @@ function pages.deals(W, top, H)
             tipText = "Buy all " .. b.fullQty .. " profitable units under " .. ns.money(b.limit) .. " each." })
       else
         local note = not exact and ("+" .. d.pct .. "% each")
-          or (lots and lots > 1 and (lots .. " separate lots") or (qty .. " under limit (+" .. d.pct .. "%)"))
+          or (lots and lots > 1 and (lots .. " separate lots") or (qty .. " under limit" .. ((tonumber(d.pct) or 0) >= 1 and (" (+" .. d.pct .. "%)") or "")))
         text(note, c3x - 8, ry + 23, 122, "dim", (lots and lots > 1) and ns.C.gold or ns.C.dim, "RIGHT")
       end
 
@@ -2196,7 +2203,7 @@ function pages.selling(W, top, H)
       if row.relist then tag("RELIST", 46, CYAN, "Relist", "You cancelled this one after it was undercut: post it again.") end
       if s.live then tag("LIVE", 34, GREEN, "Live price", "Checked against what's listed right now.")
       elseif T().sellChecking(row.id) then tag(waiting == row.id and "..." or "QUEUED", 46, CYAN, "Checking", "A live price check is on its way.")
-      elseif live then tag("OLD", 34, ORANGE, "Old price", "From the last scan: the next Post searches it first.") end
+      elseif live then tag("RECHECK", 50, ORANGE, "Price from the last scan", "Not checked live yet: the next Post searches it first, then posts on the click after.") end
       if s.matched then tag("YOURS", 44, GREEN, "Your price", "You're already the cheapest: it matches your own listing.") end
       if s.skipped then tag("LONE", 38, ORANGE, "Lone listing passed over", sellTip(row, s, nil)) end
       -- price and what you keep
@@ -2396,7 +2403,7 @@ function pages.scan(W, top, H)
     { "FROM PLAYERS", st.shared > 0 and ns.thousands(st.shared) or "--", st.shared > 0 and pct(st.shared) or (db.auctionNoShare and "sharing off" or nil),
       st.shared > 0 and CYAN or ns.C.dim,
       "Items whose newest price came from another Codex user (Share prices). Your own scans replace them, and every buy is still checked live." },
-    { "LIVE DB", liveN > 0 and ("+" .. ns.thousands(liveN)) or "--", liveAt and A().age(liveAt) or nil, liveN > 0 and CYAN or ns.C.dim,
+    { "FROM SEARCHES", liveN > 0 and ("+" .. ns.thousands(liveN)) or "--", liveAt and A().age(liveAt) or nil, liveN > 0 and CYAN or ns.C.dim,
       "Prices this session added from searches and the sniper, outside full scans." },
     { "LAST SCAN", age, nil, ageColor, "The last full or paged scan. Scan again to refresh every price." },
   })
@@ -2406,7 +2413,7 @@ function pages.scan(W, top, H)
   -- the left column has to fit the auction house's height: FULL SCAN 132, QUICK SEARCHES 84 and
   -- SETTINGS with two switches a row (Michael's screenshot, 2026-11-25: the old one ran under the tabs)
   card(lx, top, lw, 132, "FULL SCAN", age)
-  text("Paged: smooth, any time. Instant: every listing at once, every 15 min.", lx + 14, top + 34, lw - 28, "dim", ns.C.dim)
+  text("Paged: smooth, any time. Instant: all at once, every 15 min.", lx + 14, top + 34, lw - 28, "dim", ns.C.dim)
   local done, total, phase, pages = A().fullProgress()
   local rate, eta = scanRate(done, total, phase)
   if done then
@@ -2818,7 +2825,7 @@ function P.refresh()
   if A().liveStats then liveN, liveAt = A().liveStats() end
   local infoW = W - 262 - 16 - 270
   text(money(tonumber(try(GetMoney)) or 0), 262, 9, infoW, "small", C.light)
-  local hdrLine = "Last scan " .. age .. ((liveN > 0 and liveAt) and ("  |  Live DB: +" .. ns.thousands(liveN) .. " (" .. A().age(liveAt) .. ")") or "")
+  local hdrLine = "Full scan: " .. age .. ((liveN > 0 and liveAt) and ("  |  +" .. ns.thousands(liveN) .. " from searches") or "")
   local hdrCol = (liveN > 0 and liveAt and now() - liveAt < 120) and GREEN or ageColor
   text(hdrLine, 262, 23, infoW, "dim", hdrCol)
   local r = P.REFRESH[page]

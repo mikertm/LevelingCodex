@@ -13324,7 +13324,7 @@ function S.auctionQuickSell()
   MOCK.advance(2)
   click(AuctionHouseFrame, "Quick Sell")
   local card = _G.LevelingCodexAHPanel
-  check(questText(card, "OLD") or questText(card, "QUEUED") or questText(card, "..."), "rows say their price isn't live yet")
+  check(questText(card, "RECHECK") or questText(card, "QUEUED") or questText(card, "..."), "rows say their price isn't live yet")
   MOCK.advance(10)
   check(T.liveCheck(2589) and T.liveCheck(2592) and T.liveCheck(2318), "opening Quick Sell checks the bag items live")
   local linen = T.sellPrice(2589)
@@ -13699,7 +13699,7 @@ function S.auctionShare()
     click(AuctionHouseFrame, "Scan")
     local panel = _G.LevelingCodexAHPanel
     local AP = MOCK.ns.auctionPanel
-    check(questText(panel, "Share prices") and questText(panel, "Sharing with the realm channel")
+    check(questText(panel, "Share prices") and questText(panel, "Realm channel: sent")
       and not AP.lastError, "the Scan page has the sharing switch and its count (" .. tostring(AP.lastError) .. ")")
     check(AP.scanBottom and AP.scanBottom + 8 <= AP.scanLimit, "the Scan page's settings fit inside the auction house ("
       .. tostring(AP.scanBottom) .. " of " .. tostring(AP.scanLimit) .. ")")
@@ -13871,7 +13871,7 @@ function S.auctionMarket()
   click(panel, "Tile DEALS")
   check(questText(panel, "CODEX DEALS"), "the DEALS tile opens the Deals page")
   click(AuctionHouseFrame, "Market")
-  check(questText(panel, "TRACKED") and questText(panel, "RISING") and questText(panel, "BREADTH") and questText(panel, "50% up")
+  check(questText(panel, "TRACKED") and questText(panel, "RISING") and questText(panel, "SHARE RISING") and questText(panel, "50% up")
     and not MOCK.ns.auctionPanel.lastError, "the Market page's pulse strip (" .. tostring(MOCK.ns.auctionPanel.lastError) .. ")")
   click(panel, "Tile HOT / SIGNALS")
   check(questText(panel, "HOT RIGHT NOW"), "the HOT tile opens Hot and signals")
@@ -14106,7 +14106,7 @@ function S.auctionMarket()
     check(not hasGrey and not hasVanity and tk[1] and tk[1].id == 2589,
       "the live ticker excludes grey trash and vanity spikes, placing freshly scanned movers at #1")
     MOCK.ns.auctionPanel.refresh()
-    check(questText(panel, "Live DB: +"), "header displays Live DB update telemetry")
+    check(questText(panel, "from searches"), "the header says how many prices came from searches")
   end
   MOCK.closeAuction()
 end

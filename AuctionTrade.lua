@@ -21,7 +21,7 @@ T.FLIPS = { { "20%", 20 }, { "30%", 30 }, { "50%", 50 } }
 T.DURATIONS = { { "12 h", 1 }, { "24 h", 2 }, { "48 h", 3 } }
 T.MINPROFITS = { { "Any", 0 }, { "1s", 100 }, { "10s", 1000 }, { "25s", 2500 }, { "1g", 10000 } }
 T.MAXBUYS = { { "No cap", 0 }, { "10s", 1000 }, { "1g", 10000 }, { "5g", 50000 }, { "25g", 250000 } }
-T.SORTS = { { "Profit", "profit" }, { "ROI %", "roi" }, { "Price", "low" }, { "Newest", "age" } }
+T.SORTS = { { "Profit", "profit" }, { "Return %", "roi" }, { "Price", "low" }, { "Newest", "age" } }
 T.BUDGETS = { { "No cap", 0 }, { "1g", 10000 }, { "5g", 50000 }, { "25g", 250000 }, { "100g", 1000000 } }
 local MIN_STEPS = { 0, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000 }
 local HEARTHSTONE = 6948
@@ -2322,7 +2322,7 @@ function T.refreshPopup()
   local est = popupEst(b)
   local each = tonumber(d.profit) or 0
   local roi = (d.low or 0) > 0 and math.floor(each * 100 / d.low + 0.5) or nil
-  popup.gain:SetText(signedMoney(each) .. " each" .. (roi and ("  (" .. roi .. "%)") or "")
+  popup.gain:SetText(signedMoney(each) .. " each" .. (roi and ("  (" .. (roi >= 0 and "+" or "") .. roi .. "%)") or "")
     .. (est and ("   Est. " .. signedMoney(est) .. " for " .. (b.qty or 1)) or ""))
   if (est or each) >= 0 then popup.gain:SetTextColor(0.45, 0.95, 0.55) else popup.gain:SetTextColor(1, 0.4, 0.35) end
   local label = T.dealLabel(popupID)
