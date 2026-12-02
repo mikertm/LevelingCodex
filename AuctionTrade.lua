@@ -2205,6 +2205,9 @@ local function makePopup()
   A.cardChrome(h)
   h.label = h:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   h.label:SetPoint("TOPLEFT", 12, -9)
+  h.label:SetWidth(196)
+  h.label:SetJustifyH("LEFT")
+  h.label:SetWordWrap(false)
   -- the deal's kind (and a flip's confidence) on a tinted tag, top right
   h.tagBg = h:CreateTexture(nil, "ARTWORK")
   h.tagBg:SetPoint("TOPRIGHT", -10, -6)
@@ -2303,7 +2306,10 @@ function T.refreshPopup()
   local d = b.deal
   local idx = 1
   for i, id in ipairs(list) do if id == popupID then idx = i end end
-  popup.label:SetText("SNIPE DEAL" .. (#list > 1 and ("  (" .. idx .. " of " .. #list .. ")") or ""))
+  -- how long ago the sniper saw it: an older live deal is likelier to be gone (it lapses at 120 s)
+  local age = T.live[popupID] and math.floor(now() - T.live[popupID]) or 0
+  popup.label:SetText("SNIPE DEAL" .. (#list > 1 and ("  (" .. idx .. " of " .. #list .. ")") or "")
+    .. (age >= 10 and ("  " .. age .. "s ago") or ""))
   local tag = T.POPUP_TAGS[d.kind == "vendor" and "vendor" or (d.conf or "fair")] or T.POPUP_TAGS.fair
   popup.tag:SetText(tag[1])
   popup.tagBg:SetColorTexture(tag[2][1], tag[2][2], tag[2][3], 0.85)

@@ -1714,8 +1714,8 @@ function pages.deals(W, top, H)
 
   proBtn(sn.on and "Stop sniping" or "Snipe deals", x + 8, y + 6, 132, 23, "radar", function()
     A().retarget(view.deals); A().toggleSnipe()
-  end, { label = "Snipe deals", lit = sn.on, enabled = A().snipeAvailable(), tip = "Sniper radar",
-    tipText = "Watch checks your smart watch list & pinned (*) items; Newest sweeps pages 1-4 of newest & cheapest listings; Pages continuously scans every auction house page on its own." })
+  end, { label = "Snipe deals", lit = sn.on, enabled = A().snipeAvailable(), tip = "Snipe deals",
+    tipText = "Watch list: searches your pinned (*) items and the ones most likely to sell cheap.\nNewest: reads the first pages of new and cheapest listings.\nPages: reads every auction house page in turn.\nBuying always stays your click." })
   proBtn(db.noSnipeSound and "Mute" or "Sfx", x + 143, y + 6, 37, 23, "pill", function()
     db.noSnipeSound = not db.noSnipeSound
   end, { label = "Snipe sound", lit = not db.noSnipeSound, tip = "Deal alert chime",
@@ -1756,7 +1756,7 @@ function pages.deals(W, top, H)
         else trade.buy(nextDeal.id) end
       end,
       { label = "Next deal", lit = nextAct == "confirm" or nextAct == "buy",
-        tip = "Rapid sniper trigger: " .. Q.plain(nextDeal.name),
+        tip = "Next deal: " .. Q.plain(nextDeal.name),
         tipText = nextAct == "cancel" and "Release the held quote to let scans and checks continue."
           or "Steps through your top deal: Check listings, buy at the quoted price, then confirm if asked." })
   else
@@ -1791,23 +1791,23 @@ function pages.deals(W, top, H)
       text(liveN .. (liveN == 1 and " live deal: +" or " live deals: +") .. ns.money(liveTotal) .. " potential profit"
         .. (liveBest and (" (best " .. Q.plain(liveBest.name):sub(1, 20) .. ")") or ""), cx, y + 5, cw, "small", ns.C.gold)
     elseif smode == "sweep" then
-      local head = "RADAR LIVE: page " .. math.max(1, sn.page or 1) .. " (" .. (sn.sortTag or "cheapest")
-        .. ", " .. ns.thousands(sn.priced or 0) .. " priced" .. ((sn.laps or 0) > 0 and (", lap " .. (sn.laps + 1)) or "") .. ")"
+      local head = "Sniping every page: page " .. math.max(1, sn.page or 1) .. " (" .. (sn.sortTag or "cheapest") .. " first, "
+        .. ns.thousands(sn.priced or 0) .. " prices read" .. ((sn.laps or 0) > 0 and (", lap " .. (sn.laps + 1)) or "") .. ")"
       text(head, cx, y + 5, cw, "small", GREEN)
     elseif smode == "newest" then
-      local head = "RADAR LIVE: " .. (sn.sortTag or "newest") .. " p." .. math.max(1, sn.page or 1) .. "/" .. A().NEWEST_PAGES
-        .. " (" .. ns.thousands(sn.checked) .. " sweeps, " .. ns.thousands(sn.priced or 0) .. " priced)"
+      local head = "Sniping " .. (sn.sortTag or "newest") .. " listings: page " .. math.max(1, sn.page or 1) .. " of " .. A().NEWEST_PAGES
+        .. " (" .. ns.thousands(sn.checked) .. " sweeps, " .. ns.thousands(sn.priced or 0) .. " prices read)"
       text(head, cx, y + 5, cw, "small", GREEN)
     else
       local pinned = T().watchCount and T().watchCount() or 0
-      local head = "RADAR LIVE: watching " .. #sn.list .. " " .. kindName .. "s (" .. ns.thousands(sn.checked) .. " checks"
+      local head = "Sniping: watching " .. #sn.list .. " " .. kindName .. " items (" .. ns.thousands(sn.checked) .. " searches"
         .. (pinned > 0 and (", " .. pinned .. " pinned") or "")
-        .. (sn.current and (", " .. Q.plain(sn.current):sub(1, 16)) or "") .. ")"
+        .. (sn.current and (", now " .. Q.plain(sn.current):sub(1, 16)) or "") .. ")"
       text(head, cx, y + 5, cw, "small", GREEN)
     end
   else
-    local potText = #rows > 0 and ("Potential haul: +" .. ns.money(profit) .. " across " .. #rows .. (#rows == 1 and " deal" or " deals") .. "  -  1c price guard on")
-      or "Radar idle: start Snipe deals (Pages scans every page; Newest sweeps fresh posts)."
+    local potText = #rows > 0 and ("Potential haul: +" .. ns.money(profit) .. " across " .. #rows .. (#rows == 1 and " deal" or " deals"))
+      or "Not sniping. Snipe deals searches for you; buying stays your click."
     text(potText, cx, y + 5, cw, "small", #rows > 0 and MINT or ns.C.dim)
   end
 
@@ -1882,6 +1882,10 @@ function pages.deals(W, top, H)
   end
   if (ss.resting or 0) > 0 then
     sessRows[#sessRows + 1] = { "Resting", ss.resting .. (ss.resting == 1 and " item" or " items") .. " with no deal lately" }
+  end
+  if (ss.pauses or 0) > 0 then
+    sessRows[#sessRows + 1] = { "Paused", ss.pauses .. (ss.pauses == 1 and " time" or " times") .. " (budget or gold)"
+      .. (sn.paused and "  (now)" or ""), nil, sn.paused and ORANGE or nil }
   end
   sessRows[#sessRows + 1] = note("Estimates assume you resell at the deal's price.")
   local sessHit = hit(cx + 3 * (mw + 4), y + 23, mw, 29, "Sniper session", nil, nil, "Sniper session")
