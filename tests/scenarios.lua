@@ -12949,6 +12949,37 @@ function S.auctionTrade()
   check(A.snipeResting() >= 1, "the session counts resting items")
   A.retarget(A.sniper.kind)
   check(not A.snipeRests("Restless Pebble"), "a filter change gives every item a fresh look")
+  -- the sniper pauses while nothing it finds could be bought (budget spent, gold short) and
+  -- carries on by itself once you can buy again
+  do
+    local db = MOCK.ns.db()
+    local budgetBefore = db.auctionBudget
+    db.auctionBudget = 1
+    A.sniper.holdRead = nil
+    A.toggleSnipe(true)
+    local before = #MOCK.browsed
+    MOCK.advance(5)
+    T.refresh()
+    check(A.sniper.on and A.sniper.paused == "budget" and #MOCK.browsed == before,
+      "a spent budget pauses the sniper's searches (" .. tostring(A.sniper.paused) .. ", " .. (#MOCK.browsed - before) .. " searches)")
+    check(chatHas("Sniper paused") and questText(card, "Paused:"), "the pause is said in chat and on the Deals deck")
+    db.auctionBudget = budgetBefore
+    MOCK.advance(5)
+    check(A.sniper.paused == nil and #MOCK.browsed > before and chatHas("Sniper back on"),
+      "clearing the budget lets it carry on")
+    local money = MOCK.money
+    MOCK.money = 0
+    A.sniper.holdRead = nil
+    MOCK.advance(5)
+    check(A.sniper.paused == "gold", "no gold pauses it too (" .. tostring(A.sniper.paused) .. ")")
+    MOCK.money = money
+    MOCK.advance(5)
+    check(A.sniper.paused == nil, "gold back: it carries on")
+    A.toggleSnipe(false)
+    local ids = {}
+    for id in pairs(T.live) do ids[#ids + 1] = id end
+    for _, id in ipairs(ids) do T.clearLiveDeal(id) end
+  end
   -- Watch-list pinning (*) puts a chosen item at #1 priority, and Pages mode continuously walks
   -- multi-page browse results, updating market price histories and finding deals past page 1.
   T.toggleWatch(2589, "Linen Cloth", true)

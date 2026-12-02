@@ -1067,6 +1067,40 @@ function A.snipeResting()
   return n
 end
 
+-- The sniper holds its searches while it couldn't buy anything it finds: this visit's budget
+-- (Deals > Budget) is used up, or your gold is under the cheapest deal it knows of (1c with none).
+-- -> reason ("budget"/"gold"), amount left, cheapest; nil while it can buy. Read at most every 2 s.
+A.SNIPE_HOLD_CHECK = 2
+function A.snipeHold()
+  local T = ns.auctionTrade
+  if not T then return nil end
+  local t = clk()
+  local h = snipe.holdRead
+  if h and t - h.at < A.SNIPE_HOLD_CHECK then return h.reason, h.left, h.cheapest end
+  local cheapest
+  for _, d in ipairs(T.deals and T.deals(snipe.kind) or {}) do
+    local low = tonumber(d.low)
+    if low and low > 0 and (not cheapest or low < cheapest) then cheapest = low end
+  end
+  local need = cheapest or 1
+  local reason, left
+  local budgetLeft = T.budgetLeft and T.budgetLeft()
+  local money = tonumber(GetMoney and GetMoney())
+  if budgetLeft and budgetLeft < need then reason, left = "budget", budgetLeft
+  elseif money and money < need then reason, left = "gold", money end
+  snipe.holdRead = { at = t, reason = reason, left = left, cheapest = cheapest }
+  return reason, left, cheapest
+end
+-- Words for the Deals deck and chat: "Paused: this visit's budget is spent" ...
+function A.snipeHoldText(reason, left, cheapest)
+  if reason == "budget" then
+    return (left or 0) > 0 and ("Paused: " .. ns.money(left) .. " of budget left, under the cheapest deal (" .. ns.money(cheapest or 1) .. ")")
+      or "Paused: this visit's budget is spent"
+  elseif reason == "gold" then
+    return "Paused: your gold (" .. ns.money(left or 0) .. ") can't cover the cheapest deal (" .. ns.money(cheapest or 1) .. ")"
+  end
+end
+
 function A.snipeAvailable() return has(api(), "SendBrowseQuery") end
 
 local function normalizeSnipeMode(m)
@@ -1102,7 +1136,7 @@ function A.toggleSnipe(on)
   if not open or not A.snipeAvailable() then ns.say("Open the auction house first."); return false end
   local mode = A.snipeMode()
   snipe.list, snipe.i, snipe.checked, snipe.laps, snipe.found = A.snipeList(), 0, 0, 0, 0
-  snipe.idle = {}
+  snipe.idle, snipe.paused, snipe.holdRead = {}, nil, nil
   snipe.page, snipe.priced, snipe.moreMode, snipe.verify, snipe.seen, snipe.verifiedAt, snipe.seenPage = 0, 0, nil, {}, {}, {}, {}
   if mode == "watch" and #snipe.list == 0 then
     ns.say("Nothing to watch yet: Scan all first, or switch the sniper to Newest or Pages.")
@@ -1128,7 +1162,7 @@ end
 function A.retarget(kind)
   kind = kind == "flip" and "flip" or "vendor"
   snipe.kind, snipe.pending, snipe.seen, snipe.verifiedAt = kind, nil, {}, {}
-  snipe.idle = {} -- other choices: every item gets a fresh look
+  snipe.idle, snipe.holdRead = {}, nil -- other choices: every item gets a fresh look
   if not snipe.on then return end
   snipe.list, snipe.i = A.snipeList(), 0
   if snipe.mode == "watch" and #snipe.list == 0 then
@@ -1201,6 +1235,25 @@ function A.pump()
   local fromSniper = false
   if #queue == 0 then
     if not snipe.on then return end
+    -- nothing it finds could be bought: wait (and say so once) instead of searching
+    local hold, left, cheapest = A.snipeHold()
+    if hold then
+      if snipe.paused ~= hold then
+        snipe.paused = hold
+        session.pauses = (session.pauses or 0) + 1
+        ns.say("Sniper " .. A.snipeHoldText(hold, left, cheapest):lower() .. ". It carries on by itself once you can buy again.")
+        refreshCard()
+      end
+      if not snipe.holdTimer then
+        snipe.holdTimer = true
+        ns.after(A.SNIPE_HOLD_CHECK, function() snipe.holdTimer = nil; A.pump() end)
+      end
+      return
+    elseif snipe.paused then
+      snipe.paused = nil
+      ns.say("Sniper back on: you can buy again.")
+      refreshCard()
+    end
     local mode = A.snipeMode()
     if mode == "newest" or mode == "sweep" then
       local C = api()

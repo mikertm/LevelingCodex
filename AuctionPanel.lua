@@ -1708,8 +1708,9 @@ function pages.deals(W, top, H)
   local y = top + deckH + 4
   local sn = A().sniper
   local smode = A().snipeMode()
-  surfaceDeck(x, y, w, 58, sn.on and GREEN or CYAN, false)
-  rect(x, y, 3, 58, sn.on and GREEN or CYAN, "OVERLAY")
+  local deckCol = sn.on and (sn.paused and ORANGE or GREEN) or CYAN
+  surfaceDeck(x, y, w, 58, deckCol, false)
+  rect(x, y, 3, 58, deckCol, "OVERLAY")
 
   proBtn(sn.on and "Stop sniping" or "Snipe deals", x + 8, y + 6, 132, 23, "radar", function()
     A().retarget(view.deals); A().toggleSnipe()
@@ -1770,7 +1771,15 @@ function pages.deals(W, top, H)
   local cx = x + 188
   local cw = w - 188 - actionW - 16
   local kindName = view.deals == "vendor" and "under-vendor" or (view.deals == "flip" and "flip" or "deal")
-  if basket.n > 0 and not (sn.on and (T().sniperHaul()) > 0) then
+  local hold, holdLeft, holdCheapest
+  if sn.on then hold, holdLeft, holdCheapest = A().snipeHold() end
+  if hold then
+    local words = A().snipeHoldText(hold, holdLeft, holdCheapest)
+    text(words, cx, y + 5, cw, "small", ORANGE)
+    hit(cx, y + 3, cw, 16, "Sniper paused", hold == "budget"
+      and "The sniper stops searching while nothing it finds fits this visit's budget.\nRaise or clear Budget (Deal filters) and it carries on."
+      or "The sniper stops searching while your gold can't buy the cheapest deal it knows.\nIt carries on once your gold covers it.", nil, "Sniper paused")
+  elseif basket.n > 0 and not (sn.on and (T().sniperHaul()) > 0) then
     text("Ready to buy: " .. basket.n .. (basket.n == 1 and " deal, " or " deals, ") .. ns.money(basket.cost) .. " for est. "
       .. signed(basket.est) .. (basket.n > 1 and "  -  Next deal buys them in turn" or ""), cx, y + 5, cw, "small", MINT)
     hit(cx, y + 3, cw, 16, "Ready to buy", "Each checked deal's next click: " .. ns.money(basket.cost) .. ", est. " .. signed(basket.est)
