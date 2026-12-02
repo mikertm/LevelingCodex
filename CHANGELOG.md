@@ -2,7 +2,8 @@
 
 ## v0.37.0
 
-- **Community guide packs get their own home.** Guides from guide pack addons now show in **Quests > Routes > Packs**, one section per pack with its author, version and the pack's own groups (Speed leveling, Dungeon quests and so on). A pack that couldn't load shows there too, with what's wrong.
+- **Community guide packs get their own home.** Guide packs from other addons now have their own **Packs** entry in the Quests tab. Each pack is one card with its author, how many of its guides you've done and the guide that fits your level; the pack you're following comes first. A pack's page shows the guides for your level first, then all its guides folded by group or level band, so a pack with 60 guides is no longer one long list. A pack that couldn't load shows there too, with what's wrong.
+- **A tidier Quests tab.** Every page now opens the same way: a heading with its tag, and the way back always in the top right corner. Menu cards (Options, Quest log, level bands) are one size and show their counts, button rows share the width evenly, and the parchment card is kept for your current step. The Step tools page has a proper heading instead of a button over the page.
 - **`/codex packs`** lists your installed guide packs and any problems, so you can tell a pack author exactly what to fix.
 - **Guide pack API 2 for authors.** Guides can be limited to a class or race, have a top level, chain into the next guide (it starts by itself, even when it waits for your next level), group under headings, and use every Codex step kind: flights, flight paths, hearthstone, grinding, collecting and buying items, plus quest and level conditions on any step. Packs can hold up to 200 guides of 1,000 steps. Error messages now say exactly which guide, step and field is wrong. Version 2 guides use your Codex auto-accept, auto turn-in and auto-fly settings. Packs made for version 1 keep working as before. See GUIDE_PACK_API.md and the example pack on GitHub.
 
