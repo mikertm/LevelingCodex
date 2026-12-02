@@ -187,5 +187,21 @@ class LootCompareTests(unittest.TestCase):
         ''')
 
 
-if __name__ == '__main__':
+    def test_misc_weapons_and_fishing_poles_suit_every_class(self):
+        # Michael (2026-12-02): a Mining Pick (Miscellaneous, subclass 14) said his warrior can't use it.
+        self.lua.execute('''
+          for _,c in ipairs({"WARRIOR","MAGE","ROGUE","PRIEST","DRUID","HUNTER","PALADIN","SHAMAN","WARLOCK"}) do
+            for _,sub in ipairs({14,20}) do
+              local pick=item(77,1,sub==20 and "INVTYPE_2HWEAPON" or "INVTYPE_WEAPONMAINHAND"); pick.classID=2; pick.subclassID=sub; pick.damage=1.5; pick.speed=2
+              local x=ctx(); x.class=c; x.proficiencies={armor=1,weapons={},weaponKnown=true,dualWield=false,shield=false}
+              local r=L.compare(pick,x)
+              assert(r.verdict~="cannotEquip",c..": subclass "..sub.." can be equipped ("..tostring(r.reason)..")")
+            end
+          end
+          local axe=item(78,1,"INVTYPE_2HWEAPON"); axe.classID=2; axe.subclassID=1; axe.damage=5; axe.speed=3
+          local x=ctx(); x.class="MAGE"
+          assert(L.compare(axe,x).verdict=="cannotEquip","a mage still can't use a two-handed axe")
+        ''')
+
+if __name__=='__main__':
     unittest.main()
