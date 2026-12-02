@@ -438,6 +438,17 @@ function A.age(t)
   return math.floor(s / 86400 + 0.5) .. " days ago"
 end
 
+-- The age in a few characters for the tooltip: "now", "22m", "3h", "2d".
+function A.shortAge(t)
+  t = tonumber(t)
+  if not t then return "never" end
+  local s = math.max(0, now() - t)
+  if s < 90 then return "now" end
+  if s < 3600 then return math.floor(s / 60 + 0.5) .. "m" end
+  if s < 86400 * 2 then return math.floor(s / 3600 + 0.5) .. "h" end
+  return math.floor(s / 86400 + 0.5) .. "d"
+end
+
 function A.trendText(p)
   if not p or not p.trend then return end
   if math.abs(p.trend) <= 5 then return "steady" end
@@ -2122,7 +2133,7 @@ function A.tooltipLines(id, shift, count, vendorLine)
   if vendorLine and vendor and vendor > 0 then add("Vendor: " .. each(vendor)) end
   if p then
     -- the price's age (and where it came from) rides on the first auction line, in grey
-    local stamp = A.age(p.at) .. (fromAtor and ", Auctionator" or (p.shared and ", shared" or ""))
+    local stamp = A.shortAge(p.at) .. (fromAtor and ", Auctionator" or (p.shared and ", shared" or ""))
     local function stamped(line)
       if not stamp then return line end
       local l = line .. "  " .. GREY .. "(" .. stamp .. ")|r"
@@ -2139,9 +2150,11 @@ function A.tooltipLines(id, shift, count, vendorLine)
     end
     -- the price (with its age) on the Auction line, the last days' range on its own line under it
     -- (Michael, 2026-12-02: on one line the tooltip grew too wide)
+    -- the age goes on the Range line, right of the gauge (Michael, 2026-12-02), else on Auction
+    local function onAuction(line) return gauge ~= "" and line or stamped(line) end
     if fromAtor then -- Auctionator shows the price
-    elseif p.n > 0 and p.low then add(stamped("Auction: " .. each(p.low)))
-    else add(stamped("Auction: none listed")) end
+    elseif p.n > 0 and p.low then add(onAuction("Auction: " .. each(p.low)))
+    else add(onAuction("Auction: none listed")) end
     if gauge ~= "" then add(stamped("Range: " .. gauge)) end
     local v, vc = A.verdict(p, vendor)
     if v then

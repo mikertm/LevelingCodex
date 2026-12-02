@@ -2,7 +2,7 @@
 
 ## v0.36.2
 
-- The price tooltip's range gauge shows the lowest and highest price of the last days on either side again, on its own line under Auction so the tooltip stays narrow.
+- The price tooltip's range gauge shows the lowest and highest price of the last days on either side again, on its own line under Auction so the tooltip stays narrow, with how old the price is in short form ("22m") to its right.
 
 ## v0.36.1
 
