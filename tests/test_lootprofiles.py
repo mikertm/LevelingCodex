@@ -107,4 +107,50 @@ class LootProfileTests(unittest.TestCase):
           assert(ns.loot.profile({class="WARRIOR"}).label=="Fury","a profile you chose stays")
         ''')
 
+    def test_every_spec_has_forever_weights_and_sane_picks(self):
+        self.lua.globals().load_module((ROOT/'TalentTreeData.lua').read_text(encoding='utf-8'))
+        self.lua.globals().load_module((ROOT/'TalentPaths.lua').read_text(encoding='utf-8'))
+        self.lua.globals().load_module((ROOT/'LootCompare.lua').read_text(encoding='utf-8'))
+        self.lua.execute((ROOT/'Data.lua').read_text(encoding='utf-8'))
+        self.lua.execute('''
+          local function item(st) return {stats=st,complete={stats=true,effects=true}} end
+          local strPlate=item({str=10,sta=8,armor=300})
+          local agiInt=item({agi=10,int=10,armor=300})
+          local agiMail=item({agi=12,sta=6,armor=200})
+          local strMail=item({str=12,sta=6,armor=200})
+          local caster=item({int=8,sp=12,sta=4,armor=50})
+          local brute=item({str=10,agi=10,sta=4,armor=50})
+          local tankPiece=item({sta=12,defense=6,armor=400})
+          local dpsPiece=item({str=12,agi=8,sta=3,armor=400})
+          local function score(p,it) return ns.loot.score(it,p).value end
+          for c,paths in pairs(ns.TALENT_PATHS) do for _,path in ipairs(paths) do
+            if path.key~="custom" then
+              local p=ns.loot.profile({class=c,profileKey=path.key,level=60})
+              local spec=ns.loot.SPECS[c] and ns.loot.SPECS[c][path.spec]
+              assert(spec,c..": "..tostring(path.spec).." has no Forever weights")
+              local id=c..":"..path.spec
+              assert(p.weights.hit==p.weights.spellHit and p.weights.crit==p.weights.spellCrit,id..": Forever's Hit and Crit are one stat")
+              if spec.kind=="caster" or spec.kind=="healer" then
+                assert(score(p,caster)>score(p,brute),id..": a caster item beats a strength/agility one")
+                assert(not p.weights.str and not p.weights.ap,id..": casters ignore strength and attack power")
+              end
+              if spec.kind=="tank" then assert(score(p,tankPiece)>score(p,dpsPiece),id..": a tank takes Stamina, Defense and armor") end
+              -- (Retribution: Champion of the Light turns Intellect into spell damage in Forever.)
+              if c=="WARRIOR" or (c=="PALADIN" and path.spec=="Protection") then
+                assert(score(p,strPlate)>score(p,agiInt),id..": Strength plate beats Agility/Intellect plate")
+              end
+              if c=="HUNTER" or c=="ROGUE" then
+                assert(score(p,agiMail)>=score(p,strMail)*0.95,id..": Agility is at least as good as Strength")
+              end
+            end
+          end end
+          -- Mental Dexterity: an Enhancement shaman's Intellect grows with the talent's ranks.
+          local low=ns.loot.profile({class="SHAMAN",profileKey="guide",level=10}).weights.int
+          local high=ns.loot.profile({class="SHAMAN",profileKey="guide",level=60}).weights.int
+          assert(high>low+1,"Mental Dexterity adds Intellect ("..low.." -> "..high..")")
+          -- Forever: healing gear also gives a third as much spell damage.
+          local mage=ns.loot.profile({class="MAGE",profileKey="guide",level=60})
+          assert(score(mage,item({heal=30}))>0,"bonus healing counts a third for a caster")
+        ''')
+
 if __name__=='__main__': unittest.main()

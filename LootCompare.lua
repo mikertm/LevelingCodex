@@ -147,6 +147,8 @@ function L.score(item, profile)
   -- An older "damage and healing done by magical spells" line is healing too; Forever's own
   -- healing gear lists healing on its own (Data: heal), so only spell power without it counts.
   if stats.sp and not stats.heal and not item.spDamageOnly then value = value + stats.sp * (weights.heal or 0) end
+  -- Forever: bonus healing also gives a third as much spell damage.
+  if stats.heal and not stats.sp then value = value + stats.heal / 3 * (weights.sp or 0) end
   local w = profile.weapon or {}
   local ranged = item.slot == "INVTYPE_RANGED" or item.slot == "INVTYPE_RANGEDRIGHT" or item.slot == "INVTYPE_THROWN"
   local wand = item.classID == 2 and item.subclassID == 19
