@@ -13325,6 +13325,30 @@ function S.auctionQuickSellKept()
   MOCK.closeAuction()
 end
 
+-- Live check off: opening the auction house (straight onto Quick Sell) searches none of your bag items.
+function S.auctionLiveOff()
+  LevelingCodexDB = LevelingCodexDB or {}
+  LevelingCodexDB.auctionNoLiveCheck = true
+  MOCK.bagItems = {
+    { name = "Linen Cloth", id = 2589, quality = 1, level = 1, sell = 13, count = 20, class = "Trade Goods" },
+    { name = "Wool Cloth", id = 2592, quality = 1, level = 1, sell = 33, count = 5, class = "Trade Goods" },
+  }
+  MOCK.auctions = { { id = 2589, name = "Linen Cloth", count = 30, buyout = 3000 }, { id = 2592, name = "Wool Cloth", count = 4, buyout = 640 } }
+  S.login()
+  if MOCK.minimal then return end
+  MOCK.openAuction()
+  MOCK.advance(2)
+  click(AuctionHouseFrame, "Quick Sell")
+  MOCK.advance(10)
+  MOCK.closeAuction()
+  MOCK.advance(1)
+  MOCK.searched, MOCK.browsed = 0, {}
+  MOCK.openAuction()
+  MOCK.advance(15)
+  check((MOCK.searched or 0) == 0 and #MOCK.browsed == 0,
+    "with Live check off, opening the auction house searches nothing (" .. (MOCK.searched or 0) .. " item searches, " .. #MOCK.browsed .. " browses)")
+end
+
 function S.auctionQuickSell()
   local day = math.floor((1700000000 + math.floor(MOCK.time)) / 86400)
   local function hist(low, n, before, vendor, days)
