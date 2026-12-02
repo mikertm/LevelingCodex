@@ -1567,8 +1567,18 @@ function pages.deals(W, top, H)
   local profit = 0
   for _, d in ipairs(rows) do profit = profit + (T().potential(d)) end
 
-  -- 1. Filter & Custom Threshold Console Deck
-  surfaceDeck(x, top, w, 80, ns.C.gold, true)
+  -- 1. Filter & Custom Threshold Console Deck: folded to one line by default (the kind, a summary of
+  -- the limits and the deal count), opened with Filters; the choice is kept (db.auctionDealFilters)
+  local filtersOpen = db.auctionDealFilters and true or false
+  local deckH = filtersOpen and 80 or 32
+  local curMin = T().minProfit()
+  local function filterToggle(fx, fy, fh)
+    proBtn(filtersOpen and "Hide filters" or "Filters", fx, fy, 88, fh, filtersOpen and "pill" or "gold", function()
+      db.auctionDealFilters = not filtersOpen or nil
+    end, { label = "Deal filters", lit = filtersOpen, tip = "Deal filters",
+      tipText = filtersOpen and "Fold the filters into one line." or "Min profit, Flip %, Max pay, Sort, Budget and risky flips." })
+  end
+  surfaceDeck(x, top, w, deckH, ns.C.gold, true)
   local y1 = top + 6
   local kx = x + 8
   for _, k in ipairs(KINDS) do
@@ -1579,96 +1589,123 @@ function pages.deals(W, top, H)
     kx = kx + kw + 3
   end
 
-  local curMin = T().minProfit()
-  local mins, minLit = {}, nil
-  for i, e in ipairs(T().MINPROFITS) do mins[i] = e[1]; if e[2] == curMin then minLit = i end end
-  text("Min", x + 244, y1 + 4, 26, "dim", ns.C.gold, "RIGHT")
-  proPills(x + 274, y1, 206, 21, mins, minLit, function(i)
-    T().setMinProfit(T().MINPROFITS[i][2]); offsets.deals = 0; A().retarget(view.deals)
-  end, "At least ")
+  if not filtersOpen then
+    -- one line: what the filters are set to, the deal count, and Filters to open them
+    local maxB, bud = T().maxBuy(), T().budget()
+    local parts = { "Min " .. (curMin > 0 and ns.money(curMin) or "any") }
+    if view.deals == "flip" then parts[#parts + 1] = "Flip " .. T().flipPct() .. "%" end
+    parts[#parts + 1] = "Max pay " .. (maxB > 0 and ns.money(maxB) or "no cap")
+    local left = T().budgetLeft()
+    parts[#parts + 1] = "Budget " .. (bud > 0 and (ns.money(left or 0) .. " left") or "no cap")
+    local spent = T().visit.spent or 0
+    if spent > 0 then parts[#parts + 1] = "spent " .. ns.money(spent) .. ", est. " .. signed(T().visit.est or 0) end
+    if view.deals == "flip" then parts[#parts + 1] = T().skipRisky() and "risky hidden" or "risky shown" end
+    for _, so in ipairs(T().SORTS) do if so[2] == T().dealSort() then parts[#parts + 1] = "sorted by " .. so[1] end end
+    local sumX = kx + 8
+    local badgeW = 86
+    local sumW = x + w - 8 - 92 - badgeW - 6 - sumX
+    text(table.concat(parts, "  |  "), sumX, y1 + 5, sumW, "small", ns.C.light)
+    hit(sumX, y1, sumW, 21, "Deal filters", table.concat(parts, "\n") .. "\n\nClick to change them.", function()
+      db.auctionDealFilters = true
+    end, "Filter summary")
+    local badgeX = x + w - 8 - 92 - badgeW - 4
+    rect(badgeX, y1, badgeW, 21, #rows > 0 and { 0.06, 0.20, 0.12, 0.92 } or { 0.06, 0.08, 0.10, 0.85 }, "BORDER")
+    rect(badgeX, y1, 2, 21, #rows > 0 and GREEN or ns.C.dim, "ARTWORK")
+    text(#rows .. (#rows == 1 and " deal" or " deals"), badgeX + 6, y1 + 4, badgeW - 10, "small", #rows > 0 and MINT or ns.C.dim, "CENTER")
+    filterToggle(x + w - 96, y1, 21)
+    if minBox then minBox:Hide() end
+  else
+    local mins, minLit = {}, nil
+    for i, e in ipairs(T().MINPROFITS) do mins[i] = e[1]; if e[2] == curMin then minLit = i end end
+    text("Min", x + 244, y1 + 4, 26, "dim", ns.C.gold, "RIGHT")
+    proPills(x + 274, y1, 206, 21, mins, minLit, function(i)
+      T().setMinProfit(T().MINPROFITS[i][2]); offsets.deals = 0; A().retarget(view.deals)
+    end, "At least ")
 
-  -- Custom minimum profit stepper + editable coin box
-  local mx = x + 486
-  proBtn("-", mx, y1, 20, 21, "ghost", function() T().stepMinProfit(-1); offsets.deals = 0; A().retarget(view.deals) end,
-    { label = "Min profit -", tip = "Lower min profit", tipText = "Step minimum profit down." })
-  rect(mx + 22, y1, 68, 21, { 0.02, 0.03, 0.05, 0.96 }, "BORDER")
-  rect(mx + 22, y1, 68, 1, { ns.C.gold[1], ns.C.gold[2], ns.C.gold[3], 0.55 }, "ARTWORK")
-  rect(mx + 22, y1 + 20, 68, 1, { ns.C.gold[1], ns.C.gold[2], ns.C.gold[3], 0.55 }, "ARTWORK")
-  if not minBox then makeMinBox() end
-  minBox:ClearAllPoints()
-  minBox:SetPoint("TOPLEFT", body, "TOPLEFT", mx + 23, -(y1 + 1))
-  minBox:SetSize(66, 19)
-  minBox.codexLabel = "Custom min profit"
-  if not (has(minBox, "HasFocus") and minBox:HasFocus()) then
-    minBox:SetText(curMin > 0 and ns.money(curMin) or "Any")
+    -- Custom minimum profit stepper + editable coin box
+    local mx = x + 486
+    proBtn("-", mx, y1, 20, 21, "ghost", function() T().stepMinProfit(-1); offsets.deals = 0; A().retarget(view.deals) end,
+      { label = "Min profit -", tip = "Lower min profit", tipText = "Step minimum profit down." })
+    rect(mx + 22, y1, 68, 21, { 0.02, 0.03, 0.05, 0.96 }, "BORDER")
+    rect(mx + 22, y1, 68, 1, { ns.C.gold[1], ns.C.gold[2], ns.C.gold[3], 0.55 }, "ARTWORK")
+    rect(mx + 22, y1 + 20, 68, 1, { ns.C.gold[1], ns.C.gold[2], ns.C.gold[3], 0.55 }, "ARTWORK")
+    if not minBox then makeMinBox() end
+    minBox:ClearAllPoints()
+    minBox:SetPoint("TOPLEFT", body, "TOPLEFT", mx + 23, -(y1 + 1))
+    minBox:SetSize(66, 19)
+    minBox.codexLabel = "Custom min profit"
+    if not (has(minBox, "HasFocus") and minBox:HasFocus()) then
+      minBox:SetText(curMin > 0 and ns.money(curMin) or "Any")
+    end
+    minBox:Show()
+    proBtn("+", mx + 92, y1, 20, 21, "ghost", function() T().stepMinProfit(1); offsets.deals = 0; A().retarget(view.deals) end,
+      { label = "Min profit +", tip = "Raise min profit", tipText = "Step minimum profit up." })
+    proBtn("Set", mx + 114, y1, 32, 21, "gold", function() applyMinBox() end,
+      { label = "Set min profit", tip = "Apply custom min profit", tipText = "Filter out deals below the typed coin amount (e.g. 25c, 5s, 50s, 2g)." })
+
+    -- Deal count badge on top right
+    local badgeX = mx + 152
+    local badgeW = math.max(96, x + w - 8 - badgeX) - 92
+    filterToggle(x + w - 96, y1, 21)
+    rect(badgeX, y1, badgeW, 21, #rows > 0 and { 0.06, 0.20, 0.12, 0.92 } or { 0.06, 0.08, 0.10, 0.85 }, "BORDER")
+    rect(badgeX, y1, 2, 21, #rows > 0 and GREEN or ns.C.dim, "ARTWORK")
+    text(#rows .. (#rows == 1 and " deal" or " deals"), badgeX + 6, y1 + 4, badgeW - 10, "small", #rows > 0 and MINT or ns.C.dim, "CENTER")
+
+    -- Row 2 of Filter Console: Flip %, Max Pay Cap, Sort Mode
+    local y2 = top + 31
+    local flips, flipLit = {}, nil
+    for i, e in ipairs(T().FLIPS) do flips[i] = e[1]; if e[2] == T().flipPct() then flipLit = i end end
+    -- Flip at and risky flips only matter on Flips: dimmed (still clickable) under vendor
+    local onFlips = view.deals == "flip"
+    text("Flip", x + 8, y2 + 3, 28, "dim", onFlips and ns.C.gold or ns.C.dim)
+    proPills(x + 36, y2, 126, 19, flips, flipLit, function(i)
+      db.auctionFlipPct = T().FLIPS[i][2]; offsets.deals = 0; A().retarget(view.deals)
+    end, "Flip at ", { "Flips at least 20% under the usual price.", "Flips at least 30% under the usual price.",
+      "Flips at least 50% under the usual price." })
+    if not onFlips then
+      hit(x + 8, y2, 154, 19, "Flip at", "Only used on Flips: how far under its usual price a listing must be.", function()
+        view.deals = "flip"; offsets.deals = 0; A().retarget(view.deals)
+      end, "Flip at (Flips only)")
+    end
+
+    local maxLabels, maxLit, curMax = {}, nil, T().maxBuy()
+    for i, e in ipairs(T().MAXBUYS) do maxLabels[i] = e[1]; if e[2] == curMax then maxLit = i end end
+    text("Max pay", x + 168, y2 + 3, 50, "dim", ns.C.gold, "RIGHT")
+    proPills(x + 222, y2, 232, 19, maxLabels, maxLit, function(i)
+      T().setMaxBuy(T().MAXBUYS[i][2]); offsets.deals = 0
+    end, "Max buy ")
+
+    local sortLabels, sortLit, curSort = {}, 1, T().dealSort()
+    for i, e in ipairs(T().SORTS) do sortLabels[i] = e[1]; if e[2] == curSort then sortLit = i end end
+    text("Sort", x + 460, y2 + 3, 30, "dim", ns.C.gold, "RIGHT")
+    proPills(x + 494, y2, w - 502, 19, sortLabels, sortLit, function(i)
+      db.auctionDealSort = T().SORTS[i][2]; offsets.deals = 0
+    end, "Sort deals ")
+
+    -- Row 3: spending budget for this visit, risky flips
+    local y3 = top + 55
+    local budLabels, budLit, curBud = {}, nil, T().budget()
+    for i, e in ipairs(T().BUDGETS) do budLabels[i] = e[1]; if e[2] == curBud then budLit = i end end
+    text("Budget", x + 8, y3 + 3, 44, "dim", ns.C.gold)
+    proPills(x + 54, y3, 262, 19, budLabels, budLit, function(i) db.auctionBudget = T().BUDGETS[i][2] end, "Budget ",
+      { "No spending cap.", "Buy at most 1g of deals this visit.", "Buy at most 5g of deals this visit.",
+        "Buy at most 25g of deals this visit.", "Buy at most 100g of deals this visit." })
+    local left = T().budgetLeft()
+    local spent = T().visit.spent
+    local est = T().visit.est or 0
+    local estText = spent > 0 and (", est. " .. signed(est)) or ""
+    local budText = left and ("Spent " .. ns.money(spent) .. " of " .. ns.money(curBud) .. estText .. (left == 0 and ": budget used up" or ""))
+      or (spent > 0 and ("Spent " .. ns.money(spent) .. " this visit" .. estText) or "Spent nothing this visit")
+    text(budText, x + 324, y3 + 3, w - 324 - 150, "dim", left == 0 and RED or ns.C.light)
+    local risky = T().skipRisky()
+    proBtn(risky and "Risky flips hidden" or "Risky flips shown", x + w - 146, y3, 138, 19, "pill", function()
+      db.auctionSkipRisky = not risky or nil; offsets.deals = 0; A().retarget(view.deals)
+    end, { label = "Skip risky flips", lit = risky, tip = "Risky flips",
+      tipText = "Each flip gets SAFE, FAIR or RISKY from its days of prices, how many are listed and how steady the price is. Hidden: the list and the sniper leave RISKY ones out." })
   end
-  minBox:Show()
-  proBtn("+", mx + 92, y1, 20, 21, "ghost", function() T().stepMinProfit(1); offsets.deals = 0; A().retarget(view.deals) end,
-    { label = "Min profit +", tip = "Raise min profit", tipText = "Step minimum profit up." })
-  proBtn("Set", mx + 114, y1, 32, 21, "gold", function() applyMinBox() end,
-    { label = "Set min profit", tip = "Apply custom min profit", tipText = "Filter out deals below the typed coin amount (e.g. 25c, 5s, 50s, 2g)." })
-
-  -- Deal count badge on top right
-  local badgeX = mx + 152
-  local badgeW = math.max(96, x + w - 8 - badgeX)
-  rect(badgeX, y1, badgeW, 21, #rows > 0 and { 0.06, 0.20, 0.12, 0.92 } or { 0.06, 0.08, 0.10, 0.85 }, "BORDER")
-  rect(badgeX, y1, 2, 21, #rows > 0 and GREEN or ns.C.dim, "ARTWORK")
-  text(#rows .. (#rows == 1 and " deal" or " deals"), badgeX + 6, y1 + 4, badgeW - 10, "small", #rows > 0 and MINT or ns.C.dim, "CENTER")
-
-  -- Row 2 of Filter Console: Flip %, Max Pay Cap, Sort Mode
-  local y2 = top + 31
-  local flips, flipLit = {}, nil
-  for i, e in ipairs(T().FLIPS) do flips[i] = e[1]; if e[2] == T().flipPct() then flipLit = i end end
-  -- Flip at and risky flips only matter on Flips: dimmed (still clickable) under vendor
-  local onFlips = view.deals == "flip"
-  text("Flip", x + 8, y2 + 3, 28, "dim", onFlips and ns.C.gold or ns.C.dim)
-  proPills(x + 36, y2, 126, 19, flips, flipLit, function(i)
-    db.auctionFlipPct = T().FLIPS[i][2]; offsets.deals = 0; A().retarget(view.deals)
-  end, "Flip at ", { "Flips at least 20% under the usual price.", "Flips at least 30% under the usual price.",
-    "Flips at least 50% under the usual price." })
-  if not onFlips then
-    hit(x + 8, y2, 154, 19, "Flip at", "Only used on Flips: how far under its usual price a listing must be.", function()
-      view.deals = "flip"; offsets.deals = 0; A().retarget(view.deals)
-    end, "Flip at (Flips only)")
-  end
-
-  local maxLabels, maxLit, curMax = {}, nil, T().maxBuy()
-  for i, e in ipairs(T().MAXBUYS) do maxLabels[i] = e[1]; if e[2] == curMax then maxLit = i end end
-  text("Max pay", x + 168, y2 + 3, 50, "dim", ns.C.gold, "RIGHT")
-  proPills(x + 222, y2, 232, 19, maxLabels, maxLit, function(i)
-    T().setMaxBuy(T().MAXBUYS[i][2]); offsets.deals = 0
-  end, "Max buy ")
-
-  local sortLabels, sortLit, curSort = {}, 1, T().dealSort()
-  for i, e in ipairs(T().SORTS) do sortLabels[i] = e[1]; if e[2] == curSort then sortLit = i end end
-  text("Sort", x + 460, y2 + 3, 30, "dim", ns.C.gold, "RIGHT")
-  proPills(x + 494, y2, w - 502, 19, sortLabels, sortLit, function(i)
-    db.auctionDealSort = T().SORTS[i][2]; offsets.deals = 0
-  end, "Sort deals ")
-
-  -- Row 3: spending budget for this visit, risky flips
-  local y3 = top + 55
-  local budLabels, budLit, curBud = {}, nil, T().budget()
-  for i, e in ipairs(T().BUDGETS) do budLabels[i] = e[1]; if e[2] == curBud then budLit = i end end
-  text("Budget", x + 8, y3 + 3, 44, "dim", ns.C.gold)
-  proPills(x + 54, y3, 262, 19, budLabels, budLit, function(i) db.auctionBudget = T().BUDGETS[i][2] end, "Budget ",
-    { "No spending cap.", "Buy at most 1g of deals this visit.", "Buy at most 5g of deals this visit.",
-      "Buy at most 25g of deals this visit.", "Buy at most 100g of deals this visit." })
-  local left = T().budgetLeft()
-  local spent = T().visit.spent
-  local est = T().visit.est or 0
-  local estText = spent > 0 and (", est. " .. signed(est)) or ""
-  local budText = left and ("Spent " .. ns.money(spent) .. " of " .. ns.money(curBud) .. estText .. (left == 0 and ": budget used up" or ""))
-    or (spent > 0 and ("Spent " .. ns.money(spent) .. " this visit" .. estText) or "Spent nothing this visit")
-  text(budText, x + 324, y3 + 3, w - 324 - 150, "dim", left == 0 and RED or ns.C.light)
-  local risky = T().skipRisky()
-  proBtn(risky and "Risky flips hidden" or "Risky flips shown", x + w - 146, y3, 138, 19, "pill", function()
-    db.auctionSkipRisky = not risky or nil; offsets.deals = 0; A().retarget(view.deals)
-  end, { label = "Skip risky flips", lit = risky, tip = "Risky flips",
-    tipText = "Each flip gets SAFE, FAIR or RISKY from its days of prices, how many are listed and how steady the price is. Hidden: the list and the sniper leave RISKY ones out." })
 
   -- 2. Sniper Radar, Live P&L Scoreboard & Rapid Trigger Deck
-  local y = top + 84
+  local y = top + deckH + 4
   local sn = A().sniper
   local smode = A().snipeMode()
   surfaceDeck(x, y, w, 58, sn.on and GREEN or CYAN, false)
@@ -1842,7 +1879,7 @@ function pages.deals(W, top, H)
   sessHit.tipRows = sessRows
 
   -- 3. Column Header Bar + Graphical Deal Cards
-  y = top + 146
+  y = top + deckH + 66
   rect(x, y, w, 18, { 0.03, 0.05, 0.08, 0.94 }, "BORDER")
   rect(x, y + 17, w, 1, { ns.C.gold[1], ns.C.gold[2], ns.C.gold[3], 0.30 }, "ARTWORK")
   text("ITEM & SUPPLY", x + 10, y + 3, 180, "dim", ns.C.gold)

@@ -6,6 +6,8 @@
 - **A clearer snipe pop-up.** Step through live deals with Next. Each deal shows a VENDOR or FLIP tag (flips include SAFE, FAIR or RISKY), its profit per item and its return.
 - **A smarter sniper.** On Watch, items that keep turning up nothing near a deal sit out a lap or two, so more searches go to items that do find deals. The session tooltip shows searches per minute and how many items are resting.
 - **A tidier Sniped for vendor list.** Each item fits on one line with what you paid. The most valuable items come first, and anything that doesn't fit is summed on the last line.
+- **A roomier Deals page.** The filters fold into one summary line (Min, Max pay, Budget, what you've spent this visit), leaving room for more deals. Click Filters or the summary to change them, and the Codex remembers which way you left them.
+- **Catch up on prices when you log in.** If your last scan is over an hour old, the Codex asks other Codex users on the realm once. One player with a scan under 30 minutes old sends back up to 900 of their most valuable prices, so tooltips and deals work before you scan. Shared prices are checked the same way as always, and you can turn sharing off on the Scan page.
 - **See where prices come from.** The Scan page counts items whose newest price came from another Codex user, and deals priced from shared data say so.
 - **No more "blocked" error when you close a game window with a controller.** Pressing B (or Escape) at a vendor or quest giver could show "LevelingCodex has been blocked from an action only available to the Blizzard UI". The Codex windows now close on Escape their own way and leave the game's close alone.
 
