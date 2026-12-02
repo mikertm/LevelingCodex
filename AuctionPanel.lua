@@ -322,7 +322,7 @@ local function text(s, x, y, w, kind, color, justify, wrap)
   f:SetText(s or "")
   local c = color or ns.C.light
   f:SetTextColor(c[1], c[2], c[3], c[4] or 1)
-  return wrap and math.max(12, tonumber(f:GetStringHeight()) or 12) or 14
+  return wrap and math.max(12, tonumber(f:GetStringHeight()) or 12) or 14, f
 end
 
 local function rect(x, y, w, h, color, layer)
@@ -660,9 +660,23 @@ local function statTile(x, y, w, h, label, value, sub, color, tip, onClick)
   rect(x, y, 2, h, col, "ARTWORK")
   rect(x, y, w, 1, { col[1], col[2], col[3], 0.35 }, "ARTWORK")
   text(label, x + 8, y + 4, w - 12, "dim", ns.C.dim)
-  text(value, x + 8, y + 17, w - 12, "body", col)
+  local _, vf = text(value, x + 8, y + 17, w - 12, "body", col)
   if sub then
-    if h < 40 then text(sub, x + 8, y + 19, w - 12, "dim", ns.C.dim, "RIGHT")
+    if h < 40 then
+      -- a short tile: the note after the figure, only where it fits beside it (else in the tooltip)
+      local function width(f)
+        if not f then return 0 end
+        local m = f.GetUnboundedStringWidth or f.GetStringWidth
+        return tonumber(m and m(f)) or 0
+      end
+      local vw = math.ceil(width(vf))
+      local room = w - 12 - vw - 8
+      local _, sf = text(sub, x + 8 + vw + 8, y + 19, math.max(1, room), "dim", ns.C.dim)
+      local sw = width(sf)
+      if sw > room then
+        sf:SetText("")
+        tip = tip and (tip .. " (" .. Q.plain(sub) .. ")") or nil
+      end
     else text(sub, x + 8, y + h - 15, w - 12, "dim", ns.C.dim) end
   end
   if tip or onClick then hit(x, y, w, h, label, tip, onClick, "Tile " .. label) end
@@ -2477,7 +2491,7 @@ function pages.scan(W, top, H)
   local age, ageColor = scanAge()
   local liveN, liveAt = 0, nil
   if A().liveStats then liveN, liveAt = A().liveStats() end
-  local pct = function(k) return st.n > 0 and (math.floor(k * 100 / n + 0.5) .. "% of them") or nil end
+  local pct = function(k) return st.n > 0 and (math.floor(k * 100 / n + 0.5) .. "%") or nil end
   statStrip(16, top, W - 32, 34, {
     { "ITEMS PRICED", ns.thousands(st.n), nil, ns.C.gold, "Every item the Codex has a price for on this realm." },
     { "WITH HISTORY", ns.thousands(st.hist), pct(st.hist), MINT, "Items with prices on two days or more: these can show trends, signals and flips." },
