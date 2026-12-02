@@ -13665,6 +13665,64 @@ function S.auctionShare()
   check(dbg:find("price sharing:", 1, true), "the debug line")
 end
 
+-- Catch-up at login: an old store asks once; another player's answer is filed even when its prices
+-- are older than a live update may be; a player with a fresh scan answers an ask, unless someone
+-- else answers first.
+function S.auctionShareCatchup()
+  local t = time()
+  LevelingCodexDB = LevelingCodexDB or {}
+  LevelingCodexDB.auction = { version = 1, realms = { Mockrealm = { items = {
+    [2589] = { name = "Linen Cloth", low = 100, n = 20, at = t - 7200 } } } } }
+  S.login()
+  local A, Sh = MOCK.ns.auction, MOCK.ns.auctionShare
+  local b = Sh.b36
+  local function from(who, text) MOCK.event("CHAT_MSG_ADDON", "LevCodexP", text, "CHANNEL", who) end
+  local function count(code)
+    local n = 0
+    for _, m in ipairs(MOCK.addonSent or {}) do
+      if m.prefix == "LevCodexP" and m.text:sub(1, #code) == code then n = n + 1 end
+    end
+    return n
+  end
+  MOCK.advance(16)
+  check(MOCK.channels.LevCodexPrices, "the price channel is joined")
+  check(count("Q1;") == 0, "no ask before the channel has settled")
+  MOCK.advance(25)
+  check(count("Q1;") == 1 and Sh.catchup.askedAt and Sh.catchup.askedAt > 0, "a player without a recent scan asks to catch up")
+  MOCK.advance(60)
+  check(count("Q1;") == 1, "it asks once a session")
+  MOCK.lootItems = MOCK.lootItems or {}
+  MOCK.lootItems[4306] = MOCK.lootItems[4306] or { name = "Silk Cloth", quality = 1 }
+  from("Ann-Mockrealm", "S1;" .. b(1))
+  from("Ann-Mockrealm", "C1;" .. b(4306) .. "," .. b(1200) .. ",5," .. b(60))
+  local it = A.store().items[4306]
+  check(it and it.low == 1200 and Sh.catchup.filed == 1, "an hour-old catch-up price is filed (" .. tostring(it and it.low) .. ")")
+  from("Ann-Mockrealm", "P1;" .. b(4307) .. "," .. b(500) .. ",5," .. b(60))
+  check(not A.store().items[4307], "a live update that old is still passed over")
+  check(table.concat(Sh.fieldLines(), " "):find("another player sent 1 price", 1, true), "Settings says what the catch-up brought")
+  -- serving: a fresh scan of your own answers someone else's ask
+  MOCK.advance(200)
+  A.store().fullAt = time()
+  for i = 1, 40 do A.record(80000 + i, "Fresh " .. i, 100 * i, 3) end
+  MOCK.advance(20) -- the live updates go out first
+  check(Sh.canServe(), "a fresh scan can serve a catch-up")
+  from("Bo-Mockrealm", "Q1;")
+  MOCK.advance(13)
+  check(count("S1;") == 1, "it answers the ask once")
+  MOCK.advance(30)
+  check(count("C1;") >= 1 and Sh.catchup.sent >= 40, "and sends its prices as catch-up messages (" .. Sh.catchup.sent .. ")")
+  -- someone else answering first: it stands down
+  MOCK.advance(200)
+  from("Cy-Mockrealm", "Q1;")
+  from("Dee-Mockrealm", "S1;" .. b(3))
+  MOCK.advance(15)
+  check(count("S1;") == 1, "another player answering first means it doesn't answer too")
+  -- a stale scan never serves
+  MOCK.advance(200)
+  A.store().fullAt = time() - 3600
+  check(not Sh.canServe(), "an hour-old scan doesn't serve")
+end
+
 -- The trade record is kept per character (Michael, 2026-11-25: his paladin showed his warrior's
 -- wins); the realm-wide record from before waits until a character claims it.
 function S.auctionPerChar()

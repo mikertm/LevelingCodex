@@ -15,6 +15,12 @@
 --     Sh.MUTE_SHARE of what they sent) is ignored for the session; an odd price nobody contradicts
 --     (a real silly listing) is only held. Tooltips mark them "(shared)".
 --   db.auctionNoShare turns it off (and leaves the channel). Never buys: deals are still checked live.
+--   Catch-up (Michael, 2026-12-01): a player whose newest scan is over Sh.ASK_STALE old (or who has
+--   none) asks once a session, Sh.ASK_DELAY s after joining: "Q1;". Every Codex user with a scan
+--   under Sh.SERVE_FRESH old waits a random 2-12 s, and the first to answer says "S1;" (the others
+--   stand down when they hear it, and nobody serves again for Sh.SERVE_COOLDOWN s); it then sends
+--   its Sh.CATCHUP_MAX most valuable own readings under Sh.CATCHUP_AGE old as "C1;" messages
+--   (P1's format) at the usual pace, between its live updates. C1 entries are filed like P1's.
 local _, ns = ...
 local function try(f, ...) if type(f) ~= "function" then return end local ok, a, b, c = pcall(f, ...); if ok then return a, b, c end end
 
@@ -38,6 +44,12 @@ Sh.MAX_ID, Sh.MAX_PRICE, Sh.MAX_N = 2000000, 99999999999, 1000000
 -- filed as they arrive, the rest wait in an inbox drained Sh.DRAIN entries every 0.1 s (and all
 -- of it waits while a scan of your own runs); past Sh.INBOX_MAX the oldest waiting are dropped.
 Sh.PER_SECOND, Sh.DRAIN, Sh.INBOX_MAX = 200, 20, 3000
+Sh.ASK_STALE, Sh.ASK_DELAY = 60 * 60, 20
+Sh.SERVE_FRESH, Sh.SERVE_COOLDOWN = 30 * 60, 3 * 60
+Sh.CATCHUP_AGE, Sh.CATCHUP_MAX = 2 * 60 * 60, 900
+-- catch-up: this session's ask, who served (anonymous: only whether it was you), what came in
+Sh.catchup = { askedAt = nil, servedAt = nil, serving = 0, got = 0, filed = 0, sent = 0, answered = false }
+local catchOrder = {}
 
 local pending, order = {}, {}
 local heard, senders, held, agree, strikes, muted = {}, {}, {}, {}, {}, {}
@@ -262,16 +274,16 @@ local function refill()
 end
 
 -- The entry for one item, or nil when it shouldn't go out.
-local function entry(id, t)
+local function entry(id, t, maxAge)
   local it = A().store().items[id]
   if type(it) ~= "table" then return end
   local low, at, n = tonumber(it.low), tonumber(it.at), tonumber(it.n) or 0
   if not low or low <= 0 or not at or n <= 0 or it.shAt == at or it.ator then return end
   local age = t - at
   if age < 0 then age = 0 end
-  if age > Sh.FRESH then return end
+  if age > (maxAge or Sh.FRESH) then return end
   local h = heard[id]
-  if h and h.low == low and t - h.t < Sh.ECHO then return end
+  if not maxAge and h and h.low == low and t - h.t < Sh.ECHO then return end
   return b36(id) .. "," .. b36(low) .. "," .. b36(math.min(n, Sh.MAX_N)) .. "," .. b36(math.floor(age / 60))
 end
 
@@ -295,6 +307,22 @@ function Sh.build()
   end
   if #parts == 0 then return end
   return "P1;" .. table.concat(parts, "/"), ids
+end
+
+-- The next catch-up message ("C1;"), from catchOrder.
+function Sh.buildCatchup()
+  local t, parts, len, n = now(), {}, 3, 0
+  while #catchOrder > 0 do
+    local e = entry(catchOrder[1], t, Sh.CATCHUP_AGE)
+    if e then
+      if len + #e + 1 > Sh.MAX_BYTES then break end
+      parts[#parts + 1] = e
+      len, n = len + #e + 1, n + 1
+    end
+    table.remove(catchOrder, 1)
+  end
+  if #parts == 0 then return end
+  return "C1;" .. table.concat(parts, "/"), n
 end
 
 local function sendRaw(msg)
@@ -322,8 +350,23 @@ function Sh.tick()
     retryJoin()
     if not try(IsInGuild) then return end
   end
+  if Sh.maybeAsk then Sh.maybeAsk() end
   local msg, ids = Sh.build()
-  if not msg then return end
+  if not msg then
+    -- nothing live to send: the next catch-up message, if serving
+    local cmsg, n = Sh.buildCatchup()
+    if not cmsg then return end
+    lastSend = t
+    if sendRaw(cmsg) then
+      gap = Sh.GAP
+      Sh.stats.sentMsgs = Sh.stats.sentMsgs + 1
+      Sh.catchup.sent = Sh.catchup.sent + n
+    else
+      gap = math.min(Sh.MAX_GAP, gap * 2)
+      Sh.stats.refused = Sh.stats.refused + 1
+    end
+    return
+  end
   lastSend = t
   if sendRaw(msg) then
     gap = Sh.GAP
@@ -499,11 +542,81 @@ function Sh.drain(max)
   return filed
 end
 
+----------------------------------------------------------------------------
+-- Catch-up
+----------------------------------------------------------------------------
+-- Ask once a session when your prices are old (or you have none), once the channel is up.
+local channelSeenAt
+function Sh.maybeAsk()
+  local c = Sh.catchup
+  if c.askedAt or not Sh.on() then return end
+  if not channel() then return end
+  local t = now()
+  channelSeenAt = channelSeenAt or t
+  if t - channelSeenAt < Sh.ASK_DELAY then return end
+  local last = A().lastScanAt and A().lastScanAt()
+  if last and t - last < Sh.ASK_STALE then c.askedAt = -1; return end -- fresh enough: never asks
+  c.askedAt = t
+  sendRaw("Q1;")
+end
+
+local function canServe()
+  if not Sh.on() or not channel() then return false end
+  local c, t = Sh.catchup, now()
+  if c.servedAt and t - c.servedAt < Sh.SERVE_COOLDOWN then return false end
+  if A().scanning and A().scanning() then return false end
+  local last = A().lastScanAt and A().lastScanAt()
+  return last ~= nil and t - last < Sh.SERVE_FRESH
+end
+Sh.canServe = canServe
+
+-- Your most valuable own readings young enough to share, for the catch-up.
+function Sh.startServing()
+  local t, list = now(), {}
+  for id, it in pairs(A().store().items) do
+    local at = type(it) == "table" and tonumber(it.at)
+    if at and t - at <= Sh.CATCHUP_AGE and it.shAt ~= at and not it.ator and tonumber(it.low) and (tonumber(it.n) or 0) > 0 then
+      list[#list + 1] = { id, value(it) }
+    end
+  end
+  table.sort(list, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
+  catchOrder = {}
+  for i = 1, math.min(#list, Sh.CATCHUP_MAX) do catchOrder[i] = list[i][1] end
+  Sh.catchup.servedAt, Sh.catchup.serving = t, Sh.catchup.serving + 1
+  sendRaw("S1;" .. b36(#catchOrder))
+  return #catchOrder
+end
+
+local function onAsk()
+  if not canServe() then return end
+  local wait = 2 + (type(math.random) == "function" and math.random() * 10 or 5)
+  ns.after(wait, function()
+    -- someone else answered meanwhile (S1 sets servedAt), or the scan aged out
+    if canServe() then Sh.startServing() end
+  end)
+end
+
 function Sh.receive(text, sender)
   if not Sh.on() or type(text) ~= "string" or type(sender) ~= "string" or sender == "" then return end
-  if isMine(sender, text) then Sh.stats.echo = (Sh.stats.echo or 0) + 1; return end
-  local body = text:match("^P1;(.+)$")
+  -- the asks and answers are short and the same for everyone: told apart by the sender's name, never
+  -- by the text this client sent lately (another player's "Q1;" isn't your echo)
+  local short1 = text == "Q1;" or text:match("^S1;")
+  if short1 and isMyName(sender) then Sh.stats.echo = (Sh.stats.echo or 0) + 1; return end
+  if not short1 and isMine(sender, text) then Sh.stats.echo = (Sh.stats.echo or 0) + 1; return end
+  if text == "Q1;" then
+    if not muted[sender] and allowSender(sender, now()) then onAsk() end
+    return
+  end
+  if text:match("^S1;") then
+    -- someone else is serving the catch-up: stand down for a while
+    Sh.catchup.servedAt = now()
+    if Sh.catchup.askedAt and Sh.catchup.askedAt > 0 then Sh.catchup.answered = true end
+    return
+  end
+  local kind, body = text:match("^([PC])1;(.+)$")
   if not body then return end
+  local catch = kind == "C"
+  local maxAge = catch and Sh.CATCHUP_AGE or Sh.FRESH
   local t = now()
   if muted[sender] then Sh.stats.mutedMsgs = (Sh.stats.mutedMsgs or 0) + 1; return end
   if not allowSender(sender, t) then Sh.stats.flooded = Sh.stats.flooded + 1; return end
@@ -519,11 +632,15 @@ function Sh.receive(text, sender)
     Sh.stats.got = Sh.stats.got + 1
     p.heard = p.heard + 1
     if id and low and n and age and id > 0 and id < Sh.MAX_ID and low > 0 and low <= Sh.MAX_PRICE
-      and n > 0 and n <= Sh.MAX_N and age <= Sh.FRESH / 60 then
+      and n > 0 and n <= Sh.MAX_N and age <= maxAge / 60 then
       -- the age travels in whole minutes: the middle of that minute is the best guess
       local at = t - age * 60 - (age > 0 and 30 or 0)
+      if catch then Sh.catchup.got = Sh.catchup.got + 1 end
       if inboxSize() == 0 and canFileNow() then
-        if Sh.take(id, low, n, at, sender) then filed = filed + 1 end
+        if Sh.take(id, low, n, at, sender) then
+          filed = filed + 1
+          if catch then Sh.catchup.filed = Sh.catchup.filed + 1 end
+        end
       else
         enqueue({ id, low, n, at, sender })
       end
@@ -616,6 +733,14 @@ function Sh.fieldLines()
   elseif s.got == 0 then
     lines[#lines + 1] = "No prices from other players yet this session."
   end
+  local c = Sh.catchup
+  if c.askedAt and c.askedAt > 0 then
+    lines[#lines + 1] = c.got > 0 and ("Catch-up at login: another player sent " .. plural(c.got, "price", "prices") .. ".")
+      or (c.answered and "Catch-up at login: another player is sending prices." or "Catch-up at login: asked, no answer yet (nobody with a fresh scan online).")
+  end
+  if c.serving > 0 then
+    lines[#lines + 1] = "You sent " .. plural(c.sent, "price", "prices") .. " to players catching up."
+  end
   local n, kept = Sh.sharedInStore()
   if n > 0 then
     lines[#lines + 1] = plural(n, "price", "prices") .. " in your database " .. (n == 1 and "comes" or "come") .. " from other players."
@@ -641,6 +766,8 @@ function ns.auctionShareDebugLines()
     .. (q + #order) .. "; heard " .. s.got .. " from " .. s.peers .. " players: filed " .. s.filed .. ", older " .. s.older
     .. ", held for a second sender " .. s.doubted .. ", bad " .. s.bad .. ", over the rate " .. s.flooded .. ", waiting to file " .. inboxSize() .. ", dropped from the inbox " .. (s.dropped or 0) .. ", from muted " .. (s.mutedMsgs or 0) .. ", muted " .. (s.muted or 0) .. " players; own echoes skipped " .. (s.echo or 0)
     .. (Sh.lastPeer and (", last new player " .. ns.plain(Sh.lastPeer)) or "")
+    .. "; catch-up asked " .. tostring(Sh.catchup.askedAt) .. ", got " .. Sh.catchup.got .. ", filed " .. Sh.catchup.filed
+    .. ", served " .. Sh.catchup.serving .. " times / " .. Sh.catchup.sent .. " prices, waiting " .. #catchOrder
     .. "; join tries " .. joinTries .. (Sh.joinFailed() and " (gave up)" or "") .. ", other channel types skipped " .. (s.otherDist or 0) }
 end
 
