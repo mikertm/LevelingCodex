@@ -13336,10 +13336,17 @@ function S.auctionLiveOff()
   MOCK.auctions = { { id = 2589, name = "Linen Cloth", count = 30, buyout = 3000 }, { id = 2592, name = "Wool Cloth", count = 4, buyout = 640 } }
   S.login()
   if MOCK.minimal then return end
+  MOCK.searched, MOCK.browsed = 0, {}
   MOCK.openAuction()
   MOCK.advance(2)
-  click(AuctionHouseFrame, "Quick Sell")
-  MOCK.advance(10)
+  for _, pg in ipairs({ "Codex", "Market", "Deals", "Scan", "Quick Sell" }) do click(AuctionHouseFrame, pg); MOCK.advance(5) end
+  check((MOCK.searched or 0) == 0 and #MOCK.browsed == 0, "the first visit after login, through every page, searches nothing with Live check off")
+  MOCK.ns.auctionTrade.checkSellPrices({ 2589 }, true)
+  MOCK.advance(3)
+  do
+    local out = table.concat(MOCK.ns.auctionTradeDebugLines(), "/")
+    check(out:find("quick sell live checks: 1 batches, 1 items", 1, true) and out:find("with Live check off", 1, true), "/codex debug says what started live checks (" .. out:sub(1, 300) .. ")")
+  end
   MOCK.closeAuction()
   MOCK.advance(1)
   MOCK.searched, MOCK.browsed = 0, {}

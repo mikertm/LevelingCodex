@@ -188,8 +188,16 @@ stepSell = function()
 end
 
 -- Queues live checks for ids (front = first, for a click). Returns how many were queued.
+-- what started live checks this session (/codex debug): count, the last batch and where it came from
+T.sellLog = { runs = 0, items = 0 }
 function T.checkSellPrices(ids, front)
   if not sellSearchable() then return 0 end
+  if #(ids or {}) > 0 then
+    local L = T.sellLog
+    L.runs, L.items, L.at, L.last, L.live = L.runs + 1, L.items + #ids, tonumber(time and time()) or 0, #ids, T.liveFirst()
+    local st = type(debugstack) == "function" and debugstack(2, 3, 0) or ""
+    L.from = (st:match("([%w_]+%.lua:%d+)") or "?")
+  end
   local n = 0
   for _, id in ipairs(ids or {}) do
     id = tonumber(id)
@@ -2425,6 +2433,10 @@ function ns.auctionTradeDebugLines()
     .. " posts, " .. last.buys .. " buys this session; undercut " .. T.undercut()[1] .. ", warn " .. T.warnPct()
     .. "%, flips " .. T.flipPct() .. "%; " .. #mine.list .. " of yours listed, " .. T.undercutCount() .. " undercut, "
     .. last.cancels .. " cancelled, " .. T.hiddenCount() .. " hidden" }
+  local L = T.sellLog
+  out[#out + 1] = "quick sell live checks: " .. L.runs .. " batches, " .. L.items .. " items this session (Live check "
+    .. (T.liveFirst() and "on" or "off") .. ")" .. (L.at and ("; last " .. L.last .. " from " .. L.from .. ", " .. ns.auction.age(L.at)
+    .. (L.live and "" or " with Live check off")) or "")
   if last.post then
     out[#out + 1] = "auction last post: " .. last.post.qty .. " " .. Q.plain(last.post.name) .. " at " .. ns.money(last.post.price)
   end
