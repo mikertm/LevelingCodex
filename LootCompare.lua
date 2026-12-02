@@ -29,12 +29,20 @@ local RELIC_NAMES = {[7]="librams",[8]="idols",[9]="totems"}
 local CLASS_DUAL = {WARRIOR=20,HUNTER=20,ROGUE=1}
 L.WEAPON_NAMES = {[0]="One-Handed Axes",[1]="Two-Handed Axes",[2]="Bows",[3]="Guns",[4]="One-Handed Maces",
   [5]="Two-Handed Maces",[6]="Polearms",[7]="One-Handed Swords",[8]="Two-Handed Swords",[10]="Staves",
-  [13]="Fist Weapons",[15]="Daggers",[16]="Thrown",[18]="Crossbows",[19]="Wands"}
+  [13]="Fist Weapons",[15]="Daggers",[16]="Thrown",[18]="Crossbows",[19]="Wands",[14]="Miscellaneous weapons",[20]="Fishing Poles"}
 function L.classArmor(class, level)
   local a=CLASS_ARMOR[class]; if not a then return end
   return (level or 1)>=40 and a[2] or a[1]
 end
-function L.classWeapon(class, sub) local w=CLASS_WEAPONS[class]; if w then return w[sub]==true end end
+-- Miscellaneous weapons (a Mining Pick, a Blacksmith Hammer) and fishing poles need no weapon
+-- skill: every class can equip them. Obsolete (9) and spears (17) aren't known either way.
+local ANY_CLASS = {[14]=true,[20]=true}
+local UNKNOWN_SUB = {[9]=true,[17]=true}
+function L.classWeapon(class, sub)
+  if ANY_CLASS[sub] then return true end
+  if UNKNOWN_SUB[sub] then return nil end
+  local w=CLASS_WEAPONS[class]; if w then return w[sub]==true end
+end
 local function has(list, x)
   for _, v in ipairs(list or {}) do if v == x then return true end end
   return false
@@ -85,7 +93,7 @@ function L.eligible(item, ctx, proposed, insertedSlot, skipLevel)
   end
   if item.classID == 2 and item.subclassID ~= nil then
     local can = L.classWeapon(ctx.class, item.subclassID)
-    local trained = p and p.weapons and p.weapons[item.subclassID]
+    local trained = ANY_CLASS[item.subclassID] or p and p.weapons and p.weapons[item.subclassID]
     if not trained then
       if can == false then return {state="no",reasons={"Your class can't use "..(L.WEAPON_NAMES[item.subclassID] or "this weapon")}} end
       if can then
