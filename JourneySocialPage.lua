@@ -202,21 +202,33 @@ local function journalCard(R, p, y)
   elseif state == "seen" then
     y = y + U.T(name(n) .. " has your request: their line will appear here once they write it.", 14, y + 4, W - 28, "small", C.dim) + 6
   end
-  local can = S.reachable(n)
+  local blocked = S.blocked(n)
+  local can = S.reachable(n) and not blocked
   local bw = math.floor((W - 36) / 2)
-  local b = U.btn(state and "Ask again" or "Ask to sign", 14, y + 4, bw, function() S.askSign(n); ns.ui.refresh() end, can,
-    can and "Ask them to write a line in your journal. They need the Leveling Codex too." or "Group up with them or target them first.")
+  -- each button rests after use (S.COOLDOWN, S.HOURLY): it says when it can be used again
+  local function label(kind, text)
+    local w = S.wait(kind, n)
+    return w > 0 and ("Again " .. S.waitText(w)) or text, w <= 0
+  end
+  local away = blocked and "You ignore their journal: hear it again below first." or "Group up with them or target them first."
+  local text, ready = label("sign", state and "Ask again" or "Ask to sign")
+  local b = U.btn(text, 14, y + 4, bw, function() S.askSign(n); ns.ui.refresh() end, can and ready,
+    can and (ready and "Ask them to write a line in your journal. They need the Leveling Codex too."
+      or "You asked a moment ago: give them time to write.") or away)
   if b then b.codexLabel = "Sign " .. plain(n) end
-  b = U.btn("Raise a toast", 22 + bw, y + 4, bw, function() S.toast(n); ns.ui.refresh() end, can,
-    can and "A toast lands in both your journals." or "Group up with them or target them first.")
+  text, ready = label("toast", "Raise a toast")
+  b = U.btn(text, 22 + bw, y + 4, bw, function() S.toast(n); ns.ui.refresh() end, can and ready,
+    can and (ready and "A toast lands in both your journals." or "One toast at a time: the next one later.") or away)
   if b then b.codexLabel = "Toast " .. plain(n) end
   y = y + 30
   local _, thanksWhy = S.thanksReason(n)
   local left = S.memories(n)
-  b = U.btn("Thank them", 14, y + 4, bw, function() S.thank(n); ns.ui.refresh() end, can,
-    can and ("Say thank you " .. thanksWhy .. ": it lands in both journals.") or "Group up with them or target them first.")
+  text, ready = label("thank", "Thank them")
+  b = U.btn(text, 14, y + 4, bw, function() S.thank(n); ns.ui.refresh() end, can and ready,
+    can and (ready and ("Say thank you " .. thanksWhy .. ": it lands in both journals.") or "You thanked them a moment ago.") or away)
   if b then b.codexLabel = "Thank " .. plain(n) end
-  b = U.btn("Share a memory", 22 + bw, y + 4, bw, function() S.shareMemory(n); ns.ui.refresh() end, can and #left > 0,
+  text, ready = label("memory", "Share a memory")
+  b = U.btn(text, 22 + bw, y + 4, bw, function() S.shareMemory(n); ns.ui.refresh() end, can and ready and #left > 0,
     #left > 0 and ('Sends them your telling of a moment you shared: "' .. plain(left[1].s):sub(1, 80) .. '"')
       or "No shared moment left to send: go make some more.")
   if b then b.codexLabel = "Memory " .. plain(n) end
@@ -232,6 +244,16 @@ local function journalCard(R, p, y)
   if #bits > 0 then
     y = y + U.T("Between your journals: " .. table.concat(bits, ", ") .. ".", 14, y, W - 28, "small", C.inkSoft or C.dim) + 6
   end
+  -- a journal that won't leave you alone can be ignored (kept until you hear it again)
+  local ib = U.btn(blocked and "Hear their journal again" or "Ignore their journal", 14, y, W - 28, function()
+    S.setBlocked(n, not blocked)
+    ns.say(blocked and ("You hear " .. name(n) .. "'s journal again.")
+      or ("Ignoring " .. name(n) .. "'s journal: no requests, toasts, thanks or memories from them."))
+    ns.ui.refresh()
+  end, false, blocked and "Their requests, toasts, thanks and memories reach you again."
+    or "No more requests, toasts, thanks, memories or cards from their Codex. Your own journal keeps everything else.")
+  if ib then ib.codexLabel = "Block " .. plain(n) end
+  y = y + 30
   local got = S.receivedMemories(n)
   if #got > 0 then
     y = y + U.T("THEIR MEMORIES OF YOU", 14, y + 2, W - 28, "label", C.gold) + 4
@@ -789,7 +811,9 @@ local function fellowshipPage(R, f, y)
   end
   local here = S.bandHere(key)
   local w3 = math.floor((W - 28 - 12) / 3)
-  local tb = U.btn("Toast the band", 26 + 2 * w3, y, w3, function() S.toastBand(key); ns.ui.refresh() end, #here > 0,
+  local bandWait = S.wait("band", key)
+  local tb = U.btn(bandWait > 0 and ("Again " .. S.waitText(bandWait)) or "Toast the band", 26 + 2 * w3, y, w3,
+    function() S.toastBand(key); ns.ui.refresh() end, #here > 0 and bandWait <= 0,
     #here > 0 and ("Raise a toast to the fellowship: " .. S.listText(here) .. " drink with you, in every journal that keeps the Codex.")
       or "Group up with the fellowship to raise a toast to it.")
   if tb then tb.codexLabel = "Toast fellowship" end

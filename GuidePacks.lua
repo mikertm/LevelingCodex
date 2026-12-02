@@ -467,7 +467,7 @@ function GP.report(say)
   end
   for _, pack in ipairs(packOrder) do
     say(ns.plain(pack.title) .. (pack.version and (" " .. pack.version) or "") .. ": " .. #pack.guides
-      .. " guides (Quests > Routes > Packs)" .. (#pack.warnings > 0 and (", " .. #pack.warnings .. " warnings") or ""))
+      .. " guides (Quests > Packs)" .. (#pack.warnings > 0 and (", " .. #pack.warnings .. " warnings") or ""))
     for i = 1, math.min(5, #pack.warnings) do say("   " .. pack.warnings[i]) end
   end
   for _, bad in ipairs(rejected) do

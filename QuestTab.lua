@@ -323,8 +323,9 @@ local function followGuide(section, phase)
 end
 
 local function showGuide(section, row, from)
+  if from == nil and sub == "packs" then from = "packs" end
   if not librarySection then
-    board.libraryScroll = sub == "guides" and (guideView == "special" or guideView == "packs") and U.scrollOffset() or nil
+    board.libraryScroll = (sub == "packs" or sub == "guides" and guideView == "special") and U.scrollOffset() or nil
   end
   librarySection, pageFrom = section, from
   board.section, board.leg, board.stepPage, board.phase, board.bosses, board.bossPreview = nil, nil, 1, nil, nil, nil
@@ -621,6 +622,49 @@ local function excerpt(text, n)
   return #text > n and (text:sub(1, n - 3):gsub("%s+%S*$", "") .. "...") or text
 end
 
+-- Every Quests page opens the same way: a gold label, the page's heading and a rule under them;
+-- on the right one tag and/or the way back (150 px). Content starts at the returned y.
+local BACK_W = 150
+local function header(label, title, back, onBack, tag, tagColor)
+  local right = (back and BACK_W + 8 or 0) + (tag and 108 or 0)
+  U.T(label, 0, 0, W - right, "label", C.gold)
+  local h = U.T(Q.plain(title), 0, 17, W - right, "head", C.light)
+  if back then U.btn(back, W - BACK_W, 6, BACK_W, onBack) end
+  if tag then badge(tag, W - 100 - (back and BACK_W + 8 or 0), 7, 100, tagColor) end
+  local rule = math.max(40, 17 + h + 6)
+  U.rect(0, rule, W, 1, C.edgeSoft, "border")
+  return rule + 8
+end
+
+-- A row of buttons sharing the width evenly, 8 px apart: { label, onClick, on, tip, codexLabel }.
+local function actions(y, list)
+  local each = (W - 8 * (#list - 1)) / #list
+  for i, a in ipairs(list) do
+    local b = U.btn(a[1], (i - 1) * (each + 8), y, each, a[2], a[3], a[4])
+    if a[5] then b.codexLabel = a[5] end
+  end
+  return 30
+end
+
+-- Menu cards, two to a row, all one size: an icon, a title, a line under it, an optional figure on
+-- the right and a chevron. `cards` = { { key, title, text, icon (full path), value, tip, codexLabel } }.
+local MENU_H = 112
+local function menuCards(cards, y, onPick, h)
+  h = h or MENU_H
+  local each = (W - 12) / 2
+  for i, card in ipairs(cards) do
+    local x, top = ((i - 1) % 2) * (each + 12), y + math.floor((i - 1) / 2) * (h + 12)
+    U.box(x, top, each, h, C.panel, C.edgeSoft)
+    glyph(card[4], x + 14, top + 14, 28)
+    if card[5] then U.T(tostring(card[5]), x + each - 94, top + 14, 66, "head", C.gold, "RIGHT") end
+    U.T(">", x + each - 24, top + 16, 12, "body", C.gold, "CENTER")
+    lineText(card[2], x + 14, top + h - 52, each - 28, "body", C.light)
+    lineText(card[3], x + 14, top + h - 28, each - 28, "small", C.dim)
+    U.hit(x, top, each, h, card[2], card[6], function() onPick(card[1]) end, card[7] or card[2])
+  end
+  return math.ceil(#cards / 2) * (h + 12)
+end
+
 local function disc(x, y, size, color)
   local t = U.rect(x, y, size, size, color, "border", 2, "questDisc")
   local file = ns.art.FILES.circle
@@ -752,13 +796,14 @@ local function areaCards(rows, section, y, preview)
   local legs, selected = prepareBoard(rows, section)
   local leg = legs[selected]
   if not preview then
-    U.btn("Back to journey", 0, y, 140, function() board.expanded = false; U.refreshTop() end)
-    U.btn(allSteps and "Hide finished" or "Show finished", W - 136, y, 136, function()
+    y = header("AREA STEPS", leg and leg.name or "Area steps", "Back to journey", function() board.expanded = false; U.refreshTop() end)
+    U.btn(allSteps and "Hide finished" or "Show finished", W - BACK_W, y, BACK_W, function()
       allSteps, board.stepPage = not allSteps, 1; U.refreshTop()
     end, allSteps).codexLabel = allSteps and "Hide finished" or "Show all steps"
-    y = y + 34
+    y = y + U.T(Q.plain(section.title), 0, y + 4, W - BACK_W - 12, "small", C.dim) + 18
+  else
+    y = y + U.T(leg and ("Area: " .. leg.name) or "Area steps", 0, y, W, "head", C.gold) + 8
   end
-  y = y + U.T(leg and ("Area: " .. leg.name) or "Area steps", 0, y, W, "head", C.gold) + 8
   local list = {}
   for _, row in ipairs(leg and leg.rows or {}) do
     if allSteps or preview or row.state == "pending" or row == Q.current() then list[#list + 1] = row end
@@ -786,20 +831,19 @@ end
 
 local function journey(rows, selected, current)
   if not selected then
-    U.T("Choose a route to begin", 0, 0, W, "head", C.gold)
-    U.btn("Explore routes", 0, 42, W, function() sub, librarySection = "guides", nil; U.refreshTop() end)
-    stepButtons(nil, 0, 82, W)
-    U.btn("Step tools", 0, 116, 140, function() sub = "step"; U.refreshTop() end).codexLabel = "Step"
-    return 150
+    local y = header("YOUR ADVENTURE", "Choose a route to begin")
+    U.btn("Explore routes", 0, y, W, function() sub, librarySection = "guides", nil; U.refreshTop() end, true)
+    y = y + 40
+    stepButtons(nil, 0, y, W)
+    U.btn("Step tools", 0, y + 34, BACK_W, function() sub = "step"; U.refreshTop() end).codexLabel = "Step"
+    return y + 64
   end
   local legs, chosen, activeLeg = prepareBoard(rows, selected)
   if board.expanded then return areaCards(rows, selected, 0, false) end
   local leg = legs[chosen]
-  U.T("YOUR ADVENTURE", 0, 0, W - 110, "label", C.gold)
-  U.T("Where to next?", 0, 17, W - 110, "head", C.light)
   local passed, total = Q.stepProgress(selected)
-  badge(total > 0 and passed == total and "Complete" or "Following", W - 100, 8, 100)
-  local top, height = 48, 156
+  local top = header("YOUR ADVENTURE", "Where to next?", nil, nil, total > 0 and passed == total and "Complete" or "Following")
+  local height = 156
   U.box(0, top, W, height, C.panel, C.edgeSoft)
   lineText(selected.title, 14, top + 10, W - 92, "head", C.light)
   U.T("Levels " .. selected.levels[1] .. "-" .. selected.levels[2] .. "  |  " .. passed .. " / " .. total .. " steps passed",
@@ -831,7 +875,7 @@ local function journey(rows, selected, current)
     if not row and candidate.state == "pending" then row = candidate end
   end
   row = row or (leg and leg.rows[1])
-  local y, left = 218, math.floor(W * 0.63)
+  local y, left = top + height + 14, math.floor(W * 0.63)
   local bottom = y + 150
   if row then
     local preview = row ~= current
@@ -876,10 +920,12 @@ local function journey(rows, selected, current)
   local plan = ({ recommended = "Recommended", all = "All", none = "None", picks = "Your picks" })[state]
   y = y + U.T("Pace: " .. paceName() .. "  |  Dungeons: " .. plan .. (n > 0 and " (" .. n .. ")" or "") .. "  |  Elites: " .. Q.ELITE_LABELS[Q.eliteModeIndex()],
     0, y, W, "small", C.dim) + 8
-  U.btn("Area steps", 0, y, 112, function() board.expanded, board.stepPage = true, 1; U.refreshTop() end)
-  U.btn("Step tools", 120, y, 110, function() sub = "step"; U.refreshTop() end).codexLabel = "Step"
-  U.btn("Explore routes", W - 150, y, 150, function() sub, librarySection = "guides", nil; U.refreshTop() end).codexLabel = "Change route"
-  return y + 24
+  return y + actions(y, {
+    { "Area steps", function() board.expanded, board.stepPage = true, 1; U.refreshTop() end, false,
+      "Every step in the area you're looking at." },
+    { "Step tools", function() sub = "step"; U.refreshTop() end, false, "Plan or skip runs, resume a quest, find your place.", "Step" },
+    { "Explore routes", function() sub, librarySection = "guides", nil; U.refreshTop() end, false,
+      "Other routes and guides for your level.", "Change route" } })
 end
 
 local DUNGEON_CARD_HEIGHT = 164
@@ -977,53 +1023,194 @@ local function specialGuideList(list, rows, y)
   return y
 end
 
--- Guides > Packs: each installed guide pack with its guides (by the pack's `group`), and the packs
--- Codex refused with why.
+-- Quests > Packs: guide packs from other addons. The overview has a card per pack (a pack
+-- registered in parts under one title is one card), the pack you're following first; a pack's page
+-- puts the guides for your level first, then its guides folded by group (the pack's `group`, else
+-- the level band). Refused packs list why.
 local BAD = { 1, 0.45, 0.4 }
-local function packGuideList(sections, rows, y)
-  local GP = ns.guidePacks
-  y = y + U.T("Guides from other addons. Each one is a route you choose: open it and start it from its page.",
-    0, y, W, "small", C.dim) + 10
-  local mine = {}
-  for _, section in ipairs(sections) do
-    if section.packID then
-      mine[section.packID] = mine[section.packID] or {}
-      mine[section.packID][section] = true
+local PACK_ICON = "Interface\\Icons\\INV_Misc_Book_09"
+
+local function packEntries(sections)
+  local have, list, byTitle, others = {}, {}, {}, 0
+  for _, section in ipairs(sections) do if section.packID then have[section] = true end end
+  for _, pack in ipairs(ns.guidePacks.packs()) do
+    local key = Q.plain(pack.title):lower()
+    local entry = byTitle[key]
+    if not entry then
+      entry = { key = key, title = Q.plain(pack.title), guides = {} }
+      byTitle[key] = entry
+      list[#list + 1] = entry
     end
-  end
-  for _, pack in ipairs(GP.packs()) do
-    y = y + U.sectionTitle(Q.plain(pack.title):upper(), y)
-    local have, groups, order = mine[pack.id] or {}, {}, {}
-    local count = 0
+    for _, field in ipairs({ "author", "version", "notes", "website" }) do
+      entry[field] = entry[field] or pack[field]
+    end
     for _, section in ipairs(pack.guides) do
-      if have[section] then
-        local key = section.group or ""
-        if not groups[key] then groups[key] = {}; order[#order + 1] = key end
-        groups[key][#groups[key] + 1] = section
-        count = count + 1
-      end
+      if have[section] then entry.guides[#entry.guides + 1] = section end
     end
-    local about = {}
-    if pack.author then about[#about + 1] = "by " .. pack.author end
-    if pack.version then about[#about + 1] = "version " .. pack.version end
-    about[#about + 1] = count .. (count == 1 and " guide" or " guides") .. " for this character"
-    y = y + U.T(Q.plain(table.concat(about, "  -  ")), 0, y, W, "small", C.dim) + 6
-    if pack.notes then y = y + U.T(Q.plain(pack.notes), 0, y, W, "body", C.light) + 6 end
-    if pack.website then y = y + U.T(Q.plain(pack.website), 0, y, W, "small", C.dim) + 6 end
-    y = y + 4
-    for _, key in ipairs(order) do
-      if key ~= "" then y = y + U.T(Q.plain(key):upper(), 0, y, W, "label", C.gold) + 6 end
-      y = specialGuideList(groups[key], rows, y) + 10
-    end
-    if count == 0 then y = y + U.T("None of its guides are for this character.", 0, y, W, "body", C.dim) + 14 end
   end
-  for _, bad in ipairs(GP.rejected()) do
-    y = y + U.sectionTitle(Q.plain(bad.title):upper(), y)
-    y = y + U.T("Not loaded. The pack's author can fix these:", 0, y, W, "body", BAD) + 6
-    for i = 1, math.min(6, #bad.errors) do
-      y = y + U.T("- " .. Q.plain(bad.errors[i]), 8, y, W - 8, "small", C.light) + 4
+  local shown = {}
+  for _, entry in ipairs(list) do
+    if #entry.guides > 0 then shown[#shown + 1] = entry else others = others + 1 end
+  end
+  return shown, others
+end
+
+-- rows grouped by guide, so a page of 60 guides reads each guide's progress once
+local function rowsByGuide(rows)
+  local by = {}
+  for _, row in ipairs(rows) do
+    local list = by[row.section]
+    if not list then list = {}; by[row.section] = list end
+    list[#list + 1] = row
+  end
+  return by
+end
+
+-- A pack's figures: guides, done, the one you follow, and the best pick for your level (the
+-- current guide, else the highest-starting unfinished guide whose levels hold yours).
+local function packFacts(entry, by, level)
+  local facts = { done = 0, total = #entry.guides, status = {} }
+  for _, section in ipairs(entry.guides) do
+    local status, done, total = Q.sectionStatus(section, board.suggestions, by[section] or {})
+    local finished = status == "done" or (total > 0 and done == total)
+    facts.status[section] = { status, done, total, finished }
+    if finished then facts.done = facts.done + 1 end
+    if status == "current" then facts.current = section end
+    if not finished and status ~= "outleveled" and level >= section.levels[1] and level <= section.levels[2] then
+      facts.forLevel = facts.forLevel or {}
+      facts.forLevel[#facts.forLevel + 1] = section
     end
-    y = y + U.T("Type /codex packs to list every problem in chat.", 0, y + 2, W, "small", C.dim) + 16
+  end
+  if facts.forLevel then
+    table.sort(facts.forLevel, function(a, b)
+      if a.levels[1] ~= b.levels[1] then return a.levels[1] > b.levels[1] end
+      return a.levels[2] < b.levels[2]
+    end)
+  end
+  facts.pick = facts.current or (facts.forLevel and facts.forLevel[1])
+  return facts
+end
+
+local function packCard(entry, facts, x, y, w)
+  local h = 118
+  U.box(x, y, w, h, C.panel, facts.current and C.accent or C.edgeSoft)
+  glyph(PACK_ICON, x + 14, y + 14, 28)
+  U.T(">", x + w - 24, y + 16, 12, "body", C.gold, "CENTER")
+  if facts.current then badge("Following", x + w - 134, y + 13, 100) end
+  lineText(entry.title, x + 52, y + 18, w - (facts.current and 196 or 90), "body", C.light)
+  local about = facts.total .. (facts.total == 1 and " guide" or " guides") .. "  -  " .. facts.done .. " done"
+  if entry.author then about = "by " .. entry.author .. "  -  " .. about end
+  lineText(about, x + 14, y + 52, w - 28, "small", C.dim)
+  U.rect(x + 14, y + 72, w - 28, 3, TRACK)
+  if facts.done > 0 then U.rect(x + 14, y + 72, (w - 28) * facts.done / facts.total, 3, C.accent) end
+  local pick = facts.pick
+  lineText(pick and ((pick == facts.current and "Following: " or "For your level: ") .. Q.plain(pick.title))
+    or "Nothing for your level right now", x + 14, y + 88, w - 28, "small", pick and C.gold or C.dim)
+  U.hit(x, y, w, h, entry.title, entry.notes and Q.plain(entry.notes) or "Open this pack's guides.", function()
+    board.pack, board.packOpen = entry.key, nil; U.refreshTop()
+  end, "Pack " .. entry.title)
+  return h
+end
+
+local function packOverview(entries, others, by, level, y)
+  y = y + U.T("Guides from other addons. Open a pack, pick a guide and start it from its page; Codex's own route waits"
+    .. " until the guide ends.", 0, y, W, "small", C.dim) + 12
+  local facts = {}
+  for _, entry in ipairs(entries) do facts[entry] = packFacts(entry, by, level) end
+  table.sort(entries, function(a, b)
+    if (facts[a].current ~= nil) ~= (facts[b].current ~= nil) then return facts[a].current ~= nil end
+    if (facts[a].pick ~= nil) ~= (facts[b].pick ~= nil) then return facts[a].pick ~= nil end
+    return a.title < b.title
+  end)
+  local each = (W - 12) / 2
+  for i, entry in ipairs(entries) do
+    packCard(entry, facts[entry], ((i - 1) % 2) * (each + 12), y + math.floor((i - 1) / 2) * 130, each)
+  end
+  y = y + math.ceil(#entries / 2) * 130
+  if #entries == 0 then y = y + U.T("None of your packs has a guide for this character.", 0, y, W, "body", C.dim) + 12 end
+  if others > 0 then
+    y = y + U.T(others .. (others == 1 and " more pack is" or " more packs are") .. " for other characters (faction, race or class).",
+      0, y, W, "small", C.dim) + 12
+  end
+  for _, bad in ipairs(ns.guidePacks.rejected()) do
+    local top = y
+    y = y + 12
+    glyph("Interface\\Icons\\INV_Misc_QuestionMark", 14, y, 20)
+    lineText(Q.plain(bad.title) .. ": not loaded", 44, y + 2, W - 58, "body", BAD)
+    y = y + 30
+    y = y + U.T("The pack's author can fix these:", 14, y, W - 28, "small", C.dim) + 4
+    for i = 1, math.min(6, #bad.errors) do
+      y = y + U.T("- " .. Q.plain(bad.errors[i]), 22, y, W - 36, "small", C.light) + 4
+    end
+    y = y + U.T("Type /codex packs to list every problem in chat.", 14, y + 2, W - 28, "small", C.dim) + 14
+    U.box(0, top, W, y - top, C.panel, BAD)
+    y = y + 12
+  end
+  return y
+end
+
+local function bandOf(section)
+  for _, band in ipairs(BANDS) do
+    if section.levels[1] >= band[1] and section.levels[1] <= band[2] then return band[3] end
+  end
+  return "OTHER GUIDES"
+end
+
+local function packPage(entry, rows, by, level, y)
+  local facts = packFacts(entry, by, level)
+  local about = {}
+  if entry.author then about[#about + 1] = "by " .. Q.plain(entry.author) end
+  if entry.version then about[#about + 1] = "version " .. Q.plain(entry.version) end
+  about[#about + 1] = facts.total .. (facts.total == 1 and " guide" or " guides") .. " for this character, " .. facts.done .. " done"
+  y = y + U.T(table.concat(about, "  -  "), 0, y, W, "small", C.dim) + 6
+  if entry.notes then y = y + U.T(Q.plain(entry.notes), 0, y, W, "body", C.light) + 6 end
+  if entry.website then y = y + U.T(Q.plain(entry.website), 0, y, W, "small", C.dim) + 6 end
+  y = y + 8
+  if facts.forLevel or facts.current then
+    local top = {}
+    if facts.current then top[1] = facts.current end
+    for _, section in ipairs(facts.forLevel or {}) do
+      if section ~= facts.current and #top < 4 then top[#top + 1] = section end
+    end
+    y = y + U.sectionTitle("FOR YOUR LEVEL", y)
+    y = specialGuideList(top, rows, y) + 16
+  end
+  -- groups: the pack's own, else level bands; the one holding your pick starts open
+  local groups, order = {}, {}
+  local named = false
+  for _, section in ipairs(entry.guides) do if section.group then named = true end end
+  for _, section in ipairs(entry.guides) do
+    local key = named and Q.plain(section.group or "Other guides"):upper() or bandOf(section)
+    if not groups[key] then groups[key] = {}; order[#order + 1] = key end
+    groups[key][#groups[key] + 1] = section
+  end
+  if not named then
+    table.sort(order, function(a, b) return groups[a][1].levels[1] < groups[b][1].levels[1] end)
+  end
+  board.packOpen = board.packOpen or {}
+  local pick = facts.pick
+  y = y + U.sectionTitle("ALL GUIDES", y)
+  for _, key in ipairs(order) do
+    local list, finished = groups[key], 0
+    local holdsPick = false
+    for _, section in ipairs(list) do
+      if facts.status[section][4] then finished = finished + 1 end
+      if section == pick then holdsPick = true end
+    end
+    local open = board.packOpen[key]
+    if open == nil then open = #order == 1 or holdsPick or (not pick and #entry.guides <= 12) end
+    U.rect(0, y, W, 28, C.wash)
+    U.fold(open, 8, y + 6)
+    local label = (open and "- " or "+ ") .. key .. ": " .. #list .. (#list == 1 and " guide" or " guides")
+      .. (finished > 0 and ", " .. finished .. " done" or "")
+    lineText(key, 32, y + 7, W - 200, "label", C.gold)
+    U.T(#list .. (#list == 1 and " guide" or " guides") .. (finished > 0 and ", " .. finished .. " done" or ""),
+      W - 170, y + 8, 160, "small", C.dim, "RIGHT")
+    U.hit(0, y, W, 28, key, open and "Fold this group." or "Show this group's guides.", function()
+      board.packOpen[key] = not open; U.refresh()
+    end, label)
+    y = y + 32
+    if open then y = specialGuideList(list, rows, y) + 10 end
   end
   return y
 end
@@ -1083,26 +1270,26 @@ end
 local function guidePage(rows, section)
   local enabled = Q.guideEnabled()
   local back = pageFrom or (not enabled and "route")
-  local backLabel = (back == "prep" or back == "prepTab") and "Back to 60 Prep" or back == "route" and "Back to the route" or "Back to guides"
+  local backLabel = (back == "prep" or back == "prepTab") and "Back to 60 Prep" or back == "route" and "Back to the route"
+    or back == "packs" and "Back to packs" or "Back to guides"
   local function goBack()
     librarySection, pageFrom = nil, nil
     if back == "prepTab" then ns.openTab("prep", true); return end
     if back then sub = back end
     U.refreshTop()
-    if not back and board.libraryScroll then U.scrollTo(board.libraryScroll) end
+    if (not back or back == "packs") and board.libraryScroll then U.scrollTo(board.libraryScroll) end
     board.libraryScroll = nil
   end
   local special = section.category == "special"
-  if special then U.pinListAction(backLabel, goBack) else U.btn(backLabel, 0, 0, 150, goBack) end
+  -- a special guide's long step list keeps its way back pinned above the scrolling rows
+  if special then U.pinListAction(backLabel, goBack) end
   local status, done, total = Q.sectionStatus(section)
   local onIt, dungeon = enabled and status == "current", section.category == "dungeon"
   local current = enabled and Q.routeRow()
   local preview = not onIt
-  local y = special and 0 or 38
-  badge(total > 0 and done == total and "Complete" or onIt and "Following" or "Preview", W - 100, y, 100)
-  U.T(preview and "PREVIEW" or "FOLLOWING THIS GUIDE", 0, y + 3, W - 112, "label", C.gold)
-  y = y + 29
-  y = y + U.T(section.title, 0, y, W, "head", C.light) + 8
+  local kind = guideStyle(section)
+  local y = header((preview and "PREVIEW: " or "FOLLOWING THIS GUIDE: ") .. kind:upper(), section.title,
+    not special and backLabel or nil, goBack, total > 0 and done == total and "Complete" or onIt and "Following" or "Preview")
   y = y + U.T("Area: " .. areaName(section.zone, section) .. "  |  " .. sectionInfo(section), 0, y, W, "small", C.dim) + 10
   if section.pack then
     y = y + U.T("Guide pack: " .. Q.plain(section.pack), 0, y, W, "small", C.dim) + 8
@@ -1204,22 +1391,15 @@ end
 
 local function routeBoard(rows, sections, level, dungeon)
   if librarySection then return guidePage(rows, librarySection) end
-  U.T(dungeon and "YOUR DUNGEON BOARD" or "CHOOSE YOUR ADVENTURE", 0, 0, W, "label", C.gold)
-  U.T(dungeon and "Prepare. Group up. Go." or guideView == "special" and "Special guides"
-    or guideView == "packs" and "Guide packs" or "Routes for your level",
-    0, 17, W, "head", C.light)
-  local y = 48
+  local y = header(dungeon and "YOUR DUNGEON BOARD" or "CHOOSE YOUR ADVENTURE",
+    dungeon and "Prepare. Group up. Go." or guideView == "special" and "Special guides"
+    or guideView == "all" and "Routes by level" or guideView == "class" and "Class quests" or "Routes for your level")
   if dungeon then
     y = y + dungeonChoices(0, y, W) + 12
     return tileGrid(Q.dungeons(), y, true, "dungeonPage")
   end
-  if guideView == "special" or guideView == "packs" then U.pinListAction("Back to top", function() U.scrollTo(0) end) end
+  if guideView == "special" then U.pinListAction("Back to top", function() U.scrollTo(0) end) end
   local labels, views = { "Your level", "All levels", "Special", "Class" }, { "level", "all", "special", "class" }
-  if #ns.guidePacks.packs() + #ns.guidePacks.rejected() > 0 then
-    labels[#labels + 1], views[#views + 1] = "Packs", "packs"
-  elseif guideView == "packs" then
-    guideView = "level"
-  end
   local lit = 1
   for i, view in ipairs(views) do if guideView == view then lit = i end end
   y = y + U.segments(0, y, W, labels, lit, function(i)
@@ -1236,9 +1416,9 @@ local function routeBoard(rows, sections, level, dungeon)
   end
   if query:find("%S") then
     local found, matches = Q.find(query)
-    if guideView == "special" or guideView == "packs" then
+    if guideView == "special" then
       local function wanted(section)
-        return section.category == "special" and (guideView == "packs") == (section.packID ~= nil)
+        return section.category == "special" and not section.packID
       end
       local list = {}
       for _, section in ipairs(found) do
@@ -1297,25 +1477,29 @@ local function routeBoard(rows, sections, level, dungeon)
   if guideView == "all" then
     local band = board.band
     if not band then
-      local each = (W - 12) / 2
+      local cards = {}
       for i, value in ipairs(BANDS) do
-        local x, top = ((i - 1) % 2) * (each + 12), y + math.floor((i - 1) / 2) * 92
-        U.box(x, top, each, 80, C.panel, C.edgeSoft)
-        glyph("Interface\\Icons\\INV_Misc_Map_01", x + 12, top + 14, 25)
-        U.T("Levels " .. value[1] .. "-" .. value[2], x + 48, top + 15, each - 60, "body", C.light)
-        U.T(i == 1 and "Starting zones" or "Explore routes", x + 12, top + 49, each - 24, "small", C.dim)
-        U.hit(x, top, each, 80, value[3], nil, function() board.band, board.routePage = value, 1; U.refreshTop() end, value[3])
+        local n, finished = 0, 0
+        for _, section in ipairs(groups.leveling) do
+          if section.levels[1] >= value[1] and section.levels[1] <= value[2] then
+            n = n + 1
+            if Q.sectionStatus(section) == "done" then finished = finished + 1 end
+          end
+        end
+        cards[i] = { i, "Levels " .. value[1] .. "-" .. value[2],
+          (i == 1 and "Starting zones: " or "") .. n .. (n == 1 and " route" or " routes") .. (finished > 0 and ", " .. finished .. " done" or ""),
+          "Interface\\Icons\\INV_Misc_Map_01", nil, nil, value[3] }
       end
-      return y + 276
+      return y + menuCards(cards, y, function(i) board.band, board.routePage = BANDS[i], 1; U.refreshTop() end, 84)
     end
-    U.btn("All level bands", 0, y, W, function() board.band = nil; U.refreshTop() end)
+    U.btn("All level bands", W - BACK_W, y, BACK_W, function() board.band = nil; U.refreshTop() end)
+    U.T("Levels " .. band[1] .. "-" .. band[2], 0, y + 3, W - BACK_W - 12, "head", C.light)
     local list = {}
     for _, section in ipairs(groups.leveling) do if section.levels[1] >= band[1] and section.levels[1] <= band[2] then list[#list + 1] = section end end
     return tileGrid(list, y + 34, false, "routePage")
   end
   local list = {}
   if guideView == "special" then return specialGuideList(groups.special, rows, y)
-  elseif guideView == "packs" then return packGuideList(groups.packs, rows, y)
   elseif guideView == "class" then list = groups.class
   else
     local suggested = {}
@@ -1333,6 +1517,21 @@ local function routeBoard(rows, sections, level, dungeon)
   return tileGrid(list, y, false, "routePage")
 end
 
+local function packsBoard(rows, sections, level)
+  if librarySection then return guidePage(rows, librarySection) end
+  local entries, others = packEntries(sections)
+  local by = rowsByGuide(rows)
+  local entry
+  for _, candidate in ipairs(entries) do if candidate.key == board.pack then entry = candidate end end
+  board.pack = entry and entry.key or nil
+  if entry then
+    U.pinListAction("Back to top", function() U.scrollTo(0) end)
+    local y = header("GUIDE PACK", entry.title, "All packs", function() board.pack = nil; U.refreshTop() end)
+    return packPage(entry, rows, by, level, y)
+  end
+  return packOverview(entries, others, by, level, header("GUIDES FROM OTHER ADDONS", "Guide packs"))
+end
+
 local function navigation(selected)
   local _, viewport = U.canvasSize()
   local height = ns.windowFitsPage() and 470 or math.max(470, viewport)
@@ -1343,24 +1542,36 @@ local function navigation(selected)
     { "dungeons", "Dungeons", "Dungeons", "INV_Misc_Head_Dragon_01" }, { "prep", "60 Prep", "60 Prep", "Achievement_Level_60" },
     { "log", "Quest log", "Quest log", "INV_Misc_Note_01" },
     { "party", "Party", "Party", "INV_Misc_GroupLooking" }, { "options", "Options", "Setup", "INV_Misc_Gear_01" } }
-  if not Q.guideEnabled() then nav = { nav[1], nav[4] } end
+  -- guide packs get their own entry once any pack (loaded or refused) is installed
+  if #ns.guidePacks.packs() + #ns.guidePacks.rejected() > 0 then
+    table.insert(nav, 4, { "packs", "Packs", "Packs", "INV_Misc_Book_06" })
+  elseif sub == "packs" then
+    sub = "guides"
+  end
+  if not Q.guideEnabled() then
+    local keep = {}
+    for _, entry in ipairs(nav) do if entry[1] == "route" or entry[1] == "prep" then keep[#keep + 1] = entry end end
+    nav = keep
+  end
   if not ns.renderMaxLevelPrep then
     for i, entry in ipairs(nav) do
       if entry[1] == "prep" then table.remove(nav, i); break end
     end
   end
+  local bottom = 35
   for i, entry in ipairs(nav) do
-    local y = 35 + (i - 1) * 46
+    local y = 35 + (i - 1) * 42
+    bottom = y + 38
     local active = sub == entry[1] or sub == "step" and entry[1] == "route"
     if sub == "guides" and librarySection and librarySection.category == "dungeon" then active = entry[1] == "dungeons" end
     if sub == "guides" and pageFrom == "prep" then active = entry[1] == "prep" end
     if active then
-      U.rect(4, y, 86, 38, C.btnOn, "border")
-      U.rect(4, y, 3, 38, C.accent, "border", 1)
+      U.rect(4, y, 86, 36, C.btnOn, "border")
+      U.rect(4, y, 3, 36, C.accent, "border", 1)
     end
-    glyph("Interface\\Icons\\" .. entry[4], 9, y + 11, 16)
-    U.T(entry[2], 30, y + 12, 58, "small", active and C.btnOnInk or C.light)
-    U.hit(4, y, 86, 38, entry[2], nil, function()
+    glyph("Interface\\Icons\\" .. entry[4], 10, y + 10, 16)
+    U.T(entry[2], 32, y + 11, 56, "small", active and C.btnOnInk or C.light)
+    U.hit(4, y, 86, 36, entry[2], nil, function()
       sub, librarySection, pageFrom = entry[1], nil, nil
       if sub == "route" then board.expanded = false end
       if sub == "route" then board.leg, board.areaPage = nil, nil end
@@ -1369,43 +1580,37 @@ local function navigation(selected)
       if sub == "log" then board.log = nil end
       if sub == "party" then board.member = nil end
       if sub == "options" then board.option = nil end
+      if sub == "packs" then board.pack = nil end
       U.refreshTop()
     end, entry[3])
   end
   if selected then
-    U.T("FOLLOWING", 8, 363, 78, "label", C.gold)
-    U.T(excerpt(selected.title, 38), 8, 385, 78, "small", C.light)
+    U.rect(8, bottom + 14, 78, 1, C.edgeSoft, "border")
+    U.T("FOLLOWING", 8, bottom + 24, 78, "label", C.gold)
+    U.T(excerpt(selected.title, 38), 8, bottom + 44, 78, "small", C.light)
   end
 end
 
 local function optionsBoard()
   local db, group = ns.db(), board.option
-  U.T("SET UP YOUR GUIDE", 0, 0, W, "label", C.gold)
-  U.T(group and ({ route = "Your route", display = "Map and step window", helpers = "Quest and vendor helpers", party = "Party play" })[group] or "Guide options",
-    0, 18, W, "head", C.light)
+  local top = header("SET UP YOUR GUIDE",
+    group and ({ route = "Your route", display = "Map and step window", helpers = "Quest and vendor helpers", party = "Party play" })[group] or "Guide options",
+    group and "Back to options", function() board.option = nil; U.refreshTop() end)
   local function done()
     db.questSetupDone, setupOpen, sub, board.option = true, false, "route", nil
     ns.questRefresh(); U.refreshTop()
   end
   if not group then
-    local cards = { { "route", "Your route", "Pace, dungeon pickups and elite decisions.", "INV_Misc_Map_01" },
-      { "display", "Map and step window", "Arrow, map lines, size and quest buttons.", "INV_Misc_Spyglass_03" },
-      { "helpers", "Helpers", "Quest conversations, travel and vendors.", "INV_Misc_Gear_01" },
-      { "party", "Party play", "Sharing, progress and chat announcements.", "INV_Misc_GroupLooking" } }
-    local each = (W - 12) / 2
-    for i, card in ipairs(cards) do
-      local x, y = ((i - 1) % 2) * (each + 12), 55 + math.floor((i - 1) / 2) * 147
-      U.box(x, y, each, 135, C.panel, C.edgeSoft)
-      glyph("Interface\\Icons\\" .. card[4], x + 14, y + 14, 30)
-      U.T(card[2], x + 14, y + 57, each - 28, "body", C.light)
-      U.T(card[3], x + 14, y + 82, each - 28, "small", C.dim)
-      U.hit(x, y, each, 135, card[2], card[3], function() board.option = card[1]; U.refreshTop() end, card[2])
-    end
-    U.btn("Done", 0, 360, W, done, true)
-    return 400
+    local icons = "Interface\\Icons\\"
+    local y = top + menuCards({ { "route", "Your route", "Pace, dungeon pickups and elite decisions.", icons .. "INV_Misc_Map_01" },
+      { "display", "Map and step window", "Arrow, map lines, size and quest buttons.", icons .. "INV_Misc_Spyglass_03" },
+      { "helpers", "Helpers", "Quest conversations, travel and vendors.", icons .. "INV_Misc_Gear_01" },
+      { "party", "Party play", "Sharing, progress and chat announcements.", icons .. "INV_Misc_GroupLooking" } },
+      top, function(key) board.option = key; U.refreshTop() end)
+    U.btn("Done", 0, y + 4, W, done, true)
+    return y + 34
   end
-  U.btn("Back to options", 0, 52, 140, function() board.option = nil; U.refreshTop() end)
-  local y = 90
+  local y = top
   local function heading(s)
     y = y + U.T(s, 0, y, W, "label", C.gold) + 8
   end
@@ -1471,51 +1676,43 @@ local function optionsBoard()
 end
 
 local function logBoard(missed, ready)
-  if board.log then
-    U.btn("Back to quest log", 0, 0, 160, function() board.log = nil; U.refreshTop() end)
-    if board.log == "active" then return renderActive(40) end
-    if board.log == "cleanup" then return renderCleanup(40) end
-    if board.log == "ready" then return renderQueue(40, "Ready to turn in (" .. #ready .. ")", ready, "Ready", "No route quests are ready to turn in.") end
-    local y = renderQueue(40, "Missed quests (" .. #missed .. ")", missed, "Pickup", "No earlier pickups match your level.")
-    return renderQueue(y, "Outleveled (grey)", Q.greyPickups(), "Grey", "No grey pickups.")
-  end
-  U.T("YOUR QUEST LOG", 0, 0, W, "label", C.gold)
-  U.T("What needs attention?", 0, 18, W, "head", C.light)
   local count = 0
   for _ in pairs(Q.logEntries()) do count = count + 1 end
-  local cards = { { "ready", "Ready to turn in", #ready .. " route quests", "ActiveQuestIcon" },
-    { "active", "In progress", count .. " quests in your log", "AvailableQuestIcon" },
-    { "missed", "Missed pickups", (#missed + #Q.greyPickups()) .. " earlier pickups", "AvailableQuestIcon" },
-    { "cleanup", "Clean up", "Review quests outside your route", "VendorGossipIcon" } }
-  local each = (W - 12) / 2
-  for i, card in ipairs(cards) do
-    local x, y = ((i - 1) % 2) * (each + 12), 58 + math.floor((i - 1) / 2) * 143
-    U.box(x, y, each, 130, C.panel, C.edgeSoft)
-    glyph("Interface\\GossipFrame\\" .. card[4], x + 14, y + 16, 28)
-    U.T(card[2], x + 14, y + 61, each - 28, "body", C.light)
-    U.T(card[3], x + 14, y + 90, each - 28, "small", C.dim)
-    U.hit(x, y, each, 130, card[2], nil, function() board.log = card[1]; U.refreshTop() end, card[2])
+  local grey = #Q.greyPickups()
+  local gossip = "Interface\\GossipFrame\\"
+  local cards = { { "ready", "Ready to turn in", "Route quests you can hand in", gossip .. "ActiveQuestIcon", #ready },
+    { "active", "In progress", "Every quest in your log", gossip .. "AvailableQuestIcon", count },
+    { "missed", "Missed pickups", "Earlier pickups and grey ones", gossip .. "AvailableQuestIcon", #missed + grey },
+    { "cleanup", "Clean up", "Quests outside your route", gossip .. "VendorGossipIcon" } }
+  local titles = {}
+  for _, card in ipairs(cards) do titles[card[1]] = card[2] end
+  local y = header("YOUR QUEST LOG", board.log and titles[board.log] or "What needs attention?",
+    board.log and "Back to quest log", function() board.log = nil; U.refreshTop() end)
+  if board.log == "active" then return renderActive(y) end
+  if board.log == "cleanup" then return renderCleanup(y) end
+  if board.log == "ready" then return renderQueue(y, "Ready to turn in (" .. #ready .. ")", ready, "Ready", "No route quests are ready to turn in.") end
+  if board.log == "missed" then
+    y = renderQueue(y, "Missed quests (" .. #missed .. ")", missed, "Pickup", "No earlier pickups match your level.")
+    return renderQueue(y, "Outleveled (grey)", Q.greyPickups(), "Grey", "No grey pickups.")
   end
-  return 350
+  return y + menuCards(cards, y, function(key) board.log = key; U.refreshTop() end)
 end
 
 local function partyBoard()
-  U.T("ADVENTURE TOGETHER", 0, 0, W, "label", C.gold)
-  U.T("Your party", 0, 18, W, "head", C.light)
   local rows = ns.partyInParty() and ns.partyRows(true) or {}
   local tally = #rows > 0 and ns.partyTally(rows)
-  if tally then U.T(tally, 0, 22, W, "small", C.gold, "RIGHT") end
-  local y = 56
+  local y = header("ADVENTURE TOGETHER", board.member and ns.partyName(board.member) or "Your party",
+    board.member and "Back to party", function() board.member = nil; U.refreshTop() end)
+  if tally and not board.member then y = y + U.T(tally, 0, y, W, "small", C.gold) + 10 end
   if board.member then
-    U.btn("Back to party", 0, y, W, function() board.member = nil; U.refreshTop() end)
-    y = y + 34
     for _, r in ipairs(rows) do if r.name == board.member then y = memberCard(r, y); break end end
   elseif #rows == 0 then
-    glyph("Interface\\Icons\\INV_Misc_GroupLooking", 16, y + 18, 34)
-    U.T("Ready when your party is.", 62, y + 20, W - 78, "head", C.ink)
-    U.T("You're not in a party. Group up with another Codex player to see each other's guide, quest goals and shared progress.", 16, y + 70, W - 32, "body", C.ink)
-    U.box(0, y, W, 140, C.parch, C.edge)
-    y = y + 156
+    U.box(0, y, W, 112, C.panel, C.edgeSoft)
+    glyph("Interface\\Icons\\INV_Misc_GroupLooking", 14, y + 14, 28)
+    lineText("Ready when your party is.", 54, y + 18, W - 68, "head", C.light)
+    U.T("You're not in a party. Group up with another Codex player to see each other's guide, quest goals and shared progress.",
+      14, y + 56, W - 28, "body", C.dim)
+    y = y + 124
   else
     local each = (W - 12) / 2
     for i, r in ipairs(rows) do
@@ -1529,15 +1726,18 @@ local function partyBoard()
       U.hit(x, top, each, 142, ns.partyName(r.name), "Open this party member's guide and shared quests.", function() board.member = r.name; U.refreshTop() end, "Party member: " .. ns.partyName(r.name))
     end
     y = y + math.ceil(#rows / 2) * 154
-    U.btn("Call the party to my step", 0, y, W, function()
+  end
+  local list = {}
+  if #rows > 0 and not board.member then
+    list[1] = { "Call the party to my step", function()
       local ok, why = ns.partyCall()
       if not ok and why then ns.say(why) end
-    end, false, "Every party member with the Codex gets a card with your step; a click shows it in their step window.")
-    y = y + 32
+    end, false, "Every party member with the Codex gets a card with your step; a click shows it in their step window." }
   end
-  U.btn("Party settings", 0, y, W, function() sub, board.option = "options", "party"; U.refreshTop() end)
-  U.btn("Preview quest announcements", 0, y + 32, W, ns.previewQuestAnnouncements, false, "Preview privately; no party message is sent.")
-  return y + 66
+  list[#list + 1] = { "Party settings", function() sub, board.option = "options", "party"; U.refreshTop() end }
+  list[#list + 1] = { "Preview announcements", ns.previewQuestAnnouncements, false, "Preview privately; no party message is sent.",
+    "Preview quest announcements" }
+  return y + actions(y, list) + 4
 end
 
 local function render()
@@ -1576,11 +1776,13 @@ local function render()
     if sub == "route" then return journey(rows, selected, Q.current()) end
     if sub == "guides" then return routeBoard(rows, sections, level, false) end
     if sub == "dungeons" then return routeBoard(rows, sections, level, true) end
+    if sub == "packs" then return packsBoard(rows, sections, level) end
     if sub == "options" then return optionsBoard() end
     if sub == "log" then return logBoard(missed, ready) end
     if sub == "party" then return partyBoard() end
-    U.btn("Back to journey", 0, 0, 140, function() sub = "route"; U.refreshTop() end)
-    local y = Q.current() and stepCard(Q.current(), 36) or (36 + stepButtons(nil, 0, 36, W) + 14)
+    local y = header("STEP TOOLS", selected and Q.plain(selected.title) or "Your step", "Back to journey",
+      function() sub = "route"; U.refreshTop() end)
+    y = Q.current() and stepCard(Q.current(), y) or (y + stepButtons(nil, 0, y, W) + 14)
     return renderStepView(Q.current(), selected, y)
   end)
   U, W = rootUI, canvasWidth

@@ -20,11 +20,12 @@ local FILTER_KINDS = {
   { },
   { quest = true, chain = true, elite = true, abandon = true, milestone = true },
   { dungeon = true, boss = true, elite = true, close = true, rare = true, wipe = true, run = true, pvp = true, bg = true, duel = true,
-    milestone = true },
-  { first = true, upgrade = true, cap = true, craft = true, skill = true, auction = true, sold = true, expired = true, gold = true,
+    milestone = true, clutch = true, record = true },
+  { first = true, upgrade = true, cap = true, loot = true, craft = true, skill = true, auction = true, sold = true, expired = true, gold = true,
     mount = true, mine = true, herb = true, skin = true, fish = true },
   { pal = true, rez = true, trade = true, duel = true, emote = true, guild = true, camp = true, run = true, whisper = true, reunion = true,
-    bond = true, fellowship = true, signed = true, toast = true, cheer = true, anniversary = true, thanks = true, memory = true },
+    bond = true, fellowship = true, signed = true, toast = true, cheer = true, anniversary = true, thanks = true, memory = true,
+    left = true, joined = true, raised = true, invite = true, parted = true, party = true },
   { zone = true, flight = true, start = true, camp = true, mount = true, home = true, rest = true, milestone = true },
   { death = true, close = true, wipe = true, expired = true, abandon = true },
   { prep = true },
@@ -249,8 +250,8 @@ local LAYERS = {
   { key = "quests", label = "Quests", icon = ICON.quest, color = { 0.95, 0.8, 0.35 },
     kinds = { quest = true, chain = true, abandon = true }, tip = "Where you finished quests and stories." },
   { key = "battles", label = "Battles", pin = PIN.boss, color = { 0.85, 0.35, 0.25 },
-    kinds = { boss = true, rare = true, elite = true, pvp = true, bg = true, duel = true, dungeon = true, run = true },
-    tip = "Bosses, rares, elites, dungeons and fights with other players." },
+    kinds = { boss = true, rare = true, elite = true, pvp = true, bg = true, duel = true, dungeon = true, run = true,
+      clutch = true, record = true }, tip = "Bosses, rares, elites, dungeons and fights with other players." },
   { key = "falls", label = "Falls", pin = PIN.death, color = { 0.6, 0.15, 0.12 }, kinds = { death = true, close = true, wipe = true },
     tip = "Where you fell, wiped or nearly did." },
   { key = "travels", label = "Travels", icon = ICON.zone, color = { 0.35, 0.7, 0.95 },
@@ -258,10 +259,11 @@ local LAYERS = {
     tip = "New lands, flight paths, inns, homes and milestones." },
   { key = "fortunes", label = "Fortunes", icon = ICON.gold, color = { 0.4, 0.8, 0.35 },
     kinds = { first = true, upgrade = true, craft = true, skill = true, auction = true, sold = true, expired = true, gold = true,
-      mine = true, herb = true, skin = true, fish = true }, tip = "Loot, gear, crafting, gathering, fishing and gold." },
+      mine = true, herb = true, skin = true, fish = true, loot = true }, tip = "Loot, gear, crafting, gathering, fishing and gold." },
   { key = "fellowship", label = "Fellowship", icon = ICON.pal, color = { 0.75, 0.55, 0.95 },
     kinds = { pal = true, rez = true, trade = true, emote = true, guild = true, whisper = true, reunion = true, bond = true, fellowship = true,
-      signed = true, toast = true, cheer = true, anniversary = true, thanks = true, memory = true }, tip = "Companions, rezzes, trades and kind words." },
+      signed = true, toast = true, cheer = true, anniversary = true, thanks = true, memory = true,
+      left = true, joined = true, raised = true, invite = true, parted = true, party = true }, tip = "Companions, rezzes, trades and kind words." },
   { key = "camps", label = "Camps", icon = ICON.camp, color = { 1, 0.55, 0.2 }, kinds = { camp = true },
     tip = "Every campfire you sat at and every night in the sleeping bag." },
 }
@@ -902,6 +904,7 @@ local function overviewPage(V, y)
   local L, R, j = V.L, V.R, V.j
   -- left: today, the seals and where you are
   local ly = todayCard(L, y)
+  if J.overview and J.overview.taleCard then ly = J.overview.taleCard(L, ly) end
   ly = seals(L, ly)
   ly = whereCard(L, ly)
   -- right: the road, the latest chapter read in full, then your companions
@@ -1366,7 +1369,8 @@ end
 
 -- The weightiest moments of a chapter, for its highlights.
 local HIGHLIGHT = { boss = 10, mount = 9, first = 8, rare = 8, prep = 8, cap = 7, dungeon = 7, chain = 6, run = 6, pvp = 6, bg = 6, elite = 6,
-  death = 5, close = 5, wipe = 5, milestone = 4, duel = 4, home = 3, rez = 4, guild = 4 }
+  death = 5, close = 5, wipe = 5, milestone = 4, duel = 4, home = 3, rez = 4, guild = 4,
+  loot = 7, clutch = 7, record = 6, raised = 5, parted = 3, party = 4 }
 local function highlights(list, n)
   local pick = {}
   for _, e in ipairs(list) do
