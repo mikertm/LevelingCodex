@@ -2,6 +2,7 @@
 
 ## v0.36.1
 
+- Sniping is smoother, above all on the Market page: the movers, counts and ticker are worked out once and reused while the sniper runs, the page redraws at most every 1.5 s, and each page of results is filed over several frames.
 - **The snipe pop-up follows your Deals filters.** Switch between Under vendor and Flips, or change Min profit, Flip %, Max pay, risky flips or your budget, and the pop-up updates right away. Deals you've already started buying stay on it.
 - **A clearer snipe pop-up.** Step through live deals with Next. Each deal shows a VENDOR or FLIP tag (flips include SAFE, FAIR or RISKY), its profit per item and its return.
 - **A smarter sniper.** On Watch, items that keep turning up nothing near a deal sit out a lap or two, so more searches go to items that do find deals. The session tooltip shows searches per minute and how many items are resting.

@@ -1378,6 +1378,7 @@ local function variantRowKey(key, id)
   return table.concat({ id, key.itemLevel or 0, key.itemSuffix or 0, key.battlePetSpeciesID or 0 }, ":")
 end
 
+A.SWEEP_SLICE = 150
 local function readBrowse(added)
   if job and job.kind == "paged" then
     -- the first page arrives as UPDATED (the whole list), later pages as ADDED (only the new rows)
@@ -1468,29 +1469,45 @@ local function readBrowse(added)
   -- Record aggregated prices per itemID into the price history database so charts, movers,
   -- tooltips and the LIVE ticker update in real time without letting unverified bid-bait overwrite buyouts.
   local fast = type(list) == "table" and #list > 25 or nil
-  local uncachedIDs
+  local toFile = {}
   for id, agg in pairs(byItem) do
     if sniperSearch then
       local seenFalse = snipe.seen and snipe.seen[id]
       if not agg.candidate and not (seenFalse and agg.low <= seenFalse.low)
         and not (T and (T.isLive(id) or T.buying[id])) then
-        A.recordFast = fast
-        A.record(id, agg.name, agg.low, agg.qty)
-        A.recordFast = nil
-        snipe.priced = (snipe.priced or 0) + 1
-        local st = storeItems[id]
-        if type(st) == "table" and st.vendor == nil then
-          if not uncachedIDs then uncachedIDs = {} end
-          uncachedIDs[#uncachedIDs + 1] = id
-        end
+        toFile[#toFile + 1] = { id, agg }
       end
     else
       A.record(id, agg.name, agg.low, agg.qty)
     end
   end
-  if uncachedIDs then ns.after(0.4, function() A.fillVendors(0, uncachedIDs) end) end
-  -- each gear variant's own price, after the item is on record
-  for _, v in ipairs(variantRows) do A.recordVariant(v[1], v[2], v[3], v[4], v[5]) end
+  -- a sniper page is filed A.SWEEP_SLICE items a frame: a big page in one go hitched the game
+  local uncachedIDs
+  local function fileFrom(i)
+    local stop = math.min(#toFile, i + A.SWEEP_SLICE - 1)
+    for k = i, stop do
+      local id, agg = toFile[k][1], toFile[k][2]
+      A.recordFast = fast
+      A.record(id, agg.name, agg.low, agg.qty)
+      A.recordFast = nil
+      snipe.priced = (snipe.priced or 0) + 1
+      local st = storeItems[id]
+      if type(st) == "table" and st.vendor == nil then
+        if not uncachedIDs then uncachedIDs = {} end
+        uncachedIDs[#uncachedIDs + 1] = id
+      end
+    end
+    if stop < #toFile then
+      A.sweepSlices = (A.sweepSlices or 0) + 1
+      ns.after(0, function() fileFrom(stop + 1) end)
+    else
+      if uncachedIDs then ns.after(0.4, function() A.fillVendors(0, uncachedIDs) end) end
+      -- each gear variant's own price, after the item is on record
+      for _, v in ipairs(variantRows) do A.recordVariant(v[1], v[2], v[3], v[4], v[5]) end
+      if refreshCard and #toFile > 0 then refreshCard() end
+    end
+  end
+  fileFrom(1)
   if wideSweep and snipe.on then
     local hasMore = has(C, "HasFullBrowseResults") and try(C.HasFullBrowseResults) == false
     if j.sweep and hasMore then
@@ -1841,10 +1858,16 @@ end
 -- Prices arrive a search at a time (the sniper: one a second), so the redraws they ask for are
 -- folded into one 0.2 s later; a click still redraws at once (AuctionPanel.lua's buttons).
 local redrawDue = false
+A.SNIPE_REDRAW, A.SNIPE_REDRAW_MARKET = 1, 1.5
 refreshCard = function()
   if redrawDue or not ns.auctionPanel then return end
   redrawDue = true
-  local delay = A.scanning() and 2 or ((snipe.on and #queue == 0) and 0.45 or 0.2)
+  -- the sniper files a page every second or so: one redraw a second (the Market page, the heaviest,
+  -- every 1.5 s) keeps the game smooth; a click still redraws at once
+  local P = ns.auctionPanel
+  local sniping = snipe.on and #queue == 0
+  local delay = A.scanning() and 2
+    or (sniping and ((P.page and P.page() == "market") and A.SNIPE_REDRAW_MARKET or A.SNIPE_REDRAW)) or 0.2
   ns.after(delay, function() redrawDue = false; ns.auctionPanel.refresh() end)
 end
 A.refresh = function() refreshCard() end
@@ -2171,6 +2194,9 @@ function ns.auctionDebugLines()
   out[#out + 1] = "auction: " .. (has(C, "ReplicateItems") and "C_AuctionHouse" or type(QueryAuctionItems) == "function"
     and "classic QueryAuctionItems" or "no auction API") .. ", " .. A.count() .. " prices on " .. realm()
     .. ", full scan " .. A.age(A.store().fullAt) .. ", paged scan " .. A.age(A.store().pagedAt) .. (open and ", open" or "")
+  local ms = ns.auctionMarket and ns.auctionMarket.memoStats
+  out[#out + 1] = "auction load: market lists " .. (ms and (ms.builds .. " built, " .. ms.hits .. " reused") or "n/a")
+    .. ", sniper pages split over " .. (A.sweepSlices or 0) .. " extra frames"
   if A.auctionator() then
     out[#out + 1] = "auction: Auctionator loaded, " .. ator.found .. " of " .. ator.reads .. " price reads answered, "
       .. ator.searches .. " searches sent" .. (ator.last and (" (last " .. ator.last .. ")") or "")

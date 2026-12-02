@@ -13008,8 +13008,11 @@ function S.auctionTrade()
     { id = 2592, name = "Wool Cloth", count = 1, buyout = 290 },
     { id = 99911, name = "Deep Page Gem", count = 1, buyout = 80 },
     { id = 99912, name = "Shallow Pool Gem", count = 1, buyout = 150 },
+    { id = 4306, name = "Silk Cloth", count = 1, buyout = 5000 },
+    { id = 4338, name = "Mageweave Cloth", count = 1, buyout = 5000 },
   }
-  MOCK.browsePage = 1
+  MOCK.browsePage = 2
+  A.SWEEP_SLICE = 1 -- a page is filed a slice a frame (a big page in one go hitched the game)
   local moreBefore = MOCK.moreRequested or 0
   click(card, "Snipe Pages")
   check(A.snipeMode() == "sweep", "Pages mode selects continuous page scanning")
@@ -13018,6 +13021,8 @@ function S.auctionTrade()
   check((MOCK.moreRequested or 0) >= moreBefore + 2 and (A.sniper.priced or 0) >= 2,
     "Pages mode walks through multiple browse pages and updates market price histories (" .. tostring(A.sniper.priced) .. " priced)")
   check(auction.price(2589).low == 180, "non-deal listings scanned on sniper pages update their stored price history")
+  check((A.sweepSlices or 0) > 0, "a page is filed over several frames")
+  A.SWEEP_SLICE = 150
   check(T.isLive(99911) and T.dealLabel(99911) == "Buy 1 for 80c",
     "Pages mode discovers and verifies a sniping deal sitting on a later page (" .. T.dealLabel(99911) .. ")")
   -- the snipe pop-up offers the live deal over the auction house, with its Buy button
@@ -13879,6 +13884,26 @@ function S.auctionMarket()
   check(#M.gainers() == 2 and #M.losers() == 2, "movers from days and from readings (" .. #M.gainers() .. " up, " .. #M.losers() .. " down)")
   check(M.row(4306).move == 50 and M.row(4306).supply == -75 and M.row(4306).signal == "hot", "a price up 50% with the supply down 75% is hot")
   check(M.row(2592).signal == "buy", "a price far under its usual says buy")
+  do
+    -- the lists worked out from the rows are kept until the rows change; while the sniper files
+    -- prices every second they're reused for M.LIVE_TTL seconds (the Market page hitched)
+    local c = M.counts()
+    check(c.up == 2 and c.down == 2 and c.rows == 4, "one pass counts the movers (" .. c.up .. " up, " .. c.down .. " down, " .. c.rows .. " rows)")
+    local A = MOCK.ns.auction
+    local b0 = M.memoStats.builds
+    M.gainers(15); M.gainers(15)
+    check(M.memoStats.builds - b0 <= 1, "an unchanged market reuses its movers list")
+    A.record(2592, "Wool Cloth", 600, 4)
+    MOCK.advance(1.3)
+    check(#M.gainers(15) == 3, "a new price rebuilds the movers once the rows do while the sniper is off (" .. #M.gainers(15) .. ")")
+    A.sniper.on = true
+    A.record(2592, "Wool Cloth", 150, 4)
+    MOCK.advance(1.3)
+    check(#M.gainers(15) == 3, "while the sniper runs the movers wait up to " .. M.LIVE_TTL .. " s")
+    MOCK.advance(M.LIVE_TTL)
+    check(#M.gainers(15) == 2, "and then follow the new price (" .. #M.gainers(15) .. ")")
+    A.sniper.on = false
+  end
   MOCK.openAuction()
   MOCK.advance(2)
   click(AuctionHouseFrame, "Codex")

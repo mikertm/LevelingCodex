@@ -133,7 +133,7 @@ end
 -- Every row passing Price at least, not hidden, excluding grey vendor trash (quality 0).
 -- Incrementally updates only the items in A().dirtyIDs during live sniper sweeps instead of
 -- recomputing all 7,000+ realm items on every page!
-local cache = { key = nil, rows = nil, byID = nil, storeRef = nil, at = 0, version = nil }
+local cache = { key = nil, rows = nil, byID = nil, storeRef = nil, at = 0, version = nil, stamp = 0 }
 local askedQuality = {}
 function M.rows()
   local store = A().store()
@@ -171,7 +171,7 @@ function M.rows()
       end
       dirty[id] = nil
     end
-    cache.at, cache.version = clock(), version
+    cache.at, cache.version, cache.stamp = clock(), version, cache.stamp + 1
     return rows
   end
   local out, byID = {}, {}
@@ -196,6 +196,7 @@ function M.rows()
   end
   A().dirtyFull, A().dirtyIDs = false, {}
   cache.key, cache.rows, cache.byID, cache.storeRef, cache.at, cache.version = key, out, byID, items, clock(), version
+  cache.stamp = cache.stamp + 1
   return out
 end
 
@@ -206,24 +207,48 @@ end
 -- Keeps the best `cap` entries { r, s } of a bucket, best first (score high, then item ID low), by
 -- insertion: picking the top few of 30,000 rows never builds and sorts a table per row (the sniper
 -- redraws the ticker while it runs, and that churn crashed the client once).
-local function better(a, b)
-  if a.s ~= b.s then return a.s > b.s end
-  return a.r.id < b.r.id
+-- (r, s) beats entry e: no table per comparison (a full bucket compares every row, 40,000 a pass)
+local function beats(r, s, e)
+  if s ~= e.s then return s > e.s end
+  return r.id < e.r.id
 end
 local function keep(bucket, r, s, cap)
   local n = #bucket
   if n >= cap then
-    local worst = bucket[n]
-    if not better({ r = r, s = s }, worst) then return end
+    if not beats(r, s, bucket[n]) then return end
     bucket[n] = nil
     n = n - 1
   end
-  local e = { r = r, s = s }
   local i = n
-  while i >= 1 and better(e, bucket[i]) do bucket[i + 1] = bucket[i]; i = i - 1 end
-  bucket[i + 1] = e
+  while i >= 1 and beats(r, s, bucket[i]) do bucket[i + 1] = bucket[i]; i = i - 1 end
+  bucket[i + 1] = { r = r, s = s }
 end
 M.keepTop = keep
+
+-- Lists worked out from the rows are kept until the rows change; while the sniper or a scan files
+-- prices every second the rows change all the time, so a list is reused for M.LIVE_TTL seconds
+-- (the Market page asked for six of them, each a pass over every priced item, twice a second: the
+-- hitch while sniping on that page).
+M.LIVE_TTL = 3
+local memo = {}
+M.memoStats = { hits = 0, builds = 0 }
+local function busy()
+  local a = A()
+  return a.scanning() or (a.sniper and a.sniper.on) or false
+end
+local function memoized(key, build)
+  M.rows()
+  local m, t = memo[key], clock()
+  if m and ((m.stamp == cache.stamp and t - m.at < 60) or (busy() and t - m.at < M.LIVE_TTL)) then
+    M.memoStats.hits = M.memoStats.hits + 1
+    return m.v
+  end
+  local v = build()
+  memo[key] = { stamp = cache.stamp, at = t, v = v }
+  M.memoStats.builds = M.memoStats.builds + 1
+  return v
+end
+M.memoized = memoized
 
 local function top(filter, score, n)
   local cap = tonumber(n)
@@ -250,22 +275,47 @@ local function top(filter, score, n)
   return out
 end
 
+local function isUp(r) return (r.change or 0) >= 3 and not isVanitySpike(r) end
+local function isDown(r) return (r.change or 0) <= -3 end
+local function isHot(r) return r.hot >= 5 and r.signal ~= "steady" and r.signal ~= "new" and not isVanitySpike(r) end
+local function isSignal(r) return (r.signal == "buy" or r.signal == "sell") and not isVanitySpike(r) end
 function M.gainers(n)
-  return top(function(r) return (r.change or 0) >= 3 and not isVanitySpike(r) end, function(r) return r.change end, n)
+  return memoized("up:" .. tostring(n), function() return top(isUp, function(r) return r.change end, n) end)
 end
-function M.losers(n) return top(function(r) return (r.change or 0) <= -3 end, function(r) return -r.change end, n) end
+function M.losers(n)
+  return memoized("down:" .. tostring(n), function() return top(isDown, function(r) return -r.change end, n) end)
+end
 function M.hot(n)
-  return top(function(r) return r.hot >= 5 and r.signal ~= "steady" and r.signal ~= "new" and not isVanitySpike(r) end, function(r) return r.hot end, n)
+  return memoized("hot:" .. tostring(n), function() return top(isHot, function(r) return r.hot end, n) end)
 end
 function M.signals(n)
-  return top(function(r) return (r.signal == "buy" or r.signal == "sell") and not isVanitySpike(r) end,
-    function(r) return math.abs(pct(r.last, r.usual) or 0) * math.max(1, math.log10(r.last)) end, n)
+  return memoized("sig:" .. tostring(n), function()
+    return top(isSignal, function(r) return math.abs(pct(r.last, r.usual) or 0) * math.max(1, math.log10(r.last)) end, n)
+  end)
+end
+-- How many rows rise, fall, run hot or signal: one pass, for the Market page's strip.
+function M.counts()
+  return memoized("counts", function()
+    local c = { rows = 0, up = 0, down = 0, hot = 0, sig = 0 }
+    for _, r in ipairs(M.rows()) do
+      c.rows = c.rows + 1
+      if isUp(r) then c.up = c.up + 1 end
+      if isDown(r) then c.down = c.down + 1 end
+      if isHot(r) then c.hot = c.hot + 1 end
+      if isSignal(r) then c.sig = c.sig + 1 end
+    end
+    return c
+  end)
 end
 
 -- The live ticker: prioritizes verified live deals and freshly scanned items (sniper sweeps &
 -- searches) ahead of older market movers, with outlier capping so +12,000% 1-item vanity posts
 -- never freeze the ticker.
+local tickerRows
 function M.ticker(n)
+  return memoized("ticker:" .. tostring(n), function() return tickerRows(n) end)
+end
+tickerRows = function(n)
   local limit = n or 16
   local tnow = now()
   local sniperOn = A().sniper and A().sniper.on

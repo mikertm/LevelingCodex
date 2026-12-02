@@ -1263,6 +1263,9 @@ local function chartCard(x, y, w, h, id)
 end
 
 -- A card listing rows of movers, paged by key.
+-- the Market page's mover lists page through the 100 biggest: a full list sorted every redraw
+-- (thousands of rows twice a second) hitched the game while the sniper ran
+local MOVER_CAP = 100
 local function moverCard(key, title, sub, rows, x, y, w, h, opts)
   card(x, y, w, h, title, sub)
   if #rows == 0 then
@@ -1418,9 +1421,8 @@ function pages.market(W, top, H)
     return tradesView(W, y, bottom)
   end
   -- the market's pulse: how much is tracked, which way it moves, and how fresh it is
-  local all = M().rows()
-  local ups, downs = M().gainers(), M().losers()
-  local hotN, sigN = #M().hot(), #M().signals()
+  local counts = M().counts()
+  local hotN, sigN = counts.hot, counts.sig
   local last = A().lastScanAt and A().lastScanAt() or 0
   local _, liveAt = 0, nil
   if A().liveStats then _, liveAt = A().liveStats() end
@@ -1428,11 +1430,11 @@ function pages.market(W, top, H)
   local sniping = A().sniper and A().sniper.on
   local liveText = A().scanning() and "SCANNING" or (sniping and "SNIPING") or ((fresh > 0 and now() - fresh < 900) and "LIVE")
     or (fresh > 0 and "STALE" or "NO DATA")
-  local breadth = (#ups + #downs) > 0 and math.floor(#ups * 100 / (#ups + #downs) + 0.5) or nil
+  local breadth = (counts.up + counts.down) > 0 and math.floor(counts.up * 100 / (counts.up + counts.down) + 0.5) or nil
   statStrip(16, y, W - 32, 34, {
-    { "TRACKED", ns.thousands(#all) .. " items", nil, ns.C.gold, "Items priced at least " .. ns.money(M().minPrice()) .. " and not hidden." },
-    { "RISING", tostring(#ups), nil, GREEN, "Items up 3% or more.", function() view.marketMode = "movers" end },
-    { "FALLING", tostring(#downs), nil, RED, "Items down 3% or more.", function() view.marketMode = "movers" end },
+    { "TRACKED", ns.thousands(counts.rows) .. " items", nil, ns.C.gold, "Items priced at least " .. ns.money(M().minPrice()) .. " and not hidden." },
+    { "RISING", tostring(counts.up), nil, GREEN, "Items up 3% or more.", function() view.marketMode = "movers" end },
+    { "FALLING", tostring(counts.down), nil, RED, "Items down 3% or more.", function() view.marketMode = "movers" end },
     { "SHARE RISING", breadth and (breadth .. "% up") or "--", nil, breadth and (breadth >= 50 and GREEN or RED) or ns.C.dim,
       "Of the items that moved, the share that went up." },
     { "HOT / SIGNALS", hotN .. " / " .. sigN, nil, ORANGE, "Big moves with supply drying up / far from the usual price.", function() view.marketMode = "hot" end },
@@ -1446,13 +1448,14 @@ function pages.market(W, top, H)
   local h1 = math.floor((bottom - y - 12) / 2)
   local first
   if mode == "movers" then
+    local ups, downs = M().gainers(MOVER_CAP), M().losers(MOVER_CAP)
     first = ups[1] or downs[1]
-    moverCard("gainers", "TOP GAINERS", #ups .. " rising", ups, 16, y, lw, h1,
+    moverCard("gainers", "TOP GAINERS", counts.up .. " rising", ups, 16, y, lw, h1,
       { empty = "Nothing rising yet. A price moves here once it has been read twice: Scan all now, and again later." })
-    moverCard("losers", "TOP LOSERS", #downs .. " falling", downs, 16, y + h1 + 12, lw, bottom - y - h1 - 12,
+    moverCard("losers", "TOP LOSERS", counts.down .. " falling", downs, 16, y + h1 + 12, lw, bottom - y - h1 - 12,
       { empty = "Nothing falling yet." })
   else
-    local hot, sig = M().hot(), M().signals()
+    local hot, sig = M().hot(MOVER_CAP), M().signals(MOVER_CAP)
     first = hot[1] or sig[1]
     moverCard("hot", "HOT RIGHT NOW", "big moves, supply drying up", hot, 16, y, lw, h1,
       { tag = true, empty = "Nothing hot yet: this needs two readings of an item. Scan all now, and again later." })
