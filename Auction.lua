@@ -2135,7 +2135,7 @@ function A.tooltipLines(id, shift, count, vendorLine)
     local gauge = ""
     if lo and hi and hi > lo then
       local mark = (not fromAtor and p.n > 0 and p.low) or p.usual
-      gauge = "  " .. A.gauge(lo, hi, mark)
+      gauge = "   " .. A.coins(lo) .. " " .. A.gauge(lo, hi, mark) .. " " .. A.coins(hi)
     end
     if fromAtor then -- Auctionator shows the price: the gauge alone
       if gauge ~= "" then add(stamped("Auction range:" .. gauge)) end

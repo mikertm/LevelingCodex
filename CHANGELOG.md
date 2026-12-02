@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.36.2
+
+- The price tooltip's range gauge shows the lowest and highest price of the last days on either side again.
+
 ## v0.36.1
 
 - **Better gear upgrade advice.** Upgrades are now scored with each Forever class and spec's own stat weights (with leveling adjustments and talent conversions such as Mental Dexterity), follow the talent tree you've spent points in, and name the build they scored for. Warriors no longer see Agility gear rated over Strength, and tanks value armor properly.

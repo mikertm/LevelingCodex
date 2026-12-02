@@ -12430,6 +12430,14 @@ function S.auctionTools()
   check(tipHas("a good time to sell") and tipHas("above usual") and not tipHas("Trend"),
     "the verdict says how far the price is from usual, without a separate trend line")
   check(tipHas("Auction: ") and tipHas("WHITE8X8") and not tipHas("Usual: ") and not tipHas("Last "), "the days' range is a gauge on the Auction line, no Usual or Last days lines")
+  do
+    local line
+    for _, l in ipairs(GameTooltip._lines or {}) do if l:find("Auction: ", 1, true) then line = l end end
+    local _, coinsN = (line or ""):gsub("MoneyFrame", "")
+    local g = (line or ""):find("WHITE8X8", 1, true)
+    check(coinsN >= 3 and g and (line:sub(1, g)):find("MoneyFrame", (line:find("|t", 1, true) or 1) + 2, true) and line:sub(g):find("MoneyFrame", 1, true),
+      "the gauge has the low and high price either side (" .. tostring(line) .. ")")
+  end
   MOCK.shift = true
   GameTooltip:SetHyperlink("item:2589")
   check(tipHas("30 listed now") and tipHas("dearest at ") and not tipHas("Listings at the last look") and not tipHas("Middle listing"),
