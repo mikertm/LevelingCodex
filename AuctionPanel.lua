@@ -944,7 +944,7 @@ end
 ----------------------------------------------------------------------------
 
 
-local function money(c) return ns.auction.coins(c) end
+local function money(c) return ns.coins(c) end
 
 -- How old the last scan (instant or paged) is, and its colour.
 local function scanAge()
@@ -1882,7 +1882,7 @@ function pages.deals(W, top, H)
   local DIM = { 0.62, 0.62, 0.62 }
   local function money(c, sign)
     c = math.floor(tonumber(c) or 0)
-    local s = A().coins(math.abs(c))
+    local s = ns.coins(math.abs(c))
     if sign then s = (c < 0 and "-" or "+") .. s end
     return s
   end
@@ -1891,7 +1891,7 @@ function pages.deals(W, top, H)
   local scoreRows = {
     { "Won / lost", rec.wins .. " / " .. rec.losses .. (rec.winRate and closed > 0 and ("  (" .. rec.winRate .. "%)") or "") },
     { "Made", money(made, true), nil, GREEN },
-    { "Lost", "-" .. A().coins(math.max(0, math.floor(lost))), nil, lost > 0 and RED or nil },
+    { "Lost", "-" .. ns.coins(math.max(0, math.floor(lost))), nil, lost > 0 and RED or nil },
     { "Net profit", money(rec.net, true), nil, gainColour(rec.net) },
     { "Spent on deals", money(rec.spent or 0) },
   }

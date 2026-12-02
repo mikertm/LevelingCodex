@@ -12301,7 +12301,7 @@ function S.auctionTools()
     for _, line in ipairs(GameTooltip._lines or {}) do if line:find(text, 1, true) then return true end end
     return false
   end
-  check(tipHas("Auction: ") and tipHas("Usual") and tipHas("|cff9e9e9e(") and not tipHas("Codex prices"), "the tooltip has the saved price lines, the age on the first, no heading")
+  check(tipHas("Auction: ") and tipHas("MoneyFrame") and not tipHas("Usual") and tipHas("|cff9e9e9e(") and not tipHas("Codex prices"), "the tooltip has the Auction line in coin icons, the age on it, no heading or Usual line")
   -- the vendor price joins a tooltip that has no Sell Price line (gear on the AH), and stays out of one that has
   check(tipHas("Vendor: "), "a tooltip without the game's Sell Price line gets the vendor price")
   MOCK.tipSellLine = true
@@ -12429,7 +12429,7 @@ function S.auctionTools()
   GameTooltip:SetHyperlink("item:2592")
   check(tipHas("a good time to sell") and tipHas("above usual") and not tipHas("Trend"),
     "the verdict says how far the price is from usual, without a separate trend line")
-  check(tipHas("Usual: ") and tipHas("Last ") and tipHas("WHITE8X8") and not tipHas("Range over "), "the days' range is a gauge on its own line")
+  check(tipHas("Auction: ") and tipHas("WHITE8X8") and not tipHas("Usual: ") and not tipHas("Last "), "the days' range is a gauge on the Auction line, no Usual or Last days lines")
   MOCK.shift = true
   GameTooltip:SetHyperlink("item:2589")
   check(tipHas("30 listed now") and tipHas("dearest at ") and not tipHas("Listings at the last look") and not tipHas("Middle listing"),
@@ -12593,7 +12593,7 @@ function S.auctionAuctionator()
   rec.days[day - 2] = { low = 60, med = 60 }
   GameTooltip:SetHyperlink("item:2591")
   GameTooltip:SetHyperlink("item:2589")
-  check(tipHas("Auctionator)") and tipHas("Usual") and not tipHas("Auction: ") and not tipHas("Vendor: "),
+  check(tipHas("Auctionator)") and tipHas("Auction range:") and not tipHas("Auction: ") and not tipHas("Vendor: "),
     "with days of history the block adds the trend and leaves the price to Auctionator")
   MOCK.auctions = { { id = 2589, name = "Linen Cloth", count = 20, buyout = 2000 } }
   -- Auctionator's tabs: unnamed buttons on a frame of their own, in the row after Auctions
@@ -12794,7 +12794,7 @@ function S.auctionTrade()
   check(#MOCK.purchases == 3 and MOCK.purchases[3].qty == 1 and MOCK.purchases[3].total == 3
     and chatHas("Bought 1 Small Red Pouch for 3c") and T.dealLabel(5003) == "Buy 1 for 4c (1/2)",
     "clicking Buy buys 1 pouch for 3c, logs 1 (not 80), and queues the next lot (1/2)")
-  check(questText(card, "Pay " .. MOCK.ns.auction.coins(4)), "the row quotes the next lot after the 3c listing is bought")
+  check(questText(card, "Pay " .. MOCK.ns.coins(4)), "the row quotes the next lot after the 3c listing is bought")
   -- if a lot was already bought by someone else (PlaceBid completes no purchase), nothing is logged
   MOCK.itemPurchaseGone = true
   local buysBefore = #T.notes().log

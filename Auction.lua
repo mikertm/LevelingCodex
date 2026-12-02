@@ -1896,12 +1896,19 @@ local GREEN, RED, ORANGE = { 0.3, 0.9, 0.35 }, { 1, 0.38, 0.32 }, { 1, 0.6, 0.2 
 local BAR = "Interface\\Buttons\\WHITE8X8"
 
 -- Coin icons where the client draws them (the game's own sell price line), else coloured text.
+-- Coins as the game's Sell Price line draws them: each amount followed by its coin icon
+-- ("42 [silver] 73 [copper]"). Forever's GetCoinTextureString didn't answer (the tooltip showed
+-- "37s 1c" text), so the icons are drawn inline here.
+local COIN_ICONS = { "Interface\\MoneyFrame\\UI-GoldIcon", "Interface\\MoneyFrame\\UI-SilverIcon", "Interface\\MoneyFrame\\UI-CopperIcon" }
 function A.coins(copper)
-  if type(GetCoinTextureString) == "function" then
-    local ok, text = pcall(GetCoinTextureString, math.max(0, math.floor(tonumber(copper) or 0)))
-    if ok and type(text) == "string" and text ~= "" then return text end
-  end
-  return ns.coins(copper)
+  copper = math.max(0, math.floor(tonumber(copper) or 0))
+  local g, sv, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+  local parts = {}
+  local function put(n, i) parts[#parts + 1] = n .. "|T" .. COIN_ICONS[i] .. ":0:0:2:0|t" end
+  if g > 0 then put(ns.thousands(g), 1) end
+  if sv > 0 then put(sv, 2) end
+  if c > 0 or #parts == 0 then put(c, 3) end
+  return table.concat(parts, " ")
 end
 
 -- The last days as little bars (inline textures, the newest gold): nil with fewer than two days.
@@ -2061,17 +2068,18 @@ function A.tooltipLines(id, shift, count, vendorLine)
       stamp = nil
       return l
     end
-    if fromAtor then -- Auctionator shows it
-    elseif p.n > 0 and p.low then add(stamped("Auction: " .. each(p.low)))
-    else add(stamped("Auction: none listed")) end
-    local lo, hi, n = A.weekRange(id)
-    if p.usual and (p.usual ~= p.low or (lo and hi and hi > lo)) then
-      add(stamped("Usual: " .. A.coins(p.usual) .. (p.days and p.days > 1 and (GREY .. "  (" .. p.days .. " days)|r") or "")))
-    end
+    -- one Auction line: the price, the last days' range as a small gauge (the price marked on it),
+    -- and the age (Michael, 2026-12-02: no Usual or Last 7 days lines, the verdict says the rest)
+    local lo, hi = A.weekRange(id)
+    local gauge = ""
     if lo and hi and hi > lo then
       local mark = (not fromAtor and p.n > 0 and p.low) or p.usual
-      add(stamped("Last " .. n .. " days: " .. A.coins(lo) .. " " .. A.gauge(lo, hi, mark) .. " " .. A.coins(hi)))
+      gauge = "  " .. A.gauge(lo, hi, mark)
     end
+    if fromAtor then -- Auctionator shows the price: the gauge alone
+      if gauge ~= "" then add(stamped("Auction range:" .. gauge)) end
+    elseif p.n > 0 and p.low then add(stamped("Auction: " .. each(p.low) .. gauge))
+    else add(stamped("Auction: none listed" .. gauge)) end
     local v, vc = A.verdict(p, vendor)
     if v then
       local dir = p.trend and (p.trend > 5 and "up" or (p.trend < -5 and "down")) or nil
