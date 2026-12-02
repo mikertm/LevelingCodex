@@ -236,10 +236,12 @@ SlashCmdList.LEVELINGCODEX = function(msg)
     ns.journey.social.openSign()
   elseif cmd == "way" then
     ns.profShowWay()
+  elseif cmd == "packs" then
+    ns.guidePacks.report(ns.say)
   elseif cmd == "debug" then
     for _, line in ipairs(ns.debugLines()) do ns.say(line) end
   else
-    ns.say("/codex opens the guide - everything else is under its Settings button (also in Esc > Options > AddOns > Leveling Codex, or /codex options). Also: /codex macros, /codex resync (find your guide step again from your quest log), /codex mail (take all at a mailbox), /codex way (point the arrow at the trainer or vendor a profession card named), /codex add [name] (add your target or a name to your journey), /codex sign, /codex camp (your camp buffs), /codex test, /codex reset, /codex debug")
+    ns.say("/codex opens the guide - everything else is under its Settings button (also in Esc > Options > AddOns > Leveling Codex, or /codex options). Also: /codex macros, /codex resync (find your guide step again from your quest log), /codex packs (installed guide packs and their problems), /codex mail (take all at a mailbox), /codex way (point the arrow at the trainer or vendor a profession card named), /codex add [name] (add your target or a name to your journey), /codex sign, /codex camp (your camp buffs), /codex test, /codex reset, /codex debug")
   end
 end
 
@@ -265,6 +267,8 @@ function ns.debugLines()
   local used = A.reportLines()
   if #used > 0 then out[#out + 1] = "art used: " .. table.concat(used, "; ") end
   out[#out + 1] = ns.skinSupport.debugLine()
+  out[#out + 1] = "guide packs: " .. #ns.guidePacks.packs() .. " loaded, " .. #ns.guidePacks.rejected() .. " refused"
+    .. (ns.guidePacks.lastError and (", last callback error: " .. ns.plain(ns.guidePacks.lastError)) or "")
   for _, line in ipairs(ns.talentDebugLines and ns.talentDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.trackingDebugLines and ns.trackingDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.optionsDebugLines and ns.optionsDebugLines() or {}) do out[#out + 1] = line end

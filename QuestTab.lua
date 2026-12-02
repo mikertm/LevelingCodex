@@ -324,7 +324,7 @@ end
 
 local function showGuide(section, row, from)
   if not librarySection then
-    board.libraryScroll = sub == "guides" and guideView == "special" and U.scrollOffset() or nil
+    board.libraryScroll = sub == "guides" and (guideView == "special" or guideView == "packs") and U.scrollOffset() or nil
   end
   librarySection, pageFrom = section, from
   board.section, board.leg, board.stepPage, board.phase, board.bosses, board.bossPreview = nil, nil, 1, nil, nil, nil
@@ -977,6 +977,57 @@ local function specialGuideList(list, rows, y)
   return y
 end
 
+-- Guides > Packs: each installed guide pack with its guides (by the pack's `group`), and the packs
+-- Codex refused with why.
+local BAD = { 1, 0.45, 0.4 }
+local function packGuideList(sections, rows, y)
+  local GP = ns.guidePacks
+  y = y + U.T("Guides from other addons. Each one is a route you choose: open it and start it from its page.",
+    0, y, W, "small", C.dim) + 10
+  local mine = {}
+  for _, section in ipairs(sections) do
+    if section.packID then
+      mine[section.packID] = mine[section.packID] or {}
+      mine[section.packID][section] = true
+    end
+  end
+  for _, pack in ipairs(GP.packs()) do
+    y = y + U.sectionTitle(Q.plain(pack.title):upper(), y)
+    local have, groups, order = mine[pack.id] or {}, {}, {}
+    local count = 0
+    for _, section in ipairs(pack.guides) do
+      if have[section] then
+        local key = section.group or ""
+        if not groups[key] then groups[key] = {}; order[#order + 1] = key end
+        groups[key][#groups[key] + 1] = section
+        count = count + 1
+      end
+    end
+    local about = {}
+    if pack.author then about[#about + 1] = "by " .. pack.author end
+    if pack.version then about[#about + 1] = "version " .. pack.version end
+    about[#about + 1] = count .. (count == 1 and " guide" or " guides") .. " for this character"
+    y = y + U.T(Q.plain(table.concat(about, "  -  ")), 0, y, W, "small", C.dim) + 6
+    if pack.notes then y = y + U.T(Q.plain(pack.notes), 0, y, W, "body", C.light) + 6 end
+    if pack.website then y = y + U.T(Q.plain(pack.website), 0, y, W, "small", C.dim) + 6 end
+    y = y + 4
+    for _, key in ipairs(order) do
+      if key ~= "" then y = y + U.T(Q.plain(key):upper(), 0, y, W, "label", C.gold) + 6 end
+      y = specialGuideList(groups[key], rows, y) + 10
+    end
+    if count == 0 then y = y + U.T("None of its guides are for this character.", 0, y, W, "body", C.dim) + 14 end
+  end
+  for _, bad in ipairs(GP.rejected()) do
+    y = y + U.sectionTitle(Q.plain(bad.title):upper(), y)
+    y = y + U.T("Not loaded. The pack's author can fix these:", 0, y, W, "body", BAD) + 6
+    for i = 1, math.min(6, #bad.errors) do
+      y = y + U.T("- " .. Q.plain(bad.errors[i]), 8, y, W - 8, "small", C.light) + 4
+    end
+    y = y + U.T("Type /codex packs to list every problem in chat.", 0, y + 2, W, "small", C.dim) + 16
+  end
+  return y
+end
+
 local function bossPage(section, bosses, current, y)
   y = y + U.sectionTitle("BOSSES IN ORDER", y)
   local done, total = Q.bossProgress(section)
@@ -1053,7 +1104,12 @@ local function guidePage(rows, section)
   y = y + 29
   y = y + U.T(section.title, 0, y, W, "head", C.light) + 8
   y = y + U.T("Area: " .. areaName(section.zone, section) .. "  |  " .. sectionInfo(section), 0, y, W, "small", C.dim) + 10
-  if section.pack then y = y + U.T("Guide pack: " .. section.pack, 0, y, W, "small", C.dim) + 8 end
+  if section.pack then
+    y = y + U.T("Guide pack: " .. Q.plain(section.pack), 0, y, W, "small", C.dim) + 8
+    if section.summary then y = y + U.T(Q.plain(section.summary), 0, y, W, "body", C.light) + 8 end
+    local after = Q.nextGuide and Q.nextGuide(section)
+    if after then y = y + U.T("Next guide: " .. Q.plain(after.title) .. " (it starts by itself)", 0, y, W, "small", C.dim) + 8 end
+  end
   if section.reward then y = y + U.T("You get: " .. Q.plain(section.reward), 0, y, W, "small", C.gold) + 10 end
   local minimum = Q.guideMinimum(section)
   if minimum then y = y + U.T("Available at level " .. minimum, 0, y, W, "body", C.dim) + 12
@@ -1149,15 +1205,21 @@ end
 local function routeBoard(rows, sections, level, dungeon)
   if librarySection then return guidePage(rows, librarySection) end
   U.T(dungeon and "YOUR DUNGEON BOARD" or "CHOOSE YOUR ADVENTURE", 0, 0, W, "label", C.gold)
-  U.T(dungeon and "Prepare. Group up. Go." or guideView == "special" and "Special guides" or "Routes for your level",
+  U.T(dungeon and "Prepare. Group up. Go." or guideView == "special" and "Special guides"
+    or guideView == "packs" and "Guide packs" or "Routes for your level",
     0, 17, W, "head", C.light)
   local y = 48
   if dungeon then
     y = y + dungeonChoices(0, y, W) + 12
     return tileGrid(Q.dungeons(), y, true, "dungeonPage")
   end
-  if guideView == "special" then U.pinListAction("Back to top", function() U.scrollTo(0) end) end
+  if guideView == "special" or guideView == "packs" then U.pinListAction("Back to top", function() U.scrollTo(0) end) end
   local labels, views = { "Your level", "All levels", "Special", "Class" }, { "level", "all", "special", "class" }
+  if #ns.guidePacks.packs() + #ns.guidePacks.rejected() > 0 then
+    labels[#labels + 1], views[#views + 1] = "Packs", "packs"
+  elseif guideView == "packs" then
+    guideView = "level"
+  end
   local lit = 1
   for i, view in ipairs(views) do if guideView == view then lit = i end end
   y = y + U.segments(0, y, W, labels, lit, function(i)
@@ -1167,23 +1229,26 @@ local function routeBoard(rows, sections, level, dungeon)
   U.questSearch(8, y, W - 100, draft, function(value) draft = value end, search)
   U.btn("Search", W - 80, y, 80, search)
   y = y + 34
-  local groups = { leveling = {}, special = {}, class = {}, dungeon = {} }
+  local groups = { leveling = {}, special = {}, class = {}, dungeon = {}, packs = {} }
   for _, section in ipairs(sections) do
-    local key = section.category or (section.side and "class" or "leveling")
+    local key = section.packID and "packs" or section.category or (section.side and "class" or "leveling")
     if groups[key] and not section.prepAlias then groups[key][#groups[key] + 1] = section end
   end
   if query:find("%S") then
     local found, matches = Q.find(query)
-    if guideView == "special" then
+    if guideView == "special" or guideView == "packs" then
+      local function wanted(section)
+        return section.category == "special" and (guideView == "packs") == (section.packID ~= nil)
+      end
       local list = {}
       for _, section in ipairs(found) do
-        if section.category == "special" then list[#list + 1] = section end
+        if wanted(section) then list[#list + 1] = section end
       end
       U.btn("Clear search", 0, y, 120, function() query, draft = "", ""; U.refreshTop() end)
       y = specialGuideList(list, rows, y + 34)
       local heading
       for _, row in ipairs(matches) do
-        if row.section.category == "special" and row.state ~= "filtered" then
+        if wanted(row.section) and row.state ~= "filtered" then
           if not heading then y = y + U.sectionTitle("Matching steps", y); heading = true end
           local title = Q.plain(row.step.name or Q.label(row.step))
           local h = U.T(title, 32, y + 6, W - 44, "body", C.light) + 12
@@ -1250,6 +1315,7 @@ local function routeBoard(rows, sections, level, dungeon)
   end
   local list = {}
   if guideView == "special" then return specialGuideList(groups.special, rows, y)
+  elseif guideView == "packs" then return packGuideList(groups.packs, rows, y)
   elseif guideView == "class" then list = groups.class
   else
     local suggested = {}
