@@ -12301,7 +12301,7 @@ function S.auctionTools()
     for _, line in ipairs(GameTooltip._lines or {}) do if line:find(text, 1, true) then return true end end
     return false
   end
-  check(tipHas("Codex prices") and tipHas("Cheapest now (each)") and tipHas("Usual price"), "the tooltip has the saved price block")
+  check(tipHas("Auction (each)") and tipHas("Usual") and tipHas("|cff9e9e9e(") and not tipHas("Codex prices"), "the tooltip has the saved price lines, the age on the first, no heading")
   MOCK.auctions = { { id = 2589, name = "Linen Cloth", count = 20, buyout = 2000 },
     { id = 2589, name = "Linen Cloth", count = 10, buyout = 1500 },
     { id = 2592, name = "Wool Cloth", count = 5, buyout = 1000 } }
@@ -12407,7 +12407,7 @@ function S.auctionTools()
   GameTooltip:SetHyperlink("item:2592")
   check(tipHas("a good time to sell") and tipHas("above usual") and not tipHas("Trend"),
     "the verdict says how far the price is from usual, without a separate trend line")
-  check(tipHas("Usual price (") and tipHas("Last ") and tipHas("WHITE8X8") and not tipHas("Range over "), "the days' range is a gauge on its own line")
+  check(tipHas("Usual (") and tipHas("Last ") and tipHas("WHITE8X8") and not tipHas("Range over "), "the days' range is a gauge on its own line")
   MOCK.shift = true
   GameTooltip:SetHyperlink("item:2589")
   check(tipHas("30 listed now") and tipHas("dearest ") and not tipHas("Listings at the last look") and not tipHas("Middle listing"),
@@ -12424,7 +12424,7 @@ function S.auctionTools()
   check(questText(win(), "FOR YOUR GUIDE") and questText(win(), "Linen Cloth"), "the Gold tab lists what the guide needs with prices")
   click(win(), "Price lines on item tooltips")
   GameTooltip:SetHyperlink("item:2589")
-  check(not tipHas("Codex prices"), "the setting turns the tooltip lines off")
+  check(not tipHas("Auction (each)") and not tipHas("Usual"), "the setting turns the tooltip lines off")
   click(win(), "Forget prices")
   click(win(), "Forget prices")
   check(questText(win(), "No price history yet"), "Forget prices clears the history")
@@ -12561,7 +12561,7 @@ function S.auctionAuctionator()
     for _, line in ipairs(GameTooltip._lines or {}) do if line:find(text, 1, true) then return true end end
     return false
   end
-  check(#asked > 0 and not tipHas("Codex prices") and not tipHas("Vendor pays"),
+  check(#asked > 0 and not tipHas("Usual") and not tipHas("Vendor (each)"),
     "Auctionator draws its own tooltip lines: the Codex adds none from its price")
   local day = math.floor((1700000000 + math.floor(MOCK.time)) / 86400)
   local rec = LevelingCodexDB.auction.realms.Mockrealm.items[2589]
@@ -12571,7 +12571,7 @@ function S.auctionAuctionator()
   rec.days[day - 2] = { low = 60, med = 60 }
   GameTooltip:SetHyperlink("item:2591")
   GameTooltip:SetHyperlink("item:2589")
-  check(tipHas("Codex prices") and tipHas("(Auctionator)") and tipHas("sual") and not tipHas("Cheapest now"),
+  check(tipHas("Auctionator)") and tipHas("Usual") and not tipHas("Auction (each)") and not tipHas("Vendor (each)"),
     "with days of history the block adds the trend and leaves the price to Auctionator")
   MOCK.auctions = { { id = 2589, name = "Linen Cloth", count = 20, buyout = 2000 } }
   -- Auctionator's tabs: unnamed buttons on a frame of their own, in the row after Auctions
@@ -12612,7 +12612,7 @@ function S.auctionAuctionator()
   MOCK.advance(2)
   check(MOCK.replicated == 1, "Scan all still builds a history of your own")
   GameTooltip:SetHyperlink("item:2589")
-  check(tipHas("Codex prices"), "with its own scan the Codex block comes back")
+  check(tipHas("Auction (each)"), "with its own scan the Codex block comes back")
   local debug = table.concat(MOCK.ns.auctionDebugLines(), "\n")
   check(debug:find("Auctionator loaded", 1, true), "/codex debug names Auctionator")
   MOCK.closeAuction()
@@ -13545,7 +13545,9 @@ function S.auctionShare()
   -- (the minimal client's item cache doesn't know it)
   check(MOCK.minimal or (it.name and it.name ~= ""), "an item first known from someone else gets its name (" .. tostring(it.name) .. ")")
   local tip = A.tooltipLines(4306)
-  check(tip[1] and tostring(tip[1][2]):find("(shared)", 1, true), "the tooltip says the price is shared (" .. tostring(tip[1] and tip[1][2]) .. ")")
+  local sharedLine = false
+  for _, e in ipairs(tip) do if tostring(e[1]):find("shared)", 1, true) then sharedLine = true end end
+  check(sharedLine, "the tooltip says the price is shared (" .. tostring(tip[1] and tip[1][1]) .. ")")
   from("Bo", "P1;" .. b(4306) .. "," .. b(1250) .. ",4,0")
   check(next(A.store().items[4306].days) ~= nil, "a second player agreeing puts it in the history")
   -- Settings > Helpers shows what sharing did, away from the auction house

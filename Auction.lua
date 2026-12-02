@@ -1966,6 +1966,15 @@ function A.verdict(p, vendor)
   end
 end
 
+-- Another addon that draws vendor prices in the tooltip (Auctionator, Auctioneer): the Codex
+-- leaves its vendor line out then.
+function A.otherShowsVendor()
+  return A.auctionator() ~= nil or type(_G.AucAdvanced) == "table"
+end
+
+-- The tooltip lines, compact (Michael, 2026-12-01): no heading or blank line; the vendor price
+-- first, right under the game's Sell Price (as Auctioneer and Auctionator place theirs, and left
+-- out while one of them runs), then the auction lines, the first carrying how old the price is.
 function A.tooltipLines(id, shift)
   local out = {}
   local p = A.price(id)
@@ -1974,46 +1983,43 @@ function A.tooltipLines(id, shift)
   -- when the price is Auctionator's, the lowest price; it adds the usual price, the trend and the
   -- verdict from the history (which Auctionator's scans feed too)
   local fromAtor = p and p.source == "Auctionator"
-  if A.auctionator() then vendor = nil end
-  local function add(l, r, lc, rc) out[#out + 1] = { l, r, lc or INK, rc or INK } end
+  local showVendor = vendor and vendor > 0 and not A.otherShowsVendor()
+  local function add(l, r, lc, rc) out[#out + 1] = { l, r, lc or GOLD, rc or INK } end
   if p then
-    add("|T" .. "Interface\\Icons\\" .. ns.ADDON_ICON .. ":14:14:0:0:64:64:5:59:5:59|t Codex prices", "checked " .. A.age(p.at)
-      .. (fromAtor and " (Auctionator)" or (p.shared and " (shared)" or "")), GOLD, SOFT)
-    -- Compact (Michael, 2026-11-27: "compress the tooltip, some of the info looks redundant"):
-    -- the usual price carries the days' range, the verdict carries the change against usual (its
-    -- arrow from the trend), and Shift adds one line with the dearest listing and the count.
-    -- Readable (Michael, 2026-12-01: "kind of hard to understand"): every price says it is per
-    -- item, and the days' range is a small gauge with today's price marked on it.
+    if showVendor then add("Vendor (each)", A.coins(vendor)) end
+    -- the price's age (and where it came from) rides on the first auction line, in grey
+    local stamp = A.age(p.at) .. (fromAtor and ", Auctionator" or (p.shared and ", shared" or ""))
+    local function stamped(label)
+      if not stamp then return label end
+      local l = label .. "  |cff9e9e9e(" .. stamp .. ")|r"
+      stamp = nil
+      return l
+    end
     if fromAtor then -- Auctionator shows it
-    elseif p.n > 0 and p.low then add("  Cheapest now (each)", A.coins(p.low)) else add("  Cheapest now", "none listed", nil, SOFT) end
+    elseif p.n > 0 and p.low then add(stamped("Auction (each)"), A.coins(p.low)) else add(stamped("Auction"), "none listed", nil, SOFT) end
     local lo, hi, n = A.weekRange(id)
     if p.usual and (p.usual ~= p.low or (lo and hi and hi > lo)) then
-      add("  Usual price" .. (p.days and p.days > 1 and (" (" .. p.days .. " days)") or ""), A.coins(p.usual))
+      add(stamped("Usual" .. (p.days and p.days > 1 and (" (" .. p.days .. " days)") or "")), A.coins(p.usual))
     end
     if lo and hi and hi > lo then
       local mark = (not fromAtor and p.n > 0 and p.low) or p.usual
-      add("  Last " .. n .. " days", A.coins(lo) .. " " .. A.gauge(lo, hi, mark) .. " " .. A.coins(hi), SOFT)
+      add(stamped("Last " .. n .. " days"), A.coins(lo) .. " " .. A.gauge(lo, hi, mark) .. " " .. A.coins(hi), nil, INK)
     end
-    if vendor and vendor > 0 then add("  Vendor pays (each)", A.coins(vendor)) end
     local v, vc = A.verdict(p, vendor)
     if v then
       local dir = p.trend and (p.trend > 5 and "up" or (p.trend < -5 and "down")) or nil
-      add("  " .. (dir and arrow(dir, vc) or "") .. v, nil, vc)
+      add((dir and arrow(dir, vc) or "") .. v, nil, vc)
     elseif p.trend then
       local words, c = A.trendWords(p)
-      add("  Trend", words, nil, c)
+      add(stamped("Trend"), words, nil, c)
     end
     if shift and p.low and p.n > 0 then
-      add("  " .. ns.thousands(p.n) .. " listed now", "dearest " .. A.coins(p.high or p.low), SOFT, SOFT)
+      add(ns.thousands(p.n) .. " listed now", "dearest " .. A.coins(p.high or p.low), SOFT, SOFT)
     end
-  elseif shift and not A.auctionator() then
-    add("|T" .. "Interface\\Icons\\" .. ns.ADDON_ICON .. ":14:14:0:0:64:64:5:59:5:59|t Codex prices", "not seen yet", GOLD, SOFT)
-    if vendor and vendor > 0 then add("  Vendor pays", A.coins(vendor)) end
-    add("  Scan at the auction house to start.", nil, SOFT)
-  elseif vendor and vendor > 0 and shift then
-    add("  Vendor pays", A.coins(vendor))
+  else
+    if showVendor then add("Vendor (each)", A.coins(vendor)) end
+    if shift and not A.auctionator() then add("Auction: not seen yet. Scan at the auction house.", nil, SOFT) end
   end
-  if #out == 1 then return {} end -- a heading alone says nothing
   return out
 end
 
@@ -2029,7 +2035,6 @@ local function annotate(tip, ref)
   tip.codexPriceKey = key
   local lines = A.tooltipLines(id, IsShiftKeyDown and IsShiftKeyDown() and true or false)
   if #lines == 0 then return end
-  tip:AddLine(" ")
   for _, e in ipairs(lines) do
     local l, r, lc, rc = e[1], e[2], e[3], e[4]
     if r and has(tip, "AddDoubleLine") then
