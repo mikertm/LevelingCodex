@@ -12282,7 +12282,7 @@ function S.auctionTools()
   local day = math.floor((1700000000 + math.floor(MOCK.time)) / 86400)
   LevelingCodexDB = LevelingCodexDB or {}
   LevelingCodexDB.auction = { version = 1, realms = { Mockrealm = { items = {
-    [2592] = { name = "Wool Cloth", low = 90, med = 100, n = 4, at = 1700000000 - 86400,
+    [2592] = { name = "Wool Cloth", low = 90, med = 100, n = 4, vendor = 33, at = 1700000000 - 86400,
       days = { [day - 2] = { low = 90, med = 100 }, [day - 1] = { low = 95, med = 100 } } } } } } }
   S.login()
   MOCK.setSkill("Tailoring", 40, 75)
@@ -12302,6 +12302,12 @@ function S.auctionTools()
     return false
   end
   check(tipHas("Auction: ") and tipHas("Usual") and tipHas("|cff9e9e9e(") and not tipHas("Codex prices"), "the tooltip has the saved price lines, the age on the first, no heading")
+  -- the vendor price joins a tooltip that has no Sell Price line (gear on the AH), and stays out of one that has
+  check(tipHas("Vendor: "), "a tooltip without the game's Sell Price line gets the vendor price")
+  MOCK.tipSellLine = true
+  GameTooltip:SetHyperlink("item:2592")
+  check(tipHas("Sell Price") and not tipHas("Vendor: "), "the game's Sell Price line keeps the Codex's vendor line out")
+  MOCK.tipSellLine = nil
   -- over a bag stack the Auction line prices the stack, like the game's Sell Price line
   do
     local slot = #MOCK.bagItems + 1
@@ -12679,9 +12685,9 @@ function S.auctionTrade()
   check(questText(card, "MONEY TO MAKE") and questText(card, "to sell, about"), "Overview sums up what there is to sell")
   click(AuctionHouseFrame, "Quick Sell")
   MOCK.advance(8) -- the live price checks of the bag items
-  check(card:IsShown() and questText(card, "20 x Linen Cloth"), "Selling lists what to sell")
+  check(card:IsShown() and questText(card, "Linen Cloth  x20"), "Selling lists what to sell")
   check(not questText(card, "Bound Ring"), "a bound item isn't offered")
-  check(questText(card, "A vendor pays 50c each: sell it there"), "a price under the vendor's is blocked")
+  check(questText(card, "Vendor pays more") and questText(card, "50c each at a vendor"), "a price under the vendor's is blocked")
   local T = MOCK.ns.auctionTrade
   check(T.sellPrice(774).blocked and T.sellPrice(2589).price == 99, "the undercut is a copper, the vendor floor holds")
   check(select(2, T.status(2592)) == "AH price below usual: maybe keep it for now" and select(2, T.status(774)) == "A vendor pays more than the AH (after its cut)", "each row says how its price looks")
@@ -12690,7 +12696,7 @@ function S.auctionTrade()
   check(T.sellPrice(2589).price == 103 and T.sellPrice(2589).custom and questText(card, "(your price)"), "+ raises the price 5%")
   click(card, "Reset Linen Cloth")
   check(T.sellPrice(2589).price == 99, "Auto goes back to the undercut")
-  check(findButton(card, function(l) return l == "Post next" end)._text == "Post next: 20 x Linen Cloth at 99c", "Post next names the most valuable item")
+  check(findButton(card, function(l) return l == "Post next" end)._text == "Post next\n20 Linen Cloth, 99c each", "Post next names the most valuable item")
   click(card, "Post next")
   check(#MOCK.posted == 1 and MOCK.posted[1].qty == 20 and MOCK.posted[1].unit == 99 and MOCK.posted[1].kind == "commodity",
     "Post next puts the whole stack up at the undercut price")
@@ -13298,9 +13304,9 @@ function S.auctionQuickSellKept()
   local rows = {}
   for _, r in ipairs(T.sellable()) do rows[r.id] = r end
   check(rows[4306] and rows[4306].count == 18 and not rows[4306].need, "Silk Cloth is in Quick Sell, all 18")
-  check(questText(card, "18 x Silk Cloth"), "the Silk Cloth row shows")
+  check(questText(card, "Silk Cloth  x18"), "the Silk Cloth row shows")
   check(rows[2589] and rows[2589].count == 8 and rows[2589].have == 20 and rows[2589].need == 12, "Linen keeps 12 back for Tailoring, posts 8")
-  check(questText(card, "8 x Linen Cloth") and questText(card, "KEEP 12"), "the Linen row says what's kept")
+  check(questText(card, "Linen Cloth  x8") and questText(card, "KEEP 12"), "the Linen row says what's kept")
   check(rows[2592] and rows[2592].kept and rows[2592].count == 5, "Wool, all needed, stays listed as needed")
   check(questText(card, "NEEDED") and questText(card, "Post all"), "the Wool row says it's needed")
   check(T.nextPost() and T.nextPost().id ~= 2592, "Post next passes over a needed item")
@@ -13348,7 +13354,7 @@ function S.auctionQuickSell()
   MOCK.advance(2)
   click(AuctionHouseFrame, "Quick Sell")
   local card = _G.LevelingCodexAHPanel
-  check(questText(card, "RECHECK") or questText(card, "QUEUED") or questText(card, "..."), "rows say their price isn't live yet")
+  check(questText(card, "OLD PRICE") or questText(card, "QUEUED") or questText(card, "..."), "rows say their price isn't live yet")
   MOCK.advance(10)
   check(T.liveCheck(2589) and T.liveCheck(2592) and T.liveCheck(2318), "opening Quick Sell checks the bag items live")
   local linen = T.sellPrice(2589)
@@ -13357,6 +13363,25 @@ function S.auctionQuickSell()
   local wool = T.sellPrice(2592)
   check(wool.matched and wool.price == 120, "your own cheapest listing is matched, not undercut (" .. wool.price .. ")")
   check(questText(card, "YOURS"), "the row says it matches your price")
+  -- hovering a row shows the item's own tooltip, with the Codex's lines and how Quick Sell priced it
+  do
+    local h = findButton(card, function(l) return l == "Chart Linen Cloth" end)
+    h:GetScript("OnEnter")(h)
+    local lines = table.concat(GameTooltip._lines or {}, "/")
+    check(lines:find("Auction: ", 1, true) and lines:find("Click to see its price chart", 1, true), "a row's hover shows the item tooltip (" .. lines:sub(1, 160) .. ")")
+    GameTooltip:Hide()
+  end
+  -- live checks run only on Quick Sell, and the sniper waits for them
+  do
+    local A = MOCK.ns.auction
+    T.checkSellPrices({ 2592, 2318 }, true)
+    check(T.sellCheckActive() and A.snipeHold() == "quicksell", "the sniper waits while Quick Sell checks prices")
+    click(AuctionHouseFrame, "Market")
+    check(not T.sellCheckActive() or (T.sellCheckState()) and select(2, T.sellCheckState()) <= 1, "leaving Quick Sell stops its live checks")
+    MOCK.advance(6)
+    check(not T.sellCheckActive() and A.snipeHold() ~= "quicksell", "and the sniper carries on")
+    click(AuctionHouseFrame, "Quick Sell")
+  end
   -- one item's price refreshed on its own
   local before, at = MOCK.searched or 0, T.liveCheck(2589).at
   MOCK.auctions[2].buyout = 2700
@@ -13372,7 +13397,7 @@ function S.auctionQuickSell()
   local net = T.sellNet({ id = 2589, count = 20, bag = 0, slot = 1 }, linen)
   check(net.gross == 1980 and net.cut == 99 and net.deposit == 120 and net.net == 1761 and net.vendor == 260,
     "what you keep is the price less the cut and deposit (" .. net.net .. ")")
-  check(questText(card, "keep " .. MOCK.ns.money(1761)) and questText(card, "YOU KEEP") and questText(card, "VS VENDOR"),
+  check(questText(card, "you get " .. MOCK.ns.money(1761)) and questText(card, "YOU GET") and questText(card, "MORE THAN A VENDOR"),
     "rows and the summary show what you keep")
   click(card, "Skip lone listings")
   check(T.sellPrice(2589).price == 39, "Beat all undercuts the very cheapest")

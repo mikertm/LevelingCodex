@@ -218,6 +218,8 @@ function T.checkBagPrices(all)
   return T.checkSellPrices(ids)
 end
 function T.stopSellChecks() sellq.queue = {}; T.refresh() end
+-- live checks queued or waiting for an answer (the sniper waits for them)
+function T.sellCheckActive() return #sellq.queue > 0 or sellq.waiting ~= nil end
 function T.resetSellChecks() sellq.queue, sellq.waiting, sellq.done, sellq.total = {}, nil, 0, 0 end
 
 -- tiers = { { unit, others, own } } from a search: files what it saw.

@@ -1074,6 +1074,9 @@ A.SNIPE_HOLD_CHECK = 2
 function A.snipeHold()
   local T = ns.auctionTrade
   if not T then return nil end
+  -- Quick Sell's live price checks go first: the sniper waits while they run (they only run while
+  -- Quick Sell is open)
+  if T.sellCheckActive and T.sellCheckActive() then return "quicksell" end
   local t = clk()
   local h = snipe.holdRead
   if h and t - h.at < A.SNIPE_HOLD_CHECK then return h.reason, h.left, h.cheapest end
@@ -1098,6 +1101,8 @@ function A.snipeHoldText(reason, left, cheapest)
       or "Paused: this visit's budget is spent"
   elseif reason == "gold" then
     return "Paused: your gold (" .. ns.money(left or 0) .. ") can't cover the cheapest deal (" .. ns.money(cheapest or 1) .. ")"
+  elseif reason == "quicksell" then
+    return "Paused while Quick Sell checks your prices"
   end
 end
 
@@ -1239,19 +1244,25 @@ function A.pump()
     local hold, left, cheapest = A.snipeHold()
     if hold then
       if snipe.paused ~= hold then
+        local was = snipe.paused
         snipe.paused = hold
-        session.pauses = (session.pauses or 0) + 1
-        ns.say("Sniper " .. A.snipeHoldText(hold, left, cheapest):lower() .. ". It carries on by itself once you can buy again.")
+        if hold ~= "quicksell" then
+          session.pauses = (session.pauses or 0) + 1
+          if was ~= "budget" and was ~= "gold" then
+            ns.say("Sniper " .. A.snipeHoldText(hold, left, cheapest):lower() .. ". It carries on by itself once you can buy again.")
+          end
+        end
         refreshCard()
       end
       if not snipe.holdTimer then
         snipe.holdTimer = true
-        ns.after(A.SNIPE_HOLD_CHECK, function() snipe.holdTimer = nil; A.pump() end)
+        ns.after(hold == "quicksell" and 0.5 or A.SNIPE_HOLD_CHECK, function() snipe.holdTimer = nil; A.pump() end)
       end
       return
     elseif snipe.paused then
+      local was = snipe.paused
       snipe.paused = nil
-      ns.say("Sniper back on: you can buy again.")
+      if was ~= "quicksell" then ns.say("Sniper back on: you can buy again.") end
       refreshCard()
     end
     local mode = A.snipeMode()
@@ -1999,7 +2010,25 @@ end
 -- The tooltip lines, compact (Michael, 2026-12-01): no heading or blank line; the vendor price
 -- first, right under the game's Sell Price (as Auctioneer and Auctionator place theirs, and left
 -- out while one of them runs), then the auction lines, the first carrying how old the price is.
-function A.tooltipLines(id, shift, count)
+-- The tooltip already shows a vendor price: the game's "Sell Price" line (only at a vendor and on
+-- some compare tooltips), or another addon's "Vendor" line.
+function A.tipHasVendorLine(tip)
+  local okN, name = pcall(tip.GetName, tip)
+  local okL, n = pcall(tip.NumLines, tip)
+  if not (okN and type(name) == "string" and okL and tonumber(n)) then return false end
+  local sell = (type(SELL_PRICE) == "string" and SELL_PRICE or "Sell Price"):lower()
+  for i = 1, n do
+    local fs = _G[name .. "TextLeft" .. i]
+    local ok, t = pcall(function() return fs and fs:GetText() end)
+    if ok and type(t) == "string" then
+      local l = t:lower()
+      if l:find(sell, 1, true) or l:find("^vendor") then return true end
+    end
+  end
+  return false
+end
+
+function A.tooltipLines(id, shift, count, vendorLine)
   -- Styled like the game's own "Sell Price: 2s 50c" line (Michael, 2026-12-01: "quick and clear
   -- instantly"): white, the label then the coins on the left, one fact per line.
   local out = {}
@@ -2019,6 +2048,10 @@ function A.tooltipLines(id, shift, count)
     if count > 1 then return A.coins(c * count) .. GREY .. "  (" .. count .. " x " .. ns.money(c) .. ")|r" end
     return A.coins(c)
   end
+  -- the vendor price when nothing in the tooltip gives it (Michael, 2026-12-02: gear on the AH, to
+  -- see what a replaced piece vendors for)
+  if not vendor and p and tonumber(p.vendor) then vendor = tonumber(p.vendor) end
+  if vendorLine and vendor and vendor > 0 then add("Vendor: " .. each(vendor)) end
   if p then
     -- the price's age (and where it came from) rides on the first auction line, in grey
     local stamp = A.age(p.at) .. (fromAtor and ", Auctionator" or (p.shared and ", shared" or ""))
@@ -2092,7 +2125,8 @@ local function annotate(tip, ref)
   local key = tostring(link)
   if tip.codexPriceKey == key then return end
   tip.codexPriceKey = key
-  local lines = A.tooltipLines(id, IsShiftKeyDown and IsShiftKeyDown() and true or false, A.tipStackCount(tip))
+  local lines = A.tooltipLines(id, IsShiftKeyDown and IsShiftKeyDown() and true or false, A.tipStackCount(tip),
+    not A.tipHasVendorLine(tip))
   if #lines == 0 then return end
   for _, e in ipairs(lines) do
     local l, r, lc, rc = e[1], e[2], e[3], e[4]

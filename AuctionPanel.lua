@@ -444,6 +444,41 @@ local function hit(x, y, w, h, title, tipText, onClick, label)
   return b
 end
 
+-- An item's own tooltip on hover (bag slot, else item ID; the Codex's price lines join it through
+-- the tooltip hooks), then tipText under a blank line; a click when onClick is given.
+local function itemTipEnter(self)
+  if not GameTooltip then return end
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  local shown = false
+  if self.bag and self.slot and GameTooltip.SetBagItem then
+    shown = pcall(GameTooltip.SetBagItem, GameTooltip, self.bag, self.slot)
+  end
+  if not shown and self.itemID and GameTooltip.SetItemByID then
+    shown = pcall(GameTooltip.SetItemByID, GameTooltip, self.itemID)
+  end
+  if not shown then GameTooltip:SetText(self.tipTitle or "", 1, 0.82, 0) end
+  if self.tipText and self.tipText ~= "" then
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine(self.tipText, 0.62, 0.9, 1, true)
+  end
+  GameTooltip:Show()
+end
+local function itemHit(x, y, w, h, row, tipText, onClick, label)
+  local b = take("itemhit", function()
+    local f = CreateFrame("Button", nil, body)
+    f:SetScript("OnEnter", itemTipEnter)
+    f:SetScript("OnLeave", ns.art.hideTip)
+    return f
+  end)
+  b:SetPoint("TOPLEFT", body, "TOPLEFT", x, -y)
+  b:SetSize(math.max(1, w), math.max(1, h))
+  b:SetFrameLevel(body:GetFrameLevel() + 3)
+  b.itemID, b.bag, b.slot = row.id, row.bag, row.slot
+  b.tipTitle, b.tipText, b.codexLabel = row.name, tipText, label
+  b:SetScript("OnClick", onClick and function() onClick(); P.refresh() end or nil)
+  return b
+end
+
 -- A tag: text on a faint plate of its colour, w wide (centred).
 local function pill(s, x, y, w, color)
   local c = color or ns.C.accent
@@ -1785,8 +1820,9 @@ function pages.deals(W, top, H)
   if hold then
     local words = A().snipeHoldText(hold, holdLeft, holdCheapest)
     text(words, cx, y + 5, cw, "small", ORANGE)
-    hit(cx, y + 3, cw, 16, "Sniper paused", hold == "budget"
-      and "The sniper stops searching while nothing it finds fits this visit's budget.\nRaise or clear Budget (Deal filters) and it carries on."
+    hit(cx, y + 3, cw, 16, "Sniper paused", hold == "quicksell"
+      and "Quick Sell is checking what's listed for your bag items. The sniper carries on when it's done, or when you leave Quick Sell."
+      or hold == "budget" and "The sniper stops searching while nothing it finds fits this visit's budget.\nRaise or clear Budget (Deal filters) and it carries on."
       or "The sniper stops searching while your gold can't buy the cheapest deal it knows.\nIt carries on once your gold covers it.", nil, "Sniper paused")
   elseif basket.n > 0 and not (sn.on and (T().sniperHaul()) > 0) then
     text("Ready to buy: " .. basket.n .. (basket.n == 1 and " deal, " or " deals, ") .. ns.money(basket.cost) .. " for est. "
@@ -2148,13 +2184,14 @@ function pages.selling(W, top, H)
     text(valS, sx + 6, y + 24, mw - 8, "body", col)
     hit(sx, y + 6, mw, 40, titleS, tip)
   end
-  miniStat(1, "TO POST (" .. posts .. ")", ns.money(gross), ns.C.gold, "What the items you could post come to at their Quick Sell prices.")
-  miniStat(2, "YOU KEEP", ns.money(keep), MINT, "After the 5% cut and the deposits.")
-  miniStat(3, "VS VENDOR", signed(keep - vend), keep >= vend and GREEN or RED,
-    "What you keep over selling the same items to a vendor (" .. ns.money(vend) .. ").")
+  miniStat(1, "SELLS FOR (" .. posts .. (posts == 1 and " ITEM)" or " ITEMS)"), ns.money(gross), ns.C.gold,
+    "What the items you could post sell for at their Quick Sell prices.")
+  miniStat(2, "YOU GET", ns.money(keep), MINT, "What reaches your mailbox: the sale price less the AH's 5% cut and the deposits.")
+  miniStat(3, keep >= vend and "MORE THAN A VENDOR" or "LESS THAN A VENDOR", signed(keep - vend), keep >= vend and GREEN or RED,
+    "A vendor would pay " .. ns.money(vend) .. " for the same items.")
   local checking = nextRow and T().needsCheck(nextRow)
-  local nextLabel = nextRow and ((checking and (T().sellChecking(nextRow.id) and "Checking: " or "Check next: ") or "Post next: ")
-    .. nextRow.count .. " x " .. Q.plain(nextRow.name) .. " at " .. ns.money(nextRow.sell.price)) or "Nothing to post"
+  local nextLabel = nextRow and ((checking and (T().sellChecking(nextRow.id) and "Checking price" or "Check price") or "Post next")
+    .. "\n" .. nextRow.count .. " " .. Q.plain(nextRow.name) .. ", " .. ns.money(nextRow.sell.price) .. " each") or "Nothing to post"
   local nb = proBtn(nextLabel, x + lw - aw - 8, y + 6, aw, 40, nextRow and (checking and "gold" or "emerald") or "ghost",
     function() T().postNext() end,
     { label = "Post next", enabled = nextRow ~= nil and T().available(), lit = nextRow ~= nil, tip = "Post next",
@@ -2166,13 +2203,11 @@ function pages.selling(W, top, H)
   local done, left, waiting = T().sellCheckState()
   rect(x, y, lw, 18, { 0.03, 0.05, 0.08, 0.94 }, "BORDER")
   rect(x, y + 17, lw, 1, { ns.C.gold[1], ns.C.gold[2], ns.C.gold[3], 0.30 }, "ARTWORK")
-  text("ITEM & MARKET", x + 10, y + 3, 160, "dim", ns.C.gold)
-  local pcx = x + lw - 284
-  text("PRICE / YOU KEEP", pcx, y + 3, 150, "dim", ns.C.gold)
+  text("ITEM", x + 10, y + 3, 160, "dim", ns.C.gold)
+  local pcx = x + lw - 280
+  text("PRICE EACH / YOU GET", pcx, y + 3, 150, "dim", ns.C.gold)
   if left > 0 then
-    text("Checking live " .. done .. " / " .. (done + left), x + lw - 146, y + 3, 138, "dim", CYAN, "RIGHT")
-  else
-    text("SELL", x + lw - 146, y + 3, 138, "dim", ns.C.gold, "CENTER")
+    text("Checking live " .. done .. " / " .. (done + left), x + lw - 136, y + 3, 128, "dim", CYAN, "RIGHT")
   end
   y = y + 20
   if #rows == 0 then
@@ -2185,17 +2220,19 @@ function pages.selling(W, top, H)
       local accent = s.blocked and RED or (s.loss and ORANGE or color)
       rect(ix, iy, 3, 37, accent, "ARTWORK")
       framedIcon(row.id, row.icon or itemIcon(row.id), ix + 10, iy + 5, 28)
-      local nameW = pcx - ix - 50
-      text(Q.plain(row.count .. " x " .. row.name), ix + 46, iy + 3, nameW, "body")
-      hit(ix + 40, iy, nameW + 4, 22, row.name, sellTip(row, s, net) .. "\nClick to chart it.", function() chartItem(row.id) end, "Chart " .. row.name)
+      local nameW = pcx - ix - 54
+      text(Q.plain(row.name) .. (row.count > 1 and ("  x" .. row.count) or ""), ix + 46, iy + 3, nameW, "body")
+      -- the item's own tooltip with the Codex's price lines, and how Quick Sell priced it
+      itemHit(ix + 6, iy, nameW + 44, 20, row, sellTip(row, s, net) .. "\nClick to see its price chart.",
+        function() chartItem(row.id) end, "Chart " .. row.name)
       local tx = ix + 46
       local function tag(t, tw, col, tipT, tipX)
-        if tx + tw > pcx - 4 then return end
+        if tx + tw > pcx - 6 then return end
         pill(t, tx, iy + 21, tw, col)
         hit(tx, iy + 21, tw, 16, tipT, tipX)
         tx = tx + tw + 4
       end
-      tag(short or label, 70, color, label, "How the market looks for selling it now.")
+      tag(short or label, 74, color, label, "What the market says about selling it now.")
       if row.kept then
         tag("NEEDED", 56, ORANGE, "Your guide needs these",
           (row.needFor ~= "" and row.needFor or "Your guide") .. " needs " .. row.need .. ": Post asks first, then posts them all.")
@@ -2206,48 +2243,55 @@ function pages.selling(W, top, H)
       if row.relist then tag("RELIST", 46, CYAN, "Relist", "You cancelled this one after it was undercut: post it again.") end
       if s.live then tag("LIVE", 34, GREEN, "Live price", "Checked against what's listed right now.")
       elseif T().sellChecking(row.id) then tag(waiting == row.id and "..." or "QUEUED", 46, CYAN, "Checking", "A live price check is on its way.")
-      elseif live then tag("RECHECK", 50, ORANGE, "Price from the last scan", "Not checked live yet: the next Post searches it first, then posts on the click after.") end
+      elseif live then tag("OLD PRICE", 64, ORANGE, "Price from the last scan", "Not checked live yet: Post searches it first, then the next click posts it.") end
       if s.matched then tag("YOURS", 44, GREEN, "Your price", "You're already the cheapest: it matches your own listing.") end
       if s.skipped then tag("LONE", 38, ORANGE, "Lone listing passed over", sellTip(row, s, nil)) end
-      -- price and what you keep
+      -- price each, and what reaches your mailbox
+      local pw = 146
       if s.blocked then
-        text("A vendor pays " .. ns.money(s.vendor) .. " each: sell it there", pcx, iy + 4, 128, "small", RED, nil, true)
+        text("Vendor pays more", pcx, iy + 3, pw, "small", RED)
+        text(ns.money(s.vendor) .. " each at a vendor", pcx, iy + 18, pw, "dim", RED)
       else
-        text(ns.money(s.price) .. " each" .. (s.custom and " (your price)" or ""), pcx, iy + 3, 128, "small", s.custom and ns.C.gold or ns.C.light)
-        local keepS = net and ("keep " .. ns.money(net.net)) or ""
-        if net and net.vendor > 0 then keepS = keepS .. " (" .. signed(net.gain) .. ")" end
-        text(keepS, pcx, iy + 17, 128, "dim", net and net.gain < 0 and RED or (s.loss and ORANGE or MINT))
+        text(ns.money(s.price) .. " each" .. (s.custom and " (your price)" or ""), pcx, iy + 3, pw, "small", s.custom and ns.C.gold or ns.C.light)
+        if net then
+          local col = net.gain < 0 and RED or (s.loss and ORANGE or MINT)
+          text("you get " .. ns.money(net.net), pcx, iy + 18, pw, "dim", col)
+        end
         if s.low and s.low > 0 then
-          bar(pcx, iy + 31, 122, 4, math.max(0.05, math.min(1, s.price / math.max(s.usual or s.low, s.low, s.price))), accent)
+          bar(pcx, iy + 32, pw - 10, 3, math.max(0.05, math.min(1, s.price / math.max(s.usual or s.low, s.low, s.price))), accent)
         end
       end
-      -- buttons
-      local bx = ix + iw - 156
-      local checkingRow = T().sellChecking(row.id)
-      proBtn(checkingRow and "..." or "R", bx, iy + 8, 20, 24, "ghost", function() T().checkSellPrices({ row.id }, true) end,
-        { label = "Refresh " .. row.name, enabled = A().isOpen() and not checkingRow, tip = "Refresh its price",
-          tipText = "Searches what's listed for this item right now and reprices it." })
-      bx = bx + 22
+      if net then
+        hit(pcx, iy, pw, 36, "Price for " .. Q.plain(row.name), (row.count > 1 and (row.count .. " at " .. ns.money(s.price) .. " each sell for " .. ns.money(net.gross) .. ".\n") or "")
+          .. "You get " .. ns.money(net.net) .. " after the AH's 5% cut (" .. ns.money(net.cut) .. ") and the deposit (" .. ns.money(net.deposit) .. ")."
+          .. (net.vendor > 0 and ("\nA vendor pays " .. ns.money(net.vendor) .. ": " .. (net.gain >= 0 and (signed(net.gain) .. " more here.") or (ns.money(-net.gain) .. " more at the vendor."))) or "")
+          .. "\nClick to check what's listed right now.",
+          function() if A().isOpen() then T().checkSellPrices({ row.id }, true) end end, "Refresh " .. row.name)
+      end
+      -- buttons: lower / raise, Post, hide
+      local bx = ix + iw - 128
       if s.custom then
-        proBtn("Auto", bx - 60, iy + 8, 34, 24, "ghost", function() T().nudge(row.id, nil) end,
+        proBtn("Auto", bx - 38, iy + 8, 34, 24, "ghost", function() T().nudge(row.id, nil) end,
           { label = "Reset " .. row.name, tip = "Auto price", tipText = "Back to the Quick Sell price." })
       end
-      proBtn("-", bx, iy + 8, 20, 24, "ghost", function() T().nudge(row.id, -1) end,
-        { label = "Lower " .. row.name, enabled = not s.blocked, tip = "Lower the price", tipText = "5% less each click. It never goes under the vendor floor: below it the post is blocked." })
-      proBtn("+", bx + 22, iy + 8, 20, 24, "ghost", function() T().nudge(row.id, 1) end,
+      proBtn("-", bx, iy + 8, 18, 24, "ghost", function() T().nudge(row.id, -1) end,
+        { label = "Lower " .. row.name, enabled = not s.blocked, tip = "Lower the price", tipText = "5% less each click. It never goes under what a vendor pays." })
+      proBtn("+", bx + 20, iy + 8, 18, 24, "ghost", function() T().nudge(row.id, 1) end,
         { label = "Raise " .. row.name, enabled = not s.blocked, tip = "Raise the price", tipText = "5% more each click." })
       local armed = T().armed("post:" .. row.id)
       local needs = T().needsCheck(row)
-      local plabel = s.blocked and "Vendor" or (needs and (T().sellChecking(row.id) and "..." or "Check") or (armed and "Sure?" or (row.kept and "Post all" or "Post")))
-      proBtn(plabel, bx + 44, iy + 8, 64, 24, s.blocked and "ghost" or (needs and "gold" or (armed and "danger" or (row.kept and "ghost" or "emerald"))),
+      local checkingRow = T().sellChecking(row.id)
+      local plabel = s.blocked and "Vendor" or (needs and (checkingRow and "..." or "Check") or (armed and "Sure?" or (row.kept and "Post all" or "Post")))
+      proBtn(plabel, bx + 42, iy + 8, 60, 24, s.blocked and "ghost" or (needs and "gold" or (armed and "danger" or (row.kept and "ghost" or "emerald"))),
         function() T().post(row) end,
         { label = "Post " .. row.name, enabled = not s.blocked and T().available(), lit = armed,
           tip = s.blocked and "Sell it to a vendor" or (needs and "Check, then post" or "Post"),
-          tipText = s.blocked and "A vendor pays more than you'd get on the AH after its 5% cut." or needs and "Searches what's listed now; click again to post at that price."
-            or ("Posts " .. (row.count) .. " at " .. ns.money(s.price) .. " each" .. (net and (": you keep " .. ns.money(net.net)) or "") .. ".") })
+          tipText = s.blocked and ("A vendor pays " .. ns.money(s.vendor) .. " each, more than you'd get on the AH after its 5% cut.")
+            or needs and "Searches what's listed now; click again to post at that price."
+            or ("Posts " .. row.count .. " at " .. ns.money(s.price) .. " each" .. (net and (": you get " .. ns.money(net.net)) or "") .. ".") })
       local hidden = T().isHidden(row.id)
-      proBtn(hidden and "+" or "x", bx + 110, iy + 8, 22, 24, "ghost", function() T().hide(row.id, not hidden) end,
-        { label = (hidden and "Unhide " or "Hide ") .. row.name, tip = hidden and "Unhide" or "Hide", tipText = "Leave it out of Quick Sell and Deals." })
+      proBtn(hidden and "+" or "x", bx + 104, iy + 8, 20, 24, "ghost", function() T().hide(row.id, not hidden) end,
+        { label = (hidden and "Unhide " or "Hide ") .. row.name, tip = hidden and "Show it again" or "Hide it", tipText = "Leave it out of Quick Sell and Deals." })
     end)
   end
   -- the footer shares the pager's line (right side), else sits under the rows
@@ -2880,6 +2924,8 @@ end
 function P.open(name)
   if not root or not P.enabled() then return end
   if name then page = name end
+  -- Quick Sell's live checks run only while you look at Quick Sell (and the sniper waits for them)
+  if page ~= "selling" and T().sellCheckActive() then T().stopSellChecks() end
   if not panel then makePanel() end
   panel:Show()
   lightTabs(true)
@@ -2892,6 +2938,7 @@ end
 
 function P.close(clicked)
   if panel and panel:IsShown() then panel:Hide() end
+  if T().sellCheckActive() then T().stopSellChecks() end
   lightTabs(false)
   local selectTab = PanelTemplates_SelectTab
   if clicked and type(selectTab) == "function" and type(root) == "table" and type(root.Tabs) == "table" then

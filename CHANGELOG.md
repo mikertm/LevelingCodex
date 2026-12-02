@@ -2,6 +2,10 @@
 
 ## v0.36.1
 
+- **Quick Sell is easier to read and use.** Each row shows the price each and "you get" (after the AH's cut and deposit), with the vendor comparison in its tooltip. The summary reads Sells for / You get / More than a vendor, Post next names the item on its own line, and status tags no longer get cut off. Hover an item for its own tooltip; click the price to check it again.
+- Live price checks run only while Quick Sell is open and stop when you leave it. The sniper waits for them, then carries on by itself.
+- Item tooltips show the vendor price ("Vendor: ...") whenever the tooltip has no Sell Price line, so gear on the auction house tells you what it vendors for.
+- Selling sniped items at a vendor now sells them one at a time and goes over any the game skipped, so none are left behind.
 - Sniping is smoother, above all on the Market page: the movers, counts and ticker are worked out once and reused while the sniper runs, the page redraws at most every 1.5 s, and each page of results is filed over several frames.
 - **The snipe pop-up follows your Deals filters.** Switch between Under vendor and Flips, or change Min profit, Flip %, Max pay, risky flips or your budget, and the pop-up updates right away. Deals you've already started buying stay on it.
 - **A clearer snipe pop-up.** Step through live deals with Next. Each deal shows a VENDOR or FLIP tag (flips include SAFE, FAIR or RISKY), its profit per item and its return.

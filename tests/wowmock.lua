@@ -979,10 +979,24 @@ local function itemTooltip(name)
   function tip:AddLine(s) ascii(s,name..":AddLine");self._lines[#self._lines+1]=s end
   function tip:AddDoubleLine(a,b) ascii(a,name);ascii(b,name);self._lines[#self._lines+1]=a.."  "..b end
   function tip:ClearLines() self._lines={} end
+  -- the client's tooltip lines as <name>TextLeftN font strings (made here on demand)
+  function tip:NumLines() return #(self._lines or {}) end
+  for i = 1, 40 do
+    _G[name.."TextLeft"..i] = { GetText = function() return (tip._lines or {})[i] end }
+  end
+  function tip:SetItemByID(id) return self:SetHyperlink("item:"..tostring(id)) end
+  function tip:SetBagItem(bag, slot)
+    local it = bag == 0 and MOCK.bagItems and MOCK.bagItems[slot]
+    if not it or it.empty then return false end
+    self:SetHyperlink("item:"..tostring(it.id)); self._lootName=it.name
+    return true
+  end
   function tip:IsOwned(f) return self._owner==f end
   function tip:GetItem() return self._lootName,self._lootLink end
   function tip:SetHyperlink(link)
     self:ClearLines();self._lootLink=link;self._lootName="Item"
+    -- MOCK.tipSellLine: the game's own "Sell Price:" line (at a vendor, on some compare tooltips)
+    if MOCK.tipSellLine then self._lines[1]="Sell Price: 33" end
     local clear=self:GetScript("OnTooltipCleared");if clear then clear(self) end
     local set=self:GetScript("OnTooltipSetItem");if set then set(self) end
     self:Show()
