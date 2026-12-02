@@ -12932,6 +12932,21 @@ function S.auctionTrade()
   MOCK.itemPurchaseGone = nil
   check(#T.notes().log == buysBefore and chatHas("Couldn't buy Small Red Pouch"),
     "an unavailable item listing logs no fake purchase and advances to the remaining lot")
+  -- a deal whose check finds nothing left says Gone for a moment, then leaves the list by itself
+  -- (even while a stored price, e.g. a gear variant's, still looks like a deal)
+  for i = #MOCK.auctions, 1, -1 do if MOCK.auctions[i].id == 5003 then table.remove(MOCK.auctions, i) end end
+  T.buying[5003] = nil
+  click(card, "Refresh Small Red Pouch")
+  MOCK.advance(4)
+  MOCK.ns.auction.store().items[5003] = hist(3, 80, 3, 250)
+  MOCK.ns.auction.store().items[5003].name = "Small Red Pouch"
+  MOCK.ns.auction.version = MOCK.ns.auction.version + 1
+  MOCK.ns.auctionPanel.refresh()
+  local function listed(id) for _, d in ipairs(T.deals("vendor", nil, true)) do if d.id == id then return true end end return false end
+  check(T.dealLabel(5003) == "Gone" and listed(5003), "a gone deal shows Gone first (" .. T.dealLabel(5003) .. ")")
+  MOCK.advance(9)
+  MOCK.ns.auctionPanel.refresh()
+  check(not listed(5003) and not questText(card, "Small Red Pouch"), "and leaves the Deals list by itself a few seconds later")
   MOCK.ns.auction.store().items[5003] = nil
   T.buying[5003] = nil
   click(card, "Hide Tigerseye")
