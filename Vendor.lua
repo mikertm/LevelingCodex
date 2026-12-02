@@ -634,6 +634,7 @@ local function refreshCard()
     end
     local slabel = "Sell " .. snipeCount .. (snipeCount == 1 and " snipe for " or " snipes for ") .. ns.money(snipeGross)
       .. (snipeProfit > 0 and (" (+" .. ns.money(snipeProfit) .. ")") or "")
+    if V.sellingSnipes and V.sellingSnipes() then slabel = "Selling snipes..." end
     card.sellSnipes:SetLabel(slabel)
     card.sellSnipes.codexLabel = "Sell snipes"
     card.sellSnipes:ClearAllPoints()
@@ -689,23 +690,59 @@ local function settle(final)
 end
 
 -- Buy everything the card lists (only when you can pay for all of it).
-function V.sellSnipes()
+-- Sells the snipes one slot every STEP (all in one frame, the game dropped some: three were left
+-- on the card in game), each slot read again first; a pass that leaves some looks again, up to
+-- SNIPE_PASSES times. onDone(sold, gross) when it ends. Returns how many it will try to sell.
+local SNIPE_PASSES = 3
+local snipeRun
+function V.sellSnipes(onDone)
   if not isOpen() then hideCard(); return 0 end
+  if snipeRun then return 0 end
   snapshotSnipes()
   local _, slots = snipeBagQueue()
-  local sold = 0
-  for _, s in ipairs(slots) do
-    local id, count, _, _, locked = slotInfo(s.bag, s.slot)
-    if id == s.id and count == s.count and not locked then
-      V.onSold(s.value)
-      useItem(s.bag, s.slot)
-      sold = sold + count
-    end
+  if #slots == 0 then refreshCard(); return 0 end
+  local r = { slots = slots, i = 0, pass = 1, visit = visit }
+  snipeRun = r
+  local total = 0
+  for _, sl in ipairs(slots) do total = total + sl.count end
+  local _, _, startGross = snipeBagQueue()
+  local function done()
+    if snipeRun == r then snipeRun = nil end
+    checkSnipeSales()
+    refreshCard()
+    -- what really left the bags (a dropped sale stays, unlocked, and is still listed)
+    local _, _, leftGross, _, leftCount = snipeBagQueue()
+    if onDone then onDone(math.max(0, total - (leftCount or 0)), math.max(0, (startGross or 0) - (leftGross or 0))) end
   end
-  checkSnipeSales()
+  local step
+  step = function()
+    if snipeRun ~= r or visit ~= r.visit or not isOpen() then done(); return end
+    r.i = r.i + 1
+    local sl = r.slots[r.i]
+    if not sl then
+      -- what's still there (a sale the game dropped) gets another pass
+      local _, again = snipeBagQueue()
+      if #again > 0 and r.pass < SNIPE_PASSES then
+        r.pass, r.slots, r.i = r.pass + 1, again, 0
+        V.snipePasses = (V.snipePasses or 0) + 1
+        ns.after(STEP * 2, step)
+      else
+        done()
+      end
+      return
+    end
+    local id, count, _, _, locked = slotInfo(sl.bag, sl.slot)
+    if id == sl.id and count == sl.count and not locked then
+      V.onSold(sl.value)
+      useItem(sl.bag, sl.slot)
+    end
+    ns.after(STEP, step)
+  end
+  step()
   refreshCard()
-  return sold
+  return total
 end
+function V.sellingSnipes() return snipeRun ~= nil end
 
 function V.buy()
   if not isOpen() then hideCard(); return end
@@ -747,14 +784,14 @@ local function autoSellSnipes(v)
   if not ns.db().vendorSellSnipes then return end
   ns.after(STEP, function()
     if visit ~= v or not isOpen() then return end
-    local _, _, gross, profit, count = snipeBagQueue()
+    local _, _, _, profit, count = snipeBagQueue()
     if (count or 0) <= 0 then return end
-    local sold = V.sellSnipes()
-    if sold > 0 then
+    V.sellSnipes(function(sold, gross)
+      if sold <= 0 then return end
       v.snipes = sold
       ns.say("Sold " .. sold .. (sold == 1 and " sniped item for " or " sniped items for ") .. ns.money(gross)
         .. ((profit or 0) > 0 and (" (+" .. ns.money(profit) .. " profit)") or "") .. ". Hold Alt at the vendor to keep them.")
-    end
+    end)
   end)
 end
 

@@ -1553,6 +1553,8 @@ C_Container = {
   UseContainerItem = function(bag, slot)
     local it = bag == 0 and MOCK.bagItems[slot]
     if not it or it.empty or not (MerchantFrame and MerchantFrame:IsShown()) then return end
+    -- MOCK.dropSales = n: the next n sales are dropped (the item stays), like a busy server
+    if (MOCK.dropSales or 0) > 0 then MOCK.dropSales = MOCK.dropSales - 1; return end
     table.insert(MOCK.sold, { bagID(slot), it.count or 1 })
     MOCK.bagItems[slot] = { empty = true }
     fromServer(function() MOCK.setMoney((MOCK.money or 0) + (it.sell or 1) * (it.count or 1)) end)

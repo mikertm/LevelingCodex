@@ -13255,8 +13255,11 @@ function S.vendorSnipeCard()
   check(#(MOCK.sold or {}) == soldBefore, "sniped items are kept unless the setting is on")
   MOCK.closeMerchant()
   MOCK.ns.db().vendorSellSnipes = true
+  -- the game drops a sale now and then (three snipes were left on the card in game): another pass sells them
+  MOCK.dropSales = 2
   MOCK.openMerchant({ items = {} })
-  MOCK.advance(2)
+  MOCK.advance(4)
+  check((MOCK.dropSales or 0) == 0 and (MOCK.ns.vendor.snipePasses or 0) >= 1, "a dropped sale gets another pass")
   check(#(MOCK.sold or {}) == soldBefore + 7 and chatHas("Sold 7 sniped items"), "with the setting on they are sold as the vendor opens ("
     .. (#(MOCK.sold or {}) - soldBefore) .. ")")
   MOCK.closeMerchant()
