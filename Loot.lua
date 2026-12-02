@@ -73,7 +73,7 @@ function L.debugLines()
   local d=ns.lootData or {}
   local p=L.profile and L.profile()
   return {"loot: build "..tostring(d.build or "unavailable")..", items "..tostring(d.coverage and d.coverage.items or 0),
-    "loot profile: "..tostring(p and p.label or "unavailable")..", refresh "..tostring(L.lastReason or "none"),
+    "loot profile: "..tostring(p and p.label or "unavailable").." ("..tostring(p and p.role or "-")..", from "..tostring(p and p.source or "-")..")"..", refresh "..tostring(L.lastReason or "none"),
     "loot APIs: item stats "..tostring(type(GetItemStats)=="function" or type(C_Item)=="table" and type(C_Item.GetItemStats)=="function"),
     "loot last comparison: "..tostring(L.lastComparison or "none"),
     string.format("loot refreshes: %d, last %.1f ms, longest %.1f ms; item data events %d (%d not ours)",
@@ -82,7 +82,8 @@ end
 if type(CreateFrame)=="function" then
   local events=CreateFrame("Frame")
   for _,event in ipairs({"PLAYER_LOGIN","PLAYER_EQUIPMENT_CHANGED","BAG_UPDATE_DELAYED","GET_ITEM_INFO_RECEIVED",
-    "ITEM_DATA_LOAD_RESULT","PLAYER_LEVEL_UP","SPELLS_CHANGED","SKILL_LINES_CHANGED","PLAYER_REGEN_ENABLED"}) do
+    "ITEM_DATA_LOAD_RESULT","PLAYER_LEVEL_UP","SPELLS_CHANGED","SKILL_LINES_CHANGED","PLAYER_REGEN_ENABLED",
+    "TRAIT_CONFIG_UPDATED","CHARACTER_POINTS_CHANGED"}) do
     pcall(events.RegisterEvent,events,event)
   end
   events:SetScript("OnEvent",function(_,event,id)

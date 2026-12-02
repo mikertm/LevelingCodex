@@ -99,6 +99,11 @@ function L.annotate(tip,ref)
   local color=SCORE_COLORS[kind] or {0.74,0.80,0.84}
   tip:AddLine(SCORE_ICON.."Codex: "..ns.plain(line),color[1],color[2],color[3])
   local detail=L.detailLine(r)
+  -- Name the build it was scored for, so a surprising verdict explains itself.
+  if detail and ctx.profile and ctx.profile.label and detail:find("^vs ") then
+    detail=detail:gsub("^(vs [^%-]-)( %- )","%1 for "..ctx.profile.label.."%2",1)
+    if not detail:find(" for "..ctx.profile.label,1,true) then detail=detail.." for "..ctx.profile.label end
+  end
   if detail then tip:AddLine("   "..ns.plain(detail),0.62,0.66,0.70,true) end
   if db.lootTooltipProfiles and ctx.profile then
     for _,path in ipairs((ns.TALENT_PATHS or {})[ctx.class] or {}) do

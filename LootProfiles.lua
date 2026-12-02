@@ -8,6 +8,74 @@ local ROLES={
   Healer={int=1.3,sta=0.3,spi=0.8,sp=0.4,heal=1.4,mp5=1.5,spellCrit=5,armor=0.003},
   Tank={sta=1.3,armor=0.02,str=0.4,agi=0.6,defense=2,dodge=7,parry=6,block=4,blockValue=0.4,ap=0.1,hit=4,crit=2},
 }
+-- What a point of a stat does differs by class (Classic rules): Strength is 2 attack power for a
+-- warrior, paladin, shaman or druid but 1 for a rogue or hunter; Agility is attack power only for
+-- rogues, hunters and cat druids, and otherwise just crit (1% per 20) plus 2 armor; Intellect is
+-- worth nothing to a warrior or rogue. These replace the role's weights for that class
+-- (Michael, 2026-12-01: an Agility + Intellect plate belt read as an upgrade for his warrior).
+local CLASS_ROLES={
+  WARRIOR={
+    ["Melee damage"]={str=1,agi=0.5,sta=0.4,ap=0.5,hit=8,crit=7,armor=0.002},
+    Tank={sta=1.3,armor=0.02,str=0.7,agi=0.45,defense=2,dodge=7,parry=6,block=4,blockValue=0.4,ap=0.2,hit=4,crit=2},
+  },
+  PALADIN={
+    ["Melee damage"]={str=1,agi=0.45,sta=0.4,int=0.15,ap=0.5,hit=8,crit=7,sp=0.2,armor=0.002},
+    Tank={sta=1.3,armor=0.02,str=0.5,agi=0.4,int=0.3,defense=2,dodge=7,parry=6,block=4,blockValue=0.4,sp=0.3,ap=0.1,hit=4,crit=2},
+  },
+  SHAMAN={
+    ["Melee damage"]={str=1,agi=0.5,sta=0.4,int=0.2,ap=0.5,hit=8,crit=7,armor=0.002},
+  },
+  ROGUE={
+    ["Melee damage"]={agi=1.2,str=0.55,sta=0.4,ap=0.55,hit=8,crit=7,armor=0.002},
+  },
+  DRUID={
+    ["Melee damage"]={str=1,agi=0.9,sta=0.4,ap=0.5,feralAp=0.5,hit=8,crit=7,armor=0.002},
+    Tank={sta=1.3,armor=0.02,agi=0.7,str=0.5,defense=1,dodge=7,ap=0.2,feralAp=0.2,hit=4,crit=2},
+  },
+  HUNTER={
+    ["Ranged damage"]={agi=2,str=0.05,sta=0.4,int=0.4,rap=0.5,ap=0.1,hit=8,crit=7,armor=0.003},
+  },
+}
+L.roleWeights=function(class, role)
+  local w=CLASS_ROLES[class] and CLASS_ROLES[class][role] or ROLES[role]
+  if not w then return nil end
+  local o={}; for k,v in pairs(w) do o[k]=v end; return o
+end
+-- Talent trees by spec name ("Feral Cat" and "Feral Bear" are both the Feral Combat tree).
+local function treeOf(spec)
+  if not spec then return nil end
+  if spec:find("^Feral") then return "Feral Combat" end
+  return spec
+end
+-- Your spent talents' main tree, when the client lets us read them (at least 10 points and one
+-- tree clearly ahead): the gear you need follows the talents you have, not a plan you made.
+local liveCache
+function L.liveTree(class)
+  local now=GetTime and GetTime() or 0
+  if liveCache and liveCache.class==class and liveCache.version==L.version and now-liveCache.at<5 then return liveCache.tree,liveCache.counts end
+  local tree,counts=L.readLiveTree(class)
+  liveCache={class=class,version=L.version,at=now,tree=tree,counts=counts}
+  return tree,counts
+end
+function L.readLiveTree(class)
+  local trees=ns.talentTrees and ns.talentTrees[class]
+  local ranks=ns.traitRanks and ns.traitRanks()
+  if type(trees)~="table" or type(ranks)~="table" then return nil end
+  local byName={}
+  for _,t in ipairs(trees.talents or {}) do byName[(t.name or ""):lower()]=trees.tabs[t.tab] end
+  local counts,total={},0
+  for name,rank in pairs(ranks) do
+    local tree=type(name)=="string" and byName[name:lower()]
+    if tree and type(rank)=="number" and rank>0 then counts[tree]=(counts[tree] or 0)+rank; total=total+rank end
+  end
+  if total<10 then return nil end
+  local best,score,second=nil,-1,-1
+  for tree,n in pairs(counts) do
+    if n>score then second=score; best=tree; score=n elseif n>second then second=n end
+  end
+  if score<=second then return nil end
+  return best,counts
+end
 -- The preset identities and roles can be used without loading the talent plans.
 -- The native addon tests compare this list with TalentPaths.lua.
 local MELEE, RANGED, CASTER, HEALER, TANK = "Melee damage", "Ranged damage", "Caster damage", "Healer", "Tank"
@@ -40,6 +108,7 @@ local allowed={health=true,mana=true,hp5=true,mp5=true,spFire=true,spFrost=true,
   spArcane=true,spHoly=true,haste=true,spellHaste=true,resist=true,resHoly=true,resFire=true,resNature=true,
   resFrost=true,resShadow=true,resArcane=true}
 for _,weights in pairs(ROLES) do for key in pairs(weights) do allowed[key]=true end end
+for _,roles in pairs(CLASS_ROLES) do for _,weights in pairs(roles) do for key in pairs(weights) do allowed[key]=true end end end
 local function copy(t) local o={}; for k,v in pairs(t or {}) do o[k]=v end; return o end
 local function class() local _,c=UnitClass("player"); return c end
 local function validNumber(n) return type(n)=="number" and n==n and n>=0 and n<=10000 end
@@ -81,9 +150,19 @@ function L.profile(ctx)
   for _,p in ipairs(paths) do
     if p.key==(key or (path and path.key) or "guide") then path=p; break end
   end
+  -- Automatic: the tree you have actually spent your talents in wins over the planned path.
+  local source="path"
+  if not key and ctx.class==class() then
+    local live=L.liveTree(ctx.class)
+    if live and treeOf(path and path.spec)~=live then
+      for _,p in ipairs(paths) do
+        if treeOf(p.spec)==live then path=p; source="talents"; break end
+      end
+    elseif live then source="talents" end
+  end
   path=path or {key="guide",spec="Leveling",role="Caster damage"}
   local role=ROLES[path.role] and path.role or "Caster damage"
-  local weights=copy(ROLES[role])
+  local weights=L.roleWeights(ctx.class,role)
   local feral=ctx.class=="DRUID" and (path.spec or ""):find("Feral")~=nil
   local weapon={melee=(role=="Melee damage" or role=="Tank") and 4 or 0,
     ranged=role=="Ranged damage" and 6 or 0,feral=feral,
@@ -91,7 +170,7 @@ function L.profile(ctx)
     wand=role=="Caster damage" and 1 or role=="Healer" and 0.5 or 0}
   local school=({Fire="Fire",Frost="Frost",Shadow="Shadow",Balance="Nature",Elemental="Nature",Arcane="Arcane"})[path.spec]
   if school then weights["sp"..school]=weights.sp or 0 end
-  return {key=path.key,class=ctx.class,label=path.spec or "Leveling",role=role,weights=weights,weapon=weapon,version=ns.talentVersion or 0,
+  return {key=path.key,class=ctx.class,label=path.spec or "Leveling",role=role,weights=weights,weapon=weapon,version=ns.talentVersion or 0,source=source,
     note="Advisory leveling priorities. A score change is not a damage or healing percentage."}
 end
 function L.setProfile(value)

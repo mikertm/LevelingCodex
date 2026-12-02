@@ -59,4 +59,43 @@ class LootProfileTests(unittest.TestCase):
               assert(ns.loot.profile().weights.str==3)
             ''')
 
+    def test_warrior_never_takes_agility_intellect_plate_over_strength_stamina(self):
+        # Michael's report (2026-12-01): Embossed Plate Girdle of the Falcon (+9 Agi +9 Int) read as
+        # an upgrade over Mail Combat Belt (+7 Str +6 Sta) for his warrior.
+        self.lua.globals().load_module((ROOT/'TalentPaths.lua').read_text(encoding='utf-8'))
+        self.lua.globals().load_module((ROOT/'LootCompare.lua').read_text(encoding='utf-8'))
+        self.lua.execute('''
+          local falcon={stats={armor=191,agi=9,int=9},complete={stats=true,effects=true}}
+          local belt={stats={armor=118,str=7,sta=6},complete={stats=true,effects=true}}
+          for _,key in ipairs({"guide","arms","fury"}) do
+            local p=ns.loot.profile({class="WARRIOR",profileKey=key})
+            assert(not p.weights.int and not p.weights.spi and not p.weights.sp,key..": a warrior values no caster stats")
+            assert(p.weights.str>p.weights.agi,key..": strength beats agility for a warrior")
+            local a,b=ns.loot.score(falcon,p).value,ns.loot.score(belt,p).value
+            assert(b>a,key..": the strength belt wins ("..b.." vs "..a..")")
+          end
+          local r=ns.loot.profile({class="ROGUE",profileKey="guide"})
+          assert(r.weights.agi>r.weights.str,"a rogue still prefers agility")
+        ''')
+
+    def test_spent_talents_pick_the_profile(self):
+        self.lua.globals().load_module((ROOT/'TalentPaths.lua').read_text(encoding='utf-8'))
+        self.lua.execute('''
+          UnitClass=function() return "Warrior","WARRIOR" end
+          ns.talentTrees={WARRIOR={tabs={"Arms","Fury","Protection"},talents={
+            {name="Deflection",tab=1},{name="Cruelty",tab=2},{name="Shield Specialization",tab=3},
+            {name="Toughness",tab=3},{name="Anticipation",tab=3}}}}
+          ns.talentPath=function() return {key="custom",spec="Custom",custom=true} end
+          ns.talentPlan=function() return {{tree="Arms",from=10,to=40},{tree="Fury",from=41,to=60}} end
+          ns.traitRanks=function() return {["shield specialization"]=5,toughness=5,anticipation=5,deflection=2,cruelty=1} end
+          ns.loot.version=1
+          local p=ns.loot.profile({class="WARRIOR"})
+          assert(p.label=="Protection" and p.role=="Tank" and p.source=="talents","spent Protection talents beat an Arms plan: "..tostring(p.label))
+          ns.traitRanks=function() return nil end; ns.loot.version=2
+          assert(ns.loot.profile({class="WARRIOR"}).label=="Arms","without readable talents the plan decides")
+          ns.traitRanks=function() return {["shield specialization"]=5,toughness=5,anticipation=5} end; ns.loot.version=3
+          saved.lootProfileKey="fury"
+          assert(ns.loot.profile({class="WARRIOR"}).label=="Fury","a profile you chose stays")
+        ''')
+
 if __name__=='__main__': unittest.main()

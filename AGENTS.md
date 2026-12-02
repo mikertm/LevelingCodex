@@ -14,7 +14,8 @@ in `loot-overrides.json`. Offline: `python tools/lootdata.py --check` and `audit
 run with the game-data update; `fetch --build BUILD` explicitly downloads source inputs.
 
 `Loot.lua` owns `ns.loot`, context and invalidation; `LootProfiles.lua` advisory path/custom
-profiles; `LootItems.lua` exact-link reads and stable snapshots; `LootCompare.lua` eligibility
+profiles (role weights with per-class overrides in `CLASS_ROLES`: Str/Agi/Int differ by class; the
+automatic profile follows the tree your spent talents are in, `L.liveTree`, before the planned path); `LootItems.lua` exact-link reads and stable snapshots; `LootCompare.lua` eligibility
 and legal configuration scoring; `LootCatalog.lua` filtering/ranking and enchant advice;
 `LootTargets.lua` target ownership; `LootTab.lua` the UI; `LootMap.lua` independent source pins;
 `LootHints.lua` read-only tooltips and reward advice; `LootTracker.lua` tracker/notifications.
