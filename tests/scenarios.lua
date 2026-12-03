@@ -18475,6 +18475,10 @@ function S.auctionShopping()
   local before = Sp.totals(Sp.rows("all")).items
   click(card, "Tick Silverleaf")
   check(Sp.skipped("Silverleaf") and Sp.totals(Sp.rows("all")).items == before - 1, "an unticked item leaves the totals")
+  check(questText(card, "skipped: need") and questText(card, "1 skipped (still listed)"), "a skipped item stays listed for reference")
+  click(card, "Put back Silverleaf")
+  check(not Sp.skipped("Silverleaf"), "Put back brings it back")
+  click(card, "Tick Silverleaf")
   click(card, "Tick Silverleaf")
   check(not Sp.skipped("Silverleaf"), "ticking it again brings it back")
   -- a target skill, the steps with their cost, a budget
@@ -18482,15 +18486,36 @@ function S.auctionShopping()
   click(card, "Shop To a skill")
   click(card, "Skill -25")
   click(card, "Skill -25")
-  check(Sp.skillTarget() == 100 and questText(card, "REACHES SKILL") and questText(card, "100"), "a skill target of 100")
+  check(Sp.skillTarget() == 100 and questText(card, "REACHES") and questText(card, "100"), "a skill target of 100")
+  -- a typed skill
+  LevelingCodexAHShopSkillBox:SetText("205")
+  LevelingCodexAHShopSkillBox:GetScript("OnEnterPressed")(LevelingCodexAHShopSkillBox)
+  check(Sp.skillTarget() == 205 and questText(card, "205"), "typing 205 sets the skill target")
+  click(card, "Skill -25")
+  click(card, "Skill -25")
+  click(card, "Skill -25")
+  click(card, "Skill -5")
+  check(Sp.skillTarget() == 125, "the steppers still work: " .. Sp.skillTarget())
+  click(card, "Skill +5")
+  click(card, "Skill -5")
+  click(card, "Skill -25")
+  check(Sp.skillTarget() == 100, "back to 100")
   local want100 = {}
   for _, m in ipairs(MOCK.ns.profShopping("ALCHEMY", 10, 75, 100)) do want100[m[1]] = m[2] end
   for _, r in ipairs(Sp.rows("ALCHEMY")) do check(r.need == want100[r.name], "the list stops at 100: " .. r.name) end
   click(card, "Show Steps")
   check(questText(card, "Elixir of Minor Defense") and questText(card, "total"), "Steps shows each step with its cost")
+  check(questText(card, "Buys ") or questText(card, "Nothing more to buy"), "each step names what it buys")
+  local stepBtn = findButton(card, function(l) return l == "Shop to 55" end)
+  check(stepBtn and stepBtn.tipRows and #stepBtn.tipRows > 0, "a step's button lists the items it would buy")
   click(card, "Shop to 55")
   check(Sp.mode() == "skill" and Sp.skillTarget() == 55, "a step's button sets the target")
+  check(questText(card, "PRICE EACH"), "and shows the materials")
   click(card, "Shop On a budget")
+  -- your own budget
+  LevelingCodexAHShopBudgetBox:SetText("2.5")
+  LevelingCodexAHShopBudgetBox:GetScript("OnEnterPressed")(LevelingCodexAHShopBudgetBox)
+  check(Sp.budget() == 25000, "typing 2.5 sets a 2g 50s budget: " .. Sp.budget())
   click(card, "Budget 1g")
   local alch
   for _, p in ipairs(Sp.learned()) do if p.key == "ALCHEMY" then alch = p end end
@@ -18501,6 +18526,7 @@ function S.auctionShopping()
   click(card, "Shop To 75 (your cap)")
   click(card, "Shop for Everything")
   -- your own list: any recipe by name
+  check(questText(card, "IDEAS FOR YOUR SKILL") and #MOCK.ns.auctionShop.ideas(4) > 0, "an empty box suggests recipes for your skill")
   LevelingCodexAHShopBox:SetText("Heavy Linen Ban")
   LevelingCodexAHShopBox:GetScript("OnTextChanged")(LevelingCodexAHShopBox, true) -- as typed
   click(card, "Add Heavy Linen Bandage")

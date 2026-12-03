@@ -310,21 +310,92 @@ function Sp.targetFor(p, mode, cache)
   return Sp.capFor(p)
 end
 
+-- What a route buys to reach upto: name -> count, after what you hold and leaving out unticked
+-- items (vendor items included, marked by Sp.VENDOR_SOLD).
+function Sp.buyTo(p, upto, cache)
+  local key = "buy:" .. p.key .. ":" .. tostring(upto)
+  if cache and cache[key] then return cache[key] end
+  local out = {}
+  if ns.profShopping then
+    for _, m in ipairs(ns.profShopping(p.key, p.skill, p.cap, upto)) do
+      local buy = math.max(0, m[2] - held(m[1]))
+      if buy > 0 and not Sp.skipped(m[1]) then out[m[1]] = (out[m[1]] or 0) + buy end
+    end
+  end
+  if cache then cache[key] = out end
+  return out
+end
+
 -- The route's steps from your skill: { from, to, name, crafts, cost (this step), cum (to its end),
--- unpriced, within (inside the target) }.
+-- unpriced, within (inside the target), items = { { name, n, vendor } } (what this step adds to
+-- the list, most first), all = the same for the whole list to its end }.
 function Sp.steps(p, upto, cache)
   local out = {}
   local P = ns.P and ns.P[p.key]
   if not P then return out end
-  local before = 0
+  local before, prevBuy = 0, {}
+  local function sorted(map)
+    local list = {}
+    for name, n in pairs(map) do list[#list + 1] = { name = name, n = n, vendor = Sp.VENDOR_SOLD[name] or false } end
+    table.sort(list, function(a, b)
+      if a.vendor ~= b.vendor then return not a.vendor end
+      if a.n ~= b.n then return a.n > b.n end
+      return a.name < b.name
+    end)
+    return list
+  end
   for _, st in ipairs(P.steps) do
     if st.to > p.skill and st.mats then
       local cum, unpriced = Sp.costTo(p, st.to, cache)
+      local buy = Sp.buyTo(p, st.to, cache)
+      local add = {}
+      for name, n in pairs(buy) do
+        local d = n - (prevBuy[name] or 0)
+        if d > 0 then add[name] = d end
+      end
       out[#out + 1] = { from = math.max(st.from, p.skill), to = st.to, name = st.name, crafts = ns.craftsLeft(st, p.skill),
-        cost = math.max(0, cum - before), cum = cum, unpriced = unpriced, within = st.from < (upto or 300) }
-      before = cum
+        cost = math.max(0, cum - before), cum = cum, unpriced = unpriced, within = st.from < (upto or 300),
+        items = sorted(add), all = sorted(buy) }
+      before, prevBuy = cum, buy
     end
   end
+  return out
+end
+
+-- "27 Peacebloom, 27 Empty Vial and 2 more" for a list of { name, n }.
+function Sp.itemsText(items, most)
+  most = most or 3
+  local parts = {}
+  for i, it in ipairs(items) do
+    if i > most then break end
+    parts[#parts + 1] = it.n .. " " .. it.name
+  end
+  local text = table.concat(parts, ", ")
+  if #items > most then text = text .. " and " .. (#items - most) .. " more" end
+  return text
+end
+
+-- Recipes to suggest while the add box is empty: for each profession you know, the recipes that
+-- turn yellow just above your skill (not the route's own steps), up to n.
+function Sp.ideas(n)
+  n = n or 4
+  local out, onRoute = {}, {}
+  local learned = Sp.learned()
+  for _, p in ipairs(learned) do
+    local P = ns.P and ns.P[p.key]
+    for _, st in ipairs((P and P.steps) or {}) do onRoute[st.name] = true end
+  end
+  for _, p in ipairs(learned) do
+    local picks = {}
+    for _, r in ipairs(ns.recipeBook or {}) do
+      if r.prof == p.key and r.yellow >= p.skill - 10 and r.yellow <= p.skill + 25 and not onRoute[r.name] and r.makes > 0 then
+        picks[#picks + 1] = r
+      end
+    end
+    table.sort(picks, function(a, b) if a.yellow ~= b.yellow then return a.yellow < b.yellow end; return a.name < b.name end)
+    for i = 1, math.min(2, #picks) do out[#out + 1] = picks[i] end
+  end
+  while #out > n do table.remove(out) end
   return out
 end
 
