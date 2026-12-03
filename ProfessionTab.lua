@@ -24,7 +24,16 @@ local function craftTime(ms)
   return math.floor(minutes / 60) .. " h " .. minutes % 60 .. " min"
 end
 
+-- A material taken off the shopping list (LevelingCodexDB.shopSkip[name], shared with the Auction Codex's Shopping tab).
+local function shopSkipped(name)
+  local k = ns.db().shopSkip
+  return type(k) == "table" and k[name] and true or false
+end
+
 local function routeBudget(ui, y, list, plan)
+  local kept = {}
+  for _, m in ipairs(list) do if not shopSkipped(m[1]) then kept[#kept + 1] = m end end
+  list = kept
   local estimate = ns.profRouteEstimate(list, plan)
   local width = (ui.W - 32) / 4
   local rowHeight = 0
@@ -585,15 +594,15 @@ local function page(V, snapshot, learned, others, hidden, unavailable)
       elseif skill and skill + 25 >= r.learn then state, stateColor = "BUY SOON", C.accent
       else state, stateColor = "BUY", C.gold end
       K.seal(V, r.step.icon or BUY_ICON, 18, y + 3, 26)
-      local h = T(r.item, 56, y, W - 230, "body", (past or r.known) and C.dim or C.light)
+      local h = T(r.item, 56, y, W - 290, "body", (past or r.known) and C.dim or C.light)
       local why = "Skill " .. r.learn .. (r.step.name and r.step.name ~= r.item:gsub("^[^:]+: ", "") and (" for " .. r.step.name) or "")
-      h = h + T(why, 56, y + h + 2, W - 230, "small", C.goldDim or C.dim) + 2
-      h = h + T(place and text or plain(r.step.source or ""), 56, y + h + 2, W - 72, "small", C.dim) + 4
-      K.pill(V, state, W - 166, y + 2, 72, stateColor)
+      h = h + T(why, 56, y + h + 2, W - 290, "small", C.goldDim or C.dim) + 2
+      h = h + T(place and text or plain(r.step.source or ""), 56, y + h + 2, W - 150, "small", C.dim) + 4
+      K.pill(V, state, W - 222, y + 2, 72, stateColor)
       if place and not (r.known or past) then
         local pointing = ns.questErrand and ns.questErrand()
         local on = pointing and pointing.npc == place.name
-        btn(on and "Back to step" or "Show the way", W - 88, y, 76, function()
+        btn(on and "Back to step" or "Show the way", W - 140, y, 124, function()
           ns.profShowWay(place, (r.kind == "quest" and "Quest for " or "Buy ") .. r.item)
           ns.ui.refresh()
         end, on, "Point the arrow at " .. place.name .. " in " .. place.zone .. ".", true).codexLabel = "Way to " .. r.item
@@ -623,10 +632,14 @@ local function page(V, snapshot, learned, others, hidden, unavailable)
     if #list == 0 then
       y = y + T("Nothing to buy before " .. target .. ".", 16, y, W - 32, "body", C.light) + 6
     end
-    local col = (W - 32) / 2
-    local rowH = 0  -- the taller text of the pair: a long cloth row wraps
-    for i, m in ipairs(list) do
-      local cx = 16 + ((i - 1) % 2) * col
+    local skips = 0
+    for _, m in ipairs(list) do if shopSkipped(m[1]) then skips = skips + 1 end end
+    if #list > 0 then
+      y = y + T("Remove a material you already have plenty of (Empty Vials, thread): it stays listed, " ..
+        "left out of the costs. The Auction Codex shopping list leaves it out too.", 16, y, W - 32, "small", C.dim) + 8
+    end
+    for _, m in ipairs(list) do
+      local off = shopSkipped(m[1])
       local text = m[2] .. " " .. m[1]
       if m.via then
         local part = ns.profPart(key, m.via.made or "") or {}
@@ -636,10 +649,21 @@ local function page(V, snapshot, learned, others, hidden, unavailable)
         local use = shared and ("includes " .. m.via.raw .. " for ") or "for "
         text = text .. " (" .. use .. m.via.n .. " " .. what .. (h and (", you have " .. h) or "") .. ")"
       end
-      local gem = rect(cx, y + 5, 4, 4, { C.gold[1], C.gold[2], C.gold[3], 0.7 }, "border", 1, "gem")
+      local gem = rect(16, y + 8, 4, 4, { C.gold[1], C.gold[2], C.gold[3], off and 0.25 or 0.7 }, "border", 1, "gem")
       if gem.SetRotation then gem:SetRotation(math.rad(45)) end
-      rowH = math.max(rowH, (T(text, cx + 10, y, col - 18, "body", C.light)))
-      if i % 2 == 0 or i == #list then y = y + math.max(18, rowH + 4); rowH = 0 end
+      local h = T(text .. (off and "  -  removed" or ""), 28, y + 3, W - 146, "body", off and C.dim or C.light)
+      btn(off and "Add back" or "Remove", W - 108, y, 92, function()
+        local d = ns.db()
+        if type(d.shopSkip) ~= "table" then d.shopSkip = {} end
+        d.shopSkip[m[1]] = not d.shopSkip[m[1]] or nil
+        ns.ui.refresh()
+      end, off, off and ("Count " .. m[1] .. " in the shopping list and its costs again.")
+        or ("Leave " .. m[1] .. " out of the costs and the Auction Codex shopping. It stays listed here."), true).codexLabel = "Tick " .. m[1]
+      y = y + math.max(26, h + 8)
+    end
+    if skips > 0 then
+      y = y + T(skips .. (skips == 1 and " material removed" or " materials removed") .. ": not counted in the costs above.",
+        16, y + 2, W - 32, "small", C.goldDim or C.dim) + 4
     end
     y = y + T("Estimates account for yellow and green recipes, which can take extra crafts.", 16, y + 4, W - 32,
       "small", C.dim) + 14

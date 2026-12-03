@@ -11235,6 +11235,33 @@ function S.profRecipesToBuy()
   click(win(), "Way to Recipe: Elixir of Superior Defense")
   check(chatHas("the arrow points to Soolie Berryfizz"), "Show the way points the arrow at the recipe vendor")
   check(findButton(win(), function(l) return l == "Way to Recipe: Elixir of Superior Defense" end), "the button stays")
+  -- a material taken off the shopping list stays listed, marked, in the shared setting
+  click(win(), "Tick Leaded Vial")
+  check(LevelingCodexDB.shopSkip and LevelingCodexDB.shopSkip["Leaded Vial"], "Remove writes the shared shopSkip")
+  check(profText():find("Leaded Vial[^\n]*  %-  removed") and profText():find("1 material removed", 1, true),
+    "a removed material stays listed and marked")
+  click(win(), "Tick Leaded Vial")
+  check(not LevelingCodexDB.shopSkip["Leaded Vial"] and not profText():find("material removed", 1, true), "Add back")
+  -- To 300 and back keeps the scroll
+  local function scroller(f)
+    for _, c in ipairs((f or win())._children) do
+      if c._type == "ScrollFrame" then return c end
+      local inner = scroller(c)
+      if inner then return inner end
+    end
+  end
+  MOCK.setSkill("Alchemy", 200, 225); MOCK.advance(1.2)
+  local sf = scroller()
+  sf:SetVerticalScroll(400)
+  local at = sf:GetVerticalScroll()
+  check(at > 0 and findButton(win(), function(l) return l == "To 300" end), "below the cap the list has To 300")
+  do
+    click(win(), "To 300"); MOCK.advance(0.1)
+    check(sf:GetVerticalScroll() == at, "To 300 keeps the scroll")
+    local cap = findButton(win(), function(l) return l and l:find("^To %d+ %(") end)
+    check(cap, "the cap choice"); if cap then cap:Click() end; MOCK.advance(0.1)
+    check(sf:GetVerticalScroll() > 0, "back to the cap keeps the scroll")
+  end
   click(win(), "Herbalism")
   check(not profText():find("RECIPES TO BUY", 1, true), "a gathering guide has no recipe card")
   click(win(), "Other guides")
