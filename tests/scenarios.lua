@@ -13604,10 +13604,18 @@ function S.vendorSnipeCard()
   MOCK.ns.db().vendorSellSnipes = true
   -- the game drops a sale now and then (three snipes were left on the card in game): another pass sells them
   MOCK.dropSales = 2
+  local chatFrom = #MOCK.chat
   MOCK.openMerchant({ items = {} })
-  MOCK.advance(4)
+  MOCK.advance(8)
+  -- one short summary, not a line per item (a giant wall of lines in game)
+  local itemLines, summaries = 0, 0
+  for i = chatFrom + 1, #MOCK.chat do
+    if MOCK.chat[i]:find("Vendored", 1, true) then itemLines = itemLines + 1 end
+    if MOCK.chat[i]:find("snipes for", 1, true) then summaries = summaries + 1 end
+  end
+  check(itemLines == 0 and summaries == 1, "selling snipes says one summary line (" .. itemLines .. " item lines, " .. summaries .. " summaries)")
   check((MOCK.dropSales or 0) == 0 and (MOCK.ns.vendor.snipePasses or 0) >= 1, "a dropped sale gets another pass")
-  check(#(MOCK.sold or {}) == soldBefore + 7 and chatHas("Sold 7 sniped items"), "with the setting on they are sold as the vendor opens ("
+  check(#(MOCK.sold or {}) == soldBefore + 7 and chatHas("Sold 7 snipes for"), "with the setting on they are sold as the vendor opens ("
     .. (#(MOCK.sold or {}) - soldBefore) .. ")")
   MOCK.closeMerchant()
   MOCK.ns.db().vendorSellSnipes = nil

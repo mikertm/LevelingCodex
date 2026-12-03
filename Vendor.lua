@@ -399,8 +399,13 @@ local function snapshotSnipes()
   snipeWatch = any and watch or nil
 end
 
+-- A Sell snipes run says one summary line; its sales stay quiet unless Settings > Helpers > VENDOR
+-- "A chat line per sniped item" (db.vendorSnipeLines) asks for a line each (then no summary).
+local snipeRun
+local snipeQuietUntil = 0
 local function checkSnipeSales()
   if not snipeWatch or not (ns.auctionTrade and ns.auctionTrade.recordVendorSale) then return end
+  local quiet = not ns.db().vendorSnipeLines and (snipeRun ~= nil or GetTime() < snipeQuietUntil)
   for id, w in pairs(snipeWatch) do
     local nowBag, seenVendor, seenName = bagCountOf(id)
     local nowEq = equippedCountOf(id)
@@ -413,7 +418,7 @@ local function checkSnipeSales()
       local soldQty = (w.bag - nowBag) - eqDelta
       w.bag, w.eq = nowBag, nowEq
       if soldQty > 0 and w.vendor and w.vendor > 0 then
-        ns.auctionTrade.recordVendorSale(id, w.name, soldQty, w.vendor)
+        ns.auctionTrade.recordVendorSale(id, w.name, soldQty, w.vendor, quiet)
       end
     else
       w.eq = nowEq
@@ -694,7 +699,6 @@ end
 -- on the card in game), each slot read again first; a pass that leaves some looks again, up to
 -- SNIPE_PASSES times. onDone(sold, gross) when it ends. Returns how many it will try to sell.
 local SNIPE_PASSES = 3
-local snipeRun
 function V.sellSnipes(onDone)
   if not isOpen() then hideCard(); return 0 end
   if snipeRun then return 0 end
@@ -705,14 +709,23 @@ function V.sellSnipes(onDone)
   snipeRun = r
   local total = 0
   for _, sl in ipairs(slots) do total = total + sl.count end
-  local _, _, startGross = snipeBagQueue()
+  local _, _, startGross, startProfit = snipeBagQueue()
   local function done()
-    if snipeRun == r then snipeRun = nil end
+    -- sales the server confirms a moment later stay quiet too
+    snipeQuietUntil = GetTime() + 5
     checkSnipeSales()
+    if snipeRun == r then snipeRun = nil end
     refreshCard()
     -- what really left the bags (a dropped sale stays, unlocked, and is still listed)
-    local _, _, leftGross, _, leftCount = snipeBagQueue()
-    if onDone then onDone(math.max(0, total - (leftCount or 0)), math.max(0, (startGross or 0) - (leftGross or 0))) end
+    local _, _, leftGross, leftProfit, leftCount = snipeBagQueue()
+    local sold = math.max(0, total - (leftCount or 0))
+    local gross = math.max(0, (startGross or 0) - (leftGross or 0))
+    local profit = (startProfit or 0) - (leftProfit or 0)
+    if sold > 0 and not ns.db().vendorSnipeLines then
+      ns.say("Sold " .. sold .. (sold == 1 and " snipe for " or " snipes for ") .. ns.money(gross)
+        .. (profit > 0 and (" (+" .. ns.money(profit) .. ")") or "") .. ".")
+    end
+    if onDone then onDone(sold, gross) end
   end
   local step
   step = function()
@@ -784,13 +797,10 @@ local function autoSellSnipes(v)
   if not ns.db().vendorSellSnipes then return end
   ns.after(STEP, function()
     if visit ~= v or not isOpen() then return end
-    local _, _, _, profit, count = snipeBagQueue()
+    local _, _, _, _, count = snipeBagQueue()
     if (count or 0) <= 0 then return end
-    V.sellSnipes(function(sold, gross)
-      if sold <= 0 then return end
-      v.snipes = sold
-      ns.say("Sold " .. sold .. (sold == 1 and " sniped item for " or " sniped items for ") .. ns.money(gross)
-        .. ((profit or 0) > 0 and (" (+" .. ns.money(profit) .. " profit)") or "") .. ". Hold Alt at the vendor to keep them.")
+    V.sellSnipes(function(sold)
+      if sold > 0 then v.snipes = sold end
     end)
   end)
 end

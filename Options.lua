@@ -368,6 +368,8 @@ local function sections()
       "Repairs all your gear with your own money when you open a vendor that repairs. Hold Alt to stop it."),
     onKey("Sell sniped items at vendors", "vendorSellSnipes",
       "When you open a vendor, the items the Codex sniped on the auction house to sell to a vendor are sold for you. Hold Alt to keep them."),
+    onKey("A chat line per sniped item sold", "vendorSnipeLines",
+      "Off: selling snipes says one short line, \"Sold 38 snipes for 5g 58s (+28s).\" On: one line per item with its profit instead."),
     offKey("Show what to buy for the guide", "noShopCard",
       "At a vendor, a card lists items your coming steps need that this vendor sells, with one button to buy them."),
     offKey("Include profession supplies", "noProfShop",
