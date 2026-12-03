@@ -18314,5 +18314,13 @@ function S.journeyOverview()
     local t, tale = J.deeds.today(), J.overview.tale()
     check(not t:find("%%") and not tale:find("%%") and t:find("twice", 1, true), style .. " tells a fuller day: " .. t)
     check(tale:find("Hogger", 1, true), style .. " names the nemesis in the tale: " .. tale)
+    check(not tale:find("Twice deaths", 1, true) and not tale:find("Once deaths", 1, true), style .. " counts falls as a number of times: " .. tale)
+  end
+  -- a dungeon with no boss down yet reads as its own sentence
+  J.add("dungeon", "Entered the Deadmines", nil, { who = "The Deadmines" })
+  for _, style in ipairs({ "chronicle", "fireside", "bard" }) do
+    J.voice.setStyle(style)
+    local tale = J.overview.tale()
+    check(not tale:find("no boss", 1, true) and not tale:find("%%"), style .. " tells a bossless dungeon cleanly: " .. tale)
   end
 end

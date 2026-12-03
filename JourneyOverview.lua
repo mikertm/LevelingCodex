@@ -234,17 +234,25 @@ Ov.TALE = {
     fireside = { "Sixty. You actually did it. Every step of it.", "Level 60, and the view from up here is something." },
     bard = { "The summit reached, the song turns to legend.", "Sixty, and the long climb sung complete." } },
   workQ = {
-    chronicle = { "Across those days %q% were finished, most of them without a blade drawn.", "In all, %q% stand completed." },
+    chronicle = { "Along the way %name% has finished %q%, most of them without a blade drawn.", "In all, %name% has completed %q%." },
     fireside = { "Along the way you've handed in %q%, and talked your way through most of them.", "You've done %q% so far, give or take." },
     bard = { "%Q% kept, and the blade mostly sheathed.", "Of quests, %q%, kept like promises." } },
   work = {
-    chronicle = { "Across those days %q% were finished and %f% defeated.", "In all: %q%, and %f% overcome." },
+    chronicle = { "Along the way %name% has finished %q% and defeated %f%.", "In all: %q%, and %f% overcome." },
     fireside = { "Along the way: %q% handed in and %f% sent packing.", "You've done %q% and put down %f%, give or take." },
     bard = { "%Q% kept, %f% fallen.", "Of quests, %q%; of foes, %f%." } },
+  workF = {
+    chronicle = { "No quest yet stands to %name%'s name; the sword has done the talking, %f% so far.", "The quest board can wait: %f% defeated so far." },
+    fireside = { "Not a single quest handed in, but %f% put down. Straight to business.", "No quests yet. Just %f%, and a sword arm that's getting the idea." },
+    bard = { "No quests sung yet, but %f% laid low.", "Before any promise was kept, %f% fell to the hero." } },
   deep = {
     chronicle = { "%Runs% into the dungeons of the world are recorded, %bosses% among them.", "The deep places know %name%: %runs%, %bosses%." },
     fireside = { "%Runs% down in the dark, and %bosses% who'll not be getting up.", "You've been underground %runs%, and taken %bosses% with you." },
     bard = { "Into the deep %runs%, and %bosses% laid low.", "%Runs% the dark was entered; %bosses% it lost." } },
+  deepNoBoss = {
+    chronicle = { "%name% has gone into the dungeons of the world %runs%; no master of those halls has fallen yet.", "The deep places have seen %name% %runs%, and still keep their masters." },
+    fireside = { "You've been down in the dark %runs%. The big ones are still waiting for you.", "%Runs% underground so far, and the bosses down there are still breathing." },
+    bard = { "Into the deep %runs% the hero went; its lords still sleep.", "%Runs% the dark was entered, its masters yet unbowed." } },
   falls = {
     chronicle = { "Death has taken %name% %times%, %nem% more than any other.", "%Times% the road ended at a spirit healer; %nem% was most to blame." },
     fireside = { "You've died %times%, and %nem% did it more than anyone. Grudge noted.", "Down %times% so far. %Nem% has a lot to answer for." },
@@ -313,16 +321,20 @@ function Ov.tale(j)
   quests = math.max(quests, tonumber(totals.quests) or 0)
   deaths = math.max(deaths, tonumber(j.deaths) or 0, tonumber(totals.deaths) or 0)
   runs = math.max(runs, tonumber(totals.dungeons) or 0)
+  bosses = math.max(bosses, tonumber(totals.bosses) or 0)
   local kills = tonumber(totals.kills) or 0
   if quests + kills > 0 then
     local q = quests <= 12 and count(quests, "quest") or (ns.thousands(quests) .. " quests")
     local f = kills <= 12 and count(kills, "foe") or (ns.thousands(kills) .. " foes")
-    add(voiced(kills > 0 and T.work or T.workQ, seed .. "w", { q = q, Q = capital(q), f = f }))
+    add(voiced(quests == 0 and T.workF or kills > 0 and T.work or T.workQ, seed .. "w", { q = q, Q = capital(q), f = f }))
   end
   if runs > 0 then
     local r = runs == 1 and "once" or runs == 2 and "twice" or (say(runs) .. " times")
-    local b = bosses > 0 and count(bosses, "boss", "bosses") or "no boss yet"
-    add(voiced(T.deep, seed .. "d", { runs = r, Runs = capital(r), bosses = b }))
+    if bosses > 0 then
+      add(voiced(T.deep, seed .. "d", { runs = r, Runs = capital(r), bosses = count(bosses, "boss", "bosses") }))
+    else
+      add(voiced(T.deepNoBoss, seed .. "d", { runs = r, Runs = capital(r) }))
+    end
   end
   if deaths > 0 then
     local times = deaths == 1 and "once" or deaths == 2 and "twice" or (say(deaths) .. " times")

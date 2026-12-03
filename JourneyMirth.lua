@@ -877,8 +877,8 @@ end
 if Ov and Ov.TALE then
   addVoiced(Ov.TALE, {
     unbroken = { fireside = { "And not once have you died. Not once. Touch wood." } },
-    falls = { fireside = { "%Times% deaths, %nem% the worst of them. The graveyards of Azeroth know your footsteps." } },
-    fallsPlain = { fireside = { "%Times% deaths along the way. The graveyards of Azeroth know your footsteps." } },
+    falls = { fireside = { "Down %times%, and %nem% the worst of it. The graveyards of Azeroth know your footsteps." } },
+    fallsPlain = { fireside = { "You've died %times% along the way. The graveyards of Azeroth know your footsteps." } },
   })
 end
 
