@@ -1041,7 +1041,7 @@ local function calculate()
     pendingNext = nil
     if Q.guidanceMode() == "normal" and not sideHidden(waiting) and Q.hasPending(waiting) then
       Q.startSide(waiting)
-      ns.say("starting the next guide: " .. Q.plain(waiting.title) .. ".")
+      ns.sayAs("quests", "starting the next guide: " .. Q.plain(waiting.title) .. ".")
       return calculate()
     end
   end
@@ -1056,10 +1056,10 @@ local function calculate()
       local minimum = Q.guideMinimum(nextGuide)
       if minimum then
         pendingNext = nextGuide
-        ns.say("next guide: " .. Q.plain(nextGuide.title) .. ". It starts by itself at level " .. minimum .. ".")
+        ns.sayAs("quests", "next guide: " .. Q.plain(nextGuide.title) .. ". It starts by itself at level " .. minimum .. ".")
       else
         Q.startSide(nextGuide, wasPrep)
-        ns.say("starting the next guide: " .. Q.plain(nextGuide.title) .. ".")
+        ns.sayAs("quests", "starting the next guide: " .. Q.plain(nextGuide.title) .. ".")
         Q.chainDepth = depth + 1
         calculate()
         Q.chainDepth = depth
@@ -1502,7 +1502,7 @@ local function followDungeon(section)
   local bosses = bossRows[section]
   Q.jump(section, nil, "inside", bosses and bosses[1], prepDetour)
   if sideSection == section then
-    ns.say(Q.plain(section.title .. ": the step window follows its guide, boss by boss. Return to leveling takes you back."))
+    ns.sayAs("quests", Q.plain(section.title .. ": the step window follows its guide, boss by boss. Return to leveling takes you back."))
     return true
   end
 end
@@ -1539,7 +1539,7 @@ function Q.enteredDungeon()
   end
   if followed or count == 1 then return followDungeon(followed or candidate) end
   if count > 1 and name then
-    ns.say(Q.plain(name .. " has multiple guides. Choose your wing in Quests > Dungeons, or begin a boss encounter."))
+    ns.sayAs("quests", Q.plain(name .. " has multiple guides. Choose your wing in Quests > Dungeons, or begin a boss encounter."))
   end
 end
 
@@ -2261,10 +2261,10 @@ function Q.next(skipBoss)
     visited[row.key] = true
   elseif row.step.type == "plan" then
     Q.setPlanned(row.step.dungeon, false) -- Next on Dungeon ahead skips the run
-    ns.say(Q.plain(row.step.name .. " is skipped: Quests > Guides > Dungeons can plan it later."))
+    ns.sayAs("quests", Q.plain(row.step.name .. " is skipped: Quests > Guides > Dungeons can plan it later."))
   elseif row.step.type == "elite" then
     Q.setElite(row.step.eliteQuest, false) -- Next on an elite quest skips it and the quests that need it
-    ns.say(Q.plain((row.step.name or "The quest") .. " is skipped (" .. (row.step.elite or "an elite")
+    ns.sayAs("quests", Q.plain((row.step.name or "The quest") .. " is skipped (" .. (row.step.elite or "an elite")
       .. " is elite). Back asks again."))
   elseif row.step.type == "boss" then
     bossResults[row.key] = skipBoss and row.step.optionalBoss and "skipped" or "manual"

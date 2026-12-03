@@ -287,7 +287,7 @@ function ns.setTalentPath(key, customPoints)
   local now, from = ns.pathMacros()
   if now ~= before and ns.D then
     if not ns.db().noAutoMacros and ns.setupMacros then ns.setupMacros(true) end
-    ns.say("your macros now follow the " .. (from and from.spec or ns.D.spec) .. " path. " .. ns.WHITE ..
+    ns.sayAs("talents", "your macros now follow the " .. (from and from.spec or ns.D.spec) .. " path. " .. ns.WHITE ..
       "/codex macros|r sets up any new ones.")
   end
   return true
@@ -474,14 +474,14 @@ function ns.readTalentCode(text)
   if not tree then return false, "No talent tree for your class" end
   local s = string.upper((string.gsub(tostring(text or ""), "%s", "")))
   local cls, check, runs = s:match("^LC1%-(%u+)%-(%w%w%w%w)%-(%w*)$")
-  if not cls or #runs % 3 ~= 0 then return false, "Not a Leveling Codex talent code" end
+  if not cls or #runs % 3 ~= 0 then return false, "Not a Talent Codex code" end
   if cls ~= classToken() then return false, "This code is for a " .. className(cls) end
   if check ~= treeCheck(tree) then return false, "This code was made for other talent trees" end
   local points = {}
   for k = 1, #runs, 3 do
     local idx, n = unb36(runs:sub(k, k + 1)), unb36(runs:sub(k + 2, k + 2))
     local t = idx and tree.talents[idx]
-    if not t or not n or n < 1 then return false, "Not a Leveling Codex talent code" end
+    if not t or not n or n < 1 then return false, "Not a Talent Codex code" end
     for _ = 1, n do
       local ok, why = ns.talentCanAdd(points, t.name)
       if not ok then return false, "Level " .. (FIRST + #points) .. ": " .. why end

@@ -122,7 +122,7 @@ local function addBookHint(tip, slot, bank)
   local goldR, goldG, goldB = rgba(C.gold)
   local r, g, b = rgba(C.light)
   tip:AddLine(" ")
-  tip:AddLine("Leveling Codex  |  " .. P.name .. " " .. skillText(skill, cap), goldR, goldG, goldB)
+  tip:AddLine(ns.moduleName("professions") .. "  |  " .. P.name .. " " .. skillText(skill, cap), goldR, goldG, goldB)
   local step = ns.profStep(key, skill)
   if not step then
     tip:AddLine("Route complete", r, g, b)
@@ -623,7 +623,7 @@ function ns.startCraftGuide()
     local ok, err = pcall(tick, root, rootName)
     if not ok and not guide.errored then
       guide.errored = true
-      ns.say("crafting guide error: " .. plain(err))
+      ns.sayAs("professions", "crafting guide error: " .. plain(err))
     end
   end)
 end

@@ -717,13 +717,13 @@ function ns.questErrand() return errand end
 
 function ns.pointArrowTo(place, why)
   if not Q.guideEnabled() then
-    if place then ns.say(Q.plain(place.name .. (place.zone and (" in " .. place.zone) or "")
+    if place then ns.sayAs("quests", Q.plain(place.name .. (place.zone and (" in " .. place.zone) or "")
       .. string.format(" (%.1f, %.1f).", place.x, place.y))) end
     return
   end
   if errand and (not place or (place.name == errand.npc and place.map == errand.map)) then
     errand = nil
-    ns.say("the arrow leads to your step again.")
+    ns.sayAs("quests", "the arrow leads to your step again.")
     ns.questRefresh()
     return
   end
@@ -732,10 +732,10 @@ function ns.pointArrowTo(place, why)
     why = why, errand = true }
   ns.showQuestViewer()
   if viewer and viewer:IsShown() and not ns.db().noQuestArrow then
-    ns.say(Q.plain("the arrow points to " .. place.name .. (place.zone and (" in " .. place.zone) or "") ..
+    ns.sayAs("quests", Q.plain("the arrow points to " .. place.name .. (place.zone and (" in " .. place.zone) or "") ..
       (why and (" (" .. why .. ")") or "") .. ". /codex way again leads back to your step."))
   else
-    ns.say(Q.plain(place.name .. (place.zone and (" is in " .. place.zone) or "") ..
+    ns.sayAs("quests", Q.plain(place.name .. (place.zone and (" is in " .. place.zone) or "") ..
       string.format(" at %.1f, %.1f", place.x, place.y) .. ": the arrow shows with the step window."))
   end
   ns.questRefresh()
@@ -1570,14 +1570,14 @@ function ns.showQuestStepOnMap()
   local row = Q.current()
   local spot = row and Q.waypoint(row.step)
   local map = spot and spot.map
-  if not map then ns.say("this step has no place on the map."); return end
+  if not map then ns.sayAs("quests", "this step has no place on the map."); return end
   if type(OpenWorldMap) == "function" then
     try(OpenWorldMap, map)
   elseif type(WorldMapFrame) == "table" then
     if not WorldMapFrame:IsShown() then try(ToggleWorldMap) end
     try(WorldMapFrame.SetMapID, WorldMapFrame, map)
   else
-    ns.say("this client has no world map to open.")
+    ns.sayAs("quests", "this client has no world map to open.")
   end
 end
 
@@ -2165,7 +2165,7 @@ end
 -- tactics. Returns ok, why (for the whisper box). Only ever from a click.
 function ns.postBossTactics(step, whisperTo)
   step = shownBoss(step)
-  if not step then ns.say("there is no boss step to share."); return false, "No boss step to share." end
+  if not step then ns.sayAs("quests", "there is no boss step to share."); return false, "No boss step to share." end
   local lines = ns.bossChatLines(step)
   local boss = Q.plain(step.name):gsub(" %(.*%)$", "")
   if whisperTo ~= nil then
@@ -2173,13 +2173,13 @@ function ns.postBossTactics(step, whisperTo)
     if name == "" or name:find("[%s,;]") then return false, "Type one player's name." end
     ns.db().tacticsWhisper = name
     for _, line in ipairs(lines) do try(SendChatMessage, line, "WHISPER", nil, name) end
-    ns.say(Q.plain("whispered the " .. boss .. " tactics to ") .. name .. ".")
+    ns.sayAs("quests", Q.plain("whispered the " .. boss .. " tactics to ") .. name .. ".")
     return true
   end
   local channel = groupChannel()
   if not channel then
-    ns.say("you're not in a group, so the " .. boss .. " tactics are only shown here:")
-    for _, line in ipairs(lines) do ns.say(line) end
+    ns.sayAs("quests", "you're not in a group, so the " .. boss .. " tactics are only shown here:")
+    for _, line in ipairs(lines) do ns.sayAs("quests", line) end
     return true
   end
   for _, line in ipairs(lines) do try(SendChatMessage, line, channel) end
@@ -2190,7 +2190,7 @@ end
 -- name you whispered last.
 function ns.askBossWhisper(step)
   step = shownBoss(step)
-  if not step then ns.say("there is no boss step to share."); return end
+  if not step then ns.sayAs("quests", "there is no boss step to share."); return end
   local default = ns.db().tacticsWhisper or ""
   if try(UnitIsPlayer, "target") and try(UnitIsFriend, "player", "target") and not try(UnitIsUnit, "target", "player") then
     default = try(UnitName, "target") or default
@@ -2443,7 +2443,7 @@ function ns.questRefresh()
     local returnToRoute = sec.side
     if run and not announced[run.id] then
       announced[run.id] = true
-      ns.say(Q.plain(run.title .. ": " .. runCount .. " of its quests are in your log. Find a group, then use Run "
+      ns.sayAs("quests", Q.plain(run.title .. ": " .. runCount .. " of its quests are in your log. Find a group, then use Run "
         .. run.title .. " in the step window for the checklist."))
     end
     local related = Q.relatedGuide()
@@ -2576,9 +2576,9 @@ function ns.questResync()
   local row = Q.resync()
   ns.questRefresh()
   if row then
-    ns.say(Q.plain("found your place from your quest log: " .. (row.section.title or row.section.id) .. " - " .. Q.label(row.step) .. "."))
+    ns.sayAs("quests", Q.plain("found your place from your quest log: " .. (row.section.title or row.section.id) .. " - " .. Q.label(row.step) .. "."))
   else
-    ns.say("found no guide step for your quest log and level here.")
+    ns.sayAs("quests", "found no guide step for your quest log and level here.")
   end
 end
 
@@ -2615,7 +2615,7 @@ function ns.chooseEliteQuest(id, take)
   Q.setElite(id, take)
   Q.leaveReview()
   if not take then
-    ns.say(Q.plain((name or "The elite quest") .. " is skipped. Back asks again."))
+    ns.sayAs("quests", Q.plain((name or "The elite quest") .. " is skipped. Back asks again."))
   end
   ns.updateQuestSettings()
 end
@@ -2626,7 +2626,7 @@ function ns.planQuestRun(id, on)
   Q.setPlanned(id, on)
   Q.leaveReview()
   if run then
-    ns.say(Q.plain(run.title .. (on and " is planned: the run joins your route, and the guide says when to find a group."
+    ns.sayAs("quests", Q.plain(run.title .. (on and " is planned: the run joins your route, and the guide says when to find a group."
       or " is skipped: Quests > Guides > Dungeons can plan it later.")))
   end
   ns.updateQuestSettings()
@@ -2638,7 +2638,7 @@ local function observation(kind, id, fields)
   db.rec = db.rec or {}
   if #db.rec >= 4000 then
     recorder = false
-    ns.say("quest recorder is full. Use /codex record copy to save its observations.")
+    ns.sayAs("quests", "quest recorder is full. Use /codex record copy to save its observations.")
     return
   end
   local map, x, y = Q.position()
@@ -2705,7 +2705,7 @@ function ns.questRecord(command)
     objectiveCounts, onTaxi, flightPaths, flightTarget = {}, try(UnitOnTaxi, "player"), nil, nil
     recordObjectives()
   end
-  ns.say(recorder and "quest recorder on. Use /codex record copy to export." or "quest recorder off.")
+  ns.sayAs("quests", recorder and "quest recorder on. Use /codex record copy to export." or "quest recorder off.")
 end
 
 -- Alt, or quest tracker's own hold-back key, stops the Codex's automation.
@@ -2807,7 +2807,7 @@ local function markReward(run, reads)
   if #tied > 0 then line = line .. ", tied with " .. nameList(tied) end
   if #seen.missing == 1 then line = line .. ", but the price of " .. seen.missing[1] .. " didn't load"
   elseif #seen.missing > 1 then line = line .. ", but the prices of " .. nameList(seen.missing) .. " didn't load" end
-  ns.say(line .. ".")
+  ns.sayAs("quests", line .. ".")
   local button = rewardButton(best)
   if type(button) ~= "table" or type(button.GetFrameLevel) ~= "function" then
     seen.result = "no button for " .. row.name
@@ -2948,7 +2948,7 @@ local function takeFlight(nodes)
         if button and type(TaxiNodeOnButtonEnter) == "function" then
           try(TaxiNodeOnButtonEnter, button)
         end
-        ns.say("flying to " .. Q.plain(name) .. ". Hold Alt at the flight master to pick your own flight.")
+        ns.sayAs("quests", "flying to " .. Q.plain(name) .. ". Hold Alt at the flight master to pick your own flight.")
         try(TakeTaxiNode, i)
       end
       return

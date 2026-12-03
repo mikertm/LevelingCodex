@@ -746,37 +746,37 @@ end
 function T.post(row)
   if T.needsCheck(row) then
     if not T.sellChecking(row.id) then T.checkSellPrices({ row.id }, true) end
-    ns.say("Checking what " .. Q.plain(row.name) .. " sells for right now: click again once the price is in.")
+    ns.sayAs("auction", "Checking what " .. Q.plain(row.name) .. " sells for right now: click again once the price is in.")
     return "checking"
   end
   local sell = row and T.sellPrice(row.id)
   if not sell then return "failed" end
-  if sell.blocked then ns.say(sell.blocked); return "blocked" end
+  if sell.blocked then ns.sayAs("auction", sell.blocked); return "blocked" end
   if row.kept and not arm("post:" .. row.id) then
-    ns.say(Q.plain(row.name) .. ": " .. (row.needFor ~= "" and row.needFor or "your guide") .. " needs " .. row.need
+    ns.sayAs("auction", Q.plain(row.name) .. ": " .. (row.needFor ~= "" and row.needFor or "your guide") .. " needs " .. row.need
       .. ". Click Post again within 5 s to post all " .. row.count .. " anyway.")
     return "armed"
   end
   if not row.kept and (sell.warn or sell.loss) and not arm("post:" .. row.id) then
     if sell.loss then
-      ns.say(Q.plain(row.name) .. ": " .. ns.money(sell.price) .. " each is less than the " .. ns.money(sell.loss)
+      ns.sayAs("auction", Q.plain(row.name) .. ": " .. ns.money(sell.price) .. " each is less than the " .. ns.money(sell.loss)
         .. " you paid, after the 5% cut. Click Post again within 5 s to post it anyway.")
     else
-      ns.say(Q.plain(row.name) .. ": " .. ns.money(sell.price) .. " is " .. sell.warn .. "% under the usual "
+      ns.sayAs("auction", Q.plain(row.name) .. ": " .. ns.money(sell.price) .. " is " .. sell.warn .. "% under the usual "
         .. ns.money(sell.usual) .. ". Click Post again within 5 s to post it anyway.")
     end
     return "armed"
   end
   local loc = location(row)
   local C = api()
-  if not loc or not C then ns.say("This client can't post from the Codex card."); return "failed" end
+  if not loc or not C then ns.sayAs("auction", "This client can't post from the Codex card."); return "failed" end
   local commodity = isCommodity(loc)
   local qty = commodity and row.count or 1
   local ok
   if commodity then ok = pcall(C.PostCommodity, loc, T.duration(), qty, sell.price)
   else ok = pcall(C.PostItem, loc, T.duration(), qty, nil, sell.price) end
   armed["post:" .. row.id] = nil
-  if not ok then ns.say("The auction house didn't take the post for " .. Q.plain(row.name) .. "."); return "failed" end
+  if not ok then ns.sayAs("auction", "The auction house didn't take the post for " .. Q.plain(row.name) .. "."); return "failed" end
   local deposit = T.deposit(row, loc, commodity, qty)
   last.posts = last.posts + 1
   last.posted = last.posted + sell.price * qty
@@ -791,7 +791,7 @@ function T.post(row)
   T.logTrade("post", row.id, row.name, qty, sell.price, deposit)
   notePosted(row.id, sell.price, qty)
   notes.relist[row.id] = nil
-  ns.say("Posted " .. qty .. " " .. Q.plain(row.name) .. " at " .. ns.money(sell.price) .. " each"
+  ns.sayAs("auction", "Posted " .. qty .. " " .. Q.plain(row.name) .. " at " .. ns.money(sell.price) .. " each"
     .. (deposit and deposit > 0 and (" (deposit " .. ns.money(deposit) .. ")") or "") .. ".")
   return "posted"
 end
@@ -804,7 +804,7 @@ function T.nextPost()
 end
 function T.postNext()
   local row = T.nextPost()
-  if not row then ns.say("Nothing priced to post from your bags."); return "failed" end
+  if not row then ns.sayAs("auction", "Nothing priced to post from your bags."); return "failed" end
   return T.post(row)
 end
 
@@ -1021,7 +1021,7 @@ local function announceSniperDeal(b, low, qty)
   T.popupSkipped[id] = nil
   if T.refreshPopup then T.refreshPopup() end
   local est, n = b.estAll or b.est, b.allQty or b.qty
-  ns.say("Deal: " .. Q.plain(d.name) .. " listed at " .. ns.money(d.low) .. ", +" .. ns.money(d.profit) .. " each"
+  ns.sayAs("auction", "Deal: " .. Q.plain(d.name) .. " listed at " .. ns.money(d.low) .. ", +" .. ns.money(d.profit) .. " each"
     .. (est and n and n > 1 and est > 0 and (" (est. +" .. ns.money(est) .. " for " .. n .. ")") or "") .. ".")
 end
 
@@ -1458,7 +1458,7 @@ local function nextUndercut()
   mine.waiting, mine.checking = id, true
   if not pcall(C.SendSearchQuery, key, {}, false) then
     mine.waiting, mine.checking, mine.queue = nil, nil, {}
-    ns.say("The auction house didn't take the search.")
+    ns.sayAs("auction", "The auction house didn't take the search.")
     T.refresh()
     return
   end
@@ -1474,7 +1474,7 @@ function T.checkUndercuts()
   for _, row in ipairs(mine.list) do
     if row.id and not row.sold and not seen[row.id] then seen[row.id] = true; mine.queue[#mine.queue + 1] = row.id end
   end
-  if #mine.queue == 0 then ns.say("You have nothing listed to check."); return false end
+  if #mine.queue == 0 then ns.sayAs("auction", "You have nothing listed to check."); return false end
   nextUndercut()
   T.refresh()
   return true
@@ -1491,15 +1491,15 @@ function T.cancel(row)
   local C = api()
   if not row or not row.auction or not has(C, "CancelAuction") then return "failed" end
   if not arm("cancel:" .. row.auction) then
-    ns.say("Cancel " .. Q.plain(row.name) .. "? The deposit is lost and the item comes back by mail. Click Cancel again within 5 s.")
+    ns.sayAs("auction", "Cancel " .. Q.plain(row.name) .. "? The deposit is lost and the item comes back by mail. Click Cancel again within 5 s.")
     T.refresh()
     return "armed"
   end
-  if not pcall(C.CancelAuction, row.auction) then ns.say("The auction house didn't cancel it."); return "failed" end
+  if not pcall(C.CancelAuction, row.auction) then ns.sayAs("auction", "The auction house didn't cancel it."); return "failed" end
   last.cancels = last.cancels + 1
   T.closePost(row.name, "cancel", row.id, row.qty, row.unit)
   if row.id then T.notes().relist[row.id] = stamp() end
-  ns.say("Cancelled " .. Q.plain(row.name) .. ": it comes back by mail. Relist it from Quick Sell once it's in your bags.")
+  ns.sayAs("auction", "Cancelled " .. Q.plain(row.name) .. ": it comes back by mail. Relist it from Quick Sell once it's in your bags.")
   ns.after(1, T.queryOwned)
   return "cancelled"
 end
@@ -1520,23 +1520,23 @@ function T.cancelUndercutArmed() return now() < walker.until_ end
 function T.cancelNextUndercut()
   local C = api()
   local row = T.undercutRows()[1]
-  if not row or not row.auction or not has(C, "CancelAuction") then ns.say("None of your auctions is undercut."); return "none" end
+  if not row or not row.auction or not has(C, "CancelAuction") then ns.sayAs("auction", "None of your auctions is undercut."); return "none" end
   if now() >= walker.until_ then
     walker.until_ = now() + 5
     local n = #T.undercutRows()
-    ns.say(n .. " of your auctions " .. (n == 1 and "is" or "are") .. " undercut. Each click of Cancel undercut cancels one, "
+    ns.sayAs("auction", n .. " of your auctions " .. (n == 1 and "is" or "are") .. " undercut. Each click of Cancel undercut cancels one, "
       .. "the most valuable first (its deposit is lost). Click again within 5 s to start.")
     T.refresh()
     return "armed"
   end
-  if not pcall(C.CancelAuction, row.auction) then ns.say("The auction house didn't cancel it."); return "failed" end
+  if not pcall(C.CancelAuction, row.auction) then ns.sayAs("auction", "The auction house didn't cancel it."); return "failed" end
   walker.until_ = now() + 15
   last.cancels = last.cancels + 1
   T.closePost(row.name, "cancel", row.id, row.qty, row.unit)
   if row.id then T.notes().relist[row.id] = stamp() end
   for i, r in ipairs(mine.list) do if r == row then table.remove(mine.list, i); break end end
   local left = #T.undercutRows()
-  ns.say("Cancelled " .. row.qty .. " " .. Q.plain(row.name) .. ": it comes back by mail."
+  ns.sayAs("auction", "Cancelled " .. row.qty .. " " .. Q.plain(row.name) .. ": it comes back by mail."
     .. (left > 0 and (" " .. left .. " more undercut: click again.") or " That was the last undercut one."))
   ns.after(1, T.queryOwned)
   T.refresh()
@@ -1789,7 +1789,7 @@ local function boughtFor(id, deal, qty, total, moreLeft, each, note)
   }
   local gain = net > 0 and (" (+" .. ns.money(net) .. (deal.kind == "vendor" and " at vendor)" or " est. flip)")) or ""
   local tail = moreLeft and moreLeft > 0 and (" " .. moreLeft .. " more under the limit - click Buy again.") or ""
-  ns.say("Bought " .. qty .. " " .. Q.plain(deal.name) .. " for " .. ns.money(total) .. gain .. "." .. tail .. (note or ""))
+  ns.sayAs("auction", "Bought " .. qty .. " " .. Q.plain(deal.name) .. " for " .. ns.money(total) .. gain .. "." .. tail .. (note or ""))
 end
 
 -- Records a vendor sale of an item the Codex bought (either when sold at a merchant or marked from Holdings).
@@ -1841,11 +1841,11 @@ function T.recordVendorSale(id, name, qty, eachCopper, quiet)
     last.vendorProfit = (last.vendorProfit or 0) + profit
     if not quiet then
       local sign = profit >= 0 and "+" or "-"
-      ns.say("Vendored " .. qty .. " " .. Q.plain(name) .. " for " .. ns.money(total)
+      ns.sayAs("auction", "Vendored " .. qty .. " " .. Q.plain(name) .. " for " .. ns.money(total)
         .. " (" .. sign .. ns.money(math.abs(profit)) .. " snipe " .. (profit >= 0 and "profit" or "loss") .. ").")
     end
   elseif not quiet then
-    ns.say("Vendored " .. qty .. " " .. Q.plain(name) .. " for " .. ns.money(total) .. ".")
+    ns.sayAs("auction", "Vendored " .. qty .. " " .. Q.plain(name) .. " for " .. ns.money(total) .. ".")
   end
   T.refresh()
   return e
@@ -1859,7 +1859,7 @@ function T.resolveHolding(id, name, qty, how)
   if how == "vendor" then
     local v = vendorPrice(id, ns.auction.price(id))
     if not v or v <= 0 then
-      ns.say(Q.plain(name or "That item") .. " has no known vendor price yet: hover over it once so the game loads it.")
+      ns.sayAs("auction", Q.plain(name or "That item") .. " has no known vendor price yet: hover over it once so the game loads it.")
       return false
     end
     T.recordVendorSale(id, name, qty, v)
@@ -1895,7 +1895,7 @@ local function finishItemBuy(id, ok, why)
   if not ok or not p then
     b.stage, b.why = "ready", why or "failed"
     syncItemLots(b)
-    ns.say("Couldn't buy " .. Q.plain(b.deal.name) .. (why and (": " .. why) or ": that listing may already be gone."))
+    ns.sayAs("auction", "Couldn't buy " .. Q.plain(b.deal.name) .. (why and (": " .. why) or ": that listing may already be gone."))
     T.refresh()
     return
   end
@@ -1931,7 +1931,7 @@ function T.buy(id)
   local liveVendor = dealVendorPrice(id, ns.auction.price(id) or b.deal)
   if not liveVendor or (b.deal.kind == "vendor" and liveVendor <= 0) then
     T.cancelBuy(id)
-    ns.say(Q.plain(b.deal.name) .. ": skipped, because the Codex doesn't know what a vendor pays for it.")
+    ns.sayAs("auction", Q.plain(b.deal.name) .. ": skipped, because the Codex doesn't know what a vendor pays for it.")
     return false
   end
   -- a vendor deal is only as good as what the vendor pays today
@@ -1946,7 +1946,7 @@ function T.buy(id)
   if T.quoteStale(id) then
     local age = math.floor(T.quoteAge(id) or 0)
     if b.stage == "confirm" then try(C.CancelCommoditiesPurchase) end
-    ns.say(Q.plain(b.deal.name) .. ": that price is " .. age .. " s old, so the Codex is checking the listings again. Click Buy once it shows.")
+    ns.sayAs("auction", Q.plain(b.deal.name) .. ": that price is " .. age .. " s old, so the Codex is checking the listings again. Click Buy once it shows.")
     T.check(b.deal)
     return false
   end
@@ -1955,7 +1955,7 @@ function T.buy(id)
   if math.max(unit, b.maxUnit or 0) > limit then
     if b.stage == "confirm" then try(C.CancelCommoditiesPurchase) end
     b.stage, b.why = "none", "over limit"
-    ns.say(Q.plain(b.deal.name) .. ": it now costs more than your deal limit (" .. ns.money(math.max(0, limit)) .. "). Check the listings again.")
+    ns.sayAs("auction", Q.plain(b.deal.name) .. ": it now costs more than your deal limit (" .. ns.money(math.max(0, limit)) .. "). Check the listings again.")
     T.refresh()
     return false
   end
@@ -1967,11 +1967,11 @@ function T.buy(id)
       if b.commodity and b.qty > 1 then
         T.setDealQty(id, "afford")
         if b.total <= money() and b.qty >= 1 then
-          ns.say("Cut to " .. b.qty .. " " .. Q.plain(b.deal.name) .. " (" .. ns.money(b.total) .. ") to fit your gold. Click Buy again.")
+          ns.sayAs("auction", "Cut to " .. b.qty .. " " .. Q.plain(b.deal.name) .. " (" .. ns.money(b.total) .. ") to fit your gold. Click Buy again.")
           return false
         end
       end
-      ns.say("Not enough money: " .. ns.money(b.total) .. " needed.")
+      ns.sayAs("auction", "Not enough money: " .. ns.money(b.total) .. " needed.")
       return false
     end
     local budgetLeft = T.budgetLeft()
@@ -1980,18 +1980,18 @@ function T.buy(id)
         local before = b.qty
         T.setDealQty(id, "budget")
         if b.total <= budgetLeft and b.qty >= 1 and b.qty < before then
-          ns.say("Cut to " .. b.qty .. " " .. Q.plain(b.deal.name) .. " (" .. ns.money(b.total) .. ") to stay in your budget. Click Buy again.")
+          ns.sayAs("auction", "Cut to " .. b.qty .. " " .. Q.plain(b.deal.name) .. " (" .. ns.money(b.total) .. ") to stay in your budget. Click Buy again.")
           return false
         end
       end
-      ns.say("That's over your budget for this visit: " .. ns.money(budgetLeft) .. " left of " .. ns.money(T.budget())
+      ns.sayAs("auction", "That's over your budget for this visit: " .. ns.money(budgetLeft) .. " left of " .. ns.money(T.budget())
         .. ". Raise it on the Deals page.")
       return false
     end
     -- full bags: the purchase would go to the mailbox (or fail) and the checks after it misread it
     local free = ns.mailbox and ns.mailbox.freeSlots and ns.mailbox.freeSlots()
     if free and free <= 0 then
-      ns.say("Your bags are full: make room before buying " .. Q.plain(b.deal.name) .. ".")
+      ns.sayAs("auction", "Your bags are full: make room before buying " .. Q.plain(b.deal.name) .. ".")
       return false
     end
     if b.commodity then
@@ -2013,14 +2013,14 @@ function T.buy(id)
       local info = try(C.GetAuctionInfoByID, b.auction)
       if type(info) == "table" and info.buyoutAmount and tonumber(info.buyoutAmount) ~= b.total then
         b.stage, b.why = "none", "price went up"
-        ns.say(Q.plain(b.deal.name) .. ": the price changed to " .. ns.money(info.buyoutAmount) .. ", so the Codex didn't buy it.")
+        ns.sayAs("auction", Q.plain(b.deal.name) .. ": the price changed to " .. ns.money(info.buyoutAmount) .. ", so the Codex didn't buy it.")
         T.refresh()
         return false
       end
     end
     local purseBefore = money()
     if not pcall(C.PlaceBid, b.auction, b.total) then
-      ns.say("Couldn't buy " .. Q.plain(b.deal.name) .. ": the auction house refused the bid.")
+      ns.sayAs("auction", "Couldn't buy " .. Q.plain(b.deal.name) .. ": the auction house refused the bid.")
       return false
     end
     if ns.stats then ns.stats.expect("buys", b.total) end
@@ -2053,7 +2053,7 @@ function T.buy(id)
     if b.total > money() then
       try(C.CancelCommoditiesPurchase)
       b.stage, b.why = "none", "not enough gold"
-      ns.say("Not enough money: " .. ns.money(b.total) .. " needed.")
+      ns.sayAs("auction", "Not enough money: " .. ns.money(b.total) .. " needed.")
       T.refresh()
       return false
     end
@@ -2090,7 +2090,7 @@ local function priced(unit, total)
       if not total or total > b.expect or (b.limit and avgUnit and avgUnit > b.limit) then
         try(api().CancelCommoditiesPurchase)
         b.stage, b.why = "none", "price went up"
-        ns.say(Q.plain(b.deal.name) .. ": the auction house asked " .. ns.money(total or 0) .. " (it was " .. ns.money(b.expect)
+        ns.sayAs("auction", Q.plain(b.deal.name) .. ": the auction house asked " .. ns.money(total or 0) .. " (it was " .. ns.money(b.expect)
           .. "), so the Codex cancelled the buy to protect your gold.")
       else
         b.stage, b.total, b.lockedAt = "confirm", total, now()
@@ -2126,7 +2126,7 @@ local function bought(ok)
         dealCache.at = 0
       else
         b.stage, b.why = "none", "failed"
-        ns.say("Couldn't buy " .. Q.plain(b.deal.name) .. ": the game says why.")
+        ns.sayAs("auction", "Couldn't buy " .. Q.plain(b.deal.name) .. ": the game says why.")
       end
       T.refresh()
       return

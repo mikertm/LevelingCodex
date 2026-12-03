@@ -664,7 +664,7 @@ local function spread(j, from, to, step, done)
         last.scanError = "finishing: " .. tostring(err)
         if job == j then job = nil end
         A.recordFast = nil
-        ns.say("The scan hit an error while finishing; the prices read so far are kept.")
+        ns.sayAs("auction", "The scan hit an error while finishing; the prices read so far are kept.")
         finished("full")
       end
     end
@@ -733,7 +733,7 @@ local function readFull()
           avgGap = j.gapN and j.gapN > 0 and j.gapSum / j.gapN or nil,
           passive = j.passive, how = j.how,
           loads = ns.loot and ns.loot.itemEvents and (ns.loot.itemEvents - (j.loads0 or 0)) or nil }
-        ns.say((j.passive and "Read another addon's full scan: " or "Full scan: ") .. ns.thousands(total) .. " listings, "
+        ns.sayAs("auction", (j.passive and "Read another addon's full scan: " or "Full scan: ") .. ns.thousands(total) .. " listings, "
           .. ns.thousands(items) .. " items priced.")
         finished("full")
         A.fillVendors()
@@ -764,7 +764,7 @@ if ns.every then ns.every(2, function() pcall(A.watchdog) end) end
 
 function A.fullScan()
   local ok, why = A.canFullScan()
-  if not ok then ns.say(why); return false end
+  if not ok then ns.sayAs("auction", why); return false end
   local C = api()
   local j = { kind = "full", started = now(), modern = has(C, "ReplicateItems"), polls = 0, loads0 = ns.loot and ns.loot.itemEvents or 0 }
   job = j
@@ -775,12 +775,12 @@ function A.fullScan()
   if not sent then
     job = nil
     last.full = { at = now(), failed = "refused" }
-    ns.say("The auction house refused the full scan.")
+    ns.sayAs("auction", "The auction house refused the full scan.")
     finished("full")
     return false
   end
   A.store().fullTriedAt = now()
-  ns.say("Full scan started: the auction house can take a minute to answer.")
+  ns.sayAs("auction", "Full scan started: the auction house can take a minute to answer.")
   -- the answer is REPLICATE_ITEM_LIST_UPDATE, but the client doesn't always send it: the row count
   -- is checked every second too (a new count = the answer)
   local function poll()
@@ -794,10 +794,10 @@ function A.fullScan()
     last.instantFailed = last.full
     finished("full")
     if A.canPagedScan() then
-      ns.say("The full scan got no answer (the server allows one every 15 min, and other addons' scans count). Reading page by page instead.")
+      ns.sayAs("auction", "The full scan got no answer (the server allows one every 15 min, and other addons' scans count). Reading page by page instead.")
       A.pagedScan()
     else
-      ns.say("The full scan got no answer from the auction house. Try again in a few minutes.")
+      ns.sayAs("auction", "The full scan got no answer from the auction house. Try again in a few minutes.")
     end
   end
   ns.after(1, poll)
@@ -835,7 +835,7 @@ local function pagedTimeout(j)
     if (j.retries or 0) >= A.PAGE_TRIES then
       job = nil
       last.full = { at = now(), failed = "the auction house stopped answering after " .. j.pages .. " pages", paged = true }
-      ns.say("The paged scan stopped: the auction house didn't answer. Prices so far are kept.")
+      ns.sayAs("auction", "The paged scan stopped: the auction house didn't answer. Prices so far are kept.")
       finished("full")
       ns.after(SEARCH_GAP, A.pump)
       return
@@ -854,7 +854,7 @@ local function pagedTimeout(j)
 end
 function A.pagedScan()
   local ok, why = A.canPagedScan()
-  if not ok then ns.say(why); return false end
+  if not ok then ns.sayAs("auction", why); return false end
   queue = {}
   local C = api()
   local order = type(Enum) == "table" and type(Enum.AuctionHouseSortOrder) == "table" and Enum.AuctionHouseSortOrder.Name or 1
@@ -862,11 +862,11 @@ function A.pagedScan()
   job = j
   if not pcall(C.SendBrowseQuery, browseQuery("", order)) then
     job = nil
-    ns.say("The auction house refused the paged scan.")
+    ns.sayAs("auction", "The auction house refused the paged scan.")
     finished("full")
     return false
   end
-  ns.say("Paged scan started: the Codex reads the auction house page by page.")
+  ns.sayAs("auction", "Paged scan started: the Codex reads the auction house page by page.")
   pagedTimeout(j)
   finished("start")
   return true
@@ -951,7 +951,7 @@ local function readPage(rows)
     A.store().pagedAt = now()
     job = nil
     last.full = { at = now(), listings = j.done, items = j.items, seconds = now() - j.started, frames = j.frames or 0, paged = true, pages = j.pages }
-    ns.say("Paged scan: " .. ns.thousands(j.items) .. " items priced in " .. j.pages .. (j.pages == 1 and " page." or " pages."))
+    ns.sayAs("auction", "Paged scan: " .. ns.thousands(j.items) .. " items priced in " .. j.pages .. (j.pages == 1 and " page." or " pages."))
     finished("full")
     A.fillVendors()
     ns.after(SEARCH_GAP, A.pump)
@@ -1210,22 +1210,22 @@ function A.toggleSnipe(on)
     refreshCard()
     return false
   end
-  if not open or not A.snipeAvailable() then ns.say("Open the auction house first."); return false end
+  if not open or not A.snipeAvailable() then ns.sayAs("auction", "Open the auction house first."); return false end
   local mode = A.snipeMode()
   snipe.list, snipe.i, snipe.checked, snipe.laps, snipe.found = A.snipeList(), 0, 0, 0, 0
   snipe.idle, snipe.paused, snipe.holdRead = {}, nil, nil
   snipe.page, snipe.priced, snipe.moreMode, snipe.verify, snipe.seen, snipe.verifiedAt, snipe.seenPage = 0, 0, nil, {}, {}, {}, {}
   if mode == "watch" and #snipe.list == 0 then
-    ns.say("Nothing to watch yet: press Scan all first, or set the sniper to Newest or Pages.")
+    ns.sayAs("auction", "Nothing to watch yet: press Scan all first, or set the sniper to Newest or Pages.")
     return false
   end
   setSnipeOn(true)
   if mode == "sweep" then
-    ns.say("Sniping deals: reading every auction house page in turn. Buying stays your click.")
+    ns.sayAs("auction", "Sniping deals: reading every auction house page in turn. Buying stays your click.")
   elseif mode == "newest" then
-    ns.say("Sniping deals: reading the newest and cheapest listings. Buying stays your click.")
+    ns.sayAs("auction", "Sniping deals: reading the newest and cheapest listings. Buying stays your click.")
   else
-    ns.say("Sniping deals: watching " .. #snipe.list .. " items. Buying stays your click.")
+    ns.sayAs("auction", "Sniping deals: watching " .. #snipe.list .. " items. Buying stays your click.")
   end
   A.pump()
   refreshCard()
@@ -1244,7 +1244,7 @@ function A.retarget(kind)
   snipe.list, snipe.i = A.snipeList(), 0
   if snipe.mode == "watch" and #snipe.list == 0 then
     setSnipeOn(false)
-    ns.say("Sniper stopped: nothing matches those choices yet.")
+    ns.sayAs("auction", "Sniper stopped: nothing matches those choices yet.")
   end
   refreshCard()
 end
@@ -1321,7 +1321,7 @@ function A.pump()
         if hold ~= "quicksell" then
           session.pauses = (session.pauses or 0) + 1
           if was ~= "budget" and was ~= "gold" then
-            ns.say("Sniper " .. A.snipeHoldText(hold, left, cheapest):lower() .. ". It carries on by itself once you can buy again.")
+            ns.sayAs("auction", "Sniper " .. A.snipeHoldText(hold, left, cheapest):lower() .. ". It carries on by itself once you can buy again.")
           end
         end
         refreshCard()
@@ -1334,7 +1334,7 @@ function A.pump()
     elseif snipe.paused then
       local was = snipe.paused
       snipe.paused = nil
-      if was ~= "quicksell" then ns.say("Sniper back on: you can buy again.") end
+      if was ~= "quicksell" then ns.sayAs("auction", "Sniper back on: you can buy again.") end
       refreshCard()
     end
     local mode = A.snipeMode()
@@ -2259,7 +2259,7 @@ local function autoScan(try)
   if not open or not ns.db().auctionAutoScan or A.scanning() or not A.autoScanDue() then return end
   if A.canScanAll() then
     A.autoScans = A.autoScans + 1
-    ns.say("Scanning the auction house (Scan on open; again in 15 min).")
+    ns.sayAs("auction", "Scanning the auction house (Scan on open; again in 15 min).")
     A.scanAll()
     if refreshCard then refreshCard() end
   elseif (try or 1) < A.AUTO_TRIES then

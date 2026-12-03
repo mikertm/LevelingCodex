@@ -339,7 +339,7 @@ function ns.startJourneyDeeds()
   end
   frame:SetScript("OnEvent", function(_, event, ...)
     local ok, err = pcall(HANDLERS[event], ...)
-    if not ok and not D.errored then D.errored = true; ns.say("journey error: " .. Q.plain(err)) end
+    if not ok and not D.errored then D.errored = true; ns.sayAs("journey", "journey error: " .. Q.plain(err)) end
   end)
   pcall(D.snapshotGear)
   pcall(D.scanBags)
@@ -350,7 +350,7 @@ function ns.startJourneyDeeds()
       if fight then readHealth() end
       if not seeded then D.scanBags() end
     end)
-    if not ok and not D.errored then D.errored = true; ns.say("journey error: " .. Q.plain(err)) end
+    if not ok and not D.errored then D.errored = true; ns.sayAs("journey", "journey error: " .. Q.plain(err)) end
   end)
 end
 

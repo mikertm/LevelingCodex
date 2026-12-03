@@ -822,13 +822,13 @@ function ns.startJourney()
     local ok, err = pcall(HANDLERS[event], ...)
     if not ok and not J.errored then
       J.errored = true
-      ns.say("journey error: " .. Q.plain(err))
+      ns.sayAs("journey", "journey error: " .. Q.plain(err))
     end
   end)
   local function guarded(fn)
     return function()
       local ok, err = pcall(fn)
-      if not ok and not J.errored then J.errored = true; ns.say("journey error: " .. Q.plain(err)) end
+      if not ok and not J.errored then J.errored = true; ns.sayAs("journey", "journey error: " .. Q.plain(err)) end
     end
   end
   ns.every(SAMPLE, guarded(function()

@@ -213,7 +213,7 @@ local function journalCard(R, p, y)
   local away = blocked and "You ignore their journal: hear it again below first." or "Group up with them or target them first."
   local text, ready = label("sign", state and "Ask again" or "Ask to sign")
   local b = U.btn(text, 14, y + 4, bw, function() S.askSign(n); ns.ui.refresh() end, can and ready,
-    can and (ready and "Ask them to write a line in your journal. They need the Leveling Codex too."
+    can and (ready and "Ask them to write a line in your journal. They need the Journey Codex too."
       or "You asked a moment ago: give them time to write.") or away)
   if b then b.codexLabel = "Sign " .. plain(n) end
   text, ready = label("toast", "Raise a toast")
@@ -247,7 +247,7 @@ local function journalCard(R, p, y)
   -- a journal that won't leave you alone can be ignored (kept until you hear it again)
   local ib = U.btn(blocked and "Hear their journal again" or "Ignore their journal", 14, y, W - 28, function()
     S.setBlocked(n, not blocked)
-    ns.say(blocked and ("You hear " .. name(n) .. "'s journal again.")
+    ns.sayAs("journey", blocked and ("You hear " .. name(n) .. "'s journal again.")
       or ("Ignoring " .. name(n) .. "'s journal: no requests, toasts, thanks or memories from them."))
     ns.ui.refresh()
   end, false, blocked and "Their requests, toasts, thanks and memories reach you again."
@@ -356,7 +356,7 @@ local function diaryCard(R, p, y)
     if armed then
       confirmForget = nil
       S.forget(n)
-      ns.say(name(n) .. " is gone from your journey. Add them again any time.")
+      ns.sayAs("journey", name(n) .. " is gone from your journey. Add them again any time.")
     else
       confirmForget, confirmAt = n, GetTime()
     end

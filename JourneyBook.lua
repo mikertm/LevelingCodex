@@ -1065,7 +1065,7 @@ local function mapPage(V, y)
     if confirmReset and GetTime() - (confirmAt or 0) < 5 then
       confirmReset, mapPick, highlight = nil, nil, nil
       J.reset()
-      ns.say("journal erased: a fresh page.")
+      ns.sayAs("journey", "journal erased: a fresh page.")
     else
       confirmReset, confirmAt = true, GetTime()
     end
@@ -1899,7 +1899,7 @@ local function render()
   if not ok then
     local why = Q.plain(tostring(ly))
     J.pageError = why
-    if not J.pageErrorSaid then J.pageErrorSaid = true; ns.say("journey page error: " .. why) end
+    if not J.pageErrorSaid then J.pageErrorSaid = true; ns.sayAs("journey", "journey page error: " .. why) end
     U.T("This page hit a snag and could not be drawn: " .. why, lx + PAD, headY + 30, columnWidth, "small", DEATH_INK)
     ly, ry = headY + 90, headY + 90
   end

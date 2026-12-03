@@ -62,7 +62,7 @@ local function readTrainer()
         local db = ns.db()
         if db.mountTraining ~= cost then
           db.mountTraining = cost
-          ns.say(ns.plain(name) .. " costs " .. ns.money(cost) .. " here: the Gold tab counts it in your mount fund.")
+          ns.sayAs("stats", ns.plain(name) .. " costs " .. ns.money(cost) .. " here: the Gold tab counts it in your mount fund.")
         end
         return
       end
@@ -76,9 +76,9 @@ local function levelUp(newLevel)
   local f = G.fund()
   if not f.have then return end
   if f.ready then
-    ns.say("Level " .. newLevel .. ": you have the " .. ns.money(f.goal) .. " for riding. Visit a riding trainer.")
+    ns.sayAs("stats", "Level " .. newLevel .. ": you have the " .. ns.money(f.goal) .. " for riding. Visit a riding trainer.")
   else
-    ns.say("Level " .. newLevel .. ": riding fund " .. ns.money(f.have) .. " of " .. ns.money(f.goal)
+    ns.sayAs("stats", "Level " .. newLevel .. ": riding fund " .. ns.money(f.have) .. " of " .. ns.money(f.goal)
       .. ", " .. ns.money(f.left) .. " to go.")
   end
 end

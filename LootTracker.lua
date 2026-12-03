@@ -180,7 +180,7 @@ function L.refreshTracker()
       row.map:SetShown(mapped)
       row.map:SetScript("OnClick",function()
         local _,why=L.showSourceOnMap(source.id)
-        if why then ns.say(why) end
+        if why then ns.sayAs("loot", why) end
       end)
       row.remove.codexLabel="Untrack loot target "..name
       row.remove:SetScript("OnClick",function() L.untrack(target.key);L.refreshTracker() end)
@@ -193,14 +193,14 @@ end
 local function notifications()
   local changes=L.targetChanges()
   if ns.db().lootNotifications then
-    for _,c in ipairs(changes) do ns.say("Loot target obtained: "..ns.plain(c.name)) end
+    for _,c in ipairs(changes) do ns.sayAs("loot", "Loot target obtained: "..ns.plain(c.name)) end
   end
   local s=L.snapshot()
   if not s.bagsKnown or not s.equipmentKnown then return end
   for key,n in pairs(s.bagLinks) do
     if initialized and not seenBags[key] and n>0 and ns.db().lootNotifications then
       local r=L.compare(key)
-      if r.verdict=="upgrade" then ns.say("Bag upgrade: "..ns.plain(r.candidate.name)..". Open /codex loot to compare.") end
+      if r.verdict=="upgrade" then ns.sayAs("loot", "Bag upgrade: "..ns.plain(r.candidate.name)..". Open /codex loot to compare.") end
     end
   end
   seenBags={};for key,n in pairs(s.bagLinks) do if n>0 then seenBags[key]=true end end

@@ -363,7 +363,7 @@ function ns.startJourneyHonours()
   journal()
   ns.every(Ho.CHECK, function()
     local ok, err = pcall(Ho.check)
-    if not ok and not Ho.errored then Ho.errored = true; Ho.lastError = tostring(err); ns.say("journey titles error: " .. plain(err)) end
+    if not ok and not Ho.errored then Ho.errored = true; Ho.lastError = tostring(err); ns.sayAs("journey", "journey titles error: " .. plain(err)) end
   end)
 end
 

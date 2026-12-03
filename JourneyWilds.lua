@@ -296,11 +296,11 @@ function ns.startJourneyWilds()
   end
   frame:SetScript("OnEvent", function(_, event, ...)
     local ok, err = pcall(EVENTS[event], ...)
-    if not ok and not Wd.errored then Wd.errored = true; ns.say("journey error: " .. plain(err)) end
+    if not ok and not Wd.errored then Wd.errored = true; ns.sayAs("journey", "journey error: " .. plain(err)) end
   end)
   ns.every(1, function()
     local ok, err = pcall(tick)
-    if not ok and not Wd.errored then Wd.errored = true; ns.say("journey error: " .. plain(err)) end
+    if not ok and not Wd.errored then Wd.errored = true; ns.sayAs("journey", "journey error: " .. plain(err)) end
   end)
 end
 

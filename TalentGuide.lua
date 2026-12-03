@@ -599,7 +599,7 @@ local function showUnplanned(root, planLevel)
   paintTrace(guide.trace); paintHint(guide.hint)
   local h = guide.hint
   ns.setIcon(h.icon, ns.ADDON_ICON)
-  h.label:SetText("LEVELING CODEX  -  LEVEL " .. planLevel)
+  h.label:SetText(ns.moduleName("talents"):upper() .. "  -  LEVEL " .. planLevel)
   h.name:SetText("No point planned")
   h.next:SetText("Plan it in /codex talents.")
   guide.trace:Hide()
@@ -675,7 +675,7 @@ local function talentGuideTick()
   local h = guide.hint
   ns.setIcon(h.icon, hit.icon)
   local points = (unspent and unspent > 1) and (unspent .. " POINTS TO SPEND") or ("LEVEL " .. planLevel)
-  h.label:SetText("LEVELING CODEX  -  " .. points .. "  -  " .. string.upper(hit.tree))
+  h.label:SetText(ns.moduleName("talents"):upper() .. "  -  " .. points .. "  -  " .. string.upper(hit.tree))
   h.name:SetText(hit.name .. "  " .. rank .. "/" .. hit.max)
   local nexts = {}
   for l = planLevel + 1, math.min(planLevel + 2, 60) do
@@ -753,7 +753,7 @@ function ns.startTalentGuide()
     local ok, err = pcall(talentGuideTick)
     if not ok and not guide.errored then
       guide.errored = true -- report once, keep ticking
-      ns.say("talent guide error: " .. ns.plain(err))
+      ns.sayAs("talents", "talent guide error: " .. ns.plain(err))
     end
   end)
 end

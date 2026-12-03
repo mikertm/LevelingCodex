@@ -2,6 +2,7 @@
 
 ## v0.37.1
 
+- **Each module has its own name.** The parts of the Codex now go by their own names in the AddOns list, in chat and on their cards: Auction Codex, Journey Codex, Quest Codex, Talent Codex, Profession Codex, Loot Codex, Stats Codex, Endgame Codex and Helper Codex. The Leveling Codex is the shared window that holds them. Nothing to reinstall: folders and saved settings are unchanged.
 - **A storybook Overview.** Today's entry is now told by your narrator (Chronicler, Fireside or Bard) instead of a list of numbers, and a new card, **The Tale So Far**, tells your whole journey in a few lines: where it began, how far you've come, who walked beside you, what keeps killing you and what folk call you. Chapter prose reads more smoothly, and a chapter with only a quest or two gets its own lines.
 - **Dungeons in the Journey.** Boss kills say how long they took and whether anyone fell. A boss downed with most of the party on the floor, a blue or better found inside, someone leaving or joining mid-run, and a new best time all become moments. Each run's entry tells its story (falls, flawless bosses, best find), and Trophies has **Dungeon Records**: runs, best times, falls and best finds per dungeon.
 - **Party moments.** A companion levelling up at your side, raising a fallen party member, taking up a stranger's invite, your first full party of five, and the end of a long group ("Parted ways with Ann after two hours...") are written in the Journey.

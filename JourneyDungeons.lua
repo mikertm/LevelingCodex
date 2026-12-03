@@ -496,12 +496,12 @@ function ns.startJourneyDungeons()
   for event in pairs(HANDLERS) do pcall(frame.RegisterEvent, frame, event) end
   frame:SetScript("OnEvent", function(_, event, ...)
     local ok, err = pcall(HANDLERS[event], ...)
-    if not ok and not Dg.errored then Dg.errored = true; ns.say("journey dungeons error: " .. plain(err)) end
+    if not ok and not Dg.errored then Dg.errored = true; ns.sayAs("journey", "journey dungeons error: " .. plain(err)) end
   end)
   pcall(enteredWorld)
   ns.every(1, function()
     local ok, err = pcall(tick)
-    if not ok and not Dg.errored then Dg.errored = true; ns.say("journey dungeons error: " .. plain(err)) end
+    if not ok and not Dg.errored then Dg.errored = true; ns.sayAs("journey", "journey dungeons error: " .. plain(err)) end
   end)
 end
 

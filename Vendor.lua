@@ -104,13 +104,13 @@ local function repair()
   local money = tonumber(try(GetMoney)) or 0
   if money < cost then
     noteRepair("not enough money for " .. ns.money(cost))
-    ns.say("Not enough money to repair (" .. ns.money(cost) .. ").")
+    ns.sayAs("helpers", "Not enough money to repair (" .. ns.money(cost) .. ").")
     return
   end
   V.onRepaired(cost)
   try(RepairAllItems)
   noteRepair("repaired for " .. ns.money(cost))
-  ns.say("Repaired for " .. ns.money(cost) .. ".")
+  ns.sayAs("helpers", "Repaired for " .. ns.money(cost) .. ".")
 end
 
 -- The junk money comes after a server round trip: when only that money makes the repair
@@ -146,7 +146,7 @@ local function finish(stopped)
   seen.sold, seen.total = seen.sold + r.sold, seen.total + r.total
   if r.visit then r.visit.sold, r.visit.total, r.visit.stopped = r.sold, r.total, stopped end
   if r.sold > 0 then
-    ns.say("Sold " .. r.sold .. " grey item" .. (r.sold == 1 and "" or "s") .. " for " .. ns.money(r.total)
+    ns.sayAs("helpers", "Sold " .. r.sold .. " grey item" .. (r.sold == 1 and "" or "s") .. " for " .. ns.money(r.total)
       .. (stopped and " (the vendor closed)" or "") .. ".")
   end
   if not stopped then repairWhenPaid(r.total) end
@@ -681,11 +681,11 @@ local function settle(final)
   for _, r in ipairs(buying.rows) do
     local got = canCount() and Q.itemCount(r.id) - r.before or r.n
     if got >= r.n then
-      ns.say(Q.plain("Bought " .. r.n .. " " .. r.name .. " for " .. ns.money(r.cost) .. "."))
+      ns.sayAs("helpers", Q.plain("Bought " .. r.n .. " " .. r.name .. " for " .. ns.money(r.cost) .. "."))
     elseif final and got > 0 then
-      ns.say(Q.plain("Bought " .. got .. " of " .. r.n .. " " .. r.name .. "."))
+      ns.sayAs("helpers", Q.plain("Bought " .. got .. " of " .. r.n .. " " .. r.name .. "."))
     elseif final then
-      ns.say(Q.plain("Couldn't buy " .. r.n .. " " .. r.name .. "."))
+      ns.sayAs("helpers", Q.plain("Couldn't buy " .. r.n .. " " .. r.name .. "."))
     else
       waiting[#waiting + 1] = r
     end
@@ -722,7 +722,7 @@ function V.sellSnipes(onDone)
     local gross = math.max(0, (startGross or 0) - (leftGross or 0))
     local profit = (startProfit or 0) - (leftProfit or 0)
     if sold > 0 and not ns.db().vendorSnipeLines then
-      ns.say("Sold " .. sold .. (sold == 1 and " snipe for " or " snipes for ") .. ns.money(gross)
+      ns.sayAs("helpers", "Sold " .. sold .. (sold == 1 and " snipe for " or " snipes for ") .. ns.money(gross)
         .. (profit > 0 and (" (+" .. ns.money(profit) .. ")") or "") .. ".")
     end
     if onDone then onDone(sold, gross) end

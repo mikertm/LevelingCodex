@@ -192,7 +192,7 @@ local function sayDone(why)
         .. " on the server: the mailbox shows them within a minute, then click Take all again."
     end
   end
-  ns.say(line)
+  ns.sayAs("helpers", line)
   last = { why = why, items = r.items, money = r.money, mails = r.mails, full = r.full, relist = r.relist,
     skipped = r.skipped, actions = r.actions }
   if refreshCard then refreshCard() end
@@ -290,8 +290,8 @@ end
 -- Take all (or stop the run going on).
 function M.takeAll()
   if run then sayDone("stopped"); return "stopped" end
-  if not isOpen() then ns.say("Open a mailbox first: Take all empties your inbox."); return "closed" end
-  if not canTake() then ns.say("This client doesn't let add-ons take mail."); return "unsupported" end
+  if not isOpen() then ns.sayAs("helpers", "Open a mailbox first: Take all empties your inbox."); return "closed" end
+  if not canTake() then ns.sayAs("helpers", "This client doesn't let add-ons take mail."); return "unsupported" end
   local shown = inboxCount()
   run = { i = shown, tries = 0, items = 0, money = 0, mails = 0, mailsSeen = {}, codSeen = {}, cod = 0,
     full = false, left = 0, relist = 0, skipped = 0, actions = 0 }

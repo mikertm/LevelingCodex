@@ -655,7 +655,7 @@ function ns.startJourneyCompanions()
   lastKills = sessionKills()
   ns.every(TICK, function()
     local ok, err = pcall(tick)
-    if not ok and not Co.errored then Co.errored = true; ns.say("journey companions error: " .. plain(err)) end
+    if not ok and not Co.errored then Co.errored = true; ns.sayAs("journey", "journey companions error: " .. plain(err)) end
   end)
 end
 

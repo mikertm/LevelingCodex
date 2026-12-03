@@ -49,6 +49,6 @@ end
 function L.openQuestSource(quest)
   local section=L.questGuideSection(quest)
   if section then ns.openQuestGuide(section);return true end
-  if ns.say then ns.say("This quest is outside your current Codex route library.") end
+  if ns.sayAs then ns.sayAs("loot", "This quest is outside your current Codex route library.") end
   return false
 end
