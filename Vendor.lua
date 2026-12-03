@@ -427,8 +427,40 @@ local function checkSnipeSales()
 end
 
 -- Finds sniped under-vendor items currently in your bags for the vendor card's 1-click Sell snipes button.
+-- Never sold as a snipe: soulbound items, quest items, and items a quest in your log asks for
+-- (a player's cloak bought for a quest went with the snipes of the same kind).
+local function boundAt(bag, slot)
+  local C = C_Container
+  if C and type(C.GetContainerItemInfo) == "function" then
+    local info = try(C.GetContainerItemInfo, bag, slot)
+    return type(info) == "table" and info.isBound and true or false
+  end
+  return false
+end
+local function questWanted()
+  local names = {}
+  local log = Q.logEntries and Q.logEntries()
+  if type(log) ~= "table" then return names end
+  for _, entry in pairs(log) do
+    for _, o in ipairs(type(entry) == "table" and type(entry.objectives) == "table" and entry.objectives or {}) do
+      local text = type(o) == "table" and type(o.text) == "string" and o.text or ""
+      text = text:gsub("^%s*%d+%s*/%s*%d+%s*", ""):gsub("[:%s]*%d+%s*/%s*%d+%s*$", ""):gsub("^%s+", ""):gsub("%s+$", "")
+      if text ~= "" then names[text:lower()] = true end
+    end
+  end
+  return names
+end
+V.snipeSkipped = {}
+local function notSnipe(bag, slot, name, classID, itemType, wanted)
+  if boundAt(bag, slot) then return "soulbound" end
+  if classID == 12 or itemType == "Quest" then return "a quest item" end
+  if name and wanted[name:lower()] then return "a quest in your log needs it" end
+end
+
 local function snipeBagQueue()
   if not (ns.auctionTrade and ns.auctionMarket and ns.auctionMarket.record) then return {}, {}, 0, 0, 0 end
+  local wanted = questWanted()
+  V.snipeSkipped = {}
   local open = ns.auctionMarket.record().openByID or {}
   local paid = ns.auctionTrade.notes and ns.auctionTrade.notes().paid or {}
   local rows, byID, slots = {}, {}, {}
@@ -441,18 +473,23 @@ local function snipeBagQueue()
       if id and not locked and not noValue and not kept(id) then
         local h, p = open[id], paid[id]
         if h or type(p) == "table" then
-          local name, _, q, _, _, _, _, _, _, icon, sell = ns.itemInfo(link or id)
+          local name, _, q, _, _, itemType, _, _, _, icon, sell, classID = ns.itemInfo(link or id)
           quality = quality or q or 1
           local v = tonumber(sell) or (h and h.vendor) or (type(p) == "table" and p.vendor)
             or (ns.auction and ns.auction.price(id) and ns.auction.price(id).vendor)
           v = ns.auction.vendorValue(id, v) or 0
           local eachPaid = (h and h.each) or (type(p) == "table" and tonumber(p.each)) or 0
-          local isVendorSnipe = (h and (h.kind == "vendor" or h.via == "vendor"))
-            or (type(p) == "table" and p.kind == "vendor")
-            or (v > 0 and eachPaid > 0 and v > eachPaid)
-          if quality >= 1 and v > 0 and isVendorSnipe then
+          -- only what was bought as an under-vendor deal: a flip or any other Codex buy that
+          -- happens to sit under its vendor price stays yours
+          local isVendorSnipe = (h and h.kind == "vendor") or (type(p) == "table" and p.kind == "vendor")
+          local why = isVendorSnipe and notSnipe(bag, slot, name, tonumber(classID), itemType, wanted)
+          if why then
+            V.snipeSkipped[#V.snipeSkipped + 1] = (name or ("item " .. id)) .. ": " .. why
+          elseif quality >= 1 and v > 0 and isVendorSnipe then
             if leftByID[id] == nil then
-              leftByID[id] = (h and h.qty) or (type(p) == "table" and tonumber(p.qty)) or count
+              local held = (h and h.qty) or (type(p) == "table" and tonumber(p.qty)) or count
+              local vq = type(p) == "table" and tonumber(p.vendorQty)
+              leftByID[id] = vq and math.min(held, vq) or held
             end
             if leftByID[id] >= count and leftByID[id] > 0 then
               leftByID[id] = leftByID[id] - count
@@ -699,7 +736,7 @@ end
 -- on the card in game), each slot read again first; a pass that leaves some looks again, up to
 -- SNIPE_PASSES times. onDone(sold, gross) when it ends. Returns how many it will try to sell.
 local SNIPE_PASSES = 3
-function V.sellSnipes(onDone)
+function V.sellSnipes(onDone, auto)
   if not isOpen() then hideCard(); return 0 end
   if snipeRun then return 0 end
   snapshotSnipes()
@@ -723,7 +760,8 @@ function V.sellSnipes(onDone)
     local profit = (startProfit or 0) - (leftProfit or 0)
     if sold > 0 and not ns.db().vendorSnipeLines then
       ns.sayAs("helpers", "Sold " .. sold .. (sold == 1 and " snipe for " or " snipes for ") .. ns.money(gross)
-        .. (profit > 0 and (" (+" .. ns.money(profit) .. ")") or "") .. ".")
+        .. (profit > 0 and (" (+" .. ns.money(profit) .. ")") or "") .. "."
+        .. (auto and " Hold Alt at the vendor to keep them." or ""))
     end
     if onDone then onDone(sold, gross) end
   end
@@ -801,7 +839,7 @@ local function autoSellSnipes(v)
     if (count or 0) <= 0 then return end
     V.sellSnipes(function(sold)
       if sold > 0 then v.snipes = sold end
-    end)
+    end, true)
   end)
 end
 
@@ -898,5 +936,6 @@ end
 
 function ns.vendorDebugLines()
   return { "vendor: " .. seen.visits .. " visits this session, sold " .. seen.sold .. " grey items for "
-    .. ns.money(seen.total) .. (V.selling and ", selling now" or ""), visitLine() }
+    .. ns.money(seen.total) .. (V.selling and ", selling now" or ""), visitLine(),
+    "snipes kept from the vendor: " .. (#(V.snipeSkipped or {}) > 0 and table.concat(V.snipeSkipped, "; ") or "none") }
 end

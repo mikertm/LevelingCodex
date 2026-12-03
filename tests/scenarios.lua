@@ -13630,6 +13630,45 @@ end
 -- back (KEEP N), or stays listed as NEEDED when all of it is needed.
 -- The vendor card's SNIPED FOR VENDOR list: one line per item (a long name never wraps into its
 -- profit line), the most valuable first, and a last line for what doesn't fit.
+-- Only items bought as under-vendor deals are sold as snipes: a flip that sits under its vendor
+-- price, a soulbound item, a quest item and an item a quest in your log asks for stay (a player's
+-- cloak bought for a quest went with the snipes); a stack bought partly as a flip sells only the
+-- under-vendor part.
+function S.vendorSnipeKeeps()
+  MOCK.bagItems = {
+    { name = "Sniped Belt", id = 91001, quality = 2, level = 20, sell = 1000, count = 1, class = "Armor" },
+    { name = "Flipped Gloves", id = 91002, quality = 2, level = 20, sell = 1000, count = 1, class = "Armor" },
+    { name = "Bound Bracers", id = 91003, quality = 2, level = 20, sell = 1000, count = 1, class = "Armor", bound = true },
+    { name = "Old Relic", id = 91004, quality = 1, level = 20, sell = 1000, count = 1, class = "Quest" },
+    { name = "Tough Cloak", id = 91005, quality = 2, level = 20, sell = 1000, count = 1, class = "Armor" },
+    { name = "Twin Rings", id = 91006, quality = 2, level = 20, sell = 1000, count = 1, class = "Armor" },
+    { name = "Twin Rings", id = 91006, quality = 2, level = 20, sell = 1000, count = 1, class = "Armor" },
+  }
+  MOCK.questLog[#MOCK.questLog + 1] = { questID = 99001, title = "A Cloak for Bob",
+    objectives = { { text = "Tough Cloak: 0/1", type = "item", finished = false, numFulfilled = 0, numRequired = 1 } } }
+  S.login()
+  local T = MOCK.ns.auctionTrade
+  local paid = T.notes().paid
+  for id = 91001, 91005 do paid[id] = { each = 500, qty = 1, kind = "vendor" } end
+  paid[91002].kind = "flip"
+  paid[91006] = { each = 500, qty = 2, kind = "vendor", vendorQty = 1 }
+  MOCK.ns.db().vendorSellSnipes = true
+  local soldBefore, chatFrom = #(MOCK.sold or {}), #MOCK.chat
+  MOCK.openMerchant({ items = {} })
+  MOCK.advance(8)
+  local sold = #(MOCK.sold or {}) - soldBefore
+  local skipped = table.concat(MOCK.ns.vendor.snipeSkipped or {}, "; ")
+  check(sold == 2, "only the under-vendor deals are sold (" .. sold .. " sold; kept: " .. skipped .. ")")
+  for _, want in ipairs({ "Bound Bracers: soulbound", "Old Relic: a quest item", "Tough Cloak: a quest in your log needs it" }) do
+    check(skipped:find(want, 1, true), "kept " .. want .. " (" .. skipped .. ")")
+  end
+  local line
+  for i = chatFrom + 1, #MOCK.chat do if MOCK.chat[i]:find("snipes for", 1, true) then line = MOCK.chat[i] end end
+  check(line and line:find("Hold Alt at the vendor to keep them", 1, true), "the auto-sell line says Alt keeps them (" .. tostring(line) .. ")")
+  MOCK.closeMerchant()
+  MOCK.ns.db().vendorSellSnipes = nil
+end
+
 function S.vendorSnipeCard()
   MOCK.bagItems = {}
   local names = { "Jagged Star of Healing", "Raider's Boots of Arcane Protection", "Shimmering Trousers of Arcane Protection",
