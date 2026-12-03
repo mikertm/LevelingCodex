@@ -1135,6 +1135,7 @@ function S.tooltipLines(name)
   if note then out[#out + 1] = "\"" .. note .. "\"" end
   return out
 end
+local tipSeen = setmetatable({}, { __mode = "k" })
 local function unitTip(tip)
   if type(tip) ~= "table" or not tip.GetUnit then return end
   local ok, _, unit = pcall(tip.GetUnit, tip)
@@ -1144,12 +1145,16 @@ local function unitTip(tip)
   local name = short((try(UnitName, unit)))
   local lines = name and S.tooltipLines(name)
   if not lines then return end
-  if tip.codexJourneyFor == name and tip.codexJourneyAt == GetTime() then return end
-  tip.codexJourneyFor, tip.codexJourneyAt = name, GetTime()
+  -- never a field on the game's tooltip (a value written by addon code taints it), only our own table
+  local at = GetTime()
+  if tipSeen[tip] == name .. "@" .. tostring(at) then return end
+  tipSeen[tip] = name .. "@" .. tostring(at)
   for i, l in ipairs(lines) do
     if i == 1 then tip:AddLine(l, 0.85, 0.7, 0.35) else tip:AddLine(l, 1, 0.92, 0.7, true) end
   end
-  if tip.Show then pcall(tip.Show, tip) end
+  -- the game shows and sizes the tooltip after a data post-call; only the old OnTooltipSetUnit hook
+  -- has to (Show from addon code runs the tooltip's own OnShow scripts tainted)
+  if S.tooltipHook == "script" and tip.Show then pcall(tip.Show, tip) end
 end
 S.unitTip = unitTip
 
@@ -2108,28 +2113,10 @@ function ns.startJourneySocial()
   local b = CreateFrame("Button", "LevelingCodexJourneyAdd", UIParent)
   b:Hide()
   b:SetScript("OnClick", function() S.addTarget() end)
-  -- the unit menus (right-click a player, a party frame or a name in chat)
-  if Menu and Menu.ModifyMenu then
-    for _, tag in ipairs({ "MENU_UNIT_PLAYER", "MENU_UNIT_PARTY", "MENU_UNIT_RAID_PLAYER", "MENU_UNIT_FRIEND", "MENU_UNIT_TARGET",
-      "MENU_UNIT_COMMUNITIES_GUILD_MEMBER", "MENU_UNIT_GUILD" }) do
-      pcall(Menu.ModifyMenu, tag, function(_, root, ctx)
-        local name = type(ctx) == "table" and (short(ctx.name) or (ctx.unit and short((try(UnitName, ctx.unit))))) or nil
-        if not name or name == me() or not root or not root.CreateButton then return end
-        local unit = type(ctx) == "table" and ctx.unit or nil
-        pcall(function()
-          if root.CreateDivider then root:CreateDivider() end
-          if root.CreateTitle then root:CreateTitle(ns.moduleName("journey")) end
-          root:CreateButton(S.inBook(name) and "Open in my journey" or "Add to my journey", function()
-            if not S.inBook(name) then S.add(name, unit) end
-            if J.companions then J.companions.select(name) end
-            if J.openPage then J.openPage("Companions") end
-            ns.openTab("journey")
-          end)
-        end)
-      end)
-    end
-    S.menus = true
-  end
+  -- No entries in the game's unit menus (Menu.ModifyMenu): our buttons sit in the menu the game's
+  -- CloseMenus reads when Escape or the pad's B closes a trainer, crafting or vendor window, and
+  -- Forever then forbade SetPreferredGamepadInteractTarget ("LevelingCodex_Journey has been
+  -- blocked"). Add my target, /codex add and the key binding add someone instead.
   -- Today's entry: one face you miss
   if J.tales and J.tales.todayLines and not S.wrappedToday then
     S.wrappedToday = true
@@ -2149,5 +2136,5 @@ function ns.journeySocialDebugLines()
   for name in pairs(j.sighted) do seen = seen + 1; if S.inBook(name) then books = books + 1 end end
   for _, g in pairs(j.fellowships) do if type(g) == "table" and g.formed then groups = groups + 1 end end
   return { "journey social: " .. seen .. " seen (" .. books .. " in the book), " .. groups .. " fellowships, " .. #j.portraits
-    .. " portraits, menus " .. (S.menus and "on" or "off") .. ", sharing " .. (sharing() and "on" or "off") }
+    .. " portraits, unit menus never touched, sharing " .. (sharing() and "on" or "off") }
 end

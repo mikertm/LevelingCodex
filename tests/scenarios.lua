@@ -732,6 +732,12 @@ function S.blockedReport()
   MOCK.chat = {}
   slash("debug")
   check(chatHas("blocked by the game: TakeTaxiNode%(%) %(ADDON_ACTION_BLOCKED%)"), "/codex debug lists the blocks")
+  LevelingCodexDB.blocked[1].stack = "[C]: in function 'SetPreferredGamepadInteractTarget'\n"
+    .. "Interface/AddOns/Blizzard_UIParent/UIParent.lua:120: in function 'CloseSpecialWindows'"
+  MOCK.chat = {}
+  slash("debug")
+  check(chatHas("stack: Blizzard_UIParent/UIParent%.lua:120: in function 'CloseSpecialWindows'"),
+    "/codex debug prints the newest block's stack, the game's own lines too")
   LevelingCodexDB.blocked[10] = { func = "SetPreferredGamepadInteractTarget()", event = "ADDON_ACTION_FORBIDDEN" }
   slash("debug")
   check(chatHas("blocked by the game %(previous session%): SetPreferredGamepadInteractTarget"),
@@ -16891,13 +16897,10 @@ function S.journeySocial()
   click(copy, "Save entry")
   check(j.diary.Cara and j.diary.Cara[1].s == "Healed me through the Fargodeep mine", "a dated entry is kept")
   check(questText(win(), "Fargodeep mine"), "the entry shows on their page")
-  -- the unit menu
-  local made = MOCK.openMenu("MENU_UNIT_PLAYER", { name = "Fay" })
-  check(made[1] and made[1].text == "Add to my journey", "the unit menu offers Add to my journey")
-  made[1].fn()
-  check(j.people.Fay and j.people.Fay.added, "the menu adds them")
-  made = MOCK.openMenu("MENU_UNIT_PLAYER", { name = "Fay" })
-  check(made[1] and made[1].text == "Open in my journey", "a second time the menu opens their page")
+  -- the unit menus stay the game's: an addon's entries there tainted CloseMenus, and Forever then
+  -- blocked SetPreferredGamepadInteractTarget at a trainer ("LevelingCodex_Journey has been blocked")
+  check(next(MOCK.menus) == nil, "the Codex adds nothing to the game's unit menus")
+  check(not questText(win(), "Add to my journey"), "the page no longer points at a menu entry")
   -- whispers: spam gets no reply and counts for nothing
   MOCK.event("CHAT_MSG_WHISPER", "cheap gold", "Spammer-Realm")
   check(j.people.Spammer == nil, "a whisper you never answered is not a conversation")

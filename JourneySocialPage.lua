@@ -40,8 +40,8 @@ function S.leftTop(L, y)
   local U, C, W = L.U, L.C, L.W
   local top = y
   y = D().cardTitle(L, "ADD SOMEONE", 0, y, W)
-  y = y + U.T("Put a player in your book by hand: your target, or a name. Right-click a player or a name in chat for "
-    .. "\"Add to my journey\", or bind a key under Key Bindings > AddOns.", 14, y - 4, W - 28, "small", C.dim) + 6
+  y = y + U.T("Put a player in your book by hand: your target, or a name. /codex add works too, or bind a key "
+    .. "under Key Bindings > AddOns.", 14, y - 4, W - 28, "small", C.dim) + 6
   local bw = math.floor((W - 36) / 2)
   local b = U.btn("Add my target", 14, y, bw, function() S.addTarget(); ns.ui.refresh() end, false,
     "Adds the player you have targeted.")

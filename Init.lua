@@ -322,6 +322,16 @@ function ns.debugLines()
       (b.taxi and ", in flight" or "") .. (b.ghost and ", dead or ghost" or "") .. (b.combat and ", in combat" or "") ..
       ", tracking: " .. tostring(b.tracking) .. (b.where and (", from " .. b.where) or "")
   end
+  -- the newest one's call stack (the game's own lines too): which window or button was closing
+  local newest = type(ns.db().blocked) == "table" and ns.db().blocked[1]
+  if type(newest) == "table" and type(newest.stack) == "string" then
+    local n = 0
+    for line in newest.stack:gmatch("[^\n]+") do
+      n = n + 1
+      if n > 10 then break end
+      out[#out + 1] = "  stack: " .. line:gsub("Interface[/\\]AddOns[/\\]", ""):gsub("^%s+", "")
+    end
+  end
   out[#out + 1] = "game level-up display: " .. (ns.builtInLevelUp or "not seen yet") ..
     (ns.builtInSpotY and (", top at y " .. ns.builtInSpotY) or "") ..
     ", banner: " .. (ns.db().toastPos and "moved by you" or (ns.builtInSpotY and "in its spot" or "default spot"))

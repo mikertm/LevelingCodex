@@ -3,6 +3,7 @@
 ## v0.37.3
 
 - Fixed: the auction house Shopping list asked you to buy materials again right after you bought them, because auction wins wait in your mailbox. What you buy now counts as soon as you buy it ("61 in the mail", and the button says In the mail) until it reaches your bags.
+- Fixed: "LevelingCodex_Journey has been blocked from an action only available to the Blizzard UI" when closing a trainer or crafting window, mostly with a controller. The Journey no longer adds "Add to my journey" to the game's right-click menus (use Add my target on the Companions page, /codex add, or the key binding) and no longer touches the game's player tooltips beyond adding its lines.
 
 ## v0.37.2
 
