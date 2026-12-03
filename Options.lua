@@ -1,6 +1,8 @@
 -- Options.lua: the Codex's settings in the game's own Options > AddOns panel.
--- "Leveling Codex" (the General page) with the subcategories Questing, Map and arrow, Group and
--- Helpers, the same pages as the Codex's Settings tab. Every control reads and writes the same
+-- One entry per module, under its own name (O.CATEGORIES): "Leveling Codex" (the window: General),
+-- "Quest Codex" (Questing, with Map and arrow and Group as subcategories), "Talent Codex",
+-- "Profession Codex", "Loot Codex", "Journey Codex", "Auction Codex" and "Helper Codex", each only
+-- while its module is loaded. The sections are the Codex's Settings tab's (HOME says where each goes). Every control reads and writes the same
 -- LevelingCodexDB keys and calls the same functions as the tab, so a change in one shows in the
 -- other: a shown page re-reads every control twice a second, and a change here redraws the tab.
 -- Canvas categories (Settings.RegisterCanvasLayoutCategory, what the add-ons written for Forever
@@ -10,7 +12,31 @@ local _, ns = ...
 local O = {}
 ns.options = O
 O.NAME = "Leveling Codex"
-O.PAGES = { "General", "Questing", "Map and arrow", "Group", "Helpers" }
+O.PAGES = { "General", "Questing", "Map and arrow", "Group", "Helpers" } -- the Settings tab's pages
+-- Each entry: the module key (ns.moduleName; nil = the core), the feature folder that must be
+-- loaded, and its pages (the first is the entry itself, the rest its subcategories).
+O.CATEGORIES = {
+  { pages = { "General" } },
+  { key = "quests", feature = "QuestGuide", pages = { "Questing", "Map and arrow", "Group" } },
+  { key = "talents", feature = "Leveling", pages = { "Talents" } },
+  { key = "professions", feature = "Professions", pages = { "Professions" } },
+  { key = "loot", feature = "Loot", pages = { "Loot" } },
+  { key = "journey", feature = "Journey", pages = { "Journey" } },
+  { key = "auction", feature = "Auction", pages = { "Auction House" } },
+  { key = "helpers", feature = "Utilities", pages = { "Helpers" } },
+}
+-- Sections that move from their Settings tab page to another module's entry.
+O.HOME = {
+  ["JOURNEY POP-UPS"] = "Journey",
+  ["TALENT WINDOW GUIDE"] = "Talents", ["CLASS TRAINERS"] = "Talents",
+  ["PROFESSION TRAINERS"] = "Professions", ["PROFESSIONS"] = "Professions",
+  ["LOOT"] = "Loot",
+  ["AUCTION HOUSE"] = "Auction House", ["PRICE SHARING"] = "Auction House",
+}
+-- The Options page a Settings tab page opens ("Open in Options > AddOns").
+function O.homeOf(page, title)
+  return (title and O.HOME[title]) or page
+end
 O.WIDTH = 580
 
 local function db() return ns.db() end
@@ -575,7 +601,7 @@ local function build(page)
   local panel = page.panel
   local title = fontString(panel, "GameFontNormalLarge")
   title:SetPoint("TOPLEFT", panel, "TOPLEFT", 16, -16)
-  title:SetText(page.name == "General" and O.NAME or (O.NAME .. " - " .. page.name))
+  title:SetText(page.main and page.cat or (page.cat .. " - " .. page.name))
   local sub = fontString(panel, "GameFontHighlightSmall", 0.75, 0.75, 0.75)
   sub:SetPoint("TOPLEFT", panel, "TOPLEFT", 16, -40)
   sub:SetWidth(O.WIDTH)
@@ -597,7 +623,7 @@ local function build(page)
   page.scroll, page.content = scroll, content
   page.sections = {}
   for _, section in ipairs(sections()) do
-    if section.page == page.name then
+    if O.homeOf(section.page, section.title) == page.name then
       section.head = fontString(content, "GameFontNormal")
       section.head:SetText(section.title)
       for _, item in ipairs(section.items) do makeItem(page, item) end
@@ -628,11 +654,11 @@ function O.refresh()
   end
 end
 
-local function newPage(name)
+local function newPage(name, cat, main)
   local panel = CreateFrame("Frame")
   panel:Hide()
-  panel.name = name == "General" and O.NAME or name
-  local page = { name = name, panel = panel }
+  panel.name = main and cat or name
+  local page = { name = name, panel = panel, cat = cat, main = main }
   panel.codexPage = name
   local since = 0
   panel:SetScript("OnShow", function()
@@ -658,31 +684,44 @@ end
 function ns.startOptions()
   if O.started then return end
   O.started = true
-  local main = newPage("General")
-  local subs = {}
-  for i = 2, #O.PAGES do subs[#subs + 1] = newPage(O.PAGES[i]) end
+  O.cats = {}
+  for _, def in ipairs(O.CATEGORIES) do
+    if not def.feature or not ns.moduleAvailable or ns.moduleAvailable(def.feature) then
+      local name = ns.moduleName(def.key)
+      local cat = { name = name, pages = {} }
+      for i, pageName in ipairs(def.pages) do cat.pages[i] = newPage(pageName, name, i == 1) end
+      O.cats[#O.cats + 1] = cat
+    end
+  end
   if Settings and Settings.RegisterCanvasLayoutCategory then
-    local ok, category = pcall(Settings.RegisterCanvasLayoutCategory, main.panel, O.NAME)
-    if ok and category then
-      O.category = category
-      if Settings.RegisterAddOnCategory then pcall(Settings.RegisterAddOnCategory, category) end
-      for _, page in ipairs(subs) do
-        if Settings.RegisterCanvasLayoutSubcategory then
-          local sok, subcategory = pcall(Settings.RegisterCanvasLayoutSubcategory, category, page.panel, page.name)
-          if sok then page.category = subcategory end
+    for _, cat in ipairs(O.cats) do
+      local main = cat.pages[1]
+      local ok, category = pcall(Settings.RegisterCanvasLayoutCategory, main.panel, cat.name)
+      if ok and category then
+        main.category = category
+        O.category = O.category or category
+        if Settings.RegisterAddOnCategory then pcall(Settings.RegisterAddOnCategory, category) end
+        for i = 2, #cat.pages do
+          local page = cat.pages[i]
+          if Settings.RegisterCanvasLayoutSubcategory then
+            local sok, subcategory = pcall(Settings.RegisterCanvasLayoutSubcategory, category, page.panel, page.name)
+            if sok then page.category = subcategory end
+          end
         end
+        O.how = "settings"
       end
-      O.how = "settings"
     end
   end
   if not O.how and InterfaceOptions_AddCategory then
-    local ok = pcall(InterfaceOptions_AddCategory, main.panel)
-    if ok then
-      for _, page in ipairs(subs) do
-        page.panel.parent = O.NAME
-        pcall(InterfaceOptions_AddCategory, page.panel)
+    for _, cat in ipairs(O.cats) do
+      local ok = pcall(InterfaceOptions_AddCategory, cat.pages[1].panel)
+      if ok then
+        for i = 2, #cat.pages do
+          cat.pages[i].panel.parent = cat.name
+          pcall(InterfaceOptions_AddCategory, cat.pages[i].panel)
+        end
+        O.how = "interface options"
       end
-      O.how = "interface options"
     end
   end
   O.how = O.how or "none"
@@ -695,7 +734,10 @@ function O.open(name)
     return false
   end
   local page = O.pages[1]
-  for _, p in ipairs(O.pages) do if p.name == name then page = p end end
+  local want = name and string.lower(tostring(name))
+  for _, p in ipairs(O.pages) do
+    if want and (string.lower(p.name) == want or (p.main and string.lower(p.cat) == want)) then page = p end
+  end
   if O.how == "settings" and Settings and Settings.OpenToCategory then
     local category = page.category or O.category
     local id = category and category.GetID and category:GetID()
