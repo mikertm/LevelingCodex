@@ -56,6 +56,26 @@ local function glyph(file, x, y, size)
   texture:SetVertexColor(1, 1, 1)
 end
 
+-- An empty list says so in a dark card: an icon, a short heading and what would fill it.
+local EMPTY_ICON = "Interface\\Icons\\INV_Misc_Note_01"
+local function emptyState(y, title, text, file)
+  glyph(file or EMPTY_ICON, 14, y + 14, 28)
+  local th = U.T(title, 54, y + 14, W - 68, "body", C.light)
+  local dh = text and U.T(text, 54, y + 18 + th, W - 68, "small", C.dim) or 0
+  local h = math.max(56, th + dh + 34)
+  U.box(0, y, W, h, C.panel, C.edgeSoft)
+  return h + 8
+end
+
+-- A thin progress bar on the dark track: green once full.
+local BAR_TRACK = { 0.14, 0.21, 0.23, 1 }
+local function progressBar(x, y, w, done, total, color)
+  U.rect(x, y, w, 4, BAR_TRACK)
+  if total and total > 0 and done > 0 then
+    U.rect(x, y, math.max(2, w * math.min(1, done / total)), 4, done >= total and C.green or color or C.accent)
+  end
+end
+
 -- Use the client's map layer, assembled in the same row-major order as its
 -- world map. Clip each tile's coordinates instead of opening/changing that map.
 -- Dedicated pools keep these images clear of gradients left on colour textures.
@@ -269,7 +289,7 @@ end
 local function drawRow(row, y, title, status, secondary, secondaryWidth, active, tip, follow, still)
   local titleWidth = W - 126 - (secondary and secondaryWidth + 12 or 0)
   local done = row.state == "done"
-  local marker = active and C.gold or done and C.green or C.dim
+  local marker = active and C.gold or done and C.green or status == "Ready" and C.green or status == "Pickup" and C.gold or C.dim
   local text = active and C.gold or row.state == "pending" and C.light or C.dim
   local h1 = U.T(status, 12, y + 7, 62, "small", marker)
   local h2 = U.T(title, 114, y + 7, titleWidth, "body", text)
@@ -287,9 +307,9 @@ local function drawRow(row, y, title, status, secondary, secondaryWidth, active,
   return y + height + 3
 end
 
-local function renderQueue(y, title, list, status, empty, tip)
+local function renderQueue(y, title, list, status, empty, tip, emptyTitle, emptyIcon)
   y = y + U.sectionTitle(title, y)
-  if #list == 0 then return y + U.T(empty, 0, y, W, "body", C.dim) + 8 end
+  if #list == 0 then return y + emptyState(y, emptyTitle or "Nothing here right now", empty, emptyIcon) end
   for _, row in ipairs(list) do
     local follow = row.section.side and status == "Pickup"
     y = drawRow(row, y, row.step.name, status, row.section.title, 136, false,
@@ -362,8 +382,11 @@ end
 local confirmAbandon, confirmAt
 local function renderCleanup(y)
   local unused = Q.unusedQuests()
-  if #unused == 0 then return y end
   y = y + 6 + U.sectionTitle("Quest log cleanup", y + 6)
+  if #unused == 0 then
+    return y + emptyState(y, "Your quest log is tidy", "Every quest in it belongs to one of your guides, and none has gone grey.",
+      "Interface\\GossipFrame\\VendorGossipIcon")
+  end
   y = y + U.T("Quests no guide of yours uses, and grey quests that give little XP. Abandoning one frees log space.",
     0, y, W, "small", C.dim) + 6
   for _, quest in ipairs(unused) do
@@ -389,40 +412,95 @@ local function renderCleanup(y)
   return y
 end
 
+-- A quest's level in the client's difficulty colour (grey to red), else dim.
+local function levelInk(level)
+  local c = type(level) == "number" and level > 0 and Q.try(GetQuestDifficultyColor, level)
+  if type(c) == "table" and type(c.r) == "number" then return { c.r, c.g, c.b, 1 } end
+  return C.dim
+end
+
+-- Objective progress as done, total: counts where the log gives them, else finished rows.
+local function objectiveTally(entry)
+  local done, total = 0, 0
+  for _, o in ipairs(entry.objectives or {}) do
+    local need, have = tonumber(o.numRequired), tonumber(o.numFulfilled)
+    if need and need > 0 then
+      total, done = total + need, done + math.min(need, have or 0)
+    else
+      total = total + 1
+      if o.finished == true or o.finished == 1 then done = done + 1 end
+    end
+  end
+  return done, total
+end
+
+local WARN = { 1, 0.62, 0.25, 1 }
 local function renderActive(y)
   local active, pinned = {}, {}
   for id in pairs(Q.logEntries()) do active[#active + 1] = id end
-  table.sort(active)
+  -- ready first, then by level, then by name
+  table.sort(active, function(a, b)
+    local ea, eb = Q.log(a), Q.log(b)
+    local ra, rb = not Q.incomplete(a), not Q.incomplete(b)
+    if ra ~= rb then return ra end
+    local la, lb = tonumber(ea.level) or 0, tonumber(eb.level) or 0
+    if la ~= lb then return la < lb end
+    return a < b
+  end)
   for _, id in ipairs(Q.pins()) do pinned[id] = true end
   local count, max = Q.logCapacity()
   y = y + U.sectionTitle("Active quests" .. (max and (" (" .. count .. "/" .. max .. ")") or ""), y)
-  if #active == 0 then return y + U.T("Your quest log is empty.", 0, y, W, "body", C.dim) + 8 end
-  -- One quest-log row per quest: its name and state, then small Show and Track buttons (their
-  -- codexLabels keep the quest name: "Show X", "Track X" / "Untrack X").
-  for _, id in ipairs(active) do
+  if max and max > 0 then
+    -- how full the log is: orange with two slots or fewer left
+    local tight = count >= max - 2
+    U.rect(0, y, W, 4, BAR_TRACK)
+    if count > 0 then U.rect(0, y, math.max(2, W * math.min(1, count / max)), 4, tight and WARN or C.accent) end
+    y = y + 8 + U.T(tight and ("Your log is nearly full: " .. math.max(0, max - count) .. " slots left.")
+      or (max - count .. " free slots in your log."), 0, y + 8, W, "small", tight and WARN or C.dim) + 8
+  end
+  if #active == 0 then
+    return y + emptyState(y, "Your quest log is empty", "Pick up a quest and it shows here with its progress.",
+      "Interface\\GossipFrame\\AvailableQuestIcon")
+  end
+  -- One quest-log row per quest: a ! or ?, its level, name and state, its objectives as a bar, then
+  -- small Show and Track buttons (their codexLabels keep the quest name: "Show X", "Track X" / "Untrack X").
+  for i, id in ipairs(active) do
     local entry = Q.log(id)
     local row = Q.questMatch(id)
     local name = Q.plain(entry.title or (row and row.step.name) or ("Quest " .. id))
     local open = Q.incomplete(id)
-    U.rect(0, y, W, 30, pinned[id] and C.panel or C.wash)
-    U.rect(0, y + 29, W, 1, C.edgeSoft, "border")
-    if pinned[id] then U.rect(0, y, 3, 30, C.accent) end
-    local state = not open and "Ready" or pinned[id] and "Tracked" or not row and "Not in your guide" or nil
-    local _, title = U.T(name, 12, y + 8, W - 300, "body", row and C.light or C.dim)
+    local h = 44
+    U.rect(0, y, W, h, (pinned[id] or i % 2 == 0) and C.panel or C.wash)
+    U.rect(0, y + h - 1, W, 1, C.edgeSoft, "border")
+    if pinned[id] or not open then U.rect(0, y, 3, h, not open and C.green or C.accent, "border", 1) end
+    glyph("Interface\\GossipFrame\\" .. (open and "AvailableQuestIcon" or "ActiveQuestIcon"), 10, y + 13, 16)
+    local level = tonumber(entry.level)
+    if level and level > 0 then U.T(tostring(level), 30, y + 7, 26, "small", levelInk(level), "CENTER") end
+    local _, title = U.T(name, 60, y + 6, W - 360, "body", row and C.light or C.dim)
     if title.SetWordWrap then title:SetWordWrap(false) end
-    if state then U.T(state, W - 286, y + 9, 110, "small", not open and C.green or C.dim, "RIGHT") end
+    local done, total = objectiveTally(entry)
+    if not open then
+      U.T("Ready to turn in", 60, y + 25, W - 360, "small", C.green)
+    elseif total > 0 then
+      progressBar(60, y + 30, W - 430, done, total)
+      U.T(done .. " / " .. total, W - 362, y + 25, 64, "small", C.dim, "RIGHT")
+    else
+      U.T("In progress", 60, y + 25, W - 360, "small", C.dim)
+    end
+    local state = not open and "Ready" or pinned[id] and "Tracked" or not row and "Not in your guide" or nil
+    if state then U.T(state, W - 290, y + 15, 114, "small", not open and C.green or pinned[id] and C.accent or C.dim, "RIGHT") end
     if row then
-      U.btn("Show", W - 168, y + 4, 76, function()
+      U.btn("Show", W - 168, y + 11, 76, function()
         Q.followQuest(row)
         ns.showQuestViewer()
       end, false, "Follow the matching guide step.").codexLabel = "Show " .. name
     end
     if open then
-      U.btn(pinned[id] and "Untrack" or "Track", W - 84, y + 4, 80, function()
+      U.btn(pinned[id] and "Untrack" or "Track", W - 84, y + 11, 80, function()
         if Q.togglePin(id) then ns.questRefresh() else ns.say("you can track up to three quests.") end
       end, pinned[id], "Keep this quest's progress in the step window.").codexLabel = (pinned[id] and "Untrack " or "Track ") .. name
     end
-    y = y + 32
+    y = y + h + 2
   end
   return y + 8
 end
@@ -983,7 +1061,7 @@ local function tileGrid(list, y, dungeon, key)
     local n = i - first
     guideTile(list[i], (n % columns) * (each + 12), y + math.floor(n / columns) * (h + gapY), each, dungeon)
   end
-  if #list == 0 then return y + U.T("No guides in this view yet.", 0, y, W, "body", C.dim) + 12 end
+  if #list == 0 then return y + emptyState(y, "No guides in this view yet", "Try another view, or All levels to see every guide.", "Interface\\Icons\\INV_Misc_Map_01") end
   return y + math.ceil((last - first + 1) / columns) * (h + gapY)
 end
 
@@ -1012,14 +1090,16 @@ local function specialGuideList(list, rows, y)
     if status == "current" then U.rect(0, y, 3, h, C.accent, "border", 1) end
     glyph(file, 9, y + 8, 20)
     U.T(section.levels[1] .. "-" .. section.levels[2], W - 196, y + 10, 58, "small", C.dim)
-    U.T(guideTag(section, status, done, total) or "Available", W - 124, y + 10, 91, "small",
-      status == "current" and C.gold or (status == "done" or done == total and total > 0) and C.green or C.dim)
+    local finished = status == "done" or done == total and total > 0
+    U.T(guideTag(section, status, done, total) or "Available", W - 124, y + 9, 91, "small",
+      status == "current" and C.gold or finished and C.green or status == "suggested" and C.accent or C.dim)
+    progressBar(W - 124, y + 26, 84, done, total, status == "current" and C.gold or C.accent)
     U.T(">", W - 24, y + 9, 16, "body", C.gold, "CENTER")
     U.hit(0, y, W, h, section.title, section.pack and Q.plain(section.pack),
       function() showGuide(section) end, section.title)
     y = y + h + 2
   end
-  if #list == 0 then y = y + U.T("No matching special guides.", 0, y, W, "body", C.dim) + 8 end
+  if #list == 0 then y = y + emptyState(y, "No guides to show", "Nothing here matches yet.", "Interface\\Icons\\INV_Misc_Key_14") end
   return y
 end
 
@@ -1539,7 +1619,9 @@ local function packsBoard(rows, sections, level)
   return packOverview(entries, others, by, level, header("GUIDES FROM OTHER ADDONS", "Guide packs"))
 end
 
-local function navigation(selected)
+local BADGE_INK = { 0.05, 0.05, 0.05, 1 }
+local function navigation(selected, counts)
+  counts = counts or {}
   local _, viewport = U.canvasSize()
   local height = ns.windowFitsPage() and 470 or math.max(470, viewport)
   U.rect(0, 0, 94, height, C.panel)
@@ -1578,6 +1660,12 @@ local function navigation(selected)
     end
     glyph("Interface\\Icons\\" .. entry[4], 10, y + 10, 16)
     U.T(entry[2], 32, y + 11, 56, "small", active and C.btnOnInk or C.light)
+    -- a count bubble on the icon's corner: quests ready to hand in, party members
+    local n = counts[entry[1]]
+    if n and n > 0 then
+      disc(19, y + 2, 15, entry[1] == "log" and C.green or C.accent)
+      U.T(n > 9 and "9+" or tostring(n), 19, y + 4, 15, "small", BADGE_INK, "CENTER")
+    end
     U.hit(4, y, 86, 36, entry[2], nil, function()
       sub, librarySection, pageFrom = entry[1], nil, nil
       if sub == "route" then board.expanded = false end
@@ -1697,10 +1785,14 @@ local function logBoard(missed, ready)
     board.log and "Back to quest log", function() board.log = nil; U.refreshTop() end)
   if board.log == "active" then return renderActive(y) end
   if board.log == "cleanup" then return renderCleanup(y) end
-  if board.log == "ready" then return renderQueue(y, "Ready to turn in (" .. #ready .. ")", ready, "Ready", "No route quests are ready to turn in.") end
+  local gossipQuest = "Interface\\GossipFrame\\"
+  if board.log == "ready" then return renderQueue(y, "Ready to turn in (" .. #ready .. ")", ready, "Ready",
+    "No route quests are ready to turn in.", nil, "Nothing to hand in yet", gossipQuest .. "ActiveQuestIcon") end
   if board.log == "missed" then
-    y = renderQueue(y, "Missed quests (" .. #missed .. ")", missed, "Pickup", "No earlier pickups match your level.")
-    return renderQueue(y, "Outleveled (grey)", Q.greyPickups(), "Grey", "No grey pickups.")
+    y = renderQueue(y, "Missed quests (" .. #missed .. ")", missed, "Pickup", "No earlier pickups match your level.", nil,
+      "You haven't missed a thing", gossipQuest .. "AvailableQuestIcon")
+    return renderQueue(y, "Outleveled (grey)", Q.greyPickups(), "Grey", "No grey pickups.", nil,
+      "No grey pickups", gossipQuest .. "AvailableQuestIcon")
   end
   return y + menuCards(cards, y, function(key) board.log = key; U.refreshTop() end)
 end
@@ -1756,7 +1848,8 @@ local function render()
   elseif sub ~= "prep" and not (sub == "guides" and librarySection) then
     sub = "route"
   end
-  navigation(enabled and selected)
+  navigation(enabled and selected, { log = ready and #ready or nil,
+    party = ns.partyInParty and ns.partyInParty() and #ns.partyRows(true) or nil })
   local canvasWidth = U.canvasSize()
   U, W = pageUI(108, 0, canvasWidth - 108), canvasWidth - 108
   local ok, height = pcall(function()
