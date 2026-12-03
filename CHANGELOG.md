@@ -45,6 +45,7 @@
 - The Scan page's figure tiles no longer print their notes over the headings or the figures: a note shows beside the figure only where it fits, else in the tile's tooltip.
 - Deals that turn out to be gone no longer sit in the Deals list until you click them: they show Gone for a few seconds, then leave by themselves (until their price changes).
 - Selling sniped items at a vendor says one short line ("Sold 38 snipes for 5g 58s (+28s).") instead of a line per item. Want the per-item lines back? Turn on "A chat line per sniped item sold" in Settings > Helpers > VENDOR.
+- Selling snipes at a vendor now only sells items you bought as under-vendor deals. Flips and other buys are no longer sold, even when they sit under their vendor price. Soulbound items, quest items and items a quest in your log asks for are never sold. The auto-sell line also reminds you that holding Alt at the vendor keeps them.
 - Gear upgrade advice now knows every class can equip Miscellaneous weapons and fishing poles.
 
 ## v0.36.2

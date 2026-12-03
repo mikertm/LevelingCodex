@@ -1802,6 +1802,9 @@ local function boughtFor(id, deal, qty, total, moreLeft, each, note)
     name = deal.name,
     kind = (deal.kind == "vendor" or (old and old.kind == "vendor")) and "vendor" or deal.kind,
     vendor = deal.vendor or (old and old.vendor),
+    -- how many of them were bought as under-vendor deals: only those are sold at a vendor for you
+    vendorQty = ((old and (tonumber(old.vendorQty) or (old.kind == "vendor" and tonumber(old.qty)) or 0)) or 0)
+      + (deal.kind == "vendor" and qty or 0),
   }
   local gain = net > 0 and (" (+" .. ns.money(net) .. (deal.kind == "vendor" and " at vendor)" or " est. flip)")) or ""
   local tail = moreLeft and moreLeft > 0 and (" " .. moreLeft .. " more under the limit - click Buy again.") or ""
@@ -1833,6 +1836,7 @@ function T.recordVendorSale(id, name, qty, eachCopper, quiet)
     local paidTotal = tonumber(paid.cost) or (paid.qty * (tonumber(paid.each) or 0))
     costBasis = math.floor(paidTotal * take / paid.qty + 0.5)
     paid.qty = paid.qty - take
+    if tonumber(paid.vendorQty) then paid.vendorQty = math.max(0, math.min(paid.vendorQty - take, paid.qty)) end
     paid.cost = math.max(0, paidTotal - costBasis)
     if paid.qty <= 0 then notes.paid[id] = nil end
   elseif ns.auctionMarket and ns.auctionMarket.openCost then
