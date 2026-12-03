@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.37.4
+
+- **Craft it or sell the materials?** Select a recipe in the crafting window and a card under it shows what the item sells for at the auction house, what's left after the 5% cut, what each material costs (the cheapest listing from your scans, or the vendor's price for vials, thread and dye) and the profit or loss per craft, with coin icons. It says how much more crafting is worth than selling the materials, or the other way round, and how old the item's price is. Scan the auction house to price anything it doesn't know yet. Turn it off under Settings > Helpers > Professions.
+
 ## v0.37.3
 
 - **A crafting shopping list at the auction house.** A new **Shopping** tab next to Deals lists every material your profession routes still need, to your current cap or all the way to 300, less what your bags, your bank and your other characters on the realm hold. Each row shows the cheapest price and what it comes to, with totals for the whole list, what you'll have left, and the vials, thread and dye a vendor sells you instead.

@@ -381,6 +381,8 @@ local function sections()
       "Show your current step in the profession windows. Crafting hints outline the recommended recipe."),
     offKey("Profession skill-up cards", "noProfCards",
       "Shows a card for new steps, training or skill caps in every profession the Codex guides."),
+    offKey("Show craft profit in the crafting window", "noCraftProfit",
+      "Under the crafting window, a card compares the selected item's auction price after the 5% cut with what its materials cost."),
   })
   add("Helpers", "GATHERING", {
     offKey("Keep Find Herbs / Find Minerals on", "noAutoTrack",

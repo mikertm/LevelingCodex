@@ -46,7 +46,7 @@ local function start()
     "startTalentGuide", "startProfessions", "startCraftGuide", "startTrainerGuide",
     "startVendor", "startMailbox", "startPace", "startStats",
     "startGold", "startAuction", "startAuctionTrade", "startAuctionMarket",
-    "startAuctionShare", "startAuctionShop", "startJourney", "startJourneyDeeds", "startJourneyTales",
+    "startAuctionShare", "startAuctionShop", "startCraftProfit", "startJourney", "startJourneyDeeds", "startJourneyTales",
     "startJourneyLore", "startJourneyWilds", "startJourneyCompanions", "startJourneySocial",
     "startJourneyQuestLines", "startJourneyDungeons", "startJourneyParty", "startJourneyMirth", "startJourneyHonours",
   }) do
@@ -293,6 +293,7 @@ function ns.debugLines()
   for _, line in ipairs(ns.auctionTradeDebugLines and ns.auctionTradeDebugLines() or {}) do out[#out + 1] = line end
   if ns.auctionMarketDebugLines then for _, line in ipairs(ns.auctionMarketDebugLines and ns.auctionMarketDebugLines() or {}) do out[#out + 1] = line end end
   if ns.auctionShopDebugLines then for _, line in ipairs(ns.auctionShopDebugLines()) do out[#out + 1] = line end end
+  if ns.craftProfitDebugLines then for _, line in ipairs(ns.craftProfitDebugLines()) do out[#out + 1] = line end end
   if ns.auctionShareDebugLines then for _, line in ipairs(ns.auctionShareDebugLines and ns.auctionShareDebugLines() or {}) do out[#out + 1] = line end end
   for _, line in ipairs(ns.auctionPanelDebugLines and ns.auctionPanelDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.vendorDebugLines and ns.vendorDebugLines() or {}) do out[#out + 1] = line end

@@ -11931,6 +11931,46 @@ function S.craftAlchemy()
   closeCraft()
 end
 
+-- The craft profit card: the selected recipe's auction price after the cut against its materials.
+function S.craftProfit()
+  local ns = MOCK.ns
+  MOCK.trade.line, MOCK.trade.rank, MOCK.trade.max = "Alchemy", 205, 300
+  MOCK.trade.recipes = { { "Elixir of Agility", "optimal", 0 }, { "Stonescale Oil", "easy", 0 } }
+  MOCK.trade.selected = 0
+  MOCK.trade.layout()
+  MOCK.openMerchant{ items = { { id = 3372, name = "Leaded Vial", price = 80 } } }
+  MOCK.advance(3.5); MOCK.closeMerchant()
+  check((ns.db().vendorCosts or {})["Leaded Vial"] == 80, "a vendor's prices are remembered for craft costs")
+  ns.auction.record(3820, "Stranglekelp", 1500, 40)
+  ns.auction.record(3821, "Goldthorn", 2500, 30)
+  ns.auction.record(8949, "Elixir of Agility", 9000, 12)
+  openCraft()
+  local card = _G.LevelingCodexCraftProfit
+  check(not (card and card:IsShown()), "no profit card before a recipe is selected")
+  MOCK.trade.selected = 1; MOCK.advance(1)
+  card = _G.LevelingCodexCraftProfit
+  local t = card and card:IsShown() and MOCK.textUnder(card) or ""
+  check(t:find("Elixir of Agility", 1, true) and t:find("Sells for", 1, true) and t:find("Materials", 1, true),
+    "the card prices the selected elixir")
+  check(t:find("Stranglekelp", 1, true) and t:find("Goldthorn", 1, true) and t:find("Leaded Vial (vendor)", 1, true),
+    "every material is listed, the vial at the vendor's price")
+  check(t:find("Profit a craft", 1, true) and t:find("worth", 1, true), "9000 after the cut beats 4080 of materials: a profit")
+  check(card:IsMouseEnabled() ~= true, "the card never takes the mouse or the controller")
+  ns.auction.record(8949, "Elixir of Agility", 3000, 12); MOCK.advance(1)
+  t = MOCK.textUnder(card)
+  check(t:find("Loss a craft", 1, true) and t:find("Selling the materials", 1, true), "a cheap elixir is a loss")
+  MOCK.trade.selected = 2; MOCK.advance(1)
+  t = card:IsShown() and MOCK.textUnder(card) or ""
+  check(t:find("Stonescale Oil", 1, true) and (t:find("Scan the auction house", 1, true) or t:find("No price yet", 1, true)),
+    "an unpriced item asks for a scan")
+  ns.db().noCraftProfit = true; MOCK.advance(1)
+  check(not card:IsShown(), "the setting turns the card off")
+  ns.db().noCraftProfit = nil; MOCK.advance(1)
+  check(card:IsShown(), "and back on")
+  closeCraft()
+  check(not card:IsShown(), "the card hides with the window")
+end
+
 function S.craftLeatherworking()
   MOCK.trade.line, MOCK.trade.rank, MOCK.trade.max = "Leatherworking", 235, 300
   MOCK.trade.recipes = { { "Nightscape Pants", "easy", 0 } }

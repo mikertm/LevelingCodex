@@ -1316,6 +1316,8 @@ def main():
                          ["skills:SK;20;75,LW;235;300:professions", "makeCraftWindow", "login", "craftLeatherworking"]))
             runs.append(("WARRIOR/full/craft-alchemy", "WARRIOR", False,
                          ["skills:AL;265;300:professions", "makeCraftWindow", "login", "craftAlchemy"]))
+            runs.append(("WARRIOR/full/craft-profit", "WARRIOR", False,
+                         ["skills:AL;205;300:professions", "makeCraftWindow", "login", "craftProfit"]))
             runs.append(("WARRIOR/full/craft-engineering", "WARRIOR", False,
                          ["skills:EG;285;300:professions", "makeCraftWindow", "login", "craftEngineering"]))
             runs.append(("WARRIOR/full/craft-first-aid", "WARRIOR", False,
