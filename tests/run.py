@@ -1283,6 +1283,8 @@ def main():
                      ["skills:SK;1;75,LW;1;75:%s:Alliance:Human" % skills_api, "login", "skinningLeatherworkingTab"]))
         runs.append(("WARRIOR/%s/prof-alchemy" % variant, "WARRIOR", minimal,
                      ["skills:HE;1;75,AL;1;75:%s:Alliance:Human" % skills_api, "login", "alchemyTab"]))
+        runs.append(("WARRIOR/%s/prof-recipes" % variant, "WARRIOR", minimal,
+                     ["skills:HE;1;75,AL;1;75:%s:Alliance:Human" % skills_api, "login", "profRecipesToBuy"]))
         runs.append(("WARRIOR/%s/prof-engineering" % variant, "WARRIOR", minimal,
                      ["skills:MI;1;75,EG;1;75:%s:Alliance:Gnome" % skills_api, "login", "engineeringTab"]))
         runs.append(("WARRIOR/%s/prof-first-aid" % variant, "WARRIOR", minimal,

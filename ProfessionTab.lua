@@ -24,8 +24,7 @@ local function craftTime(ms)
   return math.floor(minutes / 60) .. " h " .. minutes % 60 .. " min"
 end
 
-local function routeBudget(y, list, plan)
-  local ui = ns.ui
+local function routeBudget(ui, y, list, plan)
   local estimate = ns.profRouteEstimate(list, plan)
   local width = (ui.W - 32) / 4
   local rowHeight = 0
@@ -48,7 +47,9 @@ local function routeBudget(y, list, plan)
   local net = estimate.net
   stat(4, "NET BEFORE FEES", net and ((net < 0 and "+" or net > 0 and "-" or "") .. ns.money(math.abs(net))) or "Unpriced",
     net and (net < 0 and income or net > 0 and expense) or nil)
-  ui.surface(16 + 3 * width, y - 5, width, 27 + rowHeight, C.panel, C.edgeSoft)
+  local gold = C.gold
+  ui.rect(16 + 3 * width, y - 5, width, 27 + rowHeight, { gold[1], gold[2], gold[3], 0.08 }, "border")
+  ns.art.book.frame(ui, 16 + 3 * width, y - 5, width, 27 + rowHeight, { gold[1], gold[2], gold[3], 0.35 })
   for i = 1, 2 do
     ui.rect(16 + i * width, y, 1, 17 + rowHeight, C.edgeSoft, "border")
   end
@@ -82,13 +83,12 @@ local function whereLine(key, entry)
 end
 
 -- Show the way: the arrow leads to that tier's or step's NPC (nothing when no spot is known).
-local function wayButton(key, entry, why, y, small)
+local function wayButton(ui, key, entry, why, y, x)
   local _, place = ns.profWhereText(key, entry)
   if not place then return 0 end
-  local ui = ns.ui
   local pointing = ns.questErrand and ns.questErrand()
   local on = pointing and pointing.npc == place.name
-  ui.btn(on and "Back to my step" or "Show the way", 16, y, 150, function()
+  ui.btn(on and "Back to my step" or "Show the way", x or 16, y, 150, function()
     ns.profShowWay(place, why)
     ui.refresh()
   end, on, "Point the arrow at " .. place.name .. " in " .. place.zone .. ".")
@@ -174,87 +174,92 @@ local function smeltLine(P, step)
   return "Smelting can also give skill points. " .. table.concat(parts, ", ") .. "."
 end
 
-local function renderer(_, snapshot)
-  local ui = ns.ui
-  local W, T, box, icon, btn, rect, hit = ui.W, ui.T, ui.box, ui.icon, ui.btn, ui.rect, ui.hit
-  local y = ui.sectionTitle("Professions", 0)
-  local names = profNames()
-  if names == "" then return y + T("No profession guides in this build.", 0, y, W, "body", C.dim) + 10 end
+----------------------------------------------------------------------------
+-- The tab, bound like the Journey and the Quests tab: leather under everything, a spine rail of your
+-- professions on the left, dark cards tooled in gold, and the step to do now on a sheet of paper.
+-- external UI keeps its own flat cards (the kit falls back to them).
+----------------------------------------------------------------------------
 
-  snapshot = snapshot or ns.profSkillSnapshot()
-  displayed = snapshot
-  local learned, hidden, unavailable = {}, false, false
-  for _, key in ipairs(ns.PROF_ORDER) do
-    local reading = snapshot[key]
-    if reading then
-      if reading.rank then learned[#learned + 1] = key end
-      hidden = hidden or reading.hidden
-      unavailable = unavailable or reading.unavailable
+local K = ns.art.book.kit
+local RAIL_W = 124
+local PAGE_X = RAIL_W + 14
+local BUY_ICON = "INV_Scroll_03"
+local OTHER_ICON = "INV_Misc_Book_09"
+
+-- Recipes the route needs that a trainer doesn't teach: bought from a vendor, given by a quest or
+-- found. Each { step, index, item, learn, kind ("buy"/"quest"/"find"), known (true/false/nil), bags }.
+local function recipeBuys(key, P)
+  local out = {}
+  local function add(entry, index)
+    if not entry.item then return end
+    local source = (entry.source or ""):lower()
+    local kind = source:find("^quest") and "quest" or ((entry.at or source:find("sold by", 1, true) or source:find(" from ", 1, true))
+      and "buy" or "find")
+    if source:find("drop", 1, true) or source:find("auction house", 1, true) then kind = entry.at and kind or "find" end
+    local known
+    if entry.spell and IsPlayerSpell then
+      local ok, k = pcall(IsPlayerSpell, entry.spell)
+      if ok and k ~= nil then known = k and true or false end
     end
+    out[#out + 1] = { step = entry, index = index, item = entry.item, learn = entry.learn or entry.from or 1, kind = kind,
+      known = known, bags = have(entry.item) }
   end
+  for i, step in ipairs(P.steps or {}) do add(step, i) end
+  for _, part in ipairs(P.parts or {}) do add(part) end
+  for _, rod in ipairs(P.rods or {}) do add(rod) end
+  table.sort(out, function(a, b) if a.learn ~= b.learn then return a.learn < b.learn end return a.item < b.item end)
+  return out
+end
 
-  if pending then
-    local reading = snapshot[pending]
-    if reading and reading.rank then choose(pending)
-    elseif not (reading and (reading.hidden or reading.unavailable)) then pending = nil end
-  end
-  local selected = shown and snapshot[shown]
-  if not (selected and selected.rank) then
-    if not pending and selected and (selected.hidden or selected.unavailable) then pending = shown end
-    shown = learned[1]
-  end
-
-  if hidden then
-    y = y + T("In the character window, open Skills and expand Professions.",
+-- The picker: every guide you haven't learned as a card (icon, name, where to learn it).
+local function pickerPage(V, y, learned, others, hidden, unavailable)
+  local W, C = V.W, ns.C
+  y = K.header(V, W, #learned > 0 and "OTHER PROFESSION GUIDES" or "PROFESSION GUIDES",
+    "Pick a guide to read its route, trainers and shopping list")
+  if #learned == 0 and not (hidden or unavailable) then
+    y = y + V.T("No supported professions learned yet. Open any guide to see where to learn it and what it takes to 300.",
       0, y, W, "body", C.dim) + 10
   end
-  if unavailable then y = y + T("Profession skills are unavailable right now.", 0, y, W, "body", C.dim) + 10 end
-  if browse and snapshot[browse] and snapshot[browse].rank then choose(browse) end -- learned it meanwhile
+  local per = W >= 600 and 3 or 2
+  local cw = math.floor((W - 10 * (per - 1)) / per)
+  local ch = 62
+  for i, k in ipairs(others) do
+    local P = ns.P[k]
+    local x, top = ((i - 1) % per) * (cw + 10), y + math.floor((i - 1) / per) * (ch + 10)
+    V.box(x, top, cw, ch, C.panel, C.edgeSoft)
+    K.seal(V, P.icon, x + 14, top + 15, 32)
+    local _, fs = V.T(P.name, x + 58, top + 12, cw - 78, "head", C.light)
+    if fs and fs.SetWordWrap then fs:SetWordWrap(false) end
+    local kind = P.steps[1].name and "Crafting" or "Gathering"
+    local _, ws = V.T(kind .. "  |  " .. plain(P.tiers[1].short or P.tiers[1].where or ""), x + 58, top + 36, cw - 78, "small", C.dim)
+    if ws and ws.SetWordWrap then ws:SetWordWrap(false) end
+    V.T(">", x + cw - 20, top + 22, 12, "body", C.gold, "CENTER")
+    V.hit(x, top, cw, ch, P.name, "Open the " .. P.name .. " guide from skill 1.", function()
+      browse, grid = k, false
+      ns.ui.refreshTop()
+    end, P.name)
+  end
+  return y + math.ceil(#others / per) * (ch + 10) + 4
+end
 
-  -- the switch: your guides, then Other guides (the ones the client says you haven't learned: a
-  -- closed Skills heading or a failed read could be hiding one you have)
-  local others = {}
-  for _, k in ipairs(ns.PROF_ORDER) do
-    local r = snapshot[k]
-    if ns.P[k] and r and not (r.rank or r.hidden or r.unavailable) then others[#others + 1] = k end
+-- A dark card's top: a seal and a gold label; returns the y for its body.
+local function cardHead(V, x, y, w, label, file, right)
+  local C = ns.C
+  if file then
+    K.seal(V, file, x + 16, y + 14, 22)
+    V.T(label, x + 50, y + 18, w - 66 - (right and 120 or 0), "label", C.gold)
+  else
+    K.label(V, label, x + 16, y + 14, w - 32 - (right and 120 or 0))
   end
-  if #learned == 0 and #others == 0 then return y end
-  local picker = grid or not (browse or shown)
-  if #learned > 0 or browse then
-    local n = #learned + (#others > 0 and 1 or 0)
-    local per = math.min(n, 5)
-    local bw = math.min(140, math.floor((W - 6 * (per - 1)) / per))
-    local function place(i) return ((i - 1) % per) * (bw + 6), y + math.floor((i - 1) / per) * 28 end
-    for i, k in ipairs(learned) do
-      local name = ns.P[k].name
-      local bx, by = place(i)
-      btn(name, bx, by, bw, function() choose(k); ui.refreshTop() end, k == shown and not (browse or grid), "Show the " .. name .. " guide.")
-    end
-    if #others > 0 then
-      local bx, by = place(n)
-      btn(#learned > 0 and "Other guides" or "All guides", bx, by, bw, function() grid = not grid; ui.refreshTop() end, picker or browse ~= nil,
-        "Browse trainers, leveling routes and shopping lists for other professions.")
-    end
-    y = y + math.ceil(n / per) * 28 + 6
-  end
-  if picker then
-    T(#learned > 0 and "OTHER PROFESSION GUIDES" or "PROFESSION GUIDES", 0, y, W, "label", C.gold)
-    y = y + 18
-    if #learned == 0 and not (hidden or unavailable) then
-      y = y + T("No supported professions learned yet.", 0, y, W, "body", C.dim) + 4
-    end
-    local per = 4
-    local gw = math.floor((W - 6 * (per - 1)) / per)
-    for i, k in ipairs(others) do
-      local name = ns.P[k].name
-      btn(name, ((i - 1) % per) * (gw + 6), y + math.floor((i - 1) / per) * 28, gw, function()
-        browse, grid = k, false
-        ui.refreshTop()
-      end, k == browse, "Open the " .. name .. " guide from skill 1.")
-    end
-    return y + math.ceil(#others / per) * 28 + 10
-  end
+  if right then V.T(right, x + w - 136, y + 16, 120, "small", C.dim, "RIGHT") end
+  return y + (file and 46 or 36)
+end
 
+local function page(V, snapshot, learned, others, hidden, unavailable)
+  local ui = V
+  local C = ns.C
+  local W, T, box, icon, btn, rect, hit = ui.W, ui.T, ui.box, ui.icon, ui.btn, ui.rect, ui.hit
+  local y = 0
   local key = browse or shown
   local P = ns.P[key]
   local reading = snapshot[key] or {}
@@ -268,39 +273,51 @@ local function renderer(_, snapshot)
   local plan = crafting and { crafts = {}, products = {} } or nil
   local list = ns.profShopping(key, skill, cap, upto, plan)
   local routeY, materialsY
+  local tier = skill and ns.profTier(key, skill, cap)
 
-  -- header card: your skill (or where to learn a guide you're browsing)
+  -- the page's header: what you're reading, your skill, your rank as a tag
+  local title = skill and (P.name .. " " .. skill .. (cap and (" / " .. cap) or "")) or
+    (crafting and P.name or (P.name .. "  -  not learned"))
+  y = K.header(V, W, browse and "BROWSING A GUIDE" or ((crafting and "CRAFTING" or "GATHERING") .. " GUIDE"), title,
+    nil, nil, skill and (tier and tier.name or "Learned") or "Not learned", skill and C.gold or C.dim)
+  if hidden then
+    y = y + T("In the character window, open Skills and expand Professions.", 0, y, W, "body", C.dim) + 10
+  end
+  if unavailable then y = y + T("Profession skills are unavailable right now.", 0, y, W, "body", C.dim) + 10 end
+
+  -- your skill: a seal, the bar to your cap and where this guide starts
   local headerY, top = y, y
   y = y + 14
-  icon(P.icon, 16, y, 40, P.name, nil)
+  K.seal(V, P.icon, 18, y + 2, 36)
   if skill then
-    T(P.name .. " " .. skill .. (cap and (" / " .. cap) or ""), 66, y + 2, W - 90, "head", C.ink)
-    local tier = ns.profTier(key, skill, cap)
-    local barY = y + 26
-    if tier then barY = barY + T(tier.name, 66, barY, W - 90, "small", C.inkSoft) + 5 end
-    if cap and cap > 0 then
-      local width = W - 88
-      rect(66, barY, width, 4, { 0, 0, 0, 0.24 }, "border")
-      rect(66, barY, width * math.min(1, skill / cap), 4, C.accent, "border", 1)
+    local nextTier = P.tiers and select(2, ns.profTierDue(key, skill, cap, level))
+    T(tier and tier.name or P.name, 68, y, W - 90, "label", C.gold)
+    local line = cap and (skill .. " of " .. cap .. " skill") or (skill .. " skill")
+    if cap and skill >= cap then line = line .. "  -  at your cap" end
+    T(line, 68, y + 16, W - 90, "body", C.light)
+    if cap and cap > 0 then K.bar(V, 68, y + 36, W - 88, skill, cap, C.accent, 5) end
+    y = y + 50
+    if nextTier and nextTier.cap and nextTier.cap > (cap or 0) then
+      y = y + T("Next: " .. nextTier.name .. " (cap " .. nextTier.cap .. ") at skill " .. nextTier.skill ..
+        (nextTier.level and nextTier.level > 1 and (", level " .. nextTier.level) or "") .. ".", 68, y, W - 90, "small", C.dim) + 6
     end
-    y = math.max(y + 52, barY + 15)
   else
-    T(crafting and P.name or (P.name .. "  -  not learned"), 66, y + 2, W - 90, "head", C.ink)
     local status = crafting and "Not learned  |  " or ""
-    local h = T(status .. plain(P.tiers[1].where) .. ".", 66, y + 26, W - 90, "small", C.inkSoft)
-    y = y + math.max(50, 30 + h)
+    T("WHERE TO START", 68, y, W - 90, "label", C.gold)
+    local h = T(status .. plain(P.tiers[1].where) .. ".", 68, y + 18, W - 90, "small", C.light)
+    y = y + math.max(44, 24 + h)
   end
   if crafting then
-    ui.plate(0, top, W, y - top, C.parch, C.edge)
-    top = y + 4
-    y = top + 10
+    y = y + 6
+    rect(16, y, W - 32, 1, { C.gold[1], C.gold[2], C.gold[3], 0.25 }, "border")
+    y = y + 10
     local function setTarget(value)
       local n = tonumber(value)
       if n then
         targets[key] = math.max(math.min((skill or 1) + 1, 300), math.min(300, math.floor(n)))
         picked[key] = nil
       end
-      ui.refresh()
+      ns.ui.refresh()
     end
     T("Target skill", 16, y + 5, 68, "small", C.light)
     btn("-", 84, y, 23, function() setTarget(target - 5) end, false, "Lower the target by 5 skill points.", true)
@@ -313,21 +330,19 @@ local function renderer(_, snapshot)
     entry:SetScript("OnLeave", ns.art.hideTip)
     btn("+", 169, y, 23, function() setTarget(target + 5) end, false, "Raise the target by 5 skill points.", true)
     if custom then
-      btn("Reset", 200, y, 56, function() targets[key] = nil; ui.refresh() end, false, "Return to the default target for this guide.", true)
+      btn("Reset", 200, y, 56, function() targets[key] = nil; ns.ui.refresh() end, false, "Return to the default target for this guide.", true)
     end
     btn("Route", W - 268, y, 72, function() ui.scrollTo(routeY) end, true, "Jump to the leveling route.", true)
     if #list > 0 or limit or custom then
       btn("Materials", W - 189, y, 83, function() ui.scrollTo(materialsY) end, false, "Jump to the shopping list.", true)
     end
-    btn(showCosts and "Hide costs" or "Costs", W - 99, y, 83, function() showCosts = not showCosts; ui.refresh() end, showCosts,
+    btn(showCosts and "Hide costs" or "Costs", W - 99, y, 83, function() showCosts = not showCosts; ns.ui.refresh() end, showCosts,
       "Toggle the details behind the route budget.", true)
     y = y + 36
-    y = routeBudget(y, list, plan) + 4
-    box(0, top, W, y - top, C.panel, C.edgeSoft)
-  else
-    box(0, top, W, y - top, C.parch, C.edge)
+    y = routeBudget(ui, y, list, plan) + 4
   end
-  y = y + 12
+  box(0, top, W, y - top + 6, C.panel, C.edgeSoft)
+  y = y + 18
 
   -- training
   if skill then
@@ -335,84 +350,89 @@ local function renderer(_, snapshot)
     if due then
       local action = nextTier.action or "Train"
       top = y
-      y = y + 12
+      local label, body
       if P.levelGatesUnconfirmed then
-        local title = due == "cap" and "AT YOUR CAP" or "CHECK " .. string.upper(nextTier.name)
-        T(title, 16, y, W - 32, "label", C.gold)
-        y = y + 18
-        y = y + T("Ask a trainer about " .. nextTier.name .. " at skill " .. nextTier.skill .. " for a cap of " .. nextTier.cap ..
-          ". The character level requirement is unconfirmed. " .. whereLine(key, nextTier) .. ".",
-          16, y, W - 32, "body", C.light) + 10
+        label = due == "cap" and "AT YOUR CAP" or "CHECK " .. string.upper(nextTier.name)
+        body = "Ask a trainer about " .. nextTier.name .. " at skill " .. nextTier.skill .. " for a cap of " .. nextTier.cap ..
+          ". The character level requirement is unconfirmed. " .. whereLine(key, nextTier) .. "."
       elseif due == "train" then
-        T(string.upper(action .. " " .. nextTier.name), 16, y, W - 32, "label", C.gold)
-        y = y + 18
-        y = y + T("Raises your cap to " .. nextTier.cap .. ". Requires skill " .. nextTier.skill .. " and character level " .. nextTier.level ..
-          ". " .. whereLine(key, nextTier) .. ".", 16, y, W - 32, "body", C.light) + 10
+        label = string.upper(action .. " " .. nextTier.name)
+        body = "Raises your cap to " .. nextTier.cap .. ". Requires skill " .. nextTier.skill .. " and character level " .. nextTier.level ..
+          ". " .. whereLine(key, nextTier) .. "."
       else
         local trained = ns.profTier(key, skill, cap)
-        T("AT YOUR CAP", 16, y, W - 32, "label", C.gold)
-        y = y + 18
-        y = y + T(action .. " " .. nextTier.name .. " at " .. nextTier.skill .. " (level " .. nextTier.level .. ") to go past " ..
-          (trained and trained.cap or cap or skill) .. ". " .. whereLine(key, nextTier) .. ".", 16, y, W - 32, "body", C.light) + 10
+        label = "AT YOUR CAP"
+        body = action .. " " .. nextTier.name .. " at " .. nextTier.skill .. " (level " .. nextTier.level .. ") to go past " ..
+          (trained and trained.cap or cap or skill) .. ". " .. whereLine(key, nextTier) .. "."
       end
+      y = cardHead(V, 0, y, W, label, nextTier.item and BUY_ICON or "INV_Misc_Book_11", due == "train" and "Ready now" or nil)
+      y = y + T(body, 16, y, W - 32, "body", C.light) + 8
       local _, place = ns.profWhereText(key, nextTier)
       if place then -- the guide's own text: other trainers, Zephras Isle, quest tips
-        y = y + T(plain(nextTier.where) .. ".", 16, y, W - 32, "small", C.inkSoft) + 8
+        y = y + T(plain(nextTier.where) .. ".", 16, y, W - 32, "small", C.dim) + 8
       end
-      y = y + wayButton(key, nextTier, (nextTier.action or "Train") .. " " .. nextTier.name .. " " .. P.name, y)
       for _, m in ipairs(nextTier.mats or {}) do
         local count = have(m[1])
-        local label = m[2] .. " " .. m[1] .. (count and (" (you have " .. count .. ")") or "")
-        y = y + T(label, 16, y, W - 32, "body", C.light) + 6
+        local label2 = m[2] .. " " .. m[1] .. (count and (" (you have " .. count .. ")") or "")
+        y = y + T(label2, 16, y, W - 32, "body", C.light) + 6
       end
       for _, objective in ipairs(nextTier.objectives or {}) do
         y = y + T(plain(objective), 16, y, W - 32, "body", C.light) + 6
       end
-      box(0, top, W, y - top, C.panel, C.edge)
-      y = y + 12
+      y = y + wayButton(ui, key, nextTier, action .. " " .. nextTier.name .. " " .. P.name, y)
+      y = y + 6
+      box(0, top, W, y - top, C.panel, C.gold)
+      y = y + 14
     end
   end
 
-  -- the step to do now (or the one clicked in the route)
+  -- the step to do now (or the one clicked in the route), on a sheet of paper
   local stepY = y
   local step, index, browsing = viewStep(key, P, skill)
   if custom and (skill or 1) >= target and not browsing then step, index = nil, nil end
   top = y
-  y = y + 14
+  y = y + 18
+  local ink, soft = C.ink or C.light, C.inkSoft or C.dim
   if not step then
-    T("ROUTE COMPLETE", 16, y, W - 32, "label", C.inkSoft)
+    T("ROUTE COMPLETE", 22, y, W - 44, "label", soft)
     y = y + 18
-    y = y + T("You reached " .. (skill or target) .. " " .. P.name .. ".", 16, y, W - 32, "body", C.ink) + 14
+    y = y + T("You reached " .. (skill or target) .. " " .. P.name .. ".", 22, y, W - 44, "body", ink) + 16
   else
     local label = browsing and "STEP PREVIEW" or (skill and "CURRENT STEP" or "FIRST STEP")
-    T(label, 16, y, W / 2 - 16, "label", C.inkSoft)
-    T("Skill " .. step.from .. "-" .. math.min(step.to, custom or step.to), W / 2, y, W / 2 - 16, "label", C.inkSoft, "RIGHT")
+    T(label, 22, y, W / 2 - 22, "label", soft)
+    T("Skill " .. step.from .. "-" .. math.min(step.to, custom or step.to), W / 2, y, W / 2 - 22, "label", soft, "RIGHT")
     y = y + 22
   end
   if step and step.name then
-    icon(step.icon, 16, y, 46, step.name, plain(step.note))
+    icon(step.icon, 22, y, 46, step.name, plain(step.note))
     local from = (skill and not browsing) and skill or step.from
     local stepEnd = math.min(step.to, custom or step.to)
     local n = ns.craftsLeft(step, from, stepEnd) or 0
-    local h = T(step.name, 74, y, W - 100, "head", C.ink)
+    local h = T(step.name, 80, y, W - 200, "head", ink)
     local sub = "About " .. n .. (n == 1 and " craft" or " crafts") .. " to skill " .. stepEnd
-    if skill and not browsing then sub = sub .. "  |  " .. recipeColor(step, skill):gsub("^%l", string.upper) end
-    local subH = T(sub, 74, y + h + 3, W - 100, "small", C.inkSoft)
+    local colour = skill and not browsing and recipeColor(step, skill)
+    if colour then sub = sub .. "  |  " .. colour:gsub("^%l", string.upper) end
+    local subH = T(sub, 80, y + h + 3, W - 200, "small", soft)
+    if colour then
+      local tint = colour == "orange" and { 0.85, 0.42, 0.1 } or colour == "yellow" and { 0.72, 0.58, 0.05 } or
+        colour == "green" and { 0.15, 0.5, 0.15 } or { 0.4, 0.4, 0.4 }
+      K.pill(V, colour:upper(), W - 110, y + 2, 88, tint)
+    end
     y = y + math.max(54, h + subH + 12)
-    y = y + T(colorsLine(step), 16, y, W - 32, "small", C.inkSoft) + 6
+    y = y + T(colorsLine(step), 22, y, W - 44, "small", soft) + 6
     local source = plain(step.source)
     if not source:find("^Known when") then
       source = whereLine(key, step) .. " (skill " .. step.learn .. ")"
     end
-    y = y + T(source, 16, y, W - 32, "small", C.inkSoft) + 8
+    y = y + T(source, 22, y, W - 44, "small", soft) + 8
     if not source:find("^Known when") and skill and not browsing and skill + 25 >= step.learn then
-      y = y + wayButton(key, step, "Learn " .. step.name, y, true)
+      y = y + wayButton(ui, key, step, "Learn " .. step.name, y, 22)
     end
     if step.tools then
-      y = y + T("Tools: " .. table.concat(step.tools, ", "), 16, y, W - 32, "small", C.inkSoft) + 6
+      y = y + T("Tools: " .. table.concat(step.tools, ", "), 22, y, W - 44, "small", soft) + 6
     end
     if step.station then
-      y = y + T("Station: " .. step.station, 16, y, W - 32, "small", C.inkSoft) + 6
+      y = y + T("Station: " .. step.station, 22, y, W - 44, "small", soft) + 6
     end
     local rod = ns.profRod(key, step)
     if rod then
@@ -425,30 +445,32 @@ local function renderer(_, snapshot)
         for _, x in ipairs(rod.mats or {}) do m[#m + 1] = x[2] .. " " .. x[1] end
         line = line .. " - you need it: " .. table.concat(m, ", ") .. " (learn at " .. rod.learn .. ")"
       end
-      y = y + T(line, 16, y, W - 32, "small", got == false and C.gold or C.inkSoft) + 8
+      y = y + T(line, 22, y, W - 44, "small", got == false and (C.parchGold or { 0.6, 0.35, 0.05 }) or soft) + 8
     end
     local mats = step.mats or {}
     if #mats > 0 then
-      rect(16, y + 2, W - 32, 1, { 0, 0, 0, 0.18 }, "border")
+      rect(22, y + 2, W - 44, 1, { 0, 0, 0, 0.18 }, "border")
       y = y + 10
-      T("MATERIALS FOR THIS STEP", 16, y, W - 128, "label", C.inkSoft)
-      if GetItemCount then T("IN BAGS", W - 110, y, 94, "label", C.inkSoft, "RIGHT") end
+      T("MATERIALS FOR THIS STEP", 22, y, W - 140, "label", soft)
+      if GetItemCount then T("IN BAGS", W - 116, y, 94, "label", soft, "RIGHT") end
       y = y + 18
     end
     for _, m in ipairs(mats) do
       local got = have(m[1])
       local needed = n * m[2]
-      if got then T(tostring(got), W - 110, y, 94, "body", got >= needed and C.ink or C.inkSoft, "RIGHT") end
-      y = y + math.max(18, (T(needed .. " " .. m[1], 16, y, W - 128, "body", C.ink))) + 3
+      if got then
+        T(tostring(got), W - 116, y, 94, "body", got >= needed and { 0.12, 0.42, 0.12 } or soft, "RIGHT")
+      end
+      y = y + math.max(18, (T(needed .. " " .. m[1], 22, y, W - 140, "body", ink))) + 3
       local part = ns.profPart(key, m[1])
       local src = part and part.mats and part.mats[1]
       if src and ns.profHasRod(key, ns.profRod(key, part)) ~= false then  -- a part that needs a rod you lack can't be made
         local per = part.makes[2]
         local line
         if #part.mats == 1 then
-          local h = have(src[1])
+          local h2 = have(src[1])
           line = "Make them from " .. src[1] .. " (" .. src[2] .. (per > 1 and (" makes " .. per) or " each") .. ")" ..
-            (h and (": your " .. h .. " make " .. math.floor(h / src[2]) * per) or "")
+            (h2 and (": your " .. h2 .. " make " .. math.floor(h2 / src[2]) * per) or "")
         else
           local reagents = {}
           for _, mat in ipairs(part.mats) do reagents[#reagents + 1] = mat[2] .. " " .. mat[1] end
@@ -456,91 +478,138 @@ local function renderer(_, snapshot)
           line = "Make " .. per .. " from " .. table.concat(reagents, " + ") ..
             (nPart and (" (you can make " .. nPart .. ")") or "")
         end
-        y = y + T(line, 26, y, W - 42, "small", C.inkSoft) + 4
+        y = y + T(line, 32, y, W - 54, "small", soft) + 4
       end
     end
     y = y + 6
-    if step.note and step.note ~= "" then y = y + T(plain(step.note), 16, y, W - 32, "body", C.ink) + 6 end
-    if step.alt and step.alt ~= "" then y = y + T("Alternative: " .. plain(step.alt), 16, y, W - 32, "small", C.inkSoft) + 6 end
-    y = y + 8
+    if step.note and step.note ~= "" then y = y + T(plain(step.note), 22, y, W - 44, "body", ink) + 6 end
+    if step.alt and step.alt ~= "" then y = y + T("Alternative: " .. plain(step.alt), 22, y, W - 44, "small", soft) + 6 end
+    y = y + 10
   elseif step then -- Gathering
-    y = y + T(plain(step.title), 16, y, W - 32, "head", C.ink) + 8
+    y = y + T(plain(step.title), 22, y, W - 44, "head", ink) + 8
     if step.zones then
-      y = y + T("Where: " .. plain(table.concat(ns.profZones(step), ", ")), 16, y, W - 32, "small", C.inkSoft) + 6
+      y = y + T("Where: " .. plain(table.concat(ns.profZones(step), ", ")), 22, y, W - 44, "small", soft) + 6
     end
     for _, name in ipairs(step.herbs or step.veins or {}) do
       local node = ns.profNode(key, name)
       if node then
-        icon(node.icon, 16, y, 30, node.name, node.ore)
+        icon(node.icon, 22, y, 30, node.name, node.ore)
         local col = skill and ("  " .. ns.profNodeColor(node, skill)) or ""
-        T(node.name .. "  " .. node.skill .. col, 54, y + 1, W - 70, "body", C.ink)
-        local h = T("Where: " .. table.concat(ns.profZones(node), ", "), 54, y + 17, W - 70, "small", C.inkSoft)
+        T(node.name .. "  " .. node.skill .. col, 60, y + 1, W - 82, "body", ink)
+        local h = T("Where: " .. table.concat(ns.profZones(node), ", "), 60, y + 17, W - 82, "small", soft)
         y = y + math.max(36, 21 + h)
       end
     end
-    if P.smelt then y = y + T(smeltLine(P, step), 16, y, W - 32, "small", C.inkSoft) + 6 end
-    if step.note and step.note ~= "" then y = y + T(plain(step.note), 16, y, W - 32, "body", C.ink) + 6 end
-    y = y + 8
+    if P.smelt then y = y + T(smeltLine(P, step), 22, y, W - 44, "small", soft) + 6 end
+    if step.note and step.note ~= "" then y = y + T(plain(step.note), 22, y, W - 44, "body", ink) + 6 end
+    y = y + 10
   end
   box(0, top, W, y - top, C.parch, C.edge)
-  y = y + 12
+  y = y + 14
 
   -- next
   local nxt = step and P.steps[(index or 0) + 1]
   if nxt and (not custom or nxt.from < target) then
-    T("NEXT", 0, y + 4, 45, "label", C.goldDim)
-    if nxt.icon then icon(nxt.icon, 52, y, 22, nxt.name or nxt.title, plain(nxt.note)) end
-    T(nxt.from .. ": " .. (nxt.name or nxt.title), nxt.icon and 82 or 52, y + 4, W - 90, "body", C.light)
-    y = y + 32
+    top = y
+    K.pill(V, "NEXT", 12, y + 9, 52, C.gold)
+    if nxt.icon then K.seal(V, nxt.icon, 78, y + 7, 22) end
+    T(nxt.from .. ": " .. (nxt.name or nxt.title), nxt.icon and 110 or 78, y + 11, W - 124, "body", C.light)
+    box(0, top, W, 36, C.panel, C.edgeSoft)
+    y = y + 50
   end
 
+  -- the route: one row per step with a tag (Done / Now / Viewing / Buy) and its estimate
   routeY = y
-  T("LEVELING ROUTE", 0, y, W / 2, "label", C.gold)
+  local routeTop = y
+  y = cardHead(V, 0, y, W, "LEVELING ROUTE", nil, crafting and nil or "Select a step to preview")
   if crafting then
-    btn("Overview", W - 92, y - 3, 92, function() ui.scrollTo(headerY) end, false, "Return to the route overview.")
-  else
-    T("Select a step to preview", W / 2, y, W / 2 - 10, "small", C.dim, "RIGHT")
+    btn("Overview", W - 108, routeTop + 10, 92, function() ui.scrollTo(headerY) end, false, "Return to the route overview.")
   end
-  y = y + 20
-  T("SKILL", 8, y, 60, "label", C.dim, "RIGHT")
-  T("STEP", 78, y, W - 184, "label", C.dim)
-  if P.steps[1].name then T("EST. CRAFTS", W - 104, y, 94, "label", C.dim, "RIGHT") end
-  y = y + 17
+  T("SKILL", 16, y, 60, "label", C.dim, "RIGHT")
+  T("STEP", 120, y, W - 240, "label", C.dim)
+  if P.steps[1].name then T("EST. CRAFTS", W - 120, y, 100, "label", C.dim, "RIGHT") end
+  y = y + 18
   for i, s in ipairs(P.steps) do
     if custom and s.from >= target then break end
     local finish = math.min(s.to, custom or s.to)
     local mine = skill and skill >= s.from and skill < finish
     local done = skill and skill >= finish
-    T(s.from .. "-" .. finish, 8, y + 4, 60, "label", done and C.goldDim or C.gold, "RIGHT")
-    local height = math.max(22, 8 + T(s.name or s.title, 78, y + 4, W - 184, "body", done and C.dim or C.light))
-    if mine then rect(0, y, 3, height, C.edge, "border") end
-    if index == i then rect(0, y, W, height, { C.accent[1], C.accent[2], C.accent[3], 0.18 }, nil, 2)
-    elseif i % 2 == 0 then rect(0, y, W, height, { 1, 1, 1, 0.035 }) end
+    local height = math.max(26, 10 + T(s.name or s.title, 120, y + 6, W - 300, "body", done and C.dim or C.light))
+    T(s.from .. "-" .. finish, 16, y + 7, 60, "label", done and C.goldDim or C.gold, "RIGHT")
+    if s.icon then
+      local g = K.glyph(V, s.icon, 88, y + (height - 20) / 2, 20)
+      if g and done then g:SetVertexColor(0.55, 0.55, 0.55) end
+    end
+    if index == i then rect(8, y, W - 16, height, { C.accent[1], C.accent[2], C.accent[3], 0.18 }, nil, 2)
+    elseif i % 2 == 0 then rect(8, y, W - 16, height, { 1, 1, 1, 0.035 }) end
+    if mine then rect(8, y, 3, height, C.accent, "border", 1) end
+    local tag, tagColor
+    if mine then tag, tagColor = "NOW", C.accent
+    elseif index == i and browsing then tag, tagColor = "VIEWING", C.gold
+    elseif done then tag, tagColor = "DONE", C.green
+    elseif s.item then tag, tagColor = (s.source or ""):find("^Quest") and "QUEST" or "BUY", C.gold end
+    if tag then K.pill(V, tag, W - 176, y + (height - 16) / 2, 56, tagColor, 16) end
     local n = s.name and ns.craftsLeft(s, custom and mine and skill or s.from, finish)
-    if n then T(tostring(n), W - 104, y + 5, 94, "small", C.dim, "RIGHT") end
-    hit(0, y, W, height, s.from .. "-" .. finish .. ": " .. (s.name or s.title), plain(s.note), function()
+    if n then T(tostring(n), W - 120, y + 8, 100, "small", C.dim, "RIGHT") end
+    hit(8, y, W - 16, height, s.from .. "-" .. finish .. ": " .. (s.name or s.title), plain(s.note), function()
       -- your own step takes you back to "do this now"
       picked[key] = (not mine) and { index = i, at = skill } or nil
-      ui.refresh()
+      ns.ui.refresh()
       ui.scrollTo(stepY)
     end)
     y = y + height + 2
     for at, note in pairs(P.notes or {}) do
       if tonumber(at) == finish then
-        y = y + T("At " .. at .. ": " .. plain(note), 78, y, W - 90, "small", C.dim) + 4
+        y = y + T("At " .. at .. ": " .. plain(note), 120, y, W - 140, "small", C.dim) + 4
       end
     end
   end
   y = y + 10
+  box(0, routeTop, W, y - routeTop, C.panel, C.edgeSoft)
+  y = y + 14
+
+  -- recipes the route needs from a vendor, a quest or the world: who, where, and the way there
+  local buys = recipeBuys(key, P)
+  if #buys > 0 then
+    top = y
+    y = cardHead(V, 0, y, W, "RECIPES TO BUY", BUY_ICON, "Not taught by trainers")
+    for _, r in ipairs(buys) do
+      local past = skill and r.step.to and skill >= r.step.to
+      local text, place = ns.profWhereText(key, r.step)
+      local state, stateColor
+      if r.known == true then state, stateColor = "KNOWN", C.green
+      elseif r.bags and r.bags > 0 then state, stateColor = "IN BAGS", C.green
+      elseif past then state, stateColor = "PASSED", C.dim
+      elseif r.kind == "quest" then state, stateColor = "QUEST", C.gold
+      elseif r.kind == "find" then state, stateColor = "FIND", C.dim
+      elseif skill and skill + 25 >= r.learn then state, stateColor = "BUY SOON", C.accent
+      else state, stateColor = "BUY", C.gold end
+      K.seal(V, r.step.icon or BUY_ICON, 18, y + 3, 26)
+      local h = T(r.item, 56, y, W - 230, "body", (past or r.known) and C.dim or C.light)
+      local why = "Skill " .. r.learn .. (r.step.name and r.step.name ~= r.item:gsub("^[^:]+: ", "") and (" for " .. r.step.name) or "")
+      h = h + T(why, 56, y + h + 2, W - 230, "small", C.goldDim or C.dim) + 2
+      h = h + T(place and text or plain(r.step.source or ""), 56, y + h + 2, W - 72, "small", C.dim) + 4
+      K.pill(V, state, W - 166, y + 2, 72, stateColor)
+      if place and not (r.known or past) then
+        local pointing = ns.questErrand and ns.questErrand()
+        local on = pointing and pointing.npc == place.name
+        btn(on and "Back to step" or "Show the way", W - 88, y, 76, function()
+          ns.profShowWay(place, (r.kind == "quest" and "Quest for " or "Buy ") .. r.item)
+          ns.ui.refresh()
+        end, on, "Point the arrow at " .. place.name .. " in " .. place.zone .. ".", true).codexLabel = "Way to " .. r.item
+      end
+      y = y + math.max(34, h + 8)
+    end
+    y = y + 4
+    box(0, top, W, y - top, C.panel, C.edgeSoft)
+    y = y + 14
+  end
 
   -- Shopping list and its scope controls.
   if #list > 0 or (crafting and (limit or custom)) then
     materialsY = y
     top = y
-    y = y + 12
-    T("SHOPPING LIST TO " .. (upto or 300), 16, y, W - 32, "label", C.gold)
-    T(skill and ("from " .. skill) or "from 1", 16, y, W - 32, "small", C.dim, "RIGHT")
-    y = y + 20
+    y = cardHead(V, 0, y, W, "SHOPPING LIST TO " .. (upto or 300), "INV_Misc_Bag_10", skill and ("from " .. skill) or "from 1")
     if limit or custom then
       local mine = which == "cap"
       local labels = limit and { "To " .. limit .. (mine and " (your cap)" or " (next cap)"), "To 300" } or { "To 300" }
@@ -548,7 +617,7 @@ local function renderer(_, snapshot)
         not custom and (upto and 1 or #labels) or nil, function(i)
           targets[key] = nil
           shopAll = i == #labels
-          ui.refresh()
+          ns.ui.refresh()
         end) + 10
     end
     if #list == 0 then
@@ -567,19 +636,19 @@ local function renderer(_, snapshot)
         local use = shared and ("includes " .. m.via.raw .. " for ") or "for "
         text = text .. " (" .. use .. m.via.n .. " " .. what .. (h and (", you have " .. h) or "") .. ")"
       end
-      rowH = math.max(rowH, (T(text, cx, y, col - 8, "body", C.light)))
+      local gem = rect(cx, y + 5, 4, 4, { C.gold[1], C.gold[2], C.gold[3], 0.7 }, "border", 1, "gem")
+      if gem.SetRotation then gem:SetRotation(math.rad(45)) end
+      rowH = math.max(rowH, (T(text, cx + 10, y, col - 18, "body", C.light)))
       if i % 2 == 0 or i == #list then y = y + math.max(18, rowH + 4); rowH = 0 end
     end
     y = y + T("Estimates account for yellow and green recipes, which can take extra crafts.", 16, y + 4, W - 32,
       "small", C.dim) + 14
-    box(0, top, W, y - top, C.panel, C.edge)
-    y = y + 12
+    box(0, top, W, y - top, C.panel, C.edgeSoft)
+    y = y + 14
   end
   if P.cloth then
     top = y
-    y = y + 12
-    T("CLOTH", 16, y, W - 32, "label", C.gold)
-    y = y + 20
+    y = cardHead(V, 0, y, W, "CLOTH", "INV_Fabric_Linen_01")
     local need = ns.profClothFor(key, (ns.profStep(key, skill or 1)))  -- your step's, not a browsed one
     local rows = {}
     for _, c in ipairs(P.cloth) do if c.name == need then rows[#rows + 1] = c end end
@@ -593,15 +662,13 @@ local function renderer(_, snapshot)
     end
     y = y + T("Thread, dyes and Bleach: Tailoring and trade supply vendors (most trainers have one nearby).", 16, y + 2,
       W - 32, "small", C.dim) + 12
-    box(0, top, W, y - top, C.panel, C.edge)
-    y = y + 12
+    box(0, top, W, y - top, C.panel, C.edgeSoft)
+    y = y + 14
   end
   if P.disenchant then
     top = y
-    y = y + 12
-    T("DISENCHANTING", 16, y, W - 32, "label", C.gold)
-    y = y + 20
-    y = y + T(plain(P.disenchant.note or ""), 16, y, W - 32, "small", C.inkSoft) + 6
+    y = cardHead(V, 0, y, W, "DISENCHANTING", "INV_Enchant_DustStrange")
+    y = y + T(plain(P.disenchant.note or ""), 16, y, W - 32, "small", C.dim) + 6
     local need = ns.deNeeded(key, (ns.profStep(key, skill or 1)))
     local function wanted(b)
       return need[b.dust] or need[b.essence] or (b.shard and need[b.shard]) or (b.epic and need[b.epic])
@@ -618,8 +685,7 @@ local function renderer(_, snapshot)
     y = y + T("3 Lesser make 1 Greater, and back: right-click the essence.", 16, y + 3, W - 32, "small", C.dim) + 10
     local items = ns.deBagItems(key)
     if items then
-      T("IN YOUR BAGS", 16, y, W - 32, "label", C.goldDim)
-      y = y + 18
+      y = y + K.label(V, "IN YOUR BAGS", 16, y, W - 32, C.goldDim)
       if #items == 0 then
         y = y + T("No material estimates for gear in your bags.", 16, y, W - 32, "small", C.dim) + 4
       else
@@ -637,23 +703,111 @@ local function renderer(_, snapshot)
         end
       end
     end
-    y = y + 8
-    box(0, top, W, y - top, C.panel, C.edge)
-    y = y + 12
+    y = y + 10
+    box(0, top, W, y - top, C.panel, C.edgeSoft)
+    y = y + 14
   end
   if P.camp then
     top = y
-    y = y + 12
-    T("CAMP OBJECTS", 16, y, W - 32, "label", C.gold)
-    y = y + 20
+    y = cardHead(V, 0, y, W, "CAMP OBJECTS", "INV_Misc_Bag_EnchantedRunecloth")
     for _, c in ipairs(P.camp) do
       y = y + T(c.skill .. "  " .. c.name .. "  -  " .. plain(c.source) .. ". " .. plain(c.text), 16, y, W - 32, "small", C.light) + 4
     end
-    y = y + 8
-    box(0, top, W, y - top, C.panel, C.edge)
-    y = y + 12
+    y = y + 10
+    box(0, top, W, y - top, C.panel, C.edgeSoft)
+    y = y + 14
   end
   return y
+end
+
+local function renderer(_, snapshot)
+  local root = ns.ui
+  local C = ns.C
+  local canvasWidth, viewport = root.canvasSize()
+  local V = K.view(root, PAGE_X, 0, canvasWidth - PAGE_X)
+  local names = profNames()
+  local height
+
+  snapshot = snapshot or ns.profSkillSnapshot()
+  displayed = snapshot
+  local learned, hidden, unavailable = {}, false, false
+  for _, key in ipairs(ns.PROF_ORDER) do
+    local reading = snapshot[key]
+    if reading then
+      if reading.rank then learned[#learned + 1] = key end
+      hidden = hidden or reading.hidden
+      unavailable = unavailable or reading.unavailable
+    end
+  end
+  if pending then
+    local reading = snapshot[pending]
+    if reading and reading.rank then choose(pending)
+    elseif not (reading and (reading.hidden or reading.unavailable)) then pending = nil end
+  end
+  local selected = shown and snapshot[shown]
+  if not (selected and selected.rank) then
+    if not pending and selected and (selected.hidden or selected.unavailable) then pending = shown end
+    shown = learned[1]
+  end
+  if browse and snapshot[browse] and snapshot[browse].rank then choose(browse) end -- learned it meanwhile
+
+  -- the guides the client says you haven't learned (a closed Skills heading or a failed read could be
+  -- hiding one you have, so those hide the list)
+  local others = {}
+  for _, k in ipairs(ns.PROF_ORDER) do
+    local r = snapshot[k]
+    if ns.P and ns.P[k] and r and not (r.rank or r.hidden or r.unavailable) then others[#others + 1] = k end
+  end
+  local picker = (grid or not (browse or shown)) and #others > 0
+
+  -- the spine: your professions, then Other guides
+  local entries = {}
+  for _, k in ipairs(learned) do
+    local r = snapshot[k]
+    entries[#entries + 1] = { k, ns.P[k].name, ns.P[k].icon, ns.P[k].name, "Show the " .. ns.P[k].name .. " guide.", nil, nil,
+      r.rank .. (r.cap and (" / " .. r.cap) or "") }
+  end
+  if browse and not grid then
+    entries[#entries + 1] = { "browse", ns.P[browse].name, ns.P[browse].icon, "Reading " .. ns.P[browse].name,
+      "The guide you're reading.", nil, nil, "not learned" }
+  end
+  if (#learned > 0 or browse) and #others > 0 then
+    entries[#entries + 1] = { "others", #learned > 0 and "Other guides" or "All guides", OTHER_ICON,
+      #learned > 0 and "Other guides" or "All guides",
+      "Browse trainers, leveling routes and shopping lists for other professions.", #others, C.dim }
+  end
+  local active = picker and "others" or (browse and "browse") or shown
+  local railH = ns.windowFitsPage() and 470 or math.max(470, viewport or 0)
+
+  local ok, err = pcall(function()
+    if names == "" then
+      height = V.T("No profession guides in this build.", 0, 0, V.W, "body", C.dim) + 10
+      return
+    end
+    if picker then
+      height = pickerPage(V, 0, learned, others, hidden, unavailable)
+    elseif browse or shown then
+      height = page(V, snapshot, learned, others, hidden, unavailable)
+    else
+      local y = K.header(V, V.W, "PROFESSION GUIDES", "Your professions")
+      if hidden then y = y + V.T("In the character window, open Skills and expand Professions.", 0, y, V.W, "body", C.dim) + 10 end
+      if unavailable then y = y + V.T("Profession skills are unavailable right now.", 0, y, V.W, "body", C.dim) + 10 end
+      height = y
+    end
+  end)
+  if not ok then error(err) end
+  local bottom = K.spine(root, math.max(railH, height + 8), "PROFESSIONS", entries, active, function(k)
+    if k == "others" then grid = not grid
+    elseif k ~= "browse" then choose(k)
+    else grid = false end
+    root.refreshTop()
+  end, RAIL_W)
+  if #learned == 0 and not browse then
+    root.T(hidden and "Open Skills to read yours" or "None learned yet", 10, bottom + 4, RAIL_W - 20, "small", C.dim, "CENTER")
+  end
+  height = math.max(470, height + 8)
+  if K.on() then ns.art.book.leather(root, C, 0, 0, canvasWidth, math.max(height, viewport or 0)) end
+  return height
 end
 
 ns.addTab("professions", "Professions", renderer)

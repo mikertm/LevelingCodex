@@ -1,5 +1,10 @@
 # Leveling Codex
 
+## v0.37.1
+
+- **A new look for the Professions tab.** It's now bound like the Journey and the Quests tab: your professions down a leather spine on the left with their skill, a header naming your rank, dark cards for your skill, training and the route, and the step to do now on a sheet of paper. Route rows carry their recipe icon and a tag (Now, Done, Viewing, Buy, Quest), the step shows its colour (orange, yellow, green), and Other guides opens a picker of cards.
+- **Recipes to buy.** Each guide lists every recipe a trainer doesn't teach (plans, patterns, formulas, schematics, cookbook recipes and quest rewards): the skill it's for, who sells or gives it and where, whether you know it, have it in your bags or should buy it soon, and **Show the way** points the arrow at that vendor.
+
 ## v0.37.0
 
 - **Each module has its own name.** The parts of the Codex now go by their own names in the AddOns list, in chat and on their cards: Auction Codex, Journey Codex, Quest Codex, Talent Codex, Profession Codex, Loot Codex, Stats Codex, Endgame Codex and Helper Codex. The Leveling Codex is the shared window that holds them. Each also has its own entry in Esc > Options > AddOns with its own settings. Nothing to reinstall: folders and saved settings are unchanged.
