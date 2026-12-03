@@ -166,11 +166,7 @@ local function stockStore()
   return d.shopStock[r]
 end
 
-local function count(name, bank)
-  if not GetItemCount then return nil end
-  local ok, n = pcall(GetItemCount, name, bank or nil)
-  return ok and tonumber(n) or nil
-end
+local function count(name, bank) return ns.itemCount(name, bank) end
 function Sp.bags(name) return count(name) or 0 end
 function Sp.bank(name)
   local all, bags = count(name, true), count(name)
@@ -193,7 +189,7 @@ end
 -- Your bags and bank by material name, for the other characters' lists (only reagents any recipe
 -- or route uses, plus your list's items).
 function Sp.recordStock()
-  if not GetItemCount then return end
+  if not ns.itemCountAPI() then return end
   local items = {}
   local function look(name)
     local n = count(name, true)

@@ -225,11 +225,8 @@ end
 
 -- Parts first when you have too few for the step, can make a batch, and know both recipes.
 local function partFirst(key, step)
-  if not GetItemCount then return nil end
-  local function count(item)
-    local ok, n = pcall(GetItemCount, item)
-    return (ok and tonumber(n)) or 0
-  end
+  if not ns.itemCountAPI() then return nil end
+  local function count(item) return ns.itemCount(item) or 0 end
   if not findRecipe(step.name) then return nil end
   for _, m in ipairs(step.mats or {}) do
     local part = ns.profPart(key, m[1])
@@ -402,11 +399,7 @@ local function watchRoot(f)
   pcall(f.HookScript, f, "OnHide", function() if guide.open then hideGuide() end end)
 end
 
-local function itemCount(name)
-  if not GetItemCount then return 0 end
-  local ok, n = pcall(GetItemCount, name)
-  return ok and tonumber(n) or 0
-end
+local function itemCount(name) return ns.itemCount(name) or 0 end
 
 -- Where to learn a recipe: the place for your faction, else the guide's source text.
 learnText = function(key, step)

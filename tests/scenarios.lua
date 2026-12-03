@@ -12301,6 +12301,13 @@ function S.noGlobalItemInfo()
   GetItemInfo = nil
 end
 
+-- The owner's report "says i need 10 peacebloom have 0, i have 10 in my bag": WoW: Forever, like
+-- retail, counts items through C_Item.GetItemCount, and the Shopping tab (and the profession
+-- guides) asked only the old global. The scenarios after this one run without the global.
+function S.noGlobalItemCount()
+  GetItemCount = nil
+end
+
 -- Vendor: repairs with your own money once the junk money is in, or says it's short.
 function S.vendorRepair()
   S.login()

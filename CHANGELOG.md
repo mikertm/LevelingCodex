@@ -9,6 +9,7 @@
 - **A new look for the Professions tab.** It's now bound like the Journey and the Quests tab: your professions down a leather spine on the left with their skill, a header naming your rank, dark cards for your skill, training and the route, and the step to do now on a sheet of paper. Route rows carry their recipe icon and a tag (Now, Done, Viewing, Buy, Quest), the step shows its colour (orange, yellow, green), and Other guides opens a picker of cards.
 - **Recipes to buy.** Each guide lists every recipe a trainer doesn't teach (plans, patterns, formulas, schematics, cookbook recipes and quest rewards): the skill it's for, who sells or gives it and where, whether you know it, have it in your bags or should buy it soon, and **Show the way** points the arrow at that vendor.
 - **Remove a material from the Professions shopping list.** Each material has a **Remove** button for things you already have plenty of (Empty Vials, thread): it stays listed, marked removed, and leaves the costs. It's the same choice as unticking it in the auction house's Shopping tab, so it follows you there. The list is now one material per line, so long rows no longer run into each other.
+- Fixed: the Shopping tab and the profession guides said you had none of a material that was in your bags ("need 10 Peacebloom, have 0"). They now count your bags and bank the way Forever expects.
 - Fixed: **Show the way** no longer spills out of its button, and switching the shopping list between your cap and 300 keeps your place on the page instead of jumping to the top.
 
 ## v0.37.0

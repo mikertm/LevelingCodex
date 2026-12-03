@@ -1231,6 +1231,8 @@ def main():
         runs.append(("WARRIOR/%s/auction-trade" % variant, "WARRIOR", minimal, ["auctionTrade"]))
         runs.append(("WARRIOR/%s/auction-shopping" % variant, "WARRIOR", minimal, ["skills:AL;10;75:professions", "auctionShopping"]))
         if not minimal:
+            runs.append(("WARRIOR/full/c-item-count", "WARRIOR", False, ["noGlobalItemCount", "skills:AL;10;75:professions", "auctionShopping"]))
+            runs.append(("WARRIOR/full/c-item-count-prof", "WARRIOR", False, ["noGlobalItemCount", "skills:HE;1;75,AL;1;75:professions:Alliance:Human", "login", "profRecipesToBuy"]))
             runs.append(("WARRIOR/full/auction-quick-sell", "WARRIOR", False, ["auctionQuickSell"]))
             runs.append(("WARRIOR/full/auction-quick-sell-kept", "WARRIOR", False, ["auctionQuickSellKept"]))
             runs.append(("WARRIOR/full/auction-live-off", "WARRIOR", False, ["auctionLiveOff"]))

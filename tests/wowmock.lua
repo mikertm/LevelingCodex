@@ -1616,6 +1616,18 @@ function GetItemInfo(ref)
   return it.name,tostring(ref),it.quality or 2,it.itemLevel or 20,it.level or 1,"Armor","Cloth",1,it.slot or "INVTYPE_CHEST",134400,0,it.classID or 4,it.subclassID or 1
 end
 C_Item.GetItemInfo=GetItemInfo
+-- C_Item.GetItemCount (Forever's; scenario noGlobalItemCount drops the old global): a name, or an ID
+-- the cache knows by MOCK.itemIDs.
+local mockItemCount = GetItemCount
+function C_Item.GetItemCount(item, includeBank)
+  -- a scenario's own GetItemCount (bag fixtures, cooldown tests) keeps answering through C_Item too
+  if GetItemCount and GetItemCount ~= mockItemCount then return GetItemCount(item, includeBank) end
+  if type(item) == "number" and MOCK.bags[item] == nil and MOCK.bank[item] == nil then
+    for name, id in pairs(MOCK.itemIDs) do if id == item then item = name break end end
+  end
+  if item == nil then return 0 end
+  return (MOCK.bags[item] or 0) + (includeBank and MOCK.bank[item] or 0)
+end
 function GetInventoryItemLink(unit,slot) return MOCK.equipped[slot] end
 function GetItemStats(ref,output)
   local it=lootItem(ref)

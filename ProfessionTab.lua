@@ -141,11 +141,7 @@ local function colorsLine(step)
   return "Turns yellow at " .. step.yellow .. ", green at " .. green .. " and grey at " .. step.grey .. "."
 end
 
-local function have(item)
-  if not GetItemCount then return nil end
-  local ok, n = pcall(GetItemCount, item)
-  return ok and tonumber(n) or nil
-end
+local function have(item) return ns.itemCount(item) end
 
 -- "Blacksmithing, Mining and Tailoring": the guided professions' names.
 local function profNames()
@@ -461,7 +457,7 @@ local function page(V, snapshot, learned, others, hidden, unavailable)
       rect(22, y + 2, W - 44, 1, { 0, 0, 0, 0.18 }, "border")
       y = y + 10
       T("MATERIALS FOR THIS STEP", 22, y, W - 140, "label", soft)
-      if GetItemCount then T("IN BAGS", W - 116, y, 94, "label", soft, "RIGHT") end
+      if ns.itemCountAPI() then T("IN BAGS", W - 116, y, 94, "label", soft, "RIGHT") end
       y = y + 18
     end
     for _, m in ipairs(mats) do

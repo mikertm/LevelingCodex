@@ -119,6 +119,35 @@ function ns.itemInfo(item)
   return okValues(pcall(get, item))
 end
 
+-- GetItemCount: C_Item.GetItemCount where the client has it (WoW: Forever, like retail, moved it there:
+-- the Shopping tab asked only the old global and said "have 0" with 10 Peacebloom in the bags), else
+-- the classic global. A name the call doesn't count is tried again by its item ID. nil without either
+-- call or on an error; `bank` adds the bank.
+function ns.itemCountAPI()
+  if type(C_Item) == "table" and type(C_Item.GetItemCount) == "function" then return C_Item.GetItemCount end
+  if type(GetItemCount) == "function" then return GetItemCount end
+end
+local function countWith(get, item, bank)
+  local ok, n = pcall(get, item, bank and true or nil)
+  return ok and tonumber(n) or nil
+end
+function ns.itemCount(item, bank)
+  local get = ns.itemCountAPI()
+  if not get or item == nil then return nil end
+  local n = countWith(get, item, bank)
+  if (n == nil or n == 0) and type(item) == "string" then
+    local instant = (type(C_Item) == "table" and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    local ok, id = false, nil
+    if type(instant) == "function" then ok, id = pcall(instant, item) end
+    id = ok and tonumber(id) or nil
+    if id then
+      local byID = countWith(get, id, bank)
+      if byID and (n == nil or byID > n) then n = byID end
+    end
+  end
+  return n
+end
+
 -- Timers: C_Timer when the client has it, else a small OnUpdate scheduler.
 local jobs, clock
 local function schedule(sec, fn, every)

@@ -17,11 +17,7 @@ function ns.profPart(key, item)
   end
 end
 
-local function bagCount(item)
-  if not GetItemCount then return nil end
-  local ok, n = pcall(GetItemCount, item)
-  return ok and tonumber(n) or nil
-end
+local function bagCount(item) return ns.itemCount(item) end
 
 -- Units of a part its raw materials can produce, limited by the scarcest reagent.
 function ns.profPartAvailable(part)
