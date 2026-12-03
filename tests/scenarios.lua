@@ -12694,9 +12694,10 @@ function S.auctionTools()
   local deals = findButton(AuctionHouseFrame, function(l) return l == "Deals" end)
   local sell = findButton(AuctionHouseFrame, function(l) return l == "Quick Sell" end)
   local scan = findButton(AuctionHouseFrame, function(l) return l == "Scan" end)
-  check(market and deals and sell and scan and deals:GetParent() == AuctionHouseFrame and market._points[1][2] == tabButton
-    and deals._points[1][2] == market and sell._points[1][2] == deals and scan._points[1][2] == sell,
-    "Market, Deals, Quick Sell and Scan are tabs of their own after Codex")
+  local shopping = findButton(AuctionHouseFrame, function(l) return l == "Shopping" end)
+  check(market and deals and sell and scan and shopping and deals:GetParent() == AuctionHouseFrame and market._points[1][2] == tabButton
+    and deals._points[1][2] == market and shopping._points[1][2] == deals and sell._points[1][2] == shopping and scan._points[1][2] == sell,
+    "Market, Deals, Shopping, Quick Sell and Scan are tabs of their own after Codex")
   click(AuctionHouseFrame, "Deals")
   check(panel:IsShown() and questText(panel, "CODEX DEALS"), "the Deals tab opens its page")
   click(AuctionHouseFrame, "Codex")
@@ -18323,4 +18324,146 @@ function S.journeyOverview()
     local tale = J.overview.tale()
     check(not tale:find("no boss", 1, true) and not tale:find("%%"), style .. " tells a bossless dungeon cleanly: " .. tale)
   end
+end
+
+-- The Shopping tab (AuctionShop.lua): the Alchemy route to your cap less bags, bank and another
+-- character, priced from the store, bought with the deal flow (search, buy, confirm), the Pay up to
+-- cap, any recipe added by name, the slash command. Run with skills:AL;10;75.
+function S.auctionShopping()
+  local day = math.floor((1700000000 + math.floor(MOCK.time)) / 86400)
+  local function hist(name, low, n)
+    return { name = name, low = low, med = low, n = n, at = 1700000000,
+      days = { [day - 2] = { low = low, med = low }, [day - 1] = { low = low, med = low }, [day] = { low = low, med = low } } }
+  end
+  LevelingCodexDB = LevelingCodexDB or {}
+  LevelingCodexDB.auction = { version = 1, realms = { Mockrealm = { items = {
+    [2447] = hist("Peacebloom", 20, 200), [765] = hist("Silverleaf", 10, 60), [785] = hist("Mageroyal", 30, 40),
+    [2449] = hist("Earthroot", 25, 40), [2589] = hist("Linen Cloth", 15, 100) } } } }
+  LevelingCodexDB.shopStock = { Mockrealm = { Altchar = { at = 1, items = { Earthroot = 500 } } } }
+  MOCK.bags["Peacebloom"] = 4
+  MOCK.bank["Silverleaf"] = 5
+  MOCK.money = 1000000
+  MOCK.auctions = {
+    { id = 2447, name = "Peacebloom", count = 200, buyout = 4000 },
+    { id = 765, name = "Silverleaf", count = 10, buyout = 100 }, { id = 765, name = "Silverleaf", count = 100, buyout = 10000 },
+    { id = 785, name = "Mageroyal", count = 40, buyout = 1200 },
+    { id = 2589, name = "Linen Cloth", count = 50, buyout = 750 },
+  }
+  S.login()
+  if MOCK.minimal then check(not _G.LevelingCodexAHPanel, "no Codex tabs without the modern auction house"); return end
+  local Sp = MOCK.ns.auctionShop
+  check(Sp and #MOCK.ns.recipeBook > 2000, "the recipe book is loaded")
+  MOCK.openAuction()
+  MOCK.advance(2)
+  click(AuctionHouseFrame, "Shopping")
+  local card = _G.LevelingCodexAHPanel
+  check(card:IsShown() and questText(card, "Peacebloom") and questText(card, "Silverleaf"), "Shopping lists the route's materials")
+  local rows = Sp.rows("all", "cap")
+  local byName = {}
+  for _, r in ipairs(rows) do byName[r.name] = r end
+  local route = {}
+  for _, m in ipairs(MOCK.ns.profShopping("ALCHEMY", 10, 75, 75)) do route[m[1]] = m[2] end
+  check(byName.Peacebloom.need == route.Peacebloom and byName.Peacebloom.bags == 4
+    and byName.Peacebloom.buy == route.Peacebloom - 4, "bags count against what's needed")
+  check(byName.Silverleaf.bank == 5 and byName.Silverleaf.buy == route.Silverleaf - 5, "the bank counts too")
+  check(byName["Empty Vial"].vendor and questText(card, "VENDOR"), "vials are a vendor's")
+  if byName.Earthroot then
+    check(byName.Earthroot.alts >= byName.Earthroot.need and byName.Earthroot.buy == 0, "another character's stock counts")
+  end
+  check(questText(card, "COST NOW") and questText(card, "GOLD AFTER"), "the totals show")
+  -- buy: search, buy (the list's quantity), confirm
+  local want = byName.Peacebloom.buy
+  click(card, "Shop Peacebloom")
+  MOCK.advance(1)
+  check(Sp.action(Sp.rows("all", "cap")[1]) and Sp.quote(2447) and Sp.quote(2447).qty == want, "the search quotes only what the list needs")
+  check(#MOCK.purchases == 0, "nothing is bought by the search")
+  click(card, "Shop Peacebloom")
+  MOCK.advance(1)
+  check(#MOCK.purchases == 0 and Sp.quote(2447).stage == "confirm", "a stack asks to confirm the total")
+  click(card, "Shop Peacebloom")
+  MOCK.advance(1)
+  check(#MOCK.purchases == 1 and MOCK.purchases[1].id == 2447 and MOCK.purchases[1].qty == want
+    and chatHas("for your shopping list"), "Confirm buys them")
+  check(not MOCK.ns.auctionTrade.notes().paid[2447], "a shopping buy isn't a flip in the trade record")
+  MOCK.bags["Peacebloom"] = 4 + want
+  MOCK.event("BAG_UPDATE_DELAYED")
+  check(not Sp.quote(2447) and (function() for _, r in ipairs(Sp.rows("all", "cap")) do if r.name == "Peacebloom" then return r.buy == 0 end end end)(),
+    "the list updates from the bags")
+  -- Pay up to: Silverleaf usually costs 10c; +25% stops at 13c, so only the cheap ten are bought
+  click(card, "Shop Silverleaf")
+  MOCK.advance(1)
+  check(Sp.quote(765) and Sp.quote(765).qty == 10, "Pay up to leaves the dear listings")
+  click(card, "Pay Any")
+  click(card, "Shop Silverleaf")
+  MOCK.advance(1)
+  -- the old quote (ten) is kept until searched again; a new search with Any price sees them all
+  MOCK.ns.auctionTrade.cancelBuy(765)
+  click(card, "Shop Silverleaf")
+  MOCK.advance(1)
+  check(Sp.quote(765) and Sp.quote(765).qty == byName.Silverleaf.buy, "Any price takes what's needed")
+  click(card, "Pay +25%")
+  -- untick an item: out of the totals and buying
+  local before = Sp.totals(Sp.rows("all")).items
+  click(card, "Tick Silverleaf")
+  check(Sp.skipped("Silverleaf") and Sp.totals(Sp.rows("all")).items == before - 1, "an unticked item leaves the totals")
+  click(card, "Tick Silverleaf")
+  check(not Sp.skipped("Silverleaf"), "ticking it again brings it back")
+  -- a target skill, the steps with their cost, a budget
+  click(card, "Shop for Alchemy")
+  click(card, "Shop To a skill")
+  click(card, "Skill -25")
+  click(card, "Skill -25")
+  check(Sp.skillTarget() == 100 and questText(card, "REACHES SKILL") and questText(card, "100"), "a skill target of 100")
+  local want100 = {}
+  for _, m in ipairs(MOCK.ns.profShopping("ALCHEMY", 10, 75, 100)) do want100[m[1]] = m[2] end
+  for _, r in ipairs(Sp.rows("ALCHEMY")) do check(r.need == want100[r.name], "the list stops at 100: " .. r.name) end
+  click(card, "Show Steps")
+  check(questText(card, "Elixir of Minor Defense") and questText(card, "total"), "Steps shows each step with its cost")
+  click(card, "Shop to 55")
+  check(Sp.mode() == "skill" and Sp.skillTarget() == 55, "a step's button sets the target")
+  click(card, "Shop On a budget")
+  click(card, "Budget 1g")
+  local alch
+  for _, p in ipairs(Sp.learned()) do if p.key == "ALCHEMY" then alch = p end end
+  local reach, spent = Sp.budgetReach(alch, 10000)
+  check(reach and spent <= 10000 and (reach == 300 or Sp.costTo(alch, reach + 1) > 10000), "the budget's reach is the highest skill it pays for")
+  check(questText(card, tostring(reach)) and questText(card, "for 1g"), "the page says how far 1g gets you")
+  click(card, "Show Materials")
+  click(card, "Shop To 75 (your cap)")
+  click(card, "Shop for Everything")
+  -- your own list: any recipe by name
+  LevelingCodexAHShopBox:SetText("Heavy Linen Ban")
+  LevelingCodexAHShopBox:GetScript("OnTextChanged")(LevelingCodexAHShopBox, true) -- as typed
+  click(card, "Add Heavy Linen Bandage")
+  check(chatHas("Shopping list: 1 x Heavy Linen Bandage %(First Aid recipe%)"), "a recipe joins the list")
+  click(card, "More Heavy Linen Bandage")
+  click(card, "More Heavy Linen Bandage")
+  check(Sp.list()[1].n == 3, "+ adds crafts")
+  click(card, "Shop for My list (1)")
+  check(questText(card, "Linen Cloth") and not questText(card, "Silverleaf"), "My list shows only its materials")
+  local linen
+  for _, r in ipairs(Sp.rows("mine")) do if r.name == "Linen Cloth" then linen = r end end
+  check(linen and linen.need == 6, "three bandages need six linen")
+  -- parts you can make become their materials: three bolts are six linen; off, the bolts are bought
+  Sp.add("Brown Linen Robe", 1)
+  local function mine(name)
+    for _, r in ipairs(Sp.rows("mine")) do if r.name == name then return r end end
+  end
+  check(mine("Linen Cloth").need == 12 and not mine("Bolt of Linen Cloth") and mine("Coarse Thread").vendor, "a robe's bolts become linen")
+  click(card, "Make the parts myself")
+  check(mine("Bolt of Linen Cloth").need == 3 and mine("Linen Cloth").need == 6, "without making parts the bolts are bought")
+  click(card, "Make the parts myself")
+  Sp.remove(2)
+  slash("shop add Rough Stone 20")
+  check(chatHas("Shopping list: 20 x Rough Stone %(item%)"), "/codex shop add takes an item")
+  slash("shop")
+  check(chatHas("Shopping list: .* to buy across"), "/codex shop sums it up")
+  click(card, "Remove Rough Stone")
+  check(#Sp.list() == 1, "x removes an entry")
+  click(card, "Clear shopping list")
+  click(card, "Clear shopping list")
+  check(#Sp.list() == 0, "Clear takes two clicks")
+  check(not MOCK.ns.auctionPanel.lastError, "the page draws without errors: " .. tostring(MOCK.ns.auctionPanel.lastError))
+  slash("debug")
+  check(chatHas("shopping list: %d+ recipes known"), "/codex debug reports the shopping list")
 end

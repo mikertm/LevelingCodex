@@ -97,6 +97,8 @@ Auction.lua
 AuctionTrade.lua
 AuctionMarket.lua
 AuctionShare.lua
+RecipeData.lua
+AuctionShop.lua
 AuctionPanel.lua
 Journey.lua
 JourneyBook.lua

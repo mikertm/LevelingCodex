@@ -29,7 +29,7 @@ FEATURES = {
         JourneyDungeons JourneyParty JourneyOverview JourneyMirth JourneyHonours JourneyAPI
     """),
     "Stats": ("Stats Codex", "Pace Stats Gold"),
-    "Auction": ("Auction Codex", "Auction AuctionTrade AuctionMarket AuctionShare AuctionPanel"),
+    "Auction": ("Auction Codex", "Auction AuctionTrade AuctionMarket AuctionShare RecipeData AuctionShop AuctionPanel"),
     "Utilities": ("Helper Codex", "Tracking Vendor Mailbox"),
 }
 SHARED = set("Theme Art SkinSupport QuestClient GuidePacks QuestFlightData Banner Window AddonAPI Gamepad Minimap TrainerGuide Options Init".split())
@@ -42,7 +42,7 @@ NOTES = {
     "Professions": "Profession guides 1-300, the crafting window and trainer cards.",
     "Journey": "A storybook of your adventure in Azeroth.",
     "Stats": "Your leveling pace, level splits and gold.",
-    "Auction": "Auction house prices, deals, the sniper and quick selling.",
+    "Auction": "Auction house prices, deals, the sniper, quick selling and a crafting shopping list.",
     "Utilities": "Sells junk, repairs, takes your mail and keeps gathering tracking on.",
 }
 ASSETS = {

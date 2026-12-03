@@ -724,6 +724,7 @@ local function arm(key)
   return false
 end
 function T.armed(key) return armed[key] and now() - armed[key] < 5 end
+function T.armKey(key) arm(key) end
 
 -- The deposit for posting row (nil when the client doesn't say).
 function T.deposit(row, loc, commodity, qty)
@@ -1130,6 +1131,7 @@ end
 local function netEach(b)
   local d = b.deal
   if d.kind == "vendor" then return d.worth end
+  if d.kind == "shop" then return 0 end
   return b.resaleNet or math.floor(d.worth * (1 - T.CUT))
 end
 T.netEach = netEach
@@ -1182,6 +1184,8 @@ end
 -- The most to pay for one: a vendor deal keeps a profit of at least max(1c, Worth at least); a flip
 -- stops at the Flip at % discount under usual AND leaves at least Worth at least after the 5% cut.
 local function limitFor(deal)
+  -- the shopping list (AuctionShop.lua): its own most-per-unit, no profit involved
+  if deal.kind == "shop" then return deal.maxUnit or deal.worth end
   local minP = math.max(1, T.minProfit())
   local lim
   if deal.kind == "vendor" then
@@ -1312,7 +1316,7 @@ end
 function T.check(deal, fromBatch, browseKey, onDone)
   local C = api()
   if not deal or not deal.id or not has(C, "SendSearchQuery") or purchasePending()
-    or not dealVendorPrice(deal.id, deal) then return false end
+    or (deal.kind ~= "shop" and not dealVendorPrice(deal.id, deal)) then return false end
   if not fromBatch and recheck.active and recheck.active ~= deal.id then
     recheck.queue, recheck.active = {}, nil
   end
@@ -1628,7 +1632,7 @@ local function readCommodity(id)
   end
   table.sort(tiers, function(x, y) return x.unit < y.unit end)
   local found = #tiers
-  if found > 0 and b.deal.kind ~= "vendor" then
+  if found > 0 and b.deal.kind ~= "vendor" and b.deal.kind ~= "shop" then
     b.resale, b.resaleNet, b.nextListing, b.trimmed = resaleFit(b.deal, tiers, above)
   else
     b.resale, b.resaleNet, b.nextListing, b.trimmed = nil, nil, above, 0
@@ -1642,6 +1646,8 @@ local function readCommodity(id)
     b.stage, b.qty, b.total, b.maxUnit, b.quotedAt = "ready", qty, total, maxUnit, now()
     b.allQty, b.allTotal = nil, nil
     quoteEst(b)
+    -- a shopping-list search buys only what the list still needs
+    if b.deal.kind == "shop" and tonumber(b.deal.want) and b.deal.want > 0 and b.deal.want < qty then capCommodity(b, b.deal.want) end
   else
     b.stage, b.why = "none", found > 0 and "no margin" or "gone"
   end
@@ -1739,7 +1745,7 @@ local function readItems(key)
     return (tonumber(x.auction) or 0) < (tonumber(y.auction) or 0)
   end)
   local found = #lots
-  if found > 0 and b.deal.kind ~= "vendor" then
+  if found > 0 and b.deal.kind ~= "vendor" and b.deal.kind ~= "shop" then
     b.resale, b.resaleNet, b.nextListing, b.trimmed = resaleFit(b.deal, lots, above)
   else
     b.resale, b.resaleNet, b.nextListing, b.trimmed = nil, nil, above, 0
@@ -1758,6 +1764,16 @@ local function money() return tonumber(try(GetMoney)) or 0 end
 local function boughtFor(id, deal, qty, total, moreLeft, each, note)
   qty = math.max(1, tonumber(qty) or 1)
   total = math.max(0, tonumber(total) or 0)
+  -- the shopping list: materials for your own crafting, not a trade (no flip record or cost basis)
+  if deal.kind == "shop" then
+    last.buys, last.spent = last.buys + 1, last.spent + total
+    last.buy = { name = deal.name, qty = qty, total = total, est = 0 }
+    local Sp = ns.auctionShop
+    if Sp and Sp.bought then Sp.bought(id, deal.name, qty, total) end
+    ns.sayAs("auction", "Bought " .. qty .. " " .. Q.plain(deal.name) .. " for " .. ns.money(total) .. " (" .. ns.money(math.floor(total / qty + 0.5))
+      .. " each) for your shopping list." .. (moreLeft and moreLeft > 0 and " Click Buy again for the next listing." or "") .. (note or ""))
+    return
+  end
   each = tonumber(each) or (deal.kind == "vendor" and deal.worth or math.floor(deal.worth * (1 - T.CUT)))
   local net = each * qty - total
   last.buys = last.buys + 1
@@ -1928,7 +1944,8 @@ function T.buy(id)
   local C, b = api(), buying[id]
   if not b or not C or purchasePending() or ns.auction.scanning() then return false end
   if b.stage ~= "ready" and b.stage ~= "confirm" then return false end
-  local liveVendor = dealVendorPrice(id, ns.auction.price(id) or b.deal)
+  local shop = b.deal.kind == "shop"
+  local liveVendor = shop and 0 or dealVendorPrice(id, ns.auction.price(id) or b.deal)
   if not liveVendor or (b.deal.kind == "vendor" and liveVendor <= 0) then
     T.cancelBuy(id)
     ns.sayAs("auction", Q.plain(b.deal.name) .. ": skipped, because the Codex doesn't know what a vendor pays for it.")
@@ -1955,7 +1972,8 @@ function T.buy(id)
   if math.max(unit, b.maxUnit or 0) > limit then
     if b.stage == "confirm" then try(C.CancelCommoditiesPurchase) end
     b.stage, b.why = "none", "over limit"
-    ns.sayAs("auction", Q.plain(b.deal.name) .. ": it now costs more than your deal limit (" .. ns.money(math.max(0, limit)) .. "). Check the listings again.")
+    ns.sayAs("auction", Q.plain(b.deal.name) .. ": it now costs more than " .. (shop and "your shopping list's most per item" or "your deal limit")
+      .. " (" .. ns.money(math.max(0, limit)) .. "). Check the listings again.")
     T.refresh()
     return false
   end
@@ -1974,7 +1992,7 @@ function T.buy(id)
       ns.sayAs("auction", "Not enough money: " .. ns.money(b.total) .. " needed.")
       return false
     end
-    local budgetLeft = T.budgetLeft()
+    local budgetLeft = not shop and T.budgetLeft()
     if budgetLeft and b.total > budgetLeft then
       if b.commodity and b.qty > 1 then
         local before = b.qty

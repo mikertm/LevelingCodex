@@ -18,11 +18,12 @@ P.PAGES = {
   { "overview", "Codex", "Your visit, market data and what your guide needs." },
   { "market", "Market", "Biggest movers, hot items, price charts and your wins and losses." },
   { "deals", "Deals", "Listings under vendor price or far under their usual price, and the deal sniper." },
+  { "shopping", "Shopping", "Materials for your profession routes and any recipe you add: what to buy, what it costs, one click each." },
   { "selling", "Quick Sell", "Post your bags at the right price, and watch your auctions for undercuts." },
   { "scan", "Scan", "Full and paged scans, quick searches, settings and item look-up." },
 }
 local page, reopen, picked = "overview", false, false
-local root, panel, body, lookupBox, minBox
+local root, panel, body, lookupBox, minBox, shopBox
 local tabs, ours = {}, {}
 local placedAfter, shows = nil, 0 -- tabs[i] = the button for P.PAGES[i]; ours[button] = true
 local hooked = {}
@@ -101,7 +102,7 @@ end
 -- a full-width plate with an icon and its label; the open one lit with a gold bar. The bottom-tab
 -- art (A.tab's) is faded out while they're side tabs and back when they return to the row.
 local SIDE_ICONS = { overview = ns.ADDON_ICON, market = "INV_Scroll_03", deals = "INV_Misc_Coin_01",
-  selling = "INV_Misc_Bag_10", scan = "INV_Misc_Spyglass_03" }
+  selling = "INV_Misc_Bag_10", scan = "INV_Misc_Spyglass_03", shopping = "INV_Misc_Note_01" }
 local SIDE_W, SIDE_H, SIDE_GAP, SIDE_PAD = 128, 28, 3, 13
 local rail
 local function sideParts(tab, i)
@@ -306,6 +307,8 @@ local function releaseAll()
   end
   if lookupBox then lookupBox:Hide() end
   if minBox then minBox:Hide() end
+  -- hiding an edit box drops its focus: the shopping box stays up while you type into it
+  if shopBox and page ~= "shopping" then shopBox:Hide() end
 end
 
 local FONTS = { title = "GameFontNormalLarge", head = "GameFontNormal", body = "GameFontHighlight",
@@ -396,7 +399,7 @@ local function check(label, x, y, on, onClick, tip)
   cb.tipTitle, cb.tipText = label, tip
   cb:SetLook(on)
   cb:SetScript("OnClick", function() onClick(); P.refresh() end)
-  return 26
+  return 26, cb
 end
 
 -- A bar: the share pct of w filled.
@@ -2400,6 +2403,369 @@ function pages.selling(W, top, H)
 end
 
 ----------------------------------------------------------------------------
+-- Shopping: the crafting shopping list (AuctionShop.lua)
+----------------------------------------------------------------------------
+
+local function shopAdd(textIn, asItem)
+  local Sp = ns.auctionShop
+  local ok, e = Sp.add(textIn, view.shopCount or 1, asItem)
+  if ok then
+    ns.sayAs("auction", "Shopping list: " .. e.n .. " x " .. e.name
+      .. (e.kind == "recipe" and (" (" .. Sp.profName(e.prof) .. " recipe)") or " (to buy as it is)") .. ".")
+    view.shopText = ""
+    if shopBox then shopBox:SetText(""); shopBox:ClearFocus() end
+    if view.shopSource ~= "all" then view.shopSource = "mine" end
+  else
+    ns.sayAs("auction", e)
+  end
+end
+
+local function makeShopBox()
+  local ok, eb = pcall(CreateFrame, "EditBox", "LevelingCodexAHShopBox", body, "InputBoxTemplate")
+  if not ok or not eb then eb = CreateFrame("EditBox", "LevelingCodexAHShopBox", body) end
+  eb:SetAutoFocus(false)
+  eb:SetSize(160, 22)
+  eb:SetScript("OnTextChanged", function(self, user)
+    view.shopText = self:GetText() or ""
+    if user then P.refresh() end
+  end)
+  eb:SetScript("OnEnterPressed", function(self)
+    local Sp = ns.auctionShop
+    local t = self:GetText() or ""
+    local first = Sp.find(t, 1)[1]
+    shopAdd(first and first.name or t, first == nil)
+    P.refresh()
+  end)
+  eb:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+  shopBox = eb
+  -- Shift-clicking an item while the box has focus puts its name in the box
+  local function took(link)
+    if type(link) == "string" and shopBox:IsVisible() and shopBox:HasFocus() then
+      shopBox:SetText(link:match("%[(.-)%]") or link)
+      P.refresh()
+    end
+  end
+  if type(hooksecurefunc) == "function" then
+    if type(ChatEdit_InsertLink) == "function" then pcall(hooksecurefunc, "ChatEdit_InsertLink", took) end
+    if type(ChatFrameUtil) == "table" and type(ChatFrameUtil.InsertLink) == "function" then
+      pcall(hooksecurefunc, ChatFrameUtil, "InsertLink", took)
+    end
+  end
+end
+
+local function shopRowTip(r, Sp)
+  local out = {}
+  out[#out + 1] = "For: " .. (r.forText ~= "" and r.forText or "your list")
+  out[#out + 1] = "Need " .. r.need .. ", have " .. r.have .. ": " .. r.bags .. " in your bags"
+    .. (Sp.countBank() and (", " .. r.bank .. " in your bank") or "") .. (Sp.countAlts() and (", " .. r.alts .. " on other characters") or "")
+  if #(r.altWho or {}) > 0 then out[#out + 1] = "Other characters: " .. table.concat(r.altWho, ", ") end
+  if r.via then out[#out + 1] = "Made into " .. r.via .. " first." end
+  if r.vendor then out[#out + 1] = "Supply vendors sell it: the vendor card offers it at the next one you visit." end
+  if r.price then out[#out + 1] = "Cheapest listing: " .. ns.money(r.price) .. (r.usual and r.usual ~= r.price and (", usually " .. ns.money(r.usual)) or "") end
+  local lim = Sp.limit(r)
+  if lim < Sp.MAX_UNIT and not r.vendor then out[#out + 1] = "Buys only listings up to " .. ns.money(lim) .. " each (Pay up to)." end
+  return table.concat(out, "\n")
+end
+
+function pages.shopping(W, top, H)
+  local Sp = ns.auctionShop
+  if not Sp then
+    text("The shopping list didn't load.", 16, top, W - 32, "small", RED)
+    return
+  end
+  local db = ns.db()
+  local rw = 250
+  local lw = W - 48 - rw
+  local x, rx = 16, 16 + lw + 16
+  -- sources: everything, each learned profession route, your own list
+  local sources = Sp.sources()
+  local src = view.shopSource or "all"
+  local found
+  for _, s in ipairs(sources) do if s.key == src then found = s end end
+  if not found then src, found = "all", sources[1] end
+  view.shopSource = src
+  local mode = Sp.mode()
+  local prof = found.prof
+  -- a budget is spent on one profession: Everything and My list shop to your caps meanwhile
+  if mode == "budget" and not prof then mode = "cap" end
+  local cache = {}
+  local rows = Sp.rows(src, nil, cache)
+  if mode ~= Sp.mode() then rows = Sp.rows(src, "cap", cache) end
+  local t = Sp.totals(rows)
+  local target = prof and Sp.targetFor(prof, mode, cache)
+  -- once a visit: search what has no price yet, so the totals fill in
+  if A().isOpen() and view.shopSearched ~= shows then
+    view.shopSearched = shows
+    local names = {}
+    for _, r in ipairs(rows) do
+      if r.buy > 0 and not r.vendor and not r.price and #names < 15 then names[#names + 1] = r.name end
+    end
+    if #names > 0 then ns.after(0.2, function() if A().isOpen() then A().searchNames(names) end end) end
+  end
+
+  -- 1. what to shop for, how far, how much to pay
+  surfaceDeck(x, top, lw, 78, ns.C.gold, true)
+  local labels, lit = {}, 1
+  for i, s in ipairs(sources) do labels[i] = s.label; if s.key == src then lit = i end end
+  text("For", x + 8, top + 10, 30, "dim", ns.C.gold)
+  proPills(x + 38, top + 6, lw - 46, 20, labels, lit, function(i) view.shopSource = sources[i].key; offsets.shopping = 0 end, "Shop for ")
+  local y2 = top + 30
+  local y3 = top + 54
+  if src ~= "mine" then
+    local capLabel = "To your caps"
+    if prof then
+      local limit, which = Sp.capFor(prof)
+      capLabel = limit and ("To " .. limit .. (which == "cap" and " (your cap)" or " (next cap)")) or "To your cap"
+    end
+    local modes = { "cap", 300, "skill", "budget" }
+    local modeLit = 1
+    for i, m in ipairs(modes) do if m == mode then modeLit = i end end
+    text("Up to", x + 8, y2 + 3, 36, "dim", ns.C.gold)
+    proPills(x + 44, y2, lw - 52, 19, { capLabel, "To 300", "To a skill", "On a budget" }, modeLit, function(i)
+      if modes[i] == "budget" and not prof then
+        local first = Sp.learned()[1]
+        if not first then return end
+        view.shopSource = first.key
+      end
+      Sp.setMode(modes[i])
+      offsets.shopping = 0
+    end, "Shop ", { "Everything you need to reach the cap you've trained (or the next one, once you're at it).",
+      "Everything from your skill to 300.", "Pick the skill to shop for, like 205: the list and its cost stop there.",
+      "Pick what you'll spend: the list shows how far one profession's skill gets for it at today's prices." })
+    -- the target's own controls
+    if mode == "skill" then
+      local st = Sp.skillTarget()
+      text("Skill", x + 8, y3 + 3, 36, "dim", ns.C.gold)
+      local bx = x + 44
+      for _, step in ipairs({ { "-25", -25 }, { "-5", -5 } }) do
+        proBtn(step[1], bx, y3, 30, 19, "ghost", function() Sp.setSkillTarget(st + step[2]) end, { label = "Skill " .. step[1] })
+        bx = bx + 33
+      end
+      text(tostring(st), bx, y3 + 3, 34, "body", ns.C.light, "CENTER")
+      bx = bx + 36
+      for _, step in ipairs({ { "+5", 5 }, { "+25", 25 } }) do
+        proBtn(step[1], bx, y3, 30, 19, "ghost", function() Sp.setSkillTarget(st + step[2]) end, { label = "Skill " .. step[1] })
+        bx = bx + 33
+      end
+    elseif mode == "budget" and prof then
+      local budgets, bLit = {}, nil
+      for i, e in ipairs(Sp.BUDGETS) do budgets[i] = e[1]; if e[2] == Sp.budget() then bLit = i end end
+      text("Spend", x + 8, y3 + 3, 36, "dim", ns.C.gold)
+      proPills(x + 44, y3, 186, 19, budgets, bLit, function(i) Sp.setBudget(Sp.BUDGETS[i][2]) end, "Budget ")
+    end
+  else
+    text("Your recipes and items, added on the right.", x + 8, y2 + 3, lw - 16, "dim", ns.C.dim)
+  end
+  local pays, payLit = {}, 1
+  for i, e in ipairs(Sp.PAYS) do pays[i] = e[1]; if e[2] == Sp.pay()[2] then payLit = i end end
+  text("Pay up to", x + 250, y3 + 3, 56, "dim", ns.C.gold)
+  proPills(x + 306, y3, lw - 314, 19, pays, payLit, function(i) Sp.setPay(Sp.PAYS[i][2]) end, "Pay ",
+    { "Buys only listings up to 10% over the item's usual price.", "Buys only listings up to 25% over the usual price.",
+      "Buys only listings up to 50% over the usual price.", "Buys at whatever the listings cost. Each Buy still shows its total first." })
+
+  -- 2. totals and Buy next
+  local y = top + 82
+  local gold = tonumber(try(GetMoney)) or 0
+  local aw = 172
+  local firstTile = { "TO BUY", t.items .. (t.items == 1 and " item" or " items"), ns.thousands(t.units) .. " in all", ns.C.gold,
+    "What the list still needs from the auction house, after what you hold." }
+  if prof and src ~= "mine" then
+    -- the skill this list gets you to
+    local reach = target or 300
+    local sub = mode == "budget" and (reach > prof.skill and ("for " .. ns.money(Sp.budget())) or "not a point for that")
+      or (prof.skill .. " now")
+    firstTile = { "REACHES SKILL", tostring(reach), sub, mode == "budget" and reach <= prof.skill and RED or ns.C.gold,
+      mode == "budget" and ("How far " .. ns.money(Sp.budget()) .. " gets " .. prof.name .. " at today's cheapest prices, after what you hold. Items without a price, and vendor items, aren't counted.")
+      or ("The list buys what " .. prof.name .. " needs from " .. prof.skill .. " to " .. reach .. ".") }
+  end
+  statStrip(x, y, lw - aw - 6, 44, {
+    firstTile,
+    { "COST NOW", ns.money(t.cost), t.unpriced > 0 and (t.unpriced .. " without a price") or "at the cheapest listings",
+      t.unpriced > 0 and ORANGE or MINT, "The cheapest listing of each item times what you need. Buying a lot climbs past the cheapest: Check prices (top right) shows the exact totals." },
+    { "FROM VENDORS", t.vendor .. (t.vendor == 1 and " item" or " items"), t.vendorUnits > 0 and (ns.thousands(t.vendorUnits) .. " in all") or "none",
+      CYAN, "Vials, thread, dye, flux and the like: supply vendors sell them. The vendor card offers what your current step needs." },
+    { "GOLD AFTER", ns.money(math.max(0, gold - t.cost)), gold < t.cost and ("short " .. ns.money(t.cost - gold)) or "you can afford it",
+      gold < t.cost and RED or GREEN, "Your gold less the cost now." },
+  })
+  local nextRow, nextLabel = Sp.nextRow(rows)
+  local nb = proBtn(nextRow and (nextLabel .. "\n" .. Q.plain(nextRow.name)) or "Nothing to buy", x + lw - aw, y, aw, 44,
+    nextRow and "emerald" or "ghost", function() if nextRow then Sp.click(nextRow) end end,
+    { label = "Buy next", enabled = nextRow ~= nil and A().isOpen(), lit = nextRow ~= nil, tip = "Buy next",
+      tipText = "One click at a time: the first click finds the listings, the next buys them (a stack asks you to confirm the total). Then on to the next item." })
+  if nb.fs.SetWordWrap then nb.fs:SetWordWrap(true) end
+
+  -- 3. the rows: materials, or (one profession) the route's steps with their cost
+  y = y + 50
+  local stepsView = view.shopSteps and prof and src ~= "mine"
+  rect(x, y, lw, 20, { 0.03, 0.05, 0.08, 0.94 }, "BORDER")
+  rect(x, y + 19, lw, 1, { ns.C.gold[1], ns.C.gold[2], ns.C.gold[3], 0.30 }, "ARTWORK")
+  local pcx = x + lw - 252
+  if prof and src ~= "mine" then
+    proPills(x + 4, y + 1, 150, 18, { "Materials", "Steps" }, stepsView and 2 or 1, function(i) view.shopSteps = i == 2 end, "Show ")
+  else
+    text("MATERIAL", x + 10, y + 4, 160, "dim", ns.C.gold)
+  end
+  text(stepsView and "STEP COST / TOTAL" or "PRICE EACH / TOTAL", pcx, y + 4, 140, "dim", ns.C.gold)
+  if not stepsView and (t.skipped or 0) > 0 then
+    text(t.skipped .. " unticked", x + 160, y + 4, pcx - x - 170, "dim", ns.C.dim)
+  end
+  y = y + 22
+  if stepsView then
+    local steps = Sp.steps(prof, target, cache)
+    if #steps == 0 then
+      text("No crafting steps left on this route.", x + 8, y + 8, lw - 16, "small", ns.C.dim)
+    end
+    list("shopsteps", steps, x, y, lw, 34, top + H - 2 - y, function(st, ix, iy, iw)
+      local col = st.within and ns.C.gold or ns.C.dim
+      rect(ix, iy, 3, 31, st.within and (mode == "budget" and GREEN or ns.C.gold) or { 0.4, 0.4, 0.4, 0.6 }, "ARTWORK")
+      text(st.from .. "-" .. st.to, ix + 10, iy + 3, 60, "small", col)
+      text(Q.plain(st.name), ix + 72, iy + 3, pcx - ix - 80, "body", st.within and ns.C.light or ns.C.dim)
+      text(st.crafts and ("about " .. st.crafts .. (st.crafts == 1 and " craft" or " crafts")) or "", ix + 72, iy + 18, pcx - ix - 80, "dim", ns.C.dim)
+      text(ns.money(st.cost) .. (st.unpriced > 0 and " +?" or ""), pcx, iy + 3, 124, "small", st.within and ns.C.light or ns.C.dim)
+      text("total " .. ns.money(st.cum), pcx, iy + 18, 124, "dim", ns.C.dim)
+      hit(ix + 6, iy, pcx - ix + 120, 30, st.from .. "-" .. st.to .. " " .. st.name,
+        "This step costs about " .. ns.money(st.cost) .. "; reaching " .. st.to .. " costs " .. ns.money(st.cum) .. " in all, after what you hold."
+        .. (st.unpriced > 0 and ("\n" .. st.unpriced .. " item(s) have no price yet and aren't counted.") or ""))
+      local here = mode == "skill" and target == st.to
+      proBtn(here and "Shopping to here" or ("Shop to " .. st.to), ix + iw - 124, iy + 5, 120, 22, here and "pill" or "gold", function()
+        Sp.setMode("skill"); Sp.setSkillTarget(st.to)
+      end, { label = "Shop to " .. st.to, lit = here, tip = "Shop to " .. st.to, tipText = "The list stops at skill " .. st.to .. ": " .. ns.money(st.cum) .. "." })
+    end)
+  elseif #rows == 0 then
+    local msg = src == "mine" and "Your list is empty: type a recipe or item on the right, or /codex shop add <name> [count]."
+      or (#Sp.learned() == 0 and "Learn a profession with a Codex route (or add recipes on the right) and its materials show here."
+      or "Nothing left to buy for " .. (to == 300 and "300" or "your cap") .. ". Pick To 300 to shop further ahead.")
+    text(msg, x + 8, y + 8, lw - 16, "small", ns.C.dim, nil, true)
+  else
+    list("shopping", rows, x, y, lw, 40, top + H - 2 - y, function(r, ix, iy, iw)
+      local done = r.buy <= 0 or r.skip
+      local accent = r.skip and { 0.4, 0.4, 0.4, 0.6 } or done and GREEN or (r.vendor and CYAN or (r.price and ns.C.gold or ORANGE))
+      rect(ix, iy, 3, 37, accent, "ARTWORK")
+      -- the tick: untick what you'll get yourself, so it leaves the totals and buying
+      local _, cb = check("", ix + 4, iy + 6, not r.skip, function() Sp.toggleSkip(r.name) end,
+        r.skip and "Not buying it: tick it to buy it again." or "Untick it to leave it out of the totals and buying (you'll gather it yourself).")
+      cb.codexLabel, cb.tipTitle = "Tick " .. r.name, r.skip and "Not buying it" or "Buying it"
+      local ox = 28
+      framedIcon(r.id, r.id and itemIcon(r.id) or "INV_Misc_QuestionMark", ix + 10 + ox, iy + 5, 28)
+      local nameW = pcx - ix - 54 - ox
+      ix = ix + ox
+      text((done and "" or (r.buy .. "  ")) .. Q.plain(r.name), ix + 46, iy + 3, nameW, "body", done and ns.C.dim or ns.C.light)
+      local held = "need " .. r.need .. ", have " .. r.have
+      if r.have > 0 then
+        local parts = {}
+        if r.bags > 0 then parts[#parts + 1] = r.bags .. " bags" end
+        if r.bank > 0 then parts[#parts + 1] = r.bank .. " bank" end
+        if r.alts > 0 then parts[#parts + 1] = r.alts .. " alts" end
+        held = held .. " (" .. table.concat(parts, ", ") .. ")"
+      end
+      text(held, ix + 46, iy + 21, nameW, "dim", ns.C.dim)
+      itemHit(ix + 6, iy, nameW + 44, 36, r, shopRowTip(r, Sp), nil, "Material " .. r.name)
+      -- price each and the total for what's still needed
+      if r.vendor then
+        pill("VENDOR", pcx, iy + 4, 56, CYAN)
+      elseif r.quote and (r.quote.stage == "ready" or r.quote.stage == "confirm") and r.quote.total then
+        local q = r.quote
+        text(ns.money(math.ceil(q.total / math.max(1, q.qty))) .. " each", pcx, iy + 3, 124, "small", MINT)
+        text(q.qty .. " for " .. ns.money(q.total), pcx, iy + 19, 124, "dim", MINT)
+      elseif r.price then
+        text(ns.money(r.price) .. " each", pcx, iy + 3, 124, "small", ns.C.light)
+        if not done then text("about " .. ns.money(r.cost), pcx, iy + 19, 124, "dim", ns.C.dim) end
+      elseif not done then
+        text("no price yet", pcx, iy + 3, 124, "small", ORANGE)
+      end
+      local label, style, what = Sp.action(r)
+      proBtn(label, ix + iw - 124 - ox, iy + 8, 120, 24, style, function() Sp.click(r) end,
+        { label = "Shop " .. r.name, enabled = what ~= nil and what ~= "wait", lit = what == "buy",
+          tip = label, tipText = what == "buy" and "Buys these listings. Nothing is bought without this click."
+            or what == "check" and "Finds the listings within your Pay up to price; the next click buys them."
+            or what == "search" and "Searches the auction house for it, so the list knows its price."
+            or r.vendor and "A supply vendor sells it." or nil })
+    end)
+  end
+
+  -- 4. your list: add any recipe or item
+  card(rx, top, rw, H, "ADD A RECIPE OR ITEM")
+  local cy = top + 34
+  if not shopBox then makeShopBox() end
+  shopBox:ClearAllPoints()
+  shopBox:SetPoint("TOPLEFT", body, "TOPLEFT", rx + 16, -cy)
+  shopBox:SetWidth(rw - 32 - 56)
+  shopBox:Show()
+  button("Add", rx + rw - 64, cy, 52, function()
+    local tx = shopBox:GetText() or ""
+    local first = Sp.find(tx, 1)[1]
+    shopAdd(first and first.name or tx, first == nil)
+  end, { label = "Add to shopping list", enabled = (view.shopText or "") ~= "", tip = "Add",
+    tipText = "Adds the first recipe that matches (its materials join the list), else the item itself." })
+  cy = cy + 26
+  local n = view.shopCount or 1
+  text("Crafts", rx + 12, cy + 4, 46, "dim", ns.C.gold)
+  proBtn("-", rx + 60, cy, 22, 20, "ghost", function() view.shopCount = math.max(1, n - (n > 10 and 5 or 1)) end, { label = "Fewer crafts" })
+  text("x" .. n, rx + 84, cy + 4, 40, "small", ns.C.light, "CENTER")
+  proBtn("+", rx + 126, cy, 22, 20, "ghost", function() view.shopCount = math.min(999, n + (n >= 10 and 5 or 1)) end, { label = "More crafts" })
+  cy = cy + 26
+  local typed = view.shopText or ""
+  if #typed >= 2 then
+    local hits = Sp.find(typed, 5)
+    for _, r in ipairs(hits) do
+      button(Q.plain(r.name) .. "  (" .. Sp.profName(r.prof) .. " " .. r.yellow .. ")", rx + 12, cy, rw - 24, function()
+        shopAdd(r.name)
+      end, { label = "Add " .. r.name, style = "ghost", tip = r.name,
+        tipText = "Makes " .. (r.makes > 0 and r.product or "an enchant") .. ". Needs: " .. (function()
+          local parts = {}
+          for _, m in ipairs(r.mats) do parts[#parts + 1] = m[2] .. " " .. m[1] end
+          return table.concat(parts, ", ")
+        end)() })
+      cy = cy + 24
+    end
+    local exact = Sp.recipe(typed)
+    if not exact then
+      button("Add \"" .. Q.plain(typed) .. "\" as an item", rx + 12, cy, rw - 24, function() shopAdd(typed, true) end,
+        { label = "Add as an item", style = "ghost", tip = "Add as an item", tipText = "Buys the item itself, not its materials." })
+      cy = cy + 24
+    end
+    if #hits == 0 then
+      text("No recipe has that name.", rx + 12, cy + 2, rw - 24, "dim", ns.C.dim)
+      cy = cy + 18
+    end
+  end
+  cy = cy + 4
+  rect(rx + 10, cy, rw - 20, 1, { ns.C.gold[1], ns.C.gold[2], ns.C.gold[3], 0.22 }, "ARTWORK")
+  cy = cy + 6
+  local entries = Sp.list()
+  text("YOUR LIST", rx + 12, cy, rw - 24, "head", ns.C.gold)
+  if #entries > 0 then
+    proBtn(T().armed("shopclear") and "Sure?" or "Clear", rx + rw - 64, cy - 2, 52, 18, T().armed("shopclear") and "danger" or "ghost", function()
+      if T().armed("shopclear") then Sp.clear() else T().armKey("shopclear") end
+    end, { label = "Clear shopping list", tip = "Clear", tipText = "Two clicks: empties your list (the routes stay)." })
+  end
+  cy = cy + 20
+  local checksH = 3 * 24 + 6
+  local listBottom = top + H - checksH - 8
+  if #entries == 0 then
+    text("Nothing added yet. Type a recipe (Heavy Linen Bandage, Copper Chain Belt...) or an item above.", rx + 12, cy, rw - 24, "dim", ns.C.dim, nil, true)
+  else
+    list("shoplist", entries, rx + 6, cy, rw - 12, 24, math.max(48, listBottom - cy), function(e, ix, iy, iw, i)
+      text(e.n .. " x " .. Q.plain(e.name), ix + 6, iy + 4, iw - 86, "small", e.kind == "recipe" and ns.C.light or CYAN)
+      hit(ix + 6, iy, iw - 86, 22, e.name, e.kind == "recipe" and (Sp.profName(e.prof) .. " recipe: " .. e.n .. (e.n == 1 and " craft" or " crafts"))
+        or ("Bought as it is: " .. e.n))
+      proBtn("-", ix + iw - 76, iy + 2, 22, 20, "ghost", function()
+        if e.n <= 1 then Sp.remove(i) else Sp.setCount(i, e.n - 1) end
+      end, { label = "Less " .. e.name })
+      proBtn("+", ix + iw - 52, iy + 2, 22, 20, "ghost", function() Sp.setCount(i, e.n + 1) end, { label = "More " .. e.name })
+      proBtn("x", ix + iw - 28, iy + 2, 22, 20, "ghost", function() Sp.remove(i) end, { label = "Remove " .. e.name, tip = "Remove it" })
+    end)
+  end
+  local ky = top + H - checksH
+  check("Count my bank", rx + 12, ky, Sp.countBank(), function() db.shopNoBank = Sp.countBank() and true or nil end,
+    "What your bank holds counts as had (the game knows it once you've opened your bank).")
+  check("Count my other characters", rx + 12, ky + 24, Sp.countAlts(), function() db.shopNoAlts = Sp.countAlts() and true or nil end,
+    "What your characters on this realm held when you last played them counts as had: mail it over.")
+  check("Make the parts myself", rx + 12, ky + 48, Sp.makeParts(), function() db.shopNoParts = Sp.makeParts() and true or nil end,
+    "A recipe's parts you can craft (bolts, bars you smelt) count as their materials.")
+end
+
+----------------------------------------------------------------------------
 -- Scan
 ----------------------------------------------------------------------------
 
@@ -2731,6 +3097,11 @@ P.REFRESH = {
     T().queryOwned()
     if #T().mine.list > 0 then ns.after(1, T().checkUndercuts) end
     return "Repricing " .. n .. " items from your bags."
+  end },
+  shopping = { "Check prices", "Searches the listings of everything on this shopping list now: each row then shows exactly what buying it costs.", function()
+    local Sp = ns.auctionShop
+    local n = Sp and Sp.checkAll(Sp.rows(view.shopSource or "all")) or 0
+    return "Checking " .. n .. (n == 1 and " item" or " items") .. " on your shopping list.", n
   end },
   scan = { "Scan my bags", "Each item you could sell whose price is older than 30 minutes.", function()
     return "Searching " .. A().scanBags() .. " items from your bags."

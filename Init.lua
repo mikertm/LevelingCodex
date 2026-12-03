@@ -46,7 +46,7 @@ local function start()
     "startTalentGuide", "startProfessions", "startCraftGuide", "startTrainerGuide",
     "startVendor", "startMailbox", "startPace", "startStats",
     "startGold", "startAuction", "startAuctionTrade", "startAuctionMarket",
-    "startAuctionShare", "startJourney", "startJourneyDeeds", "startJourneyTales",
+    "startAuctionShare", "startAuctionShop", "startJourney", "startJourneyDeeds", "startJourneyTales",
     "startJourneyLore", "startJourneyWilds", "startJourneyCompanions", "startJourneySocial",
     "startJourneyQuestLines", "startJourneyDungeons", "startJourneyParty", "startJourneyMirth", "startJourneyHonours",
   }) do
@@ -174,11 +174,11 @@ SlashCmdList.LEVELINGCODEX = function(msg)
     macros = "Leveling", test = "Leveling", banner = "Leveling", quiet = "Leveling",
     quests = "QuestGuide", record = "QuestGuide", resync = "QuestGuide", tactics = "QuestGuide", sync = "QuestGuide",
     loot = "Loot", mail = "Utilities", add = "Journey", camp = "Journey", sign = "Journey",
-    way = "Professions", prep = "Prep",
+    way = "Professions", prep = "Prep", shop = "Auction",
   })[cmd]
   if feature and ns.moduleAvailable and not ns.moduleAvailable(feature) then
     local key = ({ Leveling = "talents", QuestGuide = "quests", Loot = "loot", Utilities = "helpers",
-      Journey = "journey", Professions = "professions", Prep = "prep" })[feature]
+      Journey = "journey", Professions = "professions", Prep = "prep", Auction = "auction" })[feature]
     ns.say("Turn on " .. ns.moduleName(key) .. " in WoW's AddOns list for that.")
     return
   end
@@ -222,6 +222,8 @@ SlashCmdList.LEVELINGCODEX = function(msg)
     ns.options.open(rest ~= "" and rawRest or nil)
   elseif cmd == "mail" then
     ns.mailbox.takeAll()
+  elseif cmd == "shop" then
+    if ns.auctionShop then ns.auctionShop.slash(rawRest) end
   elseif cmd == "add" then
     local S = ns.journey.social
     if rawRest ~= "" then
@@ -290,6 +292,7 @@ function ns.debugLines()
   for _, line in ipairs(ns.auctionDebugLines and ns.auctionDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.auctionTradeDebugLines and ns.auctionTradeDebugLines() or {}) do out[#out + 1] = line end
   if ns.auctionMarketDebugLines then for _, line in ipairs(ns.auctionMarketDebugLines and ns.auctionMarketDebugLines() or {}) do out[#out + 1] = line end end
+  if ns.auctionShopDebugLines then for _, line in ipairs(ns.auctionShopDebugLines()) do out[#out + 1] = line end end
   if ns.auctionShareDebugLines then for _, line in ipairs(ns.auctionShareDebugLines and ns.auctionShareDebugLines() or {}) do out[#out + 1] = line end end
   for _, line in ipairs(ns.auctionPanelDebugLines and ns.auctionPanelDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.vendorDebugLines and ns.vendorDebugLines() or {}) do out[#out + 1] = line end

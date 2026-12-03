@@ -1,5 +1,12 @@
 # Leveling Codex
 
+## v0.37.1
+
+- **A crafting shopping list at the auction house.** A new **Shopping** tab next to Deals lists every material your profession routes still need, to your current cap or all the way to 300, less what your bags, your bank and your other characters on the realm hold. Each row shows the cheapest price and what it comes to, with totals for the whole list, what you'll have left, and the vials, thread and dye a vendor sells you instead.
+- **Add any recipe.** Type any recipe the game knows (all twelve professions) or any item, pick how many, and its materials join the list. Parts you can make yourself, like bolts of cloth or smelted bars, count as their raw materials unless you turn that off. Also `/codex shop add <name> [count]`, and `/codex shop` sums the list up in chat.
+- **Shop to any skill, or to a budget.** Besides your cap and 300, pick **To a skill** (say 205) and the list and its cost stop there, or pick **On a budget** (1g to 100g) and it shows how far that gets your skill at today's prices. **Steps** lists each step of the route with what it costs and the running total, and a click shops to the end of that step. Untick any material you'll gather yourself and it leaves the totals and buying.
+- **Buy it in a few clicks.** Each row's button finds the listings, then buys exactly what the list still needs (a stack asks you to confirm the total first). **Buy next** works down the list one click at a time, and **Pay up to** (10%, 25%, 50% over the usual price, or any price) keeps an overpriced listing out of your basket. The list updates as your skill rises and your bags fill.
+
 ## v0.37.0
 
 - **Each module has its own name.** The parts of the Codex now go by their own names in the AddOns list, in chat and on their cards: Auction Codex, Journey Codex, Quest Codex, Talent Codex, Profession Codex, Loot Codex, Stats Codex, Endgame Codex and Helper Codex. The Leveling Codex is the shared window that holds them. Each also has its own entry in Esc > Options > AddOns with its own settings. Nothing to reinstall: folders and saved settings are unchanged.

@@ -294,7 +294,7 @@ def data_checks():
     game_errors, game_warnings = game_checks()
     choice_errors, choice_warnings = quest_choice_checks()
     return (errors + prof_errors + game_errors + quest_mob_checks() + quest_npc_checks() + quest_shop_checks() + quest_danger_checks()
-            + quest_flight_checks() + choice_errors + quest_reward_checks() + release_notes_checks() + talent_tree_checks()
+            + quest_flight_checks() + recipe_data_checks() + choice_errors + quest_reward_checks() + release_notes_checks() + talent_tree_checks()
             + talent_path_checks() + path_macro_checks(),
             warnings + prof_warnings + game_warnings + choice_warnings)
 
@@ -361,6 +361,18 @@ def release_notes_checks():
     if "tools/release_notes.py \"$GITHUB_REF_NAME\" > RELEASE_NOTES.md" not in workflow:
         errors.append("release notes: release.yml must write RELEASE_NOTES.md with tools/release_notes.py")
     return errors
+
+
+def recipe_data_checks():
+    """RecipeData.lua (tools/recipedata.py): every recipe of the game reference, for the shopping list."""
+    path = os.path.join(ROOT, "RecipeData.lua")
+    if not os.path.exists(path):
+        return ["recipe data: RecipeData.lua missing"]
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import recipedata
+    if open(path, encoding="utf-8").read().replace("\r\n", "\n") != recipedata.build():
+        return ["recipe data: RecipeData.lua is out of date: run tools/recipedata.py"]
+    return []
 
 
 def quest_flight_checks():
@@ -1217,6 +1229,7 @@ def main():
         if not minimal:
             runs.append(("WARRIOR/full/auctionator", "WARRIOR", False, ["auctionAuctionator"]))
         runs.append(("WARRIOR/%s/auction-trade" % variant, "WARRIOR", minimal, ["auctionTrade"]))
+        runs.append(("WARRIOR/%s/auction-shopping" % variant, "WARRIOR", minimal, ["skills:AL;10;75:professions", "auctionShopping"]))
         if not minimal:
             runs.append(("WARRIOR/full/auction-quick-sell", "WARRIOR", False, ["auctionQuickSell"]))
             runs.append(("WARRIOR/full/auction-quick-sell-kept", "WARRIOR", False, ["auctionQuickSellKept"]))

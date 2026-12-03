@@ -1529,7 +1529,9 @@ function UnitRace(unit)
   if unit == "target" and MOCK.target and MOCK.target.race then return MOCK.target.race, MOCK.target.race end
   local r = MOCK.race or "Human"; return r, r
 end
-function GetItemCount(name) return MOCK.bags[name] or 0 end
+-- includeBank adds MOCK.bank[name] (what the bank holds, as the client remembers it)
+MOCK.bank = {}
+function GetItemCount(name, includeBank) return (MOCK.bags[name] or 0) + (includeBank and MOCK.bank[name] or 0) end
 -- Item cooldowns: MOCK.cooldowns[itemID] = { start, duration } (GetTime seconds).
 function GetItemCooldown(id)
   local c = MOCK.cooldowns and MOCK.cooldowns[id]
