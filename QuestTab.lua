@@ -16,31 +16,10 @@ local BANDS = { { 1, 11, "LEVELS 1-12: STARTING ZONES" }, { 12, 19, "LEVELS 12-2
   { 30, 39, "LEVELS 30-40" }, { 40, 49, "LEVELS 40-50" }, { 50, 60, "LEVELS 50-60" } }
 
 -- Text accompanies every colour: plans, previews and the guide being followed are different states.
-local function badge(text, x, y, w, color, paper)
-  color = color or C.accent
-  -- Overlay textures stay above a parchment card even when its height is calculated afterward.
-  local edge = paper and C.btnOn or color
-  U.rect(x, y, w, 20, paper and C.btnOn or C.panel, "border")
-  U.rect(x, y, w, 1, edge, "border", 1)
-  U.rect(x, y + 19, w, 1, edge, "border", 1)
-  U.rect(x, y, 1, 20, edge, "border", 1)
-  U.rect(x + w - 1, y, 1, 20, edge, "border", 1)
-  U.T(text, x + 4, y + 4, w - 8, "small", paper and C.btnOnInk or color, "CENTER")
-end
-
--- A status tag: a soft wash of its colour, a thin edge and the word centred. Rows and step cards
--- use it so a state reads at a glance, like the Journey's moment tags.
-local function pill(text, x, y, w, color, h)
-  color, h = color or C.dim, h or 18
-  local r, g, b = color[1], color[2], color[3]
-  U.rect(x, y, w, h, { r, g, b, 0.16 }, "border")
-  local edge = { r, g, b, 0.55 }
-  U.rect(x, y, w, 1, edge, "border", 1)
-  U.rect(x, y + h - 1, w, 1, edge, "border", 1)
-  U.rect(x, y, 1, h, edge, "border", 1)
-  U.rect(x + w - 1, y, 1, h, edge, "border", 1)
-  return U.T(text, x + 3, y + math.floor((h - 10) / 2), w - 6, "small", color, "CENTER")
-end
+-- The page kit (Art.lua, shared with the Professions tab) draws badges, tags, seals, bars and headers.
+local K = ns.art.book.kit
+local function badge(text, x, y, w, color, paper) return K.badge(U, text, x, y, w, color, paper) end
+local function pill(text, x, y, w, color, h) return K.pill(U, text, x, y, w, color, h) end
 
 local function guideStyle(section)
   if section.category == "dungeon" then return "Dungeon", "Interface\\Icons\\INV_Misc_Head_Dragon_01", { 0.75, 0.65, 1 } end
@@ -62,22 +41,8 @@ local function areaName(map, section)
 end
 
 -- Decorative art is a texture: a row has one hit target and one controller focus stop.
-local function glyph(file, x, y, size)
-  local texture = U.rect(x, y, size, size, C.accent, "border", 3, "questIcon")
-  -- These are complete paths (including GossipFrame/Cursor art), not icon names.
-  if texture:SetTexture(file) == false then texture:SetTexture(ns.QUESTION_ICON) end
-  texture:SetTexCoord(0, 1, 0, 1)
-  texture:SetVertexColor(1, 1, 1)
-end
-
--- A small gold frame round a step's icon, so icons sit in the same seal on every list.
-local function seal(file, x, y, size)
-  if not file then return end
-  local gold = C.gold
-  U.rect(x - 3, y - 3, size + 6, size + 6, { 0, 0, 0, 0.35 }, "border")
-  ns.art.book.frame(U, x - 3, y - 3, size + 6, size + 6, { gold[1], gold[2], gold[3], 0.55 }, 2)
-  glyph(file, x, y, size)
-end
+local function glyph(file, x, y, size) K.glyph(U, file, x, y, size) end
+local function seal(file, x, y, size) K.seal(U, file, x, y, size) end
 
 -- An empty list says so in a dark card: an icon, a short heading and what would fill it.
 local EMPTY_ICON = "Interface\\Icons\\INV_Misc_Note_01"
@@ -91,13 +56,8 @@ local function emptyState(y, title, text, file)
 end
 
 -- A thin progress bar on the dark track: green once full.
-local BAR_TRACK = { 0.14, 0.21, 0.23, 1 }
-local function progressBar(x, y, w, done, total, color)
-  U.rect(x, y, w, 4, BAR_TRACK)
-  if total and total > 0 and done > 0 then
-    U.rect(x, y, math.max(2, w * math.min(1, done / total)), 4, done >= total and C.green or color or C.accent)
-  end
-end
+local BAR_TRACK = K.BAR_TRACK
+local function progressBar(x, y, w, done, total, color) K.bar(U, x, y, w, done, total, color) end
 
 -- Use the client's map layer, assembled in the same row-major order as its
 -- world map. Clip each tile's coordinates instead of opening/changing that map.
@@ -723,60 +683,14 @@ local rootUI = U
 -- leather). external UI keeps its own cards.
 local Book = ns.art.book
 local L_PANEL = -2
-local function bookOn() return not C.eui end
-local function bookBox(x, y, w, h, fill, edge)
-  if not bookOn() or w < 24 or h < 16 then return rootUI.box(x, y, w, h, fill, edge) end
-  edge = edge or C.edge
-  if fill == C.parch then
-    Book.sheet(rootUI, { parch = C.parch, ink = C.ink or C.light }, x, y, w, h)
-    -- the theme's wash along the bottom, like the game's quest parchment
-    local g = C.parchGlow or C.accent
-    local gh = math.max(12, math.min(90, math.floor((h - 8) * 0.35)))
-    local glow = rootUI.rect(x + 1, y + h - 1 - gh, w - 2, gh, { 1, 1, 1, 1 }, nil, -3, "fade")
-    ns.fade(glow, "VERTICAL", g[1], g[2], g[3], 0.38, 0)
-    return
-  end
-  local fillC = fill or C.panel
-  rootUI.rect(x, y, w, h, { fillC[1] * 0.55, fillC[2] * 0.55, fillC[3] * 0.55, 0.88 }, nil, L_PANEL)
-  local glow = C.glow or C.accent
-  local sheen = rootUI.rect(x + 1, y + 1, w - 2, math.min(46, h - 2), { 1, 1, 1, 1 }, nil, L_PANEL + 1, "fade")
-  ns.fade(sheen, "VERTICAL", glow[1], glow[2], glow[3], 0, 0.1)
-  Book.frame(rootUI, x, y, w, h, { edge[1], edge[2], edge[3], 0.9 }, -7)
-  if w >= 60 and h >= 40 then
-    -- tooling inside the edge, as on the Journey's cover
-    local gold = C.gold
-    Book.frame(rootUI, x + 3, y + 3, w - 6, h - 6, { gold[1], gold[2], gold[3], 0.14 }, -7)
-  end
-end
+local bookOn = K.on
+local function bookBox(x, y, w, h, fill, edge) return K.box(rootUI, x, y, w, h, fill, edge) end
 
 local function pageUI(x, y, width)
-  local out = {}
-  for key, value in pairs(rootUI) do out[key] = value end
-  out.W = width
-  out.T = function(s, a, b, ...) return rootUI.T(s, x + a, y + b, ...) end
-  for _, key in ipairs({ "rect", "plate", "hit", "segments" }) do
-    local method = rootUI[key]
-    out[key] = function(a, b, ...) return method(x + a, y + b, ...) end
-  end
-  out.box = function(a, b, w, h, fill, edge) return bookBox(x + a, y + b, w, h, fill, edge) end
-  out.surface = out.box
-  out.picture = function(path, a, b, ...) return rootUI.picture(path, x + a, y + b, ...) end
-  for _, key in ipairs({ "icon", "btn", "check", "fold" }) do
-    local method = rootUI[key]
-    out[key] = function(s, a, b, ...) return method(s, x + a, y + b, ...) end
-  end
+  local out = K.view(rootUI, x, y, width)
+  out.entry, out.scrollTo = rootUI.entry, rootUI.scrollTo
   out.questSearch = function(a, b, ...) return rootUI.questSearch(x + a, y + b, ...) end
   out.questButtonOptions = function(b, a, w) return rootUI.questButtonOptions(y + b, x + a, w) - y end
-  out.goldRuleAt = function(b) rootUI.rect(x, y + b, width, 1, C.edgeSoft, "border") end
-  out.sectionTitle = function(s, b, note)
-    local h = rootUI.T(Q.plain(s), x, y + b, width, "head", C.gold)
-    if note then h = h + rootUI.T(note, x, y + b + h + 4, width, "small", C.dim) + 4 end
-    local gold = C.gold
-    rootUI.rect(x + 10, y + b + h + 6, width - 10, 1, { gold[1], gold[2], gold[3], 0.3 }, "border")
-    local gem = rootUI.rect(x + 1, y + b + h + 3, 6, 6, { gold[1], gold[2], gold[3], 0.8 }, "border", 1, "gem")
-    if gem.SetRotation then gem:SetRotation(math.rad(45)) end
-    return h + 16
-  end
   return out
 end
 
@@ -793,40 +707,13 @@ end
 
 -- Every Quests page opens the same way: a gold label, the page's heading and a rule under them;
 -- on the right one tag and/or the way back (150 px). Content starts at the returned y.
-local BACK_W = 150
+local BACK_W = K.BACK_W
 local function header(label, title, back, onBack, tag, tagColor)
-  local right = (back and BACK_W + 8 or 0) + (tag and 108 or 0)
-  U.T(label, 0, 0, W - right, "label", C.gold)
-  local h = U.T(Q.plain(title), 0, 17, W - right, "head", C.light)
-  if back then U.btn(back, W - BACK_W, 6, BACK_W, onBack) end
-  if tag then badge(tag, W - 100 - (back and BACK_W + 8 or 0), 7, 100, tagColor) end
-  local rule = math.max(40, 17 + h + 6)
-  local gold = C.gold
-  local line = { gold[1], gold[2], gold[3], 0.35 }
-  -- the Journey's flourish in the middle of the rule (a diamond without the art)
-  local ow = math.min(220, W - 40)
-  local oh = math.floor(ow * 38 / 512 * 0.6)
-  if bookOn() and Book.art(U, "journey-ornament.tga", (W - ow) / 2, rule - math.floor(oh / 2), ow, oh,
-      { gold[1], gold[2], gold[3], 0.9 }, -3, false, { 0, 1, 0.2, 0.8 }) then
-    U.rect(0, rule, (W - ow) / 2 + 6, 1, line, "border")
-    U.rect((W + ow) / 2 - 6, rule, (W - ow) / 2 + 6, 1, line, "border")
-  else
-    U.rect(0, rule, W, 1, line, "border")
-    local gem = U.rect(W / 2 - 4, rule - 3, 7, 7, gold, "border", 1, "gem")
-    if gem.SetRotation then gem:SetRotation(math.rad(45)) end
-  end
-  return rule + 8
+  return K.header(U, W, label, Q.plain(title), back, onBack, tag, tagColor)
 end
 
 -- A row of buttons sharing the width evenly, 8 px apart: { label, onClick, on, tip, codexLabel }.
-local function actions(y, list)
-  local each = (W - 8 * (#list - 1)) / #list
-  for i, a in ipairs(list) do
-    local b = U.btn(a[1], (i - 1) * (each + 8), y, each, a[2], a[3], a[4])
-    if a[5] then b.codexLabel = a[5] end
-  end
-  return 30
-end
+local function actions(y, list) return K.actions(U, W, y, list) end
 
 -- Menu cards, two to a row, all one size: an icon, a title, a line under it, an optional figure on
 -- the right and a chevron. `cards` = { { key, title, text, icon (full path), value, tip, codexLabel } }.

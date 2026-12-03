@@ -11218,6 +11218,36 @@ function S.firstAidTab()
   check(profText():find("ROUTE COMPLETE", 1, true), "First Aid route ends at 300")
 end
 
+-- The Professions tab is a book page: a spine rail of your professions, and a RECIPES TO BUY card
+-- naming the vendor (or quest giver) for every recipe a trainer doesn't teach, with Show the way.
+function S.profRecipesToBuy()
+  openAt(35, "Professions")
+  click(win(), "Alchemy")
+  MOCK.setSkill("Alchemy", 270, 300); MOCK.advance(1.2)
+  local t = profText()
+  check(t:find("PROFESSIONS", 1, true) and t:find("270 / 300", 1, true), "the spine names your professions and skill")
+  check(t:find("RECIPES TO BUY", 1, true) and t:find("Recipe: Elixir of Superior Defense", 1, true), "the recipe card")
+  check(t:find("Soolie Berryfizz", 1, true) and t:find("Ironforge", 1, true), "the card names the vendor and where")
+  check(not t:find("Kor'geld", 1, true) or t:find("or Kor'geld", 1, true), "the other faction's vendor isn't the place")
+  local a, b = t:find("RECIPES TO BUY", 1, true), t:find("SHOPPING LIST", 1, true)
+  check(a and b and a < b, "recipes come before the shopping list")
+  MOCK.chat = {}
+  click(win(), "Way to Recipe: Elixir of Superior Defense")
+  check(chatHas("the arrow points to Soolie Berryfizz"), "Show the way points the arrow at the recipe vendor")
+  check(findButton(win(), function(l) return l == "Way to Recipe: Elixir of Superior Defense" end), "the button stays")
+  click(win(), "Herbalism")
+  check(not profText():find("RECIPES TO BUY", 1, true), "a gathering guide has no recipe card")
+  click(win(), "Other guides")
+  check(profText():find("OTHER PROFESSION GUIDES", 1, true) and profButton("Blacksmithing"), "the picker from the spine")
+  click(win(), "Blacksmithing")
+  t = profText()
+  check(t:find("BROWSING A GUIDE", 1, true) and t:find("Plans: Imperial Plate Boots", 1, true) and
+    t:find("Derotain Mudsipper", 1, true), "a browsed guide lists its quest plans too")
+  check(profButton("Reading Blacksmithing"), "the browsed guide shows on the spine")
+  MOCK.staleUnder(win(), "Professions")
+  win():Hide()
+end
+
 function S.alchemyTab()
   openAt(35, "Professions")
   check(profButton("Alchemy"), "learned Alchemy has a guide button")
