@@ -663,15 +663,48 @@ end
 -- The board uses the same pooled widgets and controller tagging as every other tab.
 -- This local coordinate space keeps the rail separate from the selected page.
 local rootUI = U
+-- The Quests tab is bound like the Journey: leather under everything, cards as tooled dark panels or
+-- sheets of the Journey's paper with its corners, drawn as textures (a card frame would sit under the
+-- leather). external UI keeps its own cards.
+local Book = ns.art.book
+local L_PANEL = -2
+local function bookOn() return not C.eui end
+local function bookBox(x, y, w, h, fill, edge)
+  if not bookOn() or w < 24 or h < 16 then return rootUI.box(x, y, w, h, fill, edge) end
+  edge = edge or C.edge
+  if fill == C.parch then
+    Book.sheet(rootUI, { parch = C.parch, ink = C.ink or C.light }, x, y, w, h)
+    -- the theme's wash along the bottom, like the game's quest parchment
+    local g = C.parchGlow or C.accent
+    local gh = math.max(12, math.min(90, math.floor((h - 8) * 0.35)))
+    local glow = rootUI.rect(x + 1, y + h - 1 - gh, w - 2, gh, { 1, 1, 1, 1 }, nil, -3, "fade")
+    ns.fade(glow, "VERTICAL", g[1], g[2], g[3], 0.38, 0)
+    return
+  end
+  local fillC = fill or C.panel
+  rootUI.rect(x, y, w, h, { fillC[1] * 0.55, fillC[2] * 0.55, fillC[3] * 0.55, 0.88 }, nil, L_PANEL)
+  local glow = C.glow or C.accent
+  local sheen = rootUI.rect(x + 1, y + 1, w - 2, math.min(46, h - 2), { 1, 1, 1, 1 }, nil, L_PANEL + 1, "fade")
+  ns.fade(sheen, "VERTICAL", glow[1], glow[2], glow[3], 0, 0.1)
+  Book.frame(rootUI, x, y, w, h, { edge[1], edge[2], edge[3], 0.9 }, -7)
+  if w >= 60 and h >= 40 then
+    -- tooling inside the edge, as on the Journey's cover
+    local gold = C.gold
+    Book.frame(rootUI, x + 3, y + 3, w - 6, h - 6, { gold[1], gold[2], gold[3], 0.14 }, -7)
+  end
+end
+
 local function pageUI(x, y, width)
   local out = {}
   for key, value in pairs(rootUI) do out[key] = value end
   out.W = width
   out.T = function(s, a, b, ...) return rootUI.T(s, x + a, y + b, ...) end
-  for _, key in ipairs({ "rect", "box", "plate", "surface", "hit", "segments" }) do
+  for _, key in ipairs({ "rect", "plate", "hit", "segments" }) do
     local method = rootUI[key]
     out[key] = function(a, b, ...) return method(x + a, y + b, ...) end
   end
+  out.box = function(a, b, w, h, fill, edge) return bookBox(x + a, y + b, w, h, fill, edge) end
+  out.surface = out.box
   out.picture = function(path, a, b, ...) return rootUI.picture(path, x + a, y + b, ...) end
   for _, key in ipairs({ "icon", "btn", "check", "fold" }) do
     local method = rootUI[key]
@@ -683,7 +716,10 @@ local function pageUI(x, y, width)
   out.sectionTitle = function(s, b, note)
     local h = rootUI.T(Q.plain(s), x, y + b, width, "head", C.gold)
     if note then h = h + rootUI.T(note, x, y + b + h + 4, width, "small", C.dim) + 4 end
-    rootUI.rect(x, y + b + h + 6, width, 1, C.edgeSoft, "border")
+    local gold = C.gold
+    rootUI.rect(x + 10, y + b + h + 6, width - 10, 1, { gold[1], gold[2], gold[3], 0.3 }, "border")
+    local gem = rootUI.rect(x + 1, y + b + h + 3, 6, 6, { gold[1], gold[2], gold[3], 0.8 }, "border", 1, "gem")
+    if gem.SetRotation then gem:SetRotation(math.rad(45)) end
     return h + 16
   end
   return out
@@ -710,7 +746,20 @@ local function header(label, title, back, onBack, tag, tagColor)
   if back then U.btn(back, W - BACK_W, 6, BACK_W, onBack) end
   if tag then badge(tag, W - 100 - (back and BACK_W + 8 or 0), 7, 100, tagColor) end
   local rule = math.max(40, 17 + h + 6)
-  U.rect(0, rule, W, 1, C.edgeSoft, "border")
+  local gold = C.gold
+  local line = { gold[1], gold[2], gold[3], 0.35 }
+  -- the Journey's flourish in the middle of the rule (a diamond without the art)
+  local ow = math.min(220, W - 40)
+  local oh = math.floor(ow * 38 / 512 * 0.6)
+  if bookOn() and Book.art(U, "journey-ornament.tga", (W - ow) / 2, rule - math.floor(oh / 2), ow, oh,
+      { gold[1], gold[2], gold[3], 0.9 }, -3, false, { 0, 1, 0.2, 0.8 }) then
+    U.rect(0, rule, (W - ow) / 2 + 6, 1, line, "border")
+    U.rect((W + ow) / 2 - 6, rule, (W - ow) / 2 + 6, 1, line, "border")
+  else
+    U.rect(0, rule, W, 1, line, "border")
+    local gem = U.rect(W / 2 - 4, rule - 3, 7, 7, gold, "border", 1, "gem")
+    if gem.SetRotation then gem:SetRotation(math.rad(45)) end
+  end
   return rule + 8
 end
 
@@ -734,9 +783,11 @@ local function menuCards(cards, y, onPick, h)
     local x, top = ((i - 1) % 2) * (each + 12), y + math.floor((i - 1) / 2) * (h + 12)
     U.box(x, top, each, h, C.panel, C.edgeSoft)
     glyph(card[4], x + 14, top + 14, 28)
+    local gold = C.gold
+    Book.frame(U, x + 11, top + 11, 34, 34, { gold[1], gold[2], gold[3], 0.6 })
     if card[5] then U.T(tostring(card[5]), x + each - 94, top + 14, 66, "head", C.gold, "RIGHT") end
     U.T(">", x + each - 24, top + 16, 12, "body", C.gold, "CENTER")
-    lineText(card[2], x + 14, top + h - 52, each - 28, "body", C.light)
+    lineText(card[2], x + 14, top + h - 54, each - 28, "head", C.light)
     lineText(card[3], x + 14, top + h - 28, each - 28, "small", C.dim)
     U.hit(x, top, each, h, card[2], card[6], function() onPick(card[1]) end, card[7] or card[2])
   end
@@ -1624,9 +1675,20 @@ local function navigation(selected, counts)
   counts = counts or {}
   local _, viewport = U.canvasSize()
   local height = ns.windowFitsPage() and 470 or math.max(470, viewport)
-  U.rect(0, 0, 94, height, C.panel)
-  U.rect(94, 0, 1, height, C.edgeSoft, "border")
-  U.T("QUESTS", 8, 8, 78, "label", C.gold)
+  local gold = C.gold
+  if bookOn() then
+    -- the rail is the book's spine: a darker strip of the leather, tooled in gold
+    U.rect(0, 0, 94, height, { 0, 0, 0, 0.38 }, nil, L_PANEL)
+    Book.frame(U, 3, 3, 88, height - 6, { gold[1], gold[2], gold[3], 0.3 }, -6)
+    Book.frame(U, 6, 6, 82, height - 12, { gold[1], gold[2], gold[3], 0.12 }, -6)
+    U.rect(94, 0, 1, height, { 0, 0, 0, 0.8 }, "border")
+  else
+    U.rect(0, 0, 94, height, C.panel)
+    U.rect(94, 0, 1, height, C.edgeSoft, "border")
+  end
+  U.T("QUESTS", 8, 10, 78, "label", C.gold, "CENTER")
+  local gem = U.rect(44, 25, 6, 6, { gold[1], gold[2], gold[3], 0.8 }, "border", 1, "gem")
+  if gem.SetRotation then gem:SetRotation(math.rad(45)) end
   local nav = { { "route", "Journey", "Route", "INV_Misc_Map_01" }, { "guides", "Routes", "Guides", "INV_Misc_Book_09" },
     { "dungeons", "Dungeons", "Dungeons", "INV_Misc_Head_Dragon_01" }, { "prep", "60 Prep", "60 Prep", "Achievement_Level_60" },
     { "log", "Quest log", "Quest log", "INV_Misc_Note_01" },
@@ -1680,9 +1742,9 @@ local function navigation(selected, counts)
     end, entry[3])
   end
   if selected then
-    U.rect(8, bottom + 14, 78, 1, C.edgeSoft, "border")
-    U.T("FOLLOWING", 8, bottom + 24, 78, "label", C.gold)
-    U.T(excerpt(selected.title, 38), 8, bottom + 44, 78, "small", C.light)
+    U.rect(12, bottom + 14, 70, 1, { gold[1], gold[2], gold[3], 0.35 }, "border")
+    U.T("FOLLOWING", 8, bottom + 24, 78, "label", C.gold, "CENTER")
+    U.T(excerpt(selected.title, 38), 10, bottom + 44, 74, "small", C.light, "CENTER")
   end
 end
 
@@ -1887,7 +1949,12 @@ local function render()
   end)
   U, W = rootUI, canvasWidth
   if not ok then error(height) end
-  return math.max(470, height + 8)
+  height = math.max(470, height + 8)
+  if bookOn() then
+    local _, viewport = U.canvasSize()
+    Book.leather(U, C, 0, 0, canvasWidth, math.max(height, viewport or 0))
+  end
+  return height
 end
 
 ns.addTab("quests", "Quests", render)
