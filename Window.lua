@@ -1941,7 +1941,20 @@ refresh = function(professionSnapshot)
   if scroll.UpdateScrollChildRect then scroll:UpdateScrollChildRect() end
   local want = scrollPos[activeTab] or 0
   local range = scroll.GetVerticalScrollRange and scroll:GetVerticalScrollRange() or want
-  scroll:SetVerticalScroll(math.max(0, math.min(want, range or 0)))
+  local kept = math.max(0, math.min(want, range or 0))
+  scroll:SetVerticalScroll(kept)
+  if want > kept and ns.after then
+    -- the client can report the old (or no) scroll range until it lays the new page out: try again next frame,
+    -- so a redraw (a To 300 switch on the Professions tab) doesn't drop you at the top
+    local tab = activeTab
+    ns.after(0, function()
+      if shownTab ~= tab or scroll:GetVerticalScroll() ~= kept then return end
+      if scroll.UpdateScrollChildRect then scroll:UpdateScrollChildRect() end
+      local r = scroll.GetVerticalScrollRange and scroll:GetVerticalScrollRange() or 0
+      scroll:SetVerticalScroll(math.max(0, math.min(want, r or 0)))
+      scrollPos[tab] = scroll:GetVerticalScroll() or kept
+    end)
+  end
   -- the controller's tags, from what each widget is now (pooled widgets change role between tabs,
   -- and some get their click after the helper drew them): padSkip = nothing to press, padX/padY =
   -- its centre in content coordinates
