@@ -80,7 +80,7 @@ PROF_BANNER = ["login", "bannerOpensTarget"]
 HERBALISM = ["skills:HE;1;75:professions:Alliance:Human", "login"]
 # The controller uses Codex navigation and leaves the protected UI alone.
 PAD = ["login", "escapeClose", "gamepadClose", "padProtectedActions", "padThemeRebuild", "padTabs", "padCombatOpen", "padPickUp",
-       "padNavigation", "padBackupScroll", "padBackupCombat", "padCopyBox", "padTalents", "padStickKeepsFocus", "padTalentPaths", "padHighlightClips"]
+       "padNavigation", "padMouseUser", "padBackupScroll", "padBackupCombat", "padCopyBox", "padTalents", "padStickKeepsFocus", "padTalentPaths", "padHighlightClips"]
 # The crafting window: classic trade skill calls, or retail's C_TradeSkillUI.
 CRAFT = ["makeCraftWindow", "login", "craftTrace", "craftEventFirst", "craftNotLearned", "craftFiltered", "craftClassicStubs", "craftGrey",
          "craftScrolled", "craftHandsOff", "craftRowBackoff", "craftOnHide", "craftHintClearsBar", "craftGuideOff", "craftSmelting", "craftSmeltingCases", "craftTailoring", "craftEnchanting", "debugReport"]

@@ -15,7 +15,8 @@ local main        -- the window (opts.main), for /codex debug
 local highlight   -- LevelingCodexPadFocus, shared by the window and the copy box
 
 local DIRS = { PADDUP = { 0, -1 }, PADDDOWN = { 0, 1 }, PADDLEFT = { -1, 0 }, PADDRIGHT = { 1, 0 } }
-local GOLD = { 1, 0.82, 0 } -- Forever's default focus colour
+local GOLD = { 1, 0.82, 0 } -- fallback when the theme has no gold
+local MOVED = 8             -- cursor pixels that count as using the mouse again
 local STICK_SPEED = 600     -- pixels a second at full tilt
 
 local function inCombat() return InCombatLockdown and InCombatLockdown() end
@@ -32,6 +33,18 @@ function G.inUse()
   end
   return false
 end
+
+-- The outline shows only while the controller is what you're using: the game says so
+-- (IsUsingGamepad), or a pad button was pressed since the mouse last moved. Forever's controller
+-- UI can be on while you play with the mouse, and a gold box then sat on whatever was first.
+local padLive = false
+local cursorAt
+local function usingPad()
+  if type(IsUsingGamepad) ~= "function" then return false end
+  local ok, on = pcall(IsUsingGamepad)
+  return ok and on and true or false
+end
+function G.visible() return padLive or usingPad() end
 
 local function propagate(f, on)
   if f.SetPropagateGamePadInput and not inCombat() then pcall(f.SetPropagateGamePadInput, f, on) end
@@ -52,22 +65,34 @@ local function inside(piece, f)
   return false
 end
 
+-- A soft gold frame that suits the book and the cards: a thin line, a faint glow outside it and a
+-- light wash inside, in the theme's gold.
 local function makeHighlight()
   local h = CreateFrame("Frame", "LevelingCodexPadFocus", UIParent)
   h:EnableMouse(false)
-  h.edges = {}
-  for i = 1, 4 do
-    local t = h:CreateTexture(nil, "OVERLAY")
-    t:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
-    h.edges[i] = t
+  h.edges, h.glow = {}, {}
+  local function ring(list, layer, size, out)
+    for i = 1, 4 do list[i] = h:CreateTexture(nil, layer) end
+    local e = list
+    e[1]:SetPoint("BOTTOMLEFT", h, "TOPLEFT", -out, out - size); e[1]:SetPoint("BOTTOMRIGHT", h, "TOPRIGHT", out, out - size); e[1]:SetHeight(size)
+    e[2]:SetPoint("TOPLEFT", h, "BOTTOMLEFT", -out, size - out); e[2]:SetPoint("TOPRIGHT", h, "BOTTOMRIGHT", out, size - out); e[2]:SetHeight(size)
+    e[3]:SetPoint("TOPRIGHT", h, "TOPLEFT", size - out, out - size); e[3]:SetPoint("BOTTOMRIGHT", h, "BOTTOMLEFT", size - out, size - out); e[3]:SetWidth(size)
+    e[4]:SetPoint("TOPLEFT", h, "TOPRIGHT", out - size, out - size); e[4]:SetPoint("BOTTOMLEFT", h, "BOTTOMRIGHT", out - size, size - out); e[4]:SetWidth(size)
   end
-  local e = h.edges
-  e[1]:SetPoint("TOPLEFT"); e[1]:SetPoint("TOPRIGHT"); e[1]:SetHeight(2)
-  e[2]:SetPoint("BOTTOMLEFT"); e[2]:SetPoint("BOTTOMRIGHT"); e[2]:SetHeight(2)
-  e[3]:SetPoint("TOPLEFT"); e[3]:SetPoint("BOTTOMLEFT"); e[3]:SetWidth(2)
-  e[4]:SetPoint("TOPRIGHT"); e[4]:SetPoint("BOTTOMRIGHT"); e[4]:SetWidth(2)
+  ring(h.edges, "OVERLAY", 1, 0)
+  ring(h.glow, "ARTWORK", 3, 3)
+  h.wash = h:CreateTexture(nil, "BACKGROUND")
+  h.wash:SetAllPoints()
   h:Hide()
   return h
+end
+
+local function tint(h)
+  local C = ns.C or {}
+  local g = type(C.gold) == "table" and C.gold or GOLD
+  for _, t in ipairs(h.edges) do t:SetColorTexture(g[1], g[2], g[3], 0.85) end
+  for _, t in ipairs(h.glow) do t:SetColorTexture(g[1], g[2], g[3], 0.22) end
+  h.wash:SetColorTexture(g[1], g[2], g[3], 0.07)
 end
 
 local function tooltip(piece, on)
@@ -144,10 +169,19 @@ local function paintHighlight(st)
       return
     end
   end
+  if not G.visible() then
+    if highlight:IsShown() then tooltip(target, false) end
+    highlight:Hide()
+    return
+  end
+  tint(highlight)
   highlight:ClearAllPoints()
   highlight:SetPoint("TOPLEFT", target, "TOPLEFT", left, top)
   highlight:SetPoint("BOTTOMRIGHT", target, "BOTTOMRIGHT", right, bottom)
-  highlight:Show()
+  if not highlight:IsShown() then
+    highlight:Show()
+    if type(GetCursorPosition) == "function" then cursorAt = { GetCursorPosition() } end
+  end
 end
 
 local function focusOn(st, item)
@@ -278,6 +312,7 @@ end
 
 local function leave(f, st)
   active = nil
+  if not inCombat() then padLive = false end
   hideHighlight(f)
   st.focus, st.stickY = nil, nil
   if f.EnableGamePadStick and not inCombat() then pcall(f.EnableGamePadStick, f, false) end
@@ -323,6 +358,15 @@ local function onButton(self, button)
   local dir = active and DIRS[button]
   local isPress = active and button == "PAD1"
   pcall(self.SetPropagateGamePadInput, self, not (close or tab or dir or isPress))
+  -- the first D-pad or A press while the outline is hidden only shows it where focus is
+  local hidden = active and not G.visible()
+  if active then padLive = true end
+  if hidden and (dir or isPress) then
+    local was = highlight and highlight:IsShown()
+    paintHighlight(st)
+    if not was and highlight and highlight:IsShown() then tooltip(highlight.target, true) end
+    return
+  end
   if close then
     self:Hide()
   elseif tab then
@@ -381,10 +425,34 @@ local events = CreateFrame("Frame")
 for _, ev in ipairs({ "GAME_PAD_ACTIVE_CHANGED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do
   pcall(events.RegisterEvent, events, ev)
 end
-events:SetScript("OnEvent", function(_, event)
+events:SetScript("OnEvent", function(_, event, a1)
+  if event == "GAME_PAD_ACTIVE_CHANGED" then
+    padLive = a1 == true
+    if active and states[active] and not inCombat() then
+      local st = states[active]
+      if padLive and highlight and st.focus then highlight.target = st.focus.frame end
+      paintHighlight(st)
+    end
+  end
   if event == "PLAYER_REGEN_DISABLED" then
     pause()
   else
     pick()
+  end
+end)
+
+-- Moving the mouse hides the outline again (the focus stays, for the next pad press).
+local watch, since = CreateFrame("Frame"), 0
+watch:SetScript("OnUpdate", function(_, elapsed)
+  since = since + (elapsed or 0)
+  if since < 0.2 then return end
+  since = 0
+  if not (highlight and highlight:IsShown() and padLive) or usingPad() or type(GetCursorPosition) ~= "function" then return end
+  local x, y = GetCursorPosition()
+  if not (x and y and cursorAt and cursorAt[1]) then cursorAt = { x, y }; return end
+  if math.abs(x - cursorAt[1]) + math.abs(y - cursorAt[2]) > MOVED then
+    padLive = false
+    tooltip(highlight.target, false)
+    highlight:Hide()
   end
 end)

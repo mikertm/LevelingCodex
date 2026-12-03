@@ -5989,7 +5989,7 @@ end
 
 function S.questButtonController()
   LevelingCodexDB = {}
-  MOCK.gamepadUI = true
+  MOCK.gamepadUI, MOCK.gamepad = true, true
   S.login()
   slash("")
   click(win(), "Settings")
@@ -8612,7 +8612,7 @@ function S.padProtectedActions()
     touched = true
     return frameHidden(self, ...)
   end
-  MOCK.gamepadUI = true
+  MOCK.gamepadUI, MOCK.gamepad = true, true
   LevelingCodexDB.padNative = true -- an existing save may still opt into Forever
   local history = LevelingCodexDB.blocked
   local count = #(history or {})
@@ -8635,7 +8635,7 @@ end
 -- A theme switch rebuilds the window and moves the highlight into the new one.
 function S.padThemeRebuild()
   if not D() or not GamepadMode then return end
-  MOCK.gamepadUI = true
+  MOCK.gamepadUI, MOCK.gamepad = true, true
   openAt(30, "Settings")
   local old = win()
   click(win(), "Codex (gold)")
@@ -8643,13 +8643,13 @@ function S.padThemeRebuild()
   check(LevelingCodexPadFocus:IsShown() and LevelingCodexPadFocus.target:IsVisible(), "the new window has a visible highlight")
   click(win(), "Forever (teal)")
   win():Hide()
-  MOCK.gamepadUI = nil
+  MOCK.gamepadUI, MOCK.gamepad = nil, nil
 end
 
 -- LB/RB switch tabs, keeping B-to-close.
 function S.padTabs()
   if not D() or not GamepadMode then return end
-  MOCK.gamepadUI = true
+  MOCK.gamepadUI, MOCK.gamepad = true, true
   openAt(30, "This Level")
   pad(win(), "PADRSHOULDER")
   check(MOCK.textUnder(win()):find("Talent tree") and win()._padPropagate == false, "RB: next tab (Talents), button kept")
@@ -8659,13 +8659,13 @@ function S.padTabs()
   check(win()._padPropagate == true, "unused buttons go to the game")
   pad(win(), "PAD2")
   check(not win():IsShown(), "B closes")
-  MOCK.gamepadUI = nil
+  MOCK.gamepadUI, MOCK.gamepad = nil, nil
 end
 
 -- A window opened in combat gets its highlight once combat ends.
 function S.padCombatOpen()
   if not D() or not GamepadMode then return end
-  MOCK.gamepadUI = true
+  MOCK.gamepadUI, MOCK.gamepad = true, true
   MOCK.combat = true
   openAt(30, "Settings")
   check(not (LevelingCodexPadFocus and LevelingCodexPadFocus:IsShown()), "no focus in combat")
@@ -8673,7 +8673,7 @@ function S.padCombatOpen()
   MOCK.event("PLAYER_REGEN_ENABLED")
   check(LevelingCodexPadFocus and LevelingCodexPadFocus:IsShown(), "highlight appears once combat ends")
   win():Hide()
-  MOCK.gamepadUI = nil
+  MOCK.gamepadUI, MOCK.gamepad = nil, nil
 end
 
 -- Picking up and putting down the controller while the window is open.
@@ -8706,7 +8706,7 @@ end
 -- D-pad focus, tooltips, A to activate, and B to close.
 function S.padNavigation()
   if not D() or not GamepadMode then return end
-  MOCK.gamepadUI = true
+  MOCK.gamepadUI, MOCK.gamepad = true, true
   openAt(30, "Settings")
   click(win(), "Helpers")
   check(LevelingCodexPadFocus and LevelingCodexPadFocus:IsShown(), "highlight shown")
@@ -8721,13 +8721,41 @@ function S.padNavigation()
   check(chatHas("controller: Codex navigation"), "debug reports Codex navigation")
   pad(win(), "PAD2")
   check(not win():IsShown() and not LevelingCodexPadFocus:IsShown(), "B closes and the highlight goes away")
-  MOCK.gamepadUI = nil
+  MOCK.gamepadUI, MOCK.gamepad = nil, nil
+end
+
+-- Forever's controller UI on, but playing with the mouse: no outline until a pad button is pressed,
+-- and moving the mouse hides it again (Michael, 2026-12-03: a hard yellow box sat on Journey rows).
+function S.padMouseUser()
+  if not D() or not GamepadMode then return end
+  MOCK.gamepadUI, MOCK.gamepad = true, nil
+  MOCK.cursor = { 100, 100 }
+  openAt(30, "Settings")
+  click(win(), "Helpers")
+  check(not (LevelingCodexPadFocus and LevelingCodexPadFocus:IsShown()), "no outline while you use the mouse")
+  pad(win(), "PADDDOWN")
+  check(LevelingCodexPadFocus and LevelingCodexPadFocus:IsShown(), "a D-pad press shows the outline")
+  local first = LevelingCodexPadFocus.target
+  pad(win(), "PADDDOWN")
+  check(LevelingCodexPadFocus.target ~= first, "the next press moves it")
+  local edge = LevelingCodexPadFocus.edges[1]
+  local _, _, _, a = edge:GetVertexColor()
+  check(#LevelingCodexPadFocus.glow == 4 and LevelingCodexPadFocus.wash, "the outline has a soft glow")
+  MOCK.advance(0.5)
+  check(LevelingCodexPadFocus:IsShown(), "it stays while the mouse is still")
+  MOCK.cursor = { 160, 140 }
+  MOCK.advance(0.5)
+  check(not LevelingCodexPadFocus:IsShown(), "moving the mouse hides it")
+  MOCK.event("GAME_PAD_ACTIVE_CHANGED", true)
+  check(LevelingCodexPadFocus:IsShown(), "picking up the controller shows it again")
+  win():Hide()
+  MOCK.gamepadUI, MOCK.gamepad = nil, nil
 end
 
 -- Moving past the bottom scrolls; the right stick scrolls.
 function S.padBackupScroll()
   if not D() or not GamepadMode then return end
-  MOCK.gamepadUI = true
+  MOCK.gamepadUI, MOCK.gamepad = true, true
   openAt(30, "Settings")
   click(win(), "Map and arrow")
   for _ = 1, 80 do -- down past the first screen (the content shows about 480 px)
@@ -8744,14 +8772,14 @@ function S.padBackupScroll()
   check(MOCK.scrollOf(win()) < before, "right stick up scrolls up")
   MOCK.fire(win(), "OnGamePadStick", "Right", 0, 0)
   win():Hide()
-  MOCK.gamepadUI = nil
+  MOCK.gamepadUI, MOCK.gamepad = nil, nil
 end
 
 -- (Review 3) combat starts while the window is open in Codex mode: a D-pad press must not leave
 -- the window swallowing the controller, and after combat the highlight is back where it was.
 function S.padBackupCombat()
   if not D() or not GamepadMode then return end
-  MOCK.gamepadUI = true
+  MOCK.gamepadUI, MOCK.gamepad = true, true
   openAt(30, "Settings")
   pad(win(), "PADDDOWN")
   local t = LevelingCodexPadFocus.target
@@ -8764,13 +8792,13 @@ function S.padBackupCombat()
   pad(win(), "PADDDOWN")
   check(LevelingCodexPadFocus.target ~= t, "and the D-pad moves it again")
   win():Hide()
-  MOCK.gamepadUI = nil
+  MOCK.gamepadUI, MOCK.gamepad = nil, nil
 end
 
 -- The copy box focuses its text and buttons using Codex navigation.
 function S.padCopyBox()
   if not D() or not GamepadMode then return end
-  MOCK.gamepadUI = true
+  MOCK.gamepadUI, MOCK.gamepad = true, true
   openAt(30, "Macros")
   local original = LevelingCodexPadFocus.target
   click(win(), "Copy")
@@ -8782,13 +8810,13 @@ function S.padCopyBox()
   check(not copy:IsShown(), "B closes the copy box")
   check(win():IsShown() and LevelingCodexPadFocus.target == original, "closing the copy box restores the main window's focus")
   win():Hide()
-  MOCK.gamepadUI = nil
+  MOCK.gamepadUI, MOCK.gamepad = nil, nil
 end
 
 -- Review fix 3: the Talents tab's tree nodes and every-point rows are reachable.
 function S.padTalents()
   if not D() or not GamepadMode then return end
-  MOCK.gamepadUI = true
+  MOCK.gamepadUI, MOCK.gamepad = true, true
   openAt(30, "Talents")
   local node, row
   for _ = 1, 120 do
@@ -8805,13 +8833,13 @@ function S.padTalents()
   check(level and MOCK.textUnder(win()):find("Level " .. level) and not MOCK.textUnder(win()):find("Talent tree"),
     "A on a row opens that level")
   win():Hide()
-  MOCK.gamepadUI = nil
+  MOCK.gamepadUI, MOCK.gamepad = nil, nil
 end
 
 -- Review fix 7: after the right stick scrolls, the highlight sits on a piece in view.
 function S.padStickKeepsFocus()
   if not D() or not GamepadMode then return end
-  MOCK.gamepadUI = true
+  MOCK.gamepadUI, MOCK.gamepad = true, true
   openAt(30, "Settings")
   MOCK.fire(win(), "OnGamePadStick", "Right", 0, -1)
   MOCK.advance(1.5)
@@ -8821,12 +8849,12 @@ function S.padStickKeepsFocus()
   local _, _, _, _, ty = LevelingCodexPadFocus.target:GetPoint(1)
   check(ty and -ty >= off - 30 and -ty <= off + 480, "the highlight is on a piece in view (" .. tostring(ty) .. ", " .. off .. ")")
   win():Hide()
-  MOCK.gamepadUI = nil
+  MOCK.gamepadUI, MOCK.gamepad = nil, nil
 end
 
 function S.padHighlightClips()
   if not D() or not GamepadMode then return end
-  MOCK.gamepadUI = true
+  MOCK.gamepadUI, MOCK.gamepad = true, true
   openAt(30, "Settings")
   click(win(), "General")
   local frame, outline = win(), LevelingCodexPadFocus
@@ -8858,7 +8886,7 @@ function S.padHighlightClips()
   scroll:SetVerticalScroll(0)
   check(outline:IsShown(), "the outline returns when the same control is visible")
   frame:Hide()
-  MOCK.gamepadUI = nil
+  MOCK.gamepadUI, MOCK.gamepad = nil, nil
 end
 
 -- Forever's addon compartment (the addons button under the clock) lists the Codex.
@@ -10035,7 +10063,7 @@ end
 -- The controller reaches the path cards and the tree (the Codex's own navigation), and A chooses a path.
 function S.padTalentPaths()
   if not D() or not GamepadMode then return end
-  MOCK.gamepadUI = true
+  MOCK.gamepadUI, MOCK.gamepad = true, true
   openAt(30, "Talents")
   local guideLabel = "Path: " .. MOCK.ns.talentPaths()[1].spec
   local card
@@ -10058,7 +10086,7 @@ function S.padTalentPaths()
   end
   check(node, "the D-pad reaches a tree node")
   win():Hide()
-  MOCK.gamepadUI = nil
+  MOCK.gamepadUI, MOCK.gamepad = nil, nil
   LevelingCodexCharDB.talentPath = nil
 end
 
@@ -15770,7 +15798,7 @@ function S.lootTooltipStaysOpen()
 end
 function S.lootPad()
   if not GamepadMode then return end
-  MOCK.gamepadUI=true
+  MOCK.gamepadUI, MOCK.gamepad = true, true
   lootSetup();click(win(),"Compare");MOCK.advance(0.6)
   check(LevelingCodexLootItem and not LevelingCodexLootItem.padSkip,"controller can focus the item input")
   check(LevelingCodexPadFocus and LevelingCodexPadFocus:IsShown(),"fallback controller can navigate Loot")
