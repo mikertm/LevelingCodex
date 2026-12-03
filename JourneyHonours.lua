@@ -175,7 +175,15 @@ Ho.NEW = {
   "You are now, officially, %title%. The paperwork is in the post",
 }
 -- Looks for new titles; the first look only notes what you have.
-function Ho.check()
+local lastLevel, holdUntil
+function Ho.check(force)
+  -- a level-up has its own banner: a new title waits a little after one
+  local lvl, t = J.level(), GetTime()
+  if not force then
+    if lastLevel and lvl ~= lastLevel then holdUntil = t + 20 end
+    lastLevel = lvl
+    if holdUntil and t < holdUntil then return end
+  end
   local j = journal()
   local cur = Ho.current(j)
   local seeded = j.titlesSeeded

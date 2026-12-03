@@ -18199,12 +18199,12 @@ function S.journeyHonours()
   end
   Mi.today = today
   -- titles: the first look only notes them, a new deed writes a moment
-  Ho.check()
+  Ho.check(true)
   local t0 = count("title")
   for _ = 1, 10 do J.add("mirth", "Tripped over nothing", "A funny thing happened") end
-  Ho.check()
+  Ho.check(true)
   check(count("title") == t0 + 1 and journeyHas("title", "Keeper of Fools"), "ten funny moments earn Keeper of Fools")
-  Ho.check()
+  Ho.check(true)
   check(count("title") == t0 + 1, "a title is announced once")
   check(Ho.isEarned("Keeper of Fools"), "the deed title is earned")
   -- wearing it
@@ -18225,7 +18225,7 @@ function S.journeyHonours()
   check(j.title == "Keeper of Fools", "clicking a title wears it")
   -- earned titles stay when the trait fades
   j.closeCalls = 12
-  Ho.check()
+  Ho.check(true)
   check(Ho.isEarned("the Survivor"), "a trait earns its titles")
   j.closeCalls = 0
   check(Ho.isEarned("the Survivor"), "an earned title stays yours")
