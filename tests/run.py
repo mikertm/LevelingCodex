@@ -1223,6 +1223,7 @@ def main():
             runs.append(("WARRIOR/full/auction-live-off", "WARRIOR", False, ["auctionLiveOff"]))
             runs.append(("WARRIOR/full/auction-snipe-guard", "WARRIOR", False, ["auctionSnipeGuard"]))
             runs.append(("WARRIOR/full/vendor-snipe-card", "WARRIOR", False, ["vendorSnipeCard"]))
+            runs.append(("WARRIOR/full/vendor-snipe-keeps", "WARRIOR", False, ["vendorSnipeKeeps"]))
             runs.append(("WARRIOR/full/auction-share-catchup", "WARRIOR", False, ["auctionShareCatchup"]))
         if not minimal:
             runs.append(("WARRIOR/full/auction-big-scan", "WARRIOR", False, ["auctionBigScan"]))
