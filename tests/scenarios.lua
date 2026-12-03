@@ -18496,6 +18496,22 @@ function S.auctionShopping()
   click(card, "Shop Silverleaf")
   MOCK.advance(1)
   check(Sp.quote(765) and Sp.quote(765).qty == 10, "Pay up to leaves the dear listings")
+  -- Michael: "it should be current market prices". Mageroyal usually 30c but 79c on today's scan:
+  -- Pay up to counts from today's cheapest, so the row still buys (it said "Over your max").
+  MOCK.ns.auction.record(785, "Mageroyal", 79, 40, 79, 79)
+  for _, a in ipairs(MOCK.auctions) do if a.id == 785 then a.buyout = 79 * a.count end end
+  MOCK.ns.auctionTrade.refresh()
+  MOCK.advance(1)
+  local mrow
+  for _, r in ipairs(Sp.rows("all", "cap")) do if r.name == "Mageroyal" then mrow = r end end
+  if mrow and mrow.buy > 0 then
+    check(Sp.limit(mrow) == math.ceil(79 * 1.25), "Pay up to counts from the cheapest listing now")
+    click(card, "Shop Mageroyal")
+    MOCK.advance(1)
+    local mq = Sp.quote(785)
+    check(mq and (mq.qty or 0) > 0, "a market above its usual price still buys")
+    MOCK.ns.auctionTrade.cancelBuy(785)
+  end
   click(card, "Pay Any")
   click(card, "Shop Silverleaf")
   MOCK.advance(1)

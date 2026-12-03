@@ -2521,9 +2521,11 @@ local function shopRowTip(r, Sp)
   if #(r.altWho or {}) > 0 then out[#out + 1] = "Other characters: " .. table.concat(r.altWho, ", ") end
   if r.via then out[#out + 1] = "Made into " .. r.via .. " first." end
   if r.vendor then out[#out + 1] = "Supply vendors sell it: the vendor card offers it at the next one you visit." end
-  if r.price then out[#out + 1] = "Cheapest listing: " .. ns.money(r.price) .. (r.usual and r.usual ~= r.price and (", usually " .. ns.money(r.usual)) or "") end
+  if r.price then out[#out + 1] = "Cheapest listing now: " .. ns.money(r.price) .. (r.usual and r.usual ~= r.price and (" (" .. ns.money(r.usual) .. " on a usual day)") or "") end
   local lim = Sp.limit(r)
-  if lim < Sp.MAX_UNIT and not r.vendor then out[#out + 1] = "Buys only listings up to " .. ns.money(lim) .. " each (Pay up to)." end
+  if lim < Sp.MAX_UNIT and not r.vendor then
+    out[#out + 1] = "Buys only listings up to " .. ns.money(lim) .. " each: the cheapest now plus " .. Sp.pay()[1] .. " (Pay up to)."
+  end
   return table.concat(out, "\n")
 end
 
@@ -2627,8 +2629,9 @@ function pages.shopping(W, top, H)
   for i, e in ipairs(Sp.PAYS) do pays[i] = e[1]; if e[2] == Sp.pay()[2] then payLit = i end end
   text("Pay up to", x + 250, y3 + 3, 56, "dim", ns.C.gold)
   proPills(x + 306, y3, lw - 314, 19, pays, payLit, function(i) Sp.setPay(Sp.PAYS[i][2]) end, "Pay ",
-    { "Buys only listings up to 10% over the item's usual price.", "Buys only listings up to 25% over the usual price.",
-      "Buys only listings up to 50% over the usual price.", "Buys at whatever the listings cost. Each Buy still shows its total first." })
+    { "Buys only listings up to 10% over the cheapest one now, so a big order doesn't climb into dear listings.",
+      "Buys only listings up to 25% over the cheapest one now.", "Buys only listings up to 50% over the cheapest one now.",
+      "Buys at whatever the listings cost. Each Buy still shows its total first." })
 
   -- 2. totals and Buy next
   local y = top + 82
@@ -2762,7 +2765,8 @@ function pages.shopping(W, top, H)
       proBtn(label, ix + iw - 124 - ox, iy + 8, 120, 24, style, function() Sp.click(r) end,
         { label = "Shop " .. r.name, enabled = what ~= nil and what ~= "wait", lit = what == "buy",
           tip = label, tipText = what == "buy" and "Buys these listings. Nothing is bought without this click."
-            or what == "check" and "Finds the listings within your Pay up to price; the next click buys them."
+            or what == "check" and (label:find("^Over ") and "Nothing is listed under this price: the cheapest is dearer than your Pay up to allows. Click to check again, or pick a higher Pay up to."
+              or "Finds the listings within your Pay up to price (the cheapest now plus your margin); the next click buys them.")
             or what == "search" and "Searches the auction house for it, so the list knows its price."
             or r.vendor and "A supply vendor sells it." or nil })
     end)

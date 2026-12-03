@@ -16,7 +16,7 @@ local function T() return ns.auctionTrade end
 local function has(t, name) return type(t) == "table" and type(t[name]) == "function" end
 local function stamp() return tonumber(time and time()) or 0 end
 
--- The most to pay over an item's usual price ("Pay up to"); 0 = no cap.
+-- The most to pay over an item's cheapest listing now ("Pay up to"); 0 = no cap.
 Sp.PAYS = { { "+10%", 10 }, { "+25%", 25 }, { "+50%", 50 }, { "Any", 0 } }
 Sp.MAX_UNIT = 2 ^ 31 -- "any price": no copper limit
 Sp.DEPTH = 3         -- parts made from parts, at most this deep
@@ -525,11 +525,13 @@ end
 -- Buying (AuctionTrade.lua's flow, kind "shop")
 ----------------------------------------------------------------------------
 
--- The most to pay for one: the usual price (else the cheapest seen) plus "Pay up to"; no cap
--- without a known price or with Any price.
+-- The most to pay for one: today's market (the cheapest listing of the latest scan or search, else
+-- the usual price) plus "Pay up to", so a big order never climbs far up the listings; no cap
+-- without a known price or with Any price. Michael, 2026-12-03: the usual price lagged the market
+-- (Mageroyal usually 38c, 79c now) and every row said "Over your max".
 function Sp.limit(row)
   local pct = Sp.pay()[2]
-  local base = row.usual or row.price
+  local base = row.price or row.usual
   if pct == 0 or not base then return Sp.MAX_UNIT end
   return math.ceil(base * (100 + pct) / 100)
 end
@@ -560,7 +562,11 @@ function Sp.action(row)
   if (b.stage == "ready" or b.stage == "confirm") and T().quoteStale(row.id) then return "Check again", "gold", "check" end
   if b.stage == "ready" then return "Buy " .. b.qty .. " for " .. ns.money(b.total), "emerald", "buy" end
   if b.stage == "confirm" then return "Confirm " .. ns.money(b.total), "emerald", "buy" end
-  if b.nextListing then return "Over your max", "danger", "check" end
+  if b.nextListing then
+    -- the search has filed today's price since: check again at that market
+    if Sp.limit(row) >= b.nextListing then return "Find " .. row.buy, "gold", "check" end
+    return "Over " .. ns.money(Sp.limit(row)) .. " max", "danger", "check"
+  end
   return "None listed", "ghost", "check"
 end
 
