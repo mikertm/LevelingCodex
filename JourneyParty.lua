@@ -268,7 +268,7 @@ function ns.startJourneyParty()
   end
   frame:SetScript("OnEvent", function(_, event, ...)
     local ok, err = pcall(HANDLERS[event], ...)
-    if not ok and not Pt.errored then Pt.errored = true; ns.say("journey party error: " .. plain(err)) end
+    if not ok and not Pt.errored then Pt.errored = true; ns.sayAs("journey", "journey party error: " .. plain(err)) end
   end)
   local list = party()
   if #list > 0 then
@@ -277,7 +277,7 @@ function ns.startJourneyParty()
   end
   ns.every(1, function()
     local ok, err = pcall(tick)
-    if not ok and not Pt.errored then Pt.errored = true; ns.say("journey party error: " .. plain(err)) end
+    if not ok and not Pt.errored then Pt.errored = true; ns.sayAs("journey", "journey party error: " .. plain(err)) end
   end)
 end
 

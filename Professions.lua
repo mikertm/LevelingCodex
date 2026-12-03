@@ -556,7 +556,7 @@ function ns.offerProfWay(place, why)
   if offered[key] then return end
   offered[key] = true
   if not ns.db().quiet then
-    ns.say(ns.plain((why and (why .. ": ") or "") .. spot(place) .. ". Type /codex way to point the arrow there."))
+    ns.sayAs("professions", ns.plain((why and (why .. ": ") or "") .. spot(place) .. ". Type /codex way to point the arrow there."))
   end
 end
 
@@ -566,10 +566,10 @@ function ns.profShowWay(place, why)
   place = place or (ns.profWay and ns.profWay.place)
   why = why or (ns.profWay and ns.profWay.why)
   if not place then
-    ns.say("no profession trainer or vendor to point to yet: open a crafting window or the Professions tab.")
+    ns.sayAs("professions", "no profession trainer or vendor to point to yet: open a crafting window or the Professions tab.")
     return
   end
-  if ns.pointArrowTo then ns.pointArrowTo(place, why) else ns.say(ns.plain(spot(place))) end
+  if ns.pointArrowTo then ns.pointArrowTo(place, why) else ns.sayAs("professions", ns.plain(spot(place))) end
 end
 
 -- One banner row (about 60 characters): the NPC for your faction with its spot, else the tier's short text.
@@ -707,7 +707,7 @@ local function checkSkills()
           if ns.profTabShow then ns.profTabShow(key) end
           ns.openTab("professions")
         end, { tab = "professions", key = key })
-        if not db.quiet then ns.say(P.name .. " " .. new .. ": " .. ns.plain(rows[1][3])) end
+        if not db.quiet then ns.sayAs("professions", P.name .. " " .. new .. ": " .. ns.plain(rows[1][3])) end
       end
     end
   end
@@ -767,7 +767,7 @@ function ns.startProfessions()
   pcall(events.RegisterEvent, events, "TRAINER_SHOW")
   events:SetScript("OnEvent", function(_, event)
     local ok, err = pcall(event == "TRAINER_SHOW" and readTrainer or checkSkills)
-    if not ok and not events.errored then events.errored = true; ns.say("profession guide error: " .. ns.plain(err)) end
+    if not ok and not events.errored then events.errored = true; ns.sayAs("professions", "profession guide error: " .. ns.plain(err)) end
   end)
   -- no skill events in this client: look once a second instead
   if not any then ns.every(1, function() pcall(checkSkills) end) end

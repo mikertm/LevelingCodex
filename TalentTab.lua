@@ -240,7 +240,7 @@ end
 
 local SHARE_HELP = "The code is selected: press Ctrl+C (Cmd+C on a Mac) to copy it. On another character, " ..
   "open Talents > Custom > Paste code to follow the same path."
-local PASTE_HELP = "Paste a Leveling Codex talent code here with Ctrl+V (Cmd+V on a Mac), then click Use this code. " ..
+local PASTE_HELP = "Paste a Talent Codex code here with Ctrl+V (Cmd+V on a Mac), then click Use this code. " ..
   "It replaces your custom path."
 
 local function buttonWidth(label) return math.max(64, #label * 7 + 22) end
@@ -346,7 +346,7 @@ local function drawEditor(y)
         end
         return ok, why
       end })
-  end, "Follow a path from a Leveling Codex talent code.")
+  end, "Follow a path from a Talent Codex code.")
   y = y + 28
   if n == 0 then
     U.T("Start from:", 16, y + 4, 90, "small", C.dim)

@@ -177,7 +177,9 @@ SlashCmdList.LEVELINGCODEX = function(msg)
     way = "Professions", prep = "Prep",
   })[cmd]
   if feature and ns.moduleAvailable and not ns.moduleAvailable(feature) then
-    ns.say("Enable that Leveling Codex feature in WoW's AddOns list.")
+    local key = ({ Leveling = "talents", QuestGuide = "quests", Loot = "loot", Utilities = "helpers",
+      Journey = "journey", Professions = "professions", Prep = "prep" })[feature]
+    ns.say("Turn on " .. ns.moduleName(key) .. " in WoW's AddOns list for that.")
     return
   end
   if cmd == "" then

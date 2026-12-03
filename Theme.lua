@@ -220,10 +220,34 @@ function ns.money(copper)
   return table.concat(parts, " ")
 end
 
-function ns.say(msg)
-  local line = ns.GOLD .. "Leveling Codex:|r " .. msg
+-- Each feature folder speaks under its own name, so a player who runs only the auction tools
+-- or only the Journey next to other add-ons sees "Auction Codex", "Journey Codex", ...
+-- The core (window, /codex, minimap, settings) stays "Leveling Codex".
+ns.NAME = "Leveling Codex"
+ns.MODULE_NAMES = {
+  talents = "Talent Codex",
+  quests = "Quest Codex",
+  prep = "Endgame Codex",
+  loot = "Loot Codex",
+  professions = "Profession Codex",
+  journey = "Journey Codex",
+  stats = "Stats Codex",
+  auction = "Auction Codex",
+  helpers = "Helper Codex",
+}
+
+function ns.moduleName(key)
+  return ns.MODULE_NAMES[key] or ns.NAME
+end
+
+function ns.sayAs(key, msg)
+  local line = ns.GOLD .. ns.moduleName(key) .. ":|r " .. msg
   if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then DEFAULT_CHAT_FRAME:AddMessage(line)
   elseif print then print(line) end
+end
+
+function ns.say(msg)
+  ns.sayAs(nil, msg)
 end
 
 -- Drawing helpers that work across client versions -----------------------------

@@ -897,11 +897,11 @@ function ns.startJourneyMirth()
     local fn = event == "UI_ERROR_MESSAGE" and Mi.errorMessage or event == "PLAYER_FLAGS_CHANGED" and Mi.flags
       or event == "TIME_PLAYED_MSG" and Mi.played or Mi.emote
     local ok, err = pcall(fn, a1, a2)
-    if not ok and not Mi.errored then Mi.errored = true; ns.say("journey mirth error: " .. plain(err)) end
+    if not ok and not Mi.errored then Mi.errored = true; ns.sayAs("journey", "journey mirth error: " .. plain(err)) end
   end)
   ns.every(Mi.TICK, function()
     local ok, err = pcall(tick)
-    if not ok and not Mi.errored then Mi.errored = true; ns.say("journey mirth error: " .. plain(err)) end
+    if not ok and not Mi.errored then Mi.errored = true; ns.sayAs("journey", "journey mirth error: " .. plain(err)) end
   end)
   -- Today's entry: the funny moment of the day
   if J.tales and J.tales.todayLines and not Mi.wrappedToday then

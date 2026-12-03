@@ -271,7 +271,7 @@ local function questPage(V, q, x, y, w)
     local pinned = false
     for _, p in ipairs(Q.pins()) do if p == id then pinned = true end end
     local b = U.btn(pinned and "Untrack" or "Track", bx + bw + 8, y, bw, function()
-      if Q.togglePin(id) then ns.questRefresh() else ns.say("you can track up to three quests.") end
+      if Q.togglePin(id) then ns.questRefresh() else ns.sayAs("journey", "you can track up to three quests.") end
       ns.ui.refresh()
     end, pinned, "Keep this quest's progress in the step window.")
     b.codexLabel = (pinned and "Untrack " or "Track ") .. q.title

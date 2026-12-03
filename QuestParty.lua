@@ -187,9 +187,9 @@ local function offerShare(id, title, sub, why)
       if not Q.guideEnabled() then return end
       local entry = Q.log(id)
       if entry and pushQuest(id, entry.index) then
-        ns.say("offered " .. Q.plain(questTitle(id, entry)) .. " to your party.")
+        ns.sayAs("quests", "offered " .. Q.plain(questTitle(id, entry)) .. " to your party.")
       else
-        ns.say("the game won't let " .. Q.plain(questTitle(id, entry)) .. " be shared.")
+        ns.sayAs("quests", "the game won't let " .. Q.plain(questTitle(id, entry)) .. " be shared.")
       end
     end, nil, "Click to share it  -  right-click to dismiss")
 end
@@ -209,7 +209,7 @@ local function shareRequest(id, asker)
   asked[id] = now
   local entry = Q.log(id)
   if entry and pushable(id) then
-    ns.say(display(asker) .. " asks for " .. Q.plain(questTitle(id, entry)) .. ": click the card to share it.")
+    ns.sayAs("quests", display(asker) .. " asks for " .. Q.plain(questTitle(id, entry)) .. ": click the card to share it.")
     offerShare(id, "SHARE A QUEST", display(asker) .. " asks for it", "Click to share it with your party")
   else
     send("N;" .. id .. ";" .. asker)
@@ -247,7 +247,7 @@ local function receive(prefix, text, channel, sender)
     quest = tonumber(quest)
     if nameKey(target) ~= myName then return end
     if kind == "R" then shareRequest(quest, name)
-    else ns.say(display(name) .. " can't share " .. Q.plain(questTitle(quest)) .. ": the game won't let it be shared, or it isn't in their log.") end
+    else ns.sayAs("quests", display(name) .. " can't share " .. Q.plain(questTitle(quest)) .. ": the game won't let it be shared, or it isn't in their log.") end
     return
   end
   -- "C;section;position;label": a member calls the party to their step (Quests > Party)
@@ -482,15 +482,15 @@ end
 -- Quests > Party's buttons.
 function ns.partyAskShare(name, id)
   send("R;" .. id .. ";" .. name)
-  ns.say("asked " .. display(name) .. " to share " .. Q.plain(questTitle(id)) .. ".")
+  ns.sayAs("quests", "asked " .. display(name) .. " to share " .. Q.plain(questTitle(id)) .. ".")
 end
 
 function ns.partyShare(id)
   local entry = Q.log(id)
   if entry and pushQuest(id, entry.index) then
-    ns.say("offered " .. Q.plain(questTitle(id, entry)) .. " to your party.")
+    ns.sayAs("quests", "offered " .. Q.plain(questTitle(id, entry)) .. " to your party.")
   else
-    ns.say("the game won't let " .. Q.plain(questTitle(id, entry)) .. " be shared.")
+    ns.sayAs("quests", "the game won't let " .. Q.plain(questTitle(id, entry)) .. " be shared.")
   end
 end
 
@@ -522,7 +522,7 @@ function ns.partyShowStep(name)
   if not Q.guideEnabled() then return false end
   local row = memberRow(name)
   if not row then
-    ns.say(display(name) .. "'s step isn't in your route.")
+    ns.sayAs("quests", display(name) .. "'s step isn't in your route.")
     return false
   end
   if row.section.side then Q.jump(row.section) else Q.jump(row.section, row) end
@@ -542,7 +542,7 @@ function ns.partyCall()
   if now - calledAt < 10 then return false, "You called them a moment ago." end
   calledAt = now
   send(("C;" .. row.section.id .. ";" .. tostring(row.pos) .. ";" .. clean(Q.plain(Q.label(row.step)), 200)):sub(1, 250))
-  ns.say("called your party to your step: " .. Q.plain(Q.label(row.step)) .. ".")
+  ns.sayAs("quests", "called your party to your step: " .. Q.plain(Q.label(row.step)) .. ".")
   return true
 end
 
@@ -561,7 +561,7 @@ function ns.partyCalled(name, sectionId, pos, label)
   local row = memberRow(name)
   local mine = myRow()
   local onIt = row and mine and row == mine
-  ns.say(who .. " calls the party to their step: " .. text .. (onIt and " (you're on it)." or "."))
+  ns.sayAs("quests", who .. " calls the party to their step: " .. text .. (onIt and " (you're on it)." or "."))
   if not onIt and ns.showCard then
     ns.showCard(who:upper() .. " CALLS THE PARTY", text,
       { { "INV_Misc_GroupLooking", "Their step", row and "Click to show it in your step window" or "Not a step of your route" } },
@@ -745,7 +745,7 @@ function ns.previewQuestAnnouncements()
   local row = myRow()
   local id = row and row.step.quest or 783
   local ref = questRef(id, Q.log(id))
-  ns.say("Quest announcement preview (only you can see this):")
+  ns.sayAs("quests", "Quest announcement preview (only you can see this):")
   for _, sample in ipairs({
     { "accepted", { ref } },
     { "item", { "Quest item: 4/8 - ", ref } },
@@ -949,7 +949,7 @@ local function hint()
   if hinted or db.questPartyHint then return end
   hinted, db.questPartyHint = true, true
   if db.questAnnounceSteps or db.questAnnounceItems or db.questAnnounceProgress then return end
-  ns.say("in a party? Settings > Party can say the steps you finish, the quest items you pick up and your quest progress in party chat.")
+  ns.sayAs("quests", "in a party? Settings > Party can say the steps you finish, the quest items you pick up and your quest progress in party chat.")
 end
 
 -- The party changed. Only someone new joining asks everyone for their steps (HELLO): an update

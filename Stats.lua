@@ -398,7 +398,7 @@ function ns.startStats()
     local ok, err = pcall(HANDLERS[event], ...)
     if not ok and not S.errored then
       S.errored = true
-      ns.say("stats error: " .. Q.plain(err))
+      ns.sayAs("stats", "stats error: " .. Q.plain(err))
     end
   end)
   ns.every(1, tick)
@@ -662,7 +662,7 @@ local function render()
     if confirmReset and GetTime() - (confirmAt or 0) < 5 then
       confirmReset = nil
       S.reset()
-      ns.say("stats reset.")
+      ns.sayAs("stats", "stats reset.")
     else
       confirmReset, confirmAt = true, GetTime()
     end

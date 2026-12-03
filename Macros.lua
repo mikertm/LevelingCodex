@@ -128,7 +128,7 @@ function ns.setupMacros(onlyExisting)
       pending = pending or "refresh"
     else
       pending = "full"
-      ns.say("you're in combat - your macros will be set up when the fight ends.")
+      ns.sayAs("talents", "you're in combat - your macros will be set up when the fight ends.")
     end
     return
   end
@@ -168,10 +168,10 @@ function ns.setupMacros(onlyExisting)
     end
   end
   if onlyExisting then
-    if updated > 0 then ns.say("updated " .. updated .. " macro(s) for level " .. level .. ".") end
+    if updated > 0 then ns.sayAs("talents", "updated " .. updated .. " macro(s) for level " .. level .. ".") end
     return made, updated, failed
   end
-  ns.say(ns.GREEN .. made .. " created|r, " .. updated .. " updated" ..
+  ns.sayAs("talents", ns.GREEN .. made .. " created|r, " .. updated .. " updated" ..
     (same > 0 and (", " .. same .. " already up to date") or "") .. " for level " .. level ..
     ". Open " .. ns.WHITE .. "Esc > Macros|r (character tab) and drag them onto your bars - /codex shows where.")
   local function names(list)
@@ -180,10 +180,10 @@ function ns.setupMacros(onlyExisting)
     return table.concat(out, ", ")
   end
   if #kept > 0 then
-    ns.say("kept your own macro(s) with the same name: " .. names(kept) .. ". The Codex version is in the copy box - rename yours to use both.")
+    ns.sayAs("talents", "kept your own macro(s) with the same name: " .. names(kept) .. ". The Codex version is in the copy box - rename yours to use both.")
   end
   if #failed > 0 then
-    ns.say("couldn't make: " .. names(failed) .. ". Your character macro slots may be full.")
+    ns.sayAs("talents", "couldn't make: " .. names(failed) .. ". Your character macro slots may be full.")
   end
   -- everything the player has to make by hand, in one copy box
   local manual = {}

@@ -449,8 +449,8 @@ function Q.flightTarget(seen)
     if reach or not here then return fly.flight end
     local name = short(fly.flight)
     local quick = quickestFlight(seen)
-    if quick then return quick, "Leveling Codex: fly to " .. short(quick) .. ", then ride to " .. name end
-    return nil, "Leveling Codex: no flight gets you to " .. name .. " yet: ride there"
+    if quick then return quick, ns.moduleName("quests") .. ": fly to " .. short(quick) .. ", then ride to " .. name end
+    return nil, ns.moduleName("quests") .. ": no flight gets you to " .. name .. " yet: ride there"
   end
   local quick = quickestFlight(seen)
   if quick then return quick end
@@ -510,7 +510,7 @@ function ns.markTaxi(want, again, note)
   mark:SetFrameLevel((tonumber(try(frame.GetFrameLevel, frame)) or 1) + 10)
   mark.text:ClearAllPoints()
   mark.text:SetPoint("TOP", mark, "TOP", 0, 0)
-  mark.text:SetText(Q.plain(note or ("Leveling Codex: fly to " .. short(want))))
+  mark.text:SetText(Q.plain(note or (ns.moduleName("quests") .. ": fly to " .. short(want))))
   local button
   for i = 1, want and tonumber(try(NumTaxiNodes)) or 0 do
     local name = try(TaxiNodeName, i)
@@ -550,11 +550,11 @@ function ns.pointToFlightMaster()
     end
   end
   if not best then
-    ns.say("no flight master is known for where you are.")
+    ns.sayAs("quests", "no flight master is known for where you are.")
     return
   end
   pointing = best
-  ns.say(Q.plain("the arrow points to the " .. short(best.name) .. " flight master"
+  ns.sayAs("quests", Q.plain("the arrow points to the " .. short(best.name) .. " flight master"
     .. (Q.knownFlight(best.name) and "" or " (a flight path you don't have yet)") .. "."))
   ns.questRefresh()
 end

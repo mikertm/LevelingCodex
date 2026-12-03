@@ -920,7 +920,7 @@ do
       if left > 0 and left <= T.NUDGE_AT and camp.nudged[key] ~= mark then
         camp.nudged[key] = mark
         local mins = math.max(1, math.floor(left / 60 + 0.5))
-        ns.say(J.fill(line, { m = mins == 1 and "a minute" or (mins .. " minutes"),
+        ns.sayAs("journey", J.fill(line, { m = mins == 1 and "a minute" or (mins .. " minutes"),
           x = (aura.stacks or 1) > 1 and (" x" .. aura.stacks) or "" }))
       end
     end
@@ -1297,7 +1297,7 @@ function ns.startJourneyTales()
   end
   frame:SetScript("OnEvent", function(_, event, ...)
     local ok, err = pcall(HANDLERS[event], ...)
-    if not ok and not T.errored then T.errored = true; ns.say("journey error: " .. plain(err)) end
+    if not ok and not T.errored then T.errored = true; ns.sayAs("journey", "journey error: " .. plain(err)) end
   end)
   pcall(dropStrayEmotes)
   pcall(enteredWorld)
@@ -1305,7 +1305,7 @@ function ns.startJourneyTales()
   pcall(purse)
   ns.every(10, function()
     local ok, err = pcall(campAura)
-    if not ok and not T.errored then T.errored = true; ns.say("journey error: " .. plain(err)) end
+    if not ok and not T.errored then T.errored = true; ns.sayAs("journey", "journey error: " .. plain(err)) end
   end)
 end
 

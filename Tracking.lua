@@ -126,7 +126,7 @@ local function remind()
     if okK and known then
       reminded = true
       lastAction = "reminded (no tracking API)"
-      ns.say(k.name .. " is off. This client doesn't let addons turn tracking on, so cast it from your spellbook.")
+      ns.sayAs("helpers", k.name .. " is off. This client doesn't let addons turn tracking on, so cast it from your spellbook.")
       return
     end
   end
@@ -178,7 +178,7 @@ local function restore(kick)
   lastAction = "turned on " .. table.concat(names, ", ")
   if not told then
     told = true
-    ns.say("turned " .. table.concat(names, " and ") .. " back on. (Settings > Gathering to stop this.)")
+    ns.sayAs("helpers", "turned " .. table.concat(names, " and ") .. " back on. (Settings > Gathering to stop this.)")
   end
 end
 

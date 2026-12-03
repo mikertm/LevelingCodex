@@ -8,10 +8,10 @@ CORE = "LevelingCodex"
 TOKEN = b"@project-version@"
 
 FEATURES = {
-    "Leveling": ("Class & Leveling", """
+    "Leveling": ("Talent Codex", """
         Data TalentTreeData TalentPaths PathMacros Guide Talents Macros TalentTab TalentGuide
     """),
-    "QuestGuide": ("Quest Guide", """
+    "QuestGuide": ("Quest Codex", """
         QuestData QuestAlternateData QuestData3040 QuestData4050 QuestData5060 QuestDungeonData QuestDungeonData3060
         QuestSpecialData QuestHordeData QuestHordeMulgore QuestHordeTirisfal QuestHordeSkyborne QuestHordeBarrens
         QuestHorde22to30 QuestHorde3040 QuestHorde4050 QuestHorde5060 QuestHordeRiverglades QuestAuditRoutes
@@ -20,19 +20,31 @@ FEATURES = {
         QuestHordeClass3060 DungeonEncounters QuestClassData QuestMobData QuestNPCData QuestShopData QuestDangerData
         Quests QuestSupport QuestTravel QuestGuide QuestMap QuestPortrait QuestParty QuestTab
     """),
-    "Prep": ("60 Prep", "PrepGear PrepDungeon MaxLevelPrep"),
-    "Loot": ("Loot", "LootData Loot LootProfiles LootItems LootCompare LootCatalog LootTargets LootTab LootMap LootHints LootTracker"),
-    "Professions": ("Professions", "ProfessionData ProfessionPlaces Professions Disenchant ProfessionTab ProfessionGuide"),
-    "Journey": ("Journey", """
+    "Prep": ("Endgame Codex", "PrepGear PrepDungeon MaxLevelPrep"),
+    "Loot": ("Loot Codex", "LootData Loot LootProfiles LootItems LootCompare LootCatalog LootTargets LootTab LootMap LootHints LootTracker"),
+    "Professions": ("Profession Codex", "ProfessionData ProfessionPlaces Professions Disenchant ProfessionTab ProfessionGuide"),
+    "Journey": ("Journey Codex", """
         Journey JourneyBook JourneyDeeds JourneyTales JourneyQuestLog JourneyLore JourneyVoice JourneyStory
         JourneyWilds JourneyCompanions JourneySocial JourneySocialPage JourneyQuestLines
         JourneyDungeons JourneyParty JourneyOverview JourneyMirth JourneyHonours JourneyAPI
     """),
-    "Stats": ("Stats", "Pace Stats Gold"),
-    "Auction": ("Auction House", "Auction AuctionTrade AuctionMarket AuctionShare AuctionPanel"),
-    "Utilities": ("Utilities", "Tracking Vendor Mailbox"),
+    "Stats": ("Stats Codex", "Pace Stats Gold"),
+    "Auction": ("Auction Codex", "Auction AuctionTrade AuctionMarket AuctionShare AuctionPanel"),
+    "Utilities": ("Helper Codex", "Tracking Vendor Mailbox"),
 }
 SHARED = set("Theme Art SkinSupport QuestClient GuidePacks QuestFlightData Banner Window AddonAPI Gamepad Minimap TrainerGuide Options Init".split())
+# What each feature folder's notes say in the AddOns list (ASCII).
+NOTES = {
+    "Leveling": "Talent paths, macros and trainer visits for every class, 10-60.",
+    "QuestGuide": "Alliance and Horde 1-60 quest route: step window, arrow, map pins, party sync.",
+    "Prep": "Getting ready for level 60: dungeon sets, prep quests and dungeon runs.",
+    "Loot": "Gear upgrades, drop tables and where to find them.",
+    "Professions": "Profession guides 1-300, the crafting window and trainer cards.",
+    "Journey": "A storybook of your adventure in Azeroth.",
+    "Stats": "Your leveling pace, level splits and gold.",
+    "Auction": "Auction house prices, deals, the sniper and quick selling.",
+    "Utilities": "Sells junk, repairs, takes your mail and keeps gathering tracking on.",
+}
 ASSETS = {
     None: ("journey-paper.tga", "journey-leather.tga", "journey-ornament.tga", "journey-corner.tga"),
     "QuestGuide": ("quest-arrow.tga",),
@@ -70,8 +82,8 @@ def layout(version=TOKEN):
         addon = CORE if key is None else f"{CORE}_{key}"
         if key is None:
             header = [
-                "## Title: Leveling Codex: Core" if line.startswith("## Title:") else
-                "## Notes: Shared window and settings for Leveling Codex. /codex" if line.startswith("## Notes:") else
+                "## Title: Leveling Codex" if line.startswith("## Title:") else
+                "## Notes: The Codex window, settings and minimap button, needed by every Codex module. /codex" if line.startswith("## Notes:") else
                 line
                 for line in metadata
             ]
@@ -79,7 +91,8 @@ def layout(version=TOKEN):
         else:
             header = [
                 next(line for line in metadata if line.startswith("## Interface:")),
-                f"## Title: Leveling Codex: {FEATURES[key][0]}",
+                f"## Title: {FEATURES[key][0]}",
+                f"## Notes: {NOTES[key]} Part of the Leveling Codex.",
                 "## Author: The Leveling Codex",
                 "## Version: @project-version@",
                 f"## Dependencies: {CORE}",

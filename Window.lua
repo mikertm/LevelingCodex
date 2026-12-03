@@ -1524,7 +1524,7 @@ renderers.settings = function()
     y = y + 40
   end }
   sections[#sections + 1] = { "GAME OPTIONS", "General", function()
-    y = y + T("These settings are also in Esc > Options > AddOns > Leveling Codex.",
+    y = y + T("These settings are also in Esc > Options > AddOns: Leveling Codex for the window, and each module under its own name (Quest Codex, Auction Codex, Journey Codex...).",
       0, y, width, "small", C.dim) + 8
     row("Open in Options > AddOns", 0, 220, false, function() ns.options.open(settingsPage) end,
       "Opens the game's Options at this page of the Codex's settings.")

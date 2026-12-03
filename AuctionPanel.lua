@@ -259,7 +259,7 @@ local function makeTabs()
   for i, pg in ipairs(P.PAGES) do
     local tab = ns.art.tab(root, pg[2])
     tab.codexLabel = pg[2]
-    tab.tipTitle = i == 1 and "Leveling Codex" or ("Codex: " .. pg[2])
+    tab.tipTitle = i == 1 and ns.moduleName("auction") or ("Codex: " .. pg[2])
     tab.tipText = pg[3]
     tab:SetScript("OnClick", function() picked = true; P.open(pg[1]) end)
     if has(tab, "HookScript") then
@@ -1133,7 +1133,7 @@ function pages.overview(W, top, H)
   text(scanSummary, lx + 90, y + 49, lw - 104, "small", (liveN > 0 and liveAt and now() - liveAt < 120) and GREEN or ageColor)
   scanAllButton(nil, lx + 14, y + 68, math.floor((lw - 36) / 2))
   button("Scan my bags", lx + 22 + math.floor((lw - 36) / 2), y + 68, math.floor((lw - 36) / 2), function()
-    ns.say("Searching " .. A().scanBags() .. " items from your bags.")
+    ns.sayAs("auction", "Searching " .. A().scanBags() .. " items from your bags.")
   end, { tip = "Scan my bags", tipText = "Searches each item you could sell whose price is older than 30 minutes." })
   -- your trades: the profit line and the last few trades
   y = y + 104
@@ -1244,12 +1244,12 @@ function pages.overview(W, top, H)
         local names = {}
         for _, w in ipairs(needs) do names[#names + 1] = w.name end
         if A().searchAuctionator(names) then
-          ns.say("Searching Auctionator for " .. #names .. (#names == 1 and " item" or " items") .. " your guide needs.")
+          ns.sayAs("auction", "Searching Auctionator for " .. #names .. (#names == 1 and " item" or " items") .. " your guide needs.")
         end
       end)
     else
       button("Search them now", rx + 14, gy, lw - 28, function()
-        ns.say("Searching " .. A().scanNeeds() .. " items your guide needs.")
+        ns.sayAs("auction", "Searching " .. A().scanNeeds() .. " items your guide needs.")
       end)
     end
   end
@@ -1319,7 +1319,7 @@ local function chartCard(x, y, w, h, id)
   local by = sy + 4 * 16 + 4
   local bw = math.floor((w - 32) / 2)
   button("Search it now", x + 12, by, bw, function()
-    if A().searchNow(name) then ns.say("Searching " .. Q.plain(name) .. ".") end
+    if A().searchNow(name) then ns.sayAs("auction", "Searching " .. Q.plain(name) .. ".") end
   end, { label = "Search " .. name, enabled = A().isOpen(), tip = "Search it now", tipText = "A fresh price, added to its line." })
   local deal
   for _, d in ipairs(T().deals()) do if d.id == id then deal = d end end
@@ -1369,7 +1369,7 @@ local function tradesView(W, y, bottom)
     button(armed and "Click again to claim" or ("Claim for " .. who), x + w - 190, y + 4, 182, function()
       if view.claimArmed and now() - view.claimArmed < 5 then
         view.claimArmed = nil
-        if T().claimLegacy() then ns.say("The earlier trade record now belongs to " .. who .. ".") end
+        if T().claimLegacy() then ns.sayAs("auction", "The earlier trade record now belongs to " .. who .. ".") end
       else
         view.claimArmed = now()
       end
@@ -1482,7 +1482,7 @@ function pages.market(W, top, H)
       if view.resetArmed and tnow - view.resetArmed < 5 then
         view.resetArmed = nil
         M().resetRecord()
-        ns.say("Trade record reset: profit counts from now. Items you still hold from snipes keep what they cost.")
+        ns.sayAs("auction", "Trade record reset: profit counts from now. Items you still hold from snipes keep what they cost.")
       else
         view.resetArmed = tnow
       end
@@ -1612,7 +1612,7 @@ local function applyMinBox()
   local raw = minBox:GetText() or ""
   local parsed = T().parseMoney(raw)
   if parsed == nil then
-    ns.say("Enter a minimum profit like 50c, 5s, 25s or 1g 50s (or Any).")
+    ns.sayAs("auction", "Enter a minimum profit like 50c, 5s, 25s or 1g 50s (or Any).")
   else
     T().setMinProfit(parsed)
     A().retarget(view.deals)
@@ -1849,7 +1849,7 @@ function pages.deals(W, top, H)
     proBtn("Recheck visible", x + w - actionW - 8, y + 6, actionW, 46, "ghost", function()
       local n = T().recheckDeals(rows)
       A().startBatch("deals", n)
-      ns.say("Checking " .. n .. " deals.")
+      ns.sayAs("auction", "Checking " .. n .. " deals.")
     end, { label = "Next deal", enabled = #rows > 0 and A().isOpen() })
   end
 
@@ -2356,7 +2356,7 @@ function pages.selling(W, top, H)
     proBtn("Scan my bags (" .. unpriced .. ")", x + lw - 120, fy, 120, 21, "gold", function()
       local k = T().checkBagPrices()
       if k == 0 then k = A().scanBags() end
-      ns.say("Searching " .. k .. " items from your bags.")
+      ns.sayAs("auction", "Searching " .. k .. " items from your bags.")
     end, { label = "Scan my bags", tip = "Scan my bags", tipText = unpriced .. " more " .. (unpriced == 1 and "has" or "have") .. " no price yet: this searches them." })
   end
 
@@ -2558,9 +2558,9 @@ function pages.scan(W, top, H)
   text(running and ("Searching " .. Q.plain(running) .. ", " .. waiting .. " waiting") or (waiting > 0 and (waiting .. " waiting") or "Nothing waiting."),
     lx + 14, y + 34, lw - 28, "small", (running or waiting > 0) and ns.C.light or ns.C.dim)
   local half = math.floor((lw - 36) / 2)
-  button("Scan my bags", lx + 14, y + 54, half, function() ns.say("Searching " .. A().scanBags() .. " items from your bags.") end,
+  button("Scan my bags", lx + 14, y + 54, half, function() ns.sayAs("auction", "Searching " .. A().scanBags() .. " items from your bags.") end,
     { tip = "Scan my bags", tipText = "Each item you could sell whose price is older than 30 minutes, one at a time." })
-  button("Scan guide items", lx + 22 + half, y + 54, half, function() ns.say("Searching " .. A().scanNeeds() .. " items your guide needs.") end,
+  button("Scan guide items", lx + 22 + half, y + 54, half, function() ns.sayAs("auction", "Searching " .. A().scanNeeds() .. " items your guide needs.") end,
     { tip = "Scan guide items", tipText = "What your route and professions still need." })
   if waiting > 0 then button("Stop", lx + lw - 92, y + 4, 80, function() A().stopSearches() end, { label = "Stop searches" }) end
   -- settings: two switches a row, short labels, the details in their tooltips
@@ -2640,7 +2640,7 @@ function pages.scan(W, top, H)
   if not v.id or not A().price(v.id) then
     text("Not seen yet: " .. Q.plain(v.name or ""), rx + 14, ly, lw - 28, "small", ns.C.dim)
     button("Search it now", rx + 14, ly + 20, lw - 28, function()
-      if A().searchNow(v.name) then ns.say("Searching " .. Q.plain(v.name) .. ".") end
+      if A().searchNow(v.name) then ns.sayAs("auction", "Searching " .. Q.plain(v.name) .. ".") end
     end, { enabled = A().isOpen() })
     return
   end
@@ -2677,7 +2677,7 @@ function pages.scan(W, top, H)
   end
   local halfAct = math.floor((lw - 34) / 2)
   button("Search it now", rx + 14, ly, halfAct, function()
-    if A().searchNow(p.name or v.name) then ns.say("Searching " .. Q.plain(p.name or v.name) .. ".") end
+    if A().searchNow(p.name or v.name) then ns.sayAs("auction", "Searching " .. Q.plain(p.name or v.name) .. ".") end
   end, { enabled = A().isOpen() })
   local watched = T().isWatched and T().isWatched(v.id)
   button(watched and "Pinned on Watch (*)" or "Pin to Watch list", rx + 20 + halfAct, ly, halfAct, function()
@@ -2911,7 +2911,7 @@ function P.refresh()
   local H = math.max(300, (tonumber((try(root.GetHeight, root))) or 538) - 50)
   -- header: the title (the page's tab), the page's refresh and Scan all; the ticker, your gold, the scan age
   icon(ns.ADDON_ICON, 16, 8, 22)
-  local title, line = "LEVELING CODEX", P.PAGES[1][3]
+  local title, line = ns.moduleName("auction"):upper(), P.PAGES[1][3]
   for _, pg in ipairs(P.PAGES) do
     if pg[1] == page then
       line = pg[3]
@@ -2942,7 +2942,7 @@ function P.refresh()
     button(blabel, bx, 8, 140, function()
       local said, extra = r[3]()
       A().startBatch(page, extra)
-      ns.say(said)
+      ns.sayAs("auction", said)
       P.refresh()
     end, { label = r[1], tip = r[1], tipText = r[2] })
     if bdone then

@@ -366,7 +366,7 @@ local function startGuide(section)
   local now = Q.current()
   if now and now.section == section then
     if not (before and before.section == section) then
-      ns.say("Now following " .. Q.plain(section.title) .. ".")
+      ns.sayAs("quests", "Now following " .. Q.plain(section.title) .. ".")
     end
     sub, librarySection, pageFrom = "route", nil, nil
   end
@@ -399,8 +399,8 @@ local function renderCleanup(y)
     local b = U.btn(armed and "Click again" or "Abandon", W - 164, y + 7, 160, function()
       if confirmAbandon == quest.id and GetTime() - (confirmAt or 0) < 5 then
         confirmAbandon = nil
-        if Q.abandon(quest.id) then ns.say("abandoned " .. name .. ".")
-        else ns.say("this client can't abandon quests from the Codex. Use the quest log.") end
+        if Q.abandon(quest.id) then ns.sayAs("quests", "abandoned " .. name .. ".")
+        else ns.sayAs("quests", "this client can't abandon quests from the Codex. Use the quest log.") end
       else
         confirmAbandon, confirmAt = quest.id, GetTime()
       end
@@ -497,7 +497,7 @@ local function renderActive(y)
     end
     if open then
       U.btn(pinned[id] and "Untrack" or "Track", W - 84, y + 11, 80, function()
-        if Q.togglePin(id) then ns.questRefresh() else ns.say("you can track up to three quests.") end
+        if Q.togglePin(id) then ns.questRefresh() else ns.sayAs("quests", "you can track up to three quests.") end
       end, pinned[id], "Keep this quest's progress in the step window.").codexLabel = (pinned[id] and "Untrack " or "Track ") .. name
     end
     y = y + h + 2
@@ -548,7 +548,7 @@ local function renderStepView(current, selected, y)
   else
     U.btn("Resume active quest", 0, y, half, function()
       if Q.resumeActive() then ns.showQuestViewer()
-      else ns.say("no active route quest to resume.") end
+      else ns.sayAs("quests", "no active route quest to resume.") end
     end, false, "Resume a quest from your log, preferring your current zone. Required earlier quests are kept.")
   end
   local pointing = ns.pointingToFlightMaster()
@@ -632,7 +632,7 @@ local function memberCard(r, y)
       function(q) return "Share " .. q.title end, ns.partyShare)
   else
     y = y + U.T(r.offline and (name .. " is offline.")
-      or (name .. " needs the Leveling Codex to share a step, with Settings > Show my party's steps on."),
+      or (name .. " needs the Quest Codex to share a step, with Settings > Show my party's steps on."),
       16, y, W - 32, "small", C.inkSoft) + 8
   end
   U.box(0, top, W, y - top + 4, C.parch, C.edge)
@@ -1892,7 +1892,7 @@ local function partyBoard()
   if #rows > 0 and not board.member then
     list[1] = { "Call the party to my step", function()
       local ok, why = ns.partyCall()
-      if not ok and why then ns.say(why) end
+      if not ok and why then ns.sayAs("quests", why) end
     end, false, "Every party member with the Codex gets a card with your step; a click shows it in their step window." }
   end
   list[#list + 1] = { "Party settings", function() sub, board.option = "options", "party"; U.refreshTop() end }

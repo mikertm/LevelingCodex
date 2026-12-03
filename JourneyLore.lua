@@ -464,7 +464,7 @@ do
   J.add = function(...)
     local e = add(...)
     local ok, err = pcall(Lr.announce, e)
-    if not ok and not Lr.errored then Lr.errored = true; ns.say("journey error: " .. Q.plain(err)) end
+    if not ok and not Lr.errored then Lr.errored = true; ns.sayAs("journey", "journey error: " .. Q.plain(err)) end
     return e
   end
 end
@@ -557,7 +557,7 @@ function Lr.showRecap()
   Lr.pendingRecap = nil
   Lr.lastRecap = r
   if ns.db().noJourneyRecap then return end
-  ns.say(r.opening .. "... " .. r.sentence)
+  ns.sayAs("journey", r.opening .. "... " .. r.sentence)
   local l = r.level or J.level()
   local rows = r.rows
   if #rows == 0 then rows = { { J.ICON.quest, "Last time", r.sentence } } end
@@ -621,14 +621,14 @@ function ns.startJourneyLore()
   for event in pairs(EVENTS) do pcall(frame.RegisterEvent, frame, event) end
   frame:SetScript("OnEvent", function(_, event, ...)
     local ok, err = pcall(EVENTS[event], ...)
-    if not ok and not Lr.errored then Lr.errored = true; ns.say("journey error: " .. Q.plain(err)) end
+    if not ok and not Lr.errored then Lr.errored = true; ns.sayAs("journey", "journey error: " .. Q.plain(err)) end
   end)
   ns.every(10, function()
     local ok, err = pcall(function()
       journal().seen = J.now()
       Lr.checkMarks(); Lr.checkMount(); Lr.flushCard(); Lr.showRecap()
     end)
-    if not ok and not Lr.errored then Lr.errored = true; ns.say("journey error: " .. Q.plain(err)) end
+    if not ok and not Lr.errored then Lr.errored = true; ns.sayAs("journey", "journey error: " .. Q.plain(err)) end
   end)
 end
 

@@ -791,7 +791,7 @@ function S.disband(key)
     local e = j.events[i]
     if type(e) == "table" and e.k == "fellowship" and e.with == key then table.remove(j.events, i) end
   end
-  ns.say(fname .. " is disbanded: it is out of your journal and won't form again with the same company.")
+  ns.sayAs("journey", fname .. " is disbanded: it is out of your journal and won't form again with the same company.")
   return true
 end
 function S.disbandedCount() return S.countKeys(journal().disbanded) end
@@ -945,7 +945,7 @@ do
     local e = add(kind, text, detail, extra)
     if type(e) == "table" then
       local ok, err = pcall(moment, e)
-      if not ok and not S.errored then S.errored = true; ns.say("journey social error: " .. plain(err)) end
+      if not ok and not S.errored then S.errored = true; ns.sayAs("journey", "journey social error: " .. plain(err)) end
     end
     return e
   end
@@ -1072,14 +1072,14 @@ function S.add(name, unit)
     S.trace(name, 1)
   end
   if J.companions then J.companions.select(name) end
-  ns.say(Co_name(name) .. " is in your journey now: Journey > Companions has their page, tags and notes.")
+  ns.sayAs("journey", Co_name(name) .. " is in your journey now: Journey > Companions has their page, tags and notes.")
   if ns.refreshTab then ns.refreshTab("journey") end
   return true
 end
 
 function S.addTarget()
   local info = unitInfo("target")
-  if not info then ns.say("Target a player to add them to your journey."); return false end
+  if not info then ns.sayAs("journey", "Target a player to add them to your journey."); return false end
   return S.add(info.name, "target")
 end
 
@@ -1107,7 +1107,7 @@ function S.remindNote(name, how)
   local remind = S.noteRemind(name) or (Co.noteKey and S.noteRemind(Co.noteKey(name)))
   if not remind and how ~= "party" then return false end
   reminded[firstName(name) or name] = true
-  ns.say("Your note on " .. Co_name(name) .. ": \"" .. note .. "\"")
+  ns.sayAs("journey", "Your note on " .. Co_name(name) .. ": \"" .. note .. "\"")
   if remind then
     local _, bondName = S.bond(name)
     S.card("YOUR NOTE ON " .. Co_name(name):upper(), Co_name(name) .. (REMIND_HOW[how] or " is here"),
@@ -1430,7 +1430,7 @@ local function admit(from, kind, channel)
     if b.drops >= S.FLOOD_DROPS then
       flooded[from] = true
       S.guard.flooded = S.guard.flooded + 1
-      ns.say(Co_name(from) .. "'s journal is sending too much: ignoring it until you reload. (Their page has Ignore their journal.)")
+      ns.sayAs("journey", Co_name(from) .. "'s journal is sending too much: ignoring it until you reload. (Their page has Ignore their journal.)")
     end
     return false
   end
@@ -1488,7 +1488,7 @@ local WAIT_WORDS = { sign = "ask %who% to sign again", toast = "raise another to
 local function tooSoon(kind, name)
   local w = S.wait(kind, name)
   if w <= 0 then return false end
-  ns.say("You can " .. (WAIT_WORDS[kind] or "do that again"):gsub("%%who%%", Co_name(name)) .. " " .. S.waitText(w) .. ".")
+  ns.sayAs("journey", "You can " .. (WAIT_WORDS[kind] or "do that again"):gsub("%%who%%", Co_name(name)) .. " " .. S.waitText(w) .. ".")
   return true
 end
 S.tooSoon = tooSoon
@@ -1571,35 +1571,35 @@ function S.pendingRequest(name)
 end
 
 function S.askSign(name)
-  if not S.reachable(name) then ns.say("Group up with " .. Co_name(name) .. " or target them to ask."); return false end
+  if not S.reachable(name) then ns.sayAs("journey", "Group up with " .. Co_name(name) .. " or target them to ask."); return false end
   local a = asked[name]
   if a and not a.seen and GetTime() - a.at < S.ACK_WAIT then return false end
   if tooSoon("sign", name) then return false end
-  if not send("SQ;" .. name, name) then ns.say("Couldn't reach " .. Co_name(name) .. " right now."); return false end
+  if not send("SQ;" .. name, name) then ns.sayAs("journey", "Couldn't reach " .. Co_name(name) .. " right now."); return false end
   noteSent("sign", name)
   asked[name] = { at = GetTime() }
-  ns.say("Asked " .. Co_name(name) .. " to sign your journal...")
+  ns.sayAs("journey", "Asked " .. Co_name(name) .. " to sign your journal...")
   expectAck("QA:" .. name, name, function()
     if asked[name] and not asked[name].seen then
-      ns.say(Co_name(name) .. "'s journal didn't answer: they need the Leveling Codex with journal sharing on, and to be in your party or targeted.")
+      ns.sayAs("journey", Co_name(name) .. "'s journal didn't answer: they need the Journey Codex with journal sharing on, and to be in your party or targeted.")
     end
   end)
   return true
 end
 
 function S.toast(name)
-  if not S.reachable(name) then ns.say("Group up with " .. Co_name(name) .. " or target them to raise a toast."); return false end
+  if not S.reachable(name) then ns.sayAs("journey", "Group up with " .. Co_name(name) .. " or target them to raise a toast."); return false end
   if tooSoon("toast", name) then return false end
-  if not send("TS;" .. name, name) then ns.say("Couldn't reach " .. Co_name(name) .. " right now."); return false end
+  if not send("TS;" .. name, name) then ns.sayAs("journey", "Couldn't reach " .. Co_name(name) .. " right now."); return false end
   noteSent("toast", name)
   toasted[name] = GetTime()
   local who = plain(name)
   person(name, "toastsGiven")
   J.add("toast", fill({ "Raised a toast to %who% in %zone%", "Lifted a mug to %who% in %zone%", "Drank to %who%'s health in %zone%" },
     who .. now(), { who = who, zone = zone() }), "A toast given", { who = name })
-  ns.say("You raised a toast to " .. Co_name(name) .. "...")
+  ns.sayAs("journey", "You raised a toast to " .. Co_name(name) .. "...")
   expectAck("TA:" .. name, name, function()
-    ns.say("No answer from " .. Co_name(name) .. "'s journal: the toast is in yours, but theirs may not have it (they need the Leveling Codex).")
+    ns.sayAs("journey", "No answer from " .. Co_name(name) .. "'s journal: the toast is in yours, but theirs may not have it (they need the Journey Codex).")
   end)
   return true
 end
@@ -1618,10 +1618,10 @@ end
 
 function S.openSign(name)
   name = name or S.lastRequest
-  if not name or not requests[name] then ns.say("Nobody has asked you to sign their journal lately."); return end
+  if not name or not requests[name] then ns.sayAs("journey", "Nobody has asked you to sign their journal lately."); return end
   if GetTime() - requests[name] > S.SIGN_WINDOW then
     requests[name] = nil
-    ns.say(Co_name(name) .. " asked a while ago: ask them to send the request again.")
+    ns.sayAs("journey", Co_name(name) .. " asked a while ago: ask them to send the request again.")
     return
   end
   ns.showMacroCopy({ copyTitle = "Sign " .. Co_name(name) .. "'s journal", body = S.suggestLine(name), paste = true, acceptLabel = "Sign it",
@@ -1641,9 +1641,9 @@ function S.openSign(name)
       while #list > 5 do table.remove(list) end
       local who = plain(name)
       J.add("signed", "Signed " .. who .. "'s journal in " .. zone() .. ": \"" .. text .. "\"", "Signature given", { who = name })
-      ns.say("You signed " .. Co_name(name) .. "'s journal...")
+      ns.sayAs("journey", "You signed " .. Co_name(name) .. "'s journal...")
       expectAck("GA:" .. name, name, function()
-        ns.say("No answer from " .. Co_name(name) .. "'s journal yet: your line may not have reached them.")
+        ns.sayAs("journey", "No answer from " .. Co_name(name) .. "'s journal yet: your line may not have reached them.")
       end)
       S.checkBond(name)
       if ns.ui and ns.ui.refresh then pcall(ns.ui.refresh) end
@@ -1678,10 +1678,10 @@ local THANK_WORDS = { rez = "the resurrection", save = "trying to save you", car
   company = "the company", help = "the help" }
 
 function S.thank(name)
-  if not S.reachable(name) then ns.say("Group up with " .. Co_name(name) .. " or target them to thank them."); return false end
+  if not S.reachable(name) then ns.sayAs("journey", "Group up with " .. Co_name(name) .. " or target them to thank them."); return false end
   if tooSoon("thank", name) then return false end
   local why = S.thanksReason(name)
-  if not send("TY;" .. name .. ";" .. why, name) then ns.say("Couldn't reach " .. Co_name(name) .. " right now."); return false end
+  if not send("TY;" .. name .. ";" .. why, name) then ns.sayAs("journey", "Couldn't reach " .. Co_name(name) .. " right now."); return false end
   noteSent("thank", name)
   thanked[name] = GetTime()
   person(name, "thanksGiven")
@@ -1689,9 +1689,9 @@ function S.thank(name)
   J.add("thanks", fill({ "Thanked %who% for %what% in %zone%", "Told %who% how much %what% meant, in %zone%",
     "Found %who% in %zone% to say thank you for %what%" }, who .. now(), { who = who, what = THANK_WORDS[why], zone = zone() }),
     "Thanks given", { who = name })
-  ns.say("You thanked " .. Co_name(name) .. " for " .. THANK_WORDS[why] .. "...")
+  ns.sayAs("journey", "You thanked " .. Co_name(name) .. " for " .. THANK_WORDS[why] .. "...")
   expectAck("YA:" .. name, name, function()
-    ns.say("No answer from " .. Co_name(name) .. "'s journal: your thanks are in yours, but theirs may not have them.")
+    ns.sayAs("journey", "No answer from " .. Co_name(name) .. "'s journal: your thanks are in yours, but theirs may not have them.")
   end)
   S.checkBond(name)
   return true
@@ -1734,22 +1734,22 @@ function S.receivedMemories(name)
 end
 
 function S.shareMemory(name, e)
-  if not S.reachable(name) then ns.say("Group up with " .. Co_name(name) .. " or target them to share a memory."); return false end
+  if not S.reachable(name) then ns.sayAs("journey", "Group up with " .. Co_name(name) .. " or target them to share a memory."); return false end
   if tooSoon("memory", name) then return false end
   e = e or S.memories(name)[1]
-  if not e then ns.say("No shared moment left to send " .. Co_name(name) .. ": go make some more."); return false end
+  if not e then ns.sayAs("journey", "No shared moment left to send " .. Co_name(name) .. ": go make some more."); return false end
   local text = plain(e.s):gsub("[%c;]", " "):sub(1, S.MEMORY_MAX)
   local days = math.max(0, math.floor((now() - n0(e.t)) / 86400))
   if not send("MM;" .. name .. ";" .. tostring(e.k) .. ";" .. n0(e.l) .. ";" .. days .. ";" .. text, name) then
-    ns.say("Couldn't reach " .. Co_name(name) .. " right now.")
+    ns.sayAs("journey", "Couldn't reach " .. Co_name(name) .. " right now.")
     return false
   end
   noteSent("memory", name)
   memoryRec(name).sent[memoryKey(e)] = now()
   person(name, "memGiven")
-  ns.say("You sent " .. Co_name(name) .. " a memory: \"" .. text .. "\"")
+  ns.sayAs("journey", "You sent " .. Co_name(name) .. " a memory: \"" .. text .. "\"")
   expectAck("MA:" .. name, name, function()
-    ns.say("No answer from " .. Co_name(name) .. "'s journal: the memory may not have reached them.")
+    ns.sayAs("journey", "No answer from " .. Co_name(name) .. "'s journal: the memory may not have reached them.")
   end)
   return true
 end
@@ -1762,17 +1762,17 @@ function S.toastBand(key)
   local g = journal().fellowships[key]
   if type(g) ~= "table" then return false end
   local here = S.bandHere(key)
-  if #here == 0 then ns.say("Group up with your fellowship to raise a toast to it."); return false end
+  if #here == 0 then ns.sayAs("journey", "Group up with your fellowship to raise a toast to it."); return false end
   if tooSoon("band", key) then return false end
   local fname = S.fellowshipName(g, key)
-  if not send("TB;" .. key .. ";" .. fname) then ns.say("Couldn't reach your party right now."); return false end
+  if not send("TB;" .. key .. ";" .. fname) then ns.sayAs("journey", "Couldn't reach your party right now."); return false end
   noteSent("band", key)
   bandToasted[key] = GetTime()
   g.toasts = n0(g.toasts) + 1
   local e = J.add("toast", fill({ "Raised a toast to %name% in %zone%: %who% drank with you", "Lifted a mug to %name%, with %who%, in %zone%" },
     key .. now(), { name = fname, who = S.listText(here), zone = zone() }), "A toast to the fellowship", nil)
   if type(e) == "table" then e.with = key end
-  ns.say("You raised a toast to " .. fname .. "...")
+  ns.sayAs("journey", "You raised a toast to " .. fname .. "...")
   return true
 end
 
@@ -1800,7 +1800,7 @@ function S.useOfferedName(key)
   local g = journal().fellowships[key]
   if type(g) ~= "table" or not g.offered then return false end
   g.named, g.offered, g.offeredBy = g.offered, nil, nil
-  ns.say("Your fellowship is now " .. g.named .. ".")
+  ns.sayAs("journey", "Your fellowship is now " .. g.named .. ".")
   return true
 end
 
@@ -1824,7 +1824,7 @@ function HANDLE.SQ(from, f)
   requests[from] = GetTime()
   S.lastRequest = from
   if again then return end
-  ns.say(Co_name(from) .. " asks you to sign their journal: click the card, or type /codex sign.")
+  ns.sayAs("journey", Co_name(from) .. " asks you to sign their journal: click the card, or type /codex sign.")
   cardIn(from, Co_name(from):upper() .. " ASKS FOR A LINE", "Sign their journal: they'll keep what you write", {
     { J.ICON.signed, "Suggested", S.suggestLine(from) },
     { J.ICON.pal, "Or later", "/codex sign" },
@@ -1835,17 +1835,17 @@ end
 function HANDLE.QA(from, f)
   if not isMe(f[2]) or not gotAck("QA:" .. from) then return end
   if asked[from] then asked[from].seen = true end
-  ns.say(Co_name(from) .. " got your request: their line lands here once they write it.")
+  ns.sayAs("journey", Co_name(from) .. " got your request: their line lands here once they write it.")
   if ns.ui and ns.ui.refresh then pcall(ns.ui.refresh) end
 end
 function HANDLE.GA(from, f)
   if not isMe(f[2]) or not gotAck("GA:" .. from) then return end
-  ns.say(Co_name(from) .. " has your line in their journal.")
+  ns.sayAs("journey", Co_name(from) .. " has your line in their journal.")
   cardIn(from, "YOUR LINE ARRIVED", Co_name(from) .. " keeps it in their journal", { { J.ICON.signed, "Signed", "Day " .. (J.draw and J.draw.dayOf(journal(), now()) or 1) } })
 end
 function HANDLE.TA(from, f)
   if not isMe(f[2]) or not gotAck("TA:" .. from) then return end
-  ns.say(Co_name(from) .. " got your toast.")
+  ns.sayAs("journey", Co_name(from) .. " got your toast.")
   cardIn(from, "TOAST RECEIVED", Co_name(from) .. " drank to that", { { J.ICON.toast, "Where", zone() } })
 end
 function HANDLE.SG(from, f, raw)
@@ -1916,7 +1916,7 @@ function HANDLE.TY(from, f)
 end
 function HANDLE.YA(from, f)
   if not isMe(f[2]) or not gotAck("YA:" .. from) then return end
-  ns.say(Co_name(from) .. " got your thanks.")
+  ns.sayAs("journey", Co_name(from) .. " got your thanks.")
 end
 function HANDLE.MM(from, f, raw)
   if not isMe(f[2]) then return end
@@ -1941,7 +1941,7 @@ function HANDLE.MM(from, f, raw)
 end
 function HANDLE.MA(from, f)
   if not isMe(f[2]) or not gotAck("MA:" .. from) then return end
-  ns.say(Co_name(from) .. " keeps the memory in their journal now.")
+  ns.sayAs("journey", Co_name(from) .. " keeps the memory in their journal now.")
 end
 function HANDLE.TB(from, f)
   if not Co_party()[from] then return end
@@ -1964,7 +1964,7 @@ function HANDLE.TB(from, f)
 end
 function HANDLE.BA(from, f)
   if not isMe(f[2]) then return end
-  ns.say(Co_name(from) .. " drank to the fellowship with you.")
+  ns.sayAs("journey", Co_name(from) .. " drank to the fellowship with you.")
 end
 function HANDLE.FN(from, f)
   if not Co_party()[from] then return end
@@ -2087,12 +2087,12 @@ function ns.startJourneySocial()
   end
   frame:SetScript("OnEvent", function(_, event, ...)
     local ok, err = pcall(HANDLERS[event], ...)
-    if not ok and not S.errored then S.errored = true; ns.say("journey social error: " .. plain(err)) end
+    if not ok and not S.errored then S.errored = true; ns.sayAs("journey", "journey social error: " .. plain(err)) end
   end)
   for _, p in ipairs(S.party()) do roster[p.name] = true end
   ns.every(5, function()
     local ok, err = pcall(tick)
-    if not ok and not S.errored then S.errored = true; ns.say("journey social error: " .. plain(err)) end
+    if not ok and not S.errored then S.errored = true; ns.sayAs("journey", "journey social error: " .. plain(err)) end
   end)
   ns.after(20, function() pcall(S.anniversaries) end)
   -- your note and bond on a player's tooltip
@@ -2118,7 +2118,7 @@ function ns.startJourneySocial()
         local unit = type(ctx) == "table" and ctx.unit or nil
         pcall(function()
           if root.CreateDivider then root:CreateDivider() end
-          if root.CreateTitle then root:CreateTitle("Leveling Codex") end
+          if root.CreateTitle then root:CreateTitle(ns.moduleName("journey")) end
           root:CreateButton(S.inBook(name) and "Open in my journey" or "Add to my journey", function()
             if not S.inBook(name) then S.add(name, unit) end
             if J.companions then J.companions.select(name) end
