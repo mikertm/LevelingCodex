@@ -1,6 +1,6 @@
 # Leveling Codex
 
-## v0.37.1
+## v0.37.0
 
 - **Each module has its own name.** The parts of the Codex now go by their own names in the AddOns list, in chat and on their cards: Auction Codex, Journey Codex, Quest Codex, Talent Codex, Profession Codex, Loot Codex, Stats Codex, Endgame Codex and Helper Codex. The Leveling Codex is the shared window that holds them. Each also has its own entry in Esc > Options > AddOns with its own settings. Nothing to reinstall: folders and saved settings are unchanged.
 - **A storybook Overview.** Today's entry is now told by your narrator (Chronicler, Fireside or Bard) instead of a list of numbers, and a new card, **The Tale So Far**, tells your whole journey in a few lines: where it began, how far you've come, who walked beside you, what keeps killing you and what folk call you. Chapter prose reads more smoothly, and a chapter with only a quest or two gets its own lines.
@@ -24,9 +24,6 @@
 - **More funny moments.** Full bags, wandering off AFK, a new /played milestone and the time of year (winter, harvest night, sweethearts, the first of April) each get their own lines, and there are more ways to die embarrassingly.
 - **More quest lines.** More ways to tell every kind of quest, more for overdue, rushed and late-night turn-ins and for giving up, and the Quest Log page has a note **scribbled in the margin** for the quest you're reading.
 - **More fellowship stories.** Fellowships get milestones for what they do together (quests, bosses, runs, and yes, falls and wipes), more names and mottos, and their saga sometimes tells a running joke.
-
-## v0.37.0
-
 - **Community guide packs get their own home.** Guide packs from other addons now have their own **Packs** entry in the Quests tab. Each pack is one card with its author, how many of its guides you've done and the guide that fits your level; the pack you're following comes first. A pack's page shows the guides for your level first, then all its guides folded by group or level band, so a pack with 60 guides is no longer one long list. A pack that couldn't load shows there too, with what's wrong.
 - **A tidier Quests tab.** Every page now opens the same way: a heading with its tag, and the way back always in the top right corner. Menu cards (Options, Quest log, level bands) are one size and show their counts, button rows share the width evenly, and the parchment card is kept for your current step. The Step tools page has a proper heading instead of a button over the page.
 - **The Quests tab is bound like your Journey.** It sits on the Journey's leather now, with the rail tooled in gold like a book's spine. Cards are dark panels with a gold inner edge, and the current step is a sheet of the Journey's paper with its corners. Every page heading has the Journey's flourish, section titles have a gold diamond, and menu cards use the book's heading font. The external UI theme keeps its own look.
@@ -36,15 +33,16 @@
 - **Other addons can write into your Journey.** They can add moments to your story (with their own icons, in the Story filters and on the map), a page of their own in the book and a section on the Trophies page. See ADDON_API.md and the example addon on GitHub.
 - **`/codex packs`** lists your installed guide packs and any problems, so you can tell a pack author exactly what to fix.
 - **Guide pack API 2 for authors.** Guides can be limited to a class or race, have a top level, chain into the next guide (it starts by itself, even when it waits for your next level), group under headings, and use every Codex step kind: flights, flight paths, hearthstone, grinding, collecting and buying items, plus quest and level conditions on any step. Packs can hold up to 200 guides of 1,000 steps. Error messages now say exactly which guide, step and field is wrong. Version 2 guides use your Codex auto-accept, auto turn-in and auto-fly settings. Packs made for version 1 keep working as before. See GUIDE_PACK_API.md and the example pack on GitHub.
-
-## v0.36.2
-
-- The price tooltip's range gauge shows the lowest and highest price of the last days on either side again, on its own line under Auction so the tooltip stays narrow, with how old the price is in short form ("22m") to its right.
 - New option: Scan on open (auction house Scan page, or Esc > Options > AddOns > Leveling Codex > Helpers) starts Scan all when you open the auction house, at most once every 15 minutes.
 - Shorter tooltip lines: "Better to vendor: 50c vs 50c AH" with coin icons, and Shift's "Listed: 367, up to 75c".
 - The Scan page's figure tiles no longer print their notes over the headings or the figures: a note shows beside the figure only where it fits, else in the tile's tooltip.
 - Deals that turn out to be gone no longer sit in the Deals list until you click them: they show Gone for a few seconds, then leave by themselves (until their price changes).
 - Selling sniped items at a vendor says one short line ("Sold 38 snipes for 5g 58s (+28s).") instead of a line per item. Want the per-item lines back? Turn on "A chat line per sniped item sold" in Settings > Helpers > VENDOR.
+- Gear upgrade advice now knows every class can equip Miscellaneous weapons and fishing poles.
+
+## v0.36.2
+
+- The price tooltip's range gauge shows the lowest and highest price of the last days on either side again, on its own line under Auction so the tooltip stays narrow, with how old the price is in short form ("22m") to its right.
 
 ## v0.36.1
 
