@@ -16990,6 +16990,8 @@ function S.journeySocial()
   click(win(), "Fellowships")
   check(questText(win(), "ROAD COMPANION") and questText(win(), "WHAT YOU DID TOGETHER"), "the Fellowships page has awards and its record")
   check(J.pageError == nil, "the Fellowships page draws without an error: " .. tostring(J.pageError))
+  check(questText(win(), "BAND SUPERLATIVES") and questText(win(), "by popular vote") and J.honours.lastError == nil,
+    "the fellowship hands out its superlatives: " .. tostring(J.honours.lastError))
   click(win(), "Rename fellowship")
   copy.edit:SetText("The Night Watch")
   click(copy, "Save name")
@@ -18149,6 +18151,99 @@ function S.journeyMirth()
     local today = J.deeds.today()
     check(not today:find("%%"), style .. " tells the day")
   end
+end
+
+function S.journeyHonours()
+  MOCK.mapInfo = STATS_MAPS
+  S.login()
+  MOCK.advance(3)
+  local J = MOCK.ns.journey
+  local Mi, Ho = J.mirth, J.honours
+  local j = LevelingCodexCharDB.journey
+  local function count(kind)
+    local n = 0
+    for _, e in ipairs(j.events) do if e.k == kind then n = n + 1 end end
+    return n
+  end
+  local function ascii(s) return type(s) == "string" and not s:find("[\128-\255]") and not s:find("%%") end
+  -- full bags, once a day
+  local n = count("mirth")
+  local function errorMsg(text) if MOCK.minimal then Mi.errorMessage(3, text) else MOCK.event("UI_ERROR_MESSAGE", 3, text) end end
+  errorMsg("Inventory is full.")
+  check(count("mirth") == n + 1 and journeyHas("mirth", "bag"), "full bags make a funny moment")
+  errorMsg("Inventory is full.")
+  check(count("mirth") == n + 1, "full bags only once a day")
+  -- stepping away (not within ten minutes of the last one)
+  MOCK.advance(700)
+  MOCK.afk = true
+  if MOCK.minimal then Mi.flags("player") else MOCK.event("PLAYER_FLAGS_CHANGED", "player") end
+  check(count("mirth") == n + 2, "going AFK makes a funny moment")
+  MOCK.afk = false
+  -- /played: the first reading only notes it, a new day played is a line
+  if MOCK.minimal then Mi.played(3600) else MOCK.event("TIME_PLAYED_MSG", 3600, 600) end
+  check(count("mirth") == n + 2, "the first /played only notes where you are")
+  if MOCK.minimal then Mi.played(90000) else MOCK.event("TIME_PLAYED_MSG", 90000, 600) end
+  local e = journeyHas("mirth", "one day")
+  check(e and ascii(e.s), "a day played is a funny moment: " .. tostring(e and e.s))
+  -- holidays
+  local today = Mi.today
+  for _, d in ipairs({ { 12, 24, "winter" }, { 10, 31, "hallow" }, { 2, 14, "love" }, { 4, 1, "fools" }, { 6, 10, nil } }) do
+    Mi.today = function() return d[1], d[2] end
+    check(Mi.holiday() == d[3], d[1] .. "/" .. d[2] .. " is " .. tostring(d[3]))
+    if d[3] then
+      local list = Mi.situations()
+      check(list[1] == d[3], "the time of year is the first situation")
+      local m = Mi.trigger(d[3])
+      check(m and ascii(m.s), d[3] .. " has its lines: " .. tostring(m and m.s))
+    end
+  end
+  Mi.today = today
+  -- titles: the first look only notes them, a new deed writes a moment
+  Ho.check()
+  local t0 = count("title")
+  for _ = 1, 10 do J.add("mirth", "Tripped over nothing", "A funny thing happened") end
+  Ho.check()
+  check(count("title") == t0 + 1 and journeyHas("title", "Keeper of Fools"), "ten funny moments earn Keeper of Fools")
+  Ho.check()
+  check(count("title") == t0 + 1, "a title is announced once")
+  check(Ho.isEarned("Keeper of Fools"), "the deed title is earned")
+  -- wearing it
+  check(Ho.wear("Boss-Breaker") == false, "a title not earned can't be worn")
+  check(Ho.wear("Keeper of Fools") and J.voice.epithet(j) == "Keeper of Fools", "the title you wear is your epithet")
+  slash("")
+  click(win(), "Journey")
+  check(questText(win(), "Keeper of Fools"), "the cover shows the title you wear")
+  click(win(), "Trophies")
+  check(questText(win(), "TITLES") and questText(win(), "Wearing: Keeper of Fools") and questText(win(), "NOT YET EARNED"),
+    "the Trophies page lists your titles")
+  check(J.pageError == nil and Ho.lastError == nil, "the Trophies page draws: " .. tostring(J.pageError or Ho.lastError))
+  click(win(), "Title none")
+  check(j.title == false and J.voice.epithet(j) == nil, "you can wear no title")
+  click(win(), "Title auto")
+  check(j.title == nil, "or let the journal choose")
+  click(win(), "Title Keeper of Fools")
+  check(j.title == "Keeper of Fools", "clicking a title wears it")
+  -- earned titles stay when the trait fades
+  j.closeCalls = 12
+  Ho.check()
+  check(Ho.isEarned("the Survivor"), "a trait earns its titles")
+  j.closeCalls = 0
+  check(Ho.isEarned("the Survivor"), "an earned title stays yours")
+  -- superlatives
+  j.people = j.people or {}
+  j.people.Ann = { rez = 3, whispers = 2 }
+  j.people.Bo = { rez = 1, trades = 4 }
+  local list = Ho.superlatives("Ann,Bo", { "Ann", "Bo" }, 0)
+  local got = {}
+  for _, a in ipairs(list) do got[a[1]] = a[2] end
+  check(got["Most likely to pick you up"] == "Ann" and got["Best trading partner"] == "Bo" and got["Chattiest"] == "Ann",
+    "the band's superlatives go to the right people")
+  check(list[#list][5] and ascii(list[#list][1]), "and one is by popular vote")
+  local again = Ho.superlatives("Ann,Bo", { "Ann", "Bo" }, 0)
+  check(again[#again][1] == list[#list][1], "the vote stays the same for a band")
+  check(#Ho.superlatives("Ann", { "Ann" }, 0) == 1, "a pair gets the popular vote only")
+  local lines = ns and ns.journeyHonoursDebugLines and ns.journeyHonoursDebugLines() or MOCK.ns.journeyHonoursDebugLines()
+  check(lines[1]:find("Keeper of Fools", 1, true), "/codex debug says which title you wear")
 end
 
 function S.journeyOverview()

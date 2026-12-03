@@ -247,6 +247,8 @@ local still = { at = nil, x = nil, y = nil }
 function Mi.situations()
   local out = {}
   local z = zone()
+  local hol = Mi.holiday and Mi.holiday()
+  if hol then out[#out + 1] = hol end
   if try(UnitIsGhost, "player") then out[#out + 1] = "ghost" end
   if try(IsSwimming) then out[#out + 1] = "swim" end
   if try(IsMounted) and not try(UnitOnTaxi, "player") then out[#out + 1] = "mounted" end
@@ -327,6 +329,102 @@ function Mi.emote(text, sender)
   emoteDay[kind] = day
   local z = zone()
   return J.add("mirth", fresh(Mi.EMOTES[kind], "emote" .. kind, z .. now(), { zone = z }), "A funny thing happened", { n = "emote" })
+end
+
+----------------------------------------------------------------------------
+-- Special moments: full bags, stepping away, /played, the time of year
+----------------------------------------------------------------------------
+Mi.SPECIAL = {
+  bags = { "Tried to pick up one more thing in %zone%. Your bags said no, firmly",
+    "Ran out of bag space in %zone% and stood there deciding which rock to throw away",
+    "Your bags gave up in %zone%. Somewhere in there is a grey item from level three",
+    "Full bags in %zone%. You considered wearing the loot instead",
+    "Bags full in %zone%. A wiser hero would visit a vendor. You kept looting" },
+  afk = { "Left your body standing in the road in %zone% and went to make tea",
+    "Stepped away from the keyboard in %zone%. A squirrel watched over you",
+    "Went quiet in %zone%. Passers-by assumed you were meditating",
+    "Stood perfectly still in %zone% for a while. The locals started using you as a landmark",
+    "Wandered off for a snack, leaving your hero to stare into the middle distance of %zone%" },
+  played = { "%days% of your life now spent in Azeroth, says /played. Nobody tell your family",
+    "/played says %days%. You checked twice. It still says %days%",
+    "Asked the game how long you've played: %days%. The game didn't judge. Much",
+    "%days% played. Somewhere, a pile of laundry has been waiting that long too" },
+}
+Mi.HOLIDAY = {
+  winter = { "Hung a sock on a signpost in %zone%. Winter Veil is coming, probably",
+    "Hummed a winter song all the way across %zone%, badly", "Threw a snowball in %zone%. There was no snow. You made do",
+    "Wished a guard in %zone% a merry Winter Veil. The guard did not blink" },
+  hallow = { "Wore a bucket on your head in %zone% and called it a costume",
+    "Knocked on a door in %zone% for treats. A murloc answered",
+    "Carved a face into a pumpkin in %zone%. It looked a bit like the spirit healer" },
+  love = { "Handed a flower to a stranger in %zone%. They looked deeply confused",
+    "Wrote a love poem to your mount in %zone%. It rhymed, mostly" },
+  fools = { "Told a guard in %zone% their shoelace was undone. They don't have shoelaces",
+    "Swapped two signposts round in %zone%. Pure chaos", "Hid a whoopee cushion on a bench in %zone%. Classic" },
+}
+Mi.PLAYED_DAYS = { 1, 2, 3, 5, 7, 10, 14, 20, 30, 50, 75, 100 }
+-- month and day now (the scenarios replace it)
+Mi.today = function()
+  local ok, d = pcall(date, "*t")
+  if ok and type(d) == "table" then return d.month, d.day end
+end
+-- "winter", "hallow", "love", "fools" or nil
+function Mi.holiday()
+  local mo, d = Mi.today()
+  mo, d = tonumber(mo), tonumber(d)
+  if not mo or not d then return nil end
+  if (mo == 12 and d >= 15) or (mo == 1 and d <= 2) then return "winter" end
+  if (mo == 10 and d >= 18) or (mo == 11 and d == 1) then return "hallow" end
+  if mo == 2 and d >= 13 and d <= 15 then return "love" end
+  if mo == 4 and d == 1 then return "fools" end
+end
+for k, v in pairs(Mi.HOLIDAY) do Mi.LINES[k] = v end
+
+-- A special moment: once a day each, never in combat, not within 10 minutes of another funny one.
+function Mi.special(kind, vars, force)
+  local _, m = journal()
+  local t = now()
+  local day = math.floor(t / 86400)
+  if type(m.specialDay) ~= "table" then m.specialDay = {} end
+  if not force then
+    if m.specialDay[kind] == day then return end
+    if try(InCombatLockdown) then return end
+    if m.last and t - n0(m.last) < 600 then return end
+  end
+  m.specialDay[kind] = day
+  local z = zone()
+  vars = vars or {}
+  vars.zone = vars.zone or z
+  local text = fresh(Mi.SPECIAL[kind], "sp" .. kind, z .. t, vars)
+  m.n = n0(m.n) + 1
+  m.last = t
+  return J.add("mirth", text, "A funny thing happened", { n = kind })
+end
+function Mi.errorMessage(a1, a2)
+  local msg = type(a2) == "string" and a2 or a1
+  if type(msg) ~= "string" then return end
+  if msg == ERR_INV_FULL or msg:lower():find("inventory is full", 1, true) then return Mi.special("bags") end
+end
+function Mi.flags(unit)
+  if unit ~= nil and unit ~= "player" then return end
+  if not try(UnitIsAFK, "player") then return end
+  if J.inInstance and J.inInstance() then return end
+  return Mi.special("afk")
+end
+-- /played: a line when it passes 1, 2, 3, 5... days (the first reading only notes where you are)
+function Mi.played(total)
+  total = tonumber(total)
+  if not total then return end
+  local _, m = journal()
+  local days = total / 86400
+  local passed = 0
+  for _, d in ipairs(Mi.PLAYED_DAYS) do if days >= d then passed = d end end
+  if m.played == nil then m.played = passed; return end
+  if passed <= n0(m.played) then return end
+  m.played = passed
+  local say = J.lore and J.lore.say
+  local words = (say and say(passed) or tostring(passed)) .. (passed == 1 and " day" or " days")
+  return Mi.special("played", { days = words }, true)
 end
 
 ----------------------------------------------------------------------------
@@ -460,7 +558,13 @@ Mi.DEATH = {
     "Lay face down in %zone% for a while, thinking about what %killer% did",
     "%killer% in %zone%: one, you: nil. The rematch is pencilled in",
     "Went down to %killer% in %zone% and called it a strategic rest",
-    "Was flattened by %killer% in %zone%. Your armour has a new dent shaped like a lesson" },
+    "Was flattened by %killer% in %zone%. Your armour has a new dent shaped like a lesson",
+    "Lost a fair fight to %killer% in %zone%. Well, fair-ish",
+    "%killer% in %zone% got the last word. It was a rude word",
+    "Was sent to the graveyard by %killer% in %zone%. The graveyard sent you straight back",
+    "Died to %killer% in %zone% while reaching for a potion. It was in the other bag",
+    "%killer% in %zone% caught you looking at the map. Never look at the map",
+    "Underestimated %killer% in %zone%. Just the once. Well, this once" },
   fall = { "Discovered gravity in %zone%. Gravity won", "Took the quick way down in %zone%. Too quick",
     "Misjudged a ledge in %zone%. The ground did not misjudge you", "Stepped off something high in %zone% with great confidence and no plan",
     "Found the bottom of a cliff in %zone% the fast way", "Died in %zone% and the journal isn't sure how. Neither are you",
@@ -624,7 +728,8 @@ Mi.MARGIN = {
   find = { "It's always in the last place you look.", "Try under things." },
   cook = { "Don't eat the ingredients.", "Someone's dinner depends on you." },
   errand = { "Small job. Probably. Famous last words.", "Be nice to them. They're having a day.", "Another favour for the book." },
-  any = { "Do it today and it's done.", "One more for the journal.", "The world won't save itself.", "Sharpen the blade first." },
+  any = { "Do it today and it's done.", "One more for the journal.", "The world won't save itself.", "Sharpen the blade first.",
+    "Read the quest text this time. Go on.", "Hand-in first, shopping after.", "Someone out there is counting on you. Probably." },
 }
 function Mi.margin(id, entry, diffName)
   local pool, key
@@ -785,9 +890,13 @@ function ns.startJourneyMirth()
   if frame then return end
   journal()
   frame = CreateFrame("Frame")
-  pcall(frame.RegisterEvent, frame, "CHAT_MSG_TEXT_EMOTE")
-  frame:SetScript("OnEvent", function(_, event, text, sender)
-    local ok, err = pcall(Mi.emote, text, sender)
+  for _, ev in ipairs({ "CHAT_MSG_TEXT_EMOTE", "UI_ERROR_MESSAGE", "PLAYER_FLAGS_CHANGED", "TIME_PLAYED_MSG" }) do
+    pcall(frame.RegisterEvent, frame, ev)
+  end
+  frame:SetScript("OnEvent", function(_, event, a1, a2)
+    local fn = event == "UI_ERROR_MESSAGE" and Mi.errorMessage or event == "PLAYER_FLAGS_CHANGED" and Mi.flags
+      or event == "TIME_PLAYED_MSG" and Mi.played or Mi.emote
+    local ok, err = pcall(fn, a1, a2)
     if not ok and not Mi.errored then Mi.errored = true; ns.say("journey mirth error: " .. plain(err)) end
   end)
   ns.every(Mi.TICK, function()

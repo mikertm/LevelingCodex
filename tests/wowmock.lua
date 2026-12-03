@@ -70,7 +70,7 @@ for _, event in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "
   "UI_INFO_MESSAGE", "PLAYER_GUILD_UPDATE", "UPDATE_BATTLEFIELD_SCORE", "MAIL_SHOW", "MAIL_CLOSED", "MAIL_INBOX_UPDATE", "UI_ERROR_MESSAGE",
   "AUCTION_HOUSE_PURCHASE_COMPLETED", "PLAYER_UPDATE_RESTING", "PLAYER_MOUNT_DISPLAY_CHANGED", "NAME_PLATE_UNIT_ADDED",
   "UPDATE_MOUSEOVER_UNIT", "CHAT_MSG_WHISPER", "CHAT_MSG_WHISPER_INFORM", "TRADE_ACCEPT_UPDATE", "TRADE_CLOSED",
-  "PARTY_INVITE_REQUEST" }) do
+  "PARTY_INVITE_REQUEST", "PLAYER_FLAGS_CHANGED" }) do
   MOCK.knownEvents[event] = true
   table.insert(MOCK.optionalEvents, event)
 end
@@ -1082,6 +1082,7 @@ function strsplit(sep, s)
 end
 
 function GetTime() return MOCK.time end
+function UnitIsAFK(unit) return unit == "player" and MOCK.afk or false end
 function time() return 1700000000 + math.floor(MOCK.time) end
 -- Other players around you (JourneySocial): MOCK.units[unit] = { name, friend, class, race, level, guild, hidden }
 -- for nameplateN / mouseover / target (a unit there wins over MOCK.target); UnitExists, UnitIsFriend, UnitIsVisible

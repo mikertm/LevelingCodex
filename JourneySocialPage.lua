@@ -879,6 +879,10 @@ local function fellowshipPage(R, f, y)
   local dark = weightiest(moments, DARK)
   if dark then y = hourCard(R, "DARKEST HOUR", dark, y, D().DEATH_INK) end
   y = firstsCard(R, moments, y, col)
+  if J.honours and J.honours.superlativesCard then
+    local ok, ny = pcall(J.honours.superlativesCard, R, f, y)
+    if ok then y = ny else J.honours.lastError = tostring(ny) end
+  end
   -- the lands walked together
   if #lands > 0 then
     top = y

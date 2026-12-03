@@ -22,7 +22,7 @@ local FILTER_KINDS = {
   { dungeon = true, boss = true, elite = true, close = true, rare = true, wipe = true, run = true, pvp = true, bg = true, duel = true,
     milestone = true, clutch = true, record = true },
   { first = true, upgrade = true, cap = true, loot = true, craft = true, skill = true, auction = true, sold = true, expired = true, gold = true,
-    mount = true, mine = true, herb = true, skin = true, fish = true, mirth = true },
+    mount = true, mine = true, herb = true, skin = true, fish = true, mirth = true, title = true },
   { pal = true, rez = true, trade = true, duel = true, emote = true, guild = true, camp = true, run = true, whisper = true, reunion = true,
     bond = true, fellowship = true, signed = true, toast = true, cheer = true, anniversary = true, thanks = true, memory = true,
     left = true, joined = true, raised = true, invite = true, parted = true, party = true },
@@ -265,8 +265,8 @@ local LAYERS = {
     tip = "New lands, flight paths, inns, homes and milestones." },
   { key = "fortunes", label = "Fortunes", icon = ICON.gold, color = { 0.4, 0.8, 0.35 },
     kinds = { first = true, upgrade = true, craft = true, skill = true, auction = true, sold = true, expired = true, gold = true,
-      mine = true, herb = true, skin = true, fish = true, loot = true, mirth = true },
-    tip = "Loot, gear, crafting, gathering, fishing, gold and the odd funny moment." },
+      mine = true, herb = true, skin = true, fish = true, loot = true, mirth = true, title = true },
+    tip = "Loot, gear, crafting, gathering, fishing, gold, titles and the odd funny moment." },
   { key = "fellowship", label = "Fellowship", icon = ICON.pal, color = { 0.75, 0.55, 0.95 },
     kinds = { pal = true, rez = true, trade = true, emote = true, guild = true, whisper = true, reunion = true, bond = true, fellowship = true,
       signed = true, toast = true, cheer = true, anniversary = true, thanks = true, memory = true,
@@ -1378,7 +1378,7 @@ end
 -- The weightiest moments of a chapter, for its highlights.
 local HIGHLIGHT = { boss = 10, mount = 9, first = 8, rare = 8, prep = 8, cap = 7, dungeon = 7, chain = 6, run = 6, pvp = 6, bg = 6, elite = 6,
   death = 5, close = 5, wipe = 5, milestone = 4, duel = 4, home = 3, rez = 4, guild = 4,
-  loot = 7, clutch = 7, record = 6, raised = 5, parted = 3, party = 4, mirth = 5 }
+  loot = 7, clutch = 7, record = 6, raised = 5, parted = 3, party = 4, mirth = 5, title = 6 }
 local function highlights(list, n)
   local pick = {}
   for _, e in ipairs(list) do

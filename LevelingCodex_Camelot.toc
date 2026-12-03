@@ -115,6 +115,7 @@ JourneyDungeons.lua
 JourneyParty.lua
 JourneyOverview.lua
 JourneyMirth.lua
+JourneyHonours.lua
 JourneyAPI.lua
 Minimap.lua
 Tracking.lua
