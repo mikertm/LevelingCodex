@@ -2,11 +2,6 @@
 
 ## v0.37.3
 
-- Fixed: the auction house Shopping list asked you to buy materials again right after you bought them, because auction wins wait in your mailbox. What you buy now counts as soon as you buy it ("61 in the mail", and the button says In the mail) until it reaches your bags.
-- Fixed: "LevelingCodex_Journey has been blocked from an action only available to the Blizzard UI" when closing a trainer or crafting window, mostly with a controller. The Journey no longer adds "Add to my journey" to the game's right-click menus (use Add my target on the Companions page, /codex add, or the key binding) and no longer touches the game's player tooltips beyond adding its lines.
-
-## v0.37.2
-
 - **A crafting shopping list at the auction house.** A new **Shopping** tab next to Deals lists every material your profession routes still need, to your current cap or all the way to 300, less what your bags, your bank and your other characters on the realm hold. Each row shows the cheapest price and what it comes to, with totals for the whole list, what you'll have left, and the vials, thread and dye a vendor sells you instead.
 - **Add any recipe.** Type any recipe the game knows (all twelve professions) or any item: matching recipes show as you type, with their icon, profession, skill and what they make, and an empty box suggests recipes just above your skill. Pick how many, click one, and its materials join the list. Parts you can make yourself, like bolts of cloth or smelted bars, count as their raw materials unless you turn that off. Also `/codex shop add <name> [count]`, and `/codex shop` sums the list up in chat.
 - **Shop to any skill, or to a budget.** Besides your cap and 300, pick **To a skill** (say 205) and the list and its cost stop there, or pick **On a budget** (type any amount, or 1g, 5g or 20g) and it shows how far that gets your skill at today's prices. You can type the skill too. **Steps** lists each step of the route with the materials it buys, what it costs and the running total; **Buy up to N** shows the whole list to the end of that step. Untick a material (say Empty Vials from the vendor) to skip it: it stays on the list for reference but leaves the totals and buying, here and in the Professions tab's shopping list, and **Put back** brings it back.
@@ -17,6 +12,8 @@
 - Selling snipes at a vendor now only sells items you bought as under-vendor deals. Flips and other buys are no longer sold, even when they sit under their vendor price. Soulbound items, quest items and items a quest in your log asks for are never sold. The auto-sell line also reminds you that holding Alt at the vendor keeps them.
 - Fixed: the Shopping tab and the profession guides said you had none of a material that was in your bags ("need 10 Peacebloom, have 0"). They now count your bags and bank the way Forever expects.
 - Fixed: **Show the way** no longer spills out of its button, and switching the shopping list between your cap and 300 keeps your place on the page instead of jumping to the top.
+- Fixed: the auction house Shopping list asked you to buy materials again right after you bought them, because auction wins wait in your mailbox. What you buy now counts as soon as you buy it ("61 in the mail", and the button says In the mail) until it reaches your bags.
+- Fixed: "LevelingCodex_Journey has been blocked from an action only available to the Blizzard UI" when closing a trainer or crafting window, mostly with a controller. The Journey no longer adds "Add to my journey" to the game's right-click menus (use Add my target on the Companions page, /codex add, or the key binding) and no longer touches the game's player tooltips beyond adding its lines.
 
 ## v0.37.0
 
