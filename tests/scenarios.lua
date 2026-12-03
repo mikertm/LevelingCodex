@@ -16268,6 +16268,7 @@ function S.journeyTales()
   end
   if MOCK.minimal then return end
   check(questText(win(), "WHEN IT'S DONE, THE JOURNAL WILL READ"), "the quest page tells the line it will write")
+  check(questText(win(), "SCRIBBLED IN THE MARGIN"), "the quest page has a note in the margin")
   click(win(), "Quest Gold Dust Exchange")
   check(questText(win(), "LEVEL 3 QUEST"), "a quest in the list opens its page")
   local j = LevelingCodexCharDB.journey
@@ -18035,6 +18036,121 @@ function S.journeyParty()
 end
 
 -- The storybook Overview: today's entry in the narrator's voice and the tale so far.
+function S.journeyMirth()
+  MOCK.mapInfo = STATS_MAPS
+  S.login()
+  MOCK.advance(3)
+  local J = MOCK.ns.journey
+  local Mi = J.mirth
+  local j = LevelingCodexCharDB.journey
+  local function count(kind)
+    local n = 0
+    for _, e in ipairs(j.events) do if e.k == kind then n = n + 1 end end
+    return n
+  end
+  local function ascii(s) return type(s) == "string" and not s:find("[\128-\255]") and not s:find("%%") end
+  -- a funny moment of each kind reads cleanly
+  for _, sit in ipairs({ "any", "swim", "inn", "city", "still", "ghost", "night", "Snow", "WARRIOR", "DRUID" }) do
+    local e = Mi.trigger(sit)
+    check(type(e) == "table" and e.k == "mirth" and ascii(e.s) and #e.s > 20, sit .. " writes a funny moment: " .. tostring(e and e.s))
+  end
+  -- the same pool doesn't repeat a line until it runs dry
+  local seen, dup = {}, false
+  j.mirth.used = {}
+  for _ = 1, #Mi.LINES.swim do
+    local e = Mi.trigger("swim")
+    if seen[e.s] then dup = true end
+    seen[e.s] = true
+  end
+  check(not dup, "a pool tells every line before repeating one")
+  -- the tick: rare, spaced, at most a few a day
+  j.mirth.last, j.mirth.dayN = nil, 0
+  local roll = Mi.roll
+  Mi.roll = function() return 1 end
+  local before = count("mirth")
+  MOCK.advance(Mi.TICK + 1)
+  check(count("mirth") == before + 1, "a lucky quiet minute writes a funny moment")
+  MOCK.advance(Mi.TICK * 3)
+  check(count("mirth") == before + 1, "the next one waits " .. Mi.GAP .. " seconds")
+  -- your own emote
+  local me = UnitName("player")
+  local function emote(text, who)
+    if MOCK.minimal then Mi.emote(text, who) else MOCK.event("CHAT_MSG_TEXT_EMOTE", text, who) end
+  end
+  emote("You dance with joy.", me)
+  check(journeyHas("mirth", "anc"), "your own /dance can make the journal")
+  local n = count("mirth")
+  emote("You dance with joy.", me)
+  check(count("mirth") == n, "one dance a day is enough")
+  emote("Ann dances with you.", "Ann")
+  check(count("mirth") == n, "someone else's dance is not yours")
+  Mi.roll = roll
+  -- titles: new traits and more epithets
+  j.closeCalls = 12
+  local found
+  for _, t in ipairs(J.voice.traits(j)) do if t[1] == "survivor" then found = true end end
+  check(found, "twelve close calls make you a survivor")
+  check(#J.voice.TRAITS.wanderer.epithets >= 8 and J.voice.TRAITS.jester and J.voice.TRAITS.nightowl, "more titles to wear")
+  local ep = J.voice.epithet(j)
+  check(type(ep) == "string" and ascii(ep), "an epithet: " .. tostring(ep))
+  -- deaths: the first, a milestone, a fall with no killer, a critter
+  j.deaths = 1
+  local e = J.add("death", "Fell to Hogger", "Death 1", { who = "Hogger" })
+  check(Mi.lastDeath == "first" and ascii(e.s) and e.s:find("Hogger", 1, true), "the first death has its own line: " .. e.s)
+  j.deaths = 25
+  e = J.add("death", "Fell to a wolf", "Death 25", { who = "Young Wolf" })
+  check(Mi.lastDeath == "milestone" and e.s:find("25", 1, true), "the 25th death is a milestone: " .. e.s)
+  j.deaths = 26
+  MOCK.advance(400)
+  Mi.lastDeath = nil
+  e = J.add("death", "Died", "Death 26", nil)
+  check((Mi.lastDeath == "fall" or e.s == "Died") and ascii(e.s), "a death with no killer may read as a fall: " .. e.s)
+  local falls = 0
+  for k = 1, 8 do
+    MOCK.advance(400)
+    j.deaths = 26 + k
+    Mi.lastDeath = nil
+    J.add("death", "Died", "Death", nil)
+    if Mi.lastDeath == "fall" then falls = falls + 1 end
+  end
+  check(falls > 0 and falls < 8, "some deaths with no killer are falls, not all: " .. falls)
+  j.deaths = 26
+  j.deaths = 27
+  MOCK.advance(90)
+  e = J.add("death", "Fell to Hogger", "Death 27", { who = "Hogger" })
+  check(ascii(e.s), "a death soon after another reads cleanly: " .. e.s)
+  -- the quest log's margin
+  for _, args in ipairs({ { { ready = true }, "Fair" }, { {}, "Far too hard" }, { {}, "Trivial" }, { {}, "Fair" } }) do
+    local m = Mi.margin(783, args[1], args[2])
+    check(ascii(m) and #m > 5, "a margin note for " .. args[2] .. ": " .. tostring(m))
+  end
+  -- fellowship milestones for deeds together
+  local t = J.now()
+  j.fellowships["Ann"] = { formed = t - 9000, first = t - 9000, secs = 9000, quests = 9, bosses = 0 }
+  Mi.bandDeeds({ with = "Ann" })
+  j.fellowships["Ann"].quests = 10
+  local before2 = count("fellowship")
+  Mi.bandDeeds({ with = "Ann" })
+  check(count("fellowship") == before2 + 1 and journeyHas("fellowship", "10"), "ten quests together is a fellowship milestone")
+  Mi.bandDeeds({ with = "Ann" })
+  check(count("fellowship") == before2 + 1, "a milestone is written once")
+  -- the book shows it all
+  slash("")
+  click(win(), "Journey")
+  check(J.pageError == nil and Mi.lastError == nil, "the Journey draws: " .. tostring(J.pageError or Mi.lastError))
+  click(win(), "Story")
+  check(J.pageError == nil and J.voice.lastError == nil, "the chapter with funny moments draws: " .. tostring(J.pageError or J.voice.lastError))
+  click(win(), "Fellowships")
+  check(J.pageError == nil, "the Fellowships page draws: " .. tostring(J.pageError))
+  for _, style in ipairs({ "chronicle", "fireside", "bard" }) do
+    J.voice.setStyle(style)
+    local prose = J.voice.chapterProse(J.level(), j.events, nil, true)
+    check(type(prose) == "string" and not prose:find("%%"), style .. " tells a chapter with funny moments")
+    local today = J.deeds.today()
+    check(not today:find("%%"), style .. " tells the day")
+  end
+end
+
 function S.journeyOverview()
   MOCK.mapInfo = STATS_MAPS
   S.login()

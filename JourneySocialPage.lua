@@ -571,25 +571,25 @@ end
 -- by its key (and its name's re-roll, so New name brings a new motto too).
 local MOTTOS = {
   wipes = { "We fall together, and we get up together.", "Wipe, laugh, run it back.", "Our repair bills tell the story.",
-    "Practice makes slightly less dead.", "One more try. Then one more." },
+    "Practice makes slightly less dead.", "One more try. Then one more." , "We have tried every strategy except the right one.", "Ready check? Never heard of it." },
   deaths = { "Death is only a short run back.", "The spirit healer knows us by name.", "We have seen many floors up close.",
-    "Down, but never out for long." },
+    "Down, but never out for long." , "Our ghosts know the shortcuts.", "If found face down, we are resting." },
   bosses = { "No boss too big, no dungeon too deep.", "Down they go, one after another.", "Big things fall hardest.",
-    "Every throne has a last day." },
+    "Every throne has a last day." , "The bigger they are, the better the loot.", "Bosses fear us. A little." },
   quests = { "Every errand, every road, together.", "No notice board left unread.", "Ten pelts? We bring twelve.",
-    "If it has an exclamation mark, it is ours." },
+    "If it has an exclamation mark, it is ours." , "Have quest, will travel.", "We read the quest text. Sometimes." },
   lands = { "Many roads, one company.", "The map is a little smaller with a friend.", "We have not been lost. Mostly.",
-    "Any road, as long as it is together." },
-  days = { "Again tomorrow, as always.", "Same time, same road.", "We keep finding each other.", "Tomorrow, the usual spot." },
-  clean = { "Not one of us left behind.", "Nobody falls on our watch.", "Not a scratch. Yet." },
+    "Any road, as long as it is together." , "Lost together is still together.", "Every map is a suggestion." },
+  days = { "Again tomorrow, as always.", "Same time, same road.", "We keep finding each other.", "Tomorrow, the usual spot." , "Same faces, new trouble.", "See you at the usual flight master." },
+  clean = { "Not one of us left behind.", "Nobody falls on our watch.", "Not a scratch. Yet." , "Careful is a kind of brave." },
   pair = { "Where one goes, the other follows.", "Two swords are better than one.", "Back to back, always.",
-    "Two paths, one road.", "You pull, I follow.", "Two of us, and that is plenty.", "Who needs a third?" },
+    "Two paths, one road.", "You pull, I follow.", "Two of us, and that is plenty.", "Who needs a third?" , "Two is company. Three is a loot dispute.", "One of us has the map. Neither of us reads it." },
   band = { "Steel, salt and good company.", "Share the road, share the fire.", "Slow to anger, quick to help.",
-    "Into the dark, and out again.", "Strength in numbers, and in friends.", "Stand together, loot together." },
+    "Into the dark, and out again.", "Strength in numbers, and in friends.", "Stand together, loot together." , "Many blades, one bad plan.", "Loot shared, blame shared.", "We came, we saw, we argued about the route." },
   funny = { "We were told there would be snacks.", "Pull first, plan later.", "It was like that when we got here.",
     "Need is a strong word.", "Not lost, just exploring.", "Who has the bandages?", "Death before dishonour. Mostly death.",
     "We have a plan. It is a bad plan.", "Fortune favours the slightly confused.", "Brave enough, bright enough.",
-    "Someone has to fight the murlocs.", "Ask us about our repair bill.", "No kobold is safe.", "Wait, where is the healer?" } }
+    "Someone has to fight the murlocs.", "Ask us about our repair bill.", "No kobold is safe.", "Wait, where is the healer?" , "Need before greed, snacks before bosses.", "The plan was to have a plan.", "We pull because we care.", "Nobody touch anything.", "Our healer is doing their best.", "It looked smaller from a distance.", "Run first, explain later.", "In bandages we trust." } }
 local function motto(g, key, lands)
   if type(g.motto) == "string" and g.motto ~= "" then return plain(g.motto) end
   local pair = #S.names(key) == 1
@@ -622,11 +622,11 @@ local SAGA = {
     bard = { "Not yet a fellowship, but the song is tuning up." } },
   work = {
     chronicle = { "Together they completed %work%.", "The record shows %work% between them." },
-    fireside = { "Between you: %work%.", "You got through %work% together." },
+    fireside = { "Between you: %work%.", "You got through %work% together.", "%work%, and most of it went to plan. Roughly." },
     bard = { "Together you won %work%.", "Hand in hand came %work%." } },
   hard = {
     chronicle = { "It was not without cost: %hard%.", "There were setbacks: %hard%." },
-    fireside = { "Not every pull went well: %hard%.", "There were bad nights too: %hard%." },
+    fireside = { "Not every pull went well: %hard%.", "There were bad nights too: %hard%.", "And yes, %hard%. Nobody's blaming anyone. Much." },
     bard = { "Not all the verses are bright: %hard%." } },
   clean = {
     chronicle = { "None of them fell while together." },
@@ -640,6 +640,13 @@ local SAGA = {
     chronicle = { "They met on %n% separate days.", "Their company spans %n% days." },
     fireside = { "%N% days on the road together, and counting.", "You kept finding each other: %n% days so far." },
     bard = { "%N% dawns found them on the same road." } },
+  quirk = {
+    chronicle = { "It is recorded that they never once agreed on which road to take.", "The company was known for long arguments over loot and short ones over danger.",
+      "Their camp could be found by the sound of laughter, and occasionally by the smell of burnt supper." },
+    fireside = { "You never once agreed on the way. You always got there anyway.", "Somebody always forgot to repair. Nobody ever admitted it was them.",
+      "There's a running joke about a certain boar. You know the one.", "Half your time together was spent waiting for someone to sort out their bags." },
+    bard = { "They argued over every crossroads, and laughed at every one.", "Their songs were loud, their plans were thin, their hearts were large.",
+      "Wherever they camped, the fire burned a little brighter and a little sillier." } },
   last = {
     chronicle = { "They were last together %when%." },
     fireside = { "Last time together: %when%.", "You last rode together %when%." },
@@ -685,6 +692,7 @@ local function saga(j, f, lands)
     vars.n, vars.N = say(n0(g.days)), (say(n0(g.days)):gsub("^%l", string.upper))
     out[#out + 1] = voiced(SAGA.days, key .. "d", vars)
   end
+  if n0(g.secs) >= 3600 and hash(key .. "quirk") % 2 == 0 then out[#out + 1] = voiced(SAGA.quirk, key .. "q", vars) end
   if g.last and now() - n0(g.last) > 3600 then
     vars.when = ago(g.last)
     out[#out + 1] = voiced(SAGA.last, key .. "t", vars)

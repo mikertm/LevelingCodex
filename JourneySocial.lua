@@ -506,7 +506,8 @@ local ADJ = { "Ashen", "Wandering", "Iron", "Silver", "Ember", "Patient", "Lucky
   "Valiant", "Distant", "Burning", "Midnight", "Green", "Oaken", "Rusted", "Stubborn", "Kindled", "Faithful", "Errant" }
 local NOUN = { "Company", "Wayfarers", "Oath", "Pact", "Band", "Circle", "Hearth", "Lanterns", "Banner", "Shields", "Compass",
   "Kettle", "Vanguard", "Wardens", "Riders", "Brotherhood", "Order", "Fellowship", "Watch", "Host", "Covenant", "Rangers",
-  "Blades", "Wolves", "Ravens", "Hounds", "Guard", "Accord", "League", "Crew", "Society", "Lodge", "Caravan", "Expedition" }
+  "Blades", "Wolves", "Ravens", "Hounds", "Guard", "Accord", "League", "Crew", "Society", "Lodge", "Caravan", "Expedition" ,
+  "Troupe", "Muster", "Cohort", "Fireside" }
 -- a pair (you and one other) gets a pair's name
 local PAIR = { "Pair", "Twin Blades", "Duo", "Partners", "Matched Swords", "Kindred", "Twin Stars", "Shared Fire", "Bookends",
   "Odd Couple", "Twin Flames", "Twins", "Companions", "Shadows", "Sworn Pair", "Riders", "Lanterns" }
@@ -514,7 +515,8 @@ local OF = { "Order", "Brotherhood", "Keepers", "Knights", "Guild", "Circle", "S
   "League", "Company" }
 local OF_THING = { "Rusty Kettle", "Lost Boot", "Broken Lance", "Last Candle", "Open Road", "Silver Spoon", "Leaky Tent",
   "Second Breakfast", "Burnt Toast", "Long Night", "Wandering Star", "Empty Purse", "Crooked Signpost", "Muddy Cloak",
-  "Cold Campfire", "Bent Sword", "Lucky Coin", "Shared Flask", "Torn Map", "Howling Wind", "Quiet Dawn" }
+  "Cold Campfire", "Bent Sword", "Lucky Coin", "Shared Flask", "Torn Map", "Howling Wind", "Quiet Dawn" ,
+  "Soggy Map", "Missing Spoon", "Second Wind", "Stolen Pie", "Wobbly Bridge", "Patched Cloak" }
 -- one word for each class, for names built from who is in the band
 local CLASS_WORD = { WARRIOR = "Shield", PALADIN = "Hammer", HUNTER = "Arrow", ROGUE = "Dagger", PRIEST = "Candle",
   SHAMAN = "Totem", MAGE = "Spark", WARLOCK = "Shadow", DRUID = "Antler", DEATHKNIGHT = "Rune", MONK = "Fist" }
@@ -538,20 +540,27 @@ local FUNNY = { "The Accidental Pull Club", "Murloc Appreciation Society", "The 
   "One More Quest", "The Detour Society", "Run Back Regulars", "The Loot Rollers", "Ten Rats Later", "The Wrong Boar",
   "Bring Your Own Bandages", "The Slow Clap Society", "Fearless and Lost", "The Gnoll Hunting Club",
   "Kobold Candle Thieves", "The Ogre Fan Club", "Spiders, Why Spiders", "The Bear Necessities", "Please Stop Pulling",
-  "The Last Minute Heroes", "Mostly Alive", "The Shiny Rock Brigade" }
+  "The Last Minute Heroes", "Mostly Alive", "The Shiny Rock Brigade" ,
+  "The Wrong Cave Company", "Snack Break Society", "We Thought It Was Friendly", "The Corpse Run Choir", "Pull Two, Pray", "The Hearthstone Hesitators", "Whose Pet Is That", "The Unread Quest Text Club", "Loot First, Questions Never", "The Mailbox Jumpers", "Hold My Ale", "The Sideways Map Readers", "Accidentally Heroic", "Bandages and Bad Ideas", "The Boar Liver Mystery", "Twelve Pelts, No Wolves" }
 local PAIR_FUNNY = { "Partners in Grime", "Two Heads, No Map", "The Two of Us", "Loot Council of Two", "Me and This One",
   "Double Trouble", "Two Mounts, One Road", "The Buddy System", "Two Left Boots", "Twice the Trouble", "Odd Couple Inc",
-  "The Tag Team", "Two Bad Ideas", "Tank and Spank", "Better Together, Mostly" }
+  "The Tag Team", "Two Bad Ideas", "Tank and Spank", "Better Together, Mostly" ,
+  "Two Idiots, One Map", "The Bickering Pair", "Left and Also Left", "Plan A and Plan Oops", "You Pull, I Panic", "The Shared Last Bandage", "Two Bags, No Space" }
 local DEATHS = { "The Floor Inspectors", "The Corpse Run Club", "Spirit Healer Regulars", "The Graveyard Shift",
   "The Ghost Walkers", "Mostly Dead Company", "Frequent Fallers", "The Soul Shard Donors", "Lie Down Lodge",
-  "The Run Back Society" }
+  "The Run Back Society" ,
+  "The Face-Down Fraternity", "Ghosts on a Budget", "The Spirit Healer's Pets" }
 local WIPES = { "The Wipe Society", "Repair Bill Brigade", "Run It Back Club", "The Floor Tank Union", "One More Try",
-  "The Wipe Recovery Crew", "Again, But Better", "Ready Check Failed" }
+  "The Wipe Recovery Crew", "Again, But Better", "Ready Check Failed" ,
+  "The Ready Check Refusers", "Nobody Pressed Ready", "Wipe Club Gold Members" }
 local BOSSES = { "The Bossbreakers", "The Crown Takers", "Doom of Dungeons", "The Final Pull", "The Last Boss Standing",
-  "The Throne Knockers", "Lords of the Loot" }
+  "The Throne Knockers", "Lords of the Loot" ,
+  "The Big Things Fall Club", "Boss Floor Inspectors" }
 local QUESTS = { "The Errand Runners", "The Notice Board Guild", "Ten Wolf Pelts Later", "The Courier Company",
-  "Every Quest, Always", "The Exclamation Points", "Turn-in Troupe" }
-local CLEAN = { "The Untouched", "Not a Scratch", "The Unfallen", "Nobody Died Today" }
+  "Every Quest, Always", "The Exclamation Points", "Turn-in Troupe" ,
+  "The Exclamation Hunters", "Every Rat, Every Time", "The Fetch Brigade" }
+local CLEAN = { "The Untouched", "Not a Scratch", "The Unfallen", "Nobody Died Today" ,
+  "The Somehow Alive", "Spotless and Smug" }
 
 local function nameHash(s)
   local h = 0
@@ -752,7 +761,9 @@ function S.bandMilestone(key, g)
     g.marks.h = h
     local hours = h == 1 and "an hour" or (h .. " hours")
     local e = J.add("fellowship", fill({ "%name% has spent %hours% on the road together", "%hours% together now: %name%, with %who%",
-      "%name% marked %hours% side by side in %zone%" }, key .. "h" .. h, { name = fname, hours = hours, who = who, zone = zone() }),
+      "%name% marked %hours% side by side in %zone%", "%hours% of %name%, and still nobody agrees on the route",
+      "%name% passed %hours% together in %zone%; the jokes are getting older, the company isn't",
+      "%hours% on the road for %name%. Somebody still owes somebody a drink" }, key .. "h" .. h, { name = fname, hours = hours, who = who, zone = zone() }),
       "Fellowship milestone", nil)
     if type(e) == "table" then e.with = key end
     said = { "A FELLOWSHIP MILESTONE", fname .. ": " .. hours .. " together" }
@@ -760,7 +771,8 @@ function S.bandMilestone(key, g)
   if d and d ~= g.marks.d and d > n0(g.marks.d) then
     g.marks.d = d
     local e = J.add("fellowship", fill({ "%name% met on %days% different days now", "Day after day: %name% has ridden out on %days% days",
-      "%days% days of %name%, and counting" }, key .. "d" .. d, { name = fname, days = d }), "Fellowship milestone", nil)
+      "%days% days of %name%, and counting", "%name% turned up for each other on %days% different days. That's a habit now",
+      "%days% days of %name%: same faces, new trouble" }, key .. "d" .. d, { name = fname, days = d }), "Fellowship milestone", nil)
     if type(e) == "table" then e.with = key end
     said = said or { "A FELLOWSHIP MILESTONE", fname .. ": " .. d .. " days together" }
   end

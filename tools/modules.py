@@ -26,7 +26,7 @@ FEATURES = {
     "Journey": ("Journey", """
         Journey JourneyBook JourneyDeeds JourneyTales JourneyQuestLog JourneyLore JourneyVoice JourneyStory
         JourneyWilds JourneyCompanions JourneySocial JourneySocialPage JourneyQuestLines
-        JourneyDungeons JourneyParty JourneyOverview JourneyAPI
+        JourneyDungeons JourneyParty JourneyOverview JourneyMirth JourneyAPI
     """),
     "Stats": ("Stats", "Pace Stats Gold"),
     "Auction": ("Auction House", "Auction AuctionTrade AuctionMarket AuctionShare AuctionPanel"),

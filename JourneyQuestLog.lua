@@ -240,6 +240,14 @@ local function questPage(V, q, x, y, w)
     if cash and cash > 0 then parts[#parts + 1] = ns.money(cash) end
     y = y + U.T("Reward: " .. table.concat(parts, " and "), x + 14, y, tw, "small", C.inkSoft) + 6
   end
+  -- a note scribbled in the margin
+  local mok, margin = pcall(function() return J.mirth and J.mirth.margin(id, entry, diff[1]) end)
+  if mok and type(margin) == "string" then
+    y = y + 2
+    U.T("SCRIBBLED IN THE MARGIN", x + 14, y, tw, "label", C.inkSoft)
+    y = y + 16
+    y = y + U.T("~ " .. margin, x + 24, y, tw - 10, "small", C.inkSoft) + 8
+  end
   -- what the journal will say
   y = y + 4
   U.rect(x + 14, y, tw, 1, { 0, 0, 0, 0.15 }, "border")
@@ -286,7 +294,11 @@ local function questPage(V, q, x, y, w)
 end
 
 local QUOTES = { "Every quest is a promise made to someone in Azeroth.", "Somewhere out there, people are counting on you.",
-  "A full log is a busy hero.", "Each page here is a road not yet walked." }
+  "A full log is a busy hero.", "Each page here is a road not yet walked.",
+  "Ten wolf pelts never killed anyone. Well. Except the wolves.", "Read the quest text. Or don't. The arrow knows.",
+  "Every exclamation mark is somebody's bad day.", "A hero's work is never done, only handed in.",
+  "Somewhere, a quest giver is still standing exactly where you left them.", "Half of adventuring is walking. The other half is also walking.",
+  "The boars of Azeroth have heard about you.", "No problem in Azeroth is too small to need a hero." }
 
 -- The last quests the journal wrote down, as the journal tells them.
 function L.recent(V, y)
@@ -334,10 +346,13 @@ local function questLogPage(V, y)
   if ready > 0 then facts[#facts + 1] = ready .. " ready to turn in" end
   if tracked > 0 then facts[#facts + 1] = tracked .. " tracked" end
   if outside > 0 then facts[#facts + 1] = outside .. " not in your guide" end
-  y = y + U.T(#facts > 0 and table.concat(facts, "  -  ") or QUOTES[(#quests % #QUOTES) + 1], 0, y, W, "small", C.inkSoft, "CENTER") + 12
+  y = y + U.T(#facts > 0 and table.concat(facts, "  -  ") or QUOTES[((#quests + math.floor(J.now() / 86400)) % #QUOTES) + 1], 0, y, W, "small", C.inkSoft, "CENTER") + 12
   if #quests == 0 then
     local ry = y
-    ry = ry + 16 + RV.U.T("Your quest log is empty. Somewhere a quest giver is waiting with a golden mark over their head.",
+    local EMPTY = { "Your quest log is empty. Somewhere a quest giver is waiting with a golden mark over their head.",
+      "Not a single quest in hand. Enjoy it: it never lasts.", "An empty log. Either you are very efficient or very lost.",
+      "Nothing to do! Quick, before someone with an exclamation mark sees you." }
+    ry = ry + 16 + RV.U.T(EMPTY[math.floor(J.now() / 86400) % #EMPTY + 1],
       16, ry + 16, RV.W - 32, "body", RV.C.ink) + 16
     D.page(RV.U, RV.C, 0, y, RV.W, ry - y)
     return y, ry + 10

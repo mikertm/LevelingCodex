@@ -435,7 +435,7 @@ Lr.CARD_GAP = 20
 Lr.CARD_KINDS = { boss = "A boss falls", first = "A first", rare = "A rare foe", mount = "Your own mount", chain = "A story ends",
   dungeon = "Into the deep", run = "A dungeon run", pvp = "Blood and honour", bg = "A battleground", zone = "A new land",
   death = "A fall", close = "A close call", wipe = "A wipe", elite = "An elite falls", milestone = "A milestone", home = "A new home",
-  guild = "A guild", duel = "A duel", rez = "Saved", upgrade = "Better gear" }
+  guild = "A guild", duel = "A duel", rez = "Saved", upgrade = "Better gear", mirth = "A funny thing happened" }
 function Lr.announce(e)
   if type(e) ~= "table" or not Lr.CARD_KINDS[e.k] or ns.db().noJourneyCards then return end
   if e.k == "upgrade" and (tonumber(e.iq) or 0) < 3 then return end
@@ -476,7 +476,7 @@ end
 Lr.RECAP_GAP, Lr.RECAP_DELAY = 900, 12
 local RECAP_WEIGHT = { mount = 10, boss = 9, chain = 8, dungeon = 8, run = 8, rare = 8, first = 7, elite = 7, bg = 7, pvp = 6,
   level = 6, zone = 5, death = 5, close = 5, wipe = 5, milestone = 5, duel = 4, rez = 4, guild = 4, upgrade = 4, home = 3,
-  cap = 6, quest = 1 }
+  cap = 6, quest = 1, mirth = 4 }
 local RECAP_LABEL = { level = "A new level", quest = "A quest", cap = "A craft mastered" }
 local RECAP_OPEN = { "Last time on your journey", "Previously, in your story", "When last we left you", "The story so far" }
 

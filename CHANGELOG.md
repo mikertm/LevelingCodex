@@ -13,6 +13,11 @@
 - **Boss cards show the plan.** Each boss step now leads with how to fight it (kill order, positioning), then each mechanic and what to do about it.
 - **Share boss tactics.** Post tactics sends the current boss's plan and mechanics to party chat, a short line each; Whisper a friend sends them to one player only, so the party isn't spammed (it fills in your target or the last name you used). Solo, they show only in your own chat. Also on the Quests tab's boss pages, and as `/codex tactics` or `/codex tactics Name`.
 - Boss tactics checked again: Lord Roccor, Fineous Darkvire, Maleki the Pallid, Grimlok, the Ancient Stone Keeper, Odo the Blindwatcher, Kresh and Captain Greenskin now describe their real abilities.
+- **Funny moments.** Every so often the Journey writes down something daft that happened on your quiet minutes: a staring contest with a sheep, the mystery stew at the inn, your mount refusing to hurry, your ghost trying to scare a squirrel. They fit what you're doing (swimming, riding, at the inn, in a city, the small hours, standing still, your class, the weather of the land), and your own /dance, /chicken, /flex, /sleep, /train or /cheer can make the book too. They're rare on purpose, and chapters and today's entry mention them.
+- **More titles.** Every title on the Journey cover has more versions, and there are new ones to earn: the Night Owl, the Jester, the Survivor, the Camper, the Skyfarer, the Sociable and Rare-Hunter.
+- **More (and funnier) deaths.** Your first death and every big round number (10, 25, 50, 100...) get their own lines, as do dying again minutes after the last time, losing to a critter, falling in the middle of town or in the water, and falls or drownings with no foe to blame.
+- **More quest lines.** More ways to tell every kind of quest, more for overdue, rushed and late-night turn-ins and for giving up, and the Quest Log page has a note **scribbled in the margin** for the quest you're reading.
+- **More fellowship stories.** Fellowships get milestones for what they do together (quests, bosses, runs, and yes, falls and wipes), more names and mottos, and their saga sometimes tells a running joke.
 
 ## v0.37.0
 
