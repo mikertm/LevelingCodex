@@ -1313,6 +1313,8 @@ renderers.settings = function()
       "Repairs all your gear with your own money when you open a vendor that repairs. Hold Alt to stop it.")
     tick("Sell sniped items at vendors", db.vendorSellSnipes, function() db.vendorSellSnipes = not db.vendorSellSnipes end,
       "When you open a vendor, the items the Codex sniped on the auction house to sell to a vendor are sold for you, like the Sell snipes button. Hold Alt to keep them.")
+    tick("A chat line per sniped item sold", db.vendorSnipeLines, function() db.vendorSnipeLines = not db.vendorSnipeLines end,
+      "Off: selling snipes says one short line, \"Sold 38 snipes for 5g 58s (+28s).\" On: one line per item with its profit instead.")
     tick("Show what to buy for the guide", not db.noShopCard, function() db.noShopCard = not db.noShopCard end,
       "At a vendor, a card lists items your coming steps need that this vendor sells, with one button to buy them. Nothing is bought until you click it.")
     tick("Include profession supplies", not db.noProfShop, function() db.noProfShop = not db.noProfShop end,

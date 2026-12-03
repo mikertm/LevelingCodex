@@ -37,6 +37,7 @@
 - Shorter tooltip lines: "Better to vendor: 50c vs 50c AH" with coin icons, and Shift's "Listed: 367, up to 75c".
 - The Scan page's figure tiles no longer print their notes over the headings or the figures: a note shows beside the figure only where it fits, else in the tile's tooltip.
 - Deals that turn out to be gone no longer sit in the Deals list until you click them: they show Gone for a few seconds, then leave by themselves (until their price changes).
+- Selling sniped items at a vendor says one short line ("Sold 38 snipes for 5g 58s (+28s).") instead of a line per item. Want the per-item lines back? Turn on "A chat line per sniped item sold" in Settings > Helpers > VENDOR.
 
 ## v0.36.1
 
