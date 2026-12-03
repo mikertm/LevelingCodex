@@ -9,6 +9,7 @@
 - **A new look for the Professions tab.** It's now bound like the Journey and the Quests tab: your professions down a leather spine on the left with their skill, a header naming your rank, dark cards for your skill, training and the route, and the step to do now on a sheet of paper. Route rows carry their recipe icon and a tag (Now, Done, Viewing, Buy, Quest), the step shows its colour (orange, yellow, green), and Other guides opens a picker of cards.
 - **Recipes to buy.** Each guide lists every recipe a trainer doesn't teach (plans, patterns, formulas, schematics, cookbook recipes and quest rewards): the skill it's for, who sells or gives it and where, whether you know it, have it in your bags or should buy it soon, and **Show the way** points the arrow at that vendor.
 - **Remove a material from the Professions shopping list.** Each material has a **Remove** button for things you already have plenty of (Empty Vials, thread): it stays listed, marked removed, and leaves the costs. It's the same choice as unticking it in the auction house's Shopping tab, so it follows you there. The list is now one material per line, so long rows no longer run into each other.
+- Selling snipes at a vendor now only sells items you bought as under-vendor deals. Flips and other buys are no longer sold, even when they sit under their vendor price. Soulbound items, quest items and items a quest in your log asks for are never sold. The auto-sell line also reminds you that holding Alt at the vendor keeps them.
 - Fixed: the Shopping tab and the profession guides said you had none of a material that was in your bags ("need 10 Peacebloom, have 0"). They now count your bags and bank the way Forever expects.
 - Fixed: **Show the way** no longer spills out of its button, and switching the shopping list between your cap and 300 keeps your place on the page instead of jumping to the top.
 
@@ -50,7 +51,6 @@
 - The Scan page's figure tiles no longer print their notes over the headings or the figures: a note shows beside the figure only where it fits, else in the tile's tooltip.
 - Deals that turn out to be gone no longer sit in the Deals list until you click them: they show Gone for a few seconds, then leave by themselves (until their price changes).
 - Selling sniped items at a vendor says one short line ("Sold 38 snipes for 5g 58s (+28s).") instead of a line per item. Want the per-item lines back? Turn on "A chat line per sniped item sold" in Settings > Helpers > VENDOR.
-- Selling snipes at a vendor now only sells items you bought as under-vendor deals. Flips and other buys are no longer sold, even when they sit under their vendor price. Soulbound items, quest items and items a quest in your log asks for are never sold. The auto-sell line also reminds you that holding Alt at the vendor keeps them.
 - Gear upgrade advice now knows every class can equip Miscellaneous weapons and fishing poles.
 
 ## v0.36.2
