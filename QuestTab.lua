@@ -28,6 +28,20 @@ local function badge(text, x, y, w, color, paper)
   U.T(text, x + 4, y + 4, w - 8, "small", paper and C.btnOnInk or color, "CENTER")
 end
 
+-- A status tag: a soft wash of its colour, a thin edge and the word centred. Rows and step cards
+-- use it so a state reads at a glance, like the Journey's moment tags.
+local function pill(text, x, y, w, color, h)
+  color, h = color or C.dim, h or 18
+  local r, g, b = color[1], color[2], color[3]
+  U.rect(x, y, w, h, { r, g, b, 0.16 }, "border")
+  local edge = { r, g, b, 0.55 }
+  U.rect(x, y, w, 1, edge, "border", 1)
+  U.rect(x, y + h - 1, w, 1, edge, "border", 1)
+  U.rect(x, y, 1, h, edge, "border", 1)
+  U.rect(x + w - 1, y, 1, h, edge, "border", 1)
+  return U.T(text, x + 3, y + math.floor((h - 10) / 2), w - 6, "small", color, "CENTER")
+end
+
 local function guideStyle(section)
   if section.category == "dungeon" then return "Dungeon", "Interface\\Icons\\INV_Misc_Head_Dragon_01", { 0.75, 0.65, 1 } end
   if section.category == "special" then return "Special chain", "Interface\\Icons\\INV_Misc_Key_14", C.gold end
@@ -54,6 +68,15 @@ local function glyph(file, x, y, size)
   if texture:SetTexture(file) == false then texture:SetTexture(ns.QUESTION_ICON) end
   texture:SetTexCoord(0, 1, 0, 1)
   texture:SetVertexColor(1, 1, 1)
+end
+
+-- A small gold frame round a step's icon, so icons sit in the same seal on every list.
+local function seal(file, x, y, size)
+  if not file then return end
+  local gold = C.gold
+  U.rect(x - 3, y - 3, size + 6, size + 6, { 0, 0, 0, 0.35 }, "border")
+  ns.art.book.frame(U, x - 3, y - 3, size + 6, size + 6, { gold[1], gold[2], gold[3], 0.55 }, 2)
+  glyph(file, x, y, size)
 end
 
 -- An empty list says so in a dark card: an icon, a short heading and what would fill it.
@@ -286,34 +309,36 @@ local function openStep(row, follow)
 end
 
 -- `still`: a step of a route you're only looking at (its page): hovering shows it, clicking does nothing.
-local function drawRow(row, y, title, status, secondary, secondaryWidth, active, tip, follow, still)
-  local titleWidth = W - 126 - (secondary and secondaryWidth + 12 or 0)
+local function drawRow(row, y, title, status, secondary, secondaryWidth, active, tip, follow, still, index)
+  local clickable = not still
+  local right = clickable and 26 or 12
+  local titleWidth = W - 126 - right + 12 - (secondary and secondaryWidth + 12 or 0)
   local done = row.state == "done"
   local marker = active and C.gold or done and C.green or status == "Ready" and C.green or status == "Pickup" and C.gold or C.dim
   local text = active and C.gold or row.state == "pending" and C.light or C.dim
-  local h1 = U.T(status, 12, y + 7, 62, "small", marker)
-  local h2 = U.T(title, 114, y + 7, titleWidth, "body", text)
-  local file = ns.questIcon(row.step)
-  if file then glyph(file, 84, y + 7, 18) end
+  local h1 = pill(status, 10, y + 7, 64, marker)
+  local h2 = U.T(title, 114, y + 8, titleWidth, "body", text)
+  seal(ns.questIcon(row.step), 85, y + 7, 16)
   local h3 = 0
   if secondary then
-    h3 = U.T(secondary, W - 12 - secondaryWidth, y + 7, secondaryWidth, "small", C.dim, "RIGHT")
+    h3 = U.T(secondary, W - right - secondaryWidth, y + 9, secondaryWidth, "small", C.dim, "RIGHT")
   end
-  local height = math.max(30, math.max(h1, h2, h3) + 14)
-  U.rect(0, y, W, height, active and C.panel or C.wash)
+  local height = math.max(32, math.max(h1 + 4, h2, h3) + 16)
+  U.rect(0, y, W, height, (active or (index or 0) % 2 == 0) and C.panel or C.wash)
   U.rect(0, y + height - 1, W, 1, C.edgeSoft, "border")
   if active then U.rect(0, y, 3, height, C.edge, "border") end
-  U.hit(0, y, W, height, title, tip or row.step.text, not still and function() openStep(row, follow) end or nil)
+  if clickable then U.T(">", W - 20, y + math.floor((height - 12) / 2), 12, "body", C.gold, "CENTER") end
+  U.hit(0, y, W, height, title, tip or row.step.text, clickable and function() openStep(row, follow) end or nil)
   return y + height + 3
 end
 
 local function renderQueue(y, title, list, status, empty, tip, emptyTitle, emptyIcon)
   y = y + U.sectionTitle(title, y)
   if #list == 0 then return y + emptyState(y, emptyTitle or "Nothing here right now", empty, emptyIcon) end
-  for _, row in ipairs(list) do
+  for i, row in ipairs(list) do
     local follow = row.section.side and status == "Pickup"
     y = drawRow(row, y, row.step.name, status, row.section.title, 136, false,
-      follow and "Follow this class quest chain." or tip, follow)
+      follow and "Follow this class quest chain." or tip, follow, nil, i)
   end
   return y + 8
 end
@@ -509,62 +534,92 @@ end
 -- Step
 ----------------------------------------------------------------------------
 
+-- Step tools come in three tooled cards (this step, finding your way, help), each with its own
+-- heading and icon, so the page reads as groups rather than a column of buttons.
+local function toolCard(y, title, icon, body)
+  local x, w = 12, W - 24
+  local top = y
+  seal("Interface\\Icons\\" .. icon, x + 2, y + 12, 18)
+  U.T(title, x + 32, y + 15, w - 32, "label", C.gold)
+  y = body(x, y + 42, w)
+  local h = y - top + 10
+  U.box(0, top, W, h, C.panel, C.edgeSoft)
+  U.rect(x, top + 36, w, 1, { C.gold[1], C.gold[2], C.gold[3], 0.25 }, "border")
+  return top + h + 10
+end
+
 local function renderStepView(current, selected, y)
-  local half = (W - 8) / 2
-  if current and current.step.type == "plan" then
-    U.btn("Plan " .. current.step.name, 0, y, half, function() ns.planQuestRun(current.step.dungeon, true) end, true,
-      "The run and its quests join your route, and the guide says when to find a group.")
-    U.btn("Skip this run", half + 8, y, half, function() ns.planQuestRun(current.step.dungeon, false) end, false,
-      "The run stays out of your route. Guides > Dungeons can plan it later.")
+  local choices = (current and (current.step.type == "plan" or current.step.type == "elite")) or Q.readyRun() or Q.relatedGuide()
+  if choices then
+    y = toolCard(y, "THIS STEP", "INV_Misc_Note_01", function(x, y, w)
+      local half = (w - 8) / 2
+      if current and current.step.type == "plan" then
+        U.btn("Plan " .. current.step.name, x, y, half, function() ns.planQuestRun(current.step.dungeon, true) end, true,
+          "The run and its quests join your route, and the guide says when to find a group.")
+        U.btn("Skip this run", x + half + 8, y, half, function() ns.planQuestRun(current.step.dungeon, false) end, false,
+          "The run stays out of your route. Guides > Dungeons can plan it later.")
+        y = y + 34
+      end
+      -- Elite quest ahead: the same choice as the step window's Take it / Skip (controller players act here).
+      if current and current.step.type == "elite" then
+        U.btn("Take it", x, y, half, function() ns.chooseEliteQuest(current.step.eliteQuest, true) end, true,
+          "The quest stays on your route. Bring a group or a strong partner for " .. (current.step.elite or "the elite") .. ".")
+        U.btn("Skip it", x + half + 8, y, half, function() ns.moveQuestStep(false) end, false,
+          "The guide passes this quest and the quests that need it. Previous step asks again.")
+        y = y + 34
+      end
+      local run = Q.readyRun()
+      if run then
+        U.btn("Run " .. run.title, x, y, w, function()
+          Q.jump(run)
+          ns.showQuestViewer()
+        end, true, "Your planned run is ready: its pickups are done. Find a group, then follow its checklist.")
+        y = y + 34
+      end
+      local related = Q.relatedGuide()
+      if related then
+        U.btn("Plan " .. related.title, x, y, w, function() ns.openQuestGuide(related) end, false,
+          "Check the pickups, prerequisites, and turn-ins for this guide.")
+        y = y + 34
+      end
+      return y - 6
+    end)
+  end
+  y = toolCard(y, "FIND YOUR WAY", "INV_Misc_Map_01", function(x, y, w)
+    local half = (w - 8) / 2
+    if selected and selected.side then
+      U.btn("Return to leveling", x, y, half, function()
+        Q.returnToRoute()
+        ns.showQuestViewer()
+      end, false, "Go back to your leveling route. Detour quest progress comes from the game.")
+    else
+      U.btn("Resume active quest", x, y, half, function()
+        if Q.resumeActive() then ns.showQuestViewer()
+        else ns.sayAs("quests", "no active route quest to resume.") end
+      end, false, "Resume a quest from your log, preferring your current zone. Required earlier quests are kept.")
+    end
+    local pointing = ns.pointingToFlightMaster()
+    U.btn(pointing and "Back to the step" or "Nearest flight master", x + half + 8, y, half, ns.pointToFlightMaster, pointing,
+      "Point the arrow at the closest flight master on your continent, until you open a flight map or press this again.")
     y = y + 34
-  end
-  -- Elite quest ahead: the same choice as the step window's Take it / Skip (controller players act here).
-  if current and current.step.type == "elite" then
-    U.btn("Take it", 0, y, half, function() ns.chooseEliteQuest(current.step.eliteQuest, true) end, true,
-      "The quest stays on your route. Bring a group or a strong partner for " .. (current.step.elite or "the elite") .. ".")
-    U.btn("Skip it", half + 8, y, half, function() ns.moveQuestStep(false) end, false,
-      "The guide passes this quest and the quests that need it. Previous step asks again.")
-    y = y + 34
-  end
-  local run = Q.readyRun()
-  if run then
-    U.btn("Run " .. run.title, 0, y, W, function()
-      Q.jump(run)
-      ns.showQuestViewer()
-    end, true, "Your planned run is ready: its pickups are done. Find a group, then follow its checklist.")
-    y = y + 34
-  end
-  local related = Q.relatedGuide()
-  if related then
-    U.btn("Plan " .. related.title, 0, y, W, function() ns.openQuestGuide(related) end, false,
-      "Check the pickups, prerequisites, and turn-ins for this guide.")
-    y = y + 34
-  end
-  if selected and selected.side then
-    U.btn("Return to leveling", 0, y, half, function()
-      Q.returnToRoute()
-      ns.showQuestViewer()
-    end, false, "Go back to your leveling route. Detour quest progress comes from the game.")
-  else
-    U.btn("Resume active quest", 0, y, half, function()
-      if Q.resumeActive() then ns.showQuestViewer()
-      else ns.sayAs("quests", "no active route quest to resume.") end
-    end, false, "Resume a quest from your log, preferring your current zone. Required earlier quests are kept.")
-  end
-  local pointing = ns.pointingToFlightMaster()
-  U.btn(pointing and "Back to the step" or "Nearest flight master", half + 8, y, half, ns.pointToFlightMaster, pointing,
-    "Point the arrow at the closest flight master on your continent, until you open a flight map or press this again.")
-  y = y + 36
-  y = y + 6 + U.sectionTitle("Help", y + 6)
-  if current then
-    U.btn("Report this step", 0, y, half, ns.reportQuestStep, false,
-      "Copy what the guide sees about this step (your position, quest log and the step) to send with a bug report.")
-  end
-  U.btn("Copy recorder log", half + 8, y, half, function() ns.questRecord("copy") end)
-  y = y + 34
-  U.btn("Find my place", 0, y, W, ns.questResync, false,
-    "The guide keeps your step between sessions. If it doesn't match your quests, this works your place out again from your quest log and where you stand.")
-  return y + 32
+    U.btn("Find my place", x, y, w, ns.questResync, false,
+      "The guide keeps your step between sessions. If it doesn't match your quests, this works your place out again from your quest log and where you stand.")
+    y = y + 30
+    return y + U.T("Lost your place after a break? Find my place works it out again from your quest log and where you stand.",
+      x, y + 2, w, "small", C.dim) + 2
+  end)
+  y = toolCard(y, "HELP", "INV_Misc_QuestionMark", function(x, y, w)
+    local half = (w - 8) / 2
+    if current then
+      U.btn("Report this step", x, y, half, ns.reportQuestStep, false,
+        "Copy what the guide sees about this step (your position, quest log and the step) to send with a bug report.")
+    end
+    U.btn("Copy recorder log", x + half + 8, y, half, function() ns.questRecord("copy") end)
+    y = y + 30
+    return y + U.T("Something wrong with a step? Report this step copies what the guide sees, ready to send.",
+      x, y + 2, w, "small", C.dim) + 2
+  end)
+  return y
 end
 
 ----------------------------------------------------------------------------
@@ -884,15 +939,14 @@ local function specialSteps(rows, section, y, preview)
       local statusColor = (row.state == "done" or status == "Available" or status == "Ready to turn in") and C.green
         or (row.state == "blocked" or status == "Pick up quest first") and C.gold or C.dim
       local h = math.max(
-        U.T(style.label, actionX, y + 8, 80, "small", style.color),
-        U.T(title, stepX, y + 7, statusX - stepX - 16, "body", lit and C.gold or C.light),
-        (U.T(status, statusX, y + 8, 172, "small", statusColor))) + 16
-      h = math.max(h, 34)
+        U.T(style.label, actionX, y + 10, 80, "small", style.color),
+        U.T(title, stepX, y + 9, statusX - stepX - 16, "body", lit and C.gold or C.light),
+        pill(status, statusX, y + 8, 160, statusColor) + 4) + 18
+      h = math.max(h, 36)
       U.rect(0, y, W, h, (lit or count % 2 == 0) and C.panel or C.wash)
       U.rect(0, y + h - 1, W, 1, C.edgeSoft, "border")
-      if lit then U.rect(0, y, 3, h, C.accent, "border", 1) end
-      local file = ns.questIcon(step)
-      if file then glyph(file, 9, y + 8, 16) end
+      U.rect(0, y, 3, h, lit and C.accent or { style.color[1], style.color[2], style.color[3], 0.55 }, "border", 1)
+      seal(ns.questIcon(step), 10, y + 10, 14)
       U.hit(0, y, W, h, title, status, function()
         if not preview then openStep(row); return end
         board.specialStep = not selected and row.key or nil
@@ -944,13 +998,18 @@ local function areaCards(rows, section, y, preview)
     local row, index = list[i], i - first
     local x, top = (index % 2) * (each + 12), y + math.floor(index / 2) * 108
     local style = ns.questKindStyle(ns.questStepKind(row.step), row.step)
-    U.box(x, top, each, 96, C.panel, row == Q.current() and C.accent or C.edgeSoft)
-    local file = ns.questIcon(row.step)
-    if file then glyph(file, x + 12, top + 10, 20) end
-    U.T(style.label, x + 40, top + 12, each - 52, "small", style.color)
-    local _, title = U.T(excerpt(row.step.name or Q.label(row.step), 58), x + 12, top + 37, each - 24, "body", C.light)
+    local isCurrent = row == Q.current()
+    U.box(x, top, each, 96, C.panel, isCurrent and C.accent or C.edgeSoft)
+    U.rect(x + 1, top + 1, 3, 94, { style.color[1], style.color[2], style.color[3], 0.8 }, "border", 1)
+    seal(ns.questIcon(row.step), x + 14, top + 12, 18)
+    U.T(style.label, x + 42, top + 14, each - 54 - (isCurrent and 62 or 0), "small", style.color)
+    if isCurrent then pill("Now", x + each - 58, top + 10, 46, C.gold) end
+    local _, title = U.T(excerpt(row.step.name or Q.label(row.step), 58), x + 14, top + 38, each - 26, "body", isCurrent and C.gold or C.light)
     title.codexLabel = Q.label(row.step)
-    lineText(row.step.quest and Q.questStatus(row) or STATUS[row.state] or "Details", x + 12, top + 76, each - 24, "small", row.state == "done" and C.green or C.dim)
+    local status = row.step.quest and Q.questStatus(row) or STATUS[row.state] or "Details"
+    local statusColor = (row.state == "done" or status == "Ready to turn in") and C.green
+      or (row.state == "blocked" or status == "Pick up quest first") and C.gold or C.dim
+    pill(status, x + 14, top + 70, math.min(each - 28, 150), statusColor)
     local why = Q.reason(row)
     U.hit(x, top, each, 96, Q.label(row.step), (why and why .. "\n" or "") .. Q.detail(row.step), not preview and function() openStep(row) end or nil)
   end
