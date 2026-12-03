@@ -18488,6 +18488,12 @@ function S.auctionShopping()
   check(#MOCK.purchases == 1 and MOCK.purchases[1].id == 2447 and MOCK.purchases[1].qty == want
     and chatHas("for your shopping list"), "Confirm buys them")
   check(not MOCK.ns.auctionTrade.notes().paid[2447], "a shopping buy isn't a flip in the trade record")
+  -- Michael: bought 61 Mageroyal and the row asked for 61 more: an auction win waits in the mailbox
+  local function peace() for _, r in ipairs(Sp.rows("all", "cap")) do if r.name == "Peacebloom" then return r end end end
+  check(MOCK.bags["Peacebloom"] == 4 and peace().buy == 0 and peace().mail == want
+    and Sp.action(peace()) == "In the mail", "what you bought counts while it waits in the mailbox")
+  MOCK.bags["Peacebloom"] = 4 + 3
+  check(peace().mail == want - 3 and peace().buy == 0, "taking part of the mail moves it into the bags")
   MOCK.bags["Peacebloom"] = 4 + want
   MOCK.event("BAG_UPDATE_DELAYED")
   check(not Sp.quote(2447) and (function() for _, r in ipairs(Sp.rows("all", "cap")) do if r.name == "Peacebloom" then return r.buy == 0 end end end)(),

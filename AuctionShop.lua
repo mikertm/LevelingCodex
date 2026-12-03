@@ -173,6 +173,38 @@ function Sp.bank(name)
   return all and bags and math.max(0, all - bags) or 0
 end
 
+-- Bought and on the way: an auction you win goes to your mailbox, so the bags don't show it yet
+-- (Michael, 2026-12-03: after buying 61 Mageroyal the row asked for 61 more). Each Codex buy is kept
+-- as { n, base (bags and bank then), at }; what's still on the way = n less what your bags and bank
+-- gained since, and the entry goes once it all arrived or after 30 days (when auction mail returns).
+Sp.MAIL_DAYS = 30
+local function mailStore()
+  local d = ns.db()
+  if type(d.shopMail) ~= "table" then d.shopMail = {} end
+  local k = realm() .. "/" .. me()
+  if type(d.shopMail[k]) ~= "table" then d.shopMail[k] = {} end
+  return d.shopMail[k]
+end
+local function heldHere(name) return Sp.bags(name) + (count(name, true) and Sp.bank(name) or 0) end
+function Sp.onWay(name)
+  local store = mailStore()
+  local e = store[name]
+  if type(e) ~= "table" then return 0 end
+  local now = time and time() or 0
+  local left = (tonumber(e.n) or 0) - math.max(0, heldHere(name) - (tonumber(e.base) or 0))
+  if left <= 0 or now - (tonumber(e.at) or 0) > Sp.MAIL_DAYS * 86400 then store[name] = nil; return 0 end
+  return left
+end
+function Sp.noteBought(name, qty)
+  if not name or (tonumber(qty) or 0) <= 0 then return end
+  local store, now = mailStore(), time and time() or 0
+  local left = Sp.onWay(name)
+  -- a buy on top of one still on the way: the base stays, the count grows
+  local e = store[name]
+  if e then e.n, e.at = left + qty + math.max(0, heldHere(name) - e.base), now
+  else store[name] = { n = qty, base = heldHere(name), at = now } end
+end
+
 -- Other characters: { total, { "Name 12", ... } }.
 function Sp.alts(name)
   local total, who = 0, {}
@@ -247,7 +279,7 @@ function Sp.toggleSkip(name)
 end
 
 local function held(name)
-  return Sp.bags(name) + (Sp.countBank() and Sp.bank(name) or 0) + (Sp.countAlts() and (Sp.alts(name)) or 0)
+  return Sp.bags(name) + (Sp.countBank() and Sp.bank(name) or 0) + (Sp.countAlts() and (Sp.alts(name)) or 0) + Sp.onWay(name)
 end
 
 -- What reaching upto costs for a profession route at today's cheapest prices, less what you hold
@@ -422,7 +454,7 @@ function Sp.rows(source, to, cache)
   -- held amounts are used up once across every source
   local used = {}
   local function haveLeft(name)
-    local have = Sp.bags(name) + (Sp.countBank() and Sp.bank(name) or 0)
+    local have = Sp.bags(name) + (Sp.countBank() and Sp.bank(name) or 0) + Sp.onWay(name)
     return math.max(0, have - (used[name] or 0))
   end
   local learned = Sp.learned()
@@ -482,7 +514,8 @@ function Sp.rows(source, to, cache)
     r.bank = Sp.countBank() and Sp.bank(r.name) or 0
     if Sp.bags(r.name) < (used[r.name] or 0) then r.bank = math.max(0, r.bank - ((used[r.name] or 0) - Sp.bags(r.name))) end
     if Sp.countAlts() then r.alts, r.altWho = Sp.alts(r.name) else r.alts, r.altWho = 0, {} end
-    r.have = r.bags + r.bank + r.alts
+    r.mail = Sp.onWay(r.name)
+    r.have = r.bags + r.bank + r.alts + r.mail
     r.buy = math.max(0, r.need - r.have)
     r.vendor = Sp.VENDOR_SOLD[r.name] or false
     r.id = AU and AU.idFor(r.name)
@@ -550,7 +583,7 @@ end
 -- The button for a row: label, style, what a click does ("search", "check", "buy", "wait", nil).
 function Sp.action(row)
   if row.skip then return "Not buying", "ghost", nil end
-  if row.buy <= 0 then return "Got them", "ghost", nil end
+  if row.buy <= 0 then return (row.mail or 0) > 0 and "In the mail" or "Got them", "ghost", nil end
   if row.vendor then return "Vendor", "ghost", nil end
   if not A().isOpen() then return "Open the AH", "ghost", nil end
   if not row.id then return "Find price", "gold", "search" end
@@ -617,6 +650,7 @@ end
 -- AuctionTrade.lua calls this after a shopping-list purchase.
 Sp.session = { buys = 0, spent = 0, units = 0 }
 function Sp.bought(id, name, qty, total)
+  Sp.noteBought(name or (A().nameOf and A().nameOf(id)), qty)
   Sp.session.buys, Sp.session.spent, Sp.session.units = Sp.session.buys + 1, Sp.session.spent + total, Sp.session.units + qty
   ns.after(1, Sp.recordStock)
 end

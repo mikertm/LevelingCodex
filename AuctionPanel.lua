@@ -2518,6 +2518,7 @@ local function shopRowTip(r, Sp)
   out[#out + 1] = "For: " .. (r.forText ~= "" and r.forText or "your list")
   out[#out + 1] = "Need " .. r.need .. ", have " .. r.have .. ": " .. r.bags .. " in your bags"
     .. (Sp.countBank() and (", " .. r.bank .. " in your bank") or "") .. (Sp.countAlts() and (", " .. r.alts .. " on other characters") or "")
+  if (r.mail or 0) > 0 then out[#out + 1] = r.mail .. " bought here and waiting in your mailbox: they count as yours." end
   if #(r.altWho or {}) > 0 then out[#out + 1] = "Other characters: " .. table.concat(r.altWho, ", ") end
   if r.via then out[#out + 1] = "Made into " .. r.via .. " first." end
   if r.vendor then out[#out + 1] = "Supply vendors sell it: the vendor card offers it at the next one you visit." end
@@ -2738,6 +2739,7 @@ function pages.shopping(W, top, H)
         if r.bags > 0 then parts[#parts + 1] = r.bags .. " bags" end
         if r.bank > 0 then parts[#parts + 1] = r.bank .. " bank" end
         if r.alts > 0 then parts[#parts + 1] = r.alts .. " alts" end
+        if (r.mail or 0) > 0 then parts[#parts + 1] = r.mail .. " in the mail" end
         held = held .. " (" .. table.concat(parts, ", ") .. ")"
       end
       if r.skip then held = "skipped: " .. held .. ", listed for reference" end

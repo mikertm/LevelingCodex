@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.37.3
+
+- Fixed: the auction house Shopping list asked you to buy materials again right after you bought them, because auction wins wait in your mailbox. What you buy now counts as soon as you buy it ("61 in the mail", and the button says In the mail) until it reaches your bags.
+
 ## v0.37.2
 
 - **A crafting shopping list at the auction house.** A new **Shopping** tab next to Deals lists every material your profession routes still need, to your current cap or all the way to 300, less what your bags, your bank and your other characters on the realm hold. Each row shows the cheapest price and what it comes to, with totals for the whole list, what you'll have left, and the vials, thread and dye a vendor sells you instead.
