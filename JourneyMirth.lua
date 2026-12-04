@@ -153,7 +153,7 @@ Mi.LINES = {
     "Fed the pigeons in %zone%. They told their friends",
   },
   night = {
-    "Saw a shooting star over %zone% in the small hours and wished for better loot",
+    "Made a wish in %zone% in the small hours. It was for better loot",
     "Heard something howl in the dark of %zone% and decided it was the wind",
     "Long past midnight in %zone%, you started talking to your weapon. It's a good listener",
     "Yawned so hard in %zone% in the small hours that you missed a whole fight",
@@ -178,7 +178,7 @@ Mi.LINES = {
     "Lit a torch in %zone% and immediately wished you hadn't seen what was there" },
   Forest = { "Walked straight into a low branch in %zone%. The tree wins this round", "Hugged a tree in %zone%. It seemed like the thing to do",
     "Got a leaf stuck to your forehead in %zone% and wore it for an hour before anyone said" },
-  Plains = { "Chased a runaway hat across the open fields of %zone%", "Lay in the long grass of %zone% watching the clouds go by",
+  Plains = { "Chased a runaway hat across the open fields of %zone%", "Lay down in the long grass of %zone% for a minute and forgot what you were doing",
     "Raced a hare across %zone% and lost with dignity" },
   Swamp = { "Lost a boot in the mud of %zone%, then found someone else's", "Was bitten by every insect %zone% has to offer, in alphabetical order",
     "Stepped in something in %zone%. It stepped back",
@@ -376,7 +376,7 @@ Mi.SPECIAL = {
 }
 Mi.HOLIDAY = {
   winter = { "Hung a sock on a signpost in %zone%. Winter Veil is coming, probably",
-    "Hummed a winter song all the way across %zone%, badly", "Threw a snowball in %zone%. There was no snow. You made do",
+    "Hummed a winter song all the way across %zone%, badly", "Threw a snowball at a stranger in %zone%. They threw one back",
     "Wished a guard in %zone% a merry Winter Veil. The guard did not blink" },
   hallow = { "Wore a bucket on your head in %zone% and called it a costume",
     "Knocked on a door in %zone% for treats. A murloc answered",
@@ -492,7 +492,7 @@ if Vo and Vo.TRAITS then
   local NEW = {
     nightowl = { epithets = { "the Night Owl", "Moon-Walker", "Candle-Burner", "the Sleepless", "Up-Too-Late" },
       aside = { chronicle = { "As ever, much of it happened by night." }, fireside = { "And as usual, most of this was well past bedtime." },
-        bard = { "The moon, your old friend, watched over it all." } } },
+        bard = { "The late hours, your old friends, kept you company." } } },
     jester = { epithets = { "the Jester", "the Ridiculous", "Trips-Over-Nothing", "the Comic Relief", "Pebble-in-Boot" },
       aside = { chronicle = { "Even here, a little foolishness found its way into the record." },
         fireside = { "And of course, something daft happened. It always does with you." },
@@ -695,7 +695,7 @@ if J.story and J.story.DEATH_SIT then
     elite = { "%killer% in %zone% had a gold dragon on its portrait. You had optimism", "Tried to solo %killer% in %zone%. Bold. Wrong",
       "%killer% in %zone% didn't even look winded" },
     freshLevel = { "Level %lvl% for about a minute. %killer% in %zone% saw to that", "The ding was still echoing when %killer% got you in %zone%" },
-    badDay = { "Death number %n% today, %killer% in %zone%. Maybe have a sit-down", "%killer% in %zone%: the %nth% today. Is it a full moon?" },
+    badDay = { "Death number %n% today, %killer% in %zone%. Maybe have a sit-down", "%killer% in %zone%: the %nth% today. Is somebody keeping count?" },
     dungeon = { "%killer% caught you in %zone% while you were looking at the loot", "Fell to %killer% in %zone%; the healer swears they were on it" },
     party = { "Fell to %killer% in %zone%. The party will be bringing this up for a while",
       "%killer% in %zone% got you while the party was busy looting" },
@@ -870,7 +870,7 @@ if Vo and Vo.L then
       bard = { "A fresh page for a fresh land: %a%." } },
     clean = { chronicle = { "No grave was visited in this chapter." },
       fireside = { "Not one death. Somebody's been eating their vegetables.", "Deathless. The spirit healer wondered where you'd got to." },
-      bard = { "Not once did the grey sky claim you." } },
+      bard = { "Not once did the spirit healer claim you." } },
     oneFall = { fireside = { "One death. One. The journal is choosing to call it a learning experience." } },
     falls = { fireside = { "%N% falls. The graveyard keeper asked if you wanted the usual.", "You died %n% times. In fairness, some of them were funny." } },
     open = { fireside = { "And the story isn't finished. Go on, then.", "That's the chapter so far. Kettle's on." },
@@ -916,7 +916,7 @@ end
 local Ov = J.overview
 if Ov and Ov.TODAY then
   addVoiced(Ov.TODAY, {
-    dawn = { fireside = { "Up before the roosters today. The roosters were annoyed." } },
+    dawn = { fireside = { "Out the door before breakfast was even a thought." } },
     day = { fireside = { "Right then, today. Sit down, this might take a while.", "So here's how today went, more or less." },
       chronicle = { "What follows is the day, set down plainly." } },
     dusk = { fireside = { "Evening, and you're still going. Of course you are." } },

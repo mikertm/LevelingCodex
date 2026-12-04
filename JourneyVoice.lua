@@ -139,7 +139,7 @@ Vo.STYLES = { "chronicle", "fireside", "bard" }
 Vo.STYLE_LABELS = { "Chronicler", "Fireside", "Bard" }
 Vo.STYLE_TIPS = { "A history in the formal style: your deeds set down by name, for those who come after.",
   "Told to you across a campfire by someone who was nearly there.",
-  "A song in prose: the road, the light and the weather, sung a little larger than life." }
+  "A song in prose: the road, the company and the hour, sung a little larger than life." }
 
 function Vo.style()
   local j = J.data()
@@ -350,7 +350,7 @@ local L = {
     bard = { "Long were these days, the longest of the road so far.", "Slow as a winter the chapter went." } },
   deep = {
     chronicle = { "Below ground, %b% fell to %name% and companions%w%.", "In the depths, %name% saw %b% defeated%w%." },
-    fireside = { "Down in the dark, %b% went down%w%.", "You went below and %b% didn't come back up%w%.",
+    fireside = { "Down in the dark, %b% met their end%w%.", "You went below and %b% didn't come back up%w%.",
       "There was a dungeon, and %b% at the bottom of it%w%." },
     bard = { "In the deep places %b% fell%w%, and songs were owed.", "Under the stone, %b% fell%w%." } },
   dark = {
@@ -408,7 +408,7 @@ local L = {
   camp = {
     chronicle = { "There was rest by a campfire." },
     fireside = { "There was a fire, and a moment to rest by it.", "You sat by a fire once, and let the world wait." },
-    bard = { "A fire, a quiet hour, the stars overhead." } },
+    bard = { "A fire, a quiet hour, the road at rest." } },
   flight = {
     chronicle = { "New flight paths extended the reach of %name%." },
     fireside = { "New wings carried you further.", "You found new flight paths. The map got smaller." },
@@ -491,7 +491,7 @@ local M = {
   -- named quests
   titles = {
     chronicle = { "Among the tasks recorded: %t%.", "The quest log of this chapter includes %t%." },
-    fireside = { "You'll remember %t%.", "There was %t%, for one.", "Remember %t%? That was this level.",
+    fireside = { "You'll remember %t%.", "Think back to %t%.", "Remember %t%? That was this level.",
       "%T% stayed with you." },
     bard = { "Of all the tasks, sing %t%.", "%T%: the verse remembers." } },
   chainDone = {
@@ -541,11 +541,11 @@ local M = {
   night = {
     chronicle = { "Much of this chapter was written late at night." },
     fireside = { "Most of this happened well past midnight. Get some sleep.", "A night owl's level, this one." },
-    bard = { "Under the stars and the late lamp this verse was made." } },
+    bard = { "By the late lamp this verse was made." } },
   morning = {
     chronicle = { "Much of this chapter was written in the early morning." },
     fireside = { "An early-riser's level: much of it before breakfast." },
-    bard = { "Dawn light runs through this verse." } },
+    bard = { "The early hours run through this verse." } },
   oneSitting = {
     chronicle = { "The whole chapter was written in a single day." },
     fireside = { "All of it in one sitting.", "Start to finish in one day." },
@@ -892,7 +892,7 @@ function Vo.chapterProse(l, events, rec, current)
   if n.craft > 0 then cand(3, 8, "craft") end
   if n.auction > 0 then cand(3, 8, "auction") end
   if n.camp > 0 then cand(4, 8, "camp") end
-  if n.flight >= 2 then M_(3, 8, "flights", { N = capital(say(n.flight)) }) elseif n.flight > 0 then cand(3, 8, "flight") end
+  if n.flight >= 2 then M_(3, 8, "flights", { n = say(n.flight), N = capital(say(n.flight)) }) elseif n.flight > 0 then cand(3, 8, "flight") end
   -- everything else other files notice (JourneyStory.lua): more candidates, openings and closings
   local openers, closers = {}, {}
   local ctx = { l = l, events = events, rec = rec, current = current, j = j, n = n, zones = zones, zcount = zcount,
@@ -936,8 +936,12 @@ function Vo.chapterProse(l, events, rec, current)
     if text and text ~= "" then out[#out + 1] = text end
     -- the land still gets told when something else opened
     -- (a weather opening already names a land you stayed in)
-    local named = open.vars and open.vars.a and place and place[1] == "oneLand" and place[2].a == open.vars.a
-    if place and not open.place and not named then cand(9.5, 1, place[1], place[2]) end
+    local same = open.vars and open.vars.a and place and place[2].a == open.vars.a
+    local named = same and place[1] == "oneLand"
+    -- a land opening already named a new or an old land: say that without the name again
+    if place and not open.place and same and (place[1] == "newLand" or place[1] == "backLand") then
+      cand(9.5, 1, place[1] .. "It", place[2])
+    elseif place and not open.place and not named then cand(9.5, 1, place[1], place[2]) end
     if mood and not open.mood and hashOf(seed .. "mood2") % 2 == 0 then M_(3, 9, mood) end
   end
   table.sort(cands, function(a, b) return a.pri > b.pri end)
