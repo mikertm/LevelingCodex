@@ -503,6 +503,7 @@ end
 
 function CP.tick()
   local root = window()
+  if root and ns.auctionCraft then ns.auctionCraft.readKnownSoon() end
   if not root or ns.db().noCraftProfit or not A() then hide(); return end
   local rec = CP.selected()
   if not rec or rec.enchant then hide(); return end

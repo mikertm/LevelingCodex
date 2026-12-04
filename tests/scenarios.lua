@@ -13040,9 +13040,11 @@ function S.auctionTools()
   local sell = findButton(AuctionHouseFrame, function(l) return l == "Quick Sell" end)
   local scan = findButton(AuctionHouseFrame, function(l) return l == "Scan" end)
   local shopping = findButton(AuctionHouseFrame, function(l) return l == "Shopping" end)
-  check(market and deals and sell and scan and shopping and deals:GetParent() == AuctionHouseFrame and market._points[1][2] == tabButton
-    and deals._points[1][2] == market and shopping._points[1][2] == deals and sell._points[1][2] == shopping and scan._points[1][2] == sell,
-    "Market, Deals, Shopping, Quick Sell and Scan are tabs of their own after Codex")
+  local crafting = findButton(AuctionHouseFrame, function(l) return l == "Crafting" end)
+  check(market and deals and sell and scan and shopping and crafting and deals:GetParent() == AuctionHouseFrame and market._points[1][2] == tabButton
+    and deals._points[1][2] == market and shopping._points[1][2] == deals and crafting._points[1][2] == shopping
+    and sell._points[1][2] == crafting and scan._points[1][2] == sell,
+    "Market, Deals, Shopping, Crafting, Quick Sell and Scan are tabs of their own after Codex")
   click(AuctionHouseFrame, "Deals")
   check(panel:IsShown() and questText(panel, "CODEX DEALS"), "the Deals tab opens its page")
   click(AuctionHouseFrame, "Codex")
@@ -14830,7 +14832,7 @@ function S.auctionMarket()
   click(AuctionHouseFrame, "Codex")
   local panel = _G.LevelingCodexAHPanel
   check(questText(panel, "MARKET MOVERS") and questText(panel, "YOUR TRADES") and questText(panel, "+50%"), "Overview shows the movers")
-  check(questText(panel, "GOLD NOW") and questText(panel, "THIS VISIT") and questText(panel, "TO SELL") and questText(panel, "NET PROFIT")
+  check(questText(panel, "NET WORTH") and questText(panel, "THIS VISIT") and questText(panel, "TO SELL") and questText(panel, "NET PROFIT")
     and not MOCK.ns.auctionPanel.lastError, "the Overview's scoreboard (" .. tostring(MOCK.ns.auctionPanel.lastError) .. ")")
   click(panel, "Tile DEALS")
   check(questText(panel, "CODEX DEALS"), "the DEALS tile opens the Deals page")
@@ -19233,4 +19235,71 @@ function S.questTeleportArrival()
   check(hearth and Q.inTown(hearth, 1453, 40.0, 82.0), "a Hearth to Stormwind step is passed in the Mage Quarter")
   check(fly and Q.inTown(fly, 1455, 25.0, 10.0), "a Fly to Ironforge step is passed anywhere in Ironforge")
   check(hearth and not Q.inTown(hearth, 1429, 42.0, 65.0), "but not in Goldshire")
+end
+
+-- Craft for Profit (the Crafting tab) and Net worth (Market > Net worth, the Codex tile).
+function S.auctionCraftWorth()
+  local day = math.floor((1700000000 + math.floor(MOCK.time)) / 86400)
+  local function hist(name, low, n)
+    return { name = name, low = low, med = low, n = n, at = 1700000000,
+      days = { [day - 2] = { low = low, med = low }, [day - 1] = { low = low, med = low }, [day] = { low = low, med = low } } }
+  end
+  LevelingCodexDB = LevelingCodexDB or {}
+  LevelingCodexDB.auction = { version = 1, realms = { Mockrealm = { items = {
+    [765] = hist("Silverleaf", 10, 60), [3371] = hist("Empty Vial", 4, 100), [2454] = hist("Elixir of Minor Force", 300, 12),
+    [2447] = hist("Peacebloom", 20, 200) } } } }
+  -- another character counted three days ago
+  LevelingCodexDB.netWorth = { Mockrealm = { Altchar = { gold = 50000, bags = 0, at = 1, days = { [day - 3] = 50000 } } } }
+  MOCK.bagItems = { { id = 2454, name = "Elixir of Minor Force", level = 1, count = 5 } }
+  MOCK.money = 120000
+  S.login()
+  if MOCK.minimal then check(not _G.LevelingCodexAHPanel, "no Codex tabs without the modern auction house"); return end
+  MOCK.advance(10)
+  local NW, CF = MOCK.ns.auctionWorth, MOCK.ns.auctionCraft
+  check(NW and CF, "both modules load")
+  local rec = NW.mine()
+  check(rec.gold == 120000 and rec.bags == 5 * math.floor(300 * 0.95 + 0.5), "your gold and bags are counted (" .. tostring(rec.bags) .. ")")
+  check(NW.all() == NW.total(rec) + 50000, "another character's last figure counts toward the total")
+  check(#NW.series(30) >= 2, "the chart has a point for the alt's day and today")
+  MOCK.openAuction()
+  MOCK.advance(2)
+  click(AuctionHouseFrame, "Codex")
+  local panel = _G.LevelingCodexAHPanel
+  check(questText(panel, "NET WORTH") and not MOCK.ns.auctionPanel.lastError, "the Codex scoreboard shows NET WORTH (" .. tostring(MOCK.ns.auctionPanel.lastError) .. ")")
+  click(panel, "Tile NET WORTH")
+  check(questText(panel, "NET WORTH OVER TIME") and questText(panel, "CHARACTERS") and questText(panel, "Altchar")
+    and questText(panel, "WHERE IT IS") and questText(panel, "MOST VALUABLE ITEMS") and not MOCK.ns.auctionPanel.lastError,
+    "Market > Net worth (" .. tostring(MOCK.ns.auctionPanel.lastError) .. ")")
+  click(panel, "Worth Altchar")
+  check(questText(panel, "Altchar") and not MOCK.ns.auctionPanel.lastError, "a character charts alone")
+  click(panel, "Worth 90 days")
+  check(not MOCK.ns.auctionPanel.lastError, "the span switch")
+  -- Craft for Profit
+  click(AuctionHouseFrame, "Crafting")
+  check(questText(panel, "CODEX CRAFTING") and questText(panel, "WHAT TO CRAFT") and not MOCK.ns.auctionPanel.lastError,
+    "the Crafting tab (" .. tostring(MOCK.ns.auctionPanel.lastError) .. ")")
+  local rows = CF.rows({ scope = "mine", filter = "skill", sort = "profit" })
+  local force
+  for _, r in ipairs(rows) do if r.name == "Elixir of Minor Force" then force = r end end
+  check(force and force.f.profit == math.floor(300 * 0.95 + 0.5) - 10 - 4, "a recipe in reach is priced: sale after the cut less the materials ("
+    .. tostring(force and force.f.profit) .. ")")
+  check(questText(panel, "Elixir of Minor Force"), "it is listed")
+  click(panel, "Craft Elixir of Minor Force")
+  check(questText(panel, "PROFIT A CRAFT") and questText(panel, "MATERIALS"), "its breakdown")
+  click(panel, "Shop 1 Elixir of Minor Force")
+  local listed
+  for _, e in ipairs(MOCK.ns.auctionShop.list()) do if e.name == "Elixir of Minor Force" then listed = e end end
+  check(listed and listed.kind == "recipe" and listed.n == 1, "Shop 1 puts the recipe on the shopping list")
+  click(panel, "Show Any")
+  check(not MOCK.ns.auctionPanel.lastError, "every recipe of the profession")
+  click(panel, "Sort Per day")
+  click(panel, "For All")
+  check(not MOCK.ns.auctionPanel.lastError and #CF.rows({ scope = "all", filter = "any" }) >= 1, "every profession")
+  -- recipes the crafting window shows count as known
+  MOCK.trade = { line = "Alchemy", rank = 10, max = 75, recipes = { { "Elixir of Minor Force", "optimal", 1 } } }
+  CF.readKnown()
+  check(CF.known()["Elixir of Minor Force"], "the crafting window's recipes are remembered as known")
+  click(AuctionHouseFrame, "Crafting")
+  check(not MOCK.ns.auctionPanel.lastError, "no draw errors")
+  MOCK.trade = nil
 end

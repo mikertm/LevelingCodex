@@ -100,6 +100,8 @@ AuctionShare.lua
 RecipeData.lua
 AuctionShop.lua
 CraftProfit.lua
+AuctionWorth.lua
+AuctionCraft.lua
 AuctionPanel.lua
 Journey.lua
 JourneyBook.lua

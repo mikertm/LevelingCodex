@@ -19,6 +19,7 @@ P.PAGES = {
   { "market", "Market", "Biggest movers, hot items, price charts and your wins and losses." },
   { "deals", "Deals", "Listings under vendor price or far under their usual price, and the deal sniper." },
   { "shopping", "Shopping", "Materials for your profession routes and any recipe you add: what to buy, what it costs, one click each." },
+  { "crafting", "Crafting", "Every recipe you can make, ranked by profit after the auction cut: what to craft and sell today." },
   { "selling", "Quick Sell", "Post your bags at the right price, and watch your auctions for undercuts." },
   { "scan", "Scan", "Full and paged scans, quick searches, settings and item look-up." },
 }
@@ -103,7 +104,8 @@ end
 -- a full-width plate with an icon and its label; the open one lit with a gold bar. The bottom-tab
 -- art (A.tab's) is faded out while they're side tabs and back when they return to the row.
 local SIDE_ICONS = { overview = ns.ADDON_ICON, market = "INV_Scroll_03", deals = "INV_Misc_Coin_01",
-  selling = "INV_Misc_Bag_10", scan = "INV_Misc_Spyglass_03", shopping = "INV_Misc_Note_01" }
+  selling = "INV_Misc_Bag_10", scan = "INV_Misc_Spyglass_03", shopping = "INV_Misc_Note_01",
+  crafting = "Trade_BlackSmithing" }
 local SIDE_W, SIDE_H, SIDE_GAP, SIDE_PAD = 128, 28, 3, 13
 local rail
 local function sideParts(tab, i)
@@ -1105,13 +1107,23 @@ function pages.overview(W, top, H)
   -- the scoreboard: five figures across the page, each opening its page
   local gold = tonumber(try(GetMoney)) or 0
   local fund = ns.gold and ns.gold.fund and ns.gold.fund() or nil
+  local NW = ns.auctionWorth
+  local worthAll, worthDay
+  if NW then
+    NW.snapIfOld(10)
+    worthAll = NW.all()
+    worthDay = NW.change(1)
+  end
   local closed = rec.wins + rec.losses
   local made = (rec.winAmount or 0) + (rec.income or 0)
   local lost = rec.lossAmount or rec.lost or 0
   local y = top
   statStrip(16, y, W - 32, 46, {
-    { "GOLD NOW", ns.money(gold), fund and fund.have and ("Mount fund " .. fund.pct .. "%" .. (fund.ready and ", ready" or "")) or nil,
-      ns.C.gold, fund and fund.goal and ("Mount fund: " .. ns.money(fund.have or gold) .. " of " .. ns.money(fund.goal) .. ".") or "The gold in your bags." },
+    { "NET WORTH", worthAll and shortMoney(worthAll) or ns.money(gold), worthDay and (shortSigned(worthDay) .. " today") or ("gold " .. shortMoney(gold)),
+      worthDay and (worthDay >= 0 and GREEN or RED) or ns.C.gold,
+      "Gold " .. ns.money(gold) .. ", plus what your bags, bank, auctions and mail would fetch, for every character on this realm."
+        .. (fund and fund.goal and (" Mount fund: " .. ns.money(fund.have or gold) .. " of " .. ns.money(fund.goal) .. ".") or "") .. " Click for Net worth.",
+      function() view.marketMode = "worth"; P.open("market") end },
     { "THIS VISIT", L.posts .. " posted, " .. L.buys .. " bought",
       L.buys > 0 and ("spent " .. ns.money(L.spent) .. ", est. " .. signed(L.est or 0)) or ("deposits " .. ns.money(L.deposits)),
       (L.est or 0) > 0 and GREEN or ns.C.light,
@@ -1264,7 +1276,7 @@ end
 -- Market
 ----------------------------------------------------------------------------
 
-local MARKET_VIEWS = { { "movers", "Movers" }, { "hot", "Hot and signals" }, { "sales", "Sales" }, { "trades", "Your trades" } }
+local MARKET_VIEWS = { { "movers", "Movers" }, { "hot", "Hot and signals" }, { "sales", "Sales" }, { "trades", "Your trades" }, { "worth", "Net worth" } }
 
 -- The chart card: the item, its signal, a line of its days (or readings), and its numbers.
 local function chartCard(x, y, w, h, id)
@@ -1466,20 +1478,131 @@ local function tradesView(W, y, bottom)
   end
 end
 
+-- Net worth: every character on the realm (AuctionWorth.lua): totals and changes, the chart over
+-- the days, where this character's worth sits, the characters and the most valuable items.
+local WORTH_SPANS = { { "7 days", 7 }, { "30 days", 30 }, { "90 days", 90 } }
+local function worthView(W, y, bottom)
+  local NW = ns.auctionWorth
+  if not NW then
+    text("Net worth isn't loaded.", 16, y + 8, W - 32, "small", ns.C.dim)
+    return
+  end
+  NW.snapIfOld(5)
+  local me = NW.me()
+  local mineRec = NW.store()[me] or {}
+  local all = NW.all()
+  local chars = NW.characters()
+  local function change(n, char)
+    local amt, pct = NW.change(n, char)
+    if not amt then return "--", nil, ns.C.dim end
+    return shortSigned(amt), pct and ((pct >= 0 and "+" or "") .. pct .. "%") or nil, amt >= 0 and GREEN or RED
+  end
+  local d1, d1p, d1c = change(1)
+  local d7, d7p, d7c = change(7)
+  local d30, d30p, d30c = change(30)
+  statStrip(16, y, W - 32, 40, {
+    { "NET WORTH", shortMoney(all), #chars .. (#chars == 1 and " character" or " characters"), ns.C.gold,
+      "Gold, plus what your bags, bank, auctions and mail would fetch, for every character on this realm (each as it was last seen)." },
+    { "THIS CHARACTER", shortMoney(NW.total(mineRec)), Q.plain(me), MINT, "What " .. Q.plain(me) .. " is worth now." },
+    { "TODAY", d1, d1p, d1c, "Against yesterday's figure." },
+    { "7 DAYS", d7, d7p, d7c, "Against the figure a week ago." },
+    { "30 DAYS", d30, d30p, d30c, "Against the figure 30 days ago." },
+  })
+  y = y + 48
+  local lw = math.floor((W - 48) * 0.56)
+  local rw = W - 48 - lw
+  local rx = 16 + lw + 16
+  -- the chart
+  local span = view.worthSpan or 30
+  local ch = math.max(140, math.floor((bottom - y) * 0.5))
+  card(16, y, lw, ch, "NET WORTH OVER TIME", view.worthChar and Q.plain(view.worthChar) or "all characters")
+  local lit
+  local spanLabels = {}
+  for i, s in ipairs(WORTH_SPANS) do spanLabels[i] = s[1]; if s[2] == span then lit = i end end
+  proPills(16 + lw - 12 - 190, y + 6, 190, 18, spanLabels, lit, function(i) view.worthSpan = WORTH_SPANS[i][2] end, "Worth ")
+  local pts = NW.series(span, view.worthChar)
+  lineChart(pts, 26, y + 34, lw - 20, ch - 42,
+    { color = (#pts >= 2 and pts[#pts].v < pts[1].v) and RED or GREEN,
+      empty = #pts == 1 and "Today's figure is in: the line grows a point a day as you play." or "No figures yet." })
+  -- where this character's worth sits
+  local py = y + ch + 12
+  local ph = bottom - py
+  card(16, py, lw, ph, "WHERE IT IS", Q.plain(me))
+  local parts = NW.parts(mineRec)
+  local total = math.max(1, NW.total(mineRec))
+  local colors = { ns.C.gold, MINT, CYAN, ORANGE, GREEN }
+  local ry = py + 34
+  for i, p in ipairs(parts) do
+    if ry + 24 > py + ph then break end
+    text(p[1], 28, ry, 80, "small", ns.C.light)
+    text(ns.money(p[2]), 28 + 84, ry, 140, "small", colors[i], "RIGHT")
+    bar(28 + 236, ry + 4, lw - 236 - 40, 6, p[2] / total, colors[i])
+    text(p[3], 28 + 84, ry + 12, lw - 120, "dim", ns.C.dim)
+    ry = ry + 26
+  end
+  -- characters
+  local chh = math.min(math.floor((bottom - y) * 0.42), 36 + math.max(1, #chars) * 26 + 34)
+  card(rx, y, rw, chh, "CHARACTERS", "on " .. Q.plain(GetRealmName and GetRealmName() or "this realm"))
+  local top = math.max(1, chars[1] and chars[1].total or 1)
+  local cy = y + 34
+  if #chars == 0 then
+    text("Nothing counted yet.", rx + 14, cy + 4, rw - 28, "small", ns.C.dim)
+  end
+  local shownChars = 0
+  for _, c in ipairs(chars) do
+    if cy + 26 > y + chh - 28 then break end
+    shownChars = shownChars + 1
+    local on = view.worthChar == c.name
+    if on then rect(rx + 6, cy - 2, rw - 12, 24, { ns.C.gold[1], ns.C.gold[2], ns.C.gold[3], 0.12 }) end
+    text(Q.plain(c.name) .. (c.me and "  (you)" or ""), rx + 14, cy + 2, rw * 0.45, "small", c.me and MINT or ns.C.light)
+    text(ns.money(c.total), rx + rw * 0.45, cy + 2, rw * 0.55 - 20, "small", ns.C.gold, "RIGHT")
+    bar(rx + 14, cy + 17, rw - 34, 3, c.total / top, c.me and MINT or ns.C.gold)
+    hit(rx + 6, cy - 2, rw - 12, 24, Q.plain(c.name),
+      "Gold " .. ns.money(c.rec.gold or 0) .. ", bags " .. ns.money(c.rec.bags or 0) .. ", bank " .. ns.money(c.rec.bank or 0)
+        .. ", auctions " .. ns.money(c.rec.listed or 0) .. ", mail " .. ns.money(c.rec.mail or 0) .. ". Counted "
+        .. (A().age and A().age(c.rec.at) or "") .. ". Click to chart this character alone.",
+      function() view.worthChar = (view.worthChar ~= c.name) and c.name or nil end, "Worth " .. Q.plain(c.name))
+    cy = cy + 26
+  end
+  if #chars > 1 then
+    text("Log in on each character once to count it; the bank counts once you open it.", rx + 14, y + chh - 22, rw - 28, "dim", ns.C.dim)
+  else
+    text("Your other characters join this list when you log in on them.", rx + 14, y + chh - 22, rw - 28, "dim", ns.C.dim)
+  end
+  -- the most valuable items
+  local iy = y + chh + 12
+  local ih = bottom - iy
+  card(rx, iy, rw, ih, "MOST VALUABLE ITEMS", "bags and bank")
+  local items = type(mineRec.top) == "table" and mineRec.top or {}
+  if #items == 0 then
+    text("Nothing of value counted yet.", rx + 14, iy + 36, rw - 28, "small", ns.C.dim)
+    return
+  end
+  list("worthItems", items, rx + 6, iy + 32, rw - 12, 26, ih - 38, function(e, ix, iiy, iw)
+    framedIcon(e.id, itemIcon(e.id), ix + 6, iiy + 3, 18)
+    text(Q.plain((e.n or 1) .. " x " .. (e.name or "?")), ix + 32, iiy + 5, iw - 32 - 110, "small", e.b and ns.C.dim or ns.C.light)
+    text(ns.money(e.v or 0), ix + iw - 112, iiy + 5, 106, "small", ns.C.gold, "RIGHT")
+    itemHit(ix, iiy, iw, 24, { id = e.id, name = e.name }, e.b and "Soulbound: counted at what a vendor pays." or "Counted at its usual price after the 5% cut (or what a vendor pays, when that's more).")
+  end)
+end
+
 function pages.market(W, top, H)
   local db = ns.db()
   local mode = view.marketMode or "movers"
   local labels, lit = {}, 1
   for i, v in ipairs(MARKET_VIEWS) do labels[i] = v[2]; if v[1] == mode then lit = i end end
-  segments(16, top, 440, labels, lit, function(i) view.marketMode = MARKET_VIEWS[i][1] end)
+  local withMin = mode ~= "trades" and mode ~= "worth"
+  segments(16, top, withMin and math.min(520, W - 32 - 250) or 520, labels, lit, function(i) view.marketMode = MARKET_VIEWS[i][1] end)
   local mins, minLit = {}, nil
   for i, e in ipairs(M().MINPRICES) do mins[i] = e[1]; if e[2] == M().minPrice() then minLit = i end end
-  if mode ~= "trades" then
-    text("Price at least", W - 16 - 230 - 90, top + 4, 86, "small", ns.C.dim, "RIGHT")
-    segments(W - 16 - 230, top, 230, mins, minLit, function(i) db.auctionMarketMin = M().MINPRICES[i][2]; offsets = {} end, "Price at least ")
+  if withMin then
+    local tips = {}
+    for i in ipairs(mins) do tips[i] = "Only items priced at least this much count on this page." end
+    proPills(W - 16 - 230, top, 230, 22, mins, minLit, function(i) db.auctionMarketMin = M().MINPRICES[i][2]; offsets = {} end, "Price at least ", tips)
   end
   local y = top + 30
   local bottom = top + H
+  if mode == "worth" then return worthView(W, y, bottom) end
   if mode == "trades" then
     local armed = view.resetArmed and (tonumber(GetTime and GetTime()) or 0) - view.resetArmed < 5
     button(armed and "Click again to reset" or "Reset record", W - 16 - 170, top, 170, function()
@@ -3162,6 +3285,166 @@ end
 ----------------------------------------------------------------------------
 
 -- Each page's quick refresh, in the header next to Scan all: { label, tooltip, run() -> chat line }.
+----------------------------------------------------------------------------
+-- Crafting: Craft for Profit (AuctionCraft.lua)
+----------------------------------------------------------------------------
+
+local function CF_profName(k) return ns.auctionCraft and ns.auctionCraft.profName(k) or tostring(k) end
+
+local function craftOpts()
+  local CF = ns.auctionCraft
+  if not view.craftScope then view.craftScope = (#CF.mine() > 0) and "mine" or "all" end
+  return { scope = view.craftScope, filter = view.craftFilter or "skill", sort = view.craftSort or "profit" }
+end
+
+local function pctTag(pct)
+  if not pct then return "--", ns.C.dim end
+  if pct > 999 then return ">999%", GREEN end
+  return (pct >= 0 and "+" or "") .. pct .. "%", pct >= 15 and GREEN or (pct >= 0 and ns.C.gold or RED)
+end
+
+local function craftDetail(r, x, y, w, h)
+  card(x, y, w, h, "THE RECIPE", r and CF_profName(r.prof) or nil)
+  if not r then
+    text("Pick a recipe on the left to see what it costs and what it makes.", x + 14, y + 38, w - 28, "small", ns.C.dim, nil, true)
+    return
+  end
+  local f, rec = r.f, r.rec
+  framedIcon(r.productID, r.icon or itemIcon(r.productID), x + 14, y + 38, 32)
+  text(Q.plain(rec.product), x + 56, y + 38, w - 70, "head", ns.C.light)
+  local sub = Q.plain(r.name ~= rec.product and (r.name .. ", ") or "") .. "yellow at " .. r.yellow
+    .. (rec.made ~= 1 and (", makes " .. rec.made) or "")
+  text(sub, x + 56, y + 56, w - 70 - 70, "dim", ns.C.dim)
+  pill(r.known and "KNOWN" or (r.reach and "LEARNABLE" or ("SKILL " .. r.yellow)), x + w - 14 - 66, y + 54, 66,
+    r.known and MINT or (r.reach and ns.C.gold or ORANGE))
+  local cy = y + 80
+  text("MATERIALS", x + 14, cy, w - 28, "dim", ns.C.gold)
+  cy = cy + 16
+  for _, m in ipairs(f.rows) do
+    if cy + 16 > y + h - 120 then break end
+    local how = m.how == "vendor" and "vendor" or (m.how == "usual" and "usual" or (m.how == "guess" and "about" or nil))
+    text(Q.plain(m.n .. " x " .. m.name), x + 14, cy, w - 28 - 150, "small", ns.C.light)
+    text((m.total and ns.money(m.total) or "no price") .. (how and ("  |cff9a9a9a" .. how .. "|r") or ""), x + w - 14 - 150, cy, 150, "small",
+      m.total and ns.C.light or ORANGE, "RIGHT")
+    cy = cy + 15
+  end
+  rect(x + 14, cy + 2, w - 28, 1, { ns.C.gold[1], ns.C.gold[2], ns.C.gold[3], 0.25 }, "ARTWORK")
+  cy = cy + 8
+  local function line(l, v, col)
+    text(l, x + 14, cy, w - 28 - 150, "small", ns.C.dim)
+    text(v, x + w - 14 - 150, cy, 150, "small", col or ns.C.light, "RIGHT")
+    cy = cy + 15
+  end
+  line("Materials cost", ns.money(f.cost))
+  if f.value then line("Sells for" .. (f.how == "usual" and " (usual)" or ""), ns.money(f.value)) end
+  if f.net then line("After the 5% cut", ns.money(f.net)) end
+  if f.vendor then line("A vendor pays", ns.money(f.vendor), f.via == "vendor" and ns.C.gold or nil) end
+  cy = cy + 2
+  local pt, pc = pctTag(f.pct)
+  text(f.profit >= 0 and "PROFIT A CRAFT" or "LOSS A CRAFT", x + 14, cy + 3, 140, "dim", ns.C.dim)
+  text(signed(f.profit) .. "  (" .. pt .. ")", x + 14 + 110, cy, w - 28 - 110, "head", f.profit >= 0 and GREEN or RED, "RIGHT")
+  cy = cy + 20
+  local volText = r.productID and A().volumeText and A().volumeText(r.productID)
+  text((volText and ("Sales: " .. volText) or "Sales: not seen yet (scan again later)")
+    .. (r.perDay and ("  |  about " .. ns.money(r.perDay) .. " a day") or "")
+    .. (f.via == "vendor" and "  |  better sold to a vendor" or "")
+    .. (f.stale and "  |  prices over a day old" or ""), x + 14, cy, w - 28, "dim", ns.C.dim, nil, true)
+  -- buttons along the bottom
+  local by = y + h - 32
+  local bw = math.floor((w - 28 - 3 * 6) / 4)
+  local Sp = ns.auctionShop
+  local function shop(n)
+    local ok, why = Sp.add(r.name, n)
+    ns.sayAs("auction", ok and ("Added " .. n .. " x " .. Q.plain(r.name) .. " to your shopping list.") or Q.plain(why or ""))
+  end
+  button("Shop 1", x + 14, by, bw, function() shop(1) end,
+    { label = "Shop 1 " .. Q.plain(r.name), tip = "Shop for one craft", tipText = "Adds this recipe's materials for one craft to the Shopping tab's list." })
+  button("Shop 5", x + 14 + (bw + 6), by, bw, function() shop(5) end,
+    { label = "Shop 5 " .. Q.plain(r.name), tip = "Shop for five crafts", tipText = "Adds this recipe's materials for five crafts to the Shopping tab's list." })
+  button("Chart", x + 14 + 2 * (bw + 6), by, bw, function() if r.productID then chartItem(r.productID, "movers") end end,
+    { label = "Chart " .. Q.plain(rec.product), enabled = r.productID ~= nil and A().store().items[r.productID] ~= nil,
+      tip = "Chart it", tipText = "Opens the Market page with this item's price chart." })
+  button("Shopping", x + 14 + 3 * (bw + 6), by, w - 28 - 3 * (bw + 6), function() view.shopSource = "mine"; P.open("shopping") end,
+    { label = "Open Shopping", style = "ghost" })
+end
+
+function pages.crafting(W, top, H)
+  local CF = ns.auctionCraft
+  local bottom = top + H
+  if not CF then text("Craft for Profit isn't loaded.", 16, top + 8, W - 32, "small", ns.C.dim); return end
+  local opts = craftOpts()
+  -- for: your professions, each of them, or all
+  local profs = CF.mine()
+  local scopes, labels, lit = { "mine" }, { "Mine" }, nil
+  for _, p in ipairs(profs) do scopes[#scopes + 1] = p.key; labels[#labels + 1] = p.name end
+  scopes[#scopes + 1] = "all"; labels[#labels + 1] = "All"
+  for i, s in ipairs(scopes) do if s == opts.scope then lit = i end end
+  local sw = math.min(W - 32 - 320, 96 * #labels)
+  proPills(16, top, sw, 22, labels, lit, function(i) view.craftScope = scopes[i]; offsets.crafts = 0; view.craftSel = nil end, "For ",
+    { "Your crafting professions together." })
+  local flabels, flit, ftips = {}, nil, {}
+  for i, e in ipairs(CF.FILTERS) do flabels[i] = e[1]; ftips[i] = e[3]; if e[2] == opts.filter then flit = i end end
+  proPills(W - 16 - 300, top, 300, 22, flabels, flit, function(i) view.craftFilter = CF.FILTERS[i][2]; offsets.crafts = 0 end, "Show ", ftips)
+  local y = top + 30
+  local rows, info = CF.rows(opts)
+  local best, bestDay = info.best, info.bestDay
+  local knownN = CF.knownCount()
+  statStrip(16, y, W - 32, 40, {
+    { "RECIPES", tostring(info.recipes), info.unpriced > 0 and (info.unpriced .. " without prices") or "all priced", ns.C.gold,
+      "Recipes that make an item, for this choice. Those without prices need a scan (or Check prices above)." },
+    { "PROFITABLE", tostring(info.profitable), info.priced > 0 and ("of " .. info.priced .. " priced") or nil, info.profitable > 0 and GREEN or ns.C.dim,
+      "Recipes whose product fetches more after the 5% cut (or from a vendor) than the materials cost now." },
+    { "BEST CRAFT", best and shortSigned(best.f.profit) or "--", best and Q.plain(best.rec.product) or nil, best and GREEN or ns.C.dim,
+      "The most profit per craft." , best and function() view.craftSel = best.name; view.craftSort = "profit" end },
+    { "BEST A DAY", bestDay and shortSigned(bestDay.perDay) or "--", bestDay and Q.plain(bestDay.rec.product) or "needs sales seen", bestDay and MINT or ns.C.dim,
+      "Profit per craft times the sales a day the Codex has seen: what the market can take.", bestDay and function() view.craftSel = bestDay.name; view.craftSort = "day" end },
+    { "KNOWN", tostring(knownN), knownN == 0 and "open your crafting window" or "recipes seen", knownN > 0 and CYAN or ORANGE,
+      "Recipes your crafting window has shown this character. Open each profession's window once to fill it." },
+  })
+  y = y + 48
+  local lw = math.floor((W - 48) * 0.58)
+  local rw = W - 48 - lw
+  local rx = 16 + lw + 16
+  card(16, y, lw, bottom - y, "WHAT TO CRAFT", nil)
+  local slabels, slit, stips = {}, nil, {}
+  for i, e in ipairs(CF.SORTS) do slabels[i] = e[1]; stips[i] = e[3]; if e[2] == opts.sort then slit = i end end
+  proPills(16 + lw - 12 - 210, y + 6, 210, 18, slabels, slit, function(i) view.craftSort = CF.SORTS[i][2]; offsets.crafts = 0 end, "Sort ", stips)
+  local sel
+  for _, r in ipairs(rows) do if r.name == view.craftSel then sel = r end end
+  sel = sel or rows[1]
+  if #rows == 0 then
+    local why
+    if opts.scope == "mine" and #profs == 0 then
+      why = "You have no crafting profession yet. Pick All to see what every recipe makes and what's worth learning."
+    elseif info.recipes == 0 then
+      why = opts.filter == "known" and "No recipes seen yet: open your crafting window once, then come back." or "No recipes for this choice."
+    else
+      why = "No prices for these recipes yet: Scan all, or click Check prices at the top."
+    end
+    text(why, 30, y + 40, lw - 28, "small", ns.C.dim, nil, true)
+  else
+    list("crafts", rows, 22, y + 32, lw - 12, 30, bottom - y - 38, function(r, ix, iy, iw)
+      local on = sel and r.name == sel.name
+      if on then rect(ix, iy, iw, 28, { ns.C.gold[1], ns.C.gold[2], ns.C.gold[3], 0.13 }) end
+      framedIcon(r.productID, r.icon or itemIcon(r.productID), ix + 6, iy + 4, 20)
+      local f = r.f
+      local nameW = iw - 34 - 230
+      text(Q.plain(r.rec.product) .. (r.rec.made ~= 1 and (" x" .. r.rec.made) or ""), ix + 34, iy + 2, nameW, "small", r.known and ns.C.light or ns.C.dim)
+      local subText = CF_profName(r.prof) .. "  " .. r.yellow .. (r.known and "" or (r.reach and "  - learn it" or "  - needs " .. r.yellow))
+      text(subText, ix + 34, iy + 15, nameW, "dim", ns.C.dim)
+      text(signed(f.profit), ix + iw - 230, iy + 7, 104, "small", f.profit >= 0 and GREEN or RED, "RIGHT")
+      local pt, pc = pctTag(f.pct)
+      pill(pt, ix + iw - 120, iy + 6, 50, pc)
+      text(r.perDay and (shortMoney(r.perDay) .. "/day") or (r.vol and "slow" or "--"), ix + iw - 66, iy + 7, 62, "dim", r.perDay and MINT or ns.C.dim, "RIGHT")
+      hit(ix, iy, iw, 28, Q.plain(r.rec.product),
+        "Materials " .. ns.money(f.cost) .. (f.net and (", sells for " .. ns.money(f.net) .. " after the cut") or "")
+          .. (f.via == "vendor" and " (a vendor pays more)" or "") .. ". Click for the breakdown.",
+        function() view.craftSel = r.name end, "Craft " .. Q.plain(r.name))
+    end)
+  end
+  craftDetail(sel, rx, y, rw, bottom - y)
+end
+
 local function namesOf(rows, n)
   local out, seen = {}, {}
   for _, r in ipairs(rows) do
@@ -3202,6 +3485,13 @@ P.REFRESH = {
     T().queryOwned()
     if #T().mine.list > 0 then ns.after(1, T().checkUndercuts) end
     return "Repricing " .. n .. " items from your bags."
+  end },
+  crafting = { "Check prices", "Searches the products and materials of the recipes at the top of the list, and the ones without prices, so the profits are fresh.", function()
+    local CF = ns.auctionCraft
+    if not CF then return "Craft for Profit isn't loaded.", 0 end
+    local rows, info = CF.rows(craftOpts())
+    local n = A().searchNames(CF.searchList(rows, info, 15))
+    return "Checking " .. n .. (n == 1 and " item" or " items") .. " for Craft for Profit.", n
   end },
   shopping = { "Check prices", "Searches the listings of everything on this shopping list now: each row then shows exactly what buying it costs.", function()
     local Sp = ns.auctionShop
