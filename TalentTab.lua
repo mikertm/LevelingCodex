@@ -384,7 +384,9 @@ end
 function ns.renderTalents(V)
   local U = ns.ui
   local W, T = U.W, U.T
-  local y = U.sectionTitle("Talent paths", 0, "pick how you spend your points  -  saved for this character")
+  local chosen = ns.talentPath()
+  local y = ns.art.book.kit.header(U, W, "TALENT PATHS  -  SAVED FOR THIS CHARACTER", "Pick how you spend your points", nil, nil,
+    chosen and chosen.spec and ns.plain(chosen.spec):upper() or nil, C.gold)
   if not ns.talentTree() then
     return y + T("No talent tree for your class yet.", 0, y, W, "body", C.dim) + 10
   end

@@ -2,6 +2,12 @@
 
 ## v0.37.4
 
+- **A new look for the Leveling, Stats and Settings tabs.** They're now bound like the Journey: leather under every page, a header naming what you're looking at, tooled cards with gold edges and paper sheets for what matters most.
+    - **This Level** opens with **The Road Ahead**, seven levels at a glance with their talent, trainer and macro changes (click one to open it), then this level's talent on paper, the trainer, your macros and your pace with a framed XP bar.
+    - **Trainer** is a timeline: one card per visit with level markers, This level and Next tags, and figures for visits ahead, spells to learn and your next visit.
+    - **Macros** and **Tips** get the same cards; Tips shows the chapter on paper with numbered steps and a contents list of every chapter.
+    - **Stats** has icon tiles, a bar to your next level, your quickest and slowest levels, tagged level splits, a net gold balance and ranked zones. **Gold** puts the mount fund on a framed bar.
+    - **Settings** has its pages down a leather spine on the left (General, Questing, Map and arrow, Group, Helpers), each section on its own card.
 - **Craft it or sell the materials?** Select a recipe in the crafting window and a card under it shows what the item sells for at the auction house, what's left after the 5% cut, what each material costs (the cheapest listing from your scans, or the vendor's price for vials, thread and dye) and the profit or loss per craft, with coin icons. It says how much more crafting is worth than selling the materials, or the other way round, and how old the item's price is. Scan the auction house to price anything it doesn't know yet. It leads with a clear verdict (Craft it, or Sell the materials), shows the item's icon, how many one craft makes and how many your bags can make, and adds up the profit for all of them. When a vendor pays more for the item than the auction house does after its cut, or the item has no auction price yet, it compares against the vendor instead, and it tells you when the item's price is over a day old. Turn it off under Settings > Helpers > Professions.
 - Fixed: the quest guide kept saying "Fly to Farholde Keep" after you logged in or hearthed into the keep. A Fly step now counts as done anywhere in its destination town, not only next to the flight master.
 - Fixed: "Watch out here" no longer warns about friendly NPCs the guide sends you to, such as Farholde Keep's flight master.
