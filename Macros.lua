@@ -85,7 +85,23 @@ end
 local HEALTHSTONES = { 5512, 19004, 19005, 5511, 19006, 19007, 5509, 19008, 19009, 5510, 19010, 19011, 9421, 19012, 19013 }
 local HEAL_POTIONS = { 118, 858, 4596, 929, 1710, 3928, 18839, 13446 }
 local MANA_POTIONS = { 2455, 3385, 3827, 6149, 13443, 18841, 13444 }
-local FALLBACK = { potion = 118, food = 4540, drink = 159 }
+local FALLBACK = { potion = 118, food = 4540, drink = 159, feed = 117 }
+-- Bandages, worst first, with the First Aid skill each needs.
+local BANDAGES = { { 1251, 1 }, { 2581, 40 }, { 3530, 80 }, { 3531, 115 }, { 6450, 150 }, { 6451, 180 },
+  { 8544, 210 }, { 8545, 240 }, { 14529, 260 }, { 14530, 290 } }
+-- What a pet food is, from its name (English; Forever's items are). Checked in this order, so "Crab Cake" is
+-- fish and "Tough Hunk of Bread" is bread, not meat.
+local PET_FOOD = {
+  { "Fish", { "Fish", "Snapper", "Salmon", "Catfish", "Mackerel", "Trout", "Grouper", "Mightfish", "Squid", "Eel",
+    "Yellowtail", "Lobster", "Clam", "Crab", "Bass", "Mudfish", "Sagefish", "Sardine", "Smallfish", "Rockscale" } },
+  { "Bread", { "Bread", "Muffin", "Biscuit", "Roll", "Cornbread", "Cake", "Pie", "Pastry", "Strudel", "Bun" } },
+  { "Cheese", { "Cheese", "Cheddar", "Brie", "Swiss", "Gouda" } },
+  { "Fungus", { "Mushroom", "Morel", "Fungus", "Truffle", " Cap" } },
+  { "Fruit", { "Apple", "Banana", "Melon", "Peach", "Grape", "Plantain", "Fruit", "Cherry", "Berry", "Pear" } },
+  { "Meat", { "Meat", "Jerky", "Haunch", "Mutton", "Steak", "Ham", "Shank", "Chop", "Ribs", "Venison", "Sausage",
+    "Flank", "Loin", "Wing", "Leg", "Quail", "Bacon", "Kabob", "Chunk", "Snout", "Flesh", "Tender", "Boar", "Wolf" } },
+}
+local NOT_PET_FOOD = { "Water", "Juice", "Milk", "Nectar", "Dew", "Elixir", "Potion", "Oil", "Recipe", "Pattern" }
 local NO_MANA = { WARRIOR = true, ROGUE = true }
 local POTIONS = {}
 for _, list in ipairs({ HEALTHSTONES, HEAL_POTIONS, MANA_POTIONS }) do
@@ -170,6 +186,57 @@ local function classToken()
   return t
 end
 
+-- Your best bandage for your First Aid skill (any of them while the skill can't be read).
+local function bestBandage(counts)
+  local skill = ns.profSkill and ns.profSkill("FIRST_AID")
+  local best
+  for _, b in ipairs(BANDAGES) do
+    if (counts[b[1]] or 0) > 0 and (not skill or skill >= b[2]) then best = b[1] end
+  end
+  return best
+end
+
+-- What kind of pet food an item is by its name, or nil.
+local function petFoodKind(name)
+  for _, w in ipairs(NOT_PET_FOOD) do
+    if name:find(w, 1, true) then return end
+  end
+  for _, kind in ipairs(PET_FOOD) do
+    for _, w in ipairs(kind[2]) do
+      if name:find(w, 1, true) then return kind[1] end
+    end
+  end
+end
+
+-- The diet of your pet ("Meat", "Fish", ...; "Raw Meat" counts as Meat): nil when the client can't say.
+local function petDiet()
+  if type(GetPetFoodTypes) ~= "function" then return end
+  local ok, a, b, c, d, e, f = pcall(GetPetFoodTypes)
+  if not ok or not a then return end
+  local diet = {}
+  for _, t in ipairs({ a, b, c, d, e, f }) do
+    if type(t) == "string" then diet[(t:gsub("^Raw ", ""))] = true end
+  end
+  return diet
+end
+
+-- The best food in your bags your pet eats: the highest item level you can use (raw meat and fish count).
+local function bestPetFood(counts, level)
+  local diet = petDiet()
+  local best, bs
+  for id in pairs(counts) do
+    if not POTIONS[id] and itemSpell(id) ~= "Drink" then
+      local name, minLevel, ilvl = itemFacts(id)
+      local kind = name and petFoodKind(name)
+      if kind and (not diet or diet[kind]) and minLevel <= level then
+        local score = ilvl * 2 + (id % 2)
+        if not bs or score > bs then best, bs = id, score end
+      end
+    end
+  end
+  return best
+end
+
 -- The body a smart macro has with what is in your bags now.
 function ns.smartBody(kind)
   local level = UnitLevel("player") or 1
@@ -177,7 +244,11 @@ function ns.smartBody(kind)
   if scanCache[key] then return scanCache[key] end
   local counts, lines = bagCounts(), { "#showtooltip" }
   local cls = classToken()
-  if kind == "potion" then
+  if kind == "feed" then
+    lines[1] = "#showtooltip Feed Pet"
+    lines[2] = "/cast Feed Pet"
+    lines[3] = "/use item:" .. (bestPetFood(counts, level) or FALLBACK.feed)
+  elseif kind == "potion" then
     local hs, hp = bestOf(HEALTHSTONES, counts, level), bestOf(HEAL_POTIONS, counts, level)
     if hs then lines[#lines + 1] = "/use item:" .. hs end
     if hp then lines[#lines + 1] = "/use item:" .. hp end
@@ -187,6 +258,9 @@ function ns.smartBody(kind)
     if cls == "DRUID" then lines[#lines + 1] = "/cancelform [nocombat]" end
     local mp = mana and bestOf(MANA_POTIONS, counts, level)
     if mp then lines[#lines + 1] = "/use [combat] item:" .. mp end
+    -- rage and energy: no mana potion, so in combat the button bandages you
+    local bandage = not mana and bestBandage(counts)
+    if bandage then lines[#lines + 1] = "/use [combat,@player] item:" .. bandage end
     local food, drink = bestMeal(counts, level)
     if not mana then drink = nil end
     if food then lines[#lines + 1] = "/use [nocombat] item:" .. food end
@@ -215,8 +289,9 @@ function ns.isSmartBody(body)
   local any = false
   for line in (body .. "\n"):gmatch("(.-)\n") do
     line = line:gsub("%s+$", "")
-    if line ~= "#showtooltip" and line ~= "/cancelform [nocombat]" and not line:match("^/use item:%d+$")
-      and not line:match("^/use %[combat%] item:%d+$") and not line:match("^/use %[nocombat%] item:%d+$") then
+    if line ~= "#showtooltip" and line ~= "#showtooltip Feed Pet" and line ~= "/cast Feed Pet"
+      and line ~= "/cancelform [nocombat]" and not line:match("^/use item:%d+$")
+      and not line:match("^/use %[[%w,@]+%] item:%d+$") then
       return false
     end
     if line:match("item:%d+") then any = true end
@@ -224,9 +299,12 @@ function ns.isSmartBody(body)
   return any
 end
 
+-- A name one of your class's sets gives a smart macro (Potion, Eat & drink, a hunter's Feed pet).
 local function smartName(name)
-  for _, m in ipairs(ns.COMMON_MACROS or {}) do
-    if m.name == name and m.smart then return true end
+  for _, set in ipairs(ns.classMacroSets and ns.classMacroSets() or {}) do
+    for _, m in ipairs(set) do
+      if m.name == name and m.smart then return true end
+    end
   end
   return false
 end

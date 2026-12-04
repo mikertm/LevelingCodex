@@ -626,11 +626,11 @@ ns.PATH_MACROS = {
           "One press: your pet stops and runs back to you. Use it when the pet chases a runner into a new pack.",
           "After Feign Death it lets the mobs reset too. Press Fight to send the pet in again.",
         } },
-      { name = "Feed pet", title = "Feed pet", icon = "ability_hunter_beasttraining", lo = 10, hi = 60,
+      { name = "Feed pet", title = "Feed pet", icon = "ability_hunter_beasttraining", lo = 10, hi = 60, smart = "feed",
         body = "#showtooltip Feed Pet\n/cast Feed Pet\n/use Tough Jerky",
         pad = "LT+Down", kb = "Shift+4",
         tips = {
-          "Edit first: replace \"Tough Jerky\" with a food your pet eats (its diet shows in the pet window).",
+          "No editing needed: the Codex writes in the best food in your bags that your pet eats (raw meat and fish count), and switches it after every fight as your bags change.",
           "When: out of combat, every few fights. A happy pet deals more damage.",
         } },
     },
@@ -747,11 +747,11 @@ ns.PATH_MACROS = {
           "One press: your pet stops and runs back to you. Use it when the pet chases a runner into a new pack.",
           "After Feign Death it lets the mobs reset too. Press Fight to send the pet in again.",
         } },
-      { name = "Feed pet", title = "Feed pet", icon = "ability_hunter_beasttraining", lo = 10, hi = 60,
+      { name = "Feed pet", title = "Feed pet", icon = "ability_hunter_beasttraining", lo = 10, hi = 60, smart = "feed",
         body = "#showtooltip Feed Pet\n/cast Feed Pet\n/use Tough Jerky",
         pad = "LT+Down", kb = "Shift+4",
         tips = {
-          "Edit first: replace \"Tough Jerky\" with a food your pet eats (its diet shows in the pet window).",
+          "No editing needed: the Codex writes in the best food in your bags that your pet eats (raw meat and fish count), and switches it after every fight as your bags change.",
           "When: out of combat, every few fights. A happy pet deals more damage.",
         } },
     },
@@ -2521,8 +2521,8 @@ ns.COMMON_MACROS = {
     classes = { WARRIOR = true, ROGUE = true },
     body = "#showtooltip\n/use [nocombat] item:4540", pad = "LT+RT+Up", kb = "Shift+V",
     tips = {
-      "Out of combat: eat the best food in your bags for your level. The Codex rewrites it from your bags after every fight.",
-      "In combat it does nothing: food can't be eaten in a fight. Your Potion button (LT+RT+Down) is the emergency heal.",
+      "Out of combat: eat the best food in your bags for your level. The Codex rewrites it from your bags after every fight, so better food takes over on its own.",
+      "In combat it bandages you with your best bandage for your First Aid skill: stand clear first (a hit stops it), say after a Gouge or a Hamstring. Your Potion button (LT+RT+Down) is the faster heal.",
     } },
 }
 

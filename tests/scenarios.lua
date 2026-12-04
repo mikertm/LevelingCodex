@@ -10352,7 +10352,7 @@ function S.pathMacros()
           slash("macros")
           for _, m in ipairs(set) do
             if level >= m.lo and level <= m.hi then
-              check(installedMacroBody(m.name) == m.body, p.key .. " " .. m.name .. " at " .. level)
+              check(installedMacroBody(m.name) == (m.smart and ns.smartBody(m.smart) or m.body), p.key .. " " .. m.name .. " at " .. level)
             end
           end
         end
@@ -10377,7 +10377,7 @@ function S.pathMacros()
     local set = sets[p.key]
     if set and not moved then
       for _, m in ipairs(set) do
-        if 60 >= m.lo and 60 <= m.hi and installedMacroBody(m.name) and installedMacroBody(m.name) ~= m.body then
+        if not m.smart and 60 >= m.lo and 60 <= m.hi and installedMacroBody(m.name) and installedMacroBody(m.name) ~= m.body then
           moved = { p = p, m = m }
           break
         end
@@ -10464,7 +10464,11 @@ function S.smartMacros()
     { id = 1179, name = "Ice Cold Milk", level = 5, count = 10, spell = "Drink" },
     { id = 1205, name = "Melon Juice", level = 15, count = 10, spell = "Drink" },
     { id = 8077, name = "Conjured Mineral Water", level = 35, count = 10, spell = "Drink" },
+    { id = 1251, name = "Linen Bandage", level = 0, count = 5 },
+    { id = 2672, name = "Stringy Wolf Meat", level = 0, itemLevel = 10, count = 4 },
+    { id = 4593, name = "Bristle Whisker Catfish", level = 15, itemLevel = 25, count = 3, spell = "Food" },
   }
+  MOCK.petDiet = { "Meat" }
   slash("macros")
   local potion = installedMacroBody("Potion")
   if MOCK.minimal then
@@ -10476,10 +10480,21 @@ function S.smartMacros()
   end
   check(potion == "#showtooltip\n/use item:5509\n/use item:929", "Potion: the healthstone, then the best potion (" .. tostring(potion) .. ")")
   local want = mana and ("#showtooltip\n" .. (MOCK.class == "DRUID" and "/cancelform [nocombat]\n" or "") ..
-    "/use [combat] item:3385\n/use [nocombat] item:4541\n/use [nocombat] item:1205")
-    or "#showtooltip\n/use [nocombat] item:4541"
+    "/use [combat] item:3385\n/use [nocombat] item:4593\n/use [nocombat] item:1205")
+    or "#showtooltip\n/use [combat,@player] item:1251\n/use [nocombat] item:4593"
   check(installedMacroBody(eat) == want, eat .. ": food and the best water you can drink at 20 (" .. tostring(installedMacroBody(eat)) .. ")")
   check(not installedMacroBody(mana and "Eat" or "Eat & drink"), "only the version for this class")
+  if MOCK.class == "HUNTER" then
+    -- Feed pet: the best food in your bags your pet's diet allows (raw meat counts), no editing needed
+    check(installedMacroBody("Feed pet") == "#showtooltip Feed Pet\n/cast Feed Pet\n/use item:2672",
+      "Feed pet: the meat a meat-eater eats (" .. tostring(installedMacroBody("Feed pet")) .. ")")
+    MOCK.petDiet = { "Fish", "Meat" }
+    MOCK.event("BAG_UPDATE_DELAYED")
+    MOCK.advance(2)
+    check(installedMacroBody("Feed pet") == "#showtooltip Feed Pet\n/cast Feed Pet\n/use item:4593",
+      "Feed pet: the better fish once the pet eats fish")
+  end
+  MOCK.petDiet = nil
   -- better water arrives: rewritten after the bag change, out of combat only
   MOCK.level = 35
   MOCK.combat = true

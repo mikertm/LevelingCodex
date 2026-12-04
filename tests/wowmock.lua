@@ -1595,6 +1595,10 @@ function GetItemInfo(link)
     end
   end
 end
+-- GetPetFoodTypes: MOCK.petDiet = { "Meat", "Fish" } (nil = the client can't say).
+function GetPetFoodTypes()
+  if MOCK.petDiet then return unpack(MOCK.petDiet) end
+end
 -- GetItemSpell: a bag item's `spell` ("Food", "Drink", "Refreshment"; MOCK.bagItems), by ID or name.
 function GetItemSpell(ref)
   for _, it in ipairs(MOCK.bagItems) do
@@ -2356,7 +2360,7 @@ local OPTIONAL = { "Settings", "JoinTemporaryChannel", "GetChannelName", "LeaveC
   "CreateColor", "GetMinimapShape", "PlaySound", "GetMacroInfo", "GetNumMacros", "C_Minimap", "UnitIsDeadOrGhost",
   "UnitHealth", "UnitHealthMax", "UnitClassification", "UnitIsTapDenied", "GetInventoryItemQuality",
   "UnitIsPlayer", "GetGuildInfo", "GetBattlefieldWinner", "IsMounted", "IsResting",
-  "GetProfessions", "GetProfessionInfo", "GetItemCount", "C_Container", "GetItemInfo", "GetItemSpell", "GetQuestLogSpecialItemInfo", "GetItemIcon",
+  "GetProfessions", "GetProfessionInfo", "GetItemCount", "C_Container", "GetItemInfo", "GetItemSpell", "GetPetFoodTypes", "GetQuestLogSpecialItemInfo", "GetItemIcon",
   "GetTradeSkillLine", "GetNumTradeSkills", "GetTradeSkillInfo", "SelectTradeSkill", "GetTradeSkillSelectionIndex",
   "GetNumTrainerServices", "GetTrainerServiceInfo", "GetTrainerServiceSkillReq", "IsPlayerSpell", "AddonCompartmentFrame",
   "InputUtil", "IsUsingGamepad", "GamepadMode", "SmartNavigation", "SmartNavigation_MarkFrameIgnored",

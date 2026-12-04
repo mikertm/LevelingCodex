@@ -43,7 +43,8 @@ classes) or **Eat** (Warrior, Rogue) LT+RT+Up / Shift+V. Largest set at one leve
 | --- | --- | --- |
 | Potion | `/use item:<best healthstone>` then `/use item:<best healing potion>` | Item IDs (any client language). Healthstone first: it is free; while it cools the press may stop there and the next press drinks the potion (tip). |
 | Eat & drink | `/cancelform [nocombat]` (Druid), `/use [combat] item:<best mana potion>`, `/use [nocombat] item:<food>`, `/use [nocombat] item:<drink>` | Food/drink found by the item's spell ("Food", "Drink", "Refreshment"), the highest required level you can use, conjured first on a tie. In combat food can't be eaten, so the button is the mana potion. |
-| Eat | `/use [nocombat] item:<food>` | Rage and energy need no water. |
+| Eat | `/use [combat,@player] item:<bandage>`, `/use [nocombat] item:<food>` | Rage and energy need no water; in combat the best bandage your First Aid skill allows (`ns.profSkill("FIRST_AID")`, any while unreadable). |
+| Feed pet (Hunter, all three sets: `smart = "feed"` on the set entry, **Data.lua** too) | `#showtooltip Feed Pet`, `/cast Feed Pet`, `/use item:<food>` | The best pet food in your bags by item level: food words in the name (fish, bread, cheese, fungus, fruit, meat; raw meat and fish count), filtered by `GetPetFoodTypes()` ("Raw Meat" = Meat). Replaces the "Edit first: replace Tough Jerky" tip; a macro you edited stays yours. Stand-in: Tough Jerky (117). |
 
 Empty bags give a stand-in (Minor Healing Potion 118, Refreshing Spring Water 159, Tough Hunk of Bread 4540) that
 shows grey. Bodies are rewritten 1 s after BAG_UPDATE_DELAYED, PLAYER_REGEN_ENABLED, PLAYER_LEVEL_UP and
@@ -54,6 +55,8 @@ the copy box show what Set up macros writes. Scenario `smartMacros`.
 
 ID lists (worst first): healthstones 5512, 19004-5, 5511, 19006-7, 5509, 19008-9, 5510, 19010-11, 9421, 19012-13;
 healing potions 118, 858, 4596, 929, 1710, 3928, 18839, 13446; mana potions 2455, 3385, 3827, 6149, 13443, 18841, 13444.
+
+Round 2 (same day, "another polishing round"): Feed pet and the bandage line.
 
 ## 4. Trinket riders on Burst buttons
 
