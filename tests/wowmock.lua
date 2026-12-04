@@ -2411,7 +2411,8 @@ local ALLOWED_GLOBALS = {
   Questie = true, Questie_BaseFrame = true, LibQuestieDB = true, EllesmereUI = true,
   Auctionator = true,
 }
-for i = 1, 8 do ALLOWED_GLOBALS["TradeSkillSkill" .. i] = true end
+for i = 1, 8 do ALLOWED_GLOBALS["TradeSkillSkill" .. i] = true; ALLOWED_GLOBALS["TradeSkillReagent" .. i] = true end
+ALLOWED_GLOBALS.TradeSkillDetailScrollChildFrame = true
 for i = 1, 4 do ALLOWED_GLOBALS["QuestInfoRewardsFrameQuestInfoItem" .. i] = true end
 ALLOWED_GLOBALS.QuestInfoRewardsFrame = true
 ALLOWED_GLOBALS.ClassTrainerFrame = true

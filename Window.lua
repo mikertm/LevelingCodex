@@ -1298,7 +1298,7 @@ renderers.settings = function()
     tick("Profession skill-up cards", not db.noProfCards, function() db.noProfCards = not db.noProfCards end,
       "Shows a card for new steps, training or skill caps in every profession the Codex guides. Mining and Herbalism also announce new nodes.")
     tick("Show craft profit in the crafting window", not db.noCraftProfit, function() db.noCraftProfit = not db.noCraftProfit end,
-      "Under the crafting window, a card compares the selected item's auction price after the 5% cut with what its materials cost, from your auction scans and vendor prices.")
+      "Under the reagents in the crafting window, compares the selected item's auction price after the 5% cut with what its materials cost, from your auction scans and vendor prices.")
     y = y + 12
   end }
   sections[#sections + 1] = { "GATHERING", "Helpers", function()
