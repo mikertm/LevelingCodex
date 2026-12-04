@@ -71,7 +71,9 @@ local DISCOVER_LOST = { "Found %place%, wherever this is", "Came upon %place%", 
     "Found a new place: %place%",
     "Wrote %place% on the map" }
 local DISCOVER_MARK = { "The %nth% place on your map: %place%, in %zone%", "%place% in %zone% makes %n% places discovered",
-  "%n% corners of the world found, the latest %place% in %zone%", "With %place% in %zone%, the map holds %n% places of yours" }
+  "%n% corners of the world found, the latest %place% in %zone%", "With %place% in %zone%, the map holds %n% places of yours",
+    "Another dot on the map, the %nth%: %place% in %zone%",
+    "%place% in %zone%: %n% places found, and the map keeps growing" }
 local RISE = {
   [5] = { "The folk of %faction% count you as a friend now", "Friendly with %faction% now: the guards nod as you pass",
     "The people of %faction% have warmed to you. Friendly, they say", "Earned the friendship of %faction%" },
@@ -80,18 +82,24 @@ local RISE = {
   [7] = { "Revered by %faction%", "In %faction% they hold you in reverence now", "Revered by %faction%: they tell stories about you there",
     "Rose to Revered with %faction%. Few get this far" },
   [8] = { "Exalted with %faction%. There is no higher honour to give", "The people of %faction% have made you one of their own: Exalted",
-    "Exalted with %faction%. Every door in their halls is open to you" },
+    "Exalted with %faction%. Every door in their halls is open to you",
+    "Exalted with %faction%. Your name is carved somewhere in their halls now" },
 }
 local FALL = { "%tier% with %faction% now. Bridges, burned", "Fell to %tier% with %faction%. They will remember",
   "%tier% with %faction% now. Best not to visit for a while",
     "Lost standing with %faction%: %tier% now",
     "%tier% with %faction%. Not every deed makes friends" }
 local NEUTRAL = { "Back to Neutral with %faction%. A fresh start, of sorts", "The glares from %faction% have stopped: Neutral again",
-    "Neutral with %faction% again. Old grudges, slowly fading" }
+    "Neutral with %faction% again. Old grudges, slowly fading",
+    "Neutral with %faction% once more. Not friends, but not enemies" }
 local LEARN_ONE = { "Learned %spells% in %zone%", "A new art: %spells%, learned in %zone%", "Took up %spells% at the trainer in %zone%",
-  "Practised %spells% until it came naturally, there in %zone%" }
+  "Practised %spells% until it came naturally, there in %zone%",
+    "Picked up %spells% from the trainer in %zone%",
+    "Added %spells% to your arsenal in %zone%" }
 local LEARN_MANY = { "Learned %spells% in %zone%", "New arts from the trainer in %zone%: %spells%",
-  "Came away from the trainer in %zone% with %spells%", "Studied hard in %zone% and learned %spells%" }
+  "Came away from the trainer in %zone% with %spells%", "Studied hard in %zone% and learned %spells%",
+    "The trainer in %zone% had a full lesson: %spells%",
+    "Spent your coin wisely in %zone%: %spells%" }
 
 ----------------------------------------------------------------------------
 -- Places

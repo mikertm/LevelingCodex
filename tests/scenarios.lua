@@ -18572,53 +18572,82 @@ function S.journeyExplore()
   click(win(), "Story")
   check(J.pageError == nil and (J.voice.lastError == nil), "the book draws with the new moments: " .. tostring(J.pageError or J.voice.lastError))
 end
-
--- The sky the journal pictures (JourneyWeather.lua): stamped on moments, told on some quests, in chapters,
--- today's entry and Trophies.
-function S.journeyWeather()
+function S.journeyRoadside()
   MOCK.mapInfo = STATS_MAPS
   S.login()
   MOCK.advance(3)
   local J = MOCK.ns.journey
-  local Wx = J.weather
+  local Rs, Mi = J.roadside, J.mirth
+  local j = LevelingCodexCharDB.journey
   local function ascii(s) return type(s) == "string" and not s:find("[\128-\255]") and not s:find("%%") end
-  check(Wx, "the weather module loads")
-  -- the mock has no date(): the season comes from the journal's idea of today
-  local today = J.mirth.today
-  J.mirth.today = function() return 1, 10 end
-  local winter = 1000
-  local snowy = {}
-  for _, k in ipairs(Wx.CLIMATES.Snow[1]) do snowy[k] = true end
-  check(snowy[Wx.sky("Dun Morogh", winter)], "Dun Morogh in January gets a winter sky: " .. tostring(Wx.sky("Dun Morogh", winter)))
-  check(Wx.sky("Dun Morogh", winter) == Wx.sky("Dun Morogh", winter + 60), "the sky holds for a while")
-  J.mirth.today = function() return 7, 2 end
-  local hot = Wx.sky("Tanaris", 1000)
-  J.mirth.today = today
-  check(hot == "heat" or hot == "sandstorm" or hot == "dust", "Tanaris in July is hot and dry: " .. tostring(hot))
-  for key, sky in pairs(Wx.SKIES) do
-    check(ascii(sky[1]) and ascii(sky[2]) and ascii(sky[3]), key .. " is ASCII")
+  local function count(kind)
+    local n = 0
+    for _, e in ipairs(j.events) do if e.k == kind then n = n + 1 end end
+    return n
   end
-  if not MOCK.minimal then -- the minimal client gives no land to stand in
-    local e = J.add("level", "Reached level 5", "Level 5")
-    check(e and Wx.SKIES[e.sky or ""], "an outdoor moment gets its sky: " .. tostring(e and e.sky))
-    local tails = 0
-    for i = 1, 40 do
-      local q = J.add("quest", "Gathered linen for the tailor number " .. i, "Quest: Linen " .. i)
-      if q and q.s:find(", ", 1, true) then tails = tails + 1 end
-      check(q and ascii(q.s), "a quest line stays ASCII")
-    end
-    check(tails > 0 and tails < 30, "some quest moments carry their sky (" .. tails .. " of 40)")
-    local lines = J.tales.todayLines(0)
-    local said = false
-    for _, l in ipairs(lines) do if l:find("today", 1, true) and ascii(l) then said = true end end
-    check(said, "today's entry tells the sky")
+  check(Rs, "the roadside module loads")
+  for key, def in pairs(Rs.KNACKS) do
+    for _, line in ipairs(def) do check(not line:find("[\128-\255]"), key .. " lines are ASCII") end
   end
+  -- an art the journal never saw you learn is no first
+  check(Rs.knack("Bear Form") == nil and count("knack") == 0, "an art learned before the journal is not a first")
+  j.learned = j.learned or {}
+  j.learned["Cat Form"] = 20
+  local e = Rs.cast("Cat Form")
+  check(e and e.k == "knack" and e.who == "Cat Form" and ascii(e.s), "a first Cat Form is a moment: " .. tostring(e and e.s))
+  check(Rs.cast("Cat Form") == nil, "only the first time counts")
+  j.learned["Teleport: Ironforge"] = 20
+  local tp = Rs.knack("Teleport: Stormwind")
+  check(tp and tp.who == "Teleport", "any teleport counts as the first teleport")
+  -- a tame
+  local t = Rs.tamed("Fang", "Wolf")
+  check(t and t.k == "tame" and t.s:find("Fang", 1, true) and ascii(t.s), "a tame is a moment: " .. tostring(t and t.s))
+  check(#j.tames == 1 and j.tames[1].fam == "Wolf", "the tame is kept")
+  -- repair bills: the first, then a dearest one once the gap has passed
+  if MOCK.minimal then -- no repair calls in the minimal client
+    Rs.repaired(1500)
+  else
+    MOCK.setMoney(500000)
+    MOCK.openMerchant{ items = {}, canRepair = true, repairCost = 1500 }
+    MOCK.advance(2)
+    MOCK.closeMerchant()
+  end
+  local r = journeyHas("repair")
+  check(r and r.n == 1500 and ascii(r.s), "the first repair bill is a moment: " .. tostring(r and r.s))
+  check(Rs.repaired(1000) == nil, "a smaller bill writes nothing")
+  check(Rs.repaired(9000) == nil, "a dearer bill inside the gap writes nothing")
+  j.repairs.told = 0
+  local big = Rs.repaired(20000)
+  check(big and big.n == 20000, "a new dearest bill after the gap is a moment")
+  -- the chapter, today and trophies
+  local today = J.deeds.today()
+  check(today:find("Fang", 1, true) and today:find("A first today", 1, true), "today's entry tells them: " .. today)
+  local prose = J.voice.chapterProse(J.level(), j.events, nil, true)
+  check(ascii(prose), "the chapter stays clean: " .. tostring(prose))
   slash("")
   click(win(), "Journey")
   click(win(), "Trophies")
-  check(questText(win(), "UNDER EVERY SKY"), "Trophies has UNDER EVERY SKY")
-  click(win(), "Story")
-  check(J.pageError == nil and (J.voice.lastError == nil), "the pages draw: " .. tostring(J.pageError or J.voice.lastError))
+  check(questText(win(), "TRICKS OF THE TRADE") and questText(win(), "BEASTS TAMED"), "Trophies has the tricks of the trade")
+  -- the funny specials: a full quest log, an empty purse, a drink too many
+  local n = count("mirth")
+  Mi.errorMessage(3, "Your quest log is full.")
+  check(count("mirth") == n + 1 and ascii(j.events[#j.events].s), "a full quest log is a funny moment")
+  MOCK.advance(700)
+  Mi.errorMessage(3, "You don't have enough money.")
+  check(count("mirth") == n + 2, "an empty purse is a funny moment")
+  MOCK.advance(700)
+  Mi.system("You feel drunk. Woah!")
+  check(count("mirth") == n + 3, "a drink too many is a funny moment")
+  MOCK.advance(700)
+  Mi.system("You feel drunk. Woah!")
+  check(count("mirth") == n + 3, "only once a day")
+  -- the tale so far and today's entry stay clean in every voice
+  for _, style in ipairs(J.voice.STYLES) do
+    j.voice = style
+    check(ascii(J.overview.tale(j)), style .. " tale is clean: " .. J.overview.tale(j))
+    check(ascii(J.deeds.today()), style .. " today is clean")
+  end
+  j.voice = nil
 end
 
 -- Holidays and world events (JourneyHolidays.lua).
@@ -18928,7 +18957,7 @@ function S.journeyOverview()
   for _, style in ipairs({ "chronicle", "fireside", "bard" }) do
     J.voice.setStyle(style)
     local t, tale = J.deeds.today(), J.overview.tale()
-    check(not t:find("%%") and not tale:find("%%") and t:find("twice", 1, true), style .. " tells a fuller day: " .. t)
+    check(not t:find("%%") and not tale:find("%%") and t:lower():find("twice", 1, true), style .. " tells a fuller day: " .. t)
     check(tale:find("Hogger", 1, true), style .. " names the nemesis in the tale: " .. tale)
     check(not tale:find("Twice deaths", 1, true) and not tale:find("Once deaths", 1, true), style .. " counts falls as a number of times: " .. tale)
   end

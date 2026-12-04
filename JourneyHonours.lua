@@ -85,13 +85,6 @@ do
     for _, tier in pairs(type(j.standing) == "table" and j.standing or {}) do best = math.max(best, n0(tier)) end
     return best
   end
-  local function skies(j)
-    local seen, k = {}, 0
-    for _, e in ipairs(j.events or {}) do
-      if type(e.sky) == "string" and not seen[e.sky] then seen[e.sky] = true; k = k + 1 end
-    end
-    return k
-  end
   local function holidays(j)
     local k = 0
     for _, r in pairs(type(j.holidays) == "table" and j.holidays or {}) do
@@ -119,7 +112,6 @@ do
     { "pathfinder", "the Pathfinder", "Discover 50 places.", function(j) return n0(j.placeN) >= 50 end, "The road" },
     { "cartographer", "the Cartographer", "Discover 150 places.", function(j) return n0(j.placeN) >= 150 end, "The road" },
     { "skyrider", "Sky-Rider", "Take 25 flights.", function() return n0(totals().flights) >= 25 end, "The road" },
-    { "everysky", "Child of Every Sky", "Live through 10 kinds of weather.", function(j) return skies(j) >= 10 end, "The road" },
     { "festive", "the Festive", "Take part in 3 holidays.", function(j) return holidays(j) >= 3 end, "The road" },
     { "exalted", "Friend of the Realm", "Become Exalted with a faction.", function(j) return topStanding(j) >= 8 end, "Fortune and craft" },
     { "revered", "the Well-Regarded", "Become Revered with a faction.", function(j) return topStanding(j) >= 7 end, "Fortune and craft" },
@@ -461,21 +453,10 @@ function Ho.facts(j)
   local gin = 0
   for _, v in pairs(type(tot.goldIn) == "table" and tot.goldIn or {}) do gin = gin + n0(v) end
   if gin >= 10000 then add("Gold earned", ns.money and ns.money(gin) or tostring(gin), "everything that came into the purse") end
-  -- people and weather
+  -- people
   local pals = 0
   for _ in pairs(type(j.pals) == "table" and j.pals or {}) do pals = pals + 1 end
   if pals > 0 then add("Fellow adventurers", tostring(pals), "people who shared the road a while") end
-  local Wx = J.weather
-  if Wx then
-    local count, best = {}, nil
-    for _, e in ipairs(j.events or {}) do
-      if type(e.sky) == "string" and Wx.SKIES[e.sky] then
-        count[e.sky] = (count[e.sky] or 0) + 1
-        if not best or count[e.sky] > count[best] then best = e.sky end
-      end
-    end
-    if best and count[best] >= 3 then add("Commonest weather", Wx.label(best), count[best] .. " moments under it") end
-  end
   return out
 end
 
@@ -485,7 +466,7 @@ local function factsCard(V, y)
   if not ok then Ho.lastError = facts; facts = {} end
   y = y + U.sectionTitle("RECORDS AND CURIOSITIES", y, #facts > 0 and (#facts .. " facts") or nil)
   if #facts == 0 then
-    return y + U.T("Quickest levels, busiest days, deadliest foes and the weather you walked through are kept here as the story grows.",
+    return y + U.T("Quickest levels, busiest days, deadliest foes and the long roads you walked are kept here as the story grows.",
       10, y, W - 20, "small", C.inkSoft) + 8
   end
   for _, f in ipairs(facts) do

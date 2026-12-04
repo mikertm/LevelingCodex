@@ -79,11 +79,19 @@ local CHEER = { "%who% reached level %n% at your side in %zone%", "Cheered as %w
   "Clapped %who% on the back for level %n%, there in %zone%" }
 local RAISED = { "Brought %who% back from the dead in %zone%", "Called %who% back to the living in %zone%",
   "%who% fell in %zone%, and you would not let it stand", "Spared %who% the corpse run in %zone%",
-  "A word of power in %zone%, and %who% breathed again" }
+  "A word of power in %zone%, and %who% breathed again",
+    "Knelt beside %who% in %zone% and brought them back",
+    "Gave %who% their life back in %zone%. They owe you one" }
 local INVITE = { "%who% asked you into their group in %zone%, and you said yes", "A stranger, %who%, waved you into their party in %zone%",
-  "Took up %who%'s offer of company in %zone%", "%who% invited a stranger along in %zone%: that stranger was you" }
+  "Took up %who%'s offer of company in %zone%", "%who% invited a stranger along in %zone%: that stranger was you",
+    "%who% saw you fighting alone in %zone% and offered a place in the group",
+    "A party invite from %who% in %zone%, and a new road shared",
+    "Joined %who%'s band in %zone% on a whim" }
 local PARTED = { "Parted ways with %who% after %time% together in %zone%%what%", "The road split in %zone%: %who% went on alone after %time%%what%",
-  "Said your goodbyes to %who% in %zone% after %time% on the same road%what%", "%time% with %who%, and then the party broke up in %zone%%what%" }
+  "Said your goodbyes to %who% in %zone% after %time% on the same road%what%", "%time% with %who%, and then the party broke up in %zone%%what%",
+    "After %time% side by side, %who% and you went separate ways in %zone%%what%",
+    "The party ended in %zone%: %time% with %who%%what%",
+    "Waved goodbye to %who% in %zone%, %time% of road behind you%what%" }
 local FULL = { "Your first full party of five, in %zone%: %who%", "Five strong for the first time, in %zone%, with %who%",
   "A full party at last, in %zone%: you, %who%",
     "Five of you on one road for the first time, in %zone%: you, %who%",

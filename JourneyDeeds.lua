@@ -58,16 +58,20 @@ D.FIRSTS = {
 }
 local FIRST_LINES = {
   bag = { "Strapped on your first bag: %item%. Room for the road at last", "Found %item% and stopped juggling loot in your arms",
-    "A bag at last: %item%. Your pockets thank you" },
+    "A bag at last: %item%. Your pockets thank you",
+    "Traded empty pockets for %item%. Now you can carry the whole road" },
   green = { "Found your first green: %item%", "Turned up something special: %item%, your first green",
     "%item%: your first green, and it felt like a fortune",
-    "The first green of many: %item%" },
+    "The first green of many: %item%",
+    "A green glimmer among the loot: %item%" },
   blue = { "A blue! %item% came your way in %zone%", "Held your first rare treasure, %item%, in %zone%",
     "Something blue and rare: %item%, found in %zone%",
-    "Your first blue, %item%. You looked at it for a long time" },
+    "Your first blue, %item%. You looked at it for a long time",
+    "Rare and blue and yours: %item%, from %zone%" },
   epic = { "An epic! %item% shone in %zone%", "The stuff of legends: %item%, your first epic",
     "Purple light in %zone%: %item%, your first epic",
-    "%item%. Your first epic. Bards will hear of this" },
+    "%item%. Your first epic. Bards will hear of this",
+    "%item%, glowing purple in your hands in %zone%. Your first epic" },
 }
 
 local seeded -- this session's first read is a baseline, never a moment
