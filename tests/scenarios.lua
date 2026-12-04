@@ -12646,8 +12646,8 @@ function S.statsTab()
   MOCK.advance(2)
   slash("")
   click(win(), "Stats")
-  for _, head in ipairs({ "LEVEL SPLITS", "GOLD EARNED", "GOLD SPENT", "ACTIVITY", "ZONES", "XP per hour",
-      "Next level in", "Gold per hour" }) do
+  for _, head in ipairs({ "LEVEL SPLITS", "GOLD EARNED", "GOLD SPENT", "ACTIVITY", "ZONES", "XP PER HOUR",
+      "NEXT LEVEL IN", "GOLD PER HOUR" }) do
     check(questText(win(), head), "the Stats tab has " .. head)
   end
   local function seg(name) return findButton(win(), function(l) return l == name end) end
