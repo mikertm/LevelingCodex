@@ -10327,6 +10327,42 @@ function S.talentTrainerPath()
   LevelingCodexCharDB.talentPath = nil
 end
 
+-- The Trainer tab reads your spellbook: a reached visit whose spells you haven't learned says TO TRAIN,
+-- one you trained says TRAINED, and without a spellbook a reached visit only says REACHED.
+function S.trainerKnown()
+  if not D() then return end
+  local ns = MOCK.ns
+  local book, owedName = {}, nil
+  for _, t in ipairs(ns.trainVisits()) do
+    if t.level <= 20 then
+      for _, sp in ipairs(t.spells) do
+        local name, rank = ns.plain(sp):match("^(.-)%s*%(Rank (%d+)%)%s*$")
+        name = name or ns.plain(sp)
+        if not owedName and t.level >= 12 then owedName = name
+        else book[#book + 1] = { name, rank and ("Rank " .. rank) or "" } end
+      end
+    end
+  end
+  if not owedName then return end
+  -- keep the owed spell out entirely (a lower rank of it would still count as not learned)
+  local kept = {}
+  for _, b in ipairs(book) do if b[1] ~= owedName then kept[#kept + 1] = b end end
+  MOCK.spellBook = kept
+  openAt(20, "Trainer")
+  local text = MOCK.textUnder(win())
+  if GetNumSpellTabs then -- the minimal client has no spellbook
+    check(text:find("TO TRAIN", 1, true), "an unlearned spell shows TO TRAIN")
+    check(text:find("TRAINED", 1, true), "learned visits show TRAINED")
+  end
+  MOCK.spellBook = nil
+  click(win(), "This Level")
+  click(win(), "Trainer")
+  text = MOCK.textUnder(win())
+  check(text:find("REACHED", 1, true), "without a spellbook a reached visit says REACHED")
+  check(not text:find("TO TRAIN", 1, true), "without a spellbook nothing is owed")
+  win():Hide()
+end
+
 -- Every spec path has its own macro set (PathMacros.lua): choosing the path gives its macros at every
 -- level (Set up macros makes exactly that set's versions, the Macros tab names the path), switching path
 -- moves the macros the Codex made to the new path's versions in place, and a custom path takes the set
