@@ -8986,7 +8986,8 @@ function S.slash()
   if win() then win():Hide() end
   if D() then
     slash("talents")
-    check(win() and win():IsShown() and questText(win(), "Path: " .. MOCK.ns.talentPaths()[1].spec),
+    local want = "Path: " .. MOCK.ns.talentPaths()[1].spec
+    check(win() and win():IsShown() and findButton(win(), function(l, b) return l == want and b:IsVisible() end),
       "/codex talents opens the Talents tab")
   end
   if win() then win():Hide() end
