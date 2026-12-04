@@ -67,7 +67,9 @@ local DISCOVER = { "Found %place% in %zone%", "Came upon %place%, out in %zone%"
   "Wandered into %place% and wrote it on the map of %zone%", "Stumbled on %place% in %zone%", "First steps into %place%, %zone%",
   "Crested a rise in %zone% and there was %place%", "Added %place% to the map of %zone%", "Followed the road in %zone% to %place%",
   "Saw %place% for the first time, there in %zone%" }
-local DISCOVER_LOST = { "Found %place%, wherever this is", "Came upon %place%", "Marked %place% on the map" }
+local DISCOVER_LOST = { "Found %place%, wherever this is", "Came upon %place%", "Marked %place% on the map",
+    "Found a new place: %place%",
+    "Wrote %place% on the map" }
 local DISCOVER_MARK = { "The %nth% place on your map: %place%, in %zone%", "%place% in %zone% makes %n% places discovered",
   "%n% corners of the world found, the latest %place% in %zone%", "With %place% in %zone%, the map holds %n% places of yours" }
 local RISE = {
@@ -81,8 +83,11 @@ local RISE = {
     "Exalted with %faction%. Every door in their halls is open to you" },
 }
 local FALL = { "%tier% with %faction% now. Bridges, burned", "Fell to %tier% with %faction%. They will remember",
-  "%tier% with %faction% now. Best not to visit for a while" }
-local NEUTRAL = { "Back to Neutral with %faction%. A fresh start, of sorts", "The glares from %faction% have stopped: Neutral again" }
+  "%tier% with %faction% now. Best not to visit for a while",
+    "Lost standing with %faction%: %tier% now",
+    "%tier% with %faction%. Not every deed makes friends" }
+local NEUTRAL = { "Back to Neutral with %faction%. A fresh start, of sorts", "The glares from %faction% have stopped: Neutral again",
+    "Neutral with %faction% again. Old grudges, slowly fading" }
 local LEARN_ONE = { "Learned %spells% in %zone%", "A new art: %spells%, learned in %zone%", "Took up %spells% at the trainer in %zone%",
   "Practised %spells% until it came naturally, there in %zone%" }
 local LEARN_MANY = { "Learned %spells% in %zone%", "New arts from the trainer in %zone%: %spells%",
