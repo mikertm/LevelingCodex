@@ -2988,7 +2988,25 @@ local function handle(event, a, b, c, d, e)
   if event == "GOSSIP_SHOW" or event == "QUEST_GREETING" or event == "QUEST_DETAIL" or event == "MERCHANT_SHOW"
       or event == "TRAINER_SHOW" then
     errandDone() -- talking to the NPC the arrow led to ends the side trip
+    if event == "TRAINER_SHOW" then
+      -- a class trainer (not a profession one): its Train step is done once you close the window
+      Q.classTrainerOpen = try(IsTradeskillTrainer) ~= true
+    end
     if event == "MERCHANT_SHOW" or event == "TRAINER_SHOW" then return end
+  end
+  if event == "TRAINER_CLOSED" then
+    if Q.classTrainerOpen then
+      Q.classTrainerOpen = false
+      Q.trainerVisited(tonumber(try(UnitLevel, "player")))
+      Q.update()
+      ns.questRefresh()
+    end
+    return
+  end
+  if event == "SPELLS_CHANGED" or event == "LEARNED_SPELL_IN_TAB" then
+    local row = Q.current()
+    if row and row.step.type == "train" then Q.update(); ns.questRefresh() end
+    return
   end
   if event == "ENCOUNTER_START" or event == "ENCOUNTER_END" or event == "BOSS_KILL" then
     if bossEvent(event, a, b, e) then ns.questRefresh() end
@@ -3106,7 +3124,7 @@ function ns.startQuestGuide()
     "QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_COMPLETE", "HEARTHSTONE_BOUND", "PLAYER_BIND_CHANGED",
     "GOSSIP_SHOW", "QUEST_GREETING", "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED",
     "PLAYER_XP_UPDATE", "CHAT_MSG_COMBAT_XP_GAIN", "QUEST_FINISHED", "ENCOUNTER_START", "ENCOUNTER_END", "BOSS_KILL",
-    "PLAYER_REGEN_DISABLED", "MERCHANT_SHOW", "TRAINER_SHOW" }) do
+    "PLAYER_REGEN_DISABLED", "MERCHANT_SHOW", "TRAINER_SHOW", "TRAINER_CLOSED", "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB" }) do
     pcall(events.RegisterEvent, events, ev)
   end
   events:SetScript("OnEvent", function(_, ...) handle(...) end)

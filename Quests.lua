@@ -600,6 +600,12 @@ local function state(row, skips, blockedQuests, later, map, x, y)
     if boundTo(s.bind) then return "done" end
   end
   if s.type == "getfp" and knownFlights[s.flight] then return "done" end
+  -- A trainer visit is behind you once you trained there, your spellbook already has it all, or a
+  -- later step of its guide is done (you went on questing without it: the Trainer tab still lists it).
+  if s.type == "train" and (later or Q.trainedFor(s.level) == true) then
+    visited[row.key] = true
+    return "done"
+  end
   if s.type == "dungeon" and row.section.category == "dungeon" and inDungeon(row.section) then return "done" end
   -- a later step of its guide is done: you've been inside (perhaps before the guide could see it)
   if s.type == "dungeon" and later then return "done" end
@@ -907,6 +913,33 @@ local function savePlace()
   db.questPlace = saved
 end
 
+-- Pickups the game won't offer yet. A leveling pickup whose prerequisite (`chain`) you haven't
+-- turned in and can't get from this route any more (its own pickup isn't for you, was skipped or
+-- the route never has it) is passed instead of sending you to an NPC with nothing to say; its
+-- other steps follow it. A quest step whose pickup was passed or isn't for you (a gate such as
+-- `ifDone`, an optional errand you don't show) waits with it instead of sending you to hand in a
+-- quest you never took.
+local UNAVAILABLE = { filtered = true, skipped = true }
+local function unavailablePickup(row, s, blocked, pickupState)
+  if s.type == "accept" then
+    if row.state == "pending" then
+      for _, id in ipairs(s.chain or {}) do
+        local p = pickupState[id]
+        if not turnedIn[id] and not log[id] and (p == nil or UNAVAILABLE[p]) then
+          row.state = "skipped"
+          row.passedWhy = "Passed: it needs " .. (questNames[id] or ("quest " .. id)) .. " first, which you haven't done."
+          blocked[s.quest] = blocked[s.quest] or "skipped"
+          break
+        end
+      end
+    end
+    if pickupState[s.quest] == nil then pickupState[s.quest] = row.state end
+  elseif (s.type == "complete" or s.type == "turnin") and row.state == "pending" then
+    local p = pickupState[s.quest]
+    if p and UNAVAILABLE[p] then row.state = p end
+  end
+end
+
 local function calculate()
   if review and sideHidden(steps[review].section) then review = nil end
   if sideSection and sideHidden(sideSection) then leaveSide() end
@@ -923,6 +956,7 @@ local function calculate()
   local fromSection = resumeAt and steps[resumeAt].section or selected
   local grey = greyRange()
   index, missed, ready = nil, {}, {}
+  local pickupState = {} -- quest -> the state of its first leveling pickup this pass
   for i, row in ipairs(steps) do
     if row.section == fromSection then reached = true end
     local blocked = blockedQuests
@@ -946,6 +980,9 @@ local function calculate()
     if cut[s.quest] and not row.section.side and not entry and not turnedIn[s.quest]
         and (row.state == "pending" or row.state == "deferred") then
       row.state, row.cut = "deferred", true
+    end
+    if s.quest and not row.section.side and not entry and not turnedIn[s.quest] then
+      unavailablePickup(row, s, blocked, pickupState)
     end
   end
   markPassed()
@@ -1109,6 +1146,44 @@ function Q.itemCooldown(item)
   if type(start) ~= "number" then start, duration = try(GetItemCooldown, item) end
   if type(start) ~= "number" or type(duration) ~= "number" then return end
   return start, duration
+end
+
+-- Train steps finish on their own: a class trainer visited at that level or later (QuestGuide.lua
+-- calls Q.trainerVisited at TRAINER_CLOSED), or a spellbook that already holds every spell the
+-- trainer visits up to that level list (Window.lua's ns.knownSpells / ns.spellLearned). The
+-- spellbook is read at most every 2 s; nil = it can't tell (no spellbook, no visit list).
+local trainedAt = 0
+local trainRead = { at = -10 }
+function Q.trainerVisited(at)
+  at = tonumber(at) or level or 0
+  if at > trainedAt then trainedAt = at end
+end
+
+function Q.trainedFor(want)
+  want = tonumber(want) or level
+  if not want or not level or level < want then return false end
+  if trainedAt >= want then return true end
+  if type(ns.trainVisits) ~= "function" or type(ns.knownSpells) ~= "function"
+      or type(ns.spellLearned) ~= "function" then
+    return nil
+  end
+  local now = (type(GetTime) == "function" and GetTime()) or 0
+  if trainRead.want == want and trainRead.level == level and now - trainRead.at < 2 then return trainRead.result end
+  local ok, visits = pcall(ns.trainVisits)
+  local okBook, known = pcall(ns.knownSpells)
+  local result
+  if ok and type(visits) == "table" and okBook and known then
+    result = true
+    for _, visit in ipairs(visits) do
+      if (tonumber(visit.level) or 99) <= want then
+        for _, spell in ipairs(visit.spells or {}) do
+          if ns.spellLearned(known, spell) ~= true then result = false end
+        end
+      end
+    end
+  end
+  trainRead.at, trainRead.want, trainRead.level, trainRead.result = now, want, level, result
+  return result
 end
 
 function Q.hearthCooldown()

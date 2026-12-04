@@ -300,7 +300,7 @@ do
     finish(3452, windblade), accept(3453, windblade),
     finish(3453, windblade, "Wait for the torch to be finished, then speak to him again."), accept(3454, windblade),
     finish(3454, sg("Torch of Retribution", 39.06, 39.07), "Take the Torch of Retribution from beside him."),
-    accept(3462, maltrake), finish(3462, maltrake), accept(3463, maltrake),
+    accept(3462, windblade), finish(3462, maltrake), accept(3463, maltrake),
     along(objective(7723, sg(nil, 33.2, 43.6), "Finish the Heavy War Golems on the roads around the Cauldron.", "20 Heavy War Golems"), 7728),
     along(objective(3463, sg(nil, 50.1, 54.7), "Equip the Torch of Retribution, then click the Sentry Brazier on each of the four tower platforms around the Cauldron. Kill Steamsmiths and Lookouts on the way for Scrange's tools.",
       "North Sentry Tower", "South Sentry Tower", "East Sentry Tower", "West Sentry Tower"), 7728),

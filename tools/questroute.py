@@ -387,7 +387,7 @@ def audit(data, ref, cap=20):
         for race in sorted(races or {""}):
             for class_ in sorted(classes, key=lambda token: token or ""):
                 for path, dungeons in product([main_rows, *alternates.values()], (False, True)):
-                    active, finished, retired = set(), set(), set()
+                    active, finished, retired, gated_out = set(), set(), set(), set()
                     # An optional turn-in for a quest picked up in another guide (a carried breadcrumb), and
                     # a logOnly step (work on a quest from another guide): the guide shows them only while
                     # the quest is in your log, so they need no accept here.
@@ -406,8 +406,16 @@ def audit(data, ref, cap=20):
                         # A leveling handoff can depend on a quest from a separate route. The
                         # dungeon checklist checks its external prerequisites separately.
                         if not section.get("category") and step.get("ifDone") and step["ifDone"] not in finished:
+                            if step["type"] == "accept" and step.get("quest"):
+                                gated_out.add(step["quest"])
                             continue
                         kind, quest = step["type"], step.get("quest")
+                        # The game waits with the other steps of a pickup its gate left out (Quests.lua).
+                        if kind in {"complete", "turnin"} and quest in gated_out and quest not in active:
+                            continue
+                        if kind == "accept" and any(r in gated_out and r not in finished for r in step.get("chain", [])):
+                            gated_out.add(quest)
+                            continue
                         # A clean-up note: quests the player abandons here if they still hold them.
                         active.difference_update(step.get("drop", []))
                         if not section.get("category"):

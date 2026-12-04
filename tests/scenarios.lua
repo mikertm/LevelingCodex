@@ -2965,6 +2965,105 @@ function S.questStepTypes()
 end
 
 -- Steps with several spots: the arrow loops through them, or leads to the nearest one.
+-- Train steps finish on their own: a spellbook that holds every spell the trainer visits list up to
+-- that level, a class trainer visited at that level, or a later step of the guide done.
+local function trainStepAt(lvl, text)
+  local northshire
+  for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
+    if section.id == "northshire" then northshire = section end
+  end
+  table.insert(northshire.steps, 1, { type = "train", level = lvl, text = text, map = 1429, x = 50, y = 42 })
+end
+
+local function currentType()
+  local row = MOCK.ns.quests.current()
+  return row and row.step.type
+end
+
+function S.questTrainStep()
+  local ns = MOCK.ns
+  MOCK.spellBook = { { "Attack", "" } }
+  MOCK.level = 4
+  trainStepAt(4, "Train spells for level")
+  S.login()
+  questViewer()
+  local book, owed = { { "Attack", "" } }, nil
+  for _, t in ipairs(ns.trainVisits()) do
+    if t.level <= 4 then
+      for _, sp in ipairs(t.spells) do
+        local name, rank = ns.plain(sp):match("^(.-)%s*%(Rank (%d+)%)%s*$")
+        name = name or ns.plain(sp)
+        if not owed then owed = name else book[#book + 1] = { name, rank and ("Rank " .. rank) or "" } end
+      end
+    end
+  end
+  check(owed, "the Warrior trains something by level 4")
+  MOCK.spellBook = book
+  MOCK.event("SPELLS_CHANGED")
+  MOCK.advance(3)
+  check(currentType() == "train", "a spell you haven't learned keeps the train step")
+  book[#book + 1] = { owed, "Rank 1" }
+  MOCK.event("SPELLS_CHANGED")
+  MOCK.advance(3)
+  check(currentType() ~= "train", "learning the last spell finishes the train step")
+end
+
+-- A pickup whose prerequisite you can't get from the route any more (here its pickup is an optional
+-- step you don't show) is passed, with the reason, and its other steps wait with it.
+function S.questPrereqPassed()
+  for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
+    if section.id == "northshire" then
+      for _, step in ipairs(section.steps) do
+        if step.quest == 18 and step.type == "accept" then step.optional = true end
+      end
+    end
+  end
+  S.login()
+  questViewer()
+  local Q = MOCK.ns.quests
+  local accept, other
+  for _, row in ipairs((Q.rows())) do
+    if row.section.id == "northshire" and row.step.quest == 3903 then
+      if row.step.type == "accept" then accept = row else other = other or row end
+    end
+  end
+  check(accept and accept.state == "skipped", "Milly Osworth is passed without Brotherhood of Thieves")
+  check(Q.reason(accept):find("Brotherhood of Thieves", 1, true), "its tooltip says what it needs")
+  check(other and other.state ~= "pending", "Milly's other steps wait with the pickup")
+end
+
+function S.questTrainVisit()
+  MOCK.spellBook = nil
+  MOCK.level = 4
+  trainStepAt(4, "Train spells for level")
+  S.login()
+  questViewer()
+  check(currentType() == "train", "without a spellbook the train step waits")
+  MOCK.tradeskillTrainer = true
+  MOCK.event("TRAINER_SHOW")
+  MOCK.event("TRAINER_CLOSED")
+  MOCK.advance(1)
+  check(currentType() == "train", "a profession trainer doesn't finish it")
+  MOCK.tradeskillTrainer = nil
+  MOCK.event("TRAINER_SHOW")
+  MOCK.event("TRAINER_CLOSED")
+  MOCK.advance(1)
+  check(currentType() ~= "train", "closing a class trainer finishes the train step")
+end
+
+function S.questTrainPassed()
+  MOCK.spellBook = nil
+  MOCK.level = 4
+  trainStepAt(4, "Train spells for level")
+  S.login()
+  questViewer()
+  check(currentType() == "train", "the train step is current")
+  MOCK.questLog = { { questID = 783, title = "A Threat Within" } }
+  MOCK.event("QUEST_ACCEPTED", 783)
+  MOCK.advance(1)
+  check(currentType() ~= "train", "going on to the next quest passes the train step")
+end
+
 function S.questWaypoints()
   local northshire
   for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
@@ -6230,6 +6329,7 @@ function S.questWetlandsEarly()
   -- The 20-25 Wetlands chapter starts in Menethil Harbor, where the Auberdine ship lands, and
   -- takes Fitzsimmons' Greenwarden breadcrumb as a normal step (it is optional in the 26-30 route).
   MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "NightElf", 21, 1437, 9.6, 59.8
+  MOCK.questDone[942] = true -- Remtravel's fossil from Darkshore: Flagongut has his follow-up
   S.login()
   local frame = questViewer()
   check(questText(frame, "Levels 20-25"), "a level 21 in Menethil follows the early Wetlands chapter")
@@ -6240,6 +6340,23 @@ function S.questWetlandsEarly()
   check(questText(frame, "Accept - The Absent Minded Prospector"), "the Menethil pickups follow the bind")
   click(frame, "Next")
   check(questText(frame, "Accept - The Greenwarden"), "the Greenwarden breadcrumb is a normal step in the early chapter")
+end
+
+-- Without Remtravel's fossil Flagongut has nothing to offer: the route doesn't send you to him, and
+-- the steps of his quest wait with it.
+function S.questWetlandsNoFossil()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "NightElf", 21, 1437, 9.6, 59.8
+  MOCK.bind = "Menethil Harbor"
+  S.login()
+  local frame = questViewer()
+  click(frame, "Next")
+  check(questText(frame, "Accept - The Greenwarden"), "Flagongut's pickup waits for The Absent Minded Prospector")
+  local rows = MOCK.ns.quests.rows()
+  for _, row in ipairs(rows) do
+    if row.section.id == "wetlands-early" and row.step.quest == 943 then
+      check(row.state == "filtered", "every step of Flagongut's quest waits with its pickup (" .. row.step.type .. ": " .. row.state .. ")")
+    end
+  end
 end
 
 function S.questWetlandsAfterEarly()

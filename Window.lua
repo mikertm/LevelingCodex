@@ -1117,6 +1117,8 @@ local function spellLearned(known, line)
   return false
 end
 
+ns.spellLearned = spellLearned
+
 renderers.trainer = function(V)
   local me = tonumber(UnitLevel("player")) or 1
   local list = {}
