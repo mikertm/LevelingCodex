@@ -589,7 +589,71 @@ local watcher = CreateFrame("Frame")
 for _, ev in ipairs({ "TRAIT_CONFIG_UPDATED", "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE" }) do
   pcall(watcher.RegisterEvent, watcher, ev)
 end
-watcher:SetScript("OnEvent", function() bump() end)
+
+-- A saved path your spent talents don't follow (Michael, 2026-12-04: a Protection warrior on a saved Arms-like
+-- custom path got Mortal Strike in Fight and on the trainer). Returns the path your talents follow, the path
+-- your macros follow now and the share of your points that path holds; nil while they agree, without a saved
+-- choice, or under 5 points spent.
+function ns.talentPathMismatch()
+  local key, how = ns.talentPathKey()
+  if how ~= "saved" or not ns.D then return nil end
+  local ranks = ns.traitRanks and ns.traitRanks()
+  if not ranks then return nil end
+  local spent = 0
+  for _, r in pairs(ranks) do spent = spent + r end
+  if spent < 5 then return nil end
+  local function score(plan)
+    local want, points = {}, pointsOf(plan)
+    for i = 1, math.min(spent, #points) do want[points[i]] = (want[points[i]] or 0) + 1 end
+    local overlap = 0
+    for name, n in pairs(want) do overlap = overlap + math.min(n, ranks[string.lower(name)] or 0) end
+    return overlap / spent
+  end
+  local best, bestScore
+  for _, p in ipairs(ns.talentPaths()) do
+    if p.plan and not p.custom then
+      local sc = score(p.plan)
+      if not bestScore or sc > bestScore then best, bestScore = p, sc end
+    end
+  end
+  local mine = ns.macroPath()
+  if not (best and mine) or best.key == mine.key or bestScore < 0.6 then return nil end
+  local p = pathByKey(key)
+  local mineScore = (p and p.custom) and score(ns.talentPlan()) or (mine.plan and score(mine.plan)) or 0
+  if mineScore >= 0.4 then return nil end
+  return best, mine, mineScore
+end
+
+local told = {}
+local function checkMismatch()
+  local best, mine = ns.talentPathMismatch()
+  if not best or told[best.key .. ">" .. mine.key] then return end
+  told[best.key .. ">" .. mine.key] = true
+  local p = ns.talentPath()
+  local set = (p and p.custom) and ("Custom (" .. (mine.spec or "?") .. " macros)") or (mine.spec or "?")
+  ns.sayAs("talents", "your talents follow the " .. (best.spec or "?") .. " path, but the Codex is set to " .. set ..
+    ", so your macros and trainer list follow that. Click the card or pick a path in " .. ns.WHITE .. "/codex talents|r.")
+  if ns.showCard then
+    ns.showCard("YOUR TALENTS FOLLOW " .. string.upper(best.spec or "?"), "The Codex is set to " .. set,
+      { { "Interface\\Icons\\INV_Misc_Book_11", "Macros and trainer", "follow " .. (mine.spec or "?") .. " now" } },
+      function() ns.setTalentPath(best.key) end, { tab = "talents" },
+      "Click to switch to the " .. (best.spec or "?") .. " path  -  right-click to dismiss")
+  end
+end
+ns.checkTalentMismatch = checkMismatch
+
+local pendingCheck
+local function laterCheck(delay)
+  if pendingCheck or not ns.after then return end
+  pendingCheck = true
+  ns.after(delay, function() pendingCheck = nil; checkMismatch() end)
+end
+pcall(watcher.RegisterEvent, watcher, "PLAYER_ENTERING_WORLD")
+watcher:SetScript("OnEvent", function(_, ev)
+  if ev == "PLAYER_ENTERING_WORLD" then laterCheck(15) return end
+  bump()
+  laterCheck(3)
+end)
 
 -- For /codex debug.
 function ns.talentPathDebugLines()
