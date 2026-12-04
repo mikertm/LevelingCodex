@@ -1,6 +1,6 @@
 # Leveling Codex
 
-## v0.37.4
+## v0.38.0
 
 - **Step guide polish.** A Train step now finishes on its own: when you close your class trainer, when your spellbook already has everything for that level, or when you carry on with the next quest. Its title names the level ("Level 12 spells").
 - **No more trips to NPCs with nothing to offer.** A pickup whose earlier quest you skipped or never had is passed (its tooltip in the route says why), and its other steps go with it. The pickups that used to say "use Next if he has nothing" in Loch Modan, Ashenvale, the Wetlands, Redridge and Duskwood now only show once you've done the quest before them. Squire Maltrake in the Searing Gorge is taken from the right NPC.
@@ -62,6 +62,7 @@
 - **Lighter price sharing.** Shared prices that have gone stale leave the send queue before they're sorted, so a full scan no longer makes the queue sort thousands of items it can't send.
 - Fixed: the quest guide kept saying "Fly to Farholde Keep" after you logged in or hearthed into the keep. A Fly step now counts as done anywhere in its destination town, not only next to the flight master.
 - Fixed: portals, teleports and your hearthstone now count as travel. Crossing back to the Eastern Kingdoms on the Cozy Sleeping Bag chain is its own step, passed as soon as you're anywhere over there, whether you took the ship, the zeppelin, your hearthstone or a mage portal. A Fly or Hearth step to a capital city is done anywhere in that city, and a Hearth step anywhere in its town.
+- Fixed: in the Riverglades, In Need of Relief is now offered only after the camp quests that lead to it, so the guide no longer sends you to an NPC who has nothing for you yet.
 - Fixed: "Watch out here" no longer warns about friendly NPCs the guide sends you to, such as Farholde Keep's flight master.
 - **/codex talents and other tabs.** `/codex talents`, `trainer`, `tips`, `journey`, `professions`, `stats`, `gold` and `settings` now open that tab (the talent card and level-up line already told you to type `/codex talents`, which did nothing). `/codex help` lists every command on short lines, and a mistyped command says so.
 - **Get the step window back.** Settings > Map and arrow has **Reset step window position**, and `/codex reset` now puts the step window and the arrow back too. A new key binding shows or hides the step window (Esc > Options > Keybindings > AddOns).
