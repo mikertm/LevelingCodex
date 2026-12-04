@@ -574,10 +574,11 @@ local function render()
     longest = math.max(longest, num(tree.levels[lvl].seconds))
   end
   if #shown == 0 then y = y + U.T("No levels counted yet.", 14, y, W - 28, "small", C.dim) + 4 end
-  local barX, barW = 78, W - 14 - 78 - 96
-  for _, lvl in ipairs(shown) do
+  local barX, barW = 78, W - 14 - 78 - 96 - 72
+  for row, lvl in ipairs(shown) do
     local l = tree.levels[lvl]
     local seconds = num(l.seconds)
+    if row % 2 == 0 then U.rect(10, y - 3, W - 20, 20, { 1, 1, 1, 0.03 }) end
     U.T(lvl .. (lvl == current and " now" or ""), 14, y, 56, "small", lvl == current and C.gold or C.light)
     track(U, barX, y + 2, barW, 10)
     local len = barW * seconds / longest
@@ -591,7 +592,7 @@ local function render()
       x = x + w
     end
     if lvl == quick or lvl == slow then
-      K.pill(U, lvl == quick and "QUICKEST" or "SLOWEST", W - 14 - 90 - 66, y - 1, 62, lvl == quick and C.green or C.dim, 15)
+      K.pill(U, lvl == quick and "QUICKEST" or "SLOWEST", barX + barW + 6, y - 1, 62, lvl == quick and C.green or C.dim, 15)
     end
     U.T(duration(seconds), W - 14 - 90, y, 90, "small", C.light, "RIGHT")
     local tip = duration(seconds) .. " on this level"
@@ -680,7 +681,10 @@ local function render()
 
   -- 5. Zones: by time (bars against the longest) or by gold (earned and spent, net per hour).
   local zones = {}
-  for _, z in pairs(tree.zones) do if type(z) == "table" then zones[#zones + 1] = z end end
+  for _, z in pairs(tree.zones) do
+    -- a zone you only just entered (no time, no gold yet) waits until it has something to show
+    if type(z) == "table" and (num(z.seconds) >= 1 or num(z.goldIn) + num(z.goldOut) > 0) then zones[#zones + 1] = z end
+  end
   local byGold = zoneView == "gold"
   local function net(z) return num(z.goldIn) - num(z.goldOut) end
   if byGold then
