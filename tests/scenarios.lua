@@ -14359,6 +14359,70 @@ end
 -- Realm-wide price sharing (AuctionShare.lua): your readings go out over the hidden channel, others'
 -- come in and fill the store, odd prices wait for a second player, liars are muted, the history
 -- only takes prices two players agree on.
+-- Saved prices in their compact shapes (2026-12-04: Michael's file was 23 MB, the readings and gear
+-- variants as tables most of it): an older table store is rewritten after login, a slice a frame;
+-- readings, variants and the usual price read the same before and after.
+function S.auctionCompact()
+  local day = math.floor((1700000000 + math.floor(MOCK.time)) / 86400)
+  local t = time()
+  LevelingCodexDB = LevelingCodexDB or {}
+  local items = {
+    [2589] = { name = "Linen Cloth", low = 100, n = 20, at = t - 600,
+      tk = { t - 7200, 90, 30, t - 3600, 95, 25, t - 600, 100, 20 },
+      days = { [day - 3] = { low = 80, med = 120, last = 80 }, [day - 2] = { low = 100, med = 100, last = 100 },
+        [day - 1] = { low = 90, med = 90, last = 90 }, [day] = { low = 100, med = 100, last = 100 } } },
+    [15347] = { name = "Bandit Cloak", low = 1000, n = 3, at = t - 60, days = {},
+      vars = { [11] = { low = 600, n = 3, at = t - 3600, ilvl = 20, days = { [day - 2] = 600, [day - 1] = 620 } },
+               [22] = { low = 900, n = 1, at = t - 20 * 86400, ilvl = 20, days = { [day - 20] = 900 } } } },
+  }
+  -- an item with more gear variants than are kept
+  local many = { name = "Scout's Boots", low = 300, n = 9, at = t - 60, days = {}, vars = {} }
+  for k = 1, 24 do many.vars[k] = { low = 300 + k, n = 1, at = t - k * 60, ilvl = 15, days = { [day] = 300 + k } } end
+  items[14300] = many
+  S.login()
+  local A = MOCK.ns.auction
+  -- seeded after login (the minimal client has no realm name): the pass starts 20 s in
+  for id, it in pairs(items) do A.store().items[id] = it end
+  local before = A.ticks(2589)
+  local p0 = A.price(2589)
+  check(#before == 3 and before[2].low == 95 and before[3].n == 20, "an older table of readings still reads")
+  check(p0 and p0.usual == 100 and p0.days == 4 and p0.trend == 0,
+    "the usual price and trend from the days (usual " .. tostring(p0 and p0.usual) .. ", trend " .. tostring(p0 and p0.trend) .. ")")
+  local v11 = A.variantPrice(15347, 11)
+  check(v11 and v11.low == 600 and v11.usual == 600 and v11.days == 2, "an older table variant still reads")
+  MOCK.advance(25)
+  for _ = 1, 40 do MOCK.advance(0.1) end
+  local it = A.store().items[2589]
+  check(type(it.tk) == "string", "the readings are one string after the compact pass (" .. type(it.tk) .. ")")
+  local after = A.ticks(2589)
+  check(#after == 3 and after[1].t == t - 7200 and after[2].low == 95 and after[3].n == 20, "the readings read the same after the pass")
+  check(it.days[day - 1].last == nil and it.days[day].last == 100, "only today keeps its last reading")
+  local p1 = A.price(2589)
+  check(p1.usual == p0.usual and p1.trend == p0.trend, "the usual price is the same after the pass")
+  local cloak = A.store().items[15347]
+  check(type(cloak.vars[11]) == "string" and cloak.vars[22] == nil, "variants are strings, a variant unseen for 14 days is gone")
+  v11 = A.variantPrice(15347, 11)
+  check(v11 and v11.low == 600 and v11.n == 3 and v11.ilvl == 20 and v11.usual == 600 and v11.days == 2,
+    "a variant reads the same after the pass")
+  local n = 0
+  for k in pairs(A.store().items[14300].vars) do n = n + 1; check(k <= A.VARIANT_MAX, "the newest variants stay (" .. k .. ")") end
+  check(n == A.VARIANT_MAX, "an item keeps its " .. A.VARIANT_MAX .. " newest variants (" .. n .. ")")
+  -- new readings go on the string; the market reads the last two from its end
+  MOCK.advance(120)
+  A.record(2589, "Linen Cloth", 130, 18)
+  local aT, aLow, aN, bT, bLow, bN = A.lastTicks(A.store().items[2589])
+  check(aLow == 100 and bLow == 130 and bN == 18 and aN == 20 and bT > aT, "the newest two readings from the end of the string")
+  local r = MOCK.ns.auctionMarket.row(2589)
+  check(r and r.move == 30 and r.supply == -10, "the market's move and supply from the string (" .. tostring(r and r.move) .. ", " .. tostring(r and r.supply) .. ")")
+  for k = 1, 60 do MOCK.advance(120); A.record(2589, "Linen Cloth", 130 + k, 18) end
+  check(#A.ticks(2589) == A.TICKS, "at most " .. A.TICKS .. " readings kept (" .. #A.ticks(2589) .. ")")
+  A.recordVariant(15347, 33, 22, 777, 2)
+  local v33 = A.variantPrice(15347, 33)
+  check(v33 and v33.low == 777 and v33.ilvl == 22 and type(A.store().items[15347].vars[33]) == "string", "a new variant is filed compact")
+  local lines = table.concat(MOCK.ns.auctionDebugLines(), "\n")
+  check(lines:find("compact pass done", 1, true), "/codex debug reports the compact pass")
+end
+
 function S.auctionShare()
   local day = math.floor((1700000000 + math.floor(MOCK.time)) / 86400)
   local t = time()
@@ -18509,6 +18573,54 @@ function S.journeyExplore()
   check(J.pageError == nil and (J.voice.lastError == nil), "the book draws with the new moments: " .. tostring(J.pageError or J.voice.lastError))
 end
 
+-- The sky the journal pictures (JourneyWeather.lua): stamped on moments, told on some quests, in chapters,
+-- today's entry and Trophies.
+function S.journeyWeather()
+  MOCK.mapInfo = STATS_MAPS
+  S.login()
+  MOCK.advance(3)
+  local J = MOCK.ns.journey
+  local Wx = J.weather
+  local function ascii(s) return type(s) == "string" and not s:find("[\128-\255]") and not s:find("%%") end
+  check(Wx, "the weather module loads")
+  -- the mock has no date(): the season comes from the journal's idea of today
+  local today = J.mirth.today
+  J.mirth.today = function() return 1, 10 end
+  local winter = 1000
+  local snowy = {}
+  for _, k in ipairs(Wx.CLIMATES.Snow[1]) do snowy[k] = true end
+  check(snowy[Wx.sky("Dun Morogh", winter)], "Dun Morogh in January gets a winter sky: " .. tostring(Wx.sky("Dun Morogh", winter)))
+  check(Wx.sky("Dun Morogh", winter) == Wx.sky("Dun Morogh", winter + 60), "the sky holds for a while")
+  J.mirth.today = function() return 7, 2 end
+  local hot = Wx.sky("Tanaris", 1000)
+  J.mirth.today = today
+  check(hot == "heat" or hot == "sandstorm" or hot == "dust", "Tanaris in July is hot and dry: " .. tostring(hot))
+  for key, sky in pairs(Wx.SKIES) do
+    check(ascii(sky[1]) and ascii(sky[2]) and ascii(sky[3]), key .. " is ASCII")
+  end
+  if not MOCK.minimal then -- the minimal client gives no land to stand in
+    local e = J.add("level", "Reached level 5", "Level 5")
+    check(e and Wx.SKIES[e.sky or ""], "an outdoor moment gets its sky: " .. tostring(e and e.sky))
+    local tails = 0
+    for i = 1, 40 do
+      local q = J.add("quest", "Gathered linen for the tailor number " .. i, "Quest: Linen " .. i)
+      if q and q.s:find(", ", 1, true) then tails = tails + 1 end
+      check(q and ascii(q.s), "a quest line stays ASCII")
+    end
+    check(tails > 0 and tails < 30, "some quest moments carry their sky (" .. tails .. " of 40)")
+    local lines = J.tales.todayLines(0)
+    local said = false
+    for _, l in ipairs(lines) do if l:find("today", 1, true) and ascii(l) then said = true end end
+    check(said, "today's entry tells the sky")
+  end
+  slash("")
+  click(win(), "Journey")
+  click(win(), "Trophies")
+  check(questText(win(), "UNDER EVERY SKY"), "Trophies has UNDER EVERY SKY")
+  click(win(), "Story")
+  check(J.pageError == nil and (J.voice.lastError == nil), "the pages draw: " .. tostring(J.pageError or J.voice.lastError))
+end
+
 -- Holidays and world events (JourneyHolidays.lua).
 function S.journeyHolidays()
   MOCK.mapInfo = STATS_MAPS
@@ -18535,7 +18647,7 @@ function S.journeyHolidays()
   local q = J.add("quest", "Turned in a quest", "Quest: Treats for Greatfather Winter", { q = 7023 })
   check(q.hol == "winter" and q.s:find("Treats for Greatfather Winter", 1, true), "a holiday quest gets the holiday's line: " .. q.s)
   local plainQ = J.add("quest", "Turned in a quest", "Quest: The Defias Brotherhood", { q = 65 })
-  check(plainQ.hol == nil and plainQ.s == "Turned in a quest", "other quests keep their own line")
+  check(plainQ.hol == nil and plainQ.s:find("^Turned in a quest"), "other quests keep their own line")
   local festive
   for l = 11, 29 do
     local lv = J.add("level", "Reached level " .. l, nil, { l = l })
@@ -18759,6 +18871,16 @@ function S.journeyHonours()
   check(j.title == nil, "or let the journal choose")
   click(win(), "Title Keeper of Fools")
   check(j.title == "Keeper of Fools", "clicking a title wears it")
+  -- more deeds, and the facts card
+  j.placeN = 50
+  Ho.check(true)
+  check(Ho.isEarned("the Pathfinder"), "discovering 50 places earns the Pathfinder")
+  local facts = Ho.facts(j)
+  for _, f in ipairs(facts) do
+    check(type(f[1]) == "string" and not tostring(f[2]):find("[\128-\255]") and not f[3]:find("[\128-\255]"), "a fact is ASCII: " .. tostring(f[1]))
+  end
+  click(win(), "Trophies")
+  check(questText(win(), "RECORDS AND CURIOSITIES") and Ho.lastError == nil, "Trophies has RECORDS AND CURIOSITIES: " .. tostring(Ho.lastError))
   -- earned titles stay when the trait fades
   j.closeCalls = 12
   Ho.check(true)

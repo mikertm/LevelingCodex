@@ -119,44 +119,139 @@ function A.count()
   return n
 end
 
--- Recent readings for the market view (AuctionMarket.lua): it.tk = { t, low, n, t, low, n, ... },
--- oldest first, at most A.TICKS readings; a reading within A.TICK_GAP of the newest one replaces
--- its price and quantity, so two readings are always that far apart (a move "since the last scan").
--- readings for the chart's intervals (1m ... 12h): a minute apart at least, the same price within
--- A.TICK_SAME adds none, up to A.TICKS kept for A.TICK_KEEP
+-- Recent readings for the market view (AuctionMarket.lua), oldest first, at most A.TICKS readings;
+-- a reading within A.TICK_GAP of the newest one replaces its price and quantity, so two readings
+-- are always that far apart (a move "since the last scan"); the same price within A.TICK_SAME adds
+-- none; readings older than A.TICK_KEEP go.
+-- Kept as one string, it.tk = "t,low,n;t,low,n;..." in base 36 (2026-12-04: as a table of numbers
+-- the readings were 12.9 MB of a 23 MB saved file, and as many tables in memory). An older table
+-- { t, low, n, t, low, n, ... } still reads, and is rewritten as a string at its next reading or
+-- by A.compactStore.
 A.TICK_GAP, A.TICKS, A.TICK_SAME, A.TICK_KEEP = 60, 40, 30 * 60, 7 * 86400
+local B36 = "0123456789abcdefghijklmnopqrstuvwxyz"
+local function b36(n)
+  n = math.floor(tonumber(n) or 0)
+  if n <= 0 then return "0" end
+  local s = ""
+  while n > 0 do
+    local r = n % 36
+    s = B36:sub(r + 1, r + 1) .. s
+    n = (n - r) / 36
+  end
+  return s
+end
+A.b36 = b36
+-- a scan files thousands of readings within the same second: its time is encoded once
+local lastT36, lastT36s
+local function tickEntry(t, low, n)
+  if t ~= lastT36 then lastT36, lastT36s = t, b36(t) end
+  return lastT36s .. "," .. b36(low) .. "," .. b36(n) .. ";"
+end
+local function ticksToString(tk)
+  if type(tk) == "string" then return tk end
+  if type(tk) ~= "table" then return nil end
+  local parts = {}
+  for i = 1, #tk - 2, 3 do
+    local t, low, n = tonumber(tk[i]), tonumber(tk[i + 1]), tonumber(tk[i + 2])
+    if t and low then parts[#parts + 1] = tickEntry(t, low, n or 0) end
+  end
+  return table.concat(parts)
+end
+A.ticksToString = ticksToString
+-- where the entry ending at stop (a ";") starts: the byte after the ";" before it, else 1
+local SEMI = 59
+local function entryStart(s, stop)
+  for i = stop - 1, 1, -1 do
+    if s:byte(i) == SEMI then return i + 1 end
+  end
+  return 1
+end
+local function readEntry(s, from, to)
+  local a, b, c = s:sub(from, to):match("^(%w+),(%w+),(%w+);$")
+  if not a then return end
+  return tonumber(a, 36), tonumber(b, 36), tonumber(c, 36)
+end
+-- The newest two readings of an item without reading the rest: aT, aLow, aN, bT, bLow, bN (b the
+-- newest; a nil when there is only one).
+function A.lastTicks(it)
+  local tk = type(it) == "table" and it.tk
+  if type(tk) == "table" then
+    local k = #tk
+    if k < 3 then return end
+    local bT, bLow, bN = tonumber(tk[k - 2]), tonumber(tk[k - 1]), tonumber(tk[k])
+    if k < 6 then return nil, nil, nil, bT, bLow, bN end
+    return tonumber(tk[k - 5]), tonumber(tk[k - 4]), tonumber(tk[k - 3]), bT, bLow, bN
+  end
+  if type(tk) ~= "string" or #tk < 6 then return end
+  local L = #tk
+  local p = entryStart(tk, L)
+  local bT, bLow, bN = readEntry(tk, p, L)
+  if not bT or p <= 1 then return nil, nil, nil, bT, bLow, bN end
+  local q = entryStart(tk, p - 1)
+  local aT, aLow, aN = readEntry(tk, q, p - 1)
+  return aT, aLow, aN, bT, bLow, bN
+end
 local function tick(it, low, n)
-  local tk = type(it.tk) == "table" and it.tk or {}
-  it.tk = tk
-  local t, k = now(), #tk
-  local lastT, lastLow = tonumber(tk[k - 2]), tonumber(tk[k - 1])
+  local tk = ticksToString(it.tk) or ""
+  local t = now()
+  low, n = math.floor(low), math.floor(tonumber(n) or 0)
+  local L = #tk
+  local p = L > 0 and entryStart(tk, L) or nil
+  local lastT, lastLow
+  if p then lastT, lastLow = readEntry(tk, p, L) end
+  if not lastT then p = nil end
+  local two = p and p > 1 -- an earlier reading before the newest
+  local appended = false
   -- a price shared by another player (AuctionShare.lua) is placed at the time it was read, never
   -- before the newest reading (the list stays oldest first)
   if A.recordAt then t = math.max(math.min(tonumber(A.recordAt) or t, t), lastT or 0) end
-  if k >= 6 and lastLow == low and lastT and t - lastT < 2 * 3600 then
+  if two and lastLow == low and t - lastT < 2 * 3600 then
     -- already have an earlier reading to compare against: refresh time & supply without erasing the last price move
-    tk[k - 2], tk[k] = t, n
-  elseif k >= 3 and lastLow == low and lastT and t - lastT < A.TICK_SAME then
-    tk[k] = n -- the same price again soon: the reading stands, its count follows
-  elseif k >= 6 and lastT and t - lastT < A.TICK_GAP then
+    tk = tk:sub(1, p - 1) .. tickEntry(t, low, n)
+  elseif p and lastLow == low and t - lastT < A.TICK_SAME then
+    tk = tk:sub(1, p - 1) .. tickEntry(lastT, low, n) -- the same price again soon: the reading stands, its count follows
+  elseif two and t - lastT < A.TICK_GAP then
     -- a reading soon after the last replaces it (time too), as long as an earlier one stays to compare with
-    tk[k - 2], tk[k - 1], tk[k] = t, low, n
+    tk = tk:sub(1, p - 1) .. tickEntry(t, low, n)
   else
-    tk[k + 1], tk[k + 2], tk[k + 3] = t, low, n
+    tk = tk .. tickEntry(t, low, n)
+    appended = true
   end
-  while #tk > A.TICKS * 3 or (#tk > 6 and t - (tonumber(tk[1]) or t) > A.TICK_KEEP) do
-    table.remove(tk, 1); table.remove(tk, 1); table.remove(tk, 1)
+  -- only a new reading can take the count over A.TICKS or leave the oldest past A.TICK_KEEP (an
+  -- entry is 6 bytes at least, so a short string can't be over the count)
+  if appended and #tk > A.TICKS * 6 then
+    local _, count = tk:gsub(";", ";")
+    while count > A.TICKS do
+      local cut = tk:find(";", 1, true)
+      tk, count = tk:sub(cut + 1), count - 1
+    end
   end
+  while appended do
+    local first = tk:find(";", 1, true)
+    local second = first and tk:find(";", first + 1, true)
+    if not second or second == #tk then break end -- two readings always stay
+    local t1 = tonumber(tk:match("^(%w+),"), 36)
+    if not t1 or t - t1 <= A.TICK_KEEP then break end
+    tk = tk:sub(first + 1)
+  end
+  it.tk = tk
 end
 
 -- The recent readings, oldest first: { { t, low, n } }.
 function A.ticks(id)
   local it = tonumber(id) and A.store().items[tonumber(id)]
   local out = {}
-  local tk = type(it) == "table" and type(it.tk) == "table" and it.tk or {}
-  for i = 1, #tk - 2, 3 do
-    local t, low, n = tonumber(tk[i]), tonumber(tk[i + 1]), tonumber(tk[i + 2])
-    if t and low then out[#out + 1] = { t = t, low = low, n = n or 0 } end
+  local tk = type(it) == "table" and it.tk
+  if type(tk) == "table" then
+    for i = 1, #tk - 2, 3 do
+      local t, low, n = tonumber(tk[i]), tonumber(tk[i + 1]), tonumber(tk[i + 2])
+      if t and low then out[#out + 1] = { t = t, low = low, n = n or 0 } end
+    end
+  elseif type(tk) == "string" then
+    for a, b, c in tk:gmatch("(%w+),(%w+),(%w+);") do
+      local t, low, n = tonumber(a, 36), tonumber(b, 36), tonumber(c, 36)
+      if t and low then out[#out + 1] = { t = t, low = low, n = n or 0 } end
+    end
   end
   return out
 end
@@ -191,23 +286,75 @@ function A.markAllDirty()
 end
 
 -- Gear variants ("of the Bear", "of the Monkey"): random-enchant items share one item ID, so their
--- prices are kept apart by suffix: it.vars[suffix] = { low, n, at, ilvl, days = { [day] = lowest } }
--- (A.VARIANT_DAYS days). A flip on a variant is valued by that variant's own usual price.
-A.VARIANT_DAYS = 14
+-- prices are kept apart by suffix. A flip on a variant is valued by that variant's own usual price.
+-- it.vars[suffix] = "low,n,at,ilvl;day,low;day,low;..." in base 36 (2026-12-04: as tables they were
+-- 10 MB of a 23 MB saved file); an older table { low, n, at, ilvl, days = { [day] = lowest } } still
+-- reads. A variant not seen for A.VARIANT_DAYS goes, and an item keeps its A.VARIANT_MAX newest.
+A.VARIANT_DAYS, A.VARIANT_MAX = 14, 16
+local function readVariant(v)
+  if type(v) == "table" then return v end
+  if type(v) ~= "string" then return end
+  local a, b, c, d = v:match("^(%w+),(%w+),(%w+),(%w+);")
+  if not a then return end
+  local out = { low = tonumber(a, 36), n = tonumber(b, 36), at = tonumber(c, 36), days = {} }
+  local ilvl = tonumber(d, 36)
+  if ilvl and ilvl > 0 then out.ilvl = ilvl end
+  local rest = v:sub(#a + #b + #c + #d + 5)
+  for day, low in rest:gmatch("(%w+),(%w+);") do out.days[tonumber(day, 36)] = tonumber(low, 36) end
+  return out
+end
+local function variantAt(v)
+  if type(v) == "table" then return tonumber(v.at) end
+  if type(v) == "string" then local _, _, c = v:match("^(%w+),(%w+),(%w+),"); return c and tonumber(c, 36) end
+end
+local function writeVariant(v)
+  local parts = { b36(v.low) .. "," .. b36(v.n) .. "," .. b36(v.at) .. "," .. b36(v.ilvl or 0) .. ";" }
+  local d0 = today()
+  for day, low in pairs(type(v.days) == "table" and v.days or {}) do
+    if tonumber(day) and tonumber(low) and tonumber(day) >= d0 - A.VARIANT_DAYS then
+      parts[#parts + 1] = b36(day) .. "," .. b36(low) .. ";"
+    end
+  end
+  return table.concat(parts)
+end
+-- Old variants out (not seen for A.VARIANT_DAYS), then the oldest past A.VARIANT_MAX.
+local function pruneVariants(it, t)
+  local vars = it.vars
+  if type(vars) ~= "table" then return end
+  local count, oldestK, oldestAt = 0, nil, nil
+  for k, v in pairs(vars) do
+    local at = variantAt(v)
+    if at and t - at > A.VARIANT_DAYS * 86400 then vars[k] = nil
+    else
+      at = at or 0
+      count = count + 1
+      if not oldestAt or at < oldestAt then oldestK, oldestAt = k, at end
+    end
+  end
+  while count > A.VARIANT_MAX and oldestK do
+    vars[oldestK], count = nil, count - 1
+    oldestK, oldestAt = nil, nil
+    for k, v in pairs(vars) do
+      local at = variantAt(v) or 0
+      if not oldestAt or at < oldestAt then oldestK, oldestAt = k, at end
+    end
+  end
+  if next(vars) == nil then it.vars = nil end
+end
 function A.recordVariant(id, suffix, ilvl, low, qty)
   id, suffix, low = tonumber(id), tonumber(suffix) or 0, tonumber(low)
   if not id or suffix == 0 or not low or low <= 0 then return end
   local it = A.store().items[id]
   if type(it) ~= "table" then return end
   it.vars = type(it.vars) == "table" and it.vars or {}
-  local v = it.vars[suffix]
-  if type(v) ~= "table" then v = {}; it.vars[suffix] = v end
-  v.low, v.n, v.at = low, tonumber(qty) or v.n or 1, now()
+  local v = readVariant(it.vars[suffix]) or {}
+  v.low, v.n, v.at = math.floor(low), math.floor(tonumber(qty) or v.n or 1), now()
   if tonumber(ilvl) and tonumber(ilvl) > 0 then v.ilvl = tonumber(ilvl) end
   v.days = type(v.days) == "table" and v.days or {}
   local d = today()
-  v.days[d] = v.days[d] and math.min(v.days[d], low) or low
-  for day in pairs(v.days) do if day < d - A.VARIANT_DAYS then v.days[day] = nil end end
+  v.days[d] = v.days[d] and math.min(v.days[d], v.low) or v.low
+  it.vars[suffix] = writeVariant(v)
+  pruneVariants(it, v.at)
 end
 -- An item with gear variants on record (it.vars).
 function A.hasVariants(id)
@@ -217,7 +364,7 @@ end
 -- One variant's price: { low, n, at, ilvl, usual (median of its days before today, else of all), days }.
 function A.variantPrice(id, suffix)
   local it = A.store().items[tonumber(id) or 0]
-  local v = type(it) == "table" and type(it.vars) == "table" and it.vars[tonumber(suffix) or 0]
+  local v = type(it) == "table" and type(it.vars) == "table" and readVariant(it.vars[tonumber(suffix) or 0])
   if type(v) ~= "table" then return nil end
   local vals, d0 = {}, today()
   for day, low in pairs(type(v.days) == "table" and v.days or {}) do
@@ -284,8 +431,8 @@ function A.record(id, name, low, n, med, high)
   end
   if low then
     -- an item priced before the readings were kept: its last price is the first reading
-    if type(it.tk) ~= "table" and oldLow and oldAt and oldAt < now() then
-      it.tk = { oldAt, oldLow, oldN or 0 }
+    if it.tk == nil and oldLow and oldAt and oldAt < now() then
+      it.tk = tickEntry(oldAt, oldLow, oldN or 0)
     end
     tick(it, low, tonumber(n) or 0)
     it.low, it.med, it.high = low, med or it.med, high or it.high
@@ -298,8 +445,10 @@ function A.record(id, name, low, n, med, high)
     rec.last = low
     if med then rec.med = med end
   end
-  for k in pairs(it.days) do
-    if type(k) ~= "number" or k <= d - A.DAYS then it.days[k] = nil end
+  -- a day's "last" reading only matters today (the live point on charts); older days drop it
+  for k, rec in pairs(it.days) do
+    if type(k) ~= "number" or k <= d - A.DAYS then it.days[k] = nil
+    elseif k ~= d and type(rec) == "table" then rec.last = nil end
   end
   if low and not A.recordShared and ns.auctionShare then ns.auctionShare.queue(id) end
 end
@@ -393,6 +542,45 @@ end
 -- usual = the median of the daily values (median, else lowest); trend = the last day against the
 -- usual of the days before it, in percent (two days or more).
 -- Without a record of your own, Auctionator's price stands in ({ source = "Auctionator" }).
+-- The usual price of an item record without making tables: usual (median of the daily values),
+-- base (the median of the days before the newest), days, last (the newest day's value).
+-- A.price runs for every tooltip, deal row, market row, sniper result and shared price, so it
+-- sorts one reused list.
+local scratch, scratchN = {}, 0
+local function usualOf(it)
+  local days = type(it.days) == "table" and it.days or nil
+  local n, lastDay, last = 0, nil, nil
+  if days then
+    for d, rec in pairs(days) do
+      local v = type(rec) == "table" and (rec.med or rec.low)
+      v = tonumber(v)
+      if v then
+        n = n + 1
+        scratch[n] = v
+        if not lastDay or d > lastDay then lastDay, last = d, v end
+      end
+    end
+  end
+  for i = n + 1, scratchN do scratch[i] = nil end
+  scratchN = n
+  if n == 0 then return nil, nil, 0, nil end
+  table.sort(scratch)
+  local usual = scratch[math.ceil(n / 2)]
+  local base
+  if n >= 2 then
+    -- the median without the newest day: the k-th of the rest is the k-th or the (k+1)-th of all
+    local k, pos = math.ceil((n - 1) / 2), n
+    for i = 1, n do if scratch[i] == last then pos = i; break end end
+    base = pos > k and scratch[k] or scratch[k + 1]
+  end
+  return usual, base, n, last
+end
+A.usualOf = usualOf
+
+-- What the history says about an item: { name, low, med, high, n, at, usual, trend, days }.
+-- usual = the median of the daily values (median, else lowest); trend = the last day against the
+-- usual of the days before it, in percent (two days or more).
+-- Without a record of your own, Auctionator's price stands in ({ source = "Auctionator" }).
 function A.price(id)
   if tonumber(id) and A.auctionator() then A.absorb(id) end
   local it = tonumber(id) and A.store().items[tonumber(id)]
@@ -402,29 +590,11 @@ function A.price(id)
     return { name = (ns.itemInfo(tonumber(id))), low = v, usual = v, n = 1, days = 0, source = "Auctionator",
       at = days and (now() - days * 86400) or nil, vendor = A.vendorValue(id) }
   end
-  local values, lastDay, last = {}, nil, nil
-  for d, rec in pairs(type(it.days) == "table" and it.days or {}) do
-    local v = type(rec) == "table" and (rec.med or rec.low)
-    if v then
-      values[#values + 1] = { d, v }
-      if not lastDay or d > lastDay then lastDay, last = d, v end
-    end
-  end
-  local function median(list)
-    if #list == 0 then return end
-    table.sort(list)
-    return list[math.ceil(#list / 2)]
-  end
-  local all, before = {}, {}
-  for _, e in ipairs(values) do
-    all[#all + 1] = e[2]
-    if e[1] ~= lastDay then before[#before + 1] = e[2] end
-  end
-  local usual, base = median(all), median(before)
+  local usual, base, days, last = usualOf(it)
   local current = ((tonumber(it.n) or 0) > 0 and tonumber(it.low)) or last
   local trend = base and base > 0 and current and math.floor((current - base) * 100 / base + 0.5) or nil
   return { name = it.name, low = it.low, med = it.med, high = it.high, n = tonumber(it.n) or 0, at = it.at,
-    usual = usual, trend = trend, days = #all, vendor = A.vendorValue(id, it.vendor), source = it.ator and "Auctionator" or nil,
+    usual = usual, trend = trend, days = days, vendor = A.vendorValue(id, it.vendor), source = it.ator and "Auctionator" or nil,
     shared = it.shAt ~= nil and it.shAt == it.at or nil }
 end
 
@@ -830,7 +1000,7 @@ end
 local function pagedTimeout(j)
   local asked = j.asked or 0
   ns.after(A.PAGE_RETRY, function()
-    if job ~= j or j.reading or (j.asked or 0) ~= asked then return end
+    if job ~= j or (j.asked or 0) ~= asked or (j.pages > 0 and not j.waiting) then return end
     if now() - (j.lastPage or j.started) < A.PAGE_RETRY then return end
     if (j.retries or 0) >= A.PAGE_TRIES then
       job = nil
@@ -901,18 +1071,48 @@ function A.lastScanAt()
   return a or b
 end
 
-local function readPage(rows)
-  local j = job
-  if not j or j.kind ~= "paged" or j.reading then return end
-  -- one reading per page: the client may send both UPDATED and ADDED for it
-  if j.pages > 0 and not j.waiting then return end
+-- Pages are read as they come: the next page is asked for A.PAGE_ASK s after one arrives (not after
+-- it is filed), and the pages wait in j.buffer for one filing chain, a slice of each frame.
+A.PAGE_ASK = 0.1
+local function pagedFinish(j)
+  for id, it in pairs(A.store().items) do
+    if not j.seen[id] and type(it) == "table" then it.n, it.at, it.ator = 0, now(), nil end
+  end
+  A.markAllDirty()
+  A.store().pagedAt = now()
+  job = nil
+  last.full = { at = now(), listings = j.done, items = j.items, seconds = now() - j.started, frames = j.frames or 0, paged = true,
+    pages = j.pages, slow = j.slow or 0, worstSlice = j.worstSlice, worstGap = j.worstGap,
+    avgGap = j.gapN and j.gapN > 0 and j.gapSum / j.gapN or nil }
+  ns.sayAs("auction", "Paged scan: " .. ns.thousands(j.items) .. " items priced in " .. j.pages .. (j.pages == 1 and " page." or " pages."))
+  finished("full")
+  A.fillVendors()
+  ns.after(SEARCH_GAP, A.pump)
+end
+local pagedPump
+local function askMore(j)
+  if job ~= j or j.waiting or not j.more then return end
+  -- the server's message throttle: wait for it instead of having the request dropped
   local C = api()
-  j.reading, j.waiting, j.lastPage = true, false, now()
-  j.pages = j.pages + 1
-  rows = type(rows) == "table" and rows or {}
-  local n = #rows
-  A.recordFast = true
-  spread(j, 1, n, function(i)
+  if has(C, "IsThrottledMessageSystemReady") then
+    local ok, ready = pcall(C.IsThrottledMessageSystemReady)
+    if ok and not ready then ns.after(0.1, function() askMore(j) end); return end
+  end
+  j.waiting, j.retries = true, 0
+  j.asked = (j.asked or 0) + 1
+  if not pcall(C.RequestMoreBrowseResults) then j.stuck = true end
+  pagedTimeout(j)
+end
+function pagedPump(j)
+  if job ~= j or j.reading then return end
+  local rows = table.remove(j.buffer, 1)
+  if not rows then
+    if not j.more and not j.waiting then pagedFinish(j) end
+    return
+  end
+  local C = api()
+  j.reading = true
+  spread(j, 1, #rows, function(i)
     local r = rows[i]
     local key = type(r) == "table" and r.itemKey
     local id = type(key) == "table" and tonumber(key.itemID)
@@ -925,7 +1125,9 @@ local function readPage(rows)
         local info = try(C.GetItemKeyInfo, key)
         name = type(info) == "table" and info.itemName or nil
       end
+      A.recordFast = true
       A.record(id, name, low, tonumber(r.totalQuantity) or 1)
+      A.recordFast = nil
       j.items = j.items + 1
     end
     j.done = j.done + 1
@@ -933,29 +1135,23 @@ local function readPage(rows)
     A.recordFast = nil
     j.reading = false
     if job ~= j then return end
-    if has(C, "HasFullBrowseResults") and try(C.HasFullBrowseResults) == false then
-      ns.after(0.3, function()
-        if job ~= j then return end
-        j.waiting, j.retries = true, 0
-        j.asked = (j.asked or 0) + 1
-        if not pcall(C.RequestMoreBrowseResults) then j.stuck = true end
-        pagedTimeout(j)
-      end)
-      refreshCard()
-      return
-    end
-    for id, it in pairs(A.store().items) do
-      if not j.seen[id] and type(it) == "table" then it.n, it.at, it.ator = 0, now(), nil end
-    end
-    A.markAllDirty()
-    A.store().pagedAt = now()
-    job = nil
-    last.full = { at = now(), listings = j.done, items = j.items, seconds = now() - j.started, frames = j.frames or 0, paged = true, pages = j.pages }
-    ns.sayAs("auction", "Paged scan: " .. ns.thousands(j.items) .. " items priced in " .. j.pages .. (j.pages == 1 and " page." or " pages."))
-    finished("full")
-    A.fillVendors()
-    ns.after(SEARCH_GAP, A.pump)
+    if refreshCard then refreshCard() end
+    pagedPump(j)
   end)
+end
+local function readPage(rows)
+  local j = job
+  if not j or j.kind ~= "paged" then return end
+  -- one reading per page: the client may send both UPDATED and ADDED for it
+  if j.pages > 0 and not j.waiting then return end
+  local C = api()
+  j.waiting, j.lastPage = false, now()
+  j.pages = j.pages + 1
+  j.buffer = j.buffer or {}
+  j.buffer[#j.buffer + 1] = type(rows) == "table" and rows or {}
+  j.more = has(C, "HasFullBrowseResults") and try(C.HasFullBrowseResults) == false or false
+  if j.more then ns.after(A.PAGE_ASK, function() askMore(j) end) end
+  pagedPump(j)
 end
 
 -- Quick searches: one name at a time, respecting C_AuctionHouse.IsThrottledMessageSystemReady when
@@ -1458,7 +1654,27 @@ end
 
 local function variantRowKey(key, id)
   if type(key) ~= "table" then return tostring(id) end
-  return table.concat({ id, key.itemLevel or 0, key.itemSuffix or 0, key.battlePetSpeciesID or 0 }, ":")
+  return id .. ":" .. (key.itemLevel or 0) .. ":" .. (key.itemSuffix or 0) .. ":" .. (key.battlePetSpeciesID or 0)
+end
+
+-- A browse row that can't be a deal of the sniper's kind, told from the saved record alone (no item
+-- cache, no price table): under vendor needs a listing under the vendor price; a flip needs two days
+-- of history and a listing at Flip at under the usual. Gear variants and live deals always go to
+-- AuctionTrade.lua's own check. A sweep page has hundreds of rows: most stop here.
+local function cannotBeDeal(st, low, suffix, T)
+  if type(st) ~= "table" or suffix ~= 0 then return false end
+  local kind = snipe.kind
+  local vendor = tonumber(st.vendor)
+  if kind == "vendor" then
+    return vendor ~= nil and low >= vendor
+  elseif kind == "flip" then
+    if vendor and vendor > low then return false end -- the deal check decides (it is an under-vendor one)
+    local usual, _, days = usualOf(st)
+    if not usual or days < 2 then return true end
+    local pctOff = T.flipPct and tonumber(T.flipPct()) or nil
+    return pctOff ~= nil and low > usual * (100 - pctOff) / 100
+  end
+  return false
 end
 
 A.SWEEP_SLICE = 150
@@ -1519,6 +1735,10 @@ local function readBrowse(added)
         end
         if sniperSearch then
           local inspect = snipe.on and T and (wideSweep or matches)
+          if inspect and not (T.live and T.live[id]) and cannotBeDeal(storeItems[id], low, suffix, T) then
+            inspect = false
+            snipe.skipped = (snipe.skipped or 0) + 1
+          end
           local deal = inspect and T.sniperCandidate(id, name, low, qty, suffix ~= 0 and key or nil) or nil
           local seenFalse = snipe.seen and snipe.seen[id]
           if seenFalse and (nowClk - seenFalse.at) >= 45 then
@@ -2286,10 +2506,70 @@ local function onClose()
   if ns.auctionPanel then ns.auctionPanel.onClose() end
 end
 
+-- Older saved prices into the compact shapes (readings and variants as strings, no "last" on past
+-- days, old variants out), a slice of a frame at a time, once a session; it waits while a scan runs.
+-- Done item by item, so nothing is lost if the session ends halfway.
+A.COMPACT_MS, A.COMPACT_ROWS = 2, 60
+local compacting
+A.compactStats = { done = 0, changed = 0 }
+function A.compactStore()
+  if compacting then return end
+  local s = A.store()
+  local ids = {}
+  for id in pairs(s.items) do ids[#ids + 1] = id end
+  if #ids == 0 then return end
+  compacting = true
+  local k, d0, t = 0, today(), now()
+  local stats = A.compactStats
+  stats.total, stats.done, stats.changed, stats.startedAt = #ids, 0, 0, t
+  local step
+  local function slice()
+    if A.scanning() then return "wait" end
+    if A.store() ~= s then return false end -- forgotten meanwhile
+    local start, rows = clock(), 0
+    while k < #ids do
+      k = k + 1
+      local it = s.items[ids[k]]
+      if type(it) == "table" then
+        local changed = false
+        if type(it.tk) == "table" then it.tk = ticksToString(it.tk); changed = true end
+        if type(it.vars) == "table" then
+          for suffix, v in pairs(it.vars) do
+            if type(v) == "table" then it.vars[suffix] = writeVariant(v); changed = true end
+          end
+          pruneVariants(it, t)
+        end
+        if type(it.days) == "table" then
+          for day, rec in pairs(it.days) do
+            if day ~= d0 and type(rec) == "table" and rec.last ~= nil then rec.last = nil; changed = true end
+          end
+        end
+        if changed then stats.changed = stats.changed + 1 end
+      end
+      stats.done = k
+      rows = rows + 1
+      if start then
+        if clock() - start >= A.COMPACT_MS then break end
+      elseif rows >= A.COMPACT_ROWS then break end
+    end
+    return k < #ids
+  end
+  -- an error stops the pass (said in /codex debug), never the game
+  function step()
+    local ok, more = pcall(slice)
+    if not ok then compacting = nil; stats.error = tostring(more); return end
+    if more == "wait" then ns.after(1, step)
+    elseif more then ns.after(0, step)
+    else compacting = nil; stats.finishedAt = now() end
+  end
+  step()
+end
+
 local events
 function ns.startAuction()
   if ns.gold then ns.gold.addSection(10, A.renderGoldSection) end
   if events then return end
+  ns.after(20, function() pcall(A.compactStore) end)
   hookTip(GameTooltip)
   hookTip(ItemRefTooltip)
   if type(TooltipDataProcessor) == "table" and has(TooltipDataProcessor, "AddTooltipPostCall")
@@ -2346,8 +2626,13 @@ function ns.auctionDebugLines()
   end
   if snipe.on or snipe.checked > 0 then
     out[#out + 1] = "auction sniper: " .. (snipe.on and ("on (" .. A.snipeMode() .. ")") or "off") .. ", " .. #snipe.list .. " watched, " .. snipe.checked
-      .. " searches, " .. (snipe.found or 0) .. " deals"
+      .. " searches, " .. (snipe.found or 0) .. " deals, " .. (snipe.skipped or 0) .. " rows passed over from the saved prices"
       .. (A.auctionator() and "; the Codex's automatic startup searches are off" or "")
+  end
+  local cs = A.compactStats
+  if cs.total then
+    out[#out + 1] = "auction saved prices: compact pass " .. (cs.error and ("stopped: " .. ns.plain(cs.error))
+      or cs.finishedAt and "done" or ("at " .. cs.done .. " of " .. cs.total)) .. ", " .. cs.changed .. " items rewritten"
   end
   if last.scanError then out[#out + 1] = "auction scan error: " .. ns.plain(tostring(last.scanError)) end
   if last.stall then out[#out + 1] = "auction scan watchdog: " .. last.stall end
