@@ -75,13 +75,19 @@ local ROLL = { "Won the roll for %item% in %dungeon%. The dice were kind", "The 
 local CLUTCH = { "Stood alone among the fallen as %boss% went down in %dungeon%", "Half the party on the floor, and still %boss% fell in %dungeon%",
   "Kept fighting over your friends' bodies until %boss% dropped in %dungeon%", "The last ones standing finished %boss% in %dungeon%" }
 local FLOOR = { "Watched from the floor as the party finished %boss% in %dungeon%", "Died before %boss% did, but the party won the day in %dungeon%",
-  "Lay face down in %dungeon% and listened to %boss% fall. It still counts" }
+  "Lay face down in %dungeon% and listened to %boss% fall. It still counts",
+    "Fell before %boss% did in %dungeon%, and the party carried it home",
+    "From the floor of %dungeon% you saw %boss% go down. Teamwork" }
 local LEFT = { "%who% left the party partway through %dungeon%", "%who% walked out halfway through %dungeon%",
   "%dungeon% lost a member: %who% left mid-run", "One gap in the line in %dungeon%: %who% was gone" }
 local JOINED = { "%who% joined partway through %dungeon% to fill the gap", "A new face in %dungeon%: %who% took the empty spot",
-  "%who% came running to %dungeon% to finish the run with you" }
+  "%who% came running to %dungeon% to finish the run with you",
+    "%who% answered the call and joined you in %dungeon%",
+    "Halfway through %dungeon%, %who% arrived to help" }
 local RECORD = { "Your quickest %dungeon% yet: %bosses% in %time%", "A new best in %dungeon%: %time% for %bosses%",
-  "Through %dungeon% faster than ever before: %time%, %bosses%" }
+  "Through %dungeon% faster than ever before: %time%, %bosses%",
+    "%dungeon% in %time%, %bosses%: your best run there yet",
+    "Nobody has seen you go through %dungeon% that fast: %time%, %bosses%" }
 
 ----------------------------------------------------------------------------
 -- The run from the inside

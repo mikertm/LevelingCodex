@@ -12084,6 +12084,12 @@ function S.craftProfit()
   MOCK.trade.recipes = { { "Elixir of Agility", "optimal", 3 }, { "Stonescale Oil", "easy", 0 } }
   MOCK.trade.selected = 0
   MOCK.trade.layout()
+  -- the classic details pane: its scroll child and three reagent frames (two to a row)
+  local child = CreateFrame("Frame", "TradeSkillDetailScrollChildFrame", TradeSkillFrame); child:SetSize(300, 380)
+  for i = 1, 8 do
+    local r = CreateFrame("Frame", "TradeSkillReagent" .. i, child); r:SetSize(147, 43)
+    if i > 3 then r:Hide() end
+  end
   MOCK.openMerchant{ items = { { id = 3372, name = "Leaded Vial", price = 80 } } }
   MOCK.advance(3.5); MOCK.closeMerchant()
   check((ns.db().vendorCosts or {})["Leaded Vial"] == 80, "a vendor's prices are remembered for craft costs")
@@ -12091,40 +12097,48 @@ function S.craftProfit()
   ns.auction.record(3821, "Goldthorn", 2500, 30)
   ns.auction.record(8949, "Elixir of Agility", 9000, 12)
   openCraft()
-  local card = _G.LevelingCodexCraftProfit
-  check(not (card and card:IsShown()), "no profit card before a recipe is selected")
+  local block = _G.LevelingCodexCraftProfitInline
+  check(not (block and block:IsShown()), "no profit figures before a recipe is selected")
   MOCK.trade.selected = 1; MOCK.advance(1)
-  card = _G.LevelingCodexCraftProfit
-  local t = card and card:IsShown() and MOCK.textUnder(card) or ""
-  check(t:find("Elixir of Agility", 1, true) and t:find("Sells for", 1, true) and t:find("Materials", 1, true),
-    "the card prices the selected elixir")
-  check(t:find("Stranglekelp", 1, true) and t:find("Goldthorn", 1, true) and t:find("Leaded Vial (vendor)", 1, true),
-    "every material is listed, the vial at the vendor's price")
-  check(t:find("Craft it", 1, true) and t:find("more a craft than selling the materials", 1, true),
-    "9000 after the cut beats 4080 of materials: craft it")
-  check(t:find("your bags make 3", 1, true) and t:find("For all 3 your bags make", 1, true),
-    "what your bags make, and the profit on all of them")
-  check(card.icon and card.icon:GetTexture() ~= nil, "the item's icon")
-  check(card:IsMouseEnabled() ~= true, "the card never takes the mouse or the controller")
+  block = _G.LevelingCodexCraftProfitInline
+  local card = _G.LevelingCodexCraftProfit
+  check(block and block:IsShown() and not (card and card:IsShown()), "the figures sit inside the window, no card beside it")
+  check(block:GetParent() == child, "inside the details pane")
+  local _, rel, relPoint = block:GetPoint(1)
+  check(rel == TradeSkillReagent3 and relPoint == "BOTTOMLEFT", "under the last row of reagents")
+  local t = MOCK.textUnder(block)
+  check(t:find("Sells for, after the 5% cut", 1, true) and t:find("Materials", 1, true), "the elixir's price and its materials")
+  check(t:find("Craft it", 1, true) and t:find("For all 3 your bags make", 1, true), "9000 after the cut beats 4080: craft it, and all 3")
+  check(block:IsMouseEnabled() ~= true, "the block never takes the mouse or the controller")
   ns.auction.record(8949, "Elixir of Agility", 3000, 12); MOCK.advance(1)
-  t = MOCK.textUnder(card)
-  check(t:find("Sell the materials", 1, true) and t:find("Selling the materials gets you", 1, true), "a cheap elixir is a loss")
+  t = MOCK.textUnder(block)
+  check(t:find("Sell the materials", 1, true), "a cheap elixir is a loss")
+  TradeSkillReagent3:Hide(); MOCK.advance(1)
+  _, rel = block:GetPoint(1)
+  check(rel == TradeSkillReagent1, "two reagents: under the first row")
+  TradeSkillReagent3:Show()
   MOCK.trade.selected = 2; MOCK.advance(1)
-  t = card:IsShown() and MOCK.textUnder(card) or ""
-  check(t:find("Stonescale Oil", 1, true) and (t:find("Scan the auction house", 1, true) or t:find("No price yet", 1, true)),
-    "an unpriced item asks for a scan")
+  t = block:IsShown() and MOCK.textUnder(block) or ""
+  check(t:find("Scan the auction house", 1, true) or t:find("No price yet", 1, true), "an unpriced item asks for a scan")
   -- no auction price, but a vendor buys it: judged against the vendor
   MOCK.itemIDs["Stonescale Oil"] = 13423
   ns.auction.record(13422, "Stonescale Eel", 5, 20); MOCK.advance(1)
-  t = MOCK.textUnder(card)
-  check(t:find("A vendor pays", 1, true) and t:find("selling it to a vendor", 1, true)
-    and t:find("No auction price yet", 1, true), "a vendor price stands in for a missing auction price")
+  t = MOCK.textUnder(block)
+  check(t:find("A vendor pays", 1, true) and t:find("judged against the vendor", 1, true), "a vendor price stands in for a missing auction price")
   ns.db().noCraftProfit = true; MOCK.advance(1)
-  check(not card:IsShown(), "the setting turns the card off")
+  check(not block:IsShown(), "the setting turns the figures off")
   ns.db().noCraftProfit = nil; MOCK.advance(1)
-  check(card:IsShown(), "and back on")
+  check(block:IsShown(), "and back on")
+  -- a window whose reagent frames we can't find: the card below it, with every material
+  for i = 1, 8 do _G["TradeSkillReagent" .. i]:Hide() end
+  MOCK.trade.selected = 1; MOCK.advance(1)
+  card = _G.LevelingCodexCraftProfit
+  t = card and card:IsShown() and MOCK.textUnder(card) or ""
+  check(not block:IsShown() and t:find("Elixir of Agility", 1, true) and t:find("Leaded Vial (vendor)", 1, true),
+    "no reagent frames: the card below the window")
+  check(card.icon and card.icon:GetTexture() ~= nil and card:IsMouseEnabled() ~= true, "the card's icon, no mouse")
   closeCraft()
-  check(not card:IsShown(), "the card hides with the window")
+  check(not card:IsShown() and not block:IsShown(), "everything hides with the window")
 end
 
 function S.craftLeatherworking()

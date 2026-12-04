@@ -133,14 +133,38 @@ end
 ----------------------------------------------------------------------------
 
 local WIPE = { "The party fell before %boss% in %dungeon%. Back to the entrance, and again",
-  "Wiped on %boss% in %dungeon%: everyone down, nobody standing", "%boss% sent the whole party to the graveyard in %dungeon%" }
-local RUN = { "Spent %time% in %dungeon%%with%: %bosses%", "Came out of %dungeon% after %time%%with%: %bosses%" }
-local RUN_HARD = { "A hard-won run: %time% in %dungeon%%with%, %bosses% and %wipes% along the way" }
+  "Wiped on %boss% in %dungeon%: everyone down, nobody standing", "%boss% sent the whole party to the graveyard in %dungeon%",
+    "The whole party went down to %boss% in %dungeon%. Run back, try again",
+    "%boss% won that round in %dungeon%. Everyone to the spirit healer" }
+local RUN = { "Spent %time% in %dungeon%%with%: %bosses%", "Came out of %dungeon% after %time%%with%: %bosses%",
+    "Walked out of %dungeon% after %time%%with%, with %bosses% behind you",
+    "%time% in the dark of %dungeon%%with%: %bosses%, and the daylight never looked so good",
+    "Cleared what you could of %dungeon% in %time%%with%: %bosses%",
+    "Back out of %dungeon% after %time%%with%, bags heavier: %bosses%" }
+local RUN_HARD = { "A hard-won run: %time% in %dungeon%%with%, %bosses% and %wipes% along the way",
+    "%dungeon% fought for every inch: %time%%with%, %bosses%, and %wipes% before it gave in",
+    "Earned every coin in %dungeon%: %time%%with%, %wipes% and %bosses% in the end",
+    "A long, bruising run through %dungeon%%with%: %time%, %wipes%, %bosses%" }
 local RUN_FAIL = { "Left %dungeon% after %time%%with% without a single boss down. Another day",
-  "%dungeon% won this time: %time% inside%with%, no boss down" }
-local BG_IN = { "Answered the call to arms at %bg%", "Marched into %bg% with banners raised" }
-local BG_WON = { "Victory at %bg%! The %side% carried the day", "Won the field at %bg% for the %side%" }
-local BG_LOST = { "Defeat at %bg%. The %foe% held the field this time", "Fell back from %bg%: the %foe% won the day" }
+  "%dungeon% won this time: %time% inside%with%, no boss down",
+    "Turned back from %dungeon% after %time%%with%, every boss still standing",
+    "%time% in %dungeon%%with% and nothing to show for it but repair bills",
+    "Retreated from %dungeon% after %time%%with%. The bosses will keep" }
+local BG_IN = { "Answered the call to arms at %bg%", "Marched into %bg% with banners raised",
+    "Took up arms at %bg%",
+    "Joined the fight for %bg%",
+    "Rode out to %bg% when the horns sounded",
+    "Stepped onto the field at %bg%, weapon ready" }
+local BG_WON = { "Victory at %bg%! The %side% carried the day", "Won the field at %bg% for the %side%",
+    "%bg% is won! The %side% hold the field",
+    "Raised the banner of the %side% over %bg%",
+    "Victory for the %side% at %bg%, and you were there for it",
+    "Fought at %bg% and came home a winner for the %side%" }
+local BG_LOST = { "Defeat at %bg%. The %foe% held the field this time", "Fell back from %bg%: the %foe% won the day",
+    "Lost %bg% to the %foe%. There will be another day",
+    "The %foe% took %bg% this time; you made them work for it",
+    "Beaten at %bg%. The %foe% will hear from you again",
+    "Defeat at %bg%: the %foe% had the numbers" }
 for _, s in ipairs({ "Everyone down before %boss% in %dungeon%. A long run back from the graveyard",
   "%boss% wiped the floor with the party in %dungeon%. Regroup, rebuff, again",
   "The pull on %boss% in %dungeon% went wrong, and then very wrong",
