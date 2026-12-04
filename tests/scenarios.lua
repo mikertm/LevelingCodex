@@ -10250,6 +10250,35 @@ function S.talentPathLost()
   win():Hide()
 end
 
+-- A saved path your spent talents don't follow (Michael, 2026-12-04: a Protection warrior on a saved Arms-like
+-- path got Mortal Strike in Fight and on the trainer): a chat line and a card; clicking it switches the path.
+function S.talentPathMismatch()
+  if not D() or MOCK.class ~= "WARRIOR" then return end
+  local ns = MOCK.ns
+  if not ns.traitRanks then return end
+  ns.setTalentPath("arms")
+  seedTraitRanks(D().plan, 30)
+  if toast() then MOCK.fire(toast(), "OnMouseUp", "RightButton"); MOCK.advance(1.5) end
+  MOCK.chat = {}
+  MOCK.event("TRAIT_CONFIG_UPDATED", 1)
+  MOCK.advance(4)
+  check(ns.traitRanks(), "the spent talents read")
+  local best, mine = ns.talentPathMismatch()
+  check(best and best.key == "guide" and mine and mine.key == "arms", "the talents follow the guide, the macros Arms: " ..
+    tostring(best and best.key) .. " / " .. tostring(mine and mine.key))
+  check(chatHas("your talents follow the Protection path, but the Codex is set to Arms"), "chat says so")
+  check(toast() and toast():IsShown() and MOCK.textUnder(toast()):find("YOUR TALENTS FOLLOW PROTECTION", 1, true), "the card says so")
+  MOCK.fire(toast(), "OnMouseUp", "LeftButton")
+  MOCK.advance(1)
+  check(LevelingCodexCharDB.talentPath == "guide", "clicking the card switches the path: " .. tostring(LevelingCodexCharDB.talentPath))
+  check(ns.talentPathMismatch() == nil, "no mismatch once switched")
+  for _, m in ipairs(ns.macrosFor(45)) do
+    check(not (m.body or ""):find("Mortal Strike", 1, true), "no Mortal Strike in the Protection macros: " .. m.name)
+  end
+  MOCK.advance(10)
+  MOCK.traitNodes = nil
+end
+
 -- The chosen path drives every talent display: chat, banner, This Level, the minimap tooltip and the
 -- trace in the talent window; a custom path's unplanned point says to plan it.
 function S.talentPathFollow()

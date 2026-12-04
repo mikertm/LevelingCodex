@@ -1157,7 +1157,7 @@ def main():
             for cls in ("DRUID", UNSUPPORTED):
                 runs.append(("%s/full/talent-path-api" % cls, cls, False, ["login", "talentPathApi"]))
             runs.append(("WARRIOR/full/talent-path-follow", "WARRIOR", False,
-                         ["makeTalentWindow:name:PlayerSpellsFrame:all", "login", "talentPathFollow"]))
+                         ["makeTalentWindow:name:PlayerSpellsFrame:all", "login", "talentPathFollow", "talentPathMismatch"]))
         runs.append(("WARRIOR/%s/talent-path-trainer" % variant, "WARRIOR", minimal, ["login", "talentTrainerPath"]))
         runs.append(("WARRIOR/%s/talent-custom" % variant, "WARRIOR", minimal, ["login", "talentCustom"]))
         runs.append(("WARRIOR/%s/quest-icon-art" % variant, "WARRIOR", minimal, ["questIconArt"]))
