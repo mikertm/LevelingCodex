@@ -9395,8 +9395,8 @@ function S.lostSavedVariables()
     MOCK.event("PLAYER_LEVEL_UP", level)
     MOCK.advance(1.5)
     -- the set your path gives (the class runs spend a spec path's talents first: that path's macros)
-    for _, m in ipairs(MOCK.ns.pathMacros()) do
-      if level >= m.lo and level <= m.hi then
+    for _, m in ipairs(MOCK.ns.macrosFor(level)) do
+      do
         local i = GetMacroIndexByName(m.name)
         if i > 0 then check(MOCK.macros[i].body == m.body, m.name .. " follows level " .. level .. " without saved variables") end
       end
@@ -10343,7 +10343,7 @@ function S.pathMacros()
       check(set, p.key .. " has its own macros")
       if set then
         ns.setTalentPath(p.key)
-        check(ns.pathMacros() == set, p.key .. ": the macros follow the path")
+        check(ns.pathMacros() == ns.withCommonMacros(set), p.key .. ": the macros follow the path")
         MOCK.macros, MOCK.chat = {}, {}
         local levels = { 60 }
         for _, m in ipairs(set) do levels[#levels + 1] = m.lo end
@@ -10352,7 +10352,7 @@ function S.pathMacros()
           slash("macros")
           for _, m in ipairs(set) do
             if level >= m.lo and level <= m.hi then
-              check(installedMacroBody(m.name) == m.body, p.key .. " " .. m.name .. " at " .. level)
+              check(installedMacroBody(m.name) == (m.smart and ns.smartBody(m.smart) or m.body), p.key .. " " .. m.name .. " at " .. level)
             end
           end
         end
@@ -10377,7 +10377,7 @@ function S.pathMacros()
     local set = sets[p.key]
     if set and not moved then
       for _, m in ipairs(set) do
-        if 60 >= m.lo and 60 <= m.hi and installedMacroBody(m.name) and installedMacroBody(m.name) ~= m.body then
+        if not m.smart and 60 >= m.lo and 60 <= m.hi and installedMacroBody(m.name) and installedMacroBody(m.name) ~= m.body then
           moved = { p = p, m = m }
           break
         end
@@ -10441,6 +10441,131 @@ function S.oldMacroBodies()
     if tried >= 3 then break end
   end
   MOCK.macros = {}
+end
+
+-- Smart macros (PathMacros.lua's COMMON_MACROS): Potion and Eat & drink (Eat for rage and energy users) name the
+-- best consumables in your bags for your level, follow the bags out of combat only, stay the Codex's without saved
+-- variables, and never touch a macro of yours under the same name. /codex macros tidy deletes Codex macros your
+-- path no longer uses, and only those.
+function S.smartMacros()
+  if not D() then return end
+  local ns = MOCK.ns
+  local mana = MOCK.class ~= "WARRIOR" and MOCK.class ~= "ROGUE"
+  local eat = mana and "Eat & drink" or "Eat"
+  MOCK.macros, MOCK.chat = {}, {}
+  LevelingCodexCharDB.made = {}
+  MOCK.level = 20
+  MOCK.bagItems = {
+    { id = 5509, name = "Healthstone", level = 1, count = 1 },
+    { id = 858, name = "Lesser Healing Potion", level = 3, count = 2 },
+    { id = 929, name = "Healing Potion", level = 12, count = 3 },
+    { id = 3385, name = "Lesser Mana Potion", level = 14, count = 2 },
+    { id = 4541, name = "Freshly Baked Bread", level = 5, count = 10, spell = "Food" },
+    { id = 1179, name = "Ice Cold Milk", level = 5, count = 10, spell = "Drink" },
+    { id = 1205, name = "Melon Juice", level = 15, count = 10, spell = "Drink" },
+    { id = 8077, name = "Conjured Mineral Water", level = 35, count = 10, spell = "Drink" },
+    { id = 1251, name = "Linen Bandage", level = 0, count = 5 },
+    { id = 2672, name = "Stringy Wolf Meat", level = 0, itemLevel = 10, count = 4 },
+    { id = 4593, name = "Bristle Whisker Catfish", level = 15, itemLevel = 25, count = 3, spell = "Food" },
+  }
+  MOCK.petDiet = { "Meat" }
+  slash("macros")
+  local potion = installedMacroBody("Potion")
+  if MOCK.minimal then
+    -- no bag API: the stand-ins, still made and still the Codex's
+    check(potion == "#showtooltip\n/use item:118", "Potion: a stand-in without the bag API")
+    check(installedMacroBody(eat), eat .. ": made without the bag API")
+    MOCK.bagItems, MOCK.macros = {}, {}
+    return
+  end
+  check(potion == "#showtooltip\n/use item:5509\n/use item:929", "Potion: the healthstone, then the best potion (" .. tostring(potion) .. ")")
+  local want = mana and ("#showtooltip\n" .. (MOCK.class == "DRUID" and "/cancelform [nocombat]\n" or "") ..
+    "/use [combat] item:3385\n/use [nocombat] item:4593\n/use [nocombat] item:1205")
+    or "#showtooltip\n/use [combat,@player] item:1251\n/use [nocombat] item:4593"
+  check(installedMacroBody(eat) == want, eat .. ": food and the best water you can drink at 20 (" .. tostring(installedMacroBody(eat)) .. ")")
+  check(not installedMacroBody(mana and "Eat" or "Eat & drink"), "only the version for this class")
+  if MOCK.class == "HUNTER" then
+    -- Feed pet: the best food in your bags your pet's diet allows (raw meat counts), no editing needed
+    check(installedMacroBody("Feed pet") == "#showtooltip Feed Pet\n/cast Feed Pet\n/use item:2672",
+      "Feed pet: the meat a meat-eater eats (" .. tostring(installedMacroBody("Feed pet")) .. ")")
+    MOCK.petDiet = { "Fish", "Meat" }
+    MOCK.event("BAG_UPDATE_DELAYED")
+    MOCK.advance(2)
+    check(installedMacroBody("Feed pet") == "#showtooltip Feed Pet\n/cast Feed Pet\n/use item:4593",
+      "Feed pet: the better fish once the pet eats fish")
+  end
+  MOCK.petDiet = nil
+  -- better water arrives: rewritten after the bag change, out of combat only
+  MOCK.level = 35
+  MOCK.combat = true
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.advance(2)
+  check(installedMacroBody(eat) == want, eat .. ": not edited in combat")
+  MOCK.combat = false
+  MOCK.event("PLAYER_REGEN_ENABLED")
+  MOCK.advance(2)
+  if mana then
+    check((installedMacroBody(eat) or ""):find("item:8077", 1, true), eat .. ": conjured water once you can drink it")
+  end
+  -- empty bags: a stand-in the macro still owns
+  MOCK.bagItems = {}
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.advance(2)
+  check(installedMacroBody("Potion") == "#showtooltip\n/use item:118", "Potion: a stand-in with empty bags")
+  if not MOCK.minimal then
+    -- no saved variables: the body alone says it is the Codex's
+    LevelingCodexCharDB.made = {}
+    MOCK.bagItems = { { id = 929, name = "Healing Potion", level = 12, count = 1 } }
+    MOCK.event("BAG_UPDATE_DELAYED")
+    MOCK.advance(2)
+    check(installedMacroBody("Potion") == "#showtooltip\n/use item:929", "Potion: followed without saved variables")
+    -- your own macro named Potion stays yours
+    MOCK.macros[GetMacroIndexByName("Potion")].body = "/say my potion"
+    LevelingCodexCharDB.made = {}
+    MOCK.event("BAG_UPDATE_DELAYED")
+    MOCK.advance(2)
+    check(installedMacroBody("Potion") == "/say my potion", "a macro of yours named Potion is never rewritten")
+    -- tidy: a Codex macro of a set your path doesn't use goes, one you edited stays
+    local keep = {}
+    for _, m in ipairs(ns.pathMacros()) do keep[m.name] = true end
+    local stray
+    for _, set in ipairs(ns.classMacroSets()) do
+      for _, m in ipairs(set) do
+        if not keep[m.name] and not stray and not m.smart then stray = m end
+      end
+    end
+    if not stray then
+      local paths = ns.talentPaths()
+      for _, p in ipairs(paths) do
+        if not p.guide and not p.custom and not stray then
+          ns.setTalentPath(p.key)
+          keep = {}
+          for _, m in ipairs(ns.pathMacros()) do keep[m.name] = true end
+          for _, m in ipairs(D().macros) do
+            if not keep[m.name] and not stray then stray = m end
+          end
+          if not stray then LevelingCodexCharDB.talentPath = nil; ns.talentVersion = ns.talentVersion + 1 end
+        end
+      end
+    end
+    if stray then
+      MOCK.chat = {}
+      MOCK.macros[#MOCK.macros + 1] = { name = stray.name, icon = 134400, body = stray.body, perChar = true }
+      MOCK.macros[#MOCK.macros + 1] = { name = "Mine", icon = 134400, body = "/say mine", perChar = true }
+      slash("macros")
+      check(chatHas("/codex macros tidy"), "setup names the old macros and how to tidy them")
+      slash("macros tidy")
+      check(GetMacroIndexByName(stray.name) == 0, stray.name .. ": an old Codex macro is deleted")
+      check(GetMacroIndexByName("Mine") > 0 and installedMacroBody("Potion") == "/say my potion", "your own macros stay")
+      check(chatHas("deleted 1 old Codex macro"), "chat says what was deleted")
+      MOCK.chat = {}
+      slash("macros tidy")
+      check(chatHas("no old Codex macros"), "a second tidy finds nothing")
+    end
+    LevelingCodexCharDB.talentPath = nil
+    ns.talentVersion = ns.talentVersion + 1
+  end
+  MOCK.bagItems, MOCK.macros = {}, {}
 end
 
 -- Macros tab: each macro on its controller button and its key, drawn as glyphs and keycaps.
@@ -11959,6 +12084,12 @@ function S.craftProfit()
   MOCK.trade.recipes = { { "Elixir of Agility", "optimal", 3 }, { "Stonescale Oil", "easy", 0 } }
   MOCK.trade.selected = 0
   MOCK.trade.layout()
+  -- the classic details pane: its scroll child and three reagent frames (two to a row)
+  local child = CreateFrame("Frame", "TradeSkillDetailScrollChildFrame", TradeSkillFrame); child:SetSize(300, 380)
+  for i = 1, 8 do
+    local r = CreateFrame("Frame", "TradeSkillReagent" .. i, child); r:SetSize(147, 43)
+    if i > 3 then r:Hide() end
+  end
   MOCK.openMerchant{ items = { { id = 3372, name = "Leaded Vial", price = 80 } } }
   MOCK.advance(3.5); MOCK.closeMerchant()
   check((ns.db().vendorCosts or {})["Leaded Vial"] == 80, "a vendor's prices are remembered for craft costs")
@@ -11966,40 +12097,48 @@ function S.craftProfit()
   ns.auction.record(3821, "Goldthorn", 2500, 30)
   ns.auction.record(8949, "Elixir of Agility", 9000, 12)
   openCraft()
-  local card = _G.LevelingCodexCraftProfit
-  check(not (card and card:IsShown()), "no profit card before a recipe is selected")
+  local block = _G.LevelingCodexCraftProfitInline
+  check(not (block and block:IsShown()), "no profit figures before a recipe is selected")
   MOCK.trade.selected = 1; MOCK.advance(1)
-  card = _G.LevelingCodexCraftProfit
-  local t = card and card:IsShown() and MOCK.textUnder(card) or ""
-  check(t:find("Elixir of Agility", 1, true) and t:find("Sells for", 1, true) and t:find("Materials", 1, true),
-    "the card prices the selected elixir")
-  check(t:find("Stranglekelp", 1, true) and t:find("Goldthorn", 1, true) and t:find("Leaded Vial (vendor)", 1, true),
-    "every material is listed, the vial at the vendor's price")
-  check(t:find("Craft it", 1, true) and t:find("more a craft than selling the materials", 1, true),
-    "9000 after the cut beats 4080 of materials: craft it")
-  check(t:find("your bags make 3", 1, true) and t:find("For all 3 your bags make", 1, true),
-    "what your bags make, and the profit on all of them")
-  check(card.icon and card.icon:GetTexture() ~= nil, "the item's icon")
-  check(card:IsMouseEnabled() ~= true, "the card never takes the mouse or the controller")
+  block = _G.LevelingCodexCraftProfitInline
+  local card = _G.LevelingCodexCraftProfit
+  check(block and block:IsShown() and not (card and card:IsShown()), "the figures sit inside the window, no card beside it")
+  check(block:GetParent() == child, "inside the details pane")
+  local _, rel, relPoint = block:GetPoint(1)
+  check(rel == TradeSkillReagent3 and relPoint == "BOTTOMLEFT", "under the last row of reagents")
+  local t = MOCK.textUnder(block)
+  check(t:find("Sells for, after the 5% cut", 1, true) and t:find("Materials", 1, true), "the elixir's price and its materials")
+  check(t:find("Craft it", 1, true) and t:find("For all 3 your bags make", 1, true), "9000 after the cut beats 4080: craft it, and all 3")
+  check(block:IsMouseEnabled() ~= true, "the block never takes the mouse or the controller")
   ns.auction.record(8949, "Elixir of Agility", 3000, 12); MOCK.advance(1)
-  t = MOCK.textUnder(card)
-  check(t:find("Sell the materials", 1, true) and t:find("Selling the materials gets you", 1, true), "a cheap elixir is a loss")
+  t = MOCK.textUnder(block)
+  check(t:find("Sell the materials", 1, true), "a cheap elixir is a loss")
+  TradeSkillReagent3:Hide(); MOCK.advance(1)
+  _, rel = block:GetPoint(1)
+  check(rel == TradeSkillReagent1, "two reagents: under the first row")
+  TradeSkillReagent3:Show()
   MOCK.trade.selected = 2; MOCK.advance(1)
-  t = card:IsShown() and MOCK.textUnder(card) or ""
-  check(t:find("Stonescale Oil", 1, true) and (t:find("Scan the auction house", 1, true) or t:find("No price yet", 1, true)),
-    "an unpriced item asks for a scan")
+  t = block:IsShown() and MOCK.textUnder(block) or ""
+  check(t:find("Scan the auction house", 1, true) or t:find("No price yet", 1, true), "an unpriced item asks for a scan")
   -- no auction price, but a vendor buys it: judged against the vendor
   MOCK.itemIDs["Stonescale Oil"] = 13423
   ns.auction.record(13422, "Stonescale Eel", 5, 20); MOCK.advance(1)
-  t = MOCK.textUnder(card)
-  check(t:find("A vendor pays", 1, true) and t:find("selling it to a vendor", 1, true)
-    and t:find("No auction price yet", 1, true), "a vendor price stands in for a missing auction price")
+  t = MOCK.textUnder(block)
+  check(t:find("A vendor pays", 1, true) and t:find("judged against the vendor", 1, true), "a vendor price stands in for a missing auction price")
   ns.db().noCraftProfit = true; MOCK.advance(1)
-  check(not card:IsShown(), "the setting turns the card off")
+  check(not block:IsShown(), "the setting turns the figures off")
   ns.db().noCraftProfit = nil; MOCK.advance(1)
-  check(card:IsShown(), "and back on")
+  check(block:IsShown(), "and back on")
+  -- a window whose reagent frames we can't find: the card below it, with every material
+  for i = 1, 8 do _G["TradeSkillReagent" .. i]:Hide() end
+  MOCK.trade.selected = 1; MOCK.advance(1)
+  card = _G.LevelingCodexCraftProfit
+  t = card and card:IsShown() and MOCK.textUnder(card) or ""
+  check(not block:IsShown() and t:find("Elixir of Agility", 1, true) and t:find("Leaded Vial (vendor)", 1, true),
+    "no reagent frames: the card below the window")
+  check(card.icon and card.icon:GetTexture() ~= nil and card:IsMouseEnabled() ~= true, "the card's icon, no mouse")
   closeCraft()
-  check(not card:IsShown(), "the card hides with the window")
+  check(not card:IsShown() and not block:IsShown(), "everything hides with the window")
 end
 
 function S.craftLeatherworking()
@@ -18803,4 +18942,37 @@ function S.auctionShopping()
   check(not MOCK.ns.auctionPanel.lastError, "the page draws without errors: " .. tostring(MOCK.ns.auctionPanel.lastError))
   slash("debug")
   check(chatHas("shopping list: %d+ recipes known"), "/codex debug reports the shopping list")
+end
+
+-- Every Fly step counts as done anywhere in its town (questFlyAlreadyThere): an inn the route
+-- binds at near a Fly step's flight master must lie inside that reach, or logging in there leaves
+-- "Fly to X" on screen (Ironforge's inn is about 300 yd from its gryphon master).
+function S.questFlyTowns()
+  S.login()
+  local Q = MOCK.ns.quests
+  local reach = Q.FLY_TOWN
+  check(type(reach) == "number" and reach >= 300, "a Fly step reaches across its town: " .. tostring(reach))
+  local checked = 0
+  for _, fac in ipairs({ "ALLIANCE", "HORDE" }) do
+    local inns, flies = {}, {}
+    for _, sec in ipairs(LevelingCodexQuests[fac].sections) do
+      for _, s in ipairs(sec.steps) do
+        if s.map and s.x then
+          if s.type == "sethearth" then inns[#inns + 1] = s end
+          if s.type == "fly" then flies[#flies + 1] = { s = s, sec = sec.id } end
+        end
+      end
+    end
+    for _, f in ipairs(flies) do
+      for _, inn in ipairs(inns) do
+        local d = Q.worldYards(f.s, inn)
+        if d and d < 600 then
+          checked = checked + 1
+          check(d <= reach, fac .. " " .. f.sec .. ": the " .. tostring(inn.bind) .. " inn is "
+            .. math.floor(d) .. " yd from the " .. tostring(f.s.flight) .. " flight master")
+        end
+      end
+    end
+  end
+  check(checked > 10, "fly steps with an inn in town were checked: " .. checked)
 end

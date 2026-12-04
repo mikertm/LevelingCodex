@@ -185,7 +185,7 @@ SlashCmdList.LEVELINGCODEX = function(msg)
   if cmd == "" then
     ns.toggleWindow()
   elseif cmd == "macros" then
-    ns.setupMacros(false)
+    if rest == "tidy" then ns.tidyMacros() else ns.setupMacros(false) end
   elseif cmd == "pad" and ns.PADS[rest] then
     db.pad = rest
     ns.say("showing " .. rest .. " button names.")
@@ -252,7 +252,7 @@ SlashCmdList.LEVELINGCODEX = function(msg)
   elseif cmd == "debug" then
     for _, line in ipairs(ns.debugLines()) do ns.say(line) end
   else
-    ns.say("/codex opens the guide - everything else is under its Settings button (also in Esc > Options > AddOns > Leveling Codex, or /codex options). Also: /codex macros, /codex resync (find your guide step again from your quest log), /codex tactics [name] (post the current boss tactics to your party, or whisper them), /codex packs (installed guide packs and their problems), /codex tabs (other addons' tabs and Journey entries), /codex mail (take all at a mailbox), /codex way (point the arrow at the trainer or vendor a profession card named), /codex add [name] (add your target or a name to your journey), /codex sign, /codex camp (your camp buffs), /codex test, /codex reset, /codex debug")
+    ns.say("/codex opens the guide - everything else is under its Settings button (also in Esc > Options > AddOns > Leveling Codex, or /codex options). Also: /codex macros (and /codex macros tidy: delete old Codex macros your path no longer uses), /codex resync (find your guide step again from your quest log), /codex tactics [name] (post the current boss tactics to your party, or whisper them), /codex packs (installed guide packs and their problems), /codex tabs (other addons' tabs and Journey entries), /codex mail (take all at a mailbox), /codex way (point the arrow at the trainer or vendor a profession card named), /codex add [name] (add your target or a name to your journey), /codex sign, /codex camp (your camp buffs), /codex test, /codex reset, /codex debug")
   end
 end
 

@@ -442,30 +442,37 @@ function ns.renderTalents(V)
     y = y + 14
   end
 
-  -- every point in order (click one to see that level)
-  T("EVERY POINT, IN ORDER", 0, y, W, "label", C.gold)
-  T("click a level to open it", 0, y, W - 6, "small", C.dim, "RIGHT")
-  y = y + 20
+  -- every point in order (click one to see that level), on its own card
+  local K = ns.art.book.kit
+  local listTop = y
+  y = y + 12
+  K.label(U, "EVERY POINT, IN ORDER", 14, y, W - 200)
+  T("click a level to open it", 0, y, W - 16, "small", C.dim, "RIGHT")
+  y = y + 24
   local me = UnitLevel("player")
+  local L, R = 8, W - 8
   for l = 10, 60 do
     local hit, rank, text = ns.talentAt(l)
     if hit or ns.talentUnplanned(l) then
-      if l == V then U.rect(0, y, W, 28, accent(0.18), nil, 2) end
-      if l == me then U.rect(0, y, 3, 28, C.edge, "border") end
-      T(tostring(l), 8, y + 7, 30, "label", l <= me and C.goldDim or C.gold, "RIGHT")
+      if l == V then U.rect(L, y, R - L, 28, accent(0.18), nil, 2)
+      elseif l % 2 == 0 then U.rect(L, y, R - L, 28, { 1, 1, 1, 0.025 }) end
+      if l == me then U.rect(L, y, 3, 28, C.edge, "border") end
+      T(tostring(l), L + 8, y + 7, 30, "label", l <= me and C.goldDim or C.gold, "RIGHT")
       if hit then
-        U.icon(hit.icon, 46, y + 2, 24, hit.name, plain(text))
-        T(hit.name .. "  " .. rank .. "/" .. hit.max, 80, y + 7, 330, "body", l < me and C.dim or C.light)
-        T(hit.tree, 0, y + 8, W - 10, "small", C.dim, "RIGHT")
-        U.hit(0, y, W, 28, "Level " .. l .. ": " .. hit.name .. " " .. rank .. "/" .. hit.max, plain(text),
+        U.icon(hit.icon, L + 46, y + 2, 24, hit.name, plain(text))
+        T(hit.name .. "  " .. rank .. "/" .. hit.max, L + 80, y + 7, 330, "body", l < me and C.dim or C.light)
+        T(hit.tree, 0, y + 8, R - 10, "small", C.dim, "RIGHT")
+        U.hit(L, y, R - L, 28, "Level " .. l .. ": " .. hit.name .. " " .. rank .. "/" .. hit.max, plain(text),
           function() U.openLevel(l) end)
       else
-        T("Not planned yet", 80, y + 7, 330, "body", C.dim)
-        U.hit(0, y, W, 28, "Level " .. l .. ": not planned yet", "Place this point in the tree above.",
+        T("Not planned yet", L + 80, y + 7, 330, "body", C.dim)
+        U.hit(L, y, R - L, 28, "Level " .. l .. ": not planned yet", "Place this point in the tree above.",
           function() U.openLevel(l) end)
       end
       y = y + 30
     end
   end
+  y = y + 8
+  U.box(0, listTop, W, y - listTop, C.panel, C.edgeSoft or C.edge)
   return y + 8
 end

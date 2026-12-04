@@ -894,7 +894,7 @@ local function roadStrip(V, y)
   local n = last - first + 1
   local gap = 6
   local cw = math.floor((W - gap * (n - 1)) / n)
-  local ch = 82
+  local ch = 96
   y = y + cardLabel("THE ROAD AHEAD", 0, y, W - 120)
   T("click a level to open it", 0, y - 18, W, "small", C.dim, "RIGHT")
   y = y + 4
@@ -903,22 +903,30 @@ local function roadStrip(V, y)
     local x = i * (cw + gap)
     local here = l == V
     box(x, y, cw, ch, here and C.parch or C.panel, here and C.gold or C.edgeSoft)
+    if l == me and not here then rect(x + 1, y + 1, cw - 2, 2, C.gold) end
     local ink = here and C.ink or (l < me and C.dim or C.light)
     T((l == me and "YOU  " or "") .. "LEVEL " .. l, x + 4, y + 8, cw - 8, "label",
       here and C.inkSoft or (l == me and C.gold or C.dim), "CENTER")
     local tip = {}
     local h, r = ns.talentAt(l)
+    local t = ns.trainAt(l)
+    local function headline(file, text)
+      if file then kit().seal(ns.ui, file, x + math.floor(cw / 2) - 12, y + 26, 24) end
+      local _, fs = T(text, x + 6, y + (file and 54 or 38), cw - 12, "small", ink, "CENTER")
+      if fs and fs.SetWordWrap then fs:SetWordWrap(false) end
+    end
     if l >= 10 and h then
-      kit().seal(ns.ui, h.icon, x + math.floor(cw / 2) - 13, y + 28, 26)
+      headline(h.icon, plain(h.name))
       tip[#tip + 1] = "Talent: " .. h.name .. " " .. r .. "/" .. h.max
     elseif l >= 10 and ns.talentUnplanned(l) then
-      T("No point planned", x + 4, y + 34, cw - 8, "small", ink, "CENTER")
+      headline(nil, "No point planned")
       tip[#tip + 1] = "Your custom path has no point here yet."
+    elseif t and #t.spells > 0 then
+      headline(t.icons and t.icons[1], plain(((t.spells[1] or ""):gsub("%s*%(Rank %d+%)", ""))))
     else
-      T(l < 10 and "No talent yet" or "-", x + 4, y + 34, cw - 8, "small", ink, "CENTER")
+      headline(nil, "Nothing new")
     end
     local marks = {}
-    local t = ns.trainAt(l)
     if t and #t.spells > 0 then
       marks[#marks + 1] = { "TRAIN", C.gold }
       tip[#tip + 1] = "Trainer: " .. plain(table.concat(t.spells, ", "))
@@ -998,12 +1006,24 @@ renderers.level = function(V)
   btn("Set up macros", W - 156, y - 4, 140, function() ns.setupMacros(false) end, true,
     "Creates or updates this character's macros for your current level.")
   y = y + 28
-  for _, m in ipairs(list) do
+  local rule = C.edgeSoft or C.edge
+  for mi, m in ipairs(list) do
     sealIcon(m.icon, 20, y, 26, m.name, macroTip(m))
     T(m.name, 56, y + 6, 170, "body", C.light)
     local x = 236
     if m.pad ~= "" then x = x + padCombo(m.pad, x, y + 3) + 22 end
-    if m.kb ~= "" then keyCombo(m.kb, math.max(x, 406), y + 3) end
+    if m.kb ~= "" then x = math.max(x, 406) + keyCombo(m.kb, math.max(x, 406), y + 3) + 16 end
+    local tx = math.max(x, 470)
+    if m.lo == V then
+      kit().pill(ns.ui, "NEW", tx, y + 6, 38, C.green, 16)
+      tx = tx + 46
+    end
+    local what = (m.title and m.title ~= "" and m.title) or (m.tips and m.tips[1]) or ""
+    if what ~= "" and tx < W - 80 then
+      local _, fs = T(plain(what), tx, y + 8, W - 16 - tx, "small", C.dim)
+      if fs and fs.SetWordWrap then fs:SetWordWrap(false) end
+    end
+    if mi < #list then rect(16, y + 31, W - 32, 1, { rule[1], rule[2], rule[3], 0.35 }) end
     y = y + 34
   end
   if #list == 0 then y = y + T("No macros yet at this level.", 18, y, W - 36, "body", C.dim) + 6 end
@@ -1067,7 +1087,20 @@ renderers.trainer = function(V)
     if done then kit().pill(ns.ui, "TRAINED", W - 86, y - 3, 70, C.green, 18)
     elseif t.level == nextAt and not here then kit().pill(ns.ui, "NEXT", W - 86, y - 3, 70, C.gold, 18) end
     y = y + 20
-    y = y + spellIconsGrid(t, y, cx + 16, W - cx - 32, not here) + 6
+    if done then
+      -- a visit behind you folds to one line of what it taught (hover for the notes)
+      local names = {}
+      for _, sp in ipairs(t.spells) do names[#names + 1] = plain(sp) end
+      local h = T(table.concat(names, ",  "), cx + 16, y, W - cx - 32, "small", C.dim)
+      local notes = {}
+      for k, sp in ipairs(t.spells) do
+        notes[#notes + 1] = plain(sp) .. ((t.notes and t.notes[k] and t.notes[k] ~= "") and (": " .. plain(t.notes[k])) or "")
+      end
+      ns.ui.hit(cx, top, W - cx, h + 34, "Level " .. t.level .. " (trained)", table.concat(notes, "\n"))
+      y = y + h + 2
+    else
+      y = y + spellIconsGrid(t, y, cx + 16, W - cx - 32, not here) + 6
+    end
     box(cx, top, W - cx, y - top, here and C.parch or C.panel, here and C.edge or C.edgeSoft)
     -- the medallion on the line
     local mc = here and C.gold or (done and C.dim or C.goldDim or C.gold)
@@ -1481,7 +1514,7 @@ renderers.settings = function()
     tick("Profession skill-up cards", not db.noProfCards, function() db.noProfCards = not db.noProfCards end,
       "Shows a card for new steps, training or skill caps in every profession the Codex guides. Mining and Herbalism also announce new nodes.")
     tick("Show craft profit in the crafting window", not db.noCraftProfit, function() db.noCraftProfit = not db.noCraftProfit end,
-      "Under the crafting window, a card compares the selected item's auction price after the 5% cut with what its materials cost, from your auction scans and vendor prices.")
+      "Under the reagents in the crafting window, compares the selected item's auction price after the 5% cut with what its materials cost, from your auction scans and vendor prices.")
     y = y + 12
   end }
   sections[#sections + 1] = { "GATHERING", "Helpers", function()

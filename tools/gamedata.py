@@ -1471,6 +1471,30 @@ def audit_macros(macros, R, spell_level, rows_of, add, prefix, strict=False):
 PATH_MACROS = os.path.join(ROOT, "PathMacros.lua")
 
 
+def load_common_macros(path=PATH_MACROS):
+    """PathMacros.lua's ns.COMMON_MACROS: the smart macros every class gets on top of its path's set ([] without)."""
+    if not os.path.exists(path):
+        return []
+    import lupa.lua51 as lupa
+    lua = lupa.LuaRuntime(unpack_returned_tuples=True, encoding="utf-8")
+    ns = lua.table()
+    with open(path, encoding="utf-8") as f:
+        lua.execute("return function(src, ns) assert(loadstring(src))('LevelingCodex', ns) end")(f.read(), ns)
+    out = []
+    for i in sorted((ns.COMMON_MACROS or lua.table()).keys()):
+        t = ns.COMMON_MACROS[i]
+        m = {str(k): v for k, v in t.items()}
+        m["tips"] = [m["tips"][k] for k in sorted(m["tips"].keys())] if m.get("tips") else []
+        m["classes"] = sorted(str(k) for k in m["classes"].keys()) if m.get("classes") else None
+        out.append(m)
+    return out
+
+
+def common_for(cls, common):
+    """The common macros a class gets (a version without `classes` is everyone's)."""
+    return [m for m in common if not m.get("classes") or cls in m["classes"]]
+
+
 def load_path_macros(path=PATH_MACROS):
     """PathMacros.lua as Python data: (ns.PATH_MACROS, ns.OLD_MACRO_BODIES); ({}, {}) without the file."""
     if not os.path.exists(path):
@@ -1639,6 +1663,7 @@ def audit(data, ref, only=None, paths=None, path_macros=None, draft=False):
     res = []
     paths = load_paths() if paths is None else paths
     path_macros = load_path_macros()[0] if path_macros is None else path_macros
+    common = load_common_macros()
     for cls in CLASSES:
         if only and only.upper() != cls:
             continue
@@ -1711,7 +1736,8 @@ def audit(data, ref, only=None, paths=None, path_macros=None, draft=False):
 
         # --- macros: the guide's (Data.lua), or a draft's `guide` set in its place
         guide_macros = (path_macros.get(cls) or {}).get("guide") if draft else None
-        audit_macros(guide_macros if guide_macros is not None else d["macros"], R, spell_level, rows_of, add, "",
+        extra = common_for(cls, common)
+        audit_macros((guide_macros if guide_macros is not None else d["macros"]) + extra, R, spell_level, rows_of, add, "",
                      strict=guide_macros is not None)
         # --- each talent path's own macros (PathMacros.lua), with the talent spells that path takes
         plist = {P.get("key"): P for P in (paths.get(cls) or [])}
@@ -1727,7 +1753,7 @@ def audit(data, ref, only=None, paths=None, path_macros=None, draft=False):
                 continue
             path_learned = plan_audit(P["plan"], cls, R, lambda *a: None, "path")
             lv, rows = spell_lookup(R, path_learned)
-            audit_macros(ms, R, lv, rows, add, "path %s: " % key, strict=True)
+            audit_macros(ms + extra, R, lv, rows, add, "path %s: " % key, strict=True)
             for level in range(10, 61):
                 if not any(m["lo"] <= level <= m["hi"] for m in ms):
                     add("error", "path %s: no macro at level %d" % (key, level))
@@ -1956,6 +1982,7 @@ def macro_sheet(data, path_macros, cls, draft=False):
     out = []
     sets = [("guide", ((path_macros.get(cls) or {}).get("guide") if draft else None) or (data.get(cls) or {}).get("macros") or [])]
     sets += [(k, v) for k, v in sorted((path_macros.get(cls) or {}).items()) if k != "guide"]
+    sets += [("common (every set)", common_for(cls, load_common_macros()))]
     for key, ms in sets:
         out.append("## %s %s: %d macro versions" % (cls, key, len(ms)))
         for m in ms:

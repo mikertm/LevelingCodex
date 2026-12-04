@@ -287,8 +287,10 @@ function ns.setTalentPath(key, customPoints)
   local now, from = ns.pathMacros()
   if now ~= before and ns.D then
     if not ns.db().noAutoMacros and ns.setupMacros then ns.setupMacros(true) end
+    local retired = ns.retiredMacros and ns.retiredMacros() or {}
     ns.sayAs("talents", "your macros now follow the " .. (from and from.spec or ns.D.spec) .. " path. " .. ns.WHITE ..
-      "/codex macros|r sets up any new ones.")
+      "/codex macros|r sets up any new ones" .. (#retired > 0 and (", " .. ns.WHITE .. "/codex macros tidy|r deletes the " ..
+      #retired .. " this path doesn't use.") or "."))
   end
   return true
 end
@@ -355,22 +357,40 @@ function ns.macroPath()
 end
 
 -- The macro set you get (a path's own, else the guide's) and the path it belongs to.
+-- A set with PathMacros.lua's COMMON_MACROS for your class added (the smart Potion and Eat & drink), made once
+-- per set.
+local withCommon = setmetatable({}, { __mode = "k" })
+local function addCommon(set)
+  if not set then return set end
+  local cls = classToken()
+  local cached = withCommon[set]
+  if cached and cached.cls == cls then return cached.list end
+  local list = {}
+  for i, m in ipairs(set) do list[i] = m end
+  for _, m in ipairs(ns.COMMON_MACROS or {}) do
+    if not m.classes or m.classes[cls] then list[#list + 1] = m end
+  end
+  withCommon[set] = { cls = cls, list = list }
+  return list
+end
+ns.withCommonMacros = addCommon
+
 function ns.pathMacros()
   if not ns.D then return {} end
   local p = ns.macroPath()
   local sets = (ns.PATH_MACROS or {})[classToken()]
   local own = p and not p.guide and sets and sets[p.key]
-  if own then return own, p end
-  return ns.D.macros, pathByKey("guide")
+  if own then return addCommon(own), p end
+  return addCommon(ns.D.macros), pathByKey("guide")
 end
 
 -- Every macro set of your class, the guide's first: a macro the Codex made on any path is still its own.
 function ns.classMacroSets()
   local out = {}
-  if ns.D then out[1] = ns.D.macros end
+  if ns.D then out[1] = addCommon(ns.D.macros) end
   local sets = (ns.PATH_MACROS or {})[classToken()] or {}
   for _, p in ipairs(ns.talentPaths()) do
-    if sets[p.key] then out[#out + 1] = sets[p.key] end
+    if sets[p.key] then out[#out + 1] = addCommon(sets[p.key]) end
   end
   return out
 end
