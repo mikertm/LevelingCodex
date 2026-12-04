@@ -18743,6 +18743,54 @@ function S.journeyBattles()
   end
 end
 
+function S.journeyVerse()
+  S.login()
+  MOCK.advance(3)
+  local J = MOCK.ns.journey
+  local Vo = J.voice
+  -- the mood and time-of-day openers live where the chapters read them
+  check(Vo.L.moodBusy == nil and Vo.L.night == nil, "no mood opener sits in the place pools")
+  local busy = table.concat(Vo.M.moodBusy.fireside, "|")
+  check(busy:find("exclamation marks", 1, true), "the funny busy opener joined the chapter openers")
+  -- a capitalised placeholder falls back to its lower-case value
+  check(J.fill("%D% again.", { d = "the deadmines" }) == "The deadmines again.", "a capital placeholder borrows its lower-case value")
+  check(J.fill("%x%.", {}) == ".", "an unknown placeholder is still left out")
+  -- every voiced pool is plain text with filled placeholders and something in each voice
+  local bad
+  for _, pools in ipairs({ Vo.M, Vo.L, Vo.PREFACE }) do
+    for slot, t in pairs(pools) do
+      for _, voice in ipairs({ "chronicle", "fireside", "bard" }) do
+        for _, line in ipairs(t[voice] or {}) do
+          if line:find("[^\32-\126]") or #line > 220 then bad = slot .. ": " .. line end
+        end
+      end
+    end
+  end
+  check(not bad, "every chapter line is short plain ASCII: " .. tostring(bad))
+  check(#Vo.M.dgChurn.chronicle >= 2 and #Vo.PREFACE.known.bard >= 2 and #Vo.TRAITS.camper.aside.fireside >= 2,
+    "the thinnest pools got more lines")
+  -- a newer title (voiced asides) now gets its aside in chapters that show it
+  local traits = Vo.traits
+  Vo.traits = function() return { { "camper", 9 } } end
+  local lines = {}
+  for _, v in ipairs({ "chronicle", "fireside", "bard" }) do
+    for _, l in ipairs(Vo.TRAITS.camper.aside[v]) do lines[#lines + 1] = l end
+  end
+  local told = 0
+  local base = J.now() - 40 * 86400
+  for l = 5, 24 do
+    local events = { { t = base + l * 3600, k = "camp", l = l, m = 1429, x = 50, y = 50, s = "Made camp" },
+      { t = base + l * 3600 + 60, k = "quest", l = l, m = 1429, x = 50, y = 50, s = "Did a thing" } }
+    local ok, prose = pcall(Vo.chapterProse, l, events, nil, false)
+    check(ok, "a camper's chapter is told: " .. tostring(prose))
+    for _, a in ipairs(lines) do if ok and prose:find(a, 1, true) then told = told + 1; break end end
+  end
+  Vo.traits = traits
+  check(told >= 3, "the camper's aside closes some chapters (" .. told .. " of 20)")
+  -- the funny class moments and farewells grew
+  check(#J.mirth.LINES.WARRIOR >= 5 and #J.arms.FAREWELL_OLD >= 5, "class moments and farewells have more lines")
+end
+
 function S.journeyArms()
   MOCK.mapInfo = STATS_MAPS
   MOCK.lootItems[900101] = { name = "Rusty Sword", quality = 1, itemLevel = 5, slot = "INVTYPE_WEAPON" }
