@@ -76,6 +76,63 @@ Ho.DEEDS = {
   { "rares", "Hunter of the Rare", "Defeat 5 rare foes.", function(j, c) return n0(c.rare) >= 5 end },
 }
 
+-- More deeds (2026-12-04): the road, the deep, fortune and craft. A deed's 5th field is its group on the Trophies page.
+do
+  local function n(t) local k = 0; for _ in pairs(type(t) == "table" and t or {}) do k = k + 1 end; return k end
+  local function wild(j, kind) local w = type(j.wilds) == "table" and j.wilds[kind]; return type(w) == "table" and n0(w.n) or 0 end
+  local function topStanding(j)
+    local best = 0
+    for _, tier in pairs(type(j.standing) == "table" and j.standing or {}) do best = math.max(best, n0(tier)) end
+    return best
+  end
+  local function skies(j)
+    local seen, k = {}, 0
+    for _, e in ipairs(j.events or {}) do
+      if type(e.sky) == "string" and not seen[e.sky] then seen[e.sky] = true; k = k + 1 end
+    end
+    return k
+  end
+  local function holidays(j)
+    local k = 0
+    for _, r in pairs(type(j.holidays) == "table" and j.holidays or {}) do
+      if type(r) == "table" and (n(r.seen) > 0 or n0(r.quests) > 0 or n0(r.visits) > 0) then k = k + 1 end
+    end
+    return k
+  end
+  local MORE = {
+    { "halfway", "the Halfway Hero", "Reach level 30.", function() return n0(J.level()) >= 30 end, "Milestones" },
+    { "forty", "the Seasoned Rider", "Reach level 40 and ride a mount of your own.",
+      function(j) return n0(J.level()) >= 40 and j.mounted and true end, "Milestones" },
+    { "tireless", "the Tireless", "Hand in 250 quests.",
+      function(j, c) return math.max(n0(totals().quests), n0(c.quest)) >= 250 end, "Milestones" },
+    { "questwright", "Questwright", "Hand in 500 quests.",
+      function(j, c) return math.max(n0(totals().quests), n0(c.quest)) >= 500 end, "Milestones" },
+    { "unrelenting", "the Unrelenting", "Defeat 5,000 foes.", function() return n0(totals().kills) >= 5000 end, "Milestones" },
+    { "unscathed", "the Unscathed", "Reach level 20 without dying once.",
+      function(j) return n0(J.level()) >= 20 and n0(j.deaths) == 0 end, "Feats" },
+    { "dodger", "Death-Dodger", "Survive 10 close calls.", function(j) return n0(j.closeCalls) >= 10 end, "Feats" },
+    { "delver", "Delver of the Deep", "Finish 10 dungeon runs.",
+      function(j, c) return math.max(n0(c.run), tally(j, "runs"), n0(totals().dungeons)) >= 10 end, "Feats" },
+    { "dungeonlord", "Bane of the Deep", "Defeat 25 bosses.", function(j, c) return math.max(n0(c.boss), n0(totals().bosses)) >= 25 end, "Feats" },
+    { "victor", "the Victor", "Win 10 battlegrounds.", function(j) return tally(j, "bgWon") >= 10 end, "Feats" },
+    { "honoured", "Bearer of Honour", "Earn 100 honorable kills.", function(j) return tally(j, "honor") >= 100 end, "Feats" },
+    { "pathfinder", "the Pathfinder", "Discover 50 places.", function(j) return n0(j.placeN) >= 50 end, "The road" },
+    { "cartographer", "the Cartographer", "Discover 150 places.", function(j) return n0(j.placeN) >= 150 end, "The road" },
+    { "skyrider", "Sky-Rider", "Take 25 flights.", function() return n0(totals().flights) >= 25 end, "The road" },
+    { "everysky", "Child of Every Sky", "Live through 10 kinds of weather.", function(j) return skies(j) >= 10 end, "The road" },
+    { "festive", "the Festive", "Take part in 3 holidays.", function(j) return holidays(j) >= 3 end, "The road" },
+    { "exalted", "Friend of the Realm", "Become Exalted with a faction.", function(j) return topStanding(j) >= 8 end, "Fortune and craft" },
+    { "revered", "the Well-Regarded", "Become Revered with a faction.", function(j) return topStanding(j) >= 7 end, "Fortune and craft" },
+    { "angler", "the Patient Angler", "Catch 100 fish.", function(j) return wild(j, "fish") >= 100 end, "Fortune and craft" },
+    { "harvester", "Root-and-Ore", "Gather 250 times from veins and herbs.",
+      function(j) return wild(j, "mine") + wild(j, "herb") >= 250 end, "Fortune and craft" },
+    { "maker", "the Maker of Things", "Craft 100 items.", function(j) return tally(j, "crafted") >= 100 end, "Fortune and craft" },
+    { "merchant", "Merchant of Renown", "Sell 50 auctions.", function(j) return tally(j, "sold") >= 50 end, "Fortune and craft" },
+    { "befriended", "Friend to Many", "Spend time grouped with 10 people.", function(j) return n(j.pals) >= 10 end, "Fortune and craft" },
+  }
+  for _, d in ipairs(MORE) do Ho.DEEDS[#Ho.DEEDS + 1] = d end
+end
+
 local function journal()
   local j = J.data()
   if type(j.titlesSeen) ~= "table" then j.titlesSeen = {} end
@@ -123,7 +180,7 @@ function Ho.earned(j)
     end
   end
   for _, d in ipairs(Ho.DEEDS) do
-    if have["deed:" .. d[1]] then out[#out + 1] = { d[2], "deed:" .. d[1], "Deeds", d[3] } end
+    if have["deed:" .. d[1]] then out[#out + 1] = { d[2], "deed:" .. d[1], d[5] or "Deeds", d[3] } end
   end
   return out, have
 end
@@ -231,45 +288,215 @@ local function titlesCard(V, y)
   if #list == 0 then
     y = y + U.T("No titles yet. Keep going: the journal is watching what kind of hero you are.", 10, y, W - 20, "small", C.inkSoft) + 8
   end
-  local group
-  local col = 0
-  local cw = math.floor((W - 20) / 2)
+  -- one fold row per group; one group open at a time (the one you wear from, until you pick another)
+  local groups, byGroup = {}, {}
   for _, t in ipairs(list) do
-    if t[3] ~= group then
-      if col == 1 then y = y + 20; col = 0 end
-      group = t[3]
-      y = y + 4
-      U.T(group:upper(), 10, y, W - 20, "small", C.gold)
-      y = y + 16
-    end
-    local x = 10 + col * cw
-    local on = worn == t[1]
-    U.T((on and "> " or "") .. plain(t[1]), x + 4, y, cw - 8, "small", on and C.gold or (C.ink or C.light))
-    U.hit(x, y - 3, cw, 19, plain(t[1]), t[4] .. (on and "\nYou wear it now." or "\nClick to wear it."),
-      function() Ho.wear(t[1]); ns.ui.refresh() end, "Title " .. plain(t[1]))
-    col = col + 1
-    if col == 2 then col = 0; y = y + 20 end
+    if not byGroup[t[3]] then byGroup[t[3]] = {}; groups[#groups + 1] = t[3] end
+    table.insert(byGroup[t[3]], t)
   end
-  if col == 1 then y = y + 20 end
+  local wornGroup
+  for _, t in ipairs(list) do if t[1] == (type(worn) == "string" and worn or shown) then wornGroup = t[3] end end
+  if Ho.openGroup == nil then Ho.openGroup = wornGroup or false end
+  local cw = math.floor((W - 20) / 2)
+  local function foldRow(label, count, open, key, tip, onClick, mark)
+    U.rect(10, y + 20, W - 20, 1, C.inkSoft or C.dim)
+    U.fold(open, 10, y + 2)
+    U.T(label, 32, y + 3, W - 140, "small", C.gold)
+    U.T(mark and (mark .. "  -  " .. count) or count, W - 160, y + 3, 150, "small", C.inkSoft or C.dim, "RIGHT")
+    U.hit(10, y, W - 20, 20, label, tip, onClick, key)
+    y = y + 24
+  end
+  for _, g in ipairs(groups) do
+    local items = byGroup[g]
+    local open = Ho.openGroup == g
+    foldRow(g:upper(), #items == 1 and "1 title" or (#items .. " titles"), open, "Titles " .. g,
+      open and "Click to fold these titles away." or "Click to see these titles.",
+      function() Ho.openGroup = (Ho.openGroup ~= g) and g or false; ns.ui.refresh() end,
+      g == wornGroup and "wearing one" or nil)
+    if open then
+      local col = 0
+      for _, t in ipairs(items) do
+        local x = 10 + col * cw
+        local on = worn == t[1]
+        U.T((on and "> " or "") .. plain(t[1]), x + 22, y, cw - 26, "small", on and C.gold or (C.ink or C.light))
+        U.hit(x + 18, y - 3, cw - 18, 19, plain(t[1]), t[4] .. (on and "\nYou wear it now." or "\nClick to wear it."),
+          function() Ho.wear(t[1]); ns.ui.refresh() end, "Title " .. plain(t[1]))
+        col = col + 1
+        if col == 2 then col = 0; y = y + 20 end
+      end
+      if col == 1 then y = y + 20 end
+      y = y + 4
+    end
+  end
   local locked = Ho.locked(j)
   if #locked > 0 then
-    y = y + 6
-    U.T("NOT YET EARNED", 10, y, W - 20, "small", C.dim)
-    y = y + 16
-    col = 0
-    for _, t in ipairs(locked) do
-      local x = 10 + col * cw
-      U.T(plain(t[1]), x + 4, y, cw - 8, "small", C.dim)
-      U.hit(x, y - 3, cw, 19, plain(t[1]), t[2], nil, "Locked " .. plain(t[1]))
-      col = col + 1
-      if col == 2 then col = 0; y = y + 20 end
+    local open = Ho.openLocked == true
+    foldRow("NOT YET EARNED", #locked .. " to earn", open, "Titles not yet earned",
+      open and "Click to fold these away." or "Titles for deeds still ahead of you.",
+      function() Ho.openLocked = not open; ns.ui.refresh() end)
+    if open then
+      local col = 0
+      for _, t in ipairs(locked) do
+        local x = 10 + col * cw
+        U.T(plain(t[1]), x + 22, y, cw - 26, "small", C.dim)
+        U.hit(x + 18, y - 3, cw - 18, 19, plain(t[1]), t[2], nil, "Locked " .. plain(t[1]))
+        col = col + 1
+        if col == 2 then col = 0; y = y + 20 end
+      end
+      if col == 1 then y = y + 20 end
     end
-    if col == 1 then y = y + 20 end
   end
   return y + 8
 end
 J.moreTrophies = J.moreTrophies or {}
 table.insert(J.moreTrophies, 1, titlesCard)
+
+----------------------------------------------------------------------------
+-- The Trophies page: RECORDS AND CURIOSITIES (figures read from the journal and Stats' record)
+----------------------------------------------------------------------------
+local function charStats()
+  local ok, a, b = pcall(function() return ns.stats.data() end)
+  if not ok then return nil end
+  if ns.settingsLost then return a end
+  return b or a
+end
+local function span(seconds)
+  local d = J.draw and J.draw.duration
+  if d then local ok, t = pcall(d, seconds); if ok and t then return t end end
+  return math.floor(n0(seconds) / 60) .. " min"
+end
+local function commas(v) return ns.thousands and ns.thousands(math.floor(n0(v) + 0.5)) or tostring(math.floor(n0(v) + 0.5)) end
+
+-- { { label, value, note } } : the facts worth telling, strongest first.
+function Ho.facts(j)
+  j = j or J.data()
+  local out = {}
+  local function add(label, value, note) out[#out + 1] = { label, value, note } end
+  local st = charStats() or {}
+  local levels = type(st.levels) == "table" and st.levels or {}
+  local tot = type(st.totals) == "table" and st.totals or {}
+  -- quickest and longest levels (whole levels only: a record counted from part-way is left out)
+  local quick, slow, played, xp = nil, nil, 0, 0
+  for l, r in pairs(levels) do
+    if type(r) == "table" and n0(r.seconds) > 0 then
+      played, xp = played + n0(r.seconds), xp + n0(r.xp)
+      if not r.fromPct and n0(l) >= 2 and n0(l) < n0(J.level()) then
+        if not quick or r.seconds < quick[2] then quick = { l, r.seconds } end
+        if not slow or r.seconds > slow[2] then slow = { l, r.seconds } end
+      end
+    end
+  end
+  if quick then add("Quickest level", "Level " .. quick[1], "in " .. span(quick[2])) end
+  if slow and slow[1] ~= (quick and quick[1]) then add("Longest level", "Level " .. slow[1], span(slow[2]) .. " on it") end
+  if played >= 600 and xp > 0 then add("Experience per hour", commas(xp * 3600 / played), "across every level counted") end
+  -- busiest day, and the days on the road
+  local days, busiest, dayCount = {}, nil, 0
+  local dayOf = J.draw and J.draw.dayOf
+  for _, e in ipairs(j.events or {}) do
+    local d = dayOf and dayOf(j, e.t) or math.floor(n0(e.t) / 86400)
+    if not days[d] then days[d] = 0; dayCount = dayCount + 1 end
+    days[d] = days[d] + 1
+    if not busiest or days[d] > days[busiest] then busiest = d end
+  end
+  if busiest and days[busiest] >= 5 then add("Busiest day", "Day " .. busiest, days[busiest] .. " moments written") end
+  if dayCount >= 2 then
+    local run, best, list = 0, 0, {}
+    for d in pairs(days) do list[#list + 1] = d end
+    table.sort(list)
+    for i, d in ipairs(list) do
+      run = (i > 1 and d == list[i - 1] + 1) and run + 1 or 1
+      best = math.max(best, run)
+    end
+    add("Days on the road", tostring(dayCount), best >= 2 and ("longest run " .. best .. " days in a row") or "and counting")
+  end
+  -- the land of most quests, and where the time went
+  local byLand, topLand = {}, nil
+  for _, e in ipairs(j.events or {}) do
+    if e.k == "quest" and e.m then
+      local _, name = J.zoneOf(e.m)
+      if name then
+        byLand[name] = (byLand[name] or 0) + 1
+        if not topLand or byLand[name] > byLand[topLand] then topLand = name end
+      end
+    end
+  end
+  if topLand and byLand[topLand] >= 5 then add("Most quests in one land", plain(topLand), byLand[topLand] .. " quests") end
+  local zones = type(st.zones) == "table" and st.zones or {}
+  local home
+  for _, z in pairs(zones) do
+    if type(z) == "table" and n0(z.seconds) > 0 and (not home or z.seconds > home.seconds) then home = z end
+  end
+  if home and home.name and home.seconds >= 600 then add("Where the time went", plain(home.name), span(home.seconds) .. " there") end
+  -- fighting
+  local kills, deaths = n0(tot.kills), math.max(n0(tot.deaths), n0(j.deaths))
+  if kills >= 20 then
+    add("Foes per fall", deaths > 0 and commas(kills / deaths) or "No falls", deaths > 0 and (commas(kills) .. " foes, " .. deaths .. " falls") or (commas(kills) .. " foes and never a fall"))
+  end
+  local D = J.deeds
+  local ok, nem = pcall(function() return D and D.nemeses and D.nemeses()[1] end)
+  if ok and nem and n0(nem.n) >= 2 then add("Deadliest foe", plain(nem.name), "felled you " .. nem.n .. " times") end
+  -- the road
+  local miles = n0(j.walked) / 1760
+  if miles >= 1 then
+    add("Miles walked", string.format("%.1f", miles), n0(J.level()) > 1 and (string.format("%.1f", miles / n0(J.level())) .. " a level") or "and counting")
+  end
+  if n0(tot.flights) > 0 then add("Time in the sky", span(n0(tot.flightSeconds)), n0(tot.flights) .. " flights") end
+  -- hour of the day
+  if type(date) == "function" then
+    local hours, top = {}, nil
+    for _, e in ipairs(j.events or {}) do
+      local okd, d = pcall(date, "*t", n0(e.t))
+      if okd and type(d) == "table" and d.hour then
+        hours[d.hour] = (hours[d.hour] or 0) + 1
+        if not top or hours[d.hour] > hours[top] then top = d.hour end
+      end
+    end
+    if top and hours[top] >= 5 then
+      local h12 = top % 12 == 0 and 12 or top % 12
+      local when = top < 5 and "the small hours" or top < 12 and "the morning" or top < 18 and "the afternoon" or top < 22 and "the evening" or "late at night"
+      add("Favourite hour", h12 .. (top < 12 and " am" or " pm"), "most of your story happens in " .. when)
+    end
+  end
+  -- gold
+  local gin = 0
+  for _, v in pairs(type(tot.goldIn) == "table" and tot.goldIn or {}) do gin = gin + n0(v) end
+  if gin >= 10000 then add("Gold earned", ns.money and ns.money(gin) or tostring(gin), "everything that came into the purse") end
+  -- people and weather
+  local pals = 0
+  for _ in pairs(type(j.pals) == "table" and j.pals or {}) do pals = pals + 1 end
+  if pals > 0 then add("Fellow adventurers", tostring(pals), "people who shared the road a while") end
+  local Wx = J.weather
+  if Wx then
+    local count, best = {}, nil
+    for _, e in ipairs(j.events or {}) do
+      if type(e.sky) == "string" and Wx.SKIES[e.sky] then
+        count[e.sky] = (count[e.sky] or 0) + 1
+        if not best or count[e.sky] > count[best] then best = e.sky end
+      end
+    end
+    if best and count[best] >= 3 then add("Commonest weather", Wx.label(best), count[best] .. " moments under it") end
+  end
+  return out
+end
+
+local function factsCard(V, y)
+  local U, C, W = V.U, V.C, V.W
+  local ok, facts = pcall(Ho.facts)
+  if not ok then Ho.lastError = facts; facts = {} end
+  y = y + U.sectionTitle("RECORDS AND CURIOSITIES", y, #facts > 0 and (#facts .. " facts") or nil)
+  if #facts == 0 then
+    return y + U.T("Quickest levels, busiest days, deadliest foes and the weather you walked through are kept here as the story grows.",
+      10, y, W - 20, "small", C.inkSoft) + 8
+  end
+  for _, f in ipairs(facts) do
+    U.T(f[1], 10, y, math.floor(W * 0.45), "small", C.inkSoft)
+    U.T(f[2], math.floor(W * 0.45), y, W - math.floor(W * 0.45) - 10, "small", C.gold, "RIGHT")
+    y = y + 15
+    y = y + U.T(f[3], 18, y, W - 28, "small", C.ink or C.light) + 6
+  end
+  return y + 4
+end
+table.insert(J.moreTrophies, 2, factsCard)
 
 ----------------------------------------------------------------------------
 -- Band superlatives

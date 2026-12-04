@@ -10250,6 +10250,35 @@ function S.talentPathLost()
   win():Hide()
 end
 
+-- A saved path your spent talents don't follow (Michael, 2026-12-04: a Protection warrior on a saved Arms-like
+-- path got Mortal Strike in Fight and on the trainer): a chat line and a card; clicking it switches the path.
+function S.talentPathMismatch()
+  if not D() or MOCK.class ~= "WARRIOR" then return end
+  local ns = MOCK.ns
+  if not ns.traitRanks then return end
+  ns.setTalentPath("arms")
+  seedTraitRanks(D().plan, 30)
+  if toast() then MOCK.fire(toast(), "OnMouseUp", "RightButton"); MOCK.advance(1.5) end
+  MOCK.chat = {}
+  MOCK.event("TRAIT_CONFIG_UPDATED", 1)
+  MOCK.advance(4)
+  check(ns.traitRanks(), "the spent talents read")
+  local best, mine = ns.talentPathMismatch()
+  check(best and best.key == "guide" and mine and mine.key == "arms", "the talents follow the guide, the macros Arms: " ..
+    tostring(best and best.key) .. " / " .. tostring(mine and mine.key))
+  check(chatHas("your talents follow the Protection path, but the Codex is set to Arms"), "chat says so")
+  check(toast() and toast():IsShown() and MOCK.textUnder(toast()):find("YOUR TALENTS FOLLOW PROTECTION", 1, true), "the card says so")
+  MOCK.fire(toast(), "OnMouseUp", "LeftButton")
+  MOCK.advance(1)
+  check(LevelingCodexCharDB.talentPath == "guide", "clicking the card switches the path: " .. tostring(LevelingCodexCharDB.talentPath))
+  check(ns.talentPathMismatch() == nil, "no mismatch once switched")
+  for _, m in ipairs(ns.macrosFor(45)) do
+    check(not (m.body or ""):find("Mortal Strike", 1, true), "no Mortal Strike in the Protection macros: " .. m.name)
+  end
+  MOCK.advance(10)
+  MOCK.traitNodes = nil
+end
+
 -- The chosen path drives every talent display: chat, banner, This Level, the minimap tooltip and the
 -- trace in the talent window; a custom path's unplanned point says to plan it.
 function S.talentPathFollow()
@@ -10325,6 +10354,42 @@ function S.talentTrainerPath()
   check(not MOCK.textUnder(win()):find("These macros are built for", 1, true), "no note on the guide path")
   win():Hide()
   LevelingCodexCharDB.talentPath = nil
+end
+
+-- The Trainer tab reads your spellbook: a reached visit whose spells you haven't learned says TO TRAIN,
+-- one you trained says TRAINED, and without a spellbook a reached visit only says REACHED.
+function S.trainerKnown()
+  if not D() then return end
+  local ns = MOCK.ns
+  local book, owedName = {}, nil
+  for _, t in ipairs(ns.trainVisits()) do
+    if t.level <= 20 then
+      for _, sp in ipairs(t.spells) do
+        local name, rank = ns.plain(sp):match("^(.-)%s*%(Rank (%d+)%)%s*$")
+        name = name or ns.plain(sp)
+        if not owedName and t.level >= 12 then owedName = name
+        else book[#book + 1] = { name, rank and ("Rank " .. rank) or "" } end
+      end
+    end
+  end
+  if not owedName then return end
+  -- keep the owed spell out entirely (a lower rank of it would still count as not learned)
+  local kept = {}
+  for _, b in ipairs(book) do if b[1] ~= owedName then kept[#kept + 1] = b end end
+  MOCK.spellBook = kept
+  openAt(20, "Trainer")
+  local text = MOCK.textUnder(win())
+  if GetNumSpellTabs then -- the minimal client has no spellbook
+    check(text:find("TO TRAIN", 1, true), "an unlearned spell shows TO TRAIN")
+    check(text:find("TRAINED", 1, true), "learned visits show TRAINED")
+  end
+  MOCK.spellBook = nil
+  click(win(), "This Level")
+  click(win(), "Trainer")
+  text = MOCK.textUnder(win())
+  check(text:find("REACHED", 1, true), "without a spellbook a reached visit says REACHED")
+  check(not text:find("TO TRAIN", 1, true), "without a spellbook nothing is owed")
+  win():Hide()
 end
 
 -- Every spec path has its own macro set (PathMacros.lua): choosing the path gives its macros at every
@@ -18508,6 +18573,54 @@ function S.journeyExplore()
   check(J.pageError == nil and (J.voice.lastError == nil), "the book draws with the new moments: " .. tostring(J.pageError or J.voice.lastError))
 end
 
+-- The sky the journal pictures (JourneyWeather.lua): stamped on moments, told on some quests, in chapters,
+-- today's entry and Trophies.
+function S.journeyWeather()
+  MOCK.mapInfo = STATS_MAPS
+  S.login()
+  MOCK.advance(3)
+  local J = MOCK.ns.journey
+  local Wx = J.weather
+  local function ascii(s) return type(s) == "string" and not s:find("[\128-\255]") and not s:find("%%") end
+  check(Wx, "the weather module loads")
+  -- the mock has no date(): the season comes from the journal's idea of today
+  local today = J.mirth.today
+  J.mirth.today = function() return 1, 10 end
+  local winter = 1000
+  local snowy = {}
+  for _, k in ipairs(Wx.CLIMATES.Snow[1]) do snowy[k] = true end
+  check(snowy[Wx.sky("Dun Morogh", winter)], "Dun Morogh in January gets a winter sky: " .. tostring(Wx.sky("Dun Morogh", winter)))
+  check(Wx.sky("Dun Morogh", winter) == Wx.sky("Dun Morogh", winter + 60), "the sky holds for a while")
+  J.mirth.today = function() return 7, 2 end
+  local hot = Wx.sky("Tanaris", 1000)
+  J.mirth.today = today
+  check(hot == "heat" or hot == "sandstorm" or hot == "dust", "Tanaris in July is hot and dry: " .. tostring(hot))
+  for key, sky in pairs(Wx.SKIES) do
+    check(ascii(sky[1]) and ascii(sky[2]) and ascii(sky[3]), key .. " is ASCII")
+  end
+  if not MOCK.minimal then -- the minimal client gives no land to stand in
+    local e = J.add("level", "Reached level 5", "Level 5")
+    check(e and Wx.SKIES[e.sky or ""], "an outdoor moment gets its sky: " .. tostring(e and e.sky))
+    local tails = 0
+    for i = 1, 40 do
+      local q = J.add("quest", "Gathered linen for the tailor number " .. i, "Quest: Linen " .. i)
+      if q and q.s:find(", ", 1, true) then tails = tails + 1 end
+      check(q and ascii(q.s), "a quest line stays ASCII")
+    end
+    check(tails > 0 and tails < 30, "some quest moments carry their sky (" .. tails .. " of 40)")
+    local lines = J.tales.todayLines(0)
+    local said = false
+    for _, l in ipairs(lines) do if l:find("today", 1, true) and ascii(l) then said = true end end
+    check(said, "today's entry tells the sky")
+  end
+  slash("")
+  click(win(), "Journey")
+  click(win(), "Trophies")
+  check(questText(win(), "UNDER EVERY SKY"), "Trophies has UNDER EVERY SKY")
+  click(win(), "Story")
+  check(J.pageError == nil and (J.voice.lastError == nil), "the pages draw: " .. tostring(J.pageError or J.voice.lastError))
+end
+
 -- Holidays and world events (JourneyHolidays.lua).
 function S.journeyHolidays()
   MOCK.mapInfo = STATS_MAPS
@@ -18534,7 +18647,7 @@ function S.journeyHolidays()
   local q = J.add("quest", "Turned in a quest", "Quest: Treats for Greatfather Winter", { q = 7023 })
   check(q.hol == "winter" and q.s:find("Treats for Greatfather Winter", 1, true), "a holiday quest gets the holiday's line: " .. q.s)
   local plainQ = J.add("quest", "Turned in a quest", "Quest: The Defias Brotherhood", { q = 65 })
-  check(plainQ.hol == nil and plainQ.s == "Turned in a quest", "other quests keep their own line")
+  check(plainQ.hol == nil and plainQ.s:find("^Turned in a quest"), "other quests keep their own line")
   local festive
   for l = 11, 29 do
     local lv = J.add("level", "Reached level " .. l, nil, { l = l })
@@ -18748,12 +18861,26 @@ function S.journeyHonours()
   check(questText(win(), "TITLES") and questText(win(), "Wearing: Keeper of Fools") and questText(win(), "NOT YET EARNED"),
     "the Trophies page lists your titles")
   check(J.pageError == nil and Ho.lastError == nil, "the Trophies page draws: " .. tostring(J.pageError or Ho.lastError))
+  check(questText(win(), "1 title") and not questText(win(), "Boss-Breaker"), "titles fold by group, locked ones folded away")
+  click(win(), "Titles not yet earned")
+  check(questText(win(), "Boss-Breaker"), "the locked titles open on a click")
+  click(win(), "Titles not yet earned")
   click(win(), "Title none")
   check(j.title == false and J.voice.epithet(j) == nil, "you can wear no title")
   click(win(), "Title auto")
   check(j.title == nil, "or let the journal choose")
   click(win(), "Title Keeper of Fools")
   check(j.title == "Keeper of Fools", "clicking a title wears it")
+  -- more deeds, and the facts card
+  j.placeN = 50
+  Ho.check(true)
+  check(Ho.isEarned("the Pathfinder"), "discovering 50 places earns the Pathfinder")
+  local facts = Ho.facts(j)
+  for _, f in ipairs(facts) do
+    check(type(f[1]) == "string" and not tostring(f[2]):find("[\128-\255]") and not f[3]:find("[\128-\255]"), "a fact is ASCII: " .. tostring(f[1]))
+  end
+  click(win(), "Trophies")
+  check(questText(win(), "RECORDS AND CURIOSITIES") and Ho.lastError == nil, "Trophies has RECORDS AND CURIOSITIES: " .. tostring(Ho.lastError))
   -- earned titles stay when the trait fades
   j.closeCalls = 12
   Ho.check(true)

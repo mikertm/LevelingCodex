@@ -1356,6 +1356,10 @@ C_Traits.GetDefinitionInfo = function(defID)
   return n and { spellID = n.spellID } or nil
 end
 function GetSpellInfo(id) return MOCK.spells[id] end
+-- The spellbook (classic tab calls): MOCK.spellBook = { { "Name", "Rank N" }, ... }; nil = no tabs.
+function GetNumSpellTabs() return MOCK.spellBook and 1 or 0 end
+function GetSpellTabInfo(tab) if MOCK.spellBook and tab == 1 then return "General", nil, 0, #MOCK.spellBook end end
+function GetSpellBookItemName(i) local s = MOCK.spellBook and MOCK.spellBook[i]; if s then return s[1], s[2] end end
 
 -- Minimap tracking (C_Minimap). MOCK.tracking[i] = { name, texture, active, category, spellID }.
 -- Like Classic, only one "spell" tracking is on at a time unless MOCK.multiTrack.
@@ -2354,7 +2358,7 @@ function MOCK.drag(f, dx, dy)
 end
 
 -- Remove the APIs a careful addon must not rely on.
-local OPTIONAL = { "Settings", "JoinTemporaryChannel", "GetChannelName", "LeaveChannelByName", "C_Timer", "C_Spell", "GetSpellInfo", "BackdropTemplateMixin", "CLASS_ICON_TCOORDS", "C_Texture", "SetPortraitToTexture",
+local OPTIONAL = { "Settings", "JoinTemporaryChannel", "GetChannelName", "LeaveChannelByName", "C_Timer", "C_Spell", "GetSpellInfo", "GetNumSpellTabs", "GetSpellTabInfo", "GetSpellBookItemName", "BackdropTemplateMixin", "CLASS_ICON_TCOORDS", "C_Texture", "SetPortraitToTexture",
   "GetPhysicalScreenSize",
   "C_ClassTalents", "C_Traits", "GetBuildInfo", "C_AddOns", "GetFileIDFromPath", "EnumerateFrames", "hooksecurefunc",
   "CreateColor", "GetMinimapShape", "PlaySound", "GetMacroInfo", "GetNumMacros", "C_Minimap", "UnitIsDeadOrGhost",
