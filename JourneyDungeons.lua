@@ -69,17 +69,28 @@ end
 ----------------------------------------------------------------------------
 local LOOT = { "Pulled %item% out of %dungeon%, still warm from its last owner", "Came out of %dungeon% with %item% in your bags",
   "%dungeon% gave up %item%, and you took it gladly", "Found %item% in the depths of %dungeon%",
-  "Prised %item% from %dungeon%: worth every wipe", "Walked away from a fallen foe in %dungeon% carrying %item%" }
+  "Prised %item% from %dungeon%: worth every wipe", "Walked away from a fallen foe in %dungeon% carrying %item%",
+    "Carried %item% up out of %dungeon% and into the light",
+    "%dungeon% paid you in %item% for your trouble" }
 local ROLL = { "Won the roll for %item% in %dungeon%. The dice were kind", "The dice smiled in %dungeon%: %item% is yours",
-  "Rolled high in %dungeon% and took home %item%", "Need, greed, and a lucky number: %item% from %dungeon%" }
+  "Rolled high in %dungeon% and took home %item%", "Need, greed, and a lucky number: %item% from %dungeon%",
+    "The dice tumbled your way in %dungeon%: %item%",
+    "Out-rolled the party in %dungeon% and walked off with %item%",
+    "Fortune favoured you in %dungeon%: %item%, won fair and square" }
 local CLUTCH = { "Stood alone among the fallen as %boss% went down in %dungeon%", "Half the party on the floor, and still %boss% fell in %dungeon%",
-  "Kept fighting over your friends' bodies until %boss% dropped in %dungeon%", "The last ones standing finished %boss% in %dungeon%" }
+  "Kept fighting over your friends' bodies until %boss% dropped in %dungeon%", "The last ones standing finished %boss% in %dungeon%",
+    "With the healer down, you held on and %boss% fell in %dungeon%",
+    "A desperate last stand in %dungeon%, and %boss% lost it",
+    "Not much health left, not much party left, and %boss% fell anyway in %dungeon%" }
 local FLOOR = { "Watched from the floor as the party finished %boss% in %dungeon%", "Died before %boss% did, but the party won the day in %dungeon%",
   "Lay face down in %dungeon% and listened to %boss% fall. It still counts",
     "Fell before %boss% did in %dungeon%, and the party carried it home",
     "From the floor of %dungeon% you saw %boss% go down. Teamwork" }
 local LEFT = { "%who% left the party partway through %dungeon%", "%who% walked out halfway through %dungeon%",
-  "%dungeon% lost a member: %who% left mid-run", "One gap in the line in %dungeon%: %who% was gone" }
+  "%dungeon% lost a member: %who% left mid-run", "One gap in the line in %dungeon%: %who% was gone",
+    "%who% dropped out of the run in %dungeon%; the rest pressed on",
+    "Somewhere in %dungeon%, %who% decided they had seen enough",
+    "%who% left %dungeon% early. Their loss" }
 local JOINED = { "%who% joined partway through %dungeon% to fill the gap", "A new face in %dungeon%: %who% took the empty spot",
   "%who% came running to %dungeon% to finish the run with you",
     "%who% answered the call and joined you in %dungeon%",

@@ -284,26 +284,44 @@ end
 
 local OPEN = {
   chronicle = { "The record first names %who% on day %day%, %where%: %what%, met when %name% was level %mine%.",
-    "On day %day% the chronicle takes note of %who%, %what%, %where%. %name% was level %mine% then." },
+    "On day %day% the chronicle takes note of %who%, %what%, %where%. %name% was level %mine% then.",
+    "Day %day% marks the first meeting with %who%, %what%, %where%; %name% was then level %mine%." },
   fireside = { "You remember meeting %who% %where%, on day %day%: %what%, and you were level %mine%.",
-    "It was day %day%, %where%, when %who% fell in with you: %what%. You were level %mine%." },
+    "It was day %day%, %where%, when %who% fell in with you: %what%. You were level %mine%.",
+    "Day %day%, %where%: you were level %mine% when %who%, %what%, came along." },
   bard = { "Sing of the day %who% joined the tale, %where%, day %day%: %what%, beside %name% of level %mine%!",
-    "On day %day% the road brought %who%, %what%, %where%, to stand by %name%, then level %mine%." },
+    "On day %day% the road brought %who%, %what%, %where%, to stand by %name%, then level %mine%.",
+    "Level %mine% was %name% when %who%, %what%, stepped into the song, %where%, on day %day%." },
 }
 local MET_PERSON = {
-  chronicle = { "The record notes %who% on day %day%, %where%." },
-  fireside = { "You crossed paths with %who% on day %day%, %where%." },
-  bard = { "Day %day% brought %who% across your road, %where%." },
+  chronicle = { "The record notes %who% on day %day%, %where%.",
+    "Day %day% is the first time %who% appears in these pages, %where%.",
+    "%who% is first written down on day %day%, %where%." },
+  fireside = { "You crossed paths with %who% on day %day%, %where%.",
+    "Day %day%, %where%: that's when %who% first turned up.",
+    "You first ran into %who% on day %day%, %where%." },
+  bard = { "Day %day% brought %who% across your road, %where%.",
+    "On day %day%, %where%, the tale first spoke the name of %who%.",
+    "A new name entered the song on day %day%, %where%: %who%." },
 }
 local NOW_LINES = {
-  chronicle = { "%who% travels with %name% still.", "The entry stays open: %who% is in the party now." },
-  fireside = { "And they are with you still.", "They are at your side even now." },
-  bard = { "And still they march with you!", "The song goes on: they ride with you yet." },
+  chronicle = { "%who% travels with %name% still.", "The entry stays open: %who% is in the party now.",
+    "At this moment the two of you share the road." },
+  fireside = { "And they are with you still.", "They are at your side even now.",
+    "And look who's here with you right now." },
+  bard = { "And still they march with you!", "The song goes on: they ride with you yet.",
+    "Even now their footsteps fall beside yours." },
 }
 local LAST_LINES = {
-  chronicle = { "Last seen together on day %day%, %where%." },
-  fireside = { "The last time you rode together was day %day%, %where%." },
-  bard = { "Your roads last ran as one on day %day%, %where%." },
+  chronicle = { "Last seen together on day %day%, %where%.",
+    "The two of you were last recorded together on day %day%, %where%.",
+    "The latest shared entry is day %day%, %where%." },
+  fireside = { "The last time you rode together was day %day%, %where%.",
+    "Day %day%, %where%: that's the last time you two walked together.",
+    "You last saw them on day %day%, %where%. Maybe look them up." },
+  bard = { "Your roads last ran as one on day %day%, %where%.",
+    "Day %day%, %where%, was the last verse you sang together.",
+    "The two roads last met on day %day%, %where%." },
 }
 
 local function voiced(lines, seed, vars)

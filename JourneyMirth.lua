@@ -348,16 +348,31 @@ Mi.SPECIAL = {
     "Ran out of bag space in %zone% and stood there deciding which rock to throw away",
     "Your bags gave up in %zone%. Somewhere in there is a grey item from level three",
     "Full bags in %zone%. You considered wearing the loot instead",
-    "Bags full in %zone%. A wiser hero would visit a vendor. You kept looting" },
+    "Bags full in %zone%. A wiser hero would visit a vendor. You kept looting",
+    "Every bag full in %zone%, and a perfectly good linen shirt left lying in the grass" },
   afk = { "Left your body standing in the road in %zone% and went to make tea",
     "Stepped away from the keyboard in %zone%. A squirrel watched over you",
     "Went quiet in %zone%. Passers-by assumed you were meditating",
     "Stood perfectly still in %zone% for a while. The locals started using you as a landmark",
-    "Wandered off for a snack, leaving your hero to stare into the middle distance of %zone%" },
+    "Wandered off for a snack, leaving your hero to stare into the middle distance of %zone%",
+    "Left your hero in %zone% to guard an empty patch of road. It was very well guarded" },
   played = { "%days% of your life now spent in Azeroth, says /played. Nobody tell your family",
     "/played says %days%. You checked twice. It still says %days%",
     "Asked the game how long you've played: %days%. The game didn't judge. Much",
-    "%days% played. Somewhere, a pile of laundry has been waiting that long too" },
+    "%days% played. Somewhere, a pile of laundry has been waiting that long too",
+    "%days% on /played. That is a lot of corpse runs, and you regret none of them" },
+  questlog = { "Tried to take one more quest in %zone%. The quest log said no. The quest log is full",
+    "Your quest log burst at the seams in %zone%. Time to finish something, or forget something",
+    "Nodded along to a quest giver in %zone%, then found there was no room to write it down",
+    "A quest giver in %zone% offered work. Your quest log offered a polite refusal" },
+  broke = { "Reached for your purse in %zone% and found it lighter than your hopes",
+    "Tried to pay in %zone% and came up short. The merchant's smile went thin",
+    "Not enough coin in %zone%. You counted it twice; it didn't grow",
+    "Discovered in %zone% that adventuring is cheaper in theory than in practice" },
+  tipsy = { "Had a few too many in %zone%. The road has started leaning to the left",
+    "Felt the drink in %zone%. Everyone suddenly looked very friendly",
+    "Enjoyed the local brew in %zone% a little too thoroughly. The map is spinning",
+    "Raised one cup too many in %zone% and tried to mount a fence post" },
 }
 Mi.HOLIDAY = {
   winter = { "Hung a sock on a signpost in %zone%. Winter Veil is coming, probably",
@@ -412,7 +427,19 @@ end
 function Mi.errorMessage(a1, a2)
   local msg = type(a2) == "string" and a2 or a1
   if type(msg) ~= "string" then return end
-  if msg == ERR_INV_FULL or msg:lower():find("inventory is full", 1, true) then return Mi.special("bags") end
+  local low = msg:lower()
+  if msg == ERR_INV_FULL or low:find("inventory is full", 1, true) then return Mi.special("bags") end
+  if msg == ERR_QUEST_LOG_FULL or low:find("quest log is full", 1, true) then return Mi.special("questlog") end
+  if msg == ERR_NOT_ENOUGH_MONEY or low:find("enough money", 1, true) then return Mi.special("broke") end
+end
+-- "You feel drunk." / "You feel completely smashed." (the client's DRUNK_MESSAGE_SELF3/4, English fallback)
+function Mi.system(msg)
+  if type(msg) ~= "string" then return end
+  local low = msg:lower()
+  if msg == DRUNK_MESSAGE_SELF3 or msg == DRUNK_MESSAGE_SELF4 or low:find("you feel drunk", 1, true)
+    or low:find("completely smashed", 1, true) then
+    return Mi.special("tipsy")
+  end
 end
 function Mi.flags(unit)
   if unit ~= nil and unit ~= "player" then return end
@@ -553,11 +580,16 @@ Mi.DEATH = {
     "Ran back to your body, stood up, and met %killer% again in %zone%. %Mins% of freedom" },
   critter = { "Killed by %killer% in %zone%. Yes. A critter. The journal is sworn to secrecy",
     "Was defeated by %killer% in %zone%, which is a sentence nobody should have to write",
-    "%killer% in %zone% claimed a hero today. The critters will sing of it" },
+    "%killer% in %zone% claimed a hero today. The critters will sing of it",
+    "%killer% in %zone% has your name on its very small list now" },
   town = { "Died to %killer% in the middle of %zone%, with the guards watching. Awkward",
-    "Fell to %killer% in %zone%, within sight of the inn. So close to a nice sit-down" },
+    "Fell to %killer% in %zone%, within sight of the inn. So close to a nice sit-down",
+    "Died to %killer% in %zone%, and a passing merchant tutted",
+    "Fell to %killer% in the streets of %zone%. Someone will be telling that story at the inn" },
   water = { "Fell to %killer% in the waters of %zone%. Fighting while swimming is not your strength",
-    "%killer% got you in the water of %zone%. It's their home ground, to be fair" },
+    "%killer% got you in the water of %zone%. It's their home ground, to be fair",
+    "Went under to %killer% in %zone%. Next time, fight on dry land",
+    "%killer% dragged you down in the water of %zone%. Glub" },
   funny = { "%killer% won in %zone%. You'd like it noted that you were winning, briefly",
     "Lost to %killer% in %zone%. In your defence, there was a pebble in your boot",
     "%killer% in %zone% has a story to tell the others tonight, and it's about you",
@@ -726,17 +758,27 @@ Mi.MARGIN = {
     "All done. The walk back is the hardest part.", "Ready. Practise your modest face for the thank-you." },
   red = { "Bring friends. Then bring more friends.", "This is a terrible idea. Do it anyway, carefully.",
     "Too high for you. That has never stopped you before.", "Check the healer is paying attention." },
-  grey = { "A level-5 rabbit could do this now. Off you go.", "Easy work. Don't get cocky.", "Old business. Clean it up." },
+  grey = { "A level-5 rabbit could do this now. Off you go.", "Easy work. Don't get cocky.", "Old business. Clean it up.",
+    "Five minutes, tops." },
   overdue = { "This has been in here a while. It's starting to smell.", "Still here. It's practically furniture now.",
     "At this point it pays rent." },
-  kill = { "Count twice, swing once.", "They won't kill themselves. Probably.", "Leave a few for the next hero. Or don't." },
+  kill = { "Count twice, swing once.", "They won't kill themselves. Probably.", "Leave a few for the next hero. Or don't.",
+    "Pull one at a time. Remember last time." },
   loot = { "Not every one will have it. That's the rule.", "The drop rate is a state of mind.", "Check the corpses. All of them." },
   gather = { "Mind your back when bending.", "Look down. Keep looking down.", "Bigger bags would help." },
-  escort = { "They will walk slower than you think. Slower than that.", "Keep them alive. Easier said." },
-  deliver = { "Do not read the letter. (You will want to read the letter.)", "Don't drop it in a river.", "Straight there, no detours. Ha." },
-  find = { "It's always in the last place you look.", "Try under things." },
-  cook = { "Don't eat the ingredients.", "Someone's dinner depends on you." },
-  errand = { "Small job. Probably. Famous last words.", "Be nice to them. They're having a day.", "Another favour for the book." },
+  escort = { "They will walk slower than you think. Slower than that.", "Keep them alive. Easier said.",
+    "Walk ahead. Not too far ahead.",
+    "Pack patience. Then pack more." },
+  deliver = { "Do not read the letter. (You will want to read the letter.)", "Don't drop it in a river.", "Straight there, no detours. Ha.",
+    "Smile when you hand it over." },
+  find = { "It's always in the last place you look.", "Try under things.",
+    "Check the obvious places, then the silly ones.",
+    "If it were easy, they'd have done it themselves." },
+  cook = { "Don't eat the ingredients.", "Someone's dinner depends on you.",
+    "Wash your hands. Monsters are dirty.",
+    "Ask for the recipe. They won't give it." },
+  errand = { "Small job. Probably. Famous last words.", "Be nice to them. They're having a day.", "Another favour for the book.",
+    "They'll have another one after this. They always do." },
   any = { "Do it today and it's done.", "One more for the journal.", "The world won't save itself.", "Sharpen the blade first.",
     "Read the quest text this time. Go on.", "Hand-in first, shopping after.", "Someone out there is counting on you. Probably." },
 }
@@ -899,12 +941,12 @@ function ns.startJourneyMirth()
   if frame then return end
   journal()
   frame = CreateFrame("Frame")
-  for _, ev in ipairs({ "CHAT_MSG_TEXT_EMOTE", "UI_ERROR_MESSAGE", "PLAYER_FLAGS_CHANGED", "TIME_PLAYED_MSG" }) do
+  for _, ev in ipairs({ "CHAT_MSG_TEXT_EMOTE", "UI_ERROR_MESSAGE", "PLAYER_FLAGS_CHANGED", "TIME_PLAYED_MSG", "CHAT_MSG_SYSTEM" }) do
     pcall(frame.RegisterEvent, frame, ev)
   end
   frame:SetScript("OnEvent", function(_, event, a1, a2)
     local fn = event == "UI_ERROR_MESSAGE" and Mi.errorMessage or event == "PLAYER_FLAGS_CHANGED" and Mi.flags
-      or event == "TIME_PLAYED_MSG" and Mi.played or Mi.emote
+      or event == "TIME_PLAYED_MSG" and Mi.played or event == "CHAT_MSG_SYSTEM" and Mi.system or Mi.emote
     local ok, err = pcall(fn, a1, a2)
     if not ok and not Mi.errored then Mi.errored = true; ns.sayAs("journey", "journey mirth error: " .. plain(err)) end
   end)
