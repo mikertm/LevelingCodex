@@ -106,7 +106,14 @@ local function pick(list, seed)
 end
 
 local function fill(text, vars)
-  return (text:gsub("%%(%w+)%%", function(k) return vars[k] or "" end))
+  return (text:gsub("%%(%w+)%%", function(k)
+    local v = vars[k]
+    if v ~= nil then return v end
+    -- %D% where only %d% was given: the same words with a capital (a line opening a sentence)
+    local low = vars[k:sub(1, 1):lower() .. k:sub(2)]
+    if k:match("^%u") and type(low) == "string" then return (low:gsub("^%l", string.upper)) end
+    return ""
+  end))
 end
 J.pick, J.fill, J.now, J.level = pick, fill, now, level
 -- Pick a line like J.pick, but pass over one that opens (its first word) like one of the last six moments of

@@ -875,15 +875,16 @@ if Vo and Vo.L then
     falls = { fireside = { "%N% falls. The graveyard keeper asked if you wanted the usual.", "You died %n% times. In fairness, some of them were funny." } },
     open = { fireside = { "And the story isn't finished. Go on, then.", "That's the chapter so far. Kettle's on." },
       bard = { "The last line of this verse is still unsung." } },
+  })
+end
+if Vo and Vo.M and Vo.noticers then
+  addVoiced(Vo.M, {
+    -- the mood and time-of-day openers live in M (they sat in L, where nothing reads them, until v0.37.4)
     moodQuiet = { fireside = { "A gentle level. You even had time to admire the scenery." } },
     moodBusy = { fireside = { "This one was a blur of quest givers and exclamation marks." } },
     moodWander = { fireside = { "This level was mainly walking. Your boots have filed a complaint." } },
     night = { fireside = { "Most of it was after midnight, which explains a few of the decisions." } },
     morning = { fireside = { "Plenty of this happened before breakfast. Show-off." } },
-  })
-end
-if Vo and Vo.M and Vo.noticers then
-  addVoiced(Vo.M, {
     mirth = {
       chronicle = { "The record also notes %n% moment of foolishness, which this account will not dwell upon.",
         "Not every entry was grave: %m%." },

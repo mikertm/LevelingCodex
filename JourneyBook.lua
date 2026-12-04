@@ -171,6 +171,9 @@ local function page(U, C, x, y, w, h)
 end
 
 -- The pages of the journal, one spread at a time. Other files add pages with
+-- fn(CV, y, level, current, events) -> y on a chapter's left sheet; fn(CV, y) -> y under the contents' narrator
+J.chapterSections = J.chapterSections or {}
+J.contentsSections = J.contentsSections or {}
 -- J.addPage(name, tip, draw, after): draw(V, y) draws into V.L and V.R (column views) from y and
 -- returns the bottom of each (ly, ry); a page's `pre(V, y) -> y` draws across the book above them.
 local PAGES = {
@@ -1404,6 +1407,7 @@ end
 local HIGHLIGHT = { boss = 10, mount = 9, first = 8, rare = 8, prep = 8, cap = 7, dungeon = 7, chain = 6, run = 6, pvp = 6, bg = 6, elite = 6,
   death = 5, close = 5, wipe = 5, milestone = 4, duel = 4, home = 3, rez = 4, guild = 4,
   loot = 7, clutch = 7, record = 6, raised = 5, parted = 3, party = 4, mirth = 5, title = 6, standing = 5, learned = 3, discover = 2, holiday = 6 }
+J.HIGHLIGHT = HIGHLIGHT
 local function highlights(list, n)
   local pick = {}
   for _, e in ipairs(list) do
@@ -1513,6 +1517,11 @@ local function chapterSpread(V, y, l, events, leaf)
     ly = ly + 54
   end
   if #zoneList > 1 then ly = ly + LU.T("Through " .. table.concat(zoneList, ", ") .. ".", 0, ly, L.W, "small", LC.inkSoft, "CENTER") + 6 end
+  -- other files add to the chapter's left sheet (JourneyLedger.lua: the ledger and Copy this chapter)
+  for _, fn in ipairs(J.chapterSections) do
+    local ok, ny = pcall(fn, L, ly, l, l == lvl, events)
+    if ok and tonumber(ny) then ly = ny end
+  end
   -- right: what happened
   local ry = y
   -- the plate heads the right page, so the two sheets run about as long
@@ -1592,6 +1601,10 @@ local function contentsSpread(V, y, list, byLevel)
   local lines = J.lore and J.lore.preface and J.lore.preface(j, V) or nil
   if lines then ly = ly + initialed(L.U, L.C, lines, 0, ly, L.W, "body", L.C.ink) + 16 end
   ly = narratorCard(L, ly)
+  for _, fn in ipairs(J.contentsSections) do
+    local ok, ny = pcall(fn, L, ly)
+    if ok and tonumber(ny) then ly = ny end
+  end
   if #list == 0 then
     ly = ly + L.U.T("The first page is still blank. Your story is written here as you go: every level, every land, every quest and every fall.",
       0, ly, L.W, "body", L.C.ink) + 10

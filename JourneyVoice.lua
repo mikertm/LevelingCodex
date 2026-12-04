@@ -652,7 +652,8 @@ function Vo.chapterProse(l, events, rec, current)
   local j = J.data()
   local seed = "chapter" .. l
   local n = { quest = 0, death = 0, boss = 0, dungeon = 0, rez = 0, craft = 0, auction = 0, close = 0, flight = 0,
-    elite = 0, chain = 0, rare = 0, pvp = 0, camp = 0, wipe = 0, mount = 0, upgrade = 0, abandon = 0, duel = 0 }
+    elite = 0, chain = 0, rare = 0, pvp = 0, camp = 0, wipe = 0, mount = 0, upgrade = 0, abandon = 0, duel = 0,
+    mirth = 0, emote = 0, trade = 0, bg = 0 }
   local pals, bosses, elites, killers, titles, chains = {}, {}, {}, {}, {}, {}
   local firstFind, upgrade, home, milestone, closeE, rareE, bondE, reunionE
   local night, morning, timed = 0, 0, 0
@@ -921,14 +922,23 @@ function Vo.chapterProse(l, events, rec, current)
   for i, c in ipairs(chosen) do out[#out + 1] = Vo.joined and Vo.joined(c.text, seed, i, c.order) or c.text end
   -- a word about who you are, when the chapter shows it
   local top = Vo.traits(j)[1]
-  local shows = top and ((top[1] == "gatherer" and #g > 0) or (top[1] == "angler" and fish > 0) or (top[1] == "friend" and p)
-    or (top[1] == "lone" and not p) or (top[1] == "delver" and n.dungeon > 0) or (top[1] == "artisan" and n.craft > 0)
-    or (top[1] == "unbroken" and deaths == 0) or (top[1] == "undaunted" and deaths > 0) or (top[1] == "wanderer" and #zones > 1)
-    or (top[1] == "merchant" and n.auction > 0) or (top[1] == "warbound" and n.pvp > 0))
-  local aside = shows and Vo.TRAITS[top[1]].aside
+  -- each trait's aside only where the chapter shows that side of you
+  local SHOWS = { gatherer = #g > 0, angler = fish > 0, friend = p and true or false, lone = not p,
+    delver = n.dungeon > 0, artisan = n.craft > 0, unbroken = deaths == 0, undaunted = deaths > 0, wanderer = #zones > 1,
+    merchant = n.auction > 0, warbound = n.pvp + n.bg + n.duel > 0, dutiful = quests >= 10, restless = n.abandon > 0,
+    nightowl = timed >= 3 and night * 3 >= timed, jester = n.mirth > 0, survivor = n.close > 0, camper = n.camp > 0,
+    skyfarer = n.flight >= 2, socialite = #pals + n.emote + n.trade > 0, rarehunter = n.rare > 0 }
+  local shows = top and SHOWS[top[1]]
+  local aside = shows and Vo.TRAITS[top[1]] and Vo.TRAITS[top[1]].aside
   -- the aside on about half the chapters, so it doesn't close every page the same way
-  if aside and #aside > 0 and hashOf(seed .. "aside") % 2 == 0 then
-    out[#out + 1] = aside[(hashOf("aside" .. top[1]) + l * Vo.step(#aside)) % #aside + 1]
+  if type(aside) == "table" and hashOf(seed .. "aside") % 2 == 0 then
+    local text
+    if #aside > 0 then
+      text = fill(aside[(hashOf("aside" .. top[1]) + l * Vo.step(#aside)) % #aside + 1], { name = (Vo.names()) })
+    else
+      text = tell(aside, "aside" .. top[1], l, {})
+    end
+    if text and text ~= "" then out[#out + 1] = text end
   end
   -- how the chapter ended (the next level's moment), on most finished chapters
   if not current and #closers > 0 and hashOf(seed .. "close") % 4 ~= 0 then
