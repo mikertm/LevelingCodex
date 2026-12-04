@@ -8050,6 +8050,55 @@ function S.questGrey()
   check(questText(frame, "Accept - Grey Errand"), "the setting keeps grey pickups in the route")
 end
 
+-- Several ready runs: the dungeon button suggests the best fit for your level (not the first one
+-- listed), its tooltip names the others and the grammar ("1 quest"), and right-click sets a run aside.
+function S.questDungeonRank()
+  local sections = LevelingCodexQuests.ALLIANCE.sections
+  local function step(kind, id, name, text, extra)
+    local s = { type = kind, quest = id, name = name, text = text, min = 10 }
+    for k, v in pairs(extra or {}) do s[k] = v end
+    return s
+  end
+  sections[#sections + 1] = { id = "test-rank-route", title = "Test rank route", zone = 1436, levels = { 14, 18 },
+    verified = true, steps = {
+      step("accept", 999301, "Rank Outdoor Errand", "Talk to the farmer."),
+      step("turnin", 999301, "Rank Outdoor Errand", "Return to the farmer."),
+    } }
+  local function dungeon(id, title, quest, lo, hi)
+    sections[#sections + 1] = { id = id, title = title, zone = 1436, levels = { lo, hi }, side = true,
+      category = "dungeon", verified = false, steps = {
+        step("accept", quest, title .. " Errand", "Talk to the guard.", { phase = "prepare" }),
+        { type = "dungeon", phase = "prepare", name = title, text = "Enter " .. title .. " with your group." },
+        step("turnin", quest, title .. " Errand", "Report to the guard.", { phase = "after" }),
+      } }
+  end
+  dungeon("test-rank-old", "Test Old Dungeon", 999302, 10, 13)
+  dungeon("test-rank-fit", "Test Fit Dungeon", 999303, 14, 18)
+  LevelingCodexDB = LevelingCodexDB or {}
+  LevelingCodexDB.questDungeonPlan = { ["test-rank-old"] = true, ["test-rank-fit"] = true }
+  MOCK.level, MOCK.questMap = 16, 1436
+  MOCK.questLog = { { questID = 999301 }, { questID = 999302 }, { questID = 999303 } }
+  S.login()
+  slash("quests")
+  clickGuide("Test rank route")
+  local frame = questViewer()
+  local fit = findButton(frame, function(l) return l == "Run Test Fit Dungeon" end)
+  check(fit and fit:IsShown(), "the best fit for level 16 leads, not the first run listed: " .. allText(frame))
+  hover(fit)
+  local lines = table.concat(GameTooltip._lines or {}, " / ")
+  check(lines:find("1 quest in your log", 1, true) and not lines:find("1 quests", 1, true), "one quest reads as singular: " .. lines)
+  check(lines:find("ALSO READY", 1, true) and lines:find("Test Old Dungeon", 1, true), "the tooltip names the other ready run: " .. lines)
+  click(frame, "Run Test Fit Dungeon", "RightButton")
+  check(chatHas("Test Fit Dungeon is set aside until level 18"), "right-click sets the run aside")
+  check(findButton(frame, function(l) return l == "Run Test Old Dungeon" end)
+    and not findButton(frame, function(l) return l == "Run Test Fit Dungeon" end), "the next run takes the button")
+  stepTool("Not now")
+  check(not findButton(frame, function(l) return l:find("^Run Test") ~= nil end), "Not now in the Quests tab sets the last one aside")
+  MOCK.level = 18
+  MOCK.event("PLAYER_LEVEL_UP", 18)
+  check(findButton(frame, function(l) return l == "Run Test Fit Dungeon" end), "a set-aside run comes back two levels later")
+end
+
 -- Dungeon plans, the "find a group" moment, chain position and a full log.
 function S.questDungeonPlan()
   local sections = LevelingCodexQuests.ALLIANCE.sections

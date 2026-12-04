@@ -1852,17 +1852,83 @@ function Q.runReadiness(section)
   return inLog, left
 end
 
--- The "find a group" moment: a planned run in your level range whose pickups are done
--- Nil while preparing, before the suggested level, or while outdoor pickups remain.
-function Q.readyRun()
-  if sideSection or not level then return end
+-- Runs you set aside ("Not now" on the dungeon button) stay out of the find-a-group
+-- suggestions until you gain Q.RUN_REST_LEVELS levels. Per character; lost SavedVariables only bring them back.
+Q.RUN_REST_LEVELS = 2
+local function restTable()
+  local db = ns.charDB()
+  if type(db.questRunRest) ~= "table" then db.questRunRest = {} end
+  return db.questRunRest
+end
+function Q.runRested(id)
+  local at = restTable()[id]
+  return type(at) == "number" and (level or 0) < at + Q.RUN_REST_LEVELS and at + Q.RUN_REST_LEVELS or nil
+end
+function Q.restRun(id)
+  restTable()[id] = level or UnitLevel("player") or 1
+end
+
+-- How well a run fits you now: inside its level range scores best, nearer its middle better,
+-- each level past its top costs a lot (an outleveled run sinks under the ones that fit),
+-- and each of its quests in your log adds a little.
+function Q.runScore(section, inLog)
+  local lo, hi = section.levels[1], section.levels[2]
+  local lvl = level or lo
+  local past = lvl > hi and lvl - hi or (lvl < lo and lo - lvl or 0)
+  return 10 + (inLog or 0) * 1.5 - past * 4 - math.abs(lvl - (lo + hi) / 2) * 0.5
+end
+
+-- The "find a group" moments: planned runs in your level range whose outdoor pickups are done,
+-- best fit first ({ section, inLog, score }). Empty while preparing a detour.
+function Q.readyRuns()
+  local result = {}
+  if sideSection or not level then return result end
   for _, section in ipairs(sections) do
     if section.category == "dungeon" and Q.planned(section.id) and level >= section.levels[1]
-        and level <= section.levels[2] + 3 and not sideHidden(section) then
+        and level <= section.levels[2] + 3 and not sideHidden(section) and not Q.runRested(section.id) then
       local inLog, left = Q.runReadiness(section)
-      if inLog > 0 and left == 0 then return section, inLog end
+      if inLog > 0 and left == 0 then
+        result[#result + 1] = { section = section, inLog = inLog, score = Q.runScore(section, inLog) }
+      end
     end
   end
+  table.sort(result, function(a, b)
+    if a.score ~= b.score then return a.score > b.score end
+    return a.section.levels[1] > b.section.levels[1]
+  end)
+  return result
+end
+
+-- The best ready run, its quests in your log, and every ready run (ranked).
+function Q.readyRun()
+  local runs = Q.readyRuns()
+  local best = runs[1]
+  if best then return best.section, best.inLog, runs end
+end
+
+-- Every dungeon guide that fits your level now (not outleveled, not finished), best fit first:
+-- { section, inLog, left, planned, ready, rested, score } for the dungeon button's tooltip and the Quests tab.
+function Q.dungeonOptions()
+  local result = {}
+  if not level then return result end
+  for _, section in ipairs(sections) do
+    if section.category == "dungeon" and not sideHidden(section) and level >= section.levels[1] - 1
+        and level <= section.levels[2] then
+      local done, total = Q.stepProgress(section)
+      if not (total > 0 and done == total) then
+        local inLog, left = Q.runReadiness(section)
+        local planned = Q.planned(section.id)
+        result[#result + 1] = { section = section, inLog = inLog, left = left, planned = planned,
+          ready = planned and inLog > 0 and left == 0 and level >= section.levels[1],
+          rested = Q.runRested(section.id), score = Q.runScore(section, inLog) }
+      end
+    end
+  end
+  table.sort(result, function(a, b)
+    if a.score ~= b.score then return a.score > b.score end
+    return a.section.levels[1] > b.section.levels[1]
+  end)
+  return result
 end
 
 -- Plans the runs worth doing for this character: ones near the route, or tied to a class

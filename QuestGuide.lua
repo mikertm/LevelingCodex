@@ -382,9 +382,16 @@ local function makeViewer()
     icon("Quests", 270, A.FILES.questBook, "Q", function() ns.openQuestStep() end),
     icon("Hide", 302, A.FILES.closeUp, "x", ns.hideQuestViewer), -- the close art: minus is compact's
   }
-  runButton = icon("Dungeon", 238, "Interface\\TargetingFrame\\UI-TargetingFrame-Skull", "D", function()
+  runButton = icon("Dungeon", 238, "Interface\\TargetingFrame\\UI-TargetingFrame-Skull", "D", function(_, mouse)
     local run = Q.readyRun()
-    if run then Q.jump(run); ns.showQuestViewer() end
+    if not run then return end
+    if mouse == "RightButton" then ns.restQuestRun(run) return end
+    Q.jump(run); ns.showQuestViewer()
+  end)
+  runButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  runButton:SetScript("OnEnter", function(self)
+    ns.dungeonButtonTip(self)
+    A.showTip(self)
   end)
   viewer.buttons[#viewer.buttons + 1] = runButton
   runButton:Hide()
@@ -2468,13 +2475,12 @@ function ns.questRefresh()
     if run then
       runButton.codexLabel = "Run " .. run.title
       runButton.tipTitle = "Find a group for " .. Q.plain(run.title)
-      runButton.tipText = runCount .. " quests in your log; outdoor pickups complete. Click for the dungeon checklist when your group is ready."
     end
     local returnToRoute = sec.side
     if run and not announced[run.id] then
       announced[run.id] = true
-      ns.sayAs("quests", Q.plain(run.title .. ": " .. runCount .. " of its quests are in your log. Find a group, then use Run "
-        .. run.title .. " in the step window for the checklist."))
+      ns.sayAs("quests", Q.plain(run.title .. ": " .. ns.questCount(runCount) .. " in your log. Find a group, then use Run "
+        .. run.title .. " in the step window for the checklist (right-click it for another run)."))
     end
     local related = Q.relatedGuide()
     local setup = ns.questSetupDue()
@@ -3234,3 +3240,62 @@ function ns.questDebugLines()
     .. (sounds.n == 1 and " time" or " times") .. " this session" .. (sounds.last and (", last for " .. sounds.last) or "")
   return lines
 end
+
+-- "1 quest", "3 quests".
+function ns.questCount(n)
+  return n .. (n == 1 and " quest" or " quests")
+end
+
+-- Not now: the best ready run steps aside for Q.RUN_REST_LEVELS levels and the next one, if any, takes the button.
+function ns.restQuestRun(run)
+  if not run then return end
+  Q.restRun(run.id)
+  local nextRun = Q.readyRun()
+  ns.sayAs("quests", Q.plain(run.title .. " is set aside until level " .. (Q.runRested(run.id) or "")
+    .. (nextRun and (". Next suggestion: " .. nextRun.title .. ".") or ". No other run is ready yet.")))
+  ns.updateQuestSettings()
+end
+
+-- The dungeon button's tooltip: why this run, the other ready runs, and the other dungeons at your level.
+function ns.dungeonButtonTip(b)
+  local run, inLog, runs = Q.readyRun()
+  if not run then b.tipTitle, b.tipText, b.tipRows = nil, nil, nil return end
+  b.tipTitle = "Find a group for " .. Q.plain(run.title)
+  local lo, hi = run.levels[1], run.levels[2]
+  local lvl = UnitLevel("player") or lo
+  local fit = lvl > hi and ("You're " .. (lvl - hi) .. " over its levels (" .. lo .. "-" .. hi .. "), so go soon.")
+    or ("Levels " .. lo .. "-" .. hi .. ": a good fit now.")
+  b.tipText = ns.questCount(inLog) .. " in your log, outdoor pickups done. " .. fit
+  local rows, gold, soft, dim = {}, { 1, 0.82, 0 }, { 0.82, 0.82, 0.82 }, { 0.6, 0.6, 0.6 }
+  local shown = { [run.id] = true }
+  if runs and runs[2] then
+    rows[#rows + 1] = { " " }
+    rows[#rows + 1] = { "ALSO READY", nil, gold }
+    for i = 2, math.min(#runs, 4) do
+      local r = runs[i]
+      shown[r.section.id] = true
+      rows[#rows + 1] = { Q.plain(r.section.title), ns.questCount(r.inLog), soft, soft }
+    end
+  end
+  local others = 0
+  for _, o in ipairs(Q.dungeonOptions()) do
+    if not shown[o.section.id] and others < 4 then
+      if others == 0 then
+        rows[#rows + 1] = { " " }
+        rows[#rows + 1] = { "ALSO AT YOUR LEVEL", nil, gold }
+      end
+      others = others + 1
+      local s = o.section
+      local state = o.rested and ("set aside to " .. o.rested)
+        or not o.planned and "not planned"
+        or o.left > 0 and (o.left .. (o.left == 1 and " pickup" or " pickups") .. " left")
+        or o.inLog == 0 and "no quests yet"
+        or "ready"
+      rows[#rows + 1] = { Q.plain(s.title) .. " (" .. s.levels[1] .. "-" .. s.levels[2] .. ")", state, soft, dim }
+    end
+  end
+  rows[#rows + 1] = { " " }
+  rows[#rows + 1] = { "Click: its checklist. Right-click: not now, suggest another.", nil, dim }
+  b.tipRows = rows
+end
+

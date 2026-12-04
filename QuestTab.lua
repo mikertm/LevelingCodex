@@ -528,13 +528,23 @@ local function renderStepView(current, selected, y)
           "The guide passes this quest and the quests that need it. Previous step asks again.")
         y = y + 34
       end
-      local run = Q.readyRun()
+      local run, _, runs = Q.readyRun()
       if run then
-        U.btn("Run " .. run.title, x, y, w, function()
-          Q.jump(run)
-          ns.showQuestViewer()
-        end, true, "Your planned run is ready: its pickups are done. Find a group, then follow its checklist.")
-        y = y + 34
+        -- The ready runs, best fit for your level first; Not now sets the best one aside.
+        for i = 1, math.min(#runs, 3) do
+          local r = runs[i]
+          local width = i == 1 and half or w
+          U.btn("Run " .. r.section.title, x, y, width, function()
+            Q.jump(r.section)
+            ns.showQuestViewer()
+          end, i == 1, (i == 1 and "Best fit for your level. " or "Also ready. ") .. ns.questCount(r.inLog)
+            .. " in your log, outdoor pickups done. Find a group, then follow its checklist.")
+          if i == 1 then
+            U.btn("Not now", x + half + 8, y, half, function() ns.restQuestRun(run) end, false,
+              "Set " .. Q.plain(run.title) .. " aside for " .. Q.RUN_REST_LEVELS .. " levels and suggest the next run.")
+          end
+          y = y + 34
+        end
       end
       local related = Q.relatedGuide()
       if related then
