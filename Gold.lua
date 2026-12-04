@@ -104,23 +104,30 @@ end
 local function render()
   local U, C = ns.ui, ns.C
   local W = U.W
-  local y = U.sectionTitle("Gold", 0)
-
-  -- Mount fund
+  local K = ns.art.book.kit
   local f = G.fund()
+  local y = K.header(U, W, "GOLD  -  YOUR PURSE AND WHAT IT'S FOR", "Gold", nil, nil,
+    f.have and (f.ready and "MOUNT READY" or (f.pct .. "% OF MOUNT")) or nil, f.ready and C.green or C.gold)
+
+  -- Mount fund: a framed mount icon, the purse against the goal, a bar with quarter marks
   local top = y
-  y = y + 10
-  U.T("MOUNT FUND", 14, y, W - 28, "label", C.gold)
+  y = y + 14
+  K.seal(U, "Ability_Mount_RidingHorse", 18, y + 2, 40)
+  K.label(U, "MOUNT FUND", 72, y, W - 86)
   U.T("Riding at level " .. G.goalLevel(), 14, y, W - 28, "small", C.light, "RIGHT")
-  y = y + 24
+  y = y + 22
   if f.have then
-    U.T(ns.coins(f.have) .. "  of  " .. ns.coins(f.goal), 14, y, W - 28, "head", C.light)
+    U.T(ns.coins(f.have) .. "  of  " .. ns.coins(f.goal), 72, y, W - 86, "head", C.light)
     U.T(f.pct .. "%", 14, y + 4, W - 28, "body", C.gold, "RIGHT")
-    y = y + 26
-    U.rect(14, y, W - 28, 10, { 0.05, 0.05, 0.08, 0.9 })
-    local bw = (W - 28) * f.pct / 100
-    if bw >= 1 then U.rect(14, y, bw, 10, f.ready and { 0.3, 0.75, 0.35, 1 } or C.gold, nil, 1) end
-    y = y + 18
+    y = y + 30
+    local bw = W - 28
+    U.rect(14, y, bw, 12, { 0.05, 0.05, 0.08, 0.9 })
+    local g = C.gold
+    ns.art.book.frame(U, 13, y - 1, bw + 2, 14, { g[1], g[2], g[3], 0.4 }, 3)
+    local fill = bw * f.pct / 100
+    if fill >= 1 then U.rect(14, y, fill, 12, f.ready and { 0.3, 0.75, 0.35, 1 } or C.gold, nil, 1) end
+    for q = 1, 3 do U.rect(14 + math.floor(bw * q / 4), y, 1, 12, { 0, 0, 0, 0.5 }, "border", 2) end
+    y = y + 20
     local line
     if f.ready and level() >= G.goalLevel() then
       line = "You have it: visit a riding trainer and a mount vendor."

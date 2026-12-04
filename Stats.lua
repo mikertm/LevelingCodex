@@ -439,6 +439,18 @@ local function plural(n, word) return n .. " " .. word .. (n == 1 and "" or "s")
 -- XP that came neither from a turn-in nor a kill (a turn-in's XP can be filed before its XP update)
 local function otherXP(l) return math.max(0, num(l.xp) - num(l.questXP) - num(l.killXP)) end
 
+-- The tab is bound like the Journey (Window.lua lays the leather and draws the kit's tooled cards):
+-- a page header, figure tiles with framed icons, gold card labels and bars on framed tracks.
+local K = ns.art.book.kit
+local TILE_H = 64
+
+-- A bar's track with a faint gold edge, and its fill.
+local function track(U, x, y, w, h)
+  U.rect(x, y, w, h, TRACK)
+  local g = ns.C.gold
+  ns.art.book.frame(U, x - 1, y - 1, w + 2, h + 2, { g[1], g[2], g[3], 0.22 }, 1)
+end
+
 local function render()
   local U, C = ns.ui, ns.C
   local W = U.W
@@ -446,30 +458,43 @@ local function render()
   local useSession = lost or scope == "session"
   local tree = (not useSession and saved()) or session
   local current = level()
-  local y = U.sectionTitle("Stats", 0)
+  local y = K.header(U, W, "STATS  -  " .. (useSession and "THIS SESSION" or "THIS CHARACTER"), "Your leveling in numbers", nil, nil,
+    "LEVEL " .. current, C.gold)
   if lost then
     y = y + U.T("Counting since you logged in: Forever didn't load your saved stats.", 0, y, W, "small", C.dim) + 8
   else
-    U.segments(W - 260, 0, 260, { "This session", "This character" }, useSession and 1 or 2, function(i)
+    U.T("Count what you did", 0, y + 5, W - 270, "small", C.dim, "RIGHT")
+    U.segments(W - 260, y, 260, { "This session", "This character" }, useSession and 1 or 2, function(i)
       scope = i == 1 and "session" or "character"
       U.refresh()
     end, { "Only what you did since you logged in.", "Everything saved for this character, every session." })
+    y = y + 34
   end
 
-  -- Tiles: { label, value, sub, colour }, `perRow` to a row, 58 px tall.
+  -- Tiles: { label, value, sub, colour, icon }, `perRow` to a row: a framed icon, the label in gold,
+  -- the figure and a note under it.
   local function tiles(list, perRow)
     local tw = math.floor((W - 8 * (perRow - 1)) / perRow)
     for i, t in ipairs(list) do
-      local x, ty = ((i - 1) % perRow) * (tw + 8), y + math.floor((i - 1) / perRow) * 66
-      U.box(x, ty, tw, 58, C.panel, C.edge)
-      U.T(t[1], x + 10, ty + 8, tw - 20, "small", C.dim)
-      U.T(t[2], x + 10, ty + 21, tw - 20, "head", t[4] or C.light)
-      if t[3] then U.T(t[3], x + 10, ty + 41, tw - 20, "small", C.dim) end
+      local x, ty = ((i - 1) % perRow) * (tw + 8), y + math.floor((i - 1) / perRow) * (TILE_H + 8)
+      U.box(x, ty, tw, TILE_H, C.panel, C.edgeSoft)
+      local tx = x + 12
+      if t[5] then
+        K.seal(U, t[5], x + 14, ty + 17, 30)
+        tx = x + 56
+      end
+      local _, fs = U.T(t[1]:upper(), tx, ty + 9, x + tw - tx - 8, "label", C.gold)
+      if fs and fs.SetWordWrap then fs:SetWordWrap(false) end
+      U.T(t[2], tx, ty + 24, x + tw - tx - 8, "head", t[4] or C.light)
+      if t[3] then
+        local _, ss = U.T(t[3], tx, ty + 45, x + tw - tx - 8, "small", C.dim)
+        if ss and ss.SetWordWrap then ss:SetWordWrap(false) end
+      end
     end
-    y = y + math.ceil(#list / perRow) * 66 + 6
+    y = y + math.ceil(#list / perRow) * (TILE_H + 8) + 6
   end
   local function heading(text, x, w, right)
-    U.T(text, (x or 0) + 14, y, (w or W) - 28, "label", C.gold)
+    K.label(U, text, (x or 0) + 14, y, (w or W) - 28)
     if right then U.T(right, (x or 0) + 14, y, (w or W) - 28, "small", C.light, "RIGHT") end
   end
 
@@ -482,26 +507,66 @@ local function render()
   local hours = math.max(1 / 60, (now - num(session.started or now)) / 3600)
   local perHour = math.floor((sum(session.totals.goldIn) - sum(session.totals.goldOut)) / hours + 0.5)
   tiles({
-    { "Level " .. current .. " so far", duration(here and here.seconds), useSession and "this session" or "all sessions" },
-    { "XP per hour", rate and ns.thousands(rate) or "-", "this session" },
+    { "Level " .. current .. " so far", duration(here and here.seconds), useSession and "this session" or "all sessions", nil,
+      "INV_Misc_PocketWatch_01" },
+    { "XP per hour", rate and ns.thousands(rate) or "-", "this session", nil, "Spell_Holy_SurgeOfLight" },
     { "Next level in", rate and toGo and duration(toGo / rate * 3600) or "-",
-      toGo and (ns.thousands(toGo) .. " XP to go") or nil },
-    { "Gold per hour", signed(perHour), "net, this session" },
+      toGo and (ns.thousands(toGo) .. " XP to go") or nil, nil, "Ability_Rogue_Sprint" },
+    { "Gold per hour", signed(perHour), "net, this session", nil, "INV_Misc_Coin_01" },
   }, 4)
+
+  -- 1b. The XP bar to the next level, when it reads
+  if cur and max and max > 0 and current < 60 then
+    local top = y
+    y = y + 12
+    heading("TO LEVEL " .. (current + 1), nil, nil, ns.thousands(cur) .. " / " .. ns.thousands(max) .. " XP")
+    y = y + 22
+    local bw = W - 28
+    track(U, 14, y, bw, 12)
+    local done = math.min(1, math.max(0, cur / max))
+    local rested = tonumber(try(GetXPExhaustion)) or 0
+    local restedPart = math.min(1 - done, rested / max)
+    if restedPart * bw >= 1 then U.rect(14 + done * bw, y, restedPart * bw, 12, { 0.25, 0.4, 0.85, 1 }, nil, 1) end
+    if done * bw >= 1 then U.rect(14, y, done * bw, 12, { 0.58, 0.31, 0.75, 1 }, nil, 2) end
+    for q = 1, 3 do U.rect(14 + math.floor(bw * q / 4), y, 1, 12, { 0, 0, 0, 0.5 }, "border", 3) end
+    y = y + 18
+    U.T(math.floor(done * 100) .. "% of the level" .. (rested > 0 and ("  -  " .. ns.thousands(rested) .. " rested XP") or ""),
+      14, y, W - 28, "small", C.dim)
+    y = y + 22
+    U.box(0, top, W, y - top, C.panel, C.edge)
+    y = y + 12
+  end
 
   -- 2. Level splits: the last 10 levels (or all), newest first, as bars of quest, kill and other XP.
   local levels = {}
   for lvl, l in pairs(tree.levels) do if type(l) == "table" then levels[#levels + 1] = tonumber(lvl) end end
   table.sort(levels, function(a, b) return a > b end)
+  -- records: the quickest and slowest whole level (not one counted part way, not the one you're on)
+  local quick, slow, whole, wholeTime = nil, nil, 0, 0
+  for _, lvl in ipairs(levels) do
+    local l = tree.levels[lvl]
+    if lvl ~= current and not l.fromPct and num(l.seconds) > 0 then
+      whole, wholeTime = whole + 1, wholeTime + num(l.seconds)
+      if not quick or num(l.seconds) < num(tree.levels[quick].seconds) then quick = lvl end
+      if not slow or num(l.seconds) > num(tree.levels[slow].seconds) then slow = lvl end
+    end
+  end
+  if whole >= 2 then
+    tiles({
+      { "Quickest level", "Level " .. quick, duration(tree.levels[quick].seconds), C.green, "Spell_Nature_Invisibilty" },
+      { "Slowest level", "Level " .. slow, duration(tree.levels[slow].seconds), nil, "Spell_Nature_TimeStop" },
+      { "Average level", duration(wholeTime / whole), plural(whole, "whole level") .. " counted", nil, "INV_Misc_Book_09" },
+    }, 3)
+  end
   local top = y
-  y = y + 10
+  y = y + 12
   heading("LEVEL SPLITS")
   for i, name in ipairs({ "Quests", "Kills", "Other" }) do
     local lx = W - 14 - (4 - i) * 70
     U.rect(lx, y + 3, 9, 9, SOURCE_COLORS[i])
     U.T(name, lx + 13, y, 56, "small", C.dim)
   end
-  y = y + 22
+  y = y + 24
   local shown, longest = {}, 1
   for i, lvl in ipairs(levels) do
     if i > 10 and not showAllLevels then break end
@@ -509,12 +574,12 @@ local function render()
     longest = math.max(longest, num(tree.levels[lvl].seconds))
   end
   if #shown == 0 then y = y + U.T("No levels counted yet.", 14, y, W - 28, "small", C.dim) + 4 end
-  local barX, barW = 74, W - 14 - 74 - 96
+  local barX, barW = 78, W - 14 - 78 - 96
   for _, lvl in ipairs(shown) do
     local l = tree.levels[lvl]
     local seconds = num(l.seconds)
     U.T(lvl .. (lvl == current and " now" or ""), 14, y, 56, "small", lvl == current and C.gold or C.light)
-    U.rect(barX, y + 2, barW, 10, TRACK)
+    track(U, barX, y + 2, barW, 10)
     local len = barW * seconds / longest
     if seconds > 0 then len = math.max(2, len) end
     local parts = { num(l.questXP), num(l.killXP), otherXP(l) }
@@ -525,6 +590,9 @@ local function render()
       if w >= 0.5 then U.rect(x, y + 2, w, 10, SOURCE_COLORS[p], nil, 1) end
       x = x + w
     end
+    if lvl == quick or lvl == slow then
+      K.pill(U, lvl == quick and "QUICKEST" or "SLOWEST", W - 14 - 90 - 66, y - 1, 62, lvl == quick and C.green or C.dim, 15)
+    end
     U.T(duration(seconds), W - 14 - 90, y, 90, "small", C.light, "RIGHT")
     local tip = duration(seconds) .. " on this level"
       .. "\nQuest XP " .. ns.thousands(l.questXP) .. ", kill XP " .. ns.thousands(l.killXP) .. ", other " .. ns.thousands(otherXP(l))
@@ -532,7 +600,7 @@ local function render()
       .. "\nNet gold " .. signed(sum(l.goldIn) - sum(l.goldOut))
       .. (l.fromPct and ("\nCounted from " .. l.fromPct .. "%") or "")
     U.hit(10, y - 2, W - 20, 18, "Level " .. lvl, tip, nil, "Level " .. lvl)
-    y = y + 18
+    y = y + 20
   end
   y = y + 8
   U.box(0, top, W, y - top, C.panel, C.edge)
@@ -545,48 +613,69 @@ local function render()
     y = y + 30
   end
 
-  -- 3. Gold earned and spent, side by side: a bar per source that moved money.
+  -- 3. Gold earned and spent, side by side: a bar per source that moved money, then the net.
   local colW = math.floor((W - 12) / 2)
   local function goldColumn(x, title, keys, totals, color, sign)
-    local cy = y + 10
+    local cy = y + 12
     local rows, total, largest = {}, 0, 0
     for _, key in ipairs(keys) do
       local c = num(totals[key])
       if c > 0 then rows[#rows + 1] = { key, c }; total = total + c; largest = math.max(largest, c) end
     end
-    U.T(title, x + 14, cy, colW - 28, "label", C.gold)
+    K.label(U, title, x + 14, cy, colW - 28)
     U.T(sign .. ns.coins(total), x + 14, cy, colW - 28, "small", C.light, "RIGHT")
-    cy = cy + 22
+    cy = cy + 24
     if #rows == 0 then cy = cy + U.T("Nothing yet.", x + 14, cy, colW - 28, "small", C.dim) + 4 end
     for _, r in ipairs(rows) do
       U.T(GOLD_NAMES[r[1]], x + 14, cy, colW - 28, "small", C.light)
-      U.T(ns.coins(r[2]), x + 14, cy, colW - 28, "small", C.light, "RIGHT")
+      U.T(ns.coins(r[2]) .. (total > 0 and ("  (" .. math.floor(r[2] / total * 100 + 0.5) .. "%)") or ""), x + 14, cy, colW - 28,
+        "small", C.light, "RIGHT")
       cy = cy + 15
-      U.rect(x + 14, cy, colW - 28, 4, TRACK)
+      track(U, x + 14, cy, colW - 28, 5)
       local bw = (colW - 28) * r[2] / largest
-      if bw >= 1 then U.rect(x + 14, cy, bw, 4, color, nil, 1) end
-      cy = cy + 10
+      if bw >= 1 then U.rect(x + 14, cy, bw, 5, color, nil, 1) end
+      cy = cy + 12
     end
-    return cy + 6
+    return cy + 6, total
   end
-  local leftEnd = goldColumn(0, "GOLD EARNED", S.GOLD_IN, tree.totals.goldIn or {}, EARNED, "+")
-  local rightEnd = goldColumn(colW + 12, "GOLD SPENT", S.GOLD_OUT, tree.totals.goldOut or {}, SPENT, "-")
+  local leftEnd, earned = goldColumn(0, "GOLD EARNED", S.GOLD_IN, tree.totals.goldIn or {}, EARNED, "+")
+  local rightEnd, spent = goldColumn(colW + 12, "GOLD SPENT", S.GOLD_OUT, tree.totals.goldOut or {}, SPENT, "-")
   local bottom = math.max(leftEnd, rightEnd)
   U.box(0, y, colW, bottom - y, C.panel, C.edge)
   U.box(colW + 12, y, colW, bottom - y, C.panel, C.edge)
-  y = bottom + 12
+  y = bottom + 8
+  -- the net, as one balance bar: earned against spent
+  if earned + spent > 0 then
+    local top2 = y
+    y = y + 12
+    local netGold = earned - spent
+    heading("NET GOLD", nil, nil, signed(netGold))
+    y = y + 22
+    local bw = W - 28
+    track(U, 14, y, bw, 8)
+    local ew = math.floor(bw * earned / (earned + spent))
+    if ew >= 1 then U.rect(14, y, ew, 8, EARNED, nil, 1) end
+    if bw - ew >= 1 then U.rect(14 + ew, y, bw - ew, 8, SPENT, nil, 1) end
+    y = y + 22
+    U.box(0, top2, W, y - top2, C.panel, C.edgeSoft)
+    y = y + 4
+  end
+  y = y + 8
 
   -- 4. Activity tiles.
   local t = tree.totals
   local played = tree.played and tree.played.total
-  U.T("ACTIVITY", 0, y, W, "label", C.gold)
-  y = y + 20
+  K.label(U, "ACTIVITY", 0, y, W)
+  y = y + 24
   tiles({
-    { "Quests", ns.thousands(t.quests), "turned in" }, { "Kills", ns.thousands(t.kills) },
-    { "Deaths", ns.thousands(t.deaths) }, { "Flights", ns.thousands(t.flights), duration(t.flightSeconds) .. " in the air" },
-    { "Hearthstone", ns.thousands(t.hearths), "uses" }, { "Dungeon runs", ns.thousands(t.dungeons) },
-    { "Bosses", ns.thousands(t.bosses), "killed" },
-    { "Played", played and duration(played) or "-", played and "at your last /played" or "type /played" },
+    { "Quests", ns.thousands(t.quests), "turned in", nil, "INV_Misc_Note_01" },
+    { "Kills", ns.thousands(t.kills), nil, nil, "Ability_DualWield" },
+    { "Deaths", ns.thousands(t.deaths), nil, nil, "INV_Misc_Bone_HumanSkull_01" },
+    { "Flights", ns.thousands(t.flights), duration(t.flightSeconds) .. " in the air", nil, "Ability_Mount_Wyvern_01" },
+    { "Hearthstone", ns.thousands(t.hearths), "uses", nil, "INV_Misc_Rune_01" },
+    { "Dungeon runs", ns.thousands(t.dungeons), nil, nil, "INV_Misc_Key_03" },
+    { "Bosses", ns.thousands(t.bosses), "killed", nil, "INV_Misc_Head_Dragon_01" },
+    { "Played", played and duration(played) or "-", played and "at your last /played" or "type /played", nil, "INV_Misc_PocketWatch_02" },
   }, 4)
 
   -- 5. Zones: by time (bars against the longest) or by gold (earned and spent, net per hour).
@@ -603,31 +692,32 @@ local function render()
     table.sort(zones, function(a, b) return num(a.seconds) > num(b.seconds) end)
   end
   top = y
-  y = y + 10
+  y = y + 12
   heading("ZONES")
   U.segments(W - 14 - 160, y - 4, 160, { "Time", "Money" }, byGold and 2 or 1, function(i)
     zoneView = i == 2 and "gold" or "time"
     U.refresh()
   end, { "Where your leveling time went.", "Gold earned and spent in each zone, and net gold per hour there." })
-  y = y + 26
+  y = y + 28
   if #zones == 0 then y = y + U.T("No zone time yet.", 14, y, W - 28, "small", C.dim) + 4 end
   local most = 1
   for _, z in ipairs(zones) do
     most = math.max(most, byGold and math.max(num(z.goldIn), num(z.goldOut)) or num(z.seconds))
   end
-  local zx, zw = 190, W - 14 - 190 - 150
+  local zx, zw = 214, W - 14 - 214 - 150
   for i, z in ipairs(zones) do
     if i > 8 and not showAllZones then break end
     local name = Q.plain(z.name or "?")
-    U.T(name, 14, y, 170, "small", C.light)
-    U.rect(zx, y + 3, zw, 8, TRACK)
+    U.T(tostring(i), 14, y, 18, "small", i <= 3 and C.gold or C.dim, "RIGHT")
+    U.T(name, 40, y, 168, "small", C.light)
+    track(U, zx, y + 3, zw, 8)
     if byGold then
       local gin, gout = num(z.goldIn), num(z.goldOut)
       local inW, outW = zw * gin / most, zw * gout / most
       if inW >= 1 then U.rect(zx, y + 3, inW, 4, EARNED, nil, 1) end
       if outW >= 1 then U.rect(zx, y + 7, outW, 4, SPENT, nil, 1) end
-      local hours = num(z.seconds) / 3600
-      local zoneRate = hours >= 1 / 60 and signed(math.floor(net(z) / hours + 0.5)) or nil
+      local zh = num(z.seconds) / 3600
+      local zoneRate = zh >= 1 / 60 and signed(math.floor(net(z) / zh + 0.5)) or nil
       local rateText = zoneRate and (zoneRate .. " /h") or "-"
       U.T(signed(net(z)) .. ", " .. rateText, W - 14 - 146, y, 146, "small", C.light, "RIGHT")
       U.hit(10, y - 2, W - 20, 18, name, "Earned " .. ns.coins(gin) .. "\nSpent " .. ns.coins(gout)
@@ -638,7 +728,7 @@ local function render()
       if bw >= 1 then U.rect(zx, y + 3, bw, 8, C.accent, nil, 1) end
       U.T(duration(z.seconds) .. ", " .. plural(num(z.quests), "quest"), W - 14 - 146, y, 146, "small", C.light, "RIGHT")
     end
-    y = y + 18
+    y = y + 20
   end
   if byGold then
     U.rect(14, y + 4, 9, 4, EARNED); U.T("Earned", 27, y, 60, "small", C.dim)
