@@ -25,8 +25,9 @@ local index, level, resumeAt
 local inWorld = true
 local lastZone, checkLocalOnLog
 local RADIUS = 35
--- How near a Fly step's flight master counts as being in its town already.
-local FLY_TOWN = 200
+-- How near a Fly step's flight master counts as being in its town already: the farthest inn the
+-- route binds at from its town's flight master is Ironforge's (about 300 yd).
+local FLY_TOWN = 350
 local ARRIVAL = { ["goto"] = true, fly = true, hearth = true }
 local PHASE = { prepare = 1, inside = 2, after = 3 }
 
@@ -1685,6 +1686,7 @@ function Q.incomplete(id)
   if entry and not entry.ready and not turnedIn[id] then return entry end
 end
 function Q.arrived() return RADIUS end
+Q.FLY_TOWN = FLY_TOWN
 
 function Q.section(id)
   local section = sectionsById[id]

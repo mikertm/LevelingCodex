@@ -18692,3 +18692,36 @@ function S.auctionShopping()
   slash("debug")
   check(chatHas("shopping list: %d+ recipes known"), "/codex debug reports the shopping list")
 end
+
+-- Every Fly step counts as done anywhere in its town (questFlyAlreadyThere): an inn the route
+-- binds at near a Fly step's flight master must lie inside that reach, or logging in there leaves
+-- "Fly to X" on screen (Ironforge's inn is about 300 yd from its gryphon master).
+function S.questFlyTowns()
+  S.login()
+  local Q = MOCK.ns.quests
+  local reach = Q.FLY_TOWN
+  check(type(reach) == "number" and reach >= 300, "a Fly step reaches across its town: " .. tostring(reach))
+  local checked = 0
+  for _, fac in ipairs({ "ALLIANCE", "HORDE" }) do
+    local inns, flies = {}, {}
+    for _, sec in ipairs(LevelingCodexQuests[fac].sections) do
+      for _, s in ipairs(sec.steps) do
+        if s.map and s.x then
+          if s.type == "sethearth" then inns[#inns + 1] = s end
+          if s.type == "fly" then flies[#flies + 1] = { s = s, sec = sec.id } end
+        end
+      end
+    end
+    for _, f in ipairs(flies) do
+      for _, inn in ipairs(inns) do
+        local d = Q.worldYards(f.s, inn)
+        if d and d < 600 then
+          checked = checked + 1
+          check(d <= reach, fac .. " " .. f.sec .. ": the " .. tostring(inn.bind) .. " inn is "
+            .. math.floor(d) .. " yd from the " .. tostring(f.s.flight) .. " flight master")
+        end
+      end
+    end
+  end
+  check(checked > 10, "fly steps with an inn in town were checked: " .. checked)
+end
