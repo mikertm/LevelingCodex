@@ -57,10 +57,17 @@ D.FIRSTS = {
   { fk = "epic", label = "First epic", q = 4, word = "epic" },
 }
 local FIRST_LINES = {
-  bag = { "Strapped on your first bag: %item%. Room for the road at last", "Found %item% and stopped juggling loot in your arms" },
-  green = { "Found your first green: %item%", "Turned up something special: %item%, your first green" },
-  blue = { "A blue! %item% came your way in %zone%", "Held your first rare treasure, %item%, in %zone%" },
-  epic = { "An epic! %item% shone in %zone%", "The stuff of legends: %item%, your first epic" },
+  bag = { "Strapped on your first bag: %item%. Room for the road at last", "Found %item% and stopped juggling loot in your arms",
+    "A bag at last: %item%. Your pockets thank you" },
+  green = { "Found your first green: %item%", "Turned up something special: %item%, your first green",
+    "%item%: your first green, and it felt like a fortune",
+    "The first green of many: %item%" },
+  blue = { "A blue! %item% came your way in %zone%", "Held your first rare treasure, %item%, in %zone%",
+    "Something blue and rare: %item%, found in %zone%",
+    "Your first blue, %item%. You looked at it for a long time" },
+  epic = { "An epic! %item% shone in %zone%", "The stuff of legends: %item%, your first epic",
+    "Purple light in %zone%: %item%, your first epic",
+    "%item%. Your first epic. Bards will hear of this" },
 }
 
 local seeded -- this session's first read is a baseline, never a moment
@@ -144,8 +151,15 @@ local CLOSE_LINES = {
   "Walked away from %foe% with %pct%% health left",
   "Survived %foe% by a hair in %zone%",
   "Stared down %foe% and lived, barely",
+    "Lived through %foe% with %pct%% health and shaking hands",
+    "%foe% nearly had you in %zone%. Nearly",
+    "Got away from %foe% with %pct%% health and a story to tell",
+    "Beat %foe% in %zone% on your last legs"
 }
-local CLOSE_PLAIN = { "Came within a whisker of the graveyard in %zone%", "Limped out of a fight in %zone% with %pct%% health" }
+local CLOSE_PLAIN = { "Came within a whisker of the graveyard in %zone%", "Limped out of a fight in %zone% with %pct%% health",
+    "A fight in %zone% went down to the last %pct%% of your health",
+    "Pulled through in %zone% at %pct%% health. Breathe",
+    "Saw the spirit healer's face for a moment in %zone%, then lived" }
 
 local function hostileTarget()
   local hostile = try(UnitCanAttack, "player", "target")
@@ -195,7 +209,11 @@ end
 
 local RARE = { rare = true, rareelite = true }
 local RARE_LINES = { "Slew %name%, a rare beast of %zone%", "Tracked down and felled %name% in %zone%",
-  "Bagged a rare one: %name% in %zone%" }
+  "Bagged a rare one: %name% in %zone%",
+    "Found %name% in %zone% and took the trophy home",
+    "%name% roamed %zone% until you came along",
+    "Brought down %name%, a rare one, in %zone%",
+    "Crossed paths with %name% in %zone%. %name% lost" }
 local rareSeen, rareDone = {}, {}
 
 local function checkRare()
@@ -229,8 +247,14 @@ local SLOT_NAMES = { [1] = "head", [2] = "neck", [3] = "shoulders", [5] = "chest
   [8] = "feet", [9] = "wrists", [10] = "hands", [11] = "finger", [12] = "finger", [13] = "trinket", [14] = "trinket",
   [15] = "back", [16] = "main hand", [17] = "off hand", [18] = "ranged slot" }
 local UPGRADE_LINES = { "Traded up: %item% replaced %old%", "Put on %item% and never looked back at %old%",
-  "Suited up in %item%" }
-local UPGRADE_NEW = { "Filled your %slot% with %item%", "Put on %item%: the %slot% was bare before" }
+  "Suited up in %item%",
+    "Retired %old% for %item%",
+    "%item% went on, and %old% went in the bag",
+    "Upgraded to %item%. Farewell, %old%",
+    "Swapped %old% for %item% and felt the difference at once" }
+local UPGRADE_NEW = { "Filled your %slot% with %item%", "Put on %item%: the %slot% was bare before",
+    "Your %slot% finally has something in it: %item%",
+    "Found %item% for your empty %slot%" }
 
 local wear, pending = {}, {}
 local function piece(slot)

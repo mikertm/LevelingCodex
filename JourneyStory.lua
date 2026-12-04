@@ -705,6 +705,153 @@ merge(Vo.M, MORE_M)
 merge(Vo.M, NEW)
 St.NEW = NEW
 
+-- A third telling for the slots that had one line in a voice (2026-12-04), so neighbouring chapters don't repeat.
+local TOLD = {
+  pause = {
+    chronicle = { "The record breaks off for %d% midway, then takes up where it stopped." },
+    bard = { "A rest of %d% fell in the middle of the verse.", "The lute was set down %d%, then taken up again." } },
+  cleanStreak = {
+    chronicle = { "No grave was dug in the %o% chapter running." },
+    bard = { "%O% verse unbroken by any grave.", "The %o% chapter in a row, and Death still waiting at the door." } },
+  fallStreak = {
+    chronicle = { "Death found %name% again: the %o% chapter running.", "Once more a fall is entered, the %o% chapter in a row." },
+    bard = { "Again the grey road, the %o% verse running.", "%O% verse in a row the spirit healer knew your name." } },
+  comeback = { bard = { "Chapter %r% bent the bow; this one loosed the arrow." } },
+  revenge = {
+    chronicle = { "The account with %who%, open since chapter %r%, was closed in this chapter." },
+    bard = { "%who% had the last laugh in chapter %r%. Not any more." } },
+  feud = {
+    chronicle = { "Between %name% and %who% the score stands level at the close of this chapter." },
+    bard = { "One fall each for you and %who%, and the tale not done." } },
+  closeNoFall = {
+    chronicle = { "More than once the margin was thin, yet %name% did not fall.", "The chapter holds close calls, and no death." },
+    bard = { "Death reached out and found only air.", "On the very edge you stood, and did not fall." } },
+  firstDungeon = { bard = { "The deep called for the first time, and you answered with torch in hand.", "A first descent, and the dark took your measure." } },
+  firstBoss = { bard = { "The first great foe fell, and the song found its chorus." } },
+  firstBattle = { bard = { "Into the first great battle you rode, the banners all around." } },
+  firstPvp = {
+    chronicle = { "Here %name% bested another player for the first time." },
+    bard = { "Steel met steel of the other side, and yours won out." } },
+  firstDeath = { bard = { "The first fall: the cold, the grey, the long walk home." } },
+  firstRez = {
+    chronicle = { "For the first time another's hand lifted %name% from death." },
+    fireside = { "Someone stopped and brought you back. First time that ever happened." },
+    bard = { "A stranger's prayer, and the grey world let you go." } },
+  firstTrade = {
+    chronicle = { "The first trade between %name% and another player is recorded here." },
+    fireside = { "First trade with a real person. Look at you, doing business.", "You traded with someone for the first time. Coin, goods, a nod." },
+    bard = { "Goods across the open window, the first of many." } },
+  firstDuel = {
+    chronicle = { "A first duel is recorded in this chapter." },
+    fireside = { "First duel. A flag in the dirt, a countdown, and off you went.", "Somebody challenged you, and for once you said yes." },
+    bard = { "The flag was planted, and you fought your first duel." } },
+  firstCraft = {
+    chronicle = { "This chapter holds the first thing %name% ever made." },
+    fireside = { "First craft. Wonky, probably, but yours.", "You made something. With your own hands. Well, your character's." },
+    bard = { "The first work of the forge or loom, and it was good." } },
+  dungeonRuns = {
+    chronicle = { "%d% was entered %n% times in the course of this chapter." },
+    bard = { "Back and back to %d%, %n% times the torches lit." } },
+  wipeOnly = {
+    chronicle = { "Against %b% the party fell and did not prevail." },
+    bard = { "Before %b% the party broke, and lived to try again.", "%b% stood unbeaten, this time." } },
+  bgWins = {
+    chronicle = { "The battlefield gave %name% %n% victories." },
+    bard = { "%N% fields taken, %n% songs of triumph." } },
+  bgLoss = {
+    chronicle = { "A battleground was fought and lost in this chapter." },
+    bard = { "One field lost, and no shame in the losing." } },
+  bgLosses = {
+    chronicle = { "%N% battles on the battlefield ended in defeat." },
+    bard = { "%N% fields lost, and each one taught you something." } },
+  bgMixed = {
+    chronicle = { "The battleground record for this chapter: %w% victories and %x% defeats." },
+    fireside = { "%w% battlegrounds won and %x% lost. Can't win them all.", "Some wins, some losses on the front: %w% to %x%." },
+    bard = { "%w% fields won and %x% lost, and the war goes on." } },
+  duelWon = {
+    chronicle = { "In single combat %name% overcame %who%." },
+    bard = { "%who% raised a blade in sport, and yielded it." } },
+  duelLost = {
+    chronicle = { "In single combat %who% overcame %name%." },
+    bard = { "%who% won the friendly fight, and bowed." } },
+  trades = { bard = { "Coin for cloth and ore for gold, %n% times over." } },
+  emotes = {
+    chronicle = { "On the road %name% was greeted by %who% and others." },
+    bard = { "A wave from %who%, a bow from others, along the way." } },
+  guildJoin = {
+    bard = { "Under the tabard of %g% you found a hall and a hearth." } },
+  kindness = {
+    chronicle = { "Gratitude passed between %name% and others in this chapter." },
+    bard = { "Thanks were spoken, and the road felt shorter." } },
+  toasts = {
+    chronicle = { "In this chapter others drank to the health of %name%." },
+    bard = { "Your name was on the cups tonight, and in the song." } },
+  signed = {
+    chronicle = { "A line in the hand of %who% now stands in this journal." },
+    bard = { "%who% left a line on your page, and the page is richer." } },
+  fellowship = {
+    chronicle = { "In this chapter a company formed that would travel together." },
+    bard = { "From strangers, a band; from a band, a fellowship." } },
+  skillUp = {
+    chronicle = { "Practice brought %name% to %r% in %p%." },
+    bard = { "Hand and eye grew sure: %p% at %r%." } },
+  capReached = { bard = { "A new rank in the craft: %c%, hard won." } },
+  crafted = {
+    chronicle = { "The bench saw %n% things made by %name% in this chapter." },
+    bard = { "%N% pieces from the bench, each one a little better." } },
+  purseMark = {
+    chronicle = { "%S%, by the reckoning of the purse." },
+    bard = { "%S%: the purse sang a heavier song." } },
+  sales = {
+    chronicle = { "Buyers took %n% lots from %name% at the auction house." },
+    bard = { "%N% bargains struck, and the coins came home." } },
+  expired = {
+    chronicle = { "%N% lots returned to %name% unsold." },
+    bard = { "%N% wares came back by post, unwanted for now." } },
+  kindHunt = { bard = { "Blood on the grass and trophies in the pack: a hunting verse." } },
+  kindGather = { bard = { "A verse of baskets and bundles, of things found and brought home." } },
+  kindErrand = { bard = { "A verse of letters and roads, of word carried far." } },
+  kindEscort = {
+    chronicle = { "This chapter includes the duty of escort." },
+    bard = { "A slow walk with a fragile charge, and the road full of teeth." } },
+  evening = {
+    chronicle = { "The evening hours account for most of this chapter." },
+    bard = { "The candle burned low as this verse was written." } },
+  afternoon = {
+    chronicle = { "This chapter belongs mostly to the afternoon hours." },
+    bard = { "Long shadows of the afternoon fell across this verse." } },
+  weekend = {
+    chronicle = { "The chapter was largely written on days of rest." },
+    bard = { "No work bell rang, and the verse ran long and free." } },
+  sittings = {
+    bard = { "Taken up and set down %n% times, the verse was finished." } },
+  marathon = {
+    chronicle = { "One sitting of %d% carried much of this chapter." },
+    bard = { "%D% without rest the singer sang, and did not tire." } },
+  inns = {
+    chronicle = { "Inns sheltered %name% along this stretch of the road." },
+    bard = { "Ale and a warm hearth, and the road waiting at the door." } },
+  dingDay = {
+    chronicle = { "Level %next% was attained in %z% in the daylight hours." },
+    bard = { "In the bright of day in %z%, level %next% was won." } },
+  dingNight = {
+    bard = { "The stars over %z% watched level %next% arrive.", "In the deep of night, in %z%, level %next% came quietly." } },
+  mark10 = {
+    bard = { "Ten verses sung, and the first choice of the heart." } },
+  mark59 = {
+    bard = { "One verse more, and the summit." } },
+  markFive = {
+    chronicle = { "With level %n%, %name% passed another milestone." },
+    bard = { "Another five verses done, and %n% the number now." } },
+}
+merge(Vo.M, TOLD)
+merge(Vo.L, {
+  mount = {
+    chronicle = { "In this chapter %name% rode a mount of their own for the first time." },
+    fireside = { "Your own mount at last. No more running everywhere.", "The first ride. You went the long way round just because you could." },
+    bard = { "A saddle, a steed, and the road suddenly short." } },
+})
+
 -- More for the preface (JourneyVoice's PREFACE).
 if Vo.PREFACE then
   merge(Vo.PREFACE, {
