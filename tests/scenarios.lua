@@ -9200,8 +9200,8 @@ function S.warriorPackMacros()
   check(fight:match("\n/cast %[combat%] Bloodrage$"), "Bloodrage rides after the attack, in combat only")
   check(not installedMacroBody("Rage up") and not installedMacroBody("Cleave"),
     "Bloodrage and Cleave no longer take their own macro slots")
-  check(installedMacroBody("Fight pack"):match("\n/cast Thunder Clap\n/cast %[harm,nodead%] Cleave$"),
-    "Cleave rides after Thunder Clap from 20")
+  check(installedMacroBody("Fight pack"):match("\n/cast Thunder Clap$") and not has("Fight pack", "Cleave"),
+    "Thunder Clap alone from 20: no Cleave wasted on one enemy (Michael, 2026-12-04)")
   check(has("Battle Shout", "[combat,harm,nodead,known:1160] Demoralizing Shout; Battle Shout"),
     "the Shout button buffs out of combat and Demoralizing Shouts in combat")
   check(has("Taunt", "[@targettarget,harm,nodead] Taunt\n") and
@@ -9226,7 +9226,7 @@ function S.warriorPackMacros()
     fight:find("[nocombat,harm] Battle Stance", 1, true),
     "Fight uses Defensive Charge with Vanguard and retains a Battle fallback")
   local clap = installedMacroBody("Fight pack")
-  check(clap:find("[stance:3,known:71] Defensive Stance;", 1, true) and clap:find("; Thunder Clap\n", 1, true) and
+  check(clap:find("[stance:3,known:71] Defensive Stance;", 1, true) and clap:match("; Thunder Clap$") and
     not clap:find("Sunder", 1, true), "Berserker can swap for Clap")
 
   MOCK.level = 40
@@ -9263,7 +9263,7 @@ function S.warriorMacroUpgrade()
   MOCK.event("PLAYER_LEVEL_UP", 40)
   MOCK.advance(1.5)
   check(#MOCK.macros == 7, "automatic upgrade edits existing macros only")
-  check(MOCK.macros[1].name == "Fight pack" and MOCK.macros[1].body:match("Cleave$"),
+  check(MOCK.macros[1].name == "Fight pack" and MOCK.macros[1].body:match("Thunder Clap$"),
     "legacy pack macro updates in place without SavedVariables")
   check(MOCK.macros[2].name == "Fight" and MOCK.macros[2].body:match("Bloodrage$"),
     "legacy single-target loop updates in place without SavedVariables")
