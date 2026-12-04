@@ -86,8 +86,14 @@ do
       accept(79980, camp, "Read the next clue in the Pocket Litter."),
       finish(79980, mound, "Climb the slope north of the camp. Look down for the mound and use the short ledges to reach it. Check your landing before each jump."),
       accept(79974, mound, "Take the next clue from the Mound of Dirt."),
+      -- However you cross (hearth, a portal or teleport, the ship), this is passed once you stand
+      -- anywhere in the Eastern Kingdoms (skipOn, and Q.boatNotNeeded for the maps not listed).
+      action("boat", at("Thamarian", 32.67, 42.11, m.darkshore),
+        "Return to the Eastern Kingdoms. Use your hearth if it saves the trip, or a portal or teleport. Otherwise fly to Auberdine and take the Stormwind ship from its south pier.",
+        { name = "Back to the Eastern Kingdoms", skipOn = { m.stormwind, m.elwynn, m.westfall, m.duskwood, m.redridge,
+          m.ironforge, m.dunMorogh, m.lochModan, m.wetlands, stranglethorn, hillsbrad, arathi } }),
       action("goto", at("Stonewrought Dam", 49.43, 12.9, m.lochModan),
-        "Return to the Eastern Kingdoms. Use your hearth if it saves the trip. From Stormwind, take the Deeprun Tram to Ironforge, then fly to Thelsamar or follow the east road through Dun Morogh. Head north to Stonewrought Dam."),
+        "Head for Stonewrought Dam in northern Loch Modan. From Stormwind, take the Deeprun Tram to Ironforge, then fly to Thelsamar or follow the east road through Dun Morogh, and ride north to the dam."),
       finish(79974, dam, "At the middle of the dam, face north toward the Wetlands and drop onto the ledge with the carved dwarf heads. Click the figurine on the ledge."),
       accept(79975, dam, "Read the next clue at the Carved Figurine."),
       action("goto", at("Cart at Thoradin's Wall", 87.36, 49.62, hillsbrad),

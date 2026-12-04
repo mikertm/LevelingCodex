@@ -690,8 +690,13 @@ do
       accept(79980, camp, "Read the next clue in the Pocket Litter."),
       finish(79980, mound, "Climb the slope just north of the camp and find the Mound of Dirt. Use the short ledges and check each landing before you jump."),
       accept(79974, mound, "Take the next clue from the Mound of Dirt. The rest of the chain is in the Eastern Kingdoms."),
+      -- However you cross (hearth, a portal or teleport, the zeppelin), this is passed once you
+      -- stand anywhere in the Eastern Kingdoms (skipOn, and Q.boatNotNeeded for the maps not listed).
+      action("boat", at(nil, 50.8, 13.8, durotar),
+        "The next clue is at Loch Modan's dam, deep in Alliance land: do it when your route takes you to Arathi or to the Badlands (about 30-39). Return to the Eastern Kingdoms by hearth, portal, teleport or the zeppelin to Tirisfal Glades from the tower outside Orgrimmar.",
+        { name = "Back to the Eastern Kingdoms", skipOn = { M.tirisfal, M.undercity, 1421, hillsbrad, arathi, 1418, stv, westfall, lochModan, 1437 } }),
       action("goto", at(nil, 43.4, 92.1, arathi),
-        "The next clue is at Loch Modan's dam, deep in Alliance land. Do it when your route takes you to Arathi or to the Badlands (about 30-39): from Hammerfall, ride south-west to Thandol Span and cross into the Wetlands."),
+        "From Hammerfall, ride south-west to Thandol Span and cross into the Wetlands."),
       action("goto", at(nil, 25.44, 10.38, lochModan),
         "Follow the road south through the Wetlands, then east through Dun Algaz into Loch Modan. Level 30 Ironforge Mountaineers guard the pass: stay on the road and keep moving."),
       finish(79974, dam, "Ride east along the north shore to Stonewrought Dam. From the middle of the dam, drop onto the ledge on the Wetlands side and click the Carved Figurine."),

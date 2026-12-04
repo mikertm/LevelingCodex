@@ -28,6 +28,9 @@ local RADIUS = 35
 -- How near a Fly step's flight master counts as being in its town already: the farthest inn the
 -- route binds at from its town's flight master is Ironforge's (about 300 yd).
 local FLY_TOWN = 350
+-- Capital cities: the whole map is the town. A Fly or Hearth step there is passed anywhere in the
+-- city, however you came (a mage's teleport or portal lands far from the flight master and the inn).
+local CITY = { [1453] = true, [1454] = true, [1455] = true, [1456] = true, [1457] = true, [1458] = true }
 local ARRIVAL = { ["goto"] = true, fly = true, hearth = true }
 local PHASE = { prepare = 1, inside = 2, after = 3 }
 
@@ -658,7 +661,7 @@ local function state(row, skips, blockedQuests, later, map, x, y)
   if s.type == "grind" and s.level and (level > s.level or (level == s.level and grindReached(s))) then
     return "done"
   end
-  if s.type == "goto" or s.type == "fly" then
+  if s.type == "goto" or s.type == "fly" or s.type == "hearth" then
     local _, dist = Q.vector(s, map, x, y)
     -- At a Fly step's flight master without its flight path: it waits until you've learned it.
     if dist and dist <= RADIUS and s.type == "fly" and Q.flightUnlearned and Q.flightUnlearned(s) then
@@ -668,13 +671,14 @@ local function state(row, skips, blockedQuests, later, map, x, y)
       visited[row.key] = true
       return "done"
     end
-    -- A Fly step sits at its destination's flight master: anywhere in that town (the inn you
-    -- logged out at, a hearth there) you have already arrived, so it's passed too.
-    if dist and dist <= FLY_TOWN and s.type == "fly" and not Q.inFlight() then
+    -- A Fly step sits at its destination's flight master, a Hearth step at its inn: anywhere in
+    -- that town (the inn you logged out at, a hearth, a portal or teleport there) you have already
+    -- arrived, so it's passed too.
+    if Q.inTown(s, map, x, y, dist) then
       visited[row.key] = true
       return "done"
     end
-    if later then return "done" end
+    if later and s.type ~= "hearth" then return "done" end
   end
   return "pending"
 end
@@ -2455,6 +2459,14 @@ function Q.learnFlights(nodes)
   calculate()
 end
 
+-- Already in a Fly or Hearth step's town: near its flight master or inn, or anywhere in its city.
+function Q.inTown(s, map, x, y, dist)
+  if not (s and (s.type == "fly" or s.type == "hearth") and map and x) or Q.inFlight() then return false end
+  if s.map == map and CITY[map] then return true end
+  if dist == nil then dist = select(2, Q.vector(s, map, x, y)) end
+  return dist ~= nil and dist <= FLY_TOWN
+end
+
 function Q.checkPosition()
   if not Q.guideEnabled() then return end
   if Q.inFlight() then
@@ -2471,7 +2483,7 @@ function Q.checkPosition()
   if row and ARRIVAL[row.step.type] then
     local _, dist = Q.vector(row.step, map, x, y)
     local waiting = row.step.type == "fly" and Q.flightUnlearned and Q.flightUnlearned(row.step)
-    if dist and dist <= RADIUS and not waiting then
+    if ((dist and dist <= RADIUS) or Q.inTown(row.step, map, x, y, dist)) and not waiting then
       visited[row.key] = true
       calculate()
       return true

@@ -35,6 +35,7 @@
 - **A lighter sniper.** While sniping pages, the Codex now passes over listings that can't be a deal (over the vendor price for Under vendor, or not far enough under the usual price for Flips) straight from your saved prices, so a page of hundreds of listings costs the game much less. The usual price behind tooltips, deals and the market is worked out faster everywhere too.
 - **Lighter price sharing.** Shared prices that have gone stale leave the send queue before they're sorted, so a full scan no longer makes the queue sort thousands of items it can't send.
 - Fixed: the quest guide kept saying "Fly to Farholde Keep" after you logged in or hearthed into the keep. A Fly step now counts as done anywhere in its destination town, not only next to the flight master.
+- Fixed: portals, teleports and your hearthstone now count as travel. Crossing back to the Eastern Kingdoms on the Cozy Sleeping Bag chain is its own step, passed as soon as you're anywhere over there, whether you took the ship, the zeppelin, your hearthstone or a mage portal. A Fly or Hearth step to a capital city is done anywhere in that city, and a Hearth step anywhere in its town.
 - Fixed: "Watch out here" no longer warns about friendly NPCs the guide sends you to, such as Farholde Keep's flight master.
 
 ## v0.37.3

@@ -7346,7 +7346,7 @@ function S.questFinklePickup() upperSpireDialoguePickup(5047, "Finkle Einhorn, A
 function S.questHearthModernCooldown()
   for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
     if section.id == "northshire" then
-      table.insert(section.steps, 1, { type = "hearth", bind = "Goldshire", map = 1429, x = 47, y = 41,
+      table.insert(section.steps, 1, { type = "hearth", bind = "Goldshire", map = 1429, x = 43.77, y = 65.8,
         text = "Return to Goldshire, then talk to the flight master." })
     end
   end
@@ -19162,4 +19162,46 @@ function S.questFlyTowns()
     end
   end
   check(checked > 10, "fly steps with an inn in town were checked: " .. checked)
+end
+
+-- Reported from the game (2026-12-04): a mage on the Cozy Sleeping Bag chain was told to get back
+-- to the Eastern Kingdoms, teleported to Stormwind and the step stayed. Crossing the sea is now its
+-- own step that passes anywhere on the far side, however you get there; a Fly or Hearth step to a
+-- capital passes anywhere in that city (a teleport lands far from its flight master and inn).
+function S.questTeleportArrival()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 30, 1442, 39.6, 49.9
+  local cozy
+  for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
+    if section.id == "cozy-sleeping-bag" then cozy = section end
+  end
+  check(cozy ~= nil, "the Cozy Sleeping Bag guide exists")
+  MOCK.questDone[79008], MOCK.questDone[79192], MOCK.questDone[79980] = true, true, true
+  MOCK.questLog = { { questID = 79974, isComplete = false } }
+  S.login()
+  local Q = MOCK.ns.quests
+  Q.jump(cozy)
+  MOCK.advance(0.5)
+  local row = Q.current()
+  check(row and row.section == cozy and row.step.type == "boat",
+    "in Stonetalon the guide says to go back to the Eastern Kingdoms: " .. tostring(row and row.step.type))
+  -- Teleport: Stormwind, the Mage Quarter, far from the harbor and the flight master.
+  walkTo(1453, 40.0, 82.0)
+  MOCK.advance(0.5)
+  row = Q.current()
+  check(row and row.section == cozy and row.step.type == "goto" and row.step.map == 1432,
+    "in Stormwind the crossing is passed and the guide leads on to the dam: "
+    .. tostring(row and (row.step.type .. " " .. tostring(row.step.map))))
+  -- Fly and Hearth steps to a capital: anywhere in the city counts.
+  local hearth, fly
+  for _, fac in ipairs({ "ALLIANCE" }) do
+    for _, sec in ipairs(LevelingCodexQuests[fac].sections) do
+      for _, s in ipairs(sec.steps) do
+        if s.type == "hearth" and s.map == 1453 then hearth = hearth or s end
+        if s.type == "fly" and s.map == 1455 then fly = fly or s end
+      end
+    end
+  end
+  check(hearth and Q.inTown(hearth, 1453, 40.0, 82.0), "a Hearth to Stormwind step is passed in the Mage Quarter")
+  check(fly and Q.inTown(fly, 1455, 25.0, 10.0), "a Fly to Ironforge step is passed anywhere in Ironforge")
+  check(hearth and not Q.inTown(hearth, 1429, 42.0, 65.0), "but not in Goldshire")
 end
