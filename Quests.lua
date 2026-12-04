@@ -1151,9 +1151,9 @@ end
 -- Train steps finish on their own: a class trainer visited at that level or later (QuestGuide.lua
 -- calls Q.trainerVisited at TRAINER_CLOSED), or a spellbook that already holds every spell the
 -- trainer visits up to that level list (Window.lua's ns.knownSpells / ns.spellLearned). The
--- spellbook is read at most every 2 s; nil = it can't tell (no spellbook, no visit list).
+-- spellbook is read at most every 2 s.
 local trainedAt = 0
-local trainRead = { at = -10 }
+local trainRead = { at = -10, results = {} }
 function Q.trainerVisited(at)
   at = tonumber(at) or level or 0
   if at > trainedAt then trainedAt = at end
@@ -1168,22 +1168,30 @@ function Q.trainedFor(want)
     return nil
   end
   local now = (type(GetTime) == "function" and GetTime()) or 0
-  if trainRead.want == want and trainRead.level == level and now - trainRead.at < 2 then return trainRead.result end
-  local ok, visits = pcall(ns.trainVisits)
-  local okBook, known = pcall(ns.knownSpells)
+  if now - trainRead.at >= 2 or trainRead.level ~= level then
+    -- one spellbook read every 2 s, shared by every train row of the pass
+    local ok, visits = pcall(ns.trainVisits)
+    local okBook, known = pcall(ns.knownSpells)
+    trainRead.at, trainRead.level, trainRead.results = now, level, {}
+    trainRead.visits = ok and type(visits) == "table" and visits or nil
+    trainRead.known = okBook and known or nil
+  end
+  local cached = trainRead.results[want]
+  if cached ~= nil then return cached end
   local result
-  if ok and type(visits) == "table" and okBook and known then
+  if trainRead.visits and trainRead.known then
     result = true
-    for _, visit in ipairs(visits) do
+    for _, visit in ipairs(trainRead.visits) do
       if (tonumber(visit.level) or 99) <= want then
         for _, spell in ipairs(visit.spells or {}) do
-          if ns.spellLearned(known, spell) ~= true then result = false end
+          if ns.spellLearned(trainRead.known, spell) ~= true then result = false end
         end
       end
     end
   end
-  trainRead.at, trainRead.want, trainRead.level, trainRead.result = now, want, level, result
-  return result
+  -- false = not yet, or the spellbook can't tell (a class trainer visit still finishes it)
+  trainRead.results[want] = result == true
+  return result == true
 end
 
 function Q.hearthCooldown()
