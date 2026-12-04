@@ -2087,6 +2087,9 @@ function S.stepTitles()
   for _, s in ipairs(LevelingCodexQuests.ALLIANCE.sections) do if s.id == "northshire" then northshire = s end end
   table.insert(northshire.steps, 1, { type = "goto", text = "Go down the tunnel to the cave. Mind the kobolds.",
     map = 1429, x = 52, y = 47 })
+  table.insert(northshire.steps, 2, { type = "note",
+    text = "Leave Orgrimmar by the main gate and take the zeppelin to Tirisfal Glades from the tower north-east of the city." })
+  table.insert(northshire.steps, 3, { type = "train", level = 2, text = "Train spells for level", map = 1429, x = 50, y = 42 })
   S.login()
   local frame = questViewer()
   local function shown(text)
@@ -2098,6 +2101,11 @@ function S.stepTitles()
   end
   check(frame.chip.text._text == "Travel" and shown("Go down the tunnel to the cave."),
     "a nameless step's title is the first sentence of its text")
+  click(frame, "Next")
+  check(shown("Leave Orgrimmar by the main gate and take the zeppelin to Tirisfal..."),
+    "a long first sentence is cut at a word")
+  click(frame, "Next")
+  check(shown("Level 2 spells") and frame.chip.text._text == "Train", "a train step's title names its level")
 end
 
 -- Recommended stays the lit dungeon choice as you level past some of its runs.
