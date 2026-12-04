@@ -2,6 +2,10 @@
 
 ## v0.37.4
 
+- **Smart Potion and Eat & drink macros for every class.** Set up macros now adds two buttons that read your bags. **Potion** uses your best healthstone, then your best healing potion. **Eat & drink** eats and drinks the best food and water you can use at your level, conjured first, and in combat drinks your best mana potion instead (warriors and rogues get **Eat**). The Codex rewrites them after every fight as your bags change, so a stack of better water takes over without you touching your bars. They never change in combat, and a macro of your own with the same name stays yours.
+- **Burst buttons use your trinkets.** Every Burst macro (Bestial Wrath, Arcane Power, Inner Focus, Blade Flurry, Cold Blood, Premeditation, Lightning Mastery, Death Wish) now ends with both trinket slots, so a trinket with a use effect fires with your cooldowns. A trinket without one, or one still cooling down, changes nothing.
+- **Tidy old macros.** Switching talent paths or updating the Codex could leave macros behind that your path no longer uses, and they filled your 18 character slots. Set up macros and switching path now name them, and **/codex macros tidy** deletes them. Only unchanged Codex macros go: anything you edited stays.
+
 - **Craft it or sell the materials?** Select a recipe in the crafting window and a card under it shows what the item sells for at the auction house, what's left after the 5% cut, what each material costs (the cheapest listing from your scans, or the vendor's price for vials, thread and dye) and the profit or loss per craft, with coin icons. It says how much more crafting is worth than selling the materials, or the other way round, and how old the item's price is. Scan the auction house to price anything it doesn't know yet. Turn it off under Settings > Helpers > Professions.
 
 ## v0.37.3

@@ -9374,8 +9374,8 @@ function S.lostSavedVariables()
     MOCK.event("PLAYER_LEVEL_UP", level)
     MOCK.advance(1.5)
     -- the set your path gives (the class runs spend a spec path's talents first: that path's macros)
-    for _, m in ipairs(MOCK.ns.pathMacros()) do
-      if level >= m.lo and level <= m.hi then
+    for _, m in ipairs(MOCK.ns.macrosFor(level)) do
+      do
         local i = GetMacroIndexByName(m.name)
         if i > 0 then check(MOCK.macros[i].body == m.body, m.name .. " follows level " .. level .. " without saved variables") end
       end
@@ -10322,7 +10322,7 @@ function S.pathMacros()
       check(set, p.key .. " has its own macros")
       if set then
         ns.setTalentPath(p.key)
-        check(ns.pathMacros() == set, p.key .. ": the macros follow the path")
+        check(ns.pathMacros() == ns.withCommonMacros(set), p.key .. ": the macros follow the path")
         MOCK.macros, MOCK.chat = {}, {}
         local levels = { 60 }
         for _, m in ipairs(set) do levels[#levels + 1] = m.lo end
@@ -10420,6 +10420,116 @@ function S.oldMacroBodies()
     if tried >= 3 then break end
   end
   MOCK.macros = {}
+end
+
+-- Smart macros (PathMacros.lua's COMMON_MACROS): Potion and Eat & drink (Eat for rage and energy users) name the
+-- best consumables in your bags for your level, follow the bags out of combat only, stay the Codex's without saved
+-- variables, and never touch a macro of yours under the same name. /codex macros tidy deletes Codex macros your
+-- path no longer uses, and only those.
+function S.smartMacros()
+  if not D() then return end
+  local ns = MOCK.ns
+  local mana = MOCK.class ~= "WARRIOR" and MOCK.class ~= "ROGUE"
+  local eat = mana and "Eat & drink" or "Eat"
+  MOCK.macros, MOCK.chat = {}, {}
+  LevelingCodexCharDB.made = {}
+  MOCK.level = 20
+  MOCK.bagItems = {
+    { id = 5509, name = "Healthstone", level = 1, count = 1 },
+    { id = 858, name = "Lesser Healing Potion", level = 3, count = 2 },
+    { id = 929, name = "Healing Potion", level = 12, count = 3 },
+    { id = 3385, name = "Lesser Mana Potion", level = 14, count = 2 },
+    { id = 4541, name = "Freshly Baked Bread", level = 5, count = 10, spell = "Food" },
+    { id = 1179, name = "Ice Cold Milk", level = 5, count = 10, spell = "Drink" },
+    { id = 1205, name = "Melon Juice", level = 15, count = 10, spell = "Drink" },
+    { id = 8077, name = "Conjured Mineral Water", level = 35, count = 10, spell = "Drink" },
+  }
+  slash("macros")
+  local potion = installedMacroBody("Potion")
+  if MOCK.minimal then
+    -- no bag API: the stand-ins, still made and still the Codex's
+    check(potion == "#showtooltip\n/use item:118", "Potion: a stand-in without the bag API")
+    check(installedMacroBody(eat), eat .. ": made without the bag API")
+    MOCK.bagItems, MOCK.macros = {}, {}
+    return
+  end
+  check(potion == "#showtooltip\n/use item:5509\n/use item:929", "Potion: the healthstone, then the best potion (" .. tostring(potion) .. ")")
+  local want = mana and ("#showtooltip\n" .. (MOCK.class == "DRUID" and "/cancelform [nocombat]\n" or "") ..
+    "/use [combat] item:3385\n/use [nocombat] item:4541\n/use [nocombat] item:1205")
+    or "#showtooltip\n/use [nocombat] item:4541"
+  check(installedMacroBody(eat) == want, eat .. ": food and the best water you can drink at 20 (" .. tostring(installedMacroBody(eat)) .. ")")
+  check(not installedMacroBody(mana and "Eat" or "Eat & drink"), "only the version for this class")
+  -- better water arrives: rewritten after the bag change, out of combat only
+  MOCK.level = 35
+  MOCK.combat = true
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.advance(2)
+  check(installedMacroBody(eat) == want, eat .. ": not edited in combat")
+  MOCK.combat = false
+  MOCK.event("PLAYER_REGEN_ENABLED")
+  MOCK.advance(2)
+  if mana then
+    check((installedMacroBody(eat) or ""):find("item:8077", 1, true), eat .. ": conjured water once you can drink it")
+  end
+  -- empty bags: a stand-in the macro still owns
+  MOCK.bagItems = {}
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.advance(2)
+  check(installedMacroBody("Potion") == "#showtooltip\n/use item:118", "Potion: a stand-in with empty bags")
+  if not MOCK.minimal then
+    -- no saved variables: the body alone says it is the Codex's
+    LevelingCodexCharDB.made = {}
+    MOCK.bagItems = { { id = 929, name = "Healing Potion", level = 12, count = 1 } }
+    MOCK.event("BAG_UPDATE_DELAYED")
+    MOCK.advance(2)
+    check(installedMacroBody("Potion") == "#showtooltip\n/use item:929", "Potion: followed without saved variables")
+    -- your own macro named Potion stays yours
+    MOCK.macros[GetMacroIndexByName("Potion")].body = "/say my potion"
+    LevelingCodexCharDB.made = {}
+    MOCK.event("BAG_UPDATE_DELAYED")
+    MOCK.advance(2)
+    check(installedMacroBody("Potion") == "/say my potion", "a macro of yours named Potion is never rewritten")
+    -- tidy: a Codex macro of a set your path doesn't use goes, one you edited stays
+    local keep = {}
+    for _, m in ipairs(ns.pathMacros()) do keep[m.name] = true end
+    local stray
+    for _, set in ipairs(ns.classMacroSets()) do
+      for _, m in ipairs(set) do
+        if not keep[m.name] and not stray and not m.smart then stray = m end
+      end
+    end
+    if not stray then
+      local paths = ns.talentPaths()
+      for _, p in ipairs(paths) do
+        if not p.guide and not p.custom and not stray then
+          ns.setTalentPath(p.key)
+          keep = {}
+          for _, m in ipairs(ns.pathMacros()) do keep[m.name] = true end
+          for _, m in ipairs(D().macros) do
+            if not keep[m.name] and not stray then stray = m end
+          end
+          if not stray then LevelingCodexCharDB.talentPath = nil; ns.talentVersion = ns.talentVersion + 1 end
+        end
+      end
+    end
+    if stray then
+      MOCK.chat = {}
+      MOCK.macros[#MOCK.macros + 1] = { name = stray.name, icon = 134400, body = stray.body, perChar = true }
+      MOCK.macros[#MOCK.macros + 1] = { name = "Mine", icon = 134400, body = "/say mine", perChar = true }
+      slash("macros")
+      check(chatHas("/codex macros tidy"), "setup names the old macros and how to tidy them")
+      slash("macros tidy")
+      check(GetMacroIndexByName(stray.name) == 0, stray.name .. ": an old Codex macro is deleted")
+      check(GetMacroIndexByName("Mine") > 0 and installedMacroBody("Potion") == "/say my potion", "your own macros stay")
+      check(chatHas("deleted 1 old Codex macro"), "chat says what was deleted")
+      MOCK.chat = {}
+      slash("macros tidy")
+      check(chatHas("no old Codex macros"), "a second tidy finds nothing")
+    end
+    LevelingCodexCharDB.talentPath = nil
+    ns.talentVersion = ns.talentVersion + 1
+  end
+  MOCK.bagItems, MOCK.macros = {}, {}
 end
 
 -- Macros tab: each macro on its controller button and its key, drawn as glyphs and keycaps.

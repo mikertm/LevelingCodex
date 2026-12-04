@@ -60,6 +60,8 @@ local warriorLegacyBodies = {
   ["Victory Rush"] = { "#showtooltip Victory Rush\n" .. SA .. "/cast [harm,nodead] Victory Rush" },
   ["Challenge Shout"] = { "#showtooltip Challenging Shout\n/cast Challenging Shout" },
   ["Shield Slam"] = { "#showtooltip Shield Slam\n" .. SA .. "/cast [harm,nodead] Shield Slam" },
+  -- an older Arms set's pack button under its own name (no set uses the name now: /codex macros tidy)
+  Cleave = { "#showtooltip Cleave\n" .. SA .. "/cast [harm,nodead] Cleave" },
 }
 
 local function trim(s) return (tostring(s or ""):gsub("%s+$", "")) end
@@ -75,11 +77,166 @@ local function macroBody(index)
   if ok then return body end
 end
 
+----------------------------------------------------------------------------
+-- Smart macros (PathMacros.lua's COMMON_MACROS): Potion and Eat & drink, written from your bags
+----------------------------------------------------------------------------
+
+-- Worst first; the best one you carry wins. Item IDs, so any client language works.
+local HEALTHSTONES = { 5512, 19004, 19005, 5511, 19006, 19007, 5509, 19008, 19009, 5510, 19010, 19011, 9421, 19012, 19013 }
+local HEAL_POTIONS = { 118, 858, 4596, 929, 1710, 3928, 18839, 13446 }
+local MANA_POTIONS = { 2455, 3385, 3827, 6149, 13443, 18841, 13444 }
+local FALLBACK = { potion = 118, food = 4540, drink = 159 }
+local NO_MANA = { WARRIOR = true, ROGUE = true }
+local POTIONS = {}
+for _, list in ipairs({ HEALTHSTONES, HEAL_POTIONS, MANA_POTIONS }) do
+  for _, id in ipairs(list) do POTIONS[id] = true end
+end
+
+local bagVersion, scanCache = 0, {}
+
+-- itemID -> count in bags 0-4 (empty without the bag API).
+local function bagCounts()
+  local C = C_Container
+  local slotsFn = (C and C.GetContainerNumSlots) or GetContainerNumSlots
+  local counts = {}
+  if type(slotsFn) ~= "function" then return counts end
+  for bag = 0, 4 do
+    local okN, n = pcall(slotsFn, bag)
+    for slot = 1, (okN and tonumber(n)) or 0 do
+      local id, count
+      if C and type(C.GetContainerItemInfo) == "function" then
+        local ok, info = pcall(C.GetContainerItemInfo, bag, slot)
+        if ok and type(info) == "table" then id, count = info.itemID, info.stackCount end
+      elseif type(GetContainerItemInfo) == "function" then
+        local ok, _, c, _, _, _, _, _, _, _, i = pcall(GetContainerItemInfo, bag, slot)
+        if ok then id, count = i, c end
+      end
+      id = tonumber(id)
+      if id then counts[id] = (counts[id] or 0) + (tonumber(count) or 1) end
+    end
+  end
+  return counts
+end
+
+-- The spell an item casts when used ("Food", "Drink", "Refreshment"), or nil.
+local function itemSpell(id)
+  local f = (type(C_Item) == "table" and C_Item.GetItemSpell) or GetItemSpell
+  if type(f) ~= "function" then return end
+  local ok, name = pcall(f, id)
+  if ok and type(name) == "string" then return name end
+end
+
+-- name, required level, item level (nil while the client hasn't loaded the item)
+local function itemFacts(id)
+  local name, _, _, ilvl, minLevel = ns.itemInfo(id)
+  if not name then return end
+  return name, tonumber(minLevel) or 0, tonumber(ilvl) or 0
+end
+
+local function bestOf(list, counts, level)
+  local best
+  for _, id in ipairs(list) do
+    if (counts[id] or 0) > 0 then
+      local _, minLevel = itemFacts(id)
+      if (minLevel or 0) <= level then best = id end
+    end
+  end
+  return best
+end
+
+-- The best food and drink in your bags for your level: the highest required level, conjured first on a tie.
+local function bestMeal(counts, level)
+  local food, drink, fs, ds
+  for id in pairs(counts) do
+    if not POTIONS[id] then
+      local spell = itemSpell(id)
+      local isFood = spell == "Food" or spell == "Refreshment"
+      local isDrink = spell == "Drink" or spell == "Refreshment"
+      if isFood or isDrink then
+        local name, minLevel, ilvl = itemFacts(id)
+        if name and minLevel <= level then
+          local score = minLevel * 1000 + (name:find("^Conjured") and 500 or 0) + ilvl * 2 + (id % 2)
+          if isFood and (not fs or score > fs) then food, fs = id, score end
+          if isDrink and (not ds or score > ds) then drink, ds = id, score end
+        end
+      end
+    end
+  end
+  return food, drink
+end
+
+local function classToken()
+  local _, t = UnitClass("player")
+  return t
+end
+
+-- The body a smart macro has with what is in your bags now.
+function ns.smartBody(kind)
+  local level = UnitLevel("player") or 1
+  local key = kind .. ":" .. bagVersion .. ":" .. level
+  if scanCache[key] then return scanCache[key] end
+  local counts, lines = bagCounts(), { "#showtooltip" }
+  local cls = classToken()
+  if kind == "potion" then
+    local hs, hp = bestOf(HEALTHSTONES, counts, level), bestOf(HEAL_POTIONS, counts, level)
+    if hs then lines[#lines + 1] = "/use item:" .. hs end
+    if hp then lines[#lines + 1] = "/use item:" .. hp end
+    if not hs and not hp then lines[#lines + 1] = "/use item:" .. FALLBACK.potion end
+  else
+    local mana = not NO_MANA[cls]
+    if cls == "DRUID" then lines[#lines + 1] = "/cancelform [nocombat]" end
+    local mp = mana and bestOf(MANA_POTIONS, counts, level)
+    if mp then lines[#lines + 1] = "/use [combat] item:" .. mp end
+    local food, drink = bestMeal(counts, level)
+    if not mana then drink = nil end
+    if food then lines[#lines + 1] = "/use [nocombat] item:" .. food end
+    if drink and drink ~= food then lines[#lines + 1] = "/use [nocombat] item:" .. drink end
+    if not food and not drink then
+      lines[#lines + 1] = "/use [nocombat] item:" .. (mana and FALLBACK.drink or FALLBACK.food)
+    end
+  end
+  local body = table.concat(lines, "\n")
+  scanCache = { [key] = body } -- one reading at a time; a bag change bumps the version
+  return body
+end
+
+-- A copy of a smart macro with the body your bags give it.
+function ns.smartMacro(m)
+  local copy = {}
+  for k, v in pairs(m) do copy[k] = v end
+  copy.body = ns.smartBody(m.smart)
+  copy.template = m.body
+  return copy
+end
+
+-- A body the smart macros write: only #showtooltip, /cancelform [nocombat] and /use item:N lines.
+function ns.isSmartBody(body)
+  if type(body) ~= "string" or body == "" then return false end
+  local any = false
+  for line in (body .. "\n"):gmatch("(.-)\n") do
+    line = line:gsub("%s+$", "")
+    if line ~= "#showtooltip" and line ~= "/cancelform [nocombat]" and not line:match("^/use item:%d+$")
+      and not line:match("^/use %[combat%] item:%d+$") and not line:match("^/use %[nocombat%] item:%d+$") then
+      return false
+    end
+    if line:match("item:%d+") then any = true end
+  end
+  return any
+end
+
+local function smartName(name)
+  for _, m in ipairs(ns.COMMON_MACROS or {}) do
+    if m.name == name and m.smart then return true end
+  end
+  return false
+end
+
 -- A body the Codex made under this name: any version in any of your class's macro sets (the guide's and
 -- every talent path's, so switching paths still updates them), or one an older Codex shipped.
 local function matchesGuideBody(name, body)
   if not body or not ns.D then return false end
   body = trim(body)
+  if smartName(name) and ns.isSmartBody(body) then return true end
   for _, set in ipairs(ns.classMacroSets()) do
     for _, m in ipairs(set) do
       if m.name == name and trim(m.body) == body then return true end
@@ -182,8 +339,14 @@ function ns.setupMacros(onlyExisting)
   if #kept > 0 then
     ns.sayAs("talents", "kept your own macro(s) with the same name: " .. names(kept) .. ". The Codex version is in the copy box - rename yours to use both.")
   end
+  local retired = ns.retiredMacros()
   if #failed > 0 then
-    ns.sayAs("talents", "couldn't make: " .. names(failed) .. ". Your character macro slots may be full.")
+    ns.sayAs("talents", "couldn't make: " .. names(failed) .. ". Your character macro slots may be full." ..
+      (#retired > 0 and (" Type " .. ns.WHITE .. "/codex macros tidy|r to free " .. #retired .. ".") or ""))
+  end
+  if #retired > 0 then
+    ns.sayAs("talents", "old Codex macros your path no longer uses: " .. names(retired) .. ". Type " .. ns.WHITE ..
+      "/codex macros tidy|r to delete them and free their slots.")
   end
   -- everything the player has to make by hand, in one copy box
   local manual = {}
@@ -200,3 +363,94 @@ function ns.flushPendingMacros()
   pending = nil
   ns.setupMacros(mode == "refresh")
 end
+
+----------------------------------------------------------------------------
+-- Old macros: Codex macros your path no longer uses (another path's, or a name a later Codex dropped)
+----------------------------------------------------------------------------
+
+-- { { name, index } } of macros that still hold a Codex body but whose name your path's set doesn't use now or
+-- later. Only an unedited Codex body counts: a macro you changed stays yours.
+function ns.retiredMacros()
+  local out = {}
+  if not ns.D then return out end
+  local level = UnitLevel("player") or 1
+  local keep, names = {}, {}
+  for _, m in ipairs(ns.pathMacros()) do
+    if m.hi >= level then keep[m.name] = true end
+  end
+  for _, set in ipairs(ns.classMacroSets()) do
+    for _, m in ipairs(set) do names[m.name] = true end
+  end
+  if ns.D == LevelingCodexData.WARRIOR then
+    for name in pairs(warriorLegacyBodies) do names[name] = true end
+  end
+  local _, cls = UnitClass("player")
+  for name in pairs((ns.OLD_MACRO_BODIES or {})[cls] or {}) do names[name] = true end
+  for name in pairs(names) do
+    if not keep[name] then
+      local i = macroIndex(name)
+      if i and i > 0 and matchesGuideBody(name, macroBody(i)) then out[#out + 1] = { name = name, index = i } end
+    end
+  end
+  table.sort(out, function(a, b) return a.name < b.name end)
+  return out
+end
+
+-- /codex macros tidy: delete them (never in combat; the highest index first, so the others keep theirs).
+function ns.tidyMacros()
+  if InCombatLockdown() then
+    ns.sayAs("talents", "you're in combat - type /codex macros tidy again when the fight ends.")
+    return 0
+  end
+  local list = ns.retiredMacros()
+  if #list == 0 then
+    ns.sayAs("talents", "no old Codex macros to tidy: every Codex macro you have belongs to your path.")
+    return 0
+  end
+  table.sort(list, function(a, b) return a.index > b.index end)
+  local done = {}
+  local made = ns.charDB().made
+  for _, r in ipairs(list) do
+    if pcall(DeleteMacro, r.index) then
+      done[#done + 1] = r.name
+      if made then made[r.name] = nil end
+    end
+  end
+  table.sort(done)
+  ns.sayAs("talents", "deleted " .. #done .. " old Codex macro(s): " .. table.concat(done, ", ") .. ".")
+  return #done
+end
+
+----------------------------------------------------------------------------
+-- Keeping the smart macros current: after a bag change, a fight or a level-up, out of combat
+----------------------------------------------------------------------------
+
+local smartQueued
+local function refreshSmart()
+  smartQueued = nil
+  if not ns.D or ns.db().noAutoMacros then return end
+  if InCombatLockdown() then return end -- PLAYER_REGEN_ENABLED comes back here
+  for _, m in ipairs(ns.macrosFor(UnitLevel("player") or 1)) do
+    if m.smart then
+      local index = macroIndex(m.name)
+      if index > 0 and isOurs(index, m.name) then
+        local current = macroBody(index)
+        if not current or trim(current) ~= trim(m.body) then pcall(EditMacro, index, m.name, ns.QUESTION_ICON, m.body) end
+      end
+    end
+  end
+end
+ns.refreshSmartMacros = refreshSmart
+
+local function queueSmart()
+  bagVersion = bagVersion + 1
+  if smartQueued then return end
+  smartQueued = true
+  if ns.after then ns.after(1, refreshSmart) else refreshSmart() end
+end
+
+local smartEvents = CreateFrame("Frame")
+for _, ev in ipairs({ "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED", "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD" }) do
+  pcall(smartEvents.RegisterEvent, smartEvents, ev)
+end
+smartEvents:SetScript("OnEvent", queueSmart)

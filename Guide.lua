@@ -56,7 +56,11 @@ function ns.macrosFor(level)
   local list = {}
   if not ns.D then return list end
   for _, m in ipairs(ns.pathMacros()) do
-    if level >= m.lo and level <= m.hi then list[#list + 1] = m end
+    if level >= m.lo and level <= m.hi then
+      -- a smart macro (Potion, Eat & drink) with the body your bags give it now (Macros.lua)
+      if m.smart and ns.smartMacro then m = ns.smartMacro(m) end
+      list[#list + 1] = m
+    end
   end
   return list
 end

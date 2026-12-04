@@ -590,11 +590,12 @@ ns.PATH_MACROS = {
           "Good as the pull itself (then Fight), or on a mob running at you or at a party member.",
         } },
       { name = "Burst", title = "Burst: Bestial Wrath", icon = "ability_druid_ferociousbite", lo = 40, hi = 60,
-        body = "#showtooltip Bestial Wrath\n/petattack [harm,nodead]\n/cast [harm,nodead] Bestial Wrath\n/cast [harm,nodead] Rapid Fire",
+        body = "#showtooltip Bestial Wrath\n/petattack [harm,nodead]\n/cast [harm,nodead] Bestial Wrath\n/cast [harm,nodead] Rapid Fire\n/use [harm,nodead] 13\n/use [harm,nodead] 14",
         pad = "RT+Y", kb = "5",
         tips = {
           "Bestial Wrath (+50% pet damage for 18 sec, and fear can't stop the pet) and Rapid Fire. Both are off the global cooldown, so press Burst, then Fight or Pet stun right away.",
           "While Bestial Wrath cools down (2 min) Burst does nothing: Rapid Fire alone still comes from Pack. If only Rapid Fire is cooling, Bestial Wrath still fires.",
+          "Last it uses your trinkets (both slots) when they have a use effect. A trinket without one, or one still cooling down, changes nothing.",
         } },
       { name = "Too close", title = "Too close: Wing Clip", icon = "ability_rogue_trip", lo = 1, hi = 60,
         body = "#showtooltip\n/startattack [harm,nodead]\n/cast [harm,nodead] Wing Clip\n/cast [harm,nodead] Raptor Strike",
@@ -806,20 +807,22 @@ ns.PATH_MACROS = {
           "Freeze the pack with Frost Nova (Get away, LT+A) first. Arcane Impact (29+) makes the Explosions crit more often; Arcane Power from Burst makes them hit harder but cost more.",
         } },
       { name = "Burst", title = "Burst (Presence of Mind, Wrath)", icon = "spell_nature_enchantarmor", lo = 30, hi = 39,
-        body = "#showtooltip Arcane Wrath\n/cast [harm,nodead] Presence of Mind\n/cast [harm,nodead] Arcane Wrath",
+        body = "#showtooltip Arcane Wrath\n/cast [harm,nodead] Presence of Mind\n/cast [harm,nodead] Arcane Wrath\n/use [harm,nodead] 13\n/use [harm,nodead] 14",
         pad = "RT+Left", kb = "T",
         tips = {
           "One press: Presence of Mind (no global cooldown) makes the Arcane Wrath right after it instant: a big hit with no cast time.",
           "Press it while Wrath is lit. While Presence of Mind cools (3 min) the press does nothing; that is why it has its own button and isn't on Nuke.",
           "Arcane Power joins this button at 40.",
+          "Last it uses your trinkets (both slots) when they have a use effect. A trinket without one, or one still cooling down, changes nothing.",
         } },
       { name = "Burst", title = "Burst (PoM, Arcane Power, Wrath)", icon = "spell_nature_lightning", lo = 40, hi = 60,
-        body = "#showtooltip Arcane Wrath\n/cast [harm,nodead] Presence of Mind\n/cast [harm,nodead] Arcane Power\n/cast [harm,nodead] Arcane Wrath",
+        body = "#showtooltip Arcane Wrath\n/cast [harm,nodead] Presence of Mind\n/cast [harm,nodead] Arcane Power\n/cast [harm,nodead] Arcane Wrath\n/use [harm,nodead] 13\n/use [harm,nodead] 14",
         pad = "RT+Left", kb = "T",
         tips = {
           "One press: Presence of Mind, Arcane Power (+30% damage and mana cost for 15 sec, both off the global cooldown) and an instant Arcane Wrath. Then mash Nuke.",
           "Use both cooldowns only from here and they come back together every 3 min. Press it while Wrath is lit; while they cool the press does nothing.",
           "Tough elite or a big pull: Burst first, then Nuke or Pack for the 15 sec.",
+          "Last it uses your trinkets (both slots) when they have a use effect. A trinket without one, or one still cooling down, changes nothing.",
         } },
       { name = "Get away", title = "Get away (Frost Nova)", icon = "spell_frost_frostnova", lo = 10, hi = 60,
         body = "#showtooltip\n/stopcasting\n/cast Frost Nova",
@@ -1329,11 +1332,12 @@ ns.PATH_MACROS = {
           "Solo: press it on the mob whenever it lights up. It channels for 2 sec; Fight (RT+A / 1) waits while it runs.",
         } },
       { name = "Burst", title = "Power Infusion + Penance", icon = "spell_holy_powerinfusion", lo = 30, hi = 60,
-        body = "#showtooltip Inner Focus\n/cast [@player] Power Infusion\n/cast Inner Focus\n/cast [@mouseover,help,nodead][help,nodead][harm,nodead][@player] Penance",
+        body = "#showtooltip Inner Focus\n/cast [@player] Power Infusion\n/cast Inner Focus\n/cast [@mouseover,help,nodead][help,nodead][harm,nodead][@player] Penance\n/use 13\n/use 14",
         pad = "RT+Up", kb = "5",
         tips = {
           "One press: Power Infusion on you (from 40), Inner Focus, then Penance on the friend under your mouse, your friendly target or your enemy: free, 25% more likely to crit, 20% stronger.",
           "Inner Focus and Power Infusion both have a 3 min cooldown. Until they are back the button does nothing: use Penance (RT+Y / 4).",
+          "Last it uses your trinkets (both slots) when they have a use effect. A trinket without one, or one still cooling down, changes nothing.",
         } },
       { name = "Shield", title = "Shield yourself", icon = "spell_holy_powerwordshield", lo = 6, hi = 60,
         body = "#showtooltip\n/cast [@player] Power Word: Shield",
@@ -1447,11 +1451,12 @@ ns.PATH_MACROS = {
           "It heals on the next hit, then jumps to another party member, up to 5 times. 10 sec cooldown: put it on the tank whenever it is ready.",
         } },
       { name = "Burst", title = "Inner Focus + Greater Heal", icon = "spell_frost_windwalkon", lo = 60, hi = 60,
-        body = "#showtooltip Inner Focus\n/cast Inner Focus\n/cast [@mouseover,help,nodead][help,nodead][@targettarget,help,nodead][@player] Greater Heal",
+        body = "#showtooltip Inner Focus\n/cast Inner Focus\n/cast [@mouseover,help,nodead][help,nodead][@targettarget,help,nodead][@player] Greater Heal\n/use 13\n/use 14",
         pad = "RT+Up", kb = "5",
         tips = {
           "One press: Inner Focus, then Greater Heal on the friend under your mouse, else your friendly target, else whoever your enemy target is hitting, else you. Free, and 25% more likely to crit.",
           "Inner Focus has a 3 min cooldown. Until it is back the button does nothing: use Heal up (LT+B / E).",
+          "Last it uses your trinkets (both slots) when they have a use effect. A trinket without one, or one still cooling down, changes nothing.",
         } },
       { name = "Shield", title = "Shield yourself", icon = "spell_holy_powerwordshield", lo = 6, hi = 60,
         body = "#showtooltip\n/cast [@player] Power Word: Shield",
@@ -1573,11 +1578,12 @@ ns.PATH_MACROS = {
           "No cooldown on this button: \"not ready\" means Energy or combo points.",
         } },
       { name = "Burst", title = "Burst: Cold Blood", icon = "spell_ice_lament", lo = 32, hi = 60,
-        body = "#showtooltip\n/cast [harm,nodead] Cold Blood\n/startattack [nostealth,harm,nodead]\n/cast [stealth,harm,nodead] Ambush; [harm,nodead] Eviscerate",
+        body = "#showtooltip\n/cast [harm,nodead] Cold Blood\n/startattack [nostealth,harm,nodead]\n/cast [stealth,harm,nodead] Ambush; [harm,nodead] Eviscerate\n/use [harm,nodead] 13\n/use [harm,nodead] 14",
         pad = "RT+Y", kb = "3",
         tips = {
           "Cold Blood makes your next hit a sure crit. In Stealth it goes into Ambush; in combat into Eviscerate, so press it at 5 combo points.",
           "Cold Blood is off the global cooldown but has to come first, so it has its own button: while it cools down (3 min) Burst does nothing. Use Fight and Finish then.",
+          "Last it uses your trinkets (both slots) when they have a use effect. A trinket without one, or one still cooling down, changes nothing.",
         } },
       { name = "Stop a cast", title = "Stop a cast: Gouge", icon = "ability_gouge", lo = 6, hi = 11,
         body = "#showtooltip Gouge\n/cast [@mouseover,harm,nodead][harm,nodead] Gouge",
@@ -1669,18 +1675,20 @@ ns.PATH_MACROS = {
           "No cooldown on this button: \"not ready\" means Energy or combo points.",
         } },
       { name = "Burst", title = "Burst: Premeditation", icon = "spell_shadow_possession", lo = 31, hi = 47,
-        body = "#showtooltip\n/cast [harm,nodead] Premeditation\n/startattack [nostealth,harm,nodead]\n/cast [stealth,harm,nodead] Ambush; [harm,nodead] Eviscerate",
+        body = "#showtooltip\n/cast [harm,nodead] Premeditation\n/startattack [nostealth,harm,nodead]\n/cast [stealth,harm,nodead] Ambush; [harm,nodead] Eviscerate\n/use [harm,nodead] 13\n/use [harm,nodead] 14",
         pad = "RT+Y", kb = "3",
         tips = {
           "Premeditation adds 2 combo points (off the global cooldown). In Stealth it goes before Ambush, which with Initiative makes 4 points at once. In combat it tops you up straight into Eviscerate: press it at 3 points.",
           "Premeditation has to come first, so it has its own button: while it cools down (2 min) Burst does nothing.",
+          "Last it uses your trinkets (both slots) when they have a use effect. A trinket without one, or one still cooling down, changes nothing.",
         } },
       { name = "Burst", title = "Burst: Premeditation, Death Mark", icon = "ability_creature_cursed_02", lo = 48, hi = 60,
-        body = "#showtooltip\n/cast [harm,nodead] Premeditation\n/startattack [nostealth,harm,nodead]\n/cast [stealth,harm,nodead] Ambush; [harm,nodead] Death Mark",
+        body = "#showtooltip\n/cast [harm,nodead] Premeditation\n/startattack [nostealth,harm,nodead]\n/cast [stealth,harm,nodead] Ambush; [harm,nodead] Death Mark\n/use [harm,nodead] 13\n/use [harm,nodead] 14",
         pad = "RT+Y", kb = "3",
         tips = {
           "In Stealth: Premeditation, then Ambush. In combat at 3 points: Premeditation tops you up to 5 and Death Mark goes on. It stores part of your damage for 6 sec and then deals it, so keep pressing Fight.",
           "While Premeditation cools down (2 min) Burst does nothing. Save it for elites and quest bosses; Finish keeps Eviscerate for the rest.",
+          "Last it uses your trinkets (both slots) when they have a use effect. A trinket without one, or one still cooling down, changes nothing.",
         } },
       { name = "Ghostly", title = "Ghostly Strike, Garrote", icon = "spell_shadow_curse", lo = 35, hi = 60,
         body = "#showtooltip Ghostly Strike\n/startattack [harm,nodead]\n/castsequence [harm,nodead] reset=7/target Ghostly Strike, Garrote",
@@ -1779,11 +1787,12 @@ ns.PATH_MACROS = {
           "The sequence waits on those cooldowns on purpose and starts over when the fight ends. Totem destroyed? Press Totems (RT+X / 3) in combat for a Searing Totem.",
         } },
       { name = "Burst", title = "Lightning Mastery", icon = "spell_nature_unrelentingstorm", lo = 51, hi = 60,
-        body = "#showtooltip Lightning Mastery\n/targetenemy [noharm][dead]\n/cast Lightning Mastery\n/cast [harm,nodead] Chain Lightning",
+        body = "#showtooltip Lightning Mastery\n/targetenemy [noharm][dead]\n/cast Lightning Mastery\n/cast [harm,nodead] Chain Lightning\n/use [harm,nodead] 13\n/use [harm,nodead] 14",
         pad = "RT+Up", kb = "5",
         tips = {
           "One press: Lightning Mastery, then Chain Lightning. For 15 sec Chain Lightning has no cooldown and Lightning Bolt casts 0.5 sec faster: keep casting Chain Lightning from your bar.",
           "Lightning Mastery has a 3 min cooldown. Until it is back the button does nothing (it shows that cooldown).",
+          "Last it uses your trinkets (both slots) when they have a use effect. A trinket without one, or one still cooling down, changes nothing.",
         } },
       { name = "Totems", title = "Totems", icon = "spell_fire_searingtotem", lo = 10, hi = 19,
         body = "#showtooltip\n/cast [combat] Searing Totem; Stoneskin Totem",
@@ -2452,12 +2461,13 @@ ns.PATH_MACROS = {
           "Outside Berserker the first press switches stance.",
         } },
       { name = "Burst", title = "Death Wish + Bloodrage", icon = "spell_shadow_deathpact", lo = 30, hi = 60,
-        body = "#showtooltip Death Wish\n/cast [combat] Death Wish\n/cast [combat] Bloodrage",
+        body = "#showtooltip Death Wish\n/cast [combat] Death Wish\n/cast [combat] Bloodrage\n/use [combat] 13\n/use [combat] 14",
         pad = "RT+Right", kb = "6",
         tips = {
           "For elites and double pulls: 20% more physical damage for 30 sec, no fear, but you take 5% more damage. 10 Rage, 3-minute cooldown. Bloodrage rides along on the same press.",
           "While Death Wish cools down this button does nothing, Bloodrage included: Rage up still has it.",
           "Recklessness (50) is in the spellbook for a pull that goes badly wrong.",
+          "Last it uses your trinkets (both slots) when they have a use effect. A trinket without one, or one still cooling down, changes nothing.",
         } },
       { name = "Rage up", title = "Berserker Rage + Bloodrage", icon = "spell_nature_ancestralguardian", lo = 30, hi = 60,
         body = "#showtooltip Berserker Rage\n/cast [stance:3] Berserker Rage\n/cast [combat] Bloodrage",
@@ -2483,6 +2493,37 @@ ns.PATH_MACROS = {
         } },
     },
   },
+}
+
+-- ns.COMMON_MACROS: smart macros every class gets on top of its path's set (Talents.lua's ns.pathMacros adds
+-- them). `smart` names the kind: Macros.lua writes the body from what is in your bags (the best healthstone and
+-- healing potion; the best food, water and, in combat, mana potion for your level) and keeps it current out of
+-- combat as your bags change. `body` is the stand-in shown before your bags are read. `classes` limits a version
+-- to those classes (rage and energy users get "Eat", mana users "Eat & drink"). Sources and choices:
+-- tools/audits/2026-12-04-class-macros.md.
+ns.COMMON_MACROS = {
+  { name = "Potion", title = "Potion", icon = "inv_potion_54", lo = 1, hi = 60, smart = "potion",
+    body = "#showtooltip\n/use item:118", pad = "LT+RT+Down", kb = "V",
+    tips = {
+      "One press: your best healthstone, then your best healing potion. The Codex rewrites it from your bags after every fight, so it always names what you carry.",
+      "A healthstone and a potion cool down apart: while the healthstone cools down, press again for the potion.",
+      "Nothing in your bags? It shows a grey Minor Healing Potion: buy some at an alchemist or general goods vendor.",
+    } },
+  { name = "Eat & drink", title = "Eat & drink", icon = "inv_drink_07", lo = 1, hi = 60, smart = "eat",
+    classes = { DRUID = true, HUNTER = true, MAGE = true, PALADIN = true, PRIEST = true, SHAMAN = true, WARLOCK = true },
+    body = "#showtooltip\n/use [nocombat] item:159", pad = "LT+RT+Up", kb = "Shift+V",
+    tips = {
+      "Out of combat: eat and drink at once, the best food and water in your bags for your level (conjured first). In combat: your best mana potion.",
+      "The Codex rewrites it from your bags after every fight, so a new stack of better water takes over on its own.",
+      "A druid in a form drops it first (out of combat only).",
+    } },
+  { name = "Eat", title = "Eat", icon = "inv_misc_food_14", lo = 1, hi = 60, smart = "eat",
+    classes = { WARRIOR = true, ROGUE = true },
+    body = "#showtooltip\n/use [nocombat] item:4540", pad = "LT+RT+Up", kb = "Shift+V",
+    tips = {
+      "Out of combat: eat the best food in your bags for your level. The Codex rewrites it from your bags after every fight.",
+      "In combat it does nothing: food can't be eaten in a fight. Your Potion button (LT+RT+Down) is the emergency heal.",
+    } },
 }
 
 ns.OLD_MACRO_BODIES = {
@@ -2628,3 +2669,54 @@ ns.OLD_MACRO_BODIES = {
     },
   },
 }
+
+-- Bodies before the 2026-12-04 trinket riders (tools/audits/2026-12-04-class-macros.md).
+do
+  local before = {
+    HUNTER = {
+      ["Burst"] = {
+        "#showtooltip Bestial Wrath\n/petattack [harm,nodead]\n/cast [harm,nodead] Bestial Wrath\n/cast [harm,nodead] Rapid Fire",
+      },
+    },
+    MAGE = {
+      ["Burst"] = {
+        "#showtooltip Arcane Wrath\n/cast [harm,nodead] Presence of Mind\n/cast [harm,nodead] Arcane Wrath",
+        "#showtooltip Arcane Wrath\n/cast [harm,nodead] Presence of Mind\n/cast [harm,nodead] Arcane Power\n/cast [harm,nodead] Arcane Wrath",
+      },
+    },
+    PRIEST = {
+      ["Burst"] = {
+        "#showtooltip Inner Focus\n/targetenemy [noharm][dead]\n/cast Inner Focus\n/cast [harm,nodead] Mind Blast",
+        "#showtooltip Inner Focus\n/cast [@player] Power Infusion\n/cast Inner Focus\n/cast [@mouseover,help,nodead][help,nodead][harm,nodead][@player] Penance",
+        "#showtooltip Inner Focus\n/cast Inner Focus\n/cast [@mouseover,help,nodead][help,nodead][@targettarget,help,nodead][@player] Greater Heal",
+      },
+    },
+    ROGUE = {
+      ["Burst"] = {
+        "#showtooltip Blade Flurry\n/startattack [harm,nodead]\n/cast Blade Flurry\n/cast [combat] Evasion",
+        "#showtooltip\n/startattack [harm,nodead]\n/castsequence reset=30 Blade Flurry, Adrenaline Rush\n/cast [combat] Evasion",
+        "#showtooltip\n/cast [harm,nodead] Premeditation\n/startattack [nostealth,harm,nodead]\n/cast [stealth,harm,nodead] Ambush; [harm,nodead] Eviscerate",
+        "#showtooltip\n/cast [harm,nodead] Premeditation\n/startattack [nostealth,harm,nodead]\n/cast [stealth,harm,nodead] Ambush; [harm,nodead] Death Mark",
+        "#showtooltip\n/cast [harm,nodead] Cold Blood\n/startattack [nostealth,harm,nodead]\n/cast [stealth,harm,nodead] Ambush; [harm,nodead] Eviscerate",
+      },
+    },
+    SHAMAN = {
+      ["Burst"] = {
+        "#showtooltip Lightning Mastery\n/targetenemy [noharm][dead]\n/cast Lightning Mastery\n/cast [harm,nodead] Chain Lightning",
+      },
+    },
+    WARRIOR = {
+      ["Burst"] = {
+        "#showtooltip Death Wish\n/cast [combat] Death Wish\n/cast [combat] Bloodrage",
+      },
+    },
+  }
+  for cls, names in pairs(before) do
+    ns.OLD_MACRO_BODIES[cls] = ns.OLD_MACRO_BODIES[cls] or {}
+    for name, bodies in pairs(names) do
+      local list = ns.OLD_MACRO_BODIES[cls][name] or {}
+      ns.OLD_MACRO_BODIES[cls][name] = list
+      for _, b in ipairs(bodies) do list[#list + 1] = b end
+    end
+  end
+end

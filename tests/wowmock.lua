@@ -1595,6 +1595,12 @@ function GetItemInfo(link)
     end
   end
 end
+-- GetItemSpell: a bag item's `spell` ("Food", "Drink", "Refreshment"; MOCK.bagItems), by ID or name.
+function GetItemSpell(ref)
+  for _, it in ipairs(MOCK.bagItems) do
+    if not it.empty and it.spell and (it.id == tonumber(ref) or it.name == ref) then return it.spell, 433 end
+  end
+end
 -- Modern clients (retail, and WoW: Forever by every add-on written for it) read item info through
 -- C_Item.GetItemInfo; scenario noGlobalItemInfo drops the old global, the minimal client drops C_Item.
 C_Item = { GetItemInfo = GetItemInfo }
@@ -2214,6 +2220,13 @@ function EditMacro(i, name, icon, body)
   m.name, m.icon, m.body = name or m.name, icon or m.icon, body or m.body
   return i
 end
+function DeleteMacro(i)
+  if MOCK.combat then error("DeleteMacro: protected in combat", 2) end
+  if type(i) == "string" then i = GetMacroIndexByName(i) end
+  if not MOCK.macros[i] then error("DeleteMacro: bad index", 2) end
+  table.remove(MOCK.macros, i)
+  MOCK.deletedMacros = (MOCK.deletedMacros or 0) + 1
+end
 
 ----------------------------------------------------------------------------
 -- Driving the client
@@ -2343,7 +2356,7 @@ local OPTIONAL = { "Settings", "JoinTemporaryChannel", "GetChannelName", "LeaveC
   "CreateColor", "GetMinimapShape", "PlaySound", "GetMacroInfo", "GetNumMacros", "C_Minimap", "UnitIsDeadOrGhost",
   "UnitHealth", "UnitHealthMax", "UnitClassification", "UnitIsTapDenied", "GetInventoryItemQuality",
   "UnitIsPlayer", "GetGuildInfo", "GetBattlefieldWinner", "IsMounted", "IsResting",
-  "GetProfessions", "GetProfessionInfo", "GetItemCount", "C_Container", "GetItemInfo", "GetQuestLogSpecialItemInfo", "GetItemIcon",
+  "GetProfessions", "GetProfessionInfo", "GetItemCount", "C_Container", "GetItemInfo", "GetItemSpell", "GetQuestLogSpecialItemInfo", "GetItemIcon",
   "GetTradeSkillLine", "GetNumTradeSkills", "GetTradeSkillInfo", "SelectTradeSkill", "GetTradeSkillSelectionIndex",
   "GetNumTrainerServices", "GetTrainerServiceInfo", "GetTrainerServiceSkillReq", "IsPlayerSpell", "AddonCompartmentFrame",
   "InputUtil", "IsUsingGamepad", "GamepadMode", "SmartNavigation", "SmartNavigation_MarkFrameIgnored",

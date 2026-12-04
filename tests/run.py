@@ -35,7 +35,7 @@ MAIN = ["makeTalentWindow:name", "talentBeforeLogin", "login", "talentBeforeLogi
         "bannerMouse", "bannerTest", "browse", "everyButton", "settings", "minimap", "compartment", "slash", "macros",
         "macroAutoUpdate", "combatLevelUp", "ownMacroSameName", "talentByName", "talentGuideOff", "talentFinderCost",
         "talentPooledButtons", "talentCloseDirect", "talentPoints", "talentShape", "copyMacro", "scrollMemory",
-        "gamepadClose", "binding", "debugReport", "artUsed", "talentTree", "talentTreeLayout", "talentPathPick", "pathMacros", "oldMacroBodies", "macroMockups",
+        "gamepadClose", "binding", "debugReport", "artUsed", "talentTree", "talentTreeLayout", "talentPathPick", "pathMacros", "oldMacroBodies", "smartMacros", "macroMockups",
         "tabGlow", "keycapsLight", "bannerBuiltIn", "talentHintOnScreen", "talentTraceThemed", "controllerSides", "bannerFindsDisplay", "noFalseLostNote"]
 ICON = ["makeTalentWindow:icon:ClassTalentFrame", "login", "talentByIcon", "talentFinderCost", "talentCloseDirect",
         "talentPoints", "talentShape", "lateTalentUI"]
@@ -277,7 +277,7 @@ def data_checks():
                 errors.append(where + ": non-ASCII in name or body")
             # /castsequence stalls on a step you haven't learned yet
             for line in m.body.split("\n"):
-                mt = re.match(r"/castsequence\s+(?:\[[^\]]*\]\s*)?(?:reset=\S+\s+)?(.*)", line)
+                mt = re.match(r"/castsequence\s+(?:\[[^\]]*\]\s*)*(?:reset=\S+\s+)?(.*)", line)
                 if not mt:
                     continue
                 for step in mt.group(1).split(","):
