@@ -101,7 +101,7 @@ do
     { "questwright", "Questwright", "Hand in 500 quests.",
       function(j, c) return math.max(n0(totals().quests), n0(c.quest)) >= 500 end, "Milestones" },
     { "unrelenting", "the Unrelenting", "Defeat 5,000 foes.", function() return n0(totals().kills) >= 5000 end, "Milestones" },
-    { "unscathed", "the Unscathed", "Reach level 20 without dying once.",
+    { "unscathed", "the Untouchable", "Reach level 20 without dying once.",
       function(j) return n0(J.level()) >= 20 and n0(j.deaths) == 0 end, "Feats" },
     { "dodger", "Death-Dodger", "Survive 10 close calls.", function(j) return n0(j.closeCalls) >= 10 end, "Feats" },
     { "delver", "Delver of the Deep", "Finish 10 dungeon runs.",
@@ -121,6 +121,70 @@ do
     { "maker", "the Maker of Things", "Craft 100 items.", function(j) return tally(j, "crafted") >= 100 end, "Fortune and craft" },
     { "merchant", "Merchant of Renown", "Sell 50 auctions.", function(j) return tally(j, "sold") >= 50 end, "Fortune and craft" },
     { "befriended", "Friend to Many", "Spend time grouped with 10 people.", function(j) return n(j.pals) >= 10 end, "Fortune and craft" },
+  }
+  for _, d in ipairs(MORE) do Ho.DEEDS[#Ho.DEEDS + 1] = d end
+end
+
+-- Still more deeds (2026-12-04, round C): every corner of the book can earn a title.
+do
+  local function n(t) local k = 0; for _, v in pairs(type(t) == "table" and t or {}) do if v then k = k + 1 end end; return k end
+  local function wild(j, kind) local w = type(j.wilds) == "table" and j.wilds[kind]; return type(w) == "table" and n0(w.n) or 0 end
+  local function ev(c, k, at) return n0(c[k]) >= at end
+  local function lvl(at) return function() return n0(J.level()) >= at end end
+  local function holidays(j)
+    local k = 0
+    for _, r in pairs(type(j.holidays) == "table" and j.holidays or {}) do
+      if type(r) == "table" and (n(r.seen) > 0 or n0(r.quests) > 0 or n0(r.visits) > 0) then k = k + 1 end
+    end
+    return k
+  end
+  local MORE = {
+    { "fledgling", "the Fledgling", "Reach level 10.", lvl(10), "Milestones" },
+    { "veteran", "the Veteran", "Reach level 50.", lvl(50), "Milestones" },
+    { "endless", "Errand-Without-End", "Hand in 1,000 quests.",
+      function(j, c) return math.max(n0(totals().quests), n0(c.quest)) >= 1000 end, "Milestones" },
+    { "myriad", "the Myriad-Slayer", "Defeat 10,000 foes.", function() return n0(totals().kills) >= 10000 end, "Milestones" },
+    { "chapters", "Keeper of Fifty Chapters", "Fill fifty chapters of this book.", lvl(51), "Milestones" },
+    { "standing", "the Last One Standing", "Win 3 boss fights with most of the party down.",
+      function(j, c) return ev(c, "clutch", 3) end, "Feats" },
+    { "stubborn", "the Unyielding", "Beat a boss after 3 or more wipes on it.", function(j, c) return ev(c, "atlast", 1) end, "Feats" },
+    { "flawless", "the Flawless", "Clear 5 dungeon runs where nobody falls.", function(j, c) return ev(c, "spotless", 5) end, "Feats" },
+    { "deepwalker", "Deep-Walker", "Go deeper into a dungeon than ever before, 5 times.",
+      function(j, c) return ev(c, "deeper", 5) end, "Feats" },
+    { "avenger", "the Avenger", "Take revenge on a player who killed you.", function(j, c) return ev(c, "revenge", 1) end, "Feats" },
+    { "rampager", "the Rampager", "Win a rampage: 3 honorable kills in 3 minutes.", function(j, c) return ev(c, "rampage", 1) end, "Feats" },
+    { "unstoppable", "the Unstoppable", "Go on a winning streak.", function(j, c) return ev(c, "streak", 1) end, "Feats" },
+    { "lifegiver", "the Lifegiver", "Raise 10 fallen party members.", function(j, c) return ev(c, "raised", 10) end, "Feats" },
+    { "breadth", "the Narrow Escape", "Survive 50 close calls.", function(j) return n0(j.closeCalls) >= 50 end, "Feats" },
+    { "regular", "Old Friend of the Spirit Healer", "Die 100 times. They save you a seat.", function(j) return n0(j.deaths) >= 100 end, "Feats" },
+    { "longwalker", "the Long-Walker", "Walk 100 miles.", function(j) return n0(j.walked) >= 176000 end, "The road" },
+    { "gryphons", "Friend of Gryphons", "Take 100 flights.", function() return n0(totals().flights) >= 100 end, "The road" },
+    { "worldwalker", "the World-Walker", "Set foot in 30 lands.", function(j) return J.landCount and n0(J.landCount(j)) >= 30 end, "The road" },
+    { "rootless", "the Rootless", "Change your hearthstone 5 times.", function(j, c) return ev(c, "home", 5) end, "The road" },
+    { "innfriend", "the Innkeeper's Favourite", "Rest at inns 20 times.", function(j, c) return ev(c, "rest", 20) end, "The road" },
+    { "everyfeast", "Keeper of Every Feast", "Take part in 8 holidays.", function(j) return holidays(j) >= 8 end, "The road" },
+    { "beastfriend", "Beast-Friend", "Tame 3 beasts.", function(j, c) return ev(c, "tame", 3) end, "Fortune and craft" },
+    { "allarts", "Jack of All Arts", "Use 10 arts for the first time.", function(j, c) return ev(c, "knack", 10) end, "Fortune and craft" },
+    { "smithfriend", "the Smith's Best Customer", "Pay for 50 repairs.",
+      function(j) return type(j.repairs) == "table" and n0(j.repairs.n) >= 50 end, "Fortune and craft" },
+    { "welldressed", "the Well-Dressed", "Upgrade your gear 25 times.", function(j, c) return ev(c, "upgrade", 25) end, "Fortune and craft" },
+    { "stonebreaker", "Stonebreaker", "Mine 200 veins.", function(j) return wild(j, "mine") >= 200 end, "Fortune and craft" },
+    { "greenhand", "Green-Handed", "Gather 200 herbs.", function(j) return wild(j, "herb") >= 200 end, "Fortune and craft" },
+    { "tanner", "the Tanner", "Skin 200 beasts.", function(j) return wild(j, "skin") >= 200 end, "Fortune and craft" },
+    { "masterangler", "Master of the Line", "Catch 500 fish.", function(j) return wild(j, "fish") >= 500 end, "Fortune and craft" },
+    { "artisan", "Master of Two Crafts", "Reach a profession cap twice.", function(j, c) return ev(c, "cap", 2) end, "Fortune and craft" },
+    { "jester", "Court Jester", "Have 25 funny moments written down.", function(j, c) return ev(c, "mirth", 25) end, "Company" },
+    { "liked", "the Well-Liked", "Grow 5 bonds.", function(j, c) return ev(c, "bond", 5) end, "Company" },
+    { "autographs", "Collector of Signatures", "Have 5 players sign your journal.", function(j) return n(j.signatures) >= 5 end, "Company" },
+    { "toastmaster", "Toastmaster", "Raise or receive 10 toasts.", function(j, c) return ev(c, "toast", 10) end, "Company" },
+    { "gracious", "the Gracious", "Thank or be thanked 10 times.", function(j, c) return ev(c, "thanks", 10) end, "Company" },
+    { "expressive", "the Expressive", "Share 25 emotes with other players.", function(j, c) return ev(c, "emote", 25) end, "Company" },
+    { "knownface", "the Known Face", "Meet 25 people on the road.", function(j) return n(j.people) >= 25 end, "Company" },
+    { "cheerful", "the Cheerful", "Cheer 10 party members' level-ups.", function(j, c) return ev(c, "cheer", 10) end, "Company" },
+    { "welcoming", "the Welcoming", "Group with 5 strangers who invited you.", function(j, c) return ev(c, "invite", 5) end, "Company" },
+    { "fivestrong", "Five Strong", "Fill a whole party.", function(j, c) return ev(c, "party", 1) end, "Company" },
+    { "rememberer", "Keeper of Memories", "Trade 3 memories with friends.", function(j, c) return ev(c, "memory", 3) end, "Company" },
+    { "reunited", "the Returning Friend", "Meet 5 old friends again.", function(j, c) return ev(c, "reunion", 5) end, "Company" },
   }
   for _, d in ipairs(MORE) do Ho.DEEDS[#Ho.DEEDS + 1] = d end
 end
@@ -236,6 +300,15 @@ function Ho.check(force)
   local j = journal()
   local cur = Ho.current(j)
   local seeded = j.titlesSeeded
+  -- a deed added by a newer Codex that this journal already meets is earned quietly, not as a burst of cards
+  if type(j.titlesDeeds) ~= "table" then j.titlesDeeds = {} end
+  for _, d in ipairs(Ho.DEEDS) do
+    if not j.titlesDeeds[d[1]] then
+      j.titlesDeeds[d[1]] = true
+      local src = "deed:" .. d[1]
+      if seeded and cur[src] then j.titlesSeen[src] = math.max(n0(j.titlesSeen[src]), n0(cur[src])) end
+    end
+  end
   local found
   for src, n in pairs(cur) do
     local was = n0(j.titlesSeen[src])

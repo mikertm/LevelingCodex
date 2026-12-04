@@ -46,7 +46,7 @@ end
 -- Level lines (Journey.lua) turn with the level too, so 35 and 36 never read alike.
 function J.rotate(list, key, n)
   if type(list) ~= "table" or #list == 0 then return nil end
-  return list[(hashOf(key) + math.floor(tonumber(n) or 0) * Vo.step(#list)) % #list + 1]
+  return list[(hashOf(key) + math.floor(tonumber(n) or 0) * Vo.step(#list, key)) % #list + 1]
 end
 
 ----------------------------------------------------------------------------
@@ -987,13 +987,15 @@ local function joinable(order)
   return not order or (order >= 4 and order < 5) or order >= 7
 end
 function Vo.joined(text, seed, i, order)
-  if type(text) ~= "string" or i < 2 or not joinable(order) or hashOf(seed .. "join" .. i) % 3 ~= 0 then return text end
+  if type(text) ~= "string" or i < 2 or not joinable(order) or hashOf(seed .. "join" .. i) % (Vo.temper and Vo.temper().join or 3) ~= 0 then return text end
   local first, rest = text:match("^(%a+)(.*)$")
   if not first or not LOWER[first] then return text end
   -- "The Deadmines" and "A Mighty Foe" are names: their first word keeps its capital, so no join
   if (first == "The" or first == "A" or first == "An") and rest:match("^ %u") then return text end
   local list = St.JOINS[Vo.style()] or St.JOINS.fireside
-  local join = list[hashOf(seed .. "joinword" .. i) % #list + 1]
+  -- each narrator leans on three favourite joining words of their own
+  local k = math.min(#list, 3)
+  local join = list[(hashOf("joinset") + hashOf(seed .. "joinword" .. i) % k) % #list + 1]
   -- "Somewhere in there, there was..." says there twice
   if first == "There" and join:lower():find("there", 1, true) then return text end
   return join .. first:lower() .. rest
