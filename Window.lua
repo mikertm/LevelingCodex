@@ -199,8 +199,13 @@ local function flatBox(x, y, w, h, fill, edge)
 end
 
 -- A card: parchment (fill == C.parch) or dark. Drawn under the overlay.
+-- Tabs bound like the Journey (BOOK_TABS): refresh sets bookMode while one draws and lays the leather
+-- under it; their cards are then the book kit's tooled panels and paper sheets (Art.lua), never the card
+-- frames, which would sit under the leather.
+local bookMode = false
 local function box(x, y, w, h, fill, edge)
   if w < 24 or h < 16 then return flatBox(x, y, w, h, fill, edge) end
+  if bookMode then return A.book.kit.box(ns.ui, x, y, w, h, fill, edge) end
   local f = take("card", newCard)
   if not f.blizz then f:Hide(); return flatBox(x, y, w, h, fill, edge) end
   f:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y)
@@ -228,9 +233,9 @@ end
 
 -- A small filled plate with a thin border (controller badges, keycaps, rank tags), under the overlay.
 local function plate(x, y, w, h, bg, edge)
-  local f = take("card", newCard)
-  if not f.blizz then
-    f:Hide()
+  local f = (not bookMode) and take("card", newCard)
+  if not (f and f.blizz) then
+    if f then f:Hide() end
     rect(x, y, w, h, bg, "border", 1)
     rect(x, y, w, 1, edge, "border", 2); rect(x, y + h - 1, w, 1, edge, "border", 2)
     rect(x, y, 1, h, edge, "border", 2); rect(x + w - 1, y, 1, h, edge, "border", 2)
@@ -375,6 +380,16 @@ local function goldRuleAt(y)
 end
 
 local function sectionTitle(str, y, sub)
+  if bookMode then
+    -- a bound page's heading: gold, a diamond where its faint rule starts
+    local g = C.gold
+    local h = T(str, 0, y, W, "head", C.gold)
+    if sub then T(sub, 0, y + 4, W, "small", C.dim, "RIGHT") end
+    rect(12, y + h + 6, W - 12, 1, { g[1], g[2], g[3], 0.3 }, "border")
+    local gem = rect(1, y + h + 3, 6, 6, { g[1], g[2], g[3], 0.8 }, "border", 1, "gem")
+    if gem.SetRotation then gem:SetRotation(math.rad(45)) end
+    return h + 16
+  end
   local h = T(str, 0, y, W, "head", C.gold)
   if sub then T(sub, 0, y + 4, W, "small", C.dim, "RIGHT") end
   goldRuleAt(y + h + 6)
@@ -751,6 +766,10 @@ local function spellIconsGrid(t, y, x0, width, light)
 end
 
 local renderers = {}
+-- The tabs drawn as bound pages (see box): the Leveling group, Stats and Gold, Settings.
+local BOOK_TABS = { level = true, talents = true, trainer = true, macros = true, tips = true, settings = true,
+  stats = true, gold = true }
+function ns.isBookTab(key) return BOOK_TABS[key] and A.book.kit.on() or false end
 
 -- The pace card's pieces: durations, counts and the colours of the XP bar and the XP sources.
 local XP_FILL, RESTED_FILL, BAR_TRACK = { 0.58, 0.31, 0.75, 1 }, { 0.25, 0.4, 0.85, 1 }, { 0.05, 0.05, 0.08, 0.9 }
@@ -768,7 +787,7 @@ local function paceCard(V, y)
   local S, me = ns.stats, tonumber(UnitLevel("player")) or 1
   local top = y
   y = y + 12
-  T("YOUR PACE", 16, y, 300, "label", C.gold)
+  A.book.kit.label(ns.ui, "YOUR PACE", 16, y, 300)
   y = y + 22
   if ns.settingsLost then y = y + T("Counting since you logged in.", 16, y, W - 32, "small", C.dim) + 4 end
   local rate = ns.paceRate and ns.paceRate()
@@ -788,6 +807,8 @@ local function paceCard(V, y)
       local restedPart = math.min(1 - done, rested / max)
       if restedPart * bw >= 1 then rect(16 + done * bw, y, restedPart * bw, 12, RESTED_FILL, nil, 1) end
       if done * bw >= 1 then rect(16, y, done * bw, 12, XP_FILL, nil, 2) end
+      local g = C.gold
+      A.book.frame(ns.ui, 15, y - 1, bw + 2, 14, { g[1], g[2], g[3], 0.4 }, 3)
       y = y + 20
     end
   end
@@ -818,7 +839,7 @@ local function paceCard(V, y)
   local earlier = S and S.earlierLevels(math.min(V, me), 3) or {}
   if #earlier > 0 then
     y = y + 4
-    T("LAST LEVELS", 16, y, 300, "label", C.goldDim)
+    A.book.kit.label(ns.ui, "LAST LEVELS", 16, y, 300, C.goldDim)
     y = y + 20
     local longest = 1
     for _, e in ipairs(earlier) do longest = math.max(longest, tonumber(e.record.seconds) or 0) end
@@ -839,87 +860,154 @@ local function paceCard(V, y)
   return y
 end
 
+----------------------------------------------------------------------------
+-- The Leveling tabs are bound like the Journey (refresh lays the leather under them, and box()
+-- draws the kit's tooled cards and sheets): a page header, framed icons, gold card labels.
+----------------------------------------------------------------------------
+
+local function kit() return A.book.kit end
+
+-- A page's opening (the kit's header: a gold label, the title and a flourished rule).
+local function pageHeader(label, title, tag, tagColor)
+  return kit().header(ns.ui, W, label, title, nil, nil, tag, tagColor)
+end
+
+-- A gold diamond label inside a card; returns its height.
+local function cardLabel(text, x, y, w, color)
+  return kit().label(ns.ui, text, x, y, w or (W - x - 16), color)
+end
+
+-- An icon (with its tooltip) in a thin gold frame, the same seal the other book tabs use.
+local function sealIcon(name, x, y, size, title, text)
+  local g = C.gold
+  rect(x - 3, y - 3, size + 6, size + 6, { 0, 0, 0, 0.35 }, "border")
+  A.book.frame(ns.ui, x - 3, y - 3, size + 6, size + 6, { g[1], g[2], g[3], 0.55 }, 2)
+  return icon(name, x, y, size, title, text)
+end
+
+-- THE ROAD AHEAD: the shown level and the six around it as cards (its talent, a trainer visit, new
+-- macros); a click opens that level.
+local function roadStrip(V, y)
+  local me = tonumber(UnitLevel("player")) or 1
+  local first = math.max(1, math.min(V - 1, 54))
+  local last = math.min(60, first + 6)
+  local n = last - first + 1
+  local gap = 6
+  local cw = math.floor((W - gap * (n - 1)) / n)
+  local ch = 82
+  y = y + cardLabel("THE ROAD AHEAD", 0, y, W - 120)
+  T("click a level to open it", 0, y - 18, W, "small", C.dim, "RIGHT")
+  y = y + 4
+  for i = 0, n - 1 do
+    local l = first + i
+    local x = i * (cw + gap)
+    local here = l == V
+    box(x, y, cw, ch, here and C.parch or C.panel, here and C.gold or C.edgeSoft)
+    local ink = here and C.ink or (l < me and C.dim or C.light)
+    T((l == me and "YOU  " or "") .. "LEVEL " .. l, x + 4, y + 8, cw - 8, "label",
+      here and C.inkSoft or (l == me and C.gold or C.dim), "CENTER")
+    local tip = {}
+    local h, r = ns.talentAt(l)
+    if l >= 10 and h then
+      kit().seal(ns.ui, h.icon, x + math.floor(cw / 2) - 13, y + 28, 26)
+      tip[#tip + 1] = "Talent: " .. h.name .. " " .. r .. "/" .. h.max
+    elseif l >= 10 and ns.talentUnplanned(l) then
+      T("No point planned", x + 4, y + 34, cw - 8, "small", ink, "CENTER")
+      tip[#tip + 1] = "Your custom path has no point here yet."
+    else
+      T(l < 10 and "No talent yet" or "-", x + 4, y + 34, cw - 8, "small", ink, "CENTER")
+    end
+    local marks = {}
+    local t = ns.trainAt(l)
+    if t and #t.spells > 0 then
+      marks[#marks + 1] = { "TRAIN", C.gold }
+      tip[#tip + 1] = "Trainer: " .. plain(table.concat(t.spells, ", "))
+    end
+    local fresh = 0
+    for _, m in ipairs(ns.macrosFor(l)) do if m.lo == l then fresh = fresh + 1 end end
+    if fresh > 0 then
+      marks[#marks + 1] = { "MACRO", C.green }
+      tip[#tip + 1] = plural(fresh, "macro") .. " change here"
+    end
+    local mw = math.min(52, math.floor((cw - 12 - 4 * (#marks - 1)) / math.max(1, #marks)))
+    local mx = x + math.floor((cw - (#marks * mw + 4 * (#marks - 1))) / 2)
+    for k, mk in ipairs(marks) do kit().pill(ns.ui, mk[1], mx + (k - 1) * (mw + 4), y + ch - 22, mw, mk[2], 16) end
+    ns.ui.hit(x, y, cw, ch, "Level " .. l, #tip > 0 and table.concat(tip, "\n") or "Nothing new at this level.",
+      function() ns.ui.openLevel(l) end, "Road level " .. l)
+  end
+  return y + ch + 14
+end
+
 renderers.level = function(V)
-  local y = 0
+  local me = tonumber(UnitLevel("player")) or 1
+  local path = ns.talentPath and ns.talentPath()
+  local y = pageHeader(V == me and "THIS LEVEL  -  YOUR LEVEL" or (V < me and "THIS LEVEL  -  BEHIND YOU" or "THIS LEVEL  -  COMING UP"),
+    "Level " .. V .. ((ns.D and ns.D.guide) and ("  -  " .. plain(ns.D.guide)) or ""),
+    path and path.spec and plain(path.spec):upper() or nil, C.gold)
+  y = roadStrip(V, y)
+
   -- Talent card (parchment)
   local top = y
-  y = y + 14
+  y = y + 16
   if V >= 10 then
     local hit, rank, text = ns.talentAt(V)
-    T("YOUR TALENT POINT", 16, y, 300, "label", C.inkSoft)
-    T("Level " .. V, 16, y, W - 32, "label", C.inkSoft, "RIGHT")
-    y = y + 18
+    T("YOUR TALENT POINT", 18, y, 300, "label", C.inkSoft)
+    T("Level " .. V, 18, y, W - 36, "label", C.inkSoft, "RIGHT")
+    y = y + 20
     if hit then
-      icon(hit.icon, 16, y, 46, hit.name, plain(hit.why))
-      local h = T(hit.name .. "  " .. rank .. "/" .. hit.max, 74, y, W - 100, "head", C.ink)
-      T(hit.tree, 74, y + h + 2, W - 100, "small", C.inkSoft)
-      y = y + math.max(50, h + 20)
-      y = y + T(plain(text), 16, y, W - 32, "body", C.ink) + 14
+      sealIcon(hit.icon, 20, y, 46, hit.name, plain(hit.why))
+      local h = T(hit.name .. "  " .. rank .. "/" .. hit.max, 80, y + 2, W - 104, "head", C.ink)
+      T(hit.tree, 80, y + h + 4, W - 104, "small", C.inkSoft)
+      y = y + math.max(54, h + 22)
+      y = y + T(plain(text), 18, y, W - 36, "body", C.ink) + 16
     elseif ns.talentUnplanned(V) then
-      y = y + T("Your custom path has no point for level " .. V .. " yet. Plan it on the Talents tab.", 16, y, W - 32, "body", C.ink) + 14
+      y = y + T("Your custom path has no point for level " .. V .. " yet. Plan it on the Talents tab.", 18, y, W - 36, "body", C.ink) + 16
     end
   else
-    T("YOUR TALENT POINT", 16, y, 300, "label", C.inkSoft)
-    y = y + 18
-    y = y + T("Talents start at level 10. Until then, train every new spell and rank.", 16, y, W - 32, "body", C.ink) + 14
+    T("YOUR TALENT POINT", 18, y, 300, "label", C.inkSoft)
+    y = y + 20
+    y = y + T("Talents start at level 10. Until then, train every new spell and rank.", 18, y, W - 36, "body", C.ink) + 16
   end
   box(0, top, W, y - top, C.parch, C.edge)
-  y = y + 12
-
-  -- Next talents strip (the banner test lives in Settings)
-  if V < 60 and V >= 9 then
-    T("NEXT", 0, y + 8, 60, "label", C.goldDim)
-    local x = 52
-    for l = V + 1, math.min(V + 2, 60) do
-      local h2, r2 = ns.talentAt(l)
-      if h2 then
-        icon(h2.icon, x, y, 28, l .. ": " .. h2.name .. " " .. r2 .. "/" .. h2.max, plain(l == h2.from and h2.why or h2.more))
-        T(l .. "  " .. h2.name .. " " .. r2 .. "/" .. h2.max, x + 34, y + 8, 160, "small", C.light)
-        x = x + 196
-      elseif ns.talentUnplanned(l) then
-        T(l .. "  Not planned yet", x + 34, y + 8, 160, "small", C.dim)
-        x = x + 196
-      end
-    end
-    y = y + 40
-  end
+  y = y + 14
 
   -- Trainer card (dark)
   top = y
-  y = y + 12
+  y = y + 14
   local t = ns.trainAt(V)
   local n = ns.nextTrain(V)
   if t then
-    T("AT YOUR TRAINER NOW", 16, y, 300, "label", C.gold)
-    y = y + 20
-    y = y + spellIconsGrid(t, y, 16, W - 32, true)
+    y = y + cardLabel("AT YOUR TRAINER NOW", 16, y) + 6
+    y = y + spellIconsGrid(t, y, 18, W - 36, true)
   elseif n then
-    T("NEXT TRAINER VISIT  -  LEVEL " .. n.level, 16, y, W - 32, "label", C.gold)
-    y = y + 20
-    y = y + spellIconsGrid(n, y, 16, W - 32, true)
+    y = y + cardLabel("NEXT TRAINER VISIT  -  LEVEL " .. n.level, 16, y) + 6
+    y = y + spellIconsGrid(n, y, 18, W - 36, true)
+  else
+    y = y + cardLabel("TRAINER", 16, y) + 4
+    y = y + T("Nothing left to train on your path.", 18, y, W - 36, "body", C.dim) + 6
   end
-  y = y + 6
+  y = y + 8
   box(0, top, W, y - top, C.panel, C.edge)
   y = y + 14
 
   -- Macros card
   top = y
-  y = y + 12
+  y = y + 14
   local list = ns.macrosFor(V)
-  T("YOUR MACROS AT LEVEL " .. V, 16, y, 300, "label", C.gold)
+  cardLabel("YOUR MACROS AT LEVEL " .. V, 16, y, W - 190)
   btn("Set up macros", W - 156, y - 4, 140, function() ns.setupMacros(false) end, true,
     "Creates or updates this character's macros for your current level.")
-  y = y + 24
+  y = y + 28
   for _, m in ipairs(list) do
-    icon(m.icon, 16, y, 26, m.name, macroTip(m))
-    T(m.name, 50, y + 6, 170, "body", C.light)
-    local x = 230
+    sealIcon(m.icon, 20, y, 26, m.name, macroTip(m))
+    T(m.name, 56, y + 6, 170, "body", C.light)
+    local x = 236
     if m.pad ~= "" then x = x + padCombo(m.pad, x, y + 3) + 22 end
-    if m.kb ~= "" then keyCombo(m.kb, math.max(x, 400), y + 3) end
-    y = y + 32
+    if m.kb ~= "" then keyCombo(m.kb, math.max(x, 406), y + 3) end
+    y = y + 34
   end
-  if #list == 0 then y = y + T("No macros yet at this level.", 16, y, W - 32, "body", C.dim) + 6 end
-  y = y + 4
+  if #list == 0 then y = y + T("No macros yet at this level.", 18, y, W - 36, "body", C.dim) + 6 end
+  y = y + 6
   box(0, top, W, y - top, C.panel, C.edge)
 
   -- Pace card: the shown level's record from Stats.lua (all sessions), with your XP bar and this
@@ -934,22 +1022,66 @@ end
 
 renderers.talents = function(V) return ns.renderTalents(V) end
 
+-- Trainer visits as a timeline: a gold line down the left, a medallion with each visit's level, the
+-- visit at the shown level on paper, the ones behind you dimmed.
 renderers.trainer = function(V)
-  local y = sectionTitle("Trainer visits", 0, "every new spell and rank, by level")
-  local me = UnitLevel("player")
+  local me = tonumber(UnitLevel("player")) or 1
   local list = {}
   for _, t in ipairs(ns.trainVisits()) do list[#list + 1] = t end
   table.sort(list, function(a, b) return a.level < b.level end)
+  local left, spells, nextAt = 0, 0, nil
+  for _, t in ipairs(list) do
+    if t.level > me then
+      left = left + 1
+      spells = spells + #t.spells
+      nextAt = nextAt or t.level
+    end
+  end
+  local y = pageHeader("TRAINER VISITS", "Every new spell and rank, by level", nextAt and ("NEXT: LV " .. nextAt) or "ALL TRAINED",
+    nextAt and C.gold or C.green)
+  -- three figures
+  local tiles = {
+    { "VISITS AHEAD", tostring(left), "on your path" },
+    { "SPELLS AND RANKS", tostring(spells), "still to learn" },
+    { "NEXT VISIT", nextAt and ("Level " .. nextAt) or "-", nextAt and (nextAt - me == 1 and "at your next level" or ("in " .. (nextAt - me) .. " levels")) or "nothing left" },
+  }
+  local tw = math.floor((W - 16) / 3)
+  for i, tile in ipairs(tiles) do
+    local x = (i - 1) * (tw + 8)
+    box(x, y, tw, 58, C.panel, C.edgeSoft)
+    T(tile[1], x + 12, y + 9, tw - 24, "label", C.gold)
+    T(tile[2], x + 12, y + 24, tw - 24, "head", C.light)
+    T(tile[3], x + tw - 12 - 140, y + 30, 140, "small", C.dim, "RIGHT")
+  end
+  y = y + 72
+  local lineX = 22
+  local first = y
   for _, t in ipairs(list) do
     local here = t.level == V
     local done = t.level <= me and not here
     local top = y
+    local cx = 50
+    y = y + 12
+    T("LEVEL " .. t.level .. (here and "  -  THIS LEVEL" or (done and "  -  done" or "")), cx + 14, y, W - cx - 28, "label",
+      here and C.ink or (done and C.dim or C.gold))
+    if done then kit().pill(ns.ui, "TRAINED", W - 86, y - 3, 70, C.green, 18)
+    elseif t.level == nextAt and not here then kit().pill(ns.ui, "NEXT", W - 86, y - 3, 70, C.gold, 18) end
+    y = y + 20
+    y = y + spellIconsGrid(t, y, cx + 16, W - cx - 32, not here) + 6
+    box(cx, top, W - cx, y - top, here and C.parch or C.panel, here and C.edge or C.edgeSoft)
+    -- the medallion on the line
+    local mc = here and C.gold or (done and C.dim or C.goldDim or C.gold)
+    local my = top + 10
+    rect(lineX - 14, my, 28, 28, { 0, 0, 0, 0.75 }, "border", 2)
+    A.book.frame(ns.ui, lineX - 14, my, 28, 28, { mc[1], mc[2], mc[3], 0.9 }, 3)
+    T(tostring(t.level), lineX - 14, my + 8, 28, "small", mc, "CENTER")
     y = y + 10
-    T("LEVEL " .. t.level .. (here and "  -  THIS LEVEL" or (done and "  -  done" or "")), 14, y, W - 28, "label", here and C.ink or (done and C.dim or C.gold))
-    y = y + 18
-    y = y + spellIconsGrid(t, y, 14, W - 28, not here) + 4
-    box(0, top, W, y - top, here and C.parch or C.panel, here and C.edge or C.edgeSoft)
-    y = y + 8
+  end
+  if #list == 0 then
+    y = y + T("No trainer visits in this guide.", 0, y, W, "body", C.dim) + 10
+  else
+    local g = C.gold
+    rect(lineX - 1, first, 2, math.max(0, y - first - 10), { g[1], g[2], g[3], 0.35 }, "border", 1)
   end
   return y
 end
@@ -962,10 +1094,11 @@ local PAD_NAMES = { xbox = "Xbox", ps = "PlayStation", switch = "Switch" }
 
 renderers.macros = function(V)
   local list = ns.macrosFor(V)
-  local y = sectionTitle("Macros for level " .. V, 0, "hover a button for how it works")
-  -- the macros follow your talent path: its own set, or the guide's when it has none
   local path = ns.talentPath()
   local _, from = ns.pathMacros()
+  local y = pageHeader("MACROS  -  HOVER A BUTTON FOR HOW IT WORKS", "Macros for level " .. V,
+    plural(#list, "macro"):upper(), C.gold)
+  -- the macros follow your talent path: its own set, or the guide's when it has none
   if path and path.custom then
     y = y + T("Your custom path uses the " .. ((from and from.spec) or ns.D.spec) ..
       " macros: that path shares the most points with yours.", 0, y, W, "small", C.gold) + 6
@@ -983,10 +1116,10 @@ renderers.macros = function(V)
   else
     -- controller
     local top = y
-    y = y + 12
-    T("ON YOUR CONTROLLER", 16, y, 300, "label", C.gold)
+    y = y + 14
+    cardLabel("ON YOUR CONTROLLER", 16, y, 300)
     T((PAD_NAMES[padKind()] or "Xbox") .. " buttons  -  change in Settings", 16, y, W - 32, "small", C.dim, "RIGHT")
-    y = y + 22
+    y = y + 24
     local ch = controllerMock(list, y)
     if ch == 0 then y = y + T("None of these macros has a controller button.", 16, y, W - 32, "small", C.dim) + 4 end
     y = y + ch + 12
@@ -994,10 +1127,10 @@ renderers.macros = function(V)
     y = y + 12
     -- keyboard
     top = y
-    y = y + 12
-    T("ON YOUR KEYBOARD", 16, y, 300, "label", C.gold)
+    y = y + 14
+    cardLabel("ON YOUR KEYBOARD", 16, y, 300)
     T("action bar keys", 16, y, W - 32, "small", C.dim, "RIGHT")
-    y = y + 26
+    y = y + 28
     local kh = keyboardMock(list, y)
     if kh == 0 then y = y + T("None of these macros has a key.", 16, y, W - 32, "small", C.dim) + 4 end
     y = y + kh + 14
@@ -1007,16 +1140,16 @@ renderers.macros = function(V)
   -- each macro in full
   for _, m in ipairs(list) do
     local top = y
-    y = y + 12
-    icon(m.icon, 14, y, 36, m.name, macroTip(m))
-    T(plain(m.title or m.name), 60, y, 300, "head", C.gold)
+    y = y + 14
+    sealIcon(m.icon, 18, y, 36, m.name, macroTip(m))
+    T(plain(m.title or m.name), 66, y, 300, "head", C.gold)
     local details = "Levels " .. m.lo .. "-" .. m.hi
     if m.title and m.title ~= m.name then details = details .. "  -  Esc > Macros: " .. m.name end
-    T(details, 60, y + 22, W - 150, "small", C.dim)
-    btn("Copy", W - 78, y + 6, 64, function() ns.showMacroCopy(m) end, false,
+    T(details, 66, y + 22, W - 160, "small", C.dim)
+    btn("Copy", W - 82, y + 6, 64, function() ns.showMacroCopy(m) end, false,
       "Shows the macro text ready to copy, for making it yourself in Esc > Macros.")
-    y = y + 46
-    local bx = 14
+    y = y + 48
+    local bx = 18
     if m.pad ~= "" then
       T("CONTROLLER", bx, y + 5, 90, "label", C.dim)
       bx = bx + 84
@@ -1028,15 +1161,17 @@ renderers.macros = function(V)
     end
     if m.pad ~= "" or m.kb ~= "" then y = y + 30 end
     local codeTop = y
-    local ch = T(m.body, 22, y + 8, W - 44, "mono", C.codeInk)
-    rect(14, codeTop, W - 28, ch + 16, C.code, nil, 3)
+    local ch = T(m.body, 26, y + 8, W - 52, "mono", C.codeInk)
+    rect(18, codeTop, W - 36, ch + 16, C.code, nil, 3)
+    local g = C.gold
+    A.book.frame(ns.ui, 18, codeTop, W - 36, ch + 16, { g[1], g[2], g[3], 0.25 }, 3)
     y = y + ch + 24
     for _, line in ipairs(m.tips or {}) do
-      y = y + T("-  " .. padText(line), 22, y, W - 44, "small", C.light) + 4
+      y = y + T("-  " .. padText(line), 26, y, W - 52, "small", C.light) + 4
     end
-    y = y + 8
-    box(0, top, W, y - top, C.panel, C.edge)
     y = y + 10
+    box(0, top, W, y - top, C.panel, C.edge)
+    y = y + 12
   end
   local soon = ns.comingMacros(V)
   if #soon > 0 then
@@ -1047,23 +1182,56 @@ renderers.macros = function(V)
   return y
 end
 
+-- Tips: the chapter for the shown level on paper (its intro, then each step with its icon and
+-- number), then the guide's other chapters as a contents list that opens their level.
 renderers.tips = function(V)
   local b = ns.bracketFor(V)
   if not b then return T("No tips for this level yet.", 0, 0, W, "body", C.dim) end
-  local y = 0
+  local y = pageHeader("TIPS  -  " .. plain(b.range):upper(), plain(b.title), "LEVEL " .. V, C.gold)
   local top = y
-  y = y + 16
-  T(plain(b.range):upper(), 18, y, W - 36, "label", C.inkSoft)
-  y = y + 16
-  y = y + T(plain(b.title), 18, y, W - 36, "title", C.ink) + 8
-  y = y + T(padText(b.intro), 18, y, W - 36, "body", C.ink) + 14
+  y = y + 18
+  T(plain(b.range):upper(), 22, y, W - 44, "label", C.inkSoft)
+  y = y + 18
+  y = y + T(plain(b.title), 22, y, W - 44, "title", C.ink) + 12
+  y = y + T(padText(b.intro), 22, y, W - 44, "body", C.ink) + 16
+  local ink = C.ink
   for i, step in ipairs(b.steps) do
-    icon(b.stepIcons and b.stepIcons[i], 18, y, 26, nil, nil)
-    local h = T(padText(step), 54, y + 4, W - 74, "body", C.ink)
-    y = y + math.max(30, h + 10)
+    rect(22, y + 2, 22, 22, { ink[1], ink[2], ink[3], 0.12 }, "border", 1)
+    A.book.frame(ns.ui, 22, y + 2, 22, 22, { ink[1], ink[2], ink[3], 0.45 }, 2)
+    T(tostring(i), 22, y + 7, 22, "small", C.inkSoft, "CENTER")
+    if b.stepIcons and b.stepIcons[i] then icon(b.stepIcons[i], 52, y, 26, nil, nil) end
+    local h = T(padText(step), 88, y + 4, W - 112, "body", C.ink)
+    y = y + math.max(32, h + 12)
   end
-  y = y + 8
+  y = y + 10
   box(0, top, W, y - top, C.parch, C.edge)
+  y = y + 16
+
+  -- the other chapters
+  local chapters = {}
+  for _, c in ipairs(ns.D and ns.D.br or {}) do chapters[#chapters + 1] = c end
+  table.sort(chapters, function(a, c) return a.level < c.level end)
+  if #chapters > 1 then
+    top = y
+    y = y + 14
+    y = y + cardLabel("EVERY CHAPTER OF THE GUIDE", 16, y) + 6
+    local per = W >= 700 and 2 or 1
+    local cw = math.floor((W - 32 - 8 * (per - 1)) / per)
+    for i, c in ipairs(chapters) do
+      local x = 16 + ((i - 1) % per) * (cw + 8)
+      local ry = y + math.floor((i - 1) / per) * 30
+      local on = c == b
+      if on then rect(x, ry, cw, 26, C.btnOn, "border") ; rect(x, ry, 3, 26, C.accent, "border", 1) end
+      if c.icon then icon(c.icon, x + 6, ry + 3, 20, nil, nil) end
+      local _, fs = T(plain(c.range) .. "  -  " .. plain(c.title), x + 32, ry + 7, cw - 40, "small", on and C.btnOnInk or C.light)
+      if fs and fs.SetWordWrap then fs:SetWordWrap(false) end
+      ns.ui.hit(x, ry, cw, 26, plain(c.title), plain(c.range) .. ": open this chapter.",
+        function() ns.ui.openLevel(c.level) end, "Chapter " .. plain(c.range))
+    end
+    y = y + math.ceil(#chapters / per) * 30 + 8
+    box(0, top, W, y - top, C.panel, C.edgeSoft)
+    y = y + 10
+  end
   return y + 10
 end
 
@@ -1168,19 +1336,35 @@ local function settingsPageIndex()
   return 1
 end
 
+-- Settings is a bound book too: a spine of its pages on the left (General, Questing, Map and arrow,
+-- Group, Helpers), the page right of it, each section in its own tooled card with a gold label.
+local SETTINGS_RAIL = 124
+local SETTINGS_SPINE = {
+  General = { "INV_Misc_Gear_01", "Window, theme, banner", "The window, its look, the level-up banner, messages and journey cards." },
+  Questing = { "INV_Misc_Book_08", "Route and helpers", "How the quest guide plans your route, and what it does for you at NPCs." },
+  ["Map and arrow"] = { "INV_Misc_Map_01", "Arrow, map, step", "The arrow, map pins and lines, and the step window." },
+  Group = { "Ability_Warrior_BattleShout", "Party play", "Party steps, quest sharing and party chat lines." },
+  Helpers = { "INV_Misc_Bag_08", "Vendors, mail, more", "Trainers, professions, vendors, the mailbox, loot and price sharing." },
+}
+
 renderers.settings = function()
   local db = LevelingCodexDB
   local toast = ns.getToast()
-  local y = sectionTitle("Settings", 0)
+  local K = A.book.kit
+  local PX = SETTINGS_RAIL + 14
+  local PW = W - PX
+  local V = K.view(ns.ui, PX, 0, PW)
+  local spine = SETTINGS_SPINE[settingsPage] or {}
+  local y = K.header(V, PW, "SETTINGS  -  " .. (spine[2] or ""):upper(), settingsPage, nil, nil, "PAGE " .. settingsPageIndex() .. " OF " .. #SETTINGS_PAGES)
   if ns.settingsLost then
     local top = y
-    y = y + 10
+    y = y + 14
     y = y + T("Your settings from last time didn't load. WoW: Forever doesn't always load addon settings yet, so the defaults are in use. Set them again here if you like; the Codex works the same either way, and your macros still update.",
-      14, y, W - 28, "small", C.ink) + 10
-    box(0, top, W, y - top, C.parch, C.edge)
+      PX + 18, y, PW - 36, "small", C.ink) + 14
+    box(PX, top, PW, y - top, C.parch, C.edge)
     y = y + 14
   end
-  local left, width = 0, W
+  local left, width = PX + 16, PW - 32
   local drawText, drawButton, drawCheck = T, btn, check
   local function T(str, x, ...) return drawText(str, left + x, ...) end
   local function btn(label, x, ...) return drawButton(label, left + x, ...) end
@@ -1189,7 +1373,6 @@ renderers.settings = function()
     local cb = drawCheck(label, left, y, on, function() fn(); refresh() end, tip, nil, width - 30)
     y = y + math.max(28, cb.label:GetStringHeight() + 10)
   end
-  local function head(str) T(str, 0, y, width, "label", C.gold); y = y + 20 end
   -- Each section draws on one page of Settings (the strip at the top picks the page).
   local sections = {}
   sections[#sections + 1] = { "WINDOW WIDTH", "General", function()
@@ -1336,14 +1519,14 @@ renderers.settings = function()
     tick("Share auction prices with other Codex users", Sh.on(), function() Sh.setOn(not Sh.on()) end,
       "Your auction house scans and searches go out over a hidden channel, and other Codex users' prices keep your tooltips and deals fresh. Your own scans always win, odd prices wait for a second player, and every buy is still checked live.")
     for _, line in ipairs(Sh.fieldLines()) do
-      y = y + T(line, 24, y, W - 24, "small", C.dim) + 2
+      y = y + T(line, 24, y, width - 24, "small", C.dim) + 2
     end
     y = y + 12
   end }
   sections[#sections + 1] = { "QUEST GUIDE", "Questing", function()
     local Q = ns.quests
-    T("Quest guidance", 0, y + 5, 110, "body", C.ink)
-    y = y + segments(116, y, W - 116, Q.GUIDANCE_LABELS, Q.guidanceIndex(), function(i)
+    T("Quest guidance", 0, y + 5, 110, "body", C.light)
+    y = y + segments(left + 116, y, width - 116, Q.GUIDANCE_LABELS, Q.guidanceIndex(), function(i)
       ns.setQuestGuidanceIndex(i)
       refresh()
     end, Q.GUIDANCE_TIPS) + 8
@@ -1354,8 +1537,8 @@ renderers.settings = function()
     tick("Show optional quests", db.questOptional, function() db.questOptional = not db.questOptional; ns.updateQuestSettings() end,
       "Side errands the route can skip, such as Forever's Camping 101 profession introductions.")
     -- Elite quests: ask at each pickup (default), or take or skip them all.
-    T("Elite quests", 0, y + 5, 110, "body", C.ink)
-    y = y + segments(116, y, W - 116, Q.ELITE_LABELS, Q.eliteModeIndex(), function(i)
+    T("Elite quests", 0, y + 5, 110, "body", C.light)
+    y = y + segments(left + 116, y, width - 116, Q.ELITE_LABELS, Q.eliteModeIndex(), function(i)
       Q.setEliteMode(i)
       ns.updateQuestSettings()
       refresh()
@@ -1367,7 +1550,7 @@ renderers.settings = function()
     tick("Play a sound when a step completes", not db.questNoSound, function() db.questNoSound = not db.questNoSound end)
     tick("Show class quests", not db.noClassQuests, function() db.noClassQuests = not db.noClassQuests; ns.updateQuestSettings() end,
       "Your class's quest chains (pets, forms, totems, class spells) as their own sections in the Quests tab. They also show under Missed quests when you reach their level.")
-    y = questButtonOptions(y, 0, W)
+    y = questButtonOptions(y, left, width)
   end }
   sections[#sections + 1] = { "ARROW AND PORTRAIT", "Map and arrow", function()
     tick("Show the quest arrow", not db.noQuestArrow, function() db.noQuestArrow = not db.noQuestArrow; ns.questRefresh() end)
@@ -1428,21 +1611,21 @@ renderers.settings = function()
     btn("Preview quest announcements", 0, y, 260, ns.previewQuestAnnouncements, false, "Show sample icons, links and progress privately. Nothing is sent to the party.")
     y = y + 28
     -- the ping's sound: picking one plays it, so you can hear it (Sound Effects volume)
-    T("Ping sound", 0, y + 5, 110, "body", C.ink)
+    T("Ping sound", 0, y + 5, 110, "body", C.light)
     local pingLabels, pingTips = {}, {
       "A quiet chime (the game's friend-online sound).",
       "The game's party invite sound.",
       "The game's ready-check sound: the loudest.",
     }
     for i, sound in ipairs(ns.PARTY_PINGS) do pingLabels[i] = sound[1] end
-    y = y + segments(116, y, W - 116, pingLabels, ns.partyPingIndex(), function(i)
+    y = y + segments(left + 116, y, width - 116, pingLabels, ns.partyPingIndex(), function(i)
       db.partyPingSound = i
       ns.playPartyPing(i)
       refresh()
     end, pingTips) + 8
     if ns.questSupport.announces("objectives") or ns.questSupport.announces("items") then
       y = y - 4 + T("Your quest tracker already announces finished objectives and quest-starting items, so the Codex avoids repeating them.",
-        28, y - 4, W - 28, "small", C.dim) + 6
+        28, y - 4, width - 28, "small", C.dim) + 6
     end
   end }
   sections[#sections + 1] = { "STEP WINDOW AND MAP", "Map and arrow", function()
@@ -1478,7 +1661,7 @@ renderers.settings = function()
     end
     stepper("Step window size", tonumber(db.questViewerScale) or 1, ns.setQuestViewerScale)
     stepper("Step window background", tonumber(db.questViewerAlpha) or 1, ns.setQuestViewerAlpha)
-    T("Ctrl+mouse wheel over the step window also changes its size.", 0, y - 2, W, "small", C.dim)
+    T("Ctrl+mouse wheel over the step window also changes its size.", 0, y - 2, width, "small", C.dim)
     y = y + 18
     tick("Fade the step window in combat", not db.noQuestFade, function() db.noQuestFade = not db.noQuestFade end,
       "In combat the step window drops to 30% so it's out of your way; the mouse over it brings it back.")
@@ -1489,7 +1672,7 @@ renderers.settings = function()
     local providerKey = ns.questSupport.keyName()
     local holdBack = "Hold Alt" .. (providerKey and (" or " .. providerKey) or "") .. " to stop it."
     local function providerNote(on, text)
-      if on then y = y - 4 + T(text, 28, y - 4, W - 28, "small", C.dim) + 6 end
+      if on then y = y - 4 + T(text, 28, y - 4, width - 28, "small", C.dim) + 6 end
     end
     tick("Auto-accept the current guide quest", db.questAutoAccept, function() db.questAutoAccept = not db.questAutoAccept end,
       "Off by default, so you can read each quest. On: accepts only the guide's current quest, also from an NPC's gossip list. " .. holdBack)
@@ -1558,11 +1741,16 @@ renderers.settings = function()
     y = y + 34
     y = y + T("Drag the lower-right grip to change height. Scale changes the size of text and controls.", 0, y, width, "small", C.dim) + 12
   end }
-  y = y + segments(0, y, W, SETTINGS_PAGES, settingsPageIndex(), function(i)
-    settingsPage = SETTINGS_PAGES[i]
-    scroll:SetVerticalScroll(0)
-    refresh()
-  end) + 16
+  -- each section in its own card: the gold label, the controls, a little room at the foot
+  local function card(section)
+    local top = y
+    y = y + 14
+    y = y + K.label(ns.ui, section[1], left, y, width) + 6
+    section[3]()
+    y = y + 6
+    box(left - 16, top, width + 32, y - top, C.panel, C.edgeSoft)
+    y = y + 12
+  end
   local function drawSections(windowControls)
     local currentPage = SETTINGS_PAGES[settingsPageIndex()]
     for _, section in ipairs(sections) do
@@ -1571,27 +1759,37 @@ renderers.settings = function()
         or name == "THEME" or name == "CONTROLLER BUTTON NAMES"
       if section[2] == currentPage and (windowControls == nil or windowControls == windowGroup)
           and ns.settingsSectionAvailable(currentPage, name) then
-        head(name)
-        section[3]()
-        y = y + 6
+        card(section)
       end
     end
   end
-  if settingsPage == "General" then
+  if settingsPage == "General" and PW >= 760 then
+    -- two columns: the window's own controls on the left, the rest on the right
     local start = y
-    width = math.floor((W - 12) / 2) - 16
-    left, y = 8, start + 10
+    local cw = math.floor((PW - 12) / 2)
+    width = cw - 32
+    left = PX + 16
     drawSections(true)
     local bottomLeft = y
-    left, y = width + 36, start + 10
+    left, y = PX + cw + 12 + 16, start
     drawSections(false)
-    box(0, start, width + 16, bottomLeft - start, C.panel, C.edgeSoft)
-    box(left - 8, start, width + 16, y - start, C.panel, C.edgeSoft)
     y = math.max(bottomLeft, y)
   else
     drawSections()
   end
-  return y
+  -- the spine: one entry per page
+  local entries = {}
+  for _, name in ipairs(SETTINGS_PAGES) do
+    local sp = SETTINGS_SPINE[name] or {}
+    entries[#entries + 1] = { name, name, sp[1], name, sp[3], nil, nil, sp[2] }
+  end
+  local _, viewport = ns.ui.canvasSize()
+  K.spine(ns.ui, math.max(470, y + 8, ns.windowFitsPage() and 0 or (viewport or 0)), "SETTINGS", entries, settingsPage, function(name)
+    settingsPage = name
+    scroll:SetVerticalScroll(0)
+    refresh()
+  end, SETTINGS_RAIL)
+  return math.max(y, 470)
 end
 
 ----------------------------------------------------------------------------
@@ -1935,7 +2133,13 @@ refresh = function(professionSnapshot)
   scroll:SetPoint("TOPLEFT", page, "TOPLEFT", 8, -10)
   if ns.onTabDraw then ns.onTabDraw(activeTab) end
   if ns.windowFitsPage() then frame.fitLayoutHeight = math.min(ns.WINDOW_H, screenRoom(scale) or ns.WINDOW_H) end
+  bookMode = BOOK_TABS[activeTab] and A.book.kit.on() or false
   local h = renderers[activeTab](viewLevel, professionSnapshot) or 0
+  if bookMode then
+    local _, viewport = ns.ui.canvasSize()
+    A.book.leather(ns.ui, C, 0, 0, W, math.max(h, viewport or 0))
+  end
+  bookMode = false
   frame.fitLayoutHeight = nil
   if ns.windowFitsPage() then frame:SetHeight(ns.windowHeight(scale, h + pageChrome())) end
   content:SetHeight(math.max(h, 10))

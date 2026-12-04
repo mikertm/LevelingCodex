@@ -476,8 +476,8 @@ end
 Lr.RECAP_GAP, Lr.RECAP_DELAY = 900, 12
 local RECAP_WEIGHT = { mount = 10, boss = 9, chain = 8, dungeon = 8, run = 8, rare = 8, first = 7, elite = 7, bg = 7, pvp = 6,
   level = 6, zone = 5, death = 5, close = 5, wipe = 5, milestone = 5, duel = 4, rez = 4, guild = 4, upgrade = 4, home = 3,
-  cap = 6, quest = 1, mirth = 4, title = 5 }
-local RECAP_LABEL = { level = "A new level", quest = "A quest", cap = "A craft mastered" }
+  cap = 6, quest = 1, mirth = 4, title = 5, standing = 4, learned = 2, discover = 1, holiday = 5 }
+local RECAP_LABEL = { level = "A new level", quest = "A quest", cap = "A craft mastered", discover = "A new place", learned = "New abilities" }
 local RECAP_OPEN = { "Last time on your journey", "Previously, in your story", "When last we left you", "The story so far" }
 
 -- The moments of the last session: { events, from, to } or nil.
