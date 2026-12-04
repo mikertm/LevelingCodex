@@ -9,7 +9,7 @@ local G = {}
 ns.gold = G
 
 G.DEFAULT_LEVEL = 40
-G.DEFAULT_GOAL = 90 * 10000 -- copper: Classic's riding training plus a mount; set your own
+G.DEFAULT_GOAL = 100 * 10000 -- copper: Forever's Apprentice Riding at 40, first mount included (Honored: 90g); set your own
 G.STEP = 5 * 10000          -- the -/+ buttons move the goal 5g at a time
 local sections = {}         -- other files' cards: { order, draw(y) -> y }
 
@@ -145,10 +145,10 @@ local function render()
   end
   local db = ns.db()
   if db.mountTraining then
-    y = y + U.T("A riding trainer asked " .. ns.money(db.mountTraining) .. " for training; the rest of your goal is the mount.",
+    y = y + U.T("A riding trainer asked " .. ns.money(db.mountTraining) .. " for Apprentice Riding (your race's first mount comes with it).",
       14, y, W - 28, "small", C.dim) + 6
   else
-    y = y + U.T("The goal starts at Classic's cost. Set it to what Forever asks: a riding trainer's price shows here once you visit one.",
+    y = y + U.T("The goal starts at 100g, Forever's price for riding with your first mount (90g at Honored with your home city). A riding trainer's price shows here once you visit one.",
       14, y, W - 28, "small", C.dim) + 6
   end
   -- steppers: the goal and its level

@@ -23,7 +23,7 @@ local settingsFeature = {
   ["PROFESSION TRAINERS"] = "Professions",
   ["JOURNEY POP-UPS"] = "Journey", ["PROFESSIONS"] = "Professions",
   ["VENDOR"] = "Utilities", ["MAILBOX"] = "Utilities", ["GATHERING"] = "Utilities",
-  ["PRICE SHARING"] = "Auction", ["LOOT"] = "Loot",
+  ["PRICE SHARING"] = "Auction", ["AUCTION HOUSE"] = "Auction", ["LOOT"] = "Loot",
 }
 
 function ns.settingsSectionAvailable(page, title)

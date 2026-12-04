@@ -11,7 +11,9 @@ end
 function Q.try(fn, ...) return result(ns.try(fn, ...)) end
 local try = Q.try
 function Q.itemCount(item)
-  return tonumber(try(C_Item and C_Item.GetItemCount, item) or try(GetItemCount, item)) or 0
+  -- ns.itemCount: C_Item first, and an item named by text is counted by its ID too
+  -- (Forever's count by name can say 0 for what is in your bags)
+  return ns.itemCount(item) or 0
 end
 
 function Q.plain(value)

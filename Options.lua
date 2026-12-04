@@ -321,7 +321,9 @@ local function sections()
     offKey("Show steps on the world map", "noWorldMapSteps", "Pins for the current step and the next two on your world map.", questRefresh),
     offKey("Route line on the minimap", "noMinimapLine", "Gold dots on the minimap run from you to the current step."),
     offKey("Route line on the world map", "noWorldMapLine", "The same gold dots on your world map, on the map you're on.", questRefresh),
-    onKey("Lock the quest step window", "questLocked"),
+    onKey("Lock the quest step window", "questLocked", "Keeps the quest step window from being dragged."),
+    { kind = "buttons", { label = "Reset step window position", width = 200, run = function() ns.resetQuestViewerPosition() end,
+      tip = "Puts the step window back beside your quest tracker, or on the right of the screen." } },
     { kind = "stepper", label = "Step window size", text = function() return pct(db().questViewerScale) end,
       dec = function() ns.setQuestViewerScale(-0.1) end, inc = function() ns.setQuestViewerScale(0.1) end,
       tip = "Ctrl+mouse wheel over the step window also changes its size." },
@@ -417,8 +419,19 @@ local function sections()
     onKey("Loot notifications", "lootNotifications", "Off by default. Announce obtained targets and conclusively new bag upgrades once."),
   })
   add("Helpers", "AUCTION HOUSE", {
+    offKey("Add the Codex tabs to the auction house", "noAuctionTabs",
+      "Codex, Market, Deals, Shopping, Crafting, Farms, Quick Sell and Scan, next to Buy, Sell and Auctions. Takes effect the next time you open the auction house."),
+    offKey("Price lines on item tooltips", "noPriceTooltip",
+      "The lowest price seen, the usual price, what a vendor pays and how today's price stands against usual. Hold Shift for how many are listed."),
+    offKey("Search for my guide's items when I open it", "noAuctionSearch",
+      "Quick searches for what your guide needs, one at a time, when you open the auction house."),
     onKey("Scan when the auction house opens", "auctionAutoScan",
       "Starts Scan all as you open the auction house, when the last scan is 15 minutes old or more."),
+    offKey("Show a pop-up for live snipe deals", "noSnipePopup",
+      "While the deal sniper runs, the best live deal shows beside the auction house with Buy and Skip.",
+      function() if ns.auctionTrade and ns.auctionTrade.refreshPopup then pcall(ns.auctionTrade.refreshPopup) end end),
+    offKey("Chime when the sniper finds a deal", "noSnipeSound",
+      "Plays a soft chime once for each new live deal the sniper finds."),
   })
   add("Helpers", "PRICE SHARING", {
     { kind = "check", label = "Share auction prices with other Codex users",

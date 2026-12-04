@@ -114,6 +114,15 @@ end
 
 function ns.questViewerPlacement() return PLACED[placedBy or "default"] end
 
+-- Forgets a dragged spot: the window goes back beside the quest tracker or to its default spot
+-- (in combat it moves once combat ends, with the secure buttons beside it).
+function ns.resetQuestViewerPosition()
+  ns.db().questPosition = nil
+  if not viewer then return end
+  place()
+  if placedBy ~= "saved" and updateItemButton then updateItemButton() end
+end
+
 local function font(parent, y, width, template)
   local fs = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
   fs:SetPoint("TOPLEFT", 16, -y)
@@ -2582,6 +2591,14 @@ function ns.toggleQuestViewer()
   end
   ns.showQuestViewer()
   if not (viewer and viewer:IsShown()) then ns.openQuestRoute() end
+end
+
+-- The key binding's button (CLICK LevelingCodexStepToggle:LeftButton): show or hide the step window,
+-- like the minimap button's right-click.
+do
+  local b = CreateFrame("Button", "LevelingCodexStepToggle", UIParent)
+  b:Hide()
+  b:SetScript("OnClick", function() ns.toggleQuestViewer() end)
 end
 
 -- /codex resync and Quests > Step > Find my place.

@@ -18,18 +18,20 @@ A book that writes itself as you play. Every level is a chapter and every moment
 - **Your narrator:** Chronicler, Fireside or Bard, each with its own voice and many ways of telling every kind of moment, with special lines at many levels and four lines of lore for every land. The journal works out who you are from what you do (the Wanderer, the Unbroken, the Delver, the Merchant, the Angler...) and chapters build on each other: back to a land you left, a clean chapter after a bad one, a grudge against the foe that killed you twice.
 - **Map:** your trail as a line in your level's colour, with stars where you levelled up, skulls where you fell and round pins for quests, battles, travels, fortunes and fellowship. Layer switches, *What happened here*, a large two-page map, and your trail on the world map. Miles walked and miles flown are counted apart.
 - **Trophies:** your firsts, nemeses, bosses and rares, close calls, gear upgrades, craft milestones, milestones (your 100th quest, 1,000 foes, 25 miles walked), dungeon runs, battlefields and the wilds.
-- **Companions:** a page for everyone you met: how you met, the lands and days you shared (with a heat map and a timeline), the bosses, falls and resurrections you went through together, and every shared moment. Bonds grow from Stranger to Sworn Friend, reunions and anniversaries are marked, and friends you haven't seen in a while are listed. Players you pass are pencilled in; tag people (Friend, Guildmate, Healer, Tank, Rival), write dated notes, add someone by right-click, `/codex add Name` or a key, and remove anyone with **Remove from journey**.
+- **Companions:** a page for everyone you met: how you met, the lands and days you shared (with a heat map and a timeline), the bosses, falls and resurrections you went through together, and every shared moment. Bonds grow from Stranger to Sworn Friend, reunions and anniversaries are marked, and friends you haven't seen in a while are listed. Players you pass are pencilled in; tag people (Friend, Guildmate, Healer, Tank, Rival), write dated notes, add someone with **Add my target**, `/codex add Name` or a key, and remove anyone with **Remove from journey**.
 - **Fellowships:** people who travel with you become a fellowship with a banner, a motto and a name of their own, its roster, story, finest and darkest hour and a calendar of the days you met. An awards cabinet hands out titles (guardian angel, shield wall, pen pal, nemesis...), and group portraits frame everyone who was there when you levelled up or downed a boss.
 - **Codex to Codex:** in a party, Codex players see each other's journal titles, can ask each other to sign their journal (`/codex sign`) and raise a toast.
 - **Quest Log:** your quest log as a page of the journal, with goals, rewards and the line the journal will write when you finish.
 - **Your choice of pop-ups:** a small card when a big moment is written and a "Last time on your journey..." recap when you come back; both can be turned off in Settings > General.
 
 ### Auction house tools
-Six **Codex tabs** sit next to Buy, Sell and Auctions (with Auctionator, on a framed rail down the auction house's right edge): **Codex**, **Market**, **Deals**, **Shopping**, **Quick Sell** and **Scan**. Every post, purchase and cancel is one click on a Codex button: nothing happens by itself.
+Eight **Codex tabs** sit next to Buy, Sell and Auctions (with Auctionator, on a framed rail down the auction house's right edge): **Codex**, **Market**, **Deals**, **Shopping**, **Crafting**, **Farms**, **Quick Sell** and **Scan**. Every post, purchase and cancel is one click on a Codex button: nothing happens by itself.
 - **Codex:** a scoreboard of your gold, this visit's posts and buys, what your bags would sell for, the deals waiting and your net profit.
 - **Market, like a stock market:** top gainers and losers, hot items with BUY and SELL signals, a pulse strip, and a price chart for any item with Auto / 1m / 5m / 15m / 1h / 12h / 1d intervals. A **ticker** scrolls the biggest moves across every tab.
 - **Deals and the deal sniper:** listings a vendor pays more for, and flips far under their usual price, each rated SAFE, FAIR or RISKY with its profit after the 5% cut and your resale. **Snipe deals** keeps searching (Watch, Newest or Pages mode), chimes when a deal appears and pops up a card with **Buy** and **Skip**. Set a minimum profit, a max price and a spending budget per visit. Prices are checked live before any gold moves, a commodity is cancelled if the server's price goes up even 1 copper, and session stats show what the sniper found and earned.
 - **Shopping:** the materials your profession routes still need to your cap or to 300, plus any recipe or item you add, less what your bags, bank and other characters hold, with prices, totals and one-click buying (it never pays more than your Pay up to limit).
+- **Crafting:** every recipe of your professions ranked by profit after the 5% cut against what its materials cost now, with one click to put a recipe's materials on your Shopping list.
+- **Farms:** where to farm gold at your level, each farm's drops priced from your scans in gold an hour.
 - **Quick Sell:** your bag items with live prices and a suggested price (Undercut, Smart or Usual), what you keep after the cut and deposit, and **Post next** for the most valuable item. It never undercuts yourself or posts below what a vendor pays, and asks twice before a price far under usual or under what you paid. Check undercuts and cancel undercut auctions in one click each.
 - **Your trades, wins and losses:** every buy, post and sale, including auctions posted through Blizzard's Sell tab or Auctionator and sales made while you were offline (read from the mailbox's invoices). Flip profit, win rate, holdings and what they're worth now, kept per character.
 - **Shared prices on your realm:** Codex users share the prices they see, so your tooltips, deals and market stay fresh without a scan of your own. Shared prices are marked, your own scans always win, and an odd price has to be confirmed by a second player before it counts. You can turn sharing off.
@@ -144,9 +146,10 @@ Click it for the full guide, or right-click to dismiss; it closes by itself afte
 - **Stats tab:** headline tiles, your level splits as bars, gold earned and spent by source, activity and zones, for this session or for the whole character.
 
 ### The Codex window
-Type **/codex**, click the **Level 60 badge** on your minimap, or pick the Codex in the addons button under the clock. Browse any level from 1 to 60 with the page arrows. The window uses the game's own frame art: gold title banner, your class portrait and character-sheet tabs. Seven tabs, grouped so the row stays tidy (a group shows its pages as a strip of buttons and opens the one you used last):
+Type **/codex**, click the **Level 60 badge** on your minimap, or pick the Codex in the addons button under the clock. Browse any level from 1 to 60 with the page arrows. The window uses the game's own frame art: gold title banner, your class portrait and character-sheet tabs. Eight tabs, grouped so the row stays tidy (a group shows its pages as a strip of buttons and opens the one you used last):
 - **Leveling** — This Level (your talent with the reason for it, what to train, your macros with the controller button and key for each, and your pace), Talents, Trainer, Macros and Tips.
 - **Quests** — the current step and its buttons, routes, dungeon and class guides, the quest log and party play. The guide library is searchable by quest name or ID.
+- **Max Level Prep** — getting ready for level 60: attunements, dungeon gear and your class's Dungeon Set.
 - **Journey** — your storybook (see above).
 - **Professions** — the guide for each profession you know (see below).
 - **Loot** — gear upgrades and where to get them.
@@ -222,13 +225,19 @@ Or build your own custom path for any class.
 | `/codex` | Open or close the Codex window |
 | `/codex quests` | Open the Quests tab and show the step window |
 | `/codex loot` | Open the Loot tab |
+| `/codex talents`, `trainer`, `tips`, `journey`, `professions`, `stats`, `gold`, `settings` | Open that tab |
+| `/codex resync` | Find your guide step again from your quest log |
+| `/codex tactics [name]` | Post the current boss's tactics to your group, or whisper them |
+| `/codex shop` | Your auction shopping list (`/codex shop add <name> [count]`, `/codex shop clear`) |
+| `/codex way` | Point the arrow at the trainer or vendor a profession card named |
+| `/codex options` | Open the Codex's page in Esc > Options > AddOns |
 | `/codex add Name` | Add a player to your Journey (or your target, with no name) |
 | `/codex sign` | Sign a party member's journal when they ask |
 | `/codex mail` | Take all mail at an open mailbox |
-| `/codex macros` | Create or update your macros for your level |
+| `/codex macros` | Create or update your macros for your level (`/codex macros tidy` deletes old Codex macros your path no longer uses) |
 | `/codex test` | Test level-up (`/codex test 30` for any level) |
 | `/codex minimap` | Show or hide the minimap button |
-| `/codex reset` | Reset the window, banner and minimap button positions and sizes |
+| `/codex reset` | Reset the window, banner, step window, arrow and minimap button positions and sizes |
 | `/codex debug` | List what the Codex can see, to paste into a bug report (also quest API checks and trainer requirements that differ from the profession guide) |
 
 Left-click the minimap badge to open or close the Codex, right-click it to show or hide the step window, and drag it around the minimap edge.

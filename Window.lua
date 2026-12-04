@@ -1523,8 +1523,10 @@ renderers.settings = function()
     tick("Lock the Codex window", db.windowLocked, function() db.windowLocked = not db.windowLocked end,
       "Keeps the main Codex window from being dragged by its header.")
     if ns.moduleAvailable("QuestGuide") then
-      tick("Lock the quest step window", db.questLocked, function() db.questLocked = not db.questLocked end)
-      tick("Lock the arrow", db.questArrowLocked, function() db.questArrowLocked = not db.questArrowLocked end)
+      tick("Lock the quest step window", db.questLocked, function() db.questLocked = not db.questLocked end,
+        "Keeps the quest step window from being dragged.")
+      tick("Lock the arrow", db.questArrowLocked, function() db.questArrowLocked = not db.questArrowLocked end,
+        "Keeps the quest arrow from being dragged. Ctrl and the mouse wheel over it still change its size.")
     end
   end }
   sections[#sections + 1] = { "THEME", "General", function()
@@ -1548,7 +1550,8 @@ renderers.settings = function()
     y = y + 40
   end }
   sections[#sections + 1] = { "LEVEL-UP BANNER", "General", function()
-    tick("Show the level-up banner", not db.noToast, function() db.noToast = not db.noToast end)
+    tick("Show the level-up banner", not db.noToast, function() db.noToast = not db.noToast end,
+      "A banner on each level-up with what the level brings: talent point, trainer spells and new macros.")
     row("Test level-up", 0, 120, toast and toast.testing, function()
       local t = ns.getToast()
       if t and t.unlocked then ns.setToastUnlocked(false) end
@@ -1568,7 +1571,8 @@ renderers.settings = function()
     y = y + 40
   end }
   sections[#sections + 1] = { "MESSAGES AND MACROS", "General", function()
-    tick("Level-up messages in chat", not db.quiet, function() db.quiet = not db.quiet end)
+    tick("Level-up messages in chat", not db.quiet, function() db.quiet = not db.quiet end,
+      "A few chat lines on each level-up: the talent to take, what to train and which macros changed.")
     tick("Keep my Codex macros up to date", not db.noAutoMacros, function() db.noAutoMacros = not db.noAutoMacros end,
       "After a level-up, macros the Codex made switch to the right version for your new level. Your own macros are never touched.")
     y = y + 12
@@ -1649,6 +1653,23 @@ renderers.settings = function()
       "Empties your inbox by itself every time you open a mailbox (Cash on Delivery mail is left alone). Click Stop on the card to stop it.")
     y = y + 12
   end }
+  sections[#sections + 1] = { "AUCTION HOUSE", "Helpers", function()
+    tick("Add the Codex tabs to the auction house", not db.noAuctionTabs, function() db.noAuctionTabs = not db.noAuctionTabs end,
+      "Codex, Market, Deals, Shopping, Crafting, Farms, Quick Sell and Scan, next to Buy, Sell and Auctions. Takes effect the next time you open the auction house.")
+    tick("Price lines on item tooltips", not db.noPriceTooltip, function() db.noPriceTooltip = not db.noPriceTooltip end,
+      "The lowest price seen, the usual price, what a vendor pays and how today's price stands against usual. Hold Shift for how many are listed.")
+    tick("Search for my guide's items when I open it", not db.noAuctionSearch, function() db.noAuctionSearch = not db.noAuctionSearch end,
+      "Quick searches for what your guide needs, one at a time, when you open the auction house.")
+    tick("Scan when the auction house opens", db.auctionAutoScan, function() db.auctionAutoScan = not db.auctionAutoScan end,
+      "Starts Scan all as you open the auction house, when the last scan is 15 minutes old or more.")
+    tick("Show a pop-up for live snipe deals", not db.noSnipePopup, function()
+      db.noSnipePopup = not db.noSnipePopup
+      if ns.auctionTrade and ns.auctionTrade.refreshPopup then pcall(ns.auctionTrade.refreshPopup) end
+    end, "While the deal sniper runs, the best live deal shows beside the auction house with Buy and Skip.")
+    tick("Chime when the sniper finds a deal", not db.noSnipeSound, function() db.noSnipeSound = not db.noSnipeSound end,
+      "Plays a soft chime once for each new live deal the sniper finds.")
+    y = y + 12
+  end }
   sections[#sections + 1] = { "PRICE SHARING", "Helpers", function()
     local Sh = ns.auctionShare
     if not Sh then return end
@@ -1683,13 +1704,15 @@ renderers.settings = function()
       db.questSkipBind = not db.questSkipBind
       ns.updateQuestSettings()
     end, "Keep your hearthstone where it is. Bind steps tick off by themselves when your hearthstone is already set to that inn; hearth steps say where yours is set.")
-    tick("Play a sound when a step completes", not db.questNoSound, function() db.questNoSound = not db.questNoSound end)
+    tick("Play a sound when a step completes", not db.questNoSound, function() db.questNoSound = not db.questNoSound end,
+      "The map ping on the Master channel, so it plays even with game effects turned down.")
     tick("Show class quests", not db.noClassQuests, function() db.noClassQuests = not db.noClassQuests; ns.updateQuestSettings() end,
       "Your class's quest chains (pets, forms, totems, class spells) as their own sections in the Quests tab. They also show under Missed quests when you reach their level.")
     y = questButtonOptions(y, left, width)
   end }
   sections[#sections + 1] = { "ARROW AND PORTRAIT", "Map and arrow", function()
-    tick("Show the quest arrow", not db.noQuestArrow, function() db.noQuestArrow = not db.noQuestArrow; ns.questRefresh() end)
+    tick("Show the quest arrow", not db.noQuestArrow, function() db.noQuestArrow = not db.noQuestArrow; ns.questRefresh() end,
+      "The arrow above the step window that points to the current step, with the distance and time to get there.")
     tick("Show the NPC portrait", not db.noQuestPortrait, function()
       db.noQuestPortrait = not db.noQuestPortrait
       ns.questRefresh()
@@ -1786,7 +1809,11 @@ renderers.settings = function()
       db.noWorldMapLine = not db.noWorldMapLine
       ns.questRefresh()
     end, "The same gold dots on your world map, from you to the current step, on the map you're on.")
-    tick("Lock the quest step window", db.questLocked, function() db.questLocked = not db.questLocked end)
+    tick("Lock the quest step window", db.questLocked, function() db.questLocked = not db.questLocked end,
+      "Keeps the quest step window from being dragged.")
+    row("Reset step window position", 0, 200, false, function() ns.resetQuestViewerPosition() end,
+      "Puts the step window back beside your quest tracker, or on the right of the screen, if you dragged it somewhere awkward.")
+    y = y + 36
     -- The step window's size (down to half for small screens) and background, as steppers.
     local function stepper(label, value, change)
       T(label, 0, y + 4, 150, "body", C.light)
@@ -2830,6 +2857,8 @@ rebuildWindow = function()
   makeFrame()
   if shown then frame:Show() end
 end
+
+function ns.hasTab(key) return tabLabel(key) ~= nil end
 
 function ns.openTab(tab, atTop)
   if not tabLabel(tab) then return end

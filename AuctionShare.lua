@@ -770,7 +770,6 @@ function ns.auctionShareDebugLines()
     .. ", sent " .. s.sentMsgs .. " messages / " .. s.sentItems .. " prices, " .. s.refused .. " refused, gap " .. gap .. " s, queued "
     .. (q + #order - orderHead + 1) .. "; heard " .. s.got .. " from " .. s.peers .. " players: filed " .. s.filed .. ", older " .. s.older
     .. ", held for a second sender " .. s.doubted .. ", bad " .. s.bad .. ", over the rate " .. s.flooded .. ", waiting to file " .. inboxSize() .. ", dropped from the inbox " .. (s.dropped or 0) .. ", from muted " .. (s.mutedMsgs or 0) .. ", muted " .. (s.muted or 0) .. " players; own echoes skipped " .. (s.echo or 0)
-    .. (Sh.lastPeer and (", last new player " .. ns.plain(Sh.lastPeer)) or "")
     .. "; catch-up asked " .. tostring(Sh.catchup.askedAt) .. ", got " .. Sh.catchup.got .. ", filed " .. Sh.catchup.filed
     .. ", served " .. Sh.catchup.serving .. " times / " .. Sh.catchup.sent .. " prices, waiting " .. (#catchOrder - catchHead + 1)
     .. "; join tries " .. joinTries .. (Sh.joinFailed() and " (gave up)" or "") .. ", other channel types skipped " .. (s.otherDist or 0) }

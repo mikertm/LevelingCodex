@@ -97,8 +97,7 @@ local SETS = {
 local Q = ns.quests
 
 local function have(id)
-  local count = Q.try(C_Item and C_Item.GetItemCount, id, true)
-  if type(count) ~= "number" then count = Q.try(GetItemCount, id, true) end
+  local count = ns.itemCount(id, true)
   return type(count) == "number" and count > 0
 end
 

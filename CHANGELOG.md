@@ -57,6 +57,13 @@
 - Fixed: the quest guide kept saying "Fly to Farholde Keep" after you logged in or hearthed into the keep. A Fly step now counts as done anywhere in its destination town, not only next to the flight master.
 - Fixed: portals, teleports and your hearthstone now count as travel. Crossing back to the Eastern Kingdoms on the Cozy Sleeping Bag chain is its own step, passed as soon as you're anywhere over there, whether you took the ship, the zeppelin, your hearthstone or a mage portal. A Fly or Hearth step to a capital city is done anywhere in that city, and a Hearth step anywhere in its town.
 - Fixed: "Watch out here" no longer warns about friendly NPCs the guide sends you to, such as Farholde Keep's flight master.
+- **/codex talents and other tabs.** `/codex talents`, `trainer`, `tips`, `journey`, `professions`, `stats`, `gold` and `settings` now open that tab (the talent card and level-up line already told you to type `/codex talents`, which did nothing). `/codex help` lists every command on short lines, and a mistyped command says so.
+- **Get the step window back.** Settings > Map and arrow has **Reset step window position**, and `/codex reset` now puts the step window and the arrow back too. A new key binding shows or hides the step window (Esc > Options > Keybindings > AddOns).
+- **Auction settings in one place.** Settings > Helpers and Esc > Options > AddOns > Auction Codex now have every auction house switch: the Codex tabs, price lines on tooltips, guide item searches, scan on open, the snipe pop-up and its chime (the last three were only on the Scan page).
+- **Mount fund starts at Forever's price.** The Gold tab's goal now starts at 100g, what Forever asks for riding at 40 with your first mount (90g at Honored), instead of Classic's figure.
+- More settings explain themselves when you hover them.
+- Fixed: a few guide steps could count an item in your bags as missing, the same bug the profession guides had. Steps that ask you to collect or buy something, and the vendor's shopping card, now count it by its ID too.
+- Fixed: the store's description of the auction house tabs and the commands list were out of date.
 
 ## v0.37.3
 

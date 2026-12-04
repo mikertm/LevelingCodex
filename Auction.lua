@@ -2719,7 +2719,7 @@ function A.renderGoldSection(y)
   tick("Add the Codex tabs to the auction house", not db.noAuctionTabs, function()
     db.noAuctionTabs = not db.noAuctionTabs
     if ns.auctionPanel and open then ns.auctionPanel.onShow(root) end
-  end, "Its pages: Overview, Deals, Selling and Scan.")
+  end, "Its tabs: Codex, Market, Deals, Shopping, Crafting, Farms, Quick Sell and Scan.")
   tick("Search for my guide's items when I open it", not db.noAuctionSearch, function() db.noAuctionSearch = not db.noAuctionSearch end,
     "Quick searches for what your guide needs, one at a time, when you open the auction house.")
   if A.auctionator() then

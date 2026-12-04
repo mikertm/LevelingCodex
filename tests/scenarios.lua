@@ -2054,6 +2054,30 @@ function S.stepScaleSaved()
     "a dragged window keeps its spot when resized (" .. tostring(x) .. ", " .. tostring(y) .. ")")
 end
 
+-- A step window dragged somewhere awkward comes back: Settings > Reset step window position, and /codex reset.
+function S.stepPositionReset()
+  LevelingCodexDB = { questPosition = { "CENTER", "CENTER", 100, 50 } }
+  S.login()
+  local frame = questViewer()
+  local point = frame:GetPoint()
+  check(point == "CENTER", "the saved spot is used (" .. tostring(point) .. ")")
+  slash("")
+  click(win(), "Settings")
+  click(win(), "Reset step window position")
+  point = frame:GetPoint()
+  check(LevelingCodexDB.questPosition == nil and point == "RIGHT", "the button puts it back on the right (" .. tostring(point) .. ")")
+  LevelingCodexDB.questPosition = { "CENTER", "CENTER", 10, 10 }
+  LevelingCodexDB.questArrowPos = { "CENTER", "BOTTOMLEFT", 300, 300, true }
+  slash("reset")
+  check(LevelingCodexDB.questPosition == nil and LevelingCodexDB.questArrowPos == nil, "/codex reset forgets the step window and arrow spots")
+  -- the key binding's button shows and hides the step window
+  check(frame:IsShown(), "the step window shows")
+  MOCK.fire(_G.LevelingCodexStepToggle, "OnClick", "LeftButton")
+  check(not frame:IsShown(), "the step window binding hides it")
+  MOCK.fire(_G.LevelingCodexStepToggle, "OnClick", "LeftButton")
+  check(frame:IsShown(), "and shows it again")
+end
+
 -- Compact mode's distance on the title row stays live as you move.
 function S.stepCompactDistance()
   LevelingCodexDB = { questCompact = true }
@@ -8958,6 +8982,13 @@ function S.slash()
     slash(cmd)
     MOCK.advance(0.2)
   end
+  -- /codex <tab> opens that tab (the help text and talent cards name /codex talents)
+  if win() then win():Hide() end
+  if D() then
+    slash("talents")
+    check(win() and win():IsShown() and questText(win(), "Path: " .. MOCK.ns.talentPaths()[1].spec),
+      "/codex talents opens the Talents tab")
+  end
   if win() then win():Hide() end
   if toast() then MOCK.fire(toast(), "OnMouseUp", "RightButton"); MOCK.advance(1.5) end
 end
@@ -12949,9 +12980,9 @@ function S.goldMountFund()
     check(questText(win(), "can't be read"), "without GetMoney it says so")
     return
   end
-  check(questText(win(), "33%") and questText(win(), "60g to go"), "30g of 90g: 33% and 60g to go")
+  check(questText(win(), "30%") and questText(win(), "70g to go"), "30g of 100g: 30% and 70g to go")
   click(win(), "Goal +")
-  check(LevelingCodexDB.mountGoal == 950000 and questText(win(), "65g to go"), "Goal + adds 5g")
+  check(LevelingCodexDB.mountGoal == 1050000 and questText(win(), "75g to go"), "Goal + adds 5g")
   click(win(), "Level -")
   check(questText(win(), "Riding at level 39"), "Level - moves the goal level")
   click(win(), "Reset goal")

@@ -159,6 +159,7 @@ BINDING_HEADER_LEVELINGCODEX = "Leveling Codex"
 BINDING_NAME_LEVELINGCODEX_TOGGLE = "Open or close the Codex"
 _G["BINDING_NAME_CLICK LevelingCodexQuestItem:LeftButton"] = "Use the quest guide item"
 _G["BINDING_NAME_CLICK LevelingCodexQuestTarget:LeftButton"] = "Target the quest guide NPC"
+_G["BINDING_NAME_CLICK LevelingCodexStepToggle:LeftButton"] = "Show or hide the quest step window"
 _G["BINDING_NAME_CLICK LevelingCodexMailTakeAll:LeftButton"] = "Take all mail"
 _G["BINDING_NAME_CLICK LevelingCodexRelistNext:LeftButton"] = "Relist the next returned auction"
 _G["BINDING_NAME_CLICK LevelingCodexJourneyAdd:LeftButton"] = "Add my target to my journey"
@@ -176,10 +177,12 @@ SlashCmdList.LEVELINGCODEX = function(msg)
     quests = "QuestGuide", record = "QuestGuide", resync = "QuestGuide", tactics = "QuestGuide", sync = "QuestGuide",
     loot = "Loot", mail = "Utilities", add = "Journey", camp = "Journey", sign = "Journey",
     way = "Professions", prep = "Prep", shop = "Auction",
+    talents = "Leveling", trainer = "Leveling", tips = "Leveling", level = "Leveling",
+    journey = "Journey", professions = "Professions", profs = "Professions", stats = "Stats", gold = "Stats",
   })[cmd]
   if feature and ns.moduleAvailable and not ns.moduleAvailable(feature) then
     local key = ({ Leveling = "talents", QuestGuide = "quests", Loot = "loot", Utilities = "helpers",
-      Journey = "journey", Professions = "professions", Prep = "prep", Auction = "auction" })[feature]
+      Journey = "journey", Professions = "professions", Prep = "prep", Auction = "auction", Stats = "stats" })[feature]
     ns.say("Turn on " .. ns.moduleName(key) .. " in WoW's AddOns list for that.")
     return
   end
@@ -218,7 +221,12 @@ SlashCmdList.LEVELINGCODEX = function(msg)
     ns.placeWindow()
     db.minimapAngle = nil
     ns.updateMini()
-    ns.say("banner, window and minimap button positions and sizes reset.")
+    if ns.resetQuestViewerPosition then
+      ns.resetQuestViewerPosition()
+      db.questArrowPos = nil
+      if ns.placeQuestArrow then ns.placeQuestArrow() end
+    end
+    ns.say("banner, window, step window, arrow and minimap button positions and sizes reset.")
   elseif cmd == "options" or cmd == "config" then
     ns.options.open(rest ~= "" and rawRest or nil)
   elseif cmd == "mail" then
@@ -250,10 +258,23 @@ SlashCmdList.LEVELINGCODEX = function(msg)
     ns.guidePacks.report(ns.say)
   elseif cmd == "tabs" then
     ns.addonAPI.report()
+  elseif ns.hasTab and ns.hasTab(({ profs = "professions", settings = "settings" })[cmd] or cmd) then
+    -- /codex talents, trainer, tips, level, journey, professions, stats, gold, settings: open that tab
+    ns.openTab(({ profs = "professions" })[cmd] or cmd)
   elseif cmd == "debug" then
     for _, line in ipairs(ns.debugLines()) do ns.say(line) end
   else
-    ns.say("/codex opens the guide - everything else is under its Settings button (also in Esc > Options > AddOns > Leveling Codex, or /codex options). Also: /codex macros (and /codex macros tidy: delete old Codex macros your path no longer uses), /codex resync (find your guide step again from your quest log), /codex tactics [name] (post the current boss tactics to your party, or whisper them), /codex packs (installed guide packs and their problems), /codex tabs (other addons' tabs and Journey entries), /codex mail (take all at a mailbox), /codex way (point the arrow at the trainer or vendor a profession card named), /codex add [name] (add your target or a name to your journey), /codex sign, /codex camp (your camp buffs), /codex test, /codex reset, /codex debug")
+    if cmd ~= "" and cmd ~= "help" and cmd ~= "?" then ns.say("there's no /codex " .. msg .. ". Here is what there is:") end
+    for _, line in ipairs({
+      "/codex - open or close the Codex. Settings are on its Settings tab and in Esc > Options > AddOns (/codex options).",
+      "/codex talents, trainer, tips, quests, journey, professions, loot, prep, stats, gold or settings - open that tab.",
+      "/codex macros - set up your macros; /codex macros tidy - delete old Codex macros your path no longer uses.",
+      "/codex resync - find your guide step again from your quest log. /codex tactics [name] - post the boss tactics to your group, or whisper them.",
+      "/codex way - point the arrow at the trainer or vendor a profession card named. /codex shop [add <name> [count] | clear] - your auction shopping list.",
+      "/codex mail - take all at a mailbox. /codex add [name], /codex sign, /codex camp - your journey.",
+      "/codex minimap, /codex banner, /codex quiet - the minimap button, the level-up banner and chat lines on or off. /codex reset - put the window and banner back.",
+      "/codex packs, /codex tabs - guide packs and other addons' tabs. /codex test - a test banner. /codex debug - a report for bug reports.",
+    }) do ns.say(line) end
   end
 end
 

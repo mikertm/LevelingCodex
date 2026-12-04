@@ -7,6 +7,8 @@
   </Binding>
   <!-- Uses the quest item shown beside the quest step window. -->
   <Binding name="CLICK LevelingCodexQuestItem:LeftButton" category="ADDONS"/>
+  <!-- Shows or hides the quest step window (like right-clicking the minimap button). -->
+  <Binding name="CLICK LevelingCodexStepToggle:LeftButton" category="ADDONS"/>
   <!-- Targets the current step's quest giver (the button below the item button). -->
   <Binding name="CLICK LevelingCodexQuestTarget:LeftButton" category="ADDONS"/>
   <!-- Takes the gold and items from every mail while a mailbox is open (Take all on the mail card). -->
