@@ -717,7 +717,7 @@ do
   rq(94984, "Tome of Twilight", 44, 39, 94907)
   rq(94982, "Eye of Mugg", 45, 40, 94891)
   rq(94894, "The Twilight Threat", 45, 38)
-  rq(96125, "In Need of Relief", 43, 38)
+  rq(96125, "In Need of Relief", 43, 38, { 94924, 94925, 95984 })
   rq(96126, "An Ogre's Captive", 44, 38, 96125)
   rq(94927, "Dunston Checks Out", 44, 38, 96126)
   rq(94926, "Drop the Hammer", 45, 38)
@@ -746,6 +746,7 @@ do
   B.elite(95120, "Old Rot-Chum")
   rq(95792, "Clear 'em Out", 42, 36)
   local krol = "dungeon-krol-dok-stronghold"
+  local function relief(step) return B.with({ ifDone = 95984 }, step) end
 
   section("riverglades-shroud", "Riverglades: Sunnyglade and the Twilight's Shroud", M.riverglades, 40, 46, sources, {
     taxi("fly", B.at(nil, 60.6, 81.6, 2548), farholdeFlight, "Fly to Farholde Keep."),
@@ -754,7 +755,9 @@ do
     accept(94881, ashe), accept(94879, ashe, "Ashe Amberhall also wants the Twilight's pages from Sunnyglade."),
     accept(95912, rg("Wanted", 65.9, 81.1), "Read the wanted poster in the keep's courtyard."),
     accept(95991, rg("WANTED!", 65.6, 80.9)),
-    accept(96125, cornelius, "Stop at Terral's Watch on the way north."),
+    -- Cornelius offers In Need of Relief only after Hunting the Hunters, A Fur Trade and Song of the Strider
+    -- (the Farholde chapter hands them in together); without them the Dunston chain is left out.
+    relief(accept(96125, cornelius, "Stop at Terral's Watch on the way north.")),
     action("goto", elbrim, "Ride north to the farms at Sunnyglade."),
     accept(94829, elbrim, "Farmer Elbrim waits outside his ruined farm."),
     along(objective(94829, rg("Loose Soil", 48.6, 43.8), "Dig in the loose soil around the farm and kill the Twilight Raiders nearby.", "5 Lost Belongings"),
@@ -788,11 +791,11 @@ do
       { item = 266889, count = 1, name = "Komuk's Warmaul", unlessDone = 94926 })),
     withItem(266889, accept(94926, nil, "Read Komuk's Warmaul to start the quest.")),
     action("goto", rg(nil, 66.0, 22.0), "Ride north to the ogre camp at Bolder'ok."),
-    finish(96125, dunston, "Find Dunston Willis, held by the ogres."), accept(96126, dunston),
-    objective(96126, rg("Gronok the Butcher", 67.6, 19.2), "Kill Gronok the Butcher and take the key to Dunston's shackles.", "Shackle Key"),
-    finish(96126, dunston), accept(94927, dunston),
-    objective(94927, dunston, "Escort Dunston out of Bolder'ok. Fight off the ogres that chase you.", "Dunston Escorted"),
-    finish(94927, cornelius, "Report to Watcher Cornelius at Terral's Watch."),
+    relief(finish(96125, dunston, "Find Dunston Willis, held by the ogres.")), relief(accept(96126, dunston)),
+    relief(objective(96126, rg("Gronok the Butcher", 67.6, 19.2), "Kill Gronok the Butcher and take the key to Dunston's shackles.", "Shackle Key")),
+    relief(finish(96126, dunston)), relief(accept(94927, dunston)),
+    relief(objective(94927, dunston, "Escort Dunston out of Bolder'ok. Fight off the ogres that chase you.", "Dunston Escorted")),
+    relief(finish(94927, cornelius, "Report to Watcher Cornelius at Terral's Watch.")),
     action("goto", brant, "Ride south to Farholde Keep."),
     finish(94877, brant),
     finish(94926, brant, "Show Komuk's warmaul to Demar Brant."),
