@@ -2,7 +2,7 @@
 
 ## v0.37.4
 
-- **Craft it or sell the materials?** Select a recipe in the crafting window and a card under it shows what the item sells for at the auction house, what's left after the 5% cut, what each material costs (the cheapest listing from your scans, or the vendor's price for vials, thread and dye) and the profit or loss per craft, with coin icons. It says how much more crafting is worth than selling the materials, or the other way round, and how old the item's price is. Scan the auction house to price anything it doesn't know yet. Turn it off under Settings > Helpers > Professions.
+- **Craft it or sell the materials?** Select a recipe in the crafting window and a card under it shows what the item sells for at the auction house, what's left after the 5% cut, what each material costs (the cheapest listing from your scans, or the vendor's price for vials, thread and dye) and the profit or loss per craft, with coin icons. It says how much more crafting is worth than selling the materials, or the other way round, and how old the item's price is. Scan the auction house to price anything it doesn't know yet. It leads with a clear verdict (Craft it, or Sell the materials), shows the item's icon, how many one craft makes and how many your bags can make, and adds up the profit for all of them. When a vendor pays more for the item than the auction house does after its cut, or the item has no auction price yet, it compares against the vendor instead, and it tells you when the item's price is over a day old. Turn it off under Settings > Helpers > Professions.
 
 ## v0.37.3
 

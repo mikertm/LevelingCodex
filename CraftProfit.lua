@@ -10,6 +10,7 @@ local CP = {}
 ns.craftProfit = CP
 CP.CUT = 0.05 -- the auction house keeps 5% of a sale
 CP.WIDTH, CP.INSET, CP.ROWS = 300, 12, 6
+CP.STALE = 86400 -- an item price older than a day asks for a fresh scan
 
 local WINDOWS = { "TradeSkillFrame", "ProfessionsFrame" }
 local state = {}
@@ -93,9 +94,9 @@ function CP.selected()
   -- the classic window
   local i = tonumber(try(GetTradeSkillSelectionIndex))
   if i and i > 0 then
-    local name, kind = try(GetTradeSkillInfo, i)
+    local name, kind, avail = try(GetTradeSkillInfo, i)
     if type(name) == "string" and kind ~= "header" then
-      rec = { name = name, index = i }
+      rec = { name = name, index = i, canMake = tonumber(avail) }
       local link = try(GetTradeSkillItemLink, i)
       rec.productID = linkID(link)
       local lo, hi = try(GetTradeSkillNumMade, i)
@@ -119,7 +120,7 @@ function CP.selected()
     local form = ProfessionsFrame.CraftingPage and ProfessionsFrame.CraftingPage.SchematicForm
     local info = form and form.GetRecipeInfo and try(form.GetRecipeInfo, form)
     if type(info) == "table" and type(info.name) == "string" then
-      rec = { name = info.name }
+      rec = { name = info.name, canMake = tonumber(info.numAvailable) }
       local s = C_TradeSkillUI and info.recipeID and try(C_TradeSkillUI.GetRecipeSchematic, info.recipeID, false)
       if type(s) == "table" then
         rec.productID = tonumber(s.outputItemID)
@@ -155,6 +156,7 @@ function CP.selected()
     end
   end
   if rec.productID and not rec.product then rec.product = ns.itemInfo(rec.productID) end
+  if not rec.icon and rec.productID and A() and A().iconOf then rec.icon = A().iconOf(rec.productID) end
   rec.product = rec.product or rec.name
   rec.made = (rec.made and rec.made > 0) and rec.made or 1
   rec.mats = rec.mats or {}
@@ -196,20 +198,33 @@ function CP.figures(rec)
   local each, how, at = CP.priceOf(rec.product, rec.productID)
   if how == "vendor" or how == "guess" then each = nil end -- the product sells at the auction house
   out.each, out.how, out.at = each, how, at
+  -- what a vendor pays for what one craft makes: the floor under any sale
+  local sell = tonumber((select(11, ns.itemInfo(rec.productID or rec.product))))
+  if sell and sell > 0 then out.vendor = math.floor(sell * rec.made + 0.5) end
   if each then
     out.value = math.floor(each * rec.made + 0.5)
     out.net = math.floor(out.value * (1 - CP.CUT) + 0.5)
-    if #out.missing == 0 then
-      out.profit = out.net - out.cost
-      out.pct = out.cost > 0 and math.floor(out.profit * 100 / out.cost + 0.5) or nil
-    end
   end
+  -- the better way to sell it
+  if out.net and (not out.vendor or out.net >= out.vendor) then
+    out.best, out.via = out.net, "ah"
+  elseif out.vendor then
+    out.best, out.via = out.vendor, "vendor"
+  end
+  if out.best and #out.missing == 0 then
+    out.profit = out.best - out.cost
+    out.pct = out.cost > 0 and math.floor(out.profit * 100 / out.cost + 0.5) or nil
+  end
+  local clock = tonumber(time and time())
+  out.stale = (at and clock and (clock - at) > CP.STALE) and true or false
   return out
 end
 
 ----------------------------------------------------------------------------
 -- The card
 ----------------------------------------------------------------------------
+
+local ICON = 30
 
 local function make()
   local Art = ns.art
@@ -220,14 +235,26 @@ local function make()
   h:EnableMouse(false) -- text only: nothing for the controller to land on
   h:Hide()
   Art.cardChrome(h)
+  local inner = CP.WIDTH - 2 * CP.INSET
   h.title = h:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   h.title:SetPoint("TOPLEFT", CP.INSET, -10)
   h.title:SetText("CRAFT IT OR SELL THE MATERIALS?")
+  h.icon = h:CreateTexture(nil, "ARTWORK")
+  h.icon:SetSize(ICON, ICON)
+  h.icon:SetPoint("TOPLEFT", h.title, "BOTTOMLEFT", 0, -5)
+  h.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  h.iconEdge = h:CreateTexture(nil, "BORDER")
+  h.iconEdge:SetPoint("TOPLEFT", h.icon, -1, 1); h.iconEdge:SetPoint("BOTTOMRIGHT", h.icon, 1, -1)
   h.name = h:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  h.name:SetPoint("TOPLEFT", h.title, "BOTTOMLEFT", 0, -3)
-  h.name:SetWidth(CP.WIDTH - 2 * CP.INSET); h.name:SetJustifyH("LEFT"); h.name:SetWordWrap(false)
+  h.name:SetPoint("TOPLEFT", h.icon, "TOPRIGHT", 8, -1)
+  h.name:SetWidth(inner - ICON - 8); h.name:SetJustifyH("LEFT"); h.name:SetWordWrap(false)
+  h.sub = h:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  h.sub:SetPoint("TOPLEFT", h.name, "BOTTOMLEFT", 0, -3)
+  h.sub:SetWidth(inner - ICON - 8); h.sub:SetJustifyH("LEFT"); h.sub:SetWordWrap(false)
   h.rule = h:CreateTexture(nil, "ARTWORK")
   h.rule:SetHeight(1)
+  h.rule2 = h:CreateTexture(nil, "ARTWORK")
+  h.rule2:SetHeight(1)
   h.left, h.right = {}, {}
   for i = 1, CP.ROWS + 6 do
     local l = h:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -236,62 +263,102 @@ local function make()
     r:SetJustifyH("RIGHT"); r:SetWordWrap(false)
     h.left[i], h.right[i] = l, r
   end
+  h.verdict = h:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  h.verdict:SetJustifyH("LEFT"); h.verdict:SetWordWrap(false)
+  h.verdictValue = h:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  h.verdictValue:SetJustifyH("RIGHT"); h.verdictValue:SetWordWrap(false)
   h.note = h:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  h.note:SetWidth(CP.WIDTH - 2 * CP.INSET); h.note:SetJustifyH("LEFT"); h.note:SetWordWrap(true)
+  h.note:SetWidth(inner); h.note:SetJustifyH("LEFT"); h.note:SetWordWrap(true)
   return h
 end
 
-local GREEN, RED, DIM = { 0.3, 0.9, 0.35 }, { 1, 0.38, 0.32 }, { 0.62, 0.62, 0.62 }
+local GREEN, RED, DIM, GOLD = { 0.3, 0.9, 0.35 }, { 1, 0.38, 0.32 }, { 0.62, 0.62, 0.62 }, { 1, 0.82, 0.2 }
 
 local function age(at)
   local a = A()
   return at and a and a.age and a.age(at) or nil
 end
 
--- Lines: { left, right, colour } then a note. Returns lines, note, name.
+local function count(n)
+  n = math.floor(n * 10 + 0.5) / 10
+  return tostring(n)
+end
+
+-- The card's text. Returns rows ({ left, right, colour }), the verdict ({ left, right, colour } or nil),
+-- the sub-line under the item's name and the note.
 function CP.lines(rec, f)
   local out = {}
   local function add(l, r, col) out[#out + 1] = { l, r, col } end
-  local made = rec.made ~= 1 and (" (makes " .. (math.floor(rec.made * 10 + 0.5) / 10) .. ")") or ""
   if f.each then
-    add("Sells for" .. made, coins(f.value), nil)
+    local label = f.how == "usual" and "Sells for (usual price)" or "Sells for"
+    add(label, coins(f.value), nil)
     add("After the 5% auction cut", coins(f.net), DIM)
   else
-    add("Sells for" .. made, "no price yet", DIM)
+    add("Sells for", "no auction price", DIM)
   end
+  if f.vendor and f.via == "vendor" then add("A vendor pays", coins(f.vendor), GOLD) end
   for i, r in ipairs(f.rows) do
     if i > CP.ROWS then
-      add("... and " .. (#f.rows - CP.ROWS) .. " more", "", DIM)
+      add("  ... and " .. (#f.rows - CP.ROWS) .. " more", "", DIM)
       break
     end
-    local label = r.n .. " " .. plain(r.name)
+    local label = r.n .. " x " .. plain(r.name)
     if r.how == "vendor" then label = label .. " (vendor)"
-    elseif r.how == "guess" then label = label .. " (vendor, about)" end
+    elseif r.how == "guess" then label = label .. " (vendor, about)"
+    elseif r.how == "usual" then label = label .. " (usual)" end
     add("  " .. label, r.total and coins(r.total) or "no price", r.total and nil or DIM)
   end
   add("Materials", coins(f.cost) .. (#f.missing > 0 and " +" or ""), nil)
-  local note
+
+  local verdict, note
+  local made = rec.made ~= 1 and (count(rec.made) .. " per craft") or nil
+  local sub = made or "1 per craft"
+  if rec.canMake and rec.canMake > 0 then sub = sub .. ", your bags make " .. rec.canMake end
+
   if f.profit then
-    if f.profit >= 0 then
-      add("Profit a craft", "+" .. coins(f.profit) .. (f.pct and ("  (" .. f.pct .. "%)") or ""), GREEN)
-      note = "Crafting it is worth " .. ns.money(f.profit) .. " more than selling the materials."
+    local pct = f.pct and ("  (" .. (f.profit >= 0 and "+" or "") .. f.pct .. "%)") or ""
+    local where = f.via == "vendor" and "selling it to a vendor" or "selling it at the auction house"
+    if f.profit > 0 then
+      verdict = { "Craft it", "+" .. coins(f.profit) .. pct, GREEN }
+      note = "Crafting it and " .. where .. " gets you " .. ns.money(f.profit) .. " more a craft than selling the materials."
+    elseif f.profit < 0 then
+      verdict = { "Sell the materials", "-" .. coins(-f.profit) .. pct, RED }
+      note = "Selling the materials gets you " .. ns.money(-f.profit) .. " more a craft than crafting it and " .. where .. "."
     else
-      add("Loss a craft", "-" .. coins(-f.profit), RED)
-      note = "Selling the materials gets you " .. ns.money(-f.profit) .. " more than crafting it."
+      verdict = { "Break even", coins(0), GOLD }
+      note = "Crafting it and " .. where .. " comes out the same as selling the materials."
     end
-    local when = age(f.at)
-    if when then note = note .. " Item price from " .. when .. "." end
-  elseif not f.each then
+    if rec.canMake and rec.canMake > 1 and f.profit ~= 0 then
+      local all = math.abs(f.profit) * rec.canMake
+      note = note .. " For all " .. rec.canMake .. " your bags make: " .. (f.profit > 0 and "+" or "-") .. ns.money(all) .. "."
+    end
+    if f.via == "vendor" and f.net then
+      note = note .. " A vendor pays more than the auction house after its cut."
+    elseif f.via == "vendor" then
+      note = note .. " No auction price yet: scan the auction house to compare."
+    end
+    if f.stale then
+      note = note .. " Its auction price is from " .. age(f.at) .. ": scan for today's."
+    elseif f.at then
+      note = note .. " Auction price: " .. age(f.at) .. "."
+    end
+  elseif not f.best then
     note = "Scan the auction house to price " .. plain(rec.product) .. "."
   else
     note = "No price yet for " .. plain(table.concat(f.missing, ", ")) .. ": scan the auction house."
   end
-  return out, note
+  return out, verdict, sub, note
 end
 
 local function hide()
   if state.card then state.card:Hide() end
   state.key, state.edgeRoot = nil, nil
+end
+
+local function iconOf(rec)
+  local icon = rec.icon
+  if icon == nil or icon == "" then return ns.QUESTION_ICON end
+  return icon
 end
 
 function CP.tick()
@@ -302,17 +369,24 @@ function CP.tick()
   local f = CP.figures(rec)
   local h = state.card or make()
   state.card = h
-  local lines, note = CP.lines(rec, f)
-  local key = rec.name .. "|" .. (f.value or "-") .. "|" .. f.cost .. "|" .. #f.missing .. "|" .. tostring(ns.themeVersion)
+  local lines, verdict, sub, note = CP.lines(rec, f)
+  local parts = { rec.name, f.value or "-", f.best or "-", f.cost, #f.missing, rec.canMake or "-",
+    f.stale and "s" or "", tostring(ns.themeVersion) }
+  for _, r in ipairs(f.rows) do parts[#parts + 1] = r.total or "-" end
+  local key = table.concat(parts, "|")
   if key ~= state.key or not h:IsShown() then
     state.key = key
     ns.art.paintCard(h)
     local a = C.accent
     h.rule:SetColorTexture(a[1], a[2], a[3], 0.35)
+    h.rule2:SetColorTexture(a[1], a[2], a[3], 0.35)
+    h.iconEdge:SetColorTexture(a[1], a[2], a[3], 0.6)
     h.title:SetTextColor(rgba(C.gold or C.accent))
     h.name:SetTextColor(rgba(C.titleInk or C.light))
     h.name:SetText(plain(rec.product))
-    local y = 44
+    h.sub:SetText(sub); h.sub:SetTextColor(rgba(C.dim))
+    ns.setIcon(h.icon, iconOf(rec))
+    local y = 10 + 14 + 5 + ICON + 6
     h.rule:ClearAllPoints()
     h.rule:SetPoint("TOPLEFT", CP.INSET, -y); h.rule:SetPoint("TOPRIGHT", -CP.INSET, -y)
     y = y + 6
@@ -323,10 +397,22 @@ function CP.tick()
         l:ClearAllPoints(); l:SetPoint("TOPLEFT", CP.INSET, -y)
         r:ClearAllPoints(); r:SetPoint("TOPRIGHT", -CP.INSET, -y)
         l:SetText(line[1]); r:SetText(line[2])
-        local col = line[3] or C.light
-        l:SetTextColor(rgba(line[3] or C.light)); r:SetTextColor(rgba(col))
+        l:SetTextColor(rgba(line[3] or C.light)); r:SetTextColor(rgba(line[3] or C.light))
         y = y + 15
       end
+    end
+    h.rule2:SetShown(verdict ~= nil)
+    h.verdict:SetShown(verdict ~= nil); h.verdictValue:SetShown(verdict ~= nil)
+    if verdict then
+      y = y + 3
+      h.rule2:ClearAllPoints()
+      h.rule2:SetPoint("TOPLEFT", CP.INSET, -y); h.rule2:SetPoint("TOPRIGHT", -CP.INSET, -y)
+      y = y + 6
+      h.verdict:ClearAllPoints(); h.verdict:SetPoint("TOPLEFT", CP.INSET, -y)
+      h.verdictValue:ClearAllPoints(); h.verdictValue:SetPoint("TOPRIGHT", -CP.INSET, -y)
+      h.verdict:SetText(verdict[1]); h.verdictValue:SetText(verdict[2])
+      h.verdict:SetTextColor(rgba(verdict[3])); h.verdictValue:SetTextColor(rgba(verdict[3]))
+      y = y + 18
     end
     h.note:SetShown(note ~= nil)
     if note then
@@ -347,7 +433,7 @@ function ns.craftProfitDebugLines()
   if not rec then return { "craft profit: no recipe selected" } end
   local f = CP.figures(rec)
   return { "craft profit: " .. plain(rec.name) .. ", value " .. tostring(f.value) .. ", materials " .. f.cost
-    .. ", profit " .. tostring(f.profit) .. (#f.missing > 0 and (", unpriced " .. #f.missing) or "") }
+    .. ", best " .. tostring(f.best) .. " (" .. tostring(f.via) .. "), profit " .. tostring(f.profit) .. (#f.missing > 0 and (", unpriced " .. #f.missing) or "") }
 end
 
 function ns.startCraftProfit()
