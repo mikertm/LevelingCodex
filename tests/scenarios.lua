@@ -11959,6 +11959,12 @@ function S.craftProfit()
   MOCK.trade.recipes = { { "Elixir of Agility", "optimal", 3 }, { "Stonescale Oil", "easy", 0 } }
   MOCK.trade.selected = 0
   MOCK.trade.layout()
+  -- the classic details pane: its scroll child and three reagent frames (two to a row)
+  local child = CreateFrame("Frame", "TradeSkillDetailScrollChildFrame", TradeSkillFrame); child:SetSize(300, 380)
+  for i = 1, 8 do
+    local r = CreateFrame("Frame", "TradeSkillReagent" .. i, child); r:SetSize(147, 43)
+    if i > 3 then r:Hide() end
+  end
   MOCK.openMerchant{ items = { { id = 3372, name = "Leaded Vial", price = 80 } } }
   MOCK.advance(3.5); MOCK.closeMerchant()
   check((ns.db().vendorCosts or {})["Leaded Vial"] == 80, "a vendor's prices are remembered for craft costs")
@@ -11966,40 +11972,48 @@ function S.craftProfit()
   ns.auction.record(3821, "Goldthorn", 2500, 30)
   ns.auction.record(8949, "Elixir of Agility", 9000, 12)
   openCraft()
-  local card = _G.LevelingCodexCraftProfit
-  check(not (card and card:IsShown()), "no profit card before a recipe is selected")
+  local block = _G.LevelingCodexCraftProfitInline
+  check(not (block and block:IsShown()), "no profit figures before a recipe is selected")
   MOCK.trade.selected = 1; MOCK.advance(1)
-  card = _G.LevelingCodexCraftProfit
-  local t = card and card:IsShown() and MOCK.textUnder(card) or ""
-  check(t:find("Elixir of Agility", 1, true) and t:find("Sells for", 1, true) and t:find("Materials", 1, true),
-    "the card prices the selected elixir")
-  check(t:find("Stranglekelp", 1, true) and t:find("Goldthorn", 1, true) and t:find("Leaded Vial (vendor)", 1, true),
-    "every material is listed, the vial at the vendor's price")
-  check(t:find("Craft it", 1, true) and t:find("more a craft than selling the materials", 1, true),
-    "9000 after the cut beats 4080 of materials: craft it")
-  check(t:find("your bags make 3", 1, true) and t:find("For all 3 your bags make", 1, true),
-    "what your bags make, and the profit on all of them")
-  check(card.icon and card.icon:GetTexture() ~= nil, "the item's icon")
-  check(card:IsMouseEnabled() ~= true, "the card never takes the mouse or the controller")
+  block = _G.LevelingCodexCraftProfitInline
+  local card = _G.LevelingCodexCraftProfit
+  check(block and block:IsShown() and not (card and card:IsShown()), "the figures sit inside the window, no card beside it")
+  check(block:GetParent() == child, "inside the details pane")
+  local _, rel, relPoint = block:GetPoint(1)
+  check(rel == TradeSkillReagent3 and relPoint == "BOTTOMLEFT", "under the last row of reagents")
+  local t = MOCK.textUnder(block)
+  check(t:find("Sells for, after the 5% cut", 1, true) and t:find("Materials", 1, true), "the elixir's price and its materials")
+  check(t:find("Craft it", 1, true) and t:find("For all 3 your bags make", 1, true), "9000 after the cut beats 4080: craft it, and all 3")
+  check(block:IsMouseEnabled() ~= true, "the block never takes the mouse or the controller")
   ns.auction.record(8949, "Elixir of Agility", 3000, 12); MOCK.advance(1)
-  t = MOCK.textUnder(card)
-  check(t:find("Sell the materials", 1, true) and t:find("Selling the materials gets you", 1, true), "a cheap elixir is a loss")
+  t = MOCK.textUnder(block)
+  check(t:find("Sell the materials", 1, true), "a cheap elixir is a loss")
+  TradeSkillReagent3:Hide(); MOCK.advance(1)
+  _, rel = block:GetPoint(1)
+  check(rel == TradeSkillReagent1, "two reagents: under the first row")
+  TradeSkillReagent3:Show()
   MOCK.trade.selected = 2; MOCK.advance(1)
-  t = card:IsShown() and MOCK.textUnder(card) or ""
-  check(t:find("Stonescale Oil", 1, true) and (t:find("Scan the auction house", 1, true) or t:find("No price yet", 1, true)),
-    "an unpriced item asks for a scan")
+  t = block:IsShown() and MOCK.textUnder(block) or ""
+  check(t:find("Scan the auction house", 1, true) or t:find("No price yet", 1, true), "an unpriced item asks for a scan")
   -- no auction price, but a vendor buys it: judged against the vendor
   MOCK.itemIDs["Stonescale Oil"] = 13423
   ns.auction.record(13422, "Stonescale Eel", 5, 20); MOCK.advance(1)
-  t = MOCK.textUnder(card)
-  check(t:find("A vendor pays", 1, true) and t:find("selling it to a vendor", 1, true)
-    and t:find("No auction price yet", 1, true), "a vendor price stands in for a missing auction price")
+  t = MOCK.textUnder(block)
+  check(t:find("A vendor pays", 1, true) and t:find("judged against the vendor", 1, true), "a vendor price stands in for a missing auction price")
   ns.db().noCraftProfit = true; MOCK.advance(1)
-  check(not card:IsShown(), "the setting turns the card off")
+  check(not block:IsShown(), "the setting turns the figures off")
   ns.db().noCraftProfit = nil; MOCK.advance(1)
-  check(card:IsShown(), "and back on")
+  check(block:IsShown(), "and back on")
+  -- a window whose reagent frames we can't find: the card below it, with every material
+  for i = 1, 8 do _G["TradeSkillReagent" .. i]:Hide() end
+  MOCK.trade.selected = 1; MOCK.advance(1)
+  card = _G.LevelingCodexCraftProfit
+  t = card and card:IsShown() and MOCK.textUnder(card) or ""
+  check(not block:IsShown() and t:find("Elixir of Agility", 1, true) and t:find("Leaded Vial (vendor)", 1, true),
+    "no reagent frames: the card below the window")
+  check(card.icon and card.icon:GetTexture() ~= nil and card:IsMouseEnabled() ~= true, "the card's icon, no mouse")
   closeCraft()
-  check(not card:IsShown(), "the card hides with the window")
+  check(not card:IsShown() and not block:IsShown(), "everything hides with the window")
 end
 
 function S.craftLeatherworking()
@@ -18255,6 +18269,114 @@ function S.journeyParty()
   MOCK.event("GROUP_ROSTER_UPDATE")
   local parted = journeyHas("parted", "Ann")
   check(parted and parted.with == "Ann", "a long group's end is written")
+end
+
+-- Places discovered, faction standing and new abilities (JourneyExplore.lua).
+function S.journeyExplore()
+  MOCK.mapInfo = STATS_MAPS
+  S.login()
+  MOCK.advance(12)
+  local J = MOCK.ns.journey
+  local Ex = J.explore
+  -- the minimal client has neither event: its lines go straight to the reader
+  local function sys(text) if MOCK.minimal then Ex.line(text) else MOCK.event("CHAT_MSG_SYSTEM", text) end end
+  if not MOCK.minimal then MOCK.event("UI_INFO_MESSAGE", 0, "Discovered: Goldshire") end
+  sys("Discovered: Goldshire")
+  sys("Discovered Fargodeep Mine: 15 experience gained.")
+  check(Ex.placeCount() == 2, "two places discovered, the doubled line once: " .. Ex.placeCount())
+  local e = journeyHas("discover", "Goldshire")
+  check(e and e.who == "Goldshire" and not e.s:find("%%"), "a discovery is a moment naming the place")
+  sys("Discovered: Goldshire")
+  check(Ex.placeCount() == 2, "a place is only discovered once")
+  if not MOCK.minimal then
+    check(#Ex.placesOn("Elwynn Forest") == 2, "the places are kept by land")
+  end
+  sys("You are now Friendly with Stormwind.")
+  local st = journeyHas("standing", "Stormwind")
+  check(st and st.n == 5 and not st.s:find("%%"), "a new standing is a moment")
+  sys("You are now Friendly with Stormwind.")
+  local n = 0
+  for _, ev in ipairs(LevelingCodexCharDB.journey.events) do if ev.k == "standing" then n = n + 1 end end
+  check(n == 1, "the same standing again writes nothing")
+  sys("You have learned a new spell: |cff71d5ff|Hspell:845|h[Cleave]|h|r.")
+  sys("You have learned a new spell: Rend (Rank 2).")
+  sys("You have learned a new ability: Hamstring.")
+  check(not journeyHas("learned"), "a trainer visit waits for its last line")
+  MOCK.advance(10)
+  local le = journeyHas("learned", "Cleave and Hamstring")
+  check(le and not le.s:find("Rend", 1, true), "one moment for the visit's new abilities, no later ranks: " .. tostring(le and le.s))
+  local today = J.deeds.today()
+  check(today:find("Friendly with Stormwind", 1, true) and today:find("new places", 1, true), "today's entry tells them: " .. today)
+  slash("")
+  click(win(), "Journey")
+  click(win(), "Trophies")
+  check(questText(win(), "CORNERS OF THE MAP") and questText(win(), "STANDING AMONG THE FACTIONS"), "Trophies has the places and the factions")
+  click(win(), "Map")
+  if not MOCK.minimal then
+    check(questText(win(), "PLACES DISCOVERED") and questText(win(), "Places discovered"), "the Map page lists the land's places")
+  end
+  click(win(), "Story")
+  check(J.pageError == nil and (J.voice.lastError == nil), "the book draws with the new moments: " .. tostring(J.pageError or J.voice.lastError))
+end
+
+-- Holidays and world events (JourneyHolidays.lua).
+function S.journeyHolidays()
+  MOCK.mapInfo = STATS_MAPS
+  S.login()
+  MOCK.advance(3)
+  local J = MOCK.ns.journey
+  local Hd, Mi = J.holidays, J.mirth
+  local today = Mi.today
+  local function count(kind)
+    local n = 0
+    for _, e in ipairs(LevelingCodexCharDB.journey.events) do if e.k == kind then n = n + 1 end end
+    return n
+  end
+  Mi.today = function() return 6, 10 end
+  Hd.tick()
+  check(count("holiday") == 0 and Hd.activeKey() == nil, "no holiday in early June")
+  Mi.today = function() return 12, 20 end
+  check(Hd.activeKey() == "winter", "Winter Veil by the date while the calendar is quiet")
+  Hd.tick()
+  local e = journeyHas("holiday")
+  check(e and e.who == "Feast of Winter Veil" and not e.s:find("%%"), "the holiday's arrival is a moment: " .. tostring(e and e.s))
+  Hd.tick()
+  check(count("holiday") == 1, "an arrival is written once a year")
+  local q = J.add("quest", "Turned in a quest", "Quest: Treats for Greatfather Winter", { q = 7023 })
+  check(q.hol == "winter" and q.s:find("Treats for Greatfather Winter", 1, true), "a holiday quest gets the holiday's line: " .. q.s)
+  local plainQ = J.add("quest", "Turned in a quest", "Quest: The Defias Brotherhood", { q = 65 })
+  check(plainQ.hol == nil and plainQ.s == "Turned in a quest", "other quests keep their own line")
+  local festive
+  for l = 11, 29 do
+    local lv = J.add("level", "Reached level " .. l, nil, { l = l })
+    if lv.s:find("Winter Veil", 1, true) then festive = lv end
+  end
+  check(festive and not festive.s:find("%%"), "some levels during Winter Veil get a festive line")
+  check(J.deeds.today():find("Feast of Winter Veil is on", 1, true), "today's entry says the holiday is on")
+  check(Mi.holiday() == "winter", "the funny moments follow the holiday")
+  -- the game's calendar wins once it answers
+  local had, hadDT = C_Calendar, C_DateAndTime
+  C_Calendar = { GetNumDayEvents = function() return 1 end,
+    GetDayEvent = function() return { title = "Darkmoon Faire (Elwynn Forest)", calendarType = "HOLIDAY" } end }
+  C_DateAndTime = C_DateAndTime or { GetCurrentCalendarTime = function() return { month = 12, monthDay = 20, year = 2026 } end }
+  check(Hd.active(true).darkmoon and not Hd.active(true).winter, "the calendar's holidays replace the dates")
+  Hd.tick()
+  check(journeyHas("holiday", "Darkmoon"), "the Faire's arrival is written")
+  MOCK.subZone = "Darkmoon Faire"
+  local n = count("holiday")
+  Hd.tick()
+  Hd.tick()
+  check(count("holiday") == n + 1, "a walk around the Faire is written once a month")
+  C_Calendar, C_DateAndTime = had, hadDT
+  Hd.calendarSeen = false
+  MOCK.subZone = nil
+  Mi.today = today
+  slash("")
+  click(win(), "Journey")
+  click(win(), "Trophies")
+  check(questText(win(), "FEASTS AND FESTIVALS"), "Trophies keeps the holidays")
+  click(win(), "Story")
+  check(J.pageError == nil and J.voice.lastError == nil, "the book draws: " .. tostring(J.pageError or J.voice.lastError))
 end
 
 -- The storybook Overview: today's entry in the narrator's voice and the tale so far.

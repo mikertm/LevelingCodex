@@ -2388,7 +2388,8 @@ function A.renderGoldSection(y)
   local db = ns.db()
   local top = y
   y = y + 10
-  U.T("AUCTION HOUSE", 14, y, W - 28, "label", C.gold)
+  local K = ns.art and ns.art.book and ns.art.book.kit
+  if K then K.label(U, "AUCTION HOUSE", 14, y, W - 28) else U.T("AUCTION HOUSE", 14, y, W - 28, "label", C.gold) end
   local count, fullAt = A.count(), A.lastScanAt()
   U.T(fullAt and ("Last scan " .. A.age(fullAt)) or "", 14, y, W - 28, "small", C.light, "RIGHT")
   y = y + 22

@@ -85,7 +85,9 @@ local INVITE = { "%who% asked you into their group in %zone%, and you said yes",
 local PARTED = { "Parted ways with %who% after %time% together in %zone%%what%", "The road split in %zone%: %who% went on alone after %time%%what%",
   "Said your goodbyes to %who% in %zone% after %time% on the same road%what%", "%time% with %who%, and then the party broke up in %zone%%what%" }
 local FULL = { "Your first full party of five, in %zone%: %who%", "Five strong for the first time, in %zone%, with %who%",
-  "A full party at last, in %zone%: you, %who%" }
+  "A full party at last, in %zone%: you, %who%",
+    "Five of you on one road for the first time, in %zone%: you, %who%",
+    "Your first party of five came together in %zone%: %who%" }
 
 ----------------------------------------------------------------------------
 -- Cheers: a companion's level, written once whoever notices first

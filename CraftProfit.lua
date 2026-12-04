@@ -1,7 +1,9 @@
--- CraftProfit.lua: beside the crafting window, is the recipe you have selected worth making? The
--- item's auction price after the house's 5% cut against what its materials cost now (their
+-- CraftProfit.lua: in the crafting window, under the selected recipe's reagents, is it worth making?
+-- The item's auction price after the house's 5% cut against what its materials cost now (their
 -- cheapest listing from your scans, the vendor's price for vendor goods), and the profit or loss
--- per craft. Read-only like the crafting guide: it never selects, scrolls or clicks in the window.
+-- per craft. A window without reagent frames we know gets the same figures as a card below it.
+-- Read-only like the crafting guide: it never selects, scrolls, clicks or moves anything in the
+-- window; the block is a frame of our own anchored under the last reagent, with no mouse.
 
 local _, ns = ...
 local C, rgba, plain = ns.C, ns.rgba, ns.plain
@@ -11,6 +13,7 @@ ns.craftProfit = CP
 CP.CUT = 0.05 -- the auction house keeps 5% of a sale
 CP.WIDTH, CP.INSET, CP.ROWS = 300, 12, 6
 CP.STALE = 86400 -- an item price older than a day asks for a fresh scan
+CP.INLINE_W = 285 -- the classic window's two reagent columns
 
 local WINDOWS = { "TradeSkillFrame", "ProfessionsFrame" }
 local state = {}
@@ -352,7 +355,144 @@ end
 
 local function hide()
   if state.card then state.card:Hide() end
+  if state.inline then state.inline:Hide() end
   state.key, state.edgeRoot = nil, nil
+end
+
+-- Where the block goes inside the window: under the last reagent shown (the classic window lays
+-- them out two to a row, so it hangs under that row's left one), or under the retail form's
+-- reagents. Returns parent, anchor frame, width; nil = no reagents we can find (the card instead).
+function CP.anchor(root)
+  if root == _G.TradeSkillFrame then
+    local last
+    for i = 1, 8 do
+      if shown(_G["TradeSkillReagent" .. i]) then last = i end
+    end
+    if last then
+      local left = _G["TradeSkillReagent" .. (last % 2 == 1 and last or last - 1)] or _G["TradeSkillReagent" .. last]
+      local parent = _G.TradeSkillDetailScrollChildFrame or try(left.GetParent, left) or root
+      return parent, left, CP.INLINE_W
+    end
+    return nil
+  end
+  local page = root.CraftingPage
+  local form = page and page.SchematicForm
+  local reagents = form and form.Reagents
+  if shown(reagents) then
+    local w = tonumber(try(reagents.GetWidth, reagents)) or CP.INLINE_W
+    return form, reagents, math.max(220, math.min(w, 320))
+  end
+end
+
+local function makeInline(parent)
+  local h = CreateFrame("Frame", "LevelingCodexCraftProfitInline", parent)
+  h:SetSize(CP.INLINE_W, 60)
+  h:EnableMouse(false) -- text only: nothing for the mouse or the controller
+  h:Hide()
+  h.rule = h:CreateTexture(nil, "ARTWORK")
+  h.rule:SetHeight(1)
+  h.rule:SetPoint("TOPLEFT", 0, 0); h.rule:SetPoint("TOPRIGHT", 0, 0)
+  h.title = h:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  h.title:SetPoint("TOPLEFT", 0, -5)
+  h.title:SetText("CRAFT IT OR SELL THE MATERIALS?")
+  h.left, h.right = {}, {}
+  for i = 1, 4 do
+    local l = h:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    l:SetJustifyH("LEFT"); l:SetWordWrap(false)
+    local r = h:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    r:SetJustifyH("RIGHT"); r:SetWordWrap(false)
+    h.left[i], h.right[i] = l, r
+  end
+  h.verdict = h:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  h.verdict:SetJustifyH("LEFT"); h.verdict:SetWordWrap(false)
+  h.verdictValue = h:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  h.verdictValue:SetJustifyH("RIGHT"); h.verdictValue:SetWordWrap(false)
+  h.note = h:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  h.note:SetJustifyH("LEFT"); h.note:SetWordWrap(true)
+  return h
+end
+
+-- The short form for inside the window: the window already lists the reagents, so three figures,
+-- the verdict and one line of advice.
+function CP.inlineLines(rec, f)
+  local out = {}
+  local made = rec.made and rec.made ~= 1 and (" (" .. count(rec.made) .. ")") or ""
+  if f.each then
+    -- the better of the two sale lines is white, the other dim
+    local label = (f.how == "usual" and "Sells for" .. made .. " (usual), after the 5% cut" or "Sells for" .. made .. ", after the 5% cut")
+    out[#out + 1] = { label, coins(f.net), f.via == "vendor" and DIM or nil }
+  else
+    out[#out + 1] = { "Sells for" .. made, "no auction price", DIM }
+  end
+  if f.vendor and f.via == "vendor" then out[#out + 1] = { "A vendor pays" .. made, coins(f.vendor) } end
+  local unpriced = #f.missing
+  out[#out + 1] = { unpriced > 0 and ("Materials (" .. unpriced .. " not priced)") or "Materials", coins(f.cost) .. (unpriced > 0 and " +" or "") }
+  local verdict, note
+  if f.profit then
+    local pct = f.pct and ("  (" .. (f.profit >= 0 and "+" or "") .. f.pct .. "%)") or ""
+    if f.profit > 0 then verdict = { "Craft it", "+" .. coins(f.profit) .. pct, GREEN }
+    elseif f.profit < 0 then verdict = { "Sell the materials", "-" .. coins(-f.profit) .. pct, RED }
+    else verdict = { "Break even", coins(0), GOLD } end
+    local bits = {}
+    if rec.canMake and rec.canMake > 1 and f.profit ~= 0 then
+      bits[#bits + 1] = "For all " .. rec.canMake .. " your bags make: " .. (f.profit > 0 and "+" or "-") .. ns.money(math.abs(f.profit) * rec.canMake) .. "."
+    end
+    if f.via == "vendor" and not f.net then
+      bits[#bits + 1] = "No auction price yet: judged against the vendor."
+    elseif f.via == "vendor" then
+      bits[#bits + 1] = "A vendor pays more than the auction house after its cut."
+    end
+    if f.stale then
+      bits[#bits + 1] = "Its auction price is from " .. age(f.at) .. ": scan for today's."
+    elseif f.at and #bits < 2 then
+      bits[#bits + 1] = "Auction price: " .. age(f.at) .. "."
+    end
+    note = #bits > 0 and table.concat(bits, " ") or nil
+  elseif not f.best then
+    note = "Scan the auction house to price " .. plain(rec.product) .. "."
+  else
+    note = "No price yet for " .. plain(table.concat(f.missing, ", ")) .. ": scan the auction house."
+  end
+  return out, verdict, note
+end
+
+local function paintInline(h, rec, f, w)
+  local rows, verdict, note = CP.inlineLines(rec, f)
+  h:SetWidth(w)
+  h.rule:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.3) -- the game's own window: its gold, not the theme's
+  local y = 5 + 14
+  for i = 1, #h.left do
+    local l, r, line = h.left[i], h.right[i], rows[i]
+    l:SetShown(line ~= nil); r:SetShown(line ~= nil)
+    if line then
+      l:ClearAllPoints(); l:SetPoint("TOPLEFT", 0, -y)
+      r:ClearAllPoints(); r:SetPoint("TOPRIGHT", 0, -y)
+      l:SetText(line[1]); r:SetText(line[2])
+      -- the label gets what the figure leaves
+      local rw = tonumber(try(r.GetStringWidth, r)) or 80
+      l:SetWidth(math.max(60, w - rw - 8))
+      local col = line[3] or { 1, 1, 1 }
+      l:SetTextColor(col[1], col[2], col[3]); r:SetTextColor(col[1], col[2], col[3])
+      y = y + 13
+    end
+  end
+  h.verdict:SetShown(verdict ~= nil); h.verdictValue:SetShown(verdict ~= nil)
+  if verdict then
+    y = y + 2
+    h.verdict:ClearAllPoints(); h.verdict:SetPoint("TOPLEFT", 0, -y)
+    h.verdictValue:ClearAllPoints(); h.verdictValue:SetPoint("TOPRIGHT", 0, -y)
+    h.verdict:SetText(verdict[1]); h.verdictValue:SetText(verdict[2])
+    h.verdict:SetTextColor(verdict[3][1], verdict[3][2], verdict[3][3])
+    h.verdictValue:SetTextColor(verdict[3][1], verdict[3][2], verdict[3][3])
+    y = y + 15
+  end
+  h.note:SetShown(note ~= nil)
+  if note then
+    h.note:ClearAllPoints(); h.note:SetPoint("TOPLEFT", 0, -(y + 1)); h.note:SetWidth(w)
+    h.note:SetText(note)
+    y = y + 1 + h.note:GetStringHeight()
+  end
+  h:SetHeight(y + 2)
 end
 
 local function iconOf(rec)
@@ -367,13 +507,31 @@ function CP.tick()
   local rec = CP.selected()
   if not rec or rec.enchant then hide(); return end
   local f = CP.figures(rec)
-  local h = state.card or make()
-  state.card = h
-  local lines, verdict, sub, note = CP.lines(rec, f)
+  local parent, under, w = CP.anchor(root)
   local parts = { rec.name, f.value or "-", f.best or "-", f.cost, #f.missing, rec.canMake or "-",
     f.stale and "s" or "", tostring(ns.themeVersion) }
   for _, r in ipairs(f.rows) do parts[#parts + 1] = r.total or "-" end
+  parts[#parts + 1] = parent and ("in" .. w) or "card"
   local key = table.concat(parts, "|")
+  if parent then
+    -- inside the window, under the reagents
+    if state.card then state.card:Hide() end
+    local h = state.inline
+    if not h then h = makeInline(parent); state.inline = h
+    elseif h:GetParent() ~= parent then h:SetParent(parent) end
+    if key ~= state.key or not h:IsShown() then
+      state.key = key
+      paintInline(h, rec, f, w)
+    end
+    h:ClearAllPoints()
+    h:SetPoint("TOPLEFT", under, "BOTTOMLEFT", 2, -6)
+    h:Show()
+    return
+  end
+  if state.inline then state.inline:Hide() end
+  local h = state.card or make()
+  state.card = h
+  local lines, verdict, sub, note = CP.lines(rec, f)
   if key ~= state.key or not h:IsShown() then
     state.key = key
     ns.art.paintCard(h)
@@ -422,7 +580,7 @@ function CP.tick()
     end
     h:SetHeight(y + 10)
   end
-  -- below the window: the crafting guide's card sits above it
+  -- no reagent frames we know: below the window (the crafting guide's card sits above it)
   state.side, state.sideRoot = "below", root
   ns.placeByWindow(h, root, state)
   h:Show()
