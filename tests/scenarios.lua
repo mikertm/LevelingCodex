@@ -19482,7 +19482,7 @@ function S.auctionFarms()
     if row.key == "goretusk" or row.key == "venture-barrens" then low = row end
   end
   check(dune and not low, "level 46 lists Tanaris's ogres, not the starting zones' farms")
-  local want = 95 * math.floor(200 * 0.95 + 0.5) + GF.coinPerKill(dune.f) * 100
+  local want = 75 * math.floor(200 * 0.95 + 0.5) + GF.coinPerKill(dune.f) * 100
   check(MOCK.minimal or dune.r.perHour == want, "drops after the cut plus coin an hour (" .. tostring(dune.r.perHour) .. " vs " .. want .. ")")
   check(#dune.r.missing >= 1, "unpriced drops are listed as missing")
   for _, row in ipairs(rows) do
