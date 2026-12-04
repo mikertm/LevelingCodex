@@ -18743,6 +18743,117 @@ function S.journeyBattles()
   end
 end
 
+function S.journeyArms()
+  MOCK.mapInfo = STATS_MAPS
+  MOCK.lootItems[900101] = { name = "Rusty Sword", quality = 1, itemLevel = 5, slot = "INVTYPE_WEAPON" }
+  MOCK.lootItems[900102] = { name = "Cookie's Cleaver", quality = 2, itemLevel = 20, slot = "INVTYPE_WEAPON" }
+  MOCK.lootItems[900103] = { name = "Ironwood Staff", quality = 3, itemLevel = 30, slot = "INVTYPE_2HWEAPON" }
+  MOCK.lootItems[900104] = { name = "Stout Hood", quality = 2, itemLevel = 14, slot = "INVTYPE_HEAD" }
+  MOCK.equipped[16] = "|cffffffff|Hitem:900101::::::::|h[Rusty Sword]|h|r"
+  MOCK.money = 500
+  S.login()
+  MOCK.advance(8)
+  local J = MOCK.ns.journey
+  local j = LevelingCodexCharDB.journey
+  local Ar, Ld = J.arms, J.ledger
+  local function ascii(s) return type(s) == "string" and not s:find("[\128-\255]") and not s:find("%%") end
+  check(Ar and Ld, "the arms and ledger modules load")
+  check(j.gear[16] and j.gear[16].name == "Rusty Sword" and j.gear[16].old, "a piece worn when the journal began is seeded as old")
+  check(type(j.snapFirst) == "table" and j.snaps[j.snapFirst.l], "the first snapshot is taken")
+  local startLevel = MOCK.level
+  if MOCK.minimal then
+    -- no equipment, loot or level events here: the pages and the story still work
+    check(not Ld.storyText():find("[\128-\255]"), "the story is plain text")
+    slash("")
+    click(win(), "Journey")
+    click(win(), "Arms")
+    check(questText(win(), "WORN NOW"), "the Arms page draws")
+    click(win(), "Then and Now")
+    check(questText(win(), "HOW FAR YOU'VE COME"), "the Then and Now page draws")
+    check(J.pageError == nil, "the pages draw: " .. tostring(J.pageError))
+    return
+  end
+  -- a boss drops a cleaver; a quest gives a hood
+  do
+    MOCK.instanceName, MOCK.instanceID, MOCK.instanceType = "The Deadmines", 36, "party"
+    MOCK.event("PLAYER_ENTERING_WORLD", false, false)
+    MOCK.event("ENCOUNTER_END", 9, "Cookie", 1, 5, 1)
+    MOCK.event("CHAT_MSG_LOOT", "You receive loot: |cff1eff00|Hitem:900102::::::::|h[Cookie's Cleaver]|h|r.")
+    local src = j.gearSrc["Cookie's Cleaver"]
+    check(src and src.k == "boss" and src.b == "Cookie" and src.w == "The Deadmines", "loot after a boss is that boss's (" .. tostring(src and src.k) .. ")")
+    MOCK.instanceName, MOCK.instanceID, MOCK.instanceType = nil, nil, nil
+    MOCK.event("PLAYER_ENTERING_WORLD", false, false)
+    MOCK.event("QUEST_TURNED_IN", 7, 500, 0)
+    MOCK.event("CHAT_MSG_LOOT", "You receive item: |cff1eff00|Hitem:900104::::::::|h[Stout Hood]|h|r.")
+    src = j.gearSrc["Stout Hood"]
+    check(src and src.k == "quest", "an item received at a turn-in is its reward")
+  end
+  -- three levels later the cleaver replaces the old sword: a farewell
+  for l = startLevel + 1, startLevel + 3 do
+    MOCK.level, MOCK.money = l, MOCK.money + 5000
+    MOCK.event("PLAYER_LEVEL_UP", l)
+    MOCK.advance(5)
+  end
+  check(j.snaps[startLevel + 2] and (j.snaps[startLevel + 2].g >= 10000 or not GetMoney), "each level-up takes a snapshot")
+  MOCK.equipped[16] = "|cffffffff|Hitem:900102::::::::|h[Cookie's Cleaver]|h|r"
+  MOCK.event("PLAYER_EQUIPMENT_CHANGED", 16)
+  check(j.gear[16].name == "Cookie's Cleaver" and j.gear[16].src and j.gear[16].src.k == "boss", "the new piece keeps where it came from")
+  check(j.retired[#j.retired].name == "Rusty Sword" and j.retired[#j.retired].byName == "Cookie's Cleaver", "the old piece is retired")
+  MOCK.advance(70)
+  local up
+  for _, e in ipairs(j.events) do if e.k == "upgrade" then up = e end end
+  check(up and up.fw == 1 and up.s:find("Rusty Sword", 1, true), "an upgrade over a long-carried piece is a farewell (" .. tostring(up and up.s) .. ")")
+  check(up and up.d and up.d:find("Cookie", 1, true), "the upgrade says where the new piece came from (" .. tostring(up and up.d) .. ")")
+  check(up and up.fb == "Cookie", "a boss's drop is marked for the chapter")
+  -- a quick swap back and forth keeps the record
+  local since = j.gear[16].t
+  MOCK.equipped[16] = "|cffffffff|Hitem:900101::::::::|h[Rusty Sword]|h|r"
+  MOCK.event("PLAYER_EQUIPMENT_CHANGED", 16)
+  MOCK.advance(5)
+  MOCK.equipped[16] = "|cffffffff|Hitem:900102::::::::|h[Cookie's Cleaver]|h|r"
+  MOCK.event("PLAYER_EQUIPMENT_CHANGED", 16)
+  check(j.gear[16].t == since, "a piece back in its slot keeps its record")
+  -- a hood on an empty head
+  MOCK.equipped[1] = "|cffffffff|Hitem:900104::::::::|h[Stout Hood]|h|r"
+  MOCK.event("PLAYER_EQUIPMENT_CHANGED", 1)
+  check(j.gear[1] and j.gear[1].name == "Stout Hood", "a piece on an empty slot is recorded")
+  -- the ledger and the prose
+  local ch = Ld.change(startLevel + 1)
+  check(ch and (ch.g == 5000 or not GetMoney), "a chapter's ledger counts its purse (" .. tostring(ch and ch.g) .. ")")
+  for _, voice in ipairs({ "chronicle", "fireside", "bard" }) do
+    j.voice = voice
+    local prose = J.voice.chapterProse(MOCK.level, j.events, nil, true) or ""
+    check(ascii(prose), "chapter prose is plain (" .. voice .. ")")
+    for _, list in pairs(Ld.THEN_NOW) do for _, line in ipairs(list) do check(line:find("^[%z\1-\127]*$"), "then-and-now lines are ASCII") end end
+  end
+  j.voice = nil
+  for _, pool in ipairs({ Ar.FAREWELL, Ar.FAREWELL_WEAPON, Ar.FAREWELL_OLD }) do
+    for _, line in ipairs(pool) do check(not line:find("[\128-\255]"), "farewell lines are ASCII") end
+  end
+  -- the story as text
+  local story = Ld.storyText()
+  check(not story:find("[\128-\255]") and story:find("THE JOURNEY OF", 1, true) and story:find("CHAPTER", 1, true),
+    "the whole story is plain text with chapters")
+  check(story:find("The ledger:", 1, true), "the story carries the ledgers")
+  local one = Ld.storyText(MOCK.level)
+  check(one:find("What happened:", 1, true) and not one:find("THE STORY SO FAR", 1, true), "one chapter copies alone")
+  -- the book
+  slash("")
+  click(win(), "Journey")
+  click(win(), "Arms")
+  check(questText(win(), "WORN NOW") and questText(win(), "Cookie's Cleaver") and questText(win(), "THE OLD KIT")
+    and questText(win(), "Rusty Sword"), "the Arms page shows what you wear and the old kit")
+  check(J.pageError == nil, "Arms draws: " .. tostring(J.pageError))
+  click(win(), "Then and Now")
+  check(questText(win(), "HOW FAR YOU'VE COME") and questText(win(), "AT EACH MILESTONE"), "the Then and Now page draws")
+  check(J.pageError == nil, "Then and Now draws: " .. tostring(J.pageError))
+  click(win(), "Story")
+  check(questText(win(), "THE LEDGER"), "the chapter shows its ledger")
+  click(win(), "Copy this chapter")
+  check(LevelingCodexCopy and LevelingCodexCopy:IsShown(), "Copy this chapter opens the copy box")
+  check(J.pageError == nil, "Story draws: " .. tostring(J.pageError))
+end
+
 function S.journeyRoadside()
   MOCK.mapInfo = STATS_MAPS
   S.login()
