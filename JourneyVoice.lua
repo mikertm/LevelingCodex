@@ -629,11 +629,41 @@ Vo.L, Vo.M, Vo.hashOf, Vo.hourOf, Vo.money, Vo.names_ = L, M, hashOf, hourOf, mo
 -- neighbouring chapters never land on the same line and every line gets its turn (7 into a pool of 7 or 14
 -- would come back to the same one or two lines).
 local function gcd(a, b) while b ~= 0 do a, b = b, a % b end return a end
-function Vo.step(size)
-  for _, s in ipairs({ 7, 5, 3 }) do
-    if s < size and gcd(s, size) == 1 then return s end
+-- The step is the character's own (any step sharing no factor with the size will do), so two characters
+-- don't walk a pool in the same order: one book's chapter 12 and another's read differently.
+function Vo.step(size, key)
+  size = math.floor(tonumber(size) or 0)
+  if size <= 2 then return 1 end
+  local c = {}
+  for s = 2, size - 1 do
+    if gcd(s, size) == 1 then c[#c + 1] = s end
   end
-  return 1
+  if #c == 0 then return 1 end
+  return c[hashOf("step" .. tostring(key or "")) % #c + 1]
+end
+
+-- The narrator's habits, the character's own (from the name): how long chapters run, how often sentences
+-- are joined, how often the trait aside and the book's refrain appear, how much the mood opens chapters.
+function Vo.temper()
+  local salt = J.salt or ""
+  if Vo.temperOf and Vo.temperOf.salt == salt then return Vo.temperOf end
+  local h = hashOf("temper")
+  Vo.temperOf = { salt = salt,
+    len = 3 + h % 2,
+    join = 2 + math.floor(h / 2) % 3,
+    aside = 2 + math.floor(h / 6) % 2,
+    mood = 1 + math.floor(h / 12) % 2,
+    refrain = 4 + math.floor(h / 24) % 4 }
+  return Vo.temperOf
+end
+
+-- The book's refrain: one line of the narrator's own that comes back now and then, the same in every
+-- chapter it closes and different for every character. JourneyVerse.lua fills the pools.
+Vo.REFRAINS = Vo.REFRAINS or { chronicle = {}, fireside = {}, bard = {} }
+function Vo.refrain()
+  local list = Vo.REFRAINS[Vo.style()] or Vo.REFRAINS.fireside
+  if type(list) ~= "table" or #list == 0 then return nil end
+  return fill(list[hashOf("refrain") % #list + 1], { name = (Vo.names()) })
 end
 local function tell(lines, key, l, vars)
   if type(lines) ~= "table" then return nil end
@@ -641,7 +671,7 @@ local function tell(lines, key, l, vars)
   if type(list) ~= "table" or #list == 0 then return nil end
   vars = vars or {}
   vars.name = vars.name or (Vo.names())
-  local i = (hashOf(key) + math.floor(tonumber(l) or 0) * Vo.step(#list)) % #list + 1
+  local i = (hashOf(key) + math.floor(tonumber(l) or 0) * Vo.step(#list, key)) % #list + 1
   return fill(list[i], vars)
 end
 Vo.tell = tell
@@ -884,7 +914,7 @@ function Vo.chapterProse(l, events, rec, current)
   local out = {}
   local opts = {}
   if place then opts[#opts + 1] = { pool = L, slot = place[1], vars = place[2], weight = 2, place = true } end
-  if mood then opts[#opts + 1] = { pool = M, slot = mood, vars = {}, weight = 1, mood = true } end
+  if mood then opts[#opts + 1] = { pool = M, slot = mood, vars = {}, weight = Vo.temper().mood, mood = true } end
   local strong
   for _, o in ipairs(openers) do
     o.pool = M
@@ -911,8 +941,9 @@ function Vo.chapterProse(l, events, rec, current)
     if mood and not open.mood and hashOf(seed .. "mood2") % 2 == 0 then M_(3, 9, mood) end
   end
   table.sort(cands, function(a, b) return a.pri > b.pri end)
-  -- four to six sentences after the opening, so chapters don't all have the same length
-  local want = 4 + hashOf(seed .. "len") % 3
+  -- three to six sentences after the opening (the narrator's habit), so chapters don't all have the same length
+  local tp = Vo.temper()
+  local want = tp.len + hashOf(seed .. "len") % 3
   local chosen, usedSlot = {}, {}
   for _, c in ipairs(cands) do
     if #chosen >= want then break end
@@ -931,17 +962,21 @@ function Vo.chapterProse(l, events, rec, current)
   local shows = top and SHOWS[top[1]]
   local aside = shows and Vo.TRAITS[top[1]] and Vo.TRAITS[top[1]].aside
   -- the aside on about half the chapters, so it doesn't close every page the same way
-  if type(aside) == "table" and hashOf(seed .. "aside") % 2 == 0 then
+  if type(aside) == "table" and hashOf(seed .. "aside") % tp.aside == 0 then
     local text
     if #aside > 0 then
-      text = fill(aside[(hashOf("aside" .. top[1]) + l * Vo.step(#aside)) % #aside + 1], { name = (Vo.names()) })
+      text = fill(aside[(hashOf("aside" .. top[1]) + l * Vo.step(#aside, "aside" .. top[1])) % #aside + 1], { name = (Vo.names()) })
     else
       text = tell(aside, "aside" .. top[1], l, {})
     end
     if text and text ~= "" then out[#out + 1] = text end
   end
   -- how the chapter ended (the next level's moment), on most finished chapters
-  if not current and #closers > 0 and hashOf(seed .. "close") % 4 ~= 0 then
+  -- the book's refrain closes some finished chapters instead
+  local refrain = not current and hashOf(seed .. "refrain") % tp.refrain == 0 and Vo.refrain()
+  if refrain and refrain ~= "" then
+    out[#out + 1] = refrain
+  elseif not current and #closers > 0 and hashOf(seed .. "close") % 4 ~= 0 then
     local c = closers[hashOf(seed .. "closer") % #closers + 1]
     local text = tell(M[c.slot], c.slot, l, c.vars)
     if text and text ~= "" then out[#out + 1] = text end
@@ -1019,6 +1054,8 @@ function Vo.preface(j, V)
   local d = tonumber(j.deaths) or 0
   if d == 0 then add("clean") else add("falls", { d = count(d, "fall"), D = capital(say(d)) }) end
   add("close")
+  local refrain = Vo.refrain()
+  if refrain and refrain ~= "" then out[#out + 1] = refrain end
   return table.concat(out, " ")
 end
 

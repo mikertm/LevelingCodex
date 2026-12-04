@@ -18820,6 +18820,76 @@ function S.journeyVerse()
   check(told >= 3, "the camper's aside closes some chapters (" .. told .. " of 20)")
   -- the funny class moments and farewells grew
   check(#J.mirth.LINES.WARRIOR >= 5 and #J.arms.FAREWELL_OLD >= 5, "class moments and farewells have more lines")
+  -- two characters with the same journal tell it differently: their own line order, habits and refrain
+  local events = {}
+  for l = 5, 16 do
+    events[#events + 1] = { t = base + l * 3600, k = "quest", l = l, m = 1429, x = 50, y = 50, s = "Did a thing", d = "Quest: A Thing" }
+    events[#events + 1] = { t = base + l * 3600 + 60, k = "death", l = l, m = 1429, x = 50, y = 50, s = "Fell", who = "Kobold" }
+    events[#events + 1] = { t = base + l * 3600 + 120, k = "rare", l = l, m = 1429, x = 50, y = 50, s = "Slew a rare", who = "Mother Fang" }
+  end
+  local style, salt = Vo.style, J.salt
+  Vo.style = function() return "fireside" end
+  local function book(name)
+    J.salt = name
+    local out = {}
+    for l = 5, 16 do
+      local mine = {}
+      for _, e in ipairs(events) do if e.l == l then mine[#mine + 1] = e end end
+      local ok, prose = pcall(Vo.chapterProse, l, mine, nil, false)
+      check(ok, "a chapter is told for " .. name .. ": " .. tostring(prose))
+      out[#out + 1] = ok and prose or ""
+    end
+    return out, Vo.refrain(), Vo.temper()
+  end
+  local a, ra, ta = book("Ann")
+  local b, rb, tb = book("Bo")
+  local same = 0
+  for i = 1, #a do if a[i] == b[i] then same = same + 1 end end
+  check(same <= 1, "two characters' chapters read differently (" .. same .. " of " .. #a .. " alike)")
+  local refrains = {}
+  for _, name in ipairs({ "Ann", "Bo", "Cid", "Dee", "Eli", "Fay", "Gus", "Hal" }) do
+    J.salt = name
+    local r = Vo.refrain()
+    check(type(r) == "string" and r ~= "" and not r:find("%%"), "every narrator has a refrain")
+    refrains[r] = true
+  end
+  local kinds = 0
+  for _ in pairs(refrains) do kinds = kinds + 1 end
+  check(kinds >= 5, "refrains differ between characters (" .. kinds .. " of 8)")
+  check(ta ~= tb or ra ~= rb, "the narrator's habits are the character's own")
+  local steps = {}
+  for _, name in ipairs({ "Ann", "Bo", "Cid", "Dee" }) do J.salt = name; steps[Vo.step(20, "work")] = true end
+  local stepKinds = 0
+  for _ in pairs(steps) do stepKinds = stepKinds + 1 end
+  check(stepKinds >= 2, "characters walk a pool in their own order")
+  J.salt, Vo.style = salt, style
+  local preface = Vo.preface(LevelingCodexCharDB.journey, { className = "Warrior", race = "Human" })
+  check(not preface or preface:find(Vo.refrain(), 1, true), "the preface ends with the refrain")
+  -- titles: many more deeds and epithets, every title name used once
+  local Ho = J.honours
+  check(#Ho.DEEDS >= 70, "there are many deeds to earn (" .. #Ho.DEEDS .. ")")
+  local seen, dup = {}, nil
+  for _, d in ipairs(Ho.DEEDS) do
+    if seen[d[2]] then dup = d[2] end
+    seen[d[2]] = true
+    check(type(d[4]) == "function" and not d[2]:find("[^\32-\126]") and not d[3]:find("[^\32-\126]"), "a deed is plain text with a test: " .. d[1])
+  end
+  for key, t in pairs(Vo.TRAITS) do
+    for _, e in ipairs(t.epithets) do
+      if seen[e] then dup = e end
+      seen[e] = true
+    end
+  end
+  check(not dup, "no title is given twice: " .. tostring(dup))
+  check(#Vo.TRAITS.wanderer.epithets >= 8, "traits have more epithets to grow into")
+  -- a deed this journal already meets when a newer Codex adds it is earned quietly
+  local j = LevelingCodexCharDB.journey
+  Ho.check(true)
+  local before = #j.events
+  Ho.DEEDS[#Ho.DEEDS + 1] = { "testdeed", "the Test Title", "Always.", function() return true end, "Feats" }
+  Ho.check(true)
+  check(#j.events == before and j.titlesSeen["deed:testdeed"], "a newly added deed already met is earned without a card")
+  table.remove(Ho.DEEDS)
 end
 
 function S.journeyArms()
