@@ -11956,7 +11956,7 @@ end
 function S.craftProfit()
   local ns = MOCK.ns
   MOCK.trade.line, MOCK.trade.rank, MOCK.trade.max = "Alchemy", 205, 300
-  MOCK.trade.recipes = { { "Elixir of Agility", "optimal", 0 }, { "Stonescale Oil", "easy", 0 } }
+  MOCK.trade.recipes = { { "Elixir of Agility", "optimal", 3 }, { "Stonescale Oil", "easy", 0 } }
   MOCK.trade.selected = 0
   MOCK.trade.layout()
   MOCK.openMerchant{ items = { { id = 3372, name = "Leaded Vial", price = 80 } } }
@@ -11975,15 +11975,25 @@ function S.craftProfit()
     "the card prices the selected elixir")
   check(t:find("Stranglekelp", 1, true) and t:find("Goldthorn", 1, true) and t:find("Leaded Vial (vendor)", 1, true),
     "every material is listed, the vial at the vendor's price")
-  check(t:find("Profit a craft", 1, true) and t:find("worth", 1, true), "9000 after the cut beats 4080 of materials: a profit")
+  check(t:find("Craft it", 1, true) and t:find("more a craft than selling the materials", 1, true),
+    "9000 after the cut beats 4080 of materials: craft it")
+  check(t:find("your bags make 3", 1, true) and t:find("For all 3 your bags make", 1, true),
+    "what your bags make, and the profit on all of them")
+  check(card.icon and card.icon:GetTexture() ~= nil, "the item's icon")
   check(card:IsMouseEnabled() ~= true, "the card never takes the mouse or the controller")
   ns.auction.record(8949, "Elixir of Agility", 3000, 12); MOCK.advance(1)
   t = MOCK.textUnder(card)
-  check(t:find("Loss a craft", 1, true) and t:find("Selling the materials", 1, true), "a cheap elixir is a loss")
+  check(t:find("Sell the materials", 1, true) and t:find("Selling the materials gets you", 1, true), "a cheap elixir is a loss")
   MOCK.trade.selected = 2; MOCK.advance(1)
   t = card:IsShown() and MOCK.textUnder(card) or ""
   check(t:find("Stonescale Oil", 1, true) and (t:find("Scan the auction house", 1, true) or t:find("No price yet", 1, true)),
     "an unpriced item asks for a scan")
+  -- no auction price, but a vendor buys it: judged against the vendor
+  MOCK.itemIDs["Stonescale Oil"] = 13423
+  ns.auction.record(13422, "Stonescale Eel", 5, 20); MOCK.advance(1)
+  t = MOCK.textUnder(card)
+  check(t:find("A vendor pays", 1, true) and t:find("selling it to a vendor", 1, true)
+    and t:find("No auction price yet", 1, true), "a vendor price stands in for a missing auction price")
   ns.db().noCraftProfit = true; MOCK.advance(1)
   check(not card:IsShown(), "the setting turns the card off")
   ns.db().noCraftProfit = nil; MOCK.advance(1)
