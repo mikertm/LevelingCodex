@@ -291,7 +291,7 @@ local function toggleLayer(key)
 end
 -- small moments, drawn as dots on the map (they still gather into a pin's count)
 local MINOR = { mine = true, herb = true, skin = true, fish = true, gold = true, sold = true, expired = true, auction = true,
-  flight = true, rest = true, emote = true, trade = true, craft = true, skill = true, milestone = true }
+  flight = true, rest = true, emote = true, trade = true, craft = true, skill = true, milestone = true, discover = true }
 -- how much a moment matters when pins share a spot (the top one shows)
 local WEIGHT = { falls = 6, battles = 5, levels = 4, fellowship = 3, quests = 2, fortunes = 2, camps = 1, travels = 1 }
 
@@ -1102,6 +1102,13 @@ local function mapPage(V, y)
       { "Moments written here", tostring(n) }, { "Quests finished", tostring(quests) }, { "Levels gained", tostring(levels) },
       { "Great foes felled", tostring(bosses) }, { "Falls", tostring(deaths) },
     }
+    local placesHere = J.explore and J.explore.placesOn and J.explore.placesOn(name) or {}
+    if #placesHere > 0 then table.insert(facts, 3, { "Places discovered", tostring(#placesHere) }) end
+    local srec = ns.stats and ns.stats.data and ns.stats.data()
+    srec = type(srec) == "table" and type(srec.zones) == "table" and srec.zones[mapPick]
+    if type(srec) == "table" and (tonumber(srec.seconds) or 0) >= 60 then
+      table.insert(facts, 2, { "Time spent here", duration(tonumber(srec.seconds)) })
+    end
     for _, f in ipairs(facts) do
       U.T(f[1], 14, ry, W - 28, "small", C.inkSoft)
       U.T(f[2], 14, ry, W - 28, "small", C.ink, "RIGHT")
@@ -1111,6 +1118,22 @@ local function mapPage(V, y)
     ry = ry + 8
     page(U, C, 0, top, W, ry - top)
     ry = ry + 12
+    -- the places found in this land, as a running list
+    if #placesHere > 0 then
+      top = ry
+      ry = cardTitle(R, "PLACES DISCOVERED", 0, ry, W, plural(#placesHere, "place"))
+      local names = {}
+      for i, p in ipairs(placesHere) do
+        if i > 24 then names[#names + 1] = "and " .. (#placesHere - 24) .. " more"; break end
+        names[#names + 1] = p.name
+      end
+      ry = ry + U.T(table.concat(names, "  -  "), 14, ry, W - 28, "small", C.ink or C.light) + 6
+      local last = placesHere[#placesHere]
+      ry = ry + U.T("Latest: " .. last.name .. (last.l and (", at level " .. last.l) or "") .. ", day " .. dayOf(j, last.t) .. ".",
+        14, ry, W - 28, "small", C.dim) + 8
+      U.box(0, top, W, ry - top, C.panel, C.edge)
+      ry = ry + 12
+    end
     -- the moments on this map, newest first, following the layers
     local here = {}
     for _, e in ipairs(J.pinsOn(mapPick)) do
@@ -1159,7 +1182,9 @@ local function mapPage(V, y)
       U.box(cx, cy, cw, 40, lit and C.btnOn or C.btnOff, lit and C.gold or C.edgeSoft)
       U.rect(cx + 1, cy + 1, 3, 38, { band[1], band[2], band[3], 1 }, "border", 3)
       U.T(mapLabel(j, m), cx + 10, cy + 5, cw - 16, "body", lit and C.gold or C.ink)
-      U.T(zrec and zrec.level and ("level " .. zrec.level .. ", day " .. dayOf(j, zrec.first)) or "passed through",
+      local np = J.explore and J.explore.placesOn and #J.explore.placesOn(mapLabel(j, m)) or 0
+      U.T((zrec and zrec.level and ("level " .. zrec.level .. ", day " .. dayOf(j, zrec.first)) or "passed through")
+        .. (np > 0 and (", " .. plural(np, "place")) or ""),
         cx + 10, cy + 22, cw - 16, "small", C.dim)
       U.hit(cx, cy, cw, 40, mapLabel(j, m), "Show your trail here.", function() mapPick, highlight = m, nil; U.refreshTop() end,
         "Land " .. mapLabel(j, m))
@@ -1248,7 +1273,7 @@ local FOLD = { auction = "Traded at the auction house", sold = "Buyers found you
   gold = "Collected auction gold at the mailbox", flight = "Took to the skies", rest = "Rested at an inn", camp = "Warmed your hands at a campfire",
   trade = "Traded with other players", emote = "Shared a wave or a smile", mine = "Worked the veins", herb = "Gathered herbs",
   skin = "Skinned your kills", fish = "Cast a line", craft = "Worked at the bench", upgrade = "Found better gear",
-  abandon = "Gave up on quests", quest = "Finished quests" }
+  abandon = "Gave up on quests", quest = "Finished quests", discover = "Found new places" }
 local FOLD_MIN = { quest = 8 } -- quests are the story itself: they fold only on a very busy day
 local SAY_TIMES = { "once", "twice", "three times", "four times", "five times", "six times", "seven times", "eight times",
   "nine times", "ten times", "eleven times", "twelve times" }
@@ -1378,7 +1403,7 @@ end
 -- The weightiest moments of a chapter, for its highlights.
 local HIGHLIGHT = { boss = 10, mount = 9, first = 8, rare = 8, prep = 8, cap = 7, dungeon = 7, chain = 6, run = 6, pvp = 6, bg = 6, elite = 6,
   death = 5, close = 5, wipe = 5, milestone = 4, duel = 4, home = 3, rez = 4, guild = 4,
-  loot = 7, clutch = 7, record = 6, raised = 5, parted = 3, party = 4, mirth = 5, title = 6 }
+  loot = 7, clutch = 7, record = 6, raised = 5, parted = 3, party = 4, mirth = 5, title = 6, standing = 5, learned = 3, discover = 2, holiday = 6 }
 local function highlights(list, n)
   local pick = {}
   for _, e in ipairs(list) do

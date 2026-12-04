@@ -2,6 +2,11 @@
 
 ## v0.37.4
 
+- **Every corner of the map.** Each village, camp and ruin you discover for the first time is written in your Journey ("Stumbled on Fargodeep Mine in Elwynn Forest"), and your 10th, 25th, 50th, 100th... discovery gets its own line. Trophies has **Corners of the Map** (places found per land), and the Map page lists the places you've found in each land, how long you've spent there, and how many places each land on the list holds.
+- **Standing with the factions.** Becoming Friendly, Honored, Revered or Exalted with a faction is written in your Journey (Exalted gets a card), and so is falling out of favour. Trophies shows **Standing Among the Factions**.
+- **New abilities.** A trainer visit becomes one line in your Journey: "Came away from the trainer in Stormwind with Cleave and Hamstring". New ranks of spells you already have are left out.
+- Chapters, today's entry and the "last time" recap mention the new places, standings and abilities in your narrator's voice.
+- **Holidays and world events.** The Lunar Festival, Love is in the Air, Noblegarden, Children's Week, the Midsummer Fire Festival, the Harvest Festival, Brewfest, Hallow's End, the Day of the Dead, Pilgrim's Bounty, the Feast of Winter Veil, the New Year, the fishing contest and the Darkmoon Faire are written in your Journey when they arrive, read from the game's calendar. Holiday quests get their own festive lines, some level-ups during a holiday do too, a walk around the Darkmoon Faire's tents is a moment, and the funny moments joke about whatever holiday is on. Trophies has **Feasts and Festivals**, and chapters and today's entry say which holiday was on.
 - **Craft it or sell the materials?** Select a recipe in the crafting window and a card under it shows what the item sells for at the auction house, what's left after the 5% cut, what each material costs (the cheapest listing from your scans, or the vendor's price for vials, thread and dye) and the profit or loss per craft, with coin icons. It says how much more crafting is worth than selling the materials, or the other way round, and how old the item's price is. Scan the auction house to price anything it doesn't know yet. Turn it off under Settings > Helpers > Professions.
 
 ## v0.37.3
