@@ -1159,6 +1159,29 @@ function Q.trainerVisited(at)
   if at > trainedAt then trainedAt = at end
 end
 
+-- The trainer visit a train step stands for: the latest one at or below its level (a class
+-- with nothing new at that level still has the earlier visit to catch up on), else the next.
+function Q.trainVisit(step)
+  local want = tonumber(step and step.level) or level
+  if not want or type(ns.trainVisits) ~= "function" or not ns.D then return end
+  local ok, visits = pcall(ns.trainVisits)
+  if not ok or type(visits) ~= "table" then return end
+  local best, after
+  for _, visit in ipairs(visits) do
+    local l = tonumber(visit.level)
+    if l and l <= want and (not best or l > best.level) then best = visit end
+    if l and l > want and (not after or l < after.level) then after = visit end
+  end
+  return best or after
+end
+
+-- The step's title: "Level 4 spells", named after the visit it stands for.
+function Q.trainTitle(step)
+  local visit = Q.trainVisit(step)
+  local l = visit and visit.level or tonumber(step and step.level)
+  return l and ("Level " .. l .. " spells") or nil
+end
+
 function Q.trainedFor(want)
   want = tonumber(want) or level
   if not want or not level or level < want then return false end
@@ -2668,7 +2691,7 @@ function Q.text(step)
     return instructions .. " Your hearthstone is set to " .. bind .. "."
   end
   if step.type ~= "train" then return step.text end
-  local visit = ns.trainAt and (ns.trainAt(step.level or level) or ns.nextTrain((step.level or level) - 1))
+  local visit = Q.trainVisit(step)
   if not visit then return step.text .. " " .. tostring(step.level or level) .. "." end
   return ns.plain(step.text .. " " .. visit.level .. ": " .. table.concat(visit.spells, ", "))
 end

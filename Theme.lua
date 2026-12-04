@@ -202,6 +202,9 @@ local SWAP = {
 
 function ns.plain(s)
   s = tostring(s or "")
+  -- A spaced arrow reads "then" ("Nova → Ice Lance"), or "to" between numbers ("8 → 5.5 sec");
+  -- only one inside a pad combo ("RT+→") is the d-pad's Right.
+  s = s:gsub("(%d) → (%d)", "%1 to %2"):gsub(" → ", " > ")
   for _, p in ipairs(SWAP) do s = s:gsub(p[1], p[2]) end
   return s
 end

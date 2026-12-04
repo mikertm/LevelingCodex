@@ -1931,7 +1931,7 @@ function pages.deals(W, top, H)
     A().retarget(view.deals); A().toggleSnipe()
   end, { label = "Snipe deals", lit = sn.on, enabled = A().snipeAvailable(), tip = "Snipe deals",
     tipText = "Watch list: searches your pinned (*) items and the ones most likely to sell cheap.\nNewest: reads the first pages of new and cheapest listings.\nPages: reads every auction house page in turn.\nBuying always stays your click." })
-  proBtn(db.noSnipeSound and "Mute" or "Sfx", x + 143, y + 6, 37, 23, "pill", function()
+  proBtn(db.noSnipeSound and "Mute" or "Chime", x + 143, y + 6, 37, 23, "pill", function()
     db.noSnipeSound = not db.noSnipeSound
   end, { label = "Snipe sound", lit = not db.noSnipeSound, tip = "Deal alert chime",
     tipText = db.noSnipeSound and "Sound muted. Click to chime when a live deal appears." or "Chimes once per new live deal. Click to mute." })

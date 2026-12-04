@@ -2600,7 +2600,7 @@ function T.renderGoldSection(y)
   local K = ns.art and ns.art.book and ns.art.book.kit
   if K then K.label(U, "SELLING AND DEALS", 14, y, W - 28) else U.T("SELLING AND DEALS", 14, y, W - 28, "label", C.gold) end
   y = y + 20
-  y = y + U.T("At the auction house the Codex tabs (Codex, Market, Deals, Quick Sell, Scan) chart the market, list what to sell from your bags and deals to buy, and keep your wins and losses. Every post and purchase is one click on its button. It never posts below what a vendor pays.",
+  y = y + U.T("At the auction house the Codex tabs chart the market, list what to sell from your bags, deals to buy, a crafting shopping list, what to craft for profit and gold farms for your level, and keep your wins and losses. Every post and purchase is one click on its button. It never posts below what a vendor pays.",
     14, y, W - 28, "small", C.light) + 8
   local function row(label, list, current, key)
     U.T(label, 14, y + 5, 110, "small", C.light)

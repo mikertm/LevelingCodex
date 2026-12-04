@@ -104,10 +104,10 @@ local function tasksFor(faction)
         { "Quest in the foothills", "Follow the road west out of the tunnel. Start with " .. (horde and "Thark Gorax" or "Quintus Wainworth") .. " near 79.9, 70.7 and learn the Tainted Foothills flight path." },
       } },
     { id = "core", title = "Molten Core shortcut", level = 55, priority = "Later content",
-      summary = "Shortcut for a later raid. Check whether Lothos Riftwaker offers the quest on your realm.",
+      summary = "Attune with Lothos Riftwaker now, and later he can send you straight into Molten Core.",
       guide = horde and "molten-core-attunement-horde" or "molten-core-attunement", finish = 7848, steps = {
-        { "Check for Attunement to the Core", "If available, pick it up from Lothos Riftwaker on the ledge near the Blackrock Depths entrance.", 7848, "accept" },
-        { "Pick up the Core Fragment", "If you have the quest, take the fragment near the Molten Core portal inside Blackrock Depths and return to Lothos.", 7848 },
+        { "Take Attunement to the Core", "Lothos Riftwaker gives it on the ledge near the Blackrock Depths entrance.", 7848, "accept" },
+        { "Pick up the Core Fragment", "Take the fragment near the Molten Core portal inside Blackrock Depths, then return to Lothos.", 7848 },
       } },
   }
 end

@@ -70,6 +70,10 @@
 - More settings explain themselves when you hover them.
 - Fixed: a few guide steps could count an item in your bags as missing, the same bug the profession guides had. Steps that ask you to collect or buy something, and the vendor's shopping card, now count it by its ID too.
 - Fixed: the store's description of the auction house tabs and the commands list were out of date.
+- **Clearer guide text.** Arrows in the guide's tips now read as "then" (a spell order such as "Frost Nova then Ice Lance") or "to" between numbers, instead of the controller's "Right".
+- A Train step's title and its text now name the same level.
+- The level-40 riding reminder says plainly when you have nothing saved yet, empty gear slots on the Loot tab say what clicking them does, and Max Level Prep's Molten Core attunement names who gives it and where.
+- The snipe chime's button now says **Chime** or **Mute**, and the Gold tab's auction card lists every auction house tab.
 
 ## v0.37.3
 

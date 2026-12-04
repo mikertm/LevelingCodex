@@ -871,7 +871,7 @@ function Q.label(step)
   local verb = ACTION[step.type]
   local name = step.name or step.flight
   -- a trainer visit names its level ("Train - Level 4 spells"), not a half sentence
-  if not name and step.type == "train" and tonumber(step.level) then name = "Level " .. step.level .. " spells" end
+  if not name and step.type == "train" then name = Q.trainTitle(step) end
   return name and (verb .. " - " .. name) or verb
 end
 
@@ -2364,7 +2364,7 @@ function ns.questRefresh()
       local s = row.step
       local label = Q.label(s)
       local name = not (s.type == "hearth" and s.bind) and (s.name or s.flight) or nil
-      if not name and s.type == "train" and tonumber(s.level) then name = "Level " .. s.level .. " spells" end
+      if not name and s.type == "train" then name = Q.trainTitle(s) end
       if not name and type(s.text) == "string" and not (s.type == "hearth" and s.bind) then
         local text = Q.plain(s.text)
         name = text:match("^(.-[%.!?])%s") or text

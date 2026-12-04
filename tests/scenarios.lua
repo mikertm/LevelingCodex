@@ -2129,7 +2129,9 @@ function S.stepTitles()
   check(shown("Leave Orgrimmar by the main gate and take the zeppelin to Tirisfal..."),
     "a long first sentence is cut at a word")
   click(frame, "Next")
-  check(shown("Level 2 spells") and frame.chip.text._text == "Train", "a train step's title names its level")
+  -- named after the trainer visit it stands for: level 2 or the latest visit before it
+  check((shown("Level 2 spells") or shown("Level 1 spells")) and frame.chip.text._text == "Train",
+    "a train step's title names its level")
 end
 
 -- Recommended stays the lit dungeon choice as you level past some of its runs.

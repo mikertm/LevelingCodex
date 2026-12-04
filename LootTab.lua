@@ -180,7 +180,9 @@ local function paperSlot(n,x,y,w,h,ctx)
   line(label,x+38,y+1+pad,w-56,"small",C.dim)
   line(name,x+38,y+14+pad,w-56,"small",it and quality(it.quality) or C.dim)
   line(">",x+w-16,y+8+pad,10,"small",C.accent)
-  local b=action(x,y,w,h,"Browse "..label,name,function() chooseSlot(n,slotKey(n,ctx)) end,"Browse "..label)
+  local tip=it and name or (ctx.snapshot.equipmentKnown and "Nothing equipped here. Click to see what you could wear."
+    or "Click to browse items for this slot.")
+  local b=action(x,y,w,h,"Browse "..label,tip,function() chooseSlot(n,slotKey(n,ctx)) end,"Browse "..label)
   if it then itemTip(b,it) end
 end
 local function character(y,ctx)

@@ -78,8 +78,9 @@ local function levelUp(newLevel)
   if f.ready then
     ns.sayAs("stats", "Level " .. newLevel .. ": you have the " .. ns.money(f.goal) .. " for riding. Visit a riding trainer.")
   else
-    ns.sayAs("stats", "Level " .. newLevel .. ": riding fund " .. ns.money(f.have) .. " of " .. ns.money(f.goal)
-      .. ", " .. ns.money(f.left) .. " to go.")
+    ns.sayAs("stats", "Level " .. newLevel .. ": " .. (f.have > 0
+      and ("riding fund " .. ns.money(f.have) .. " of " .. ns.money(f.goal) .. ", " .. ns.money(f.left) .. " to go.")
+      or ("riding costs " .. ns.money(f.goal) .. " and you have none saved yet.")))
   end
 end
 
