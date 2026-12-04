@@ -1266,6 +1266,7 @@ def main():
         runs.append(("WARRIOR/%s/journey-explore" % variant, "WARRIOR", minimal, ["journeyExplore"]))
         runs.append(("WARRIOR/%s/journey-holidays" % variant, "WARRIOR", minimal, ["journeyHolidays"]))
         runs.append(("WARRIOR/%s/journey-roadside" % variant, "WARRIOR", minimal, ["journeyRoadside"]))
+        runs.append(("WARRIOR/%s/journey-battles" % variant, "WARRIOR", minimal, ["journeyBattles"]))
         runs.append(("WARRIOR/%s/journey-overview" % variant, "WARRIOR", minimal, ["journeyOverview"]))
         runs.append(("WARRIOR/%s/journey-mirth" % variant, "WARRIOR", minimal, ["journeyMirth"]))
         runs.append(("WARRIOR/%s/journey-honours" % variant, "WARRIOR", minimal, ["journeyHonours"]))

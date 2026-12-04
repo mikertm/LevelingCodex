@@ -303,7 +303,14 @@ for _, s in ipairs({ "%killer% had the last word in %zone%, for now",
 local PVP_DEATH = { "Ambushed by %killer% in %zone%. Not every enemy in Azeroth is a monster",
   "Cut down by %killer% in %zone%: the war is real", "Fell to %killer% in %zone%, and swore to remember the name",
     "%killer% found you in %zone% before you found them",
-    "The enemy came for you in %zone%: %killer%, this time" }
+    "The enemy came for you in %zone%: %killer%, this time",
+    "%killer% won that fight in %zone%. You'll know the name next time",
+    "Caught alone in %zone% by %killer%. Lesson learned: never be alone",
+    "%killer% struck first in %zone%, and that was all it took",
+    "Lost a fight to %killer% in %zone%. The other side keeps score too",
+    "Ganked by %killer% in %zone% while minding your own business",
+    "%killer% came over the hill in %zone%, and you went down the other side",
+    "Fell in %zone% to %killer%, who didn't even stop to wave" }
 for _, s in ipairs({ "%killer% caught you off guard in %zone%. The war has long arms",
   "Slain by %killer% in %zone%. They'll be on your list now" }) do PVP_DEATH[#PVP_DEATH + 1] = s end
 local DEATH_PLAIN = { "Met an untimely end in %zone%, but the story goes on", "Took a spill in %zone% and walked back from the graveyard",
