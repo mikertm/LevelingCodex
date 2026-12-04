@@ -997,17 +997,31 @@ end
 local DANGER_YARDS = 90
 local KIND_LABEL = { elite = "Elite", rareelite = "Rare elite", boss = "Boss", rare = "Rare" }
 
+-- NPCs your route has you talk to (quest givers, flight masters) are on your side, whatever the
+-- quest database says: Forever's Farholde Keep flight master was listed as an elite to watch.
+local talkTo, talkToRows = {}, nil
+local function routeNPC(rows, name)
+  if talkToRows ~= rows then
+    talkTo, talkToRows = {}, rows
+    for _, row in ipairs(rows or {}) do
+      local npc = row.step and row.step.npc
+      if type(npc) == "string" then talkTo[npc] = true end
+    end
+  end
+  return talkTo[name]
+end
+
 local function dangerText(step)
   if ns.db().noDangerWarnings or type(ns.questDanger) ~= "table" then return end
   local spot = Q.waypoint(step)
   local list = spot and spot.map and spot.x and ns.questDanger[spot.map]
   if not list then return end
-  local _, _, _, level = Q.rows()
+  local rows, _, _, level = Q.rows()
   local faction = tostring(try(UnitFactionGroup, "player") or ""):sub(1, 1)
   local found = {}
   for _, d in ipairs(list) do
     local name, low, high, kind, friendly = d[1], d[2], d[3], d[4], d[5] or ""
-    local mine = faction ~= "" and friendly:find(faction, 1, true)
+    local mine = (faction ~= "" and friendly:find(faction, 1, true)) or routeNPC(rows, name)
     if not mine and level <= high + (kind == "rare" and 1 or 3) then
       for k = 1, #d.spots - 1, 2 do
         local _, yards = Q.vector({ map = spot.map, x = d.spots[k], y = d.spots[k + 1] }, spot.map, spot.x, spot.y)
