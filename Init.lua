@@ -48,7 +48,7 @@ local function start()
     "startGold", "startAuction", "startAuctionTrade", "startAuctionMarket",
     "startAuctionShare", "startAuctionShop", "startCraftProfit", "startAuctionWorth", "startJourney", "startJourneyDeeds", "startJourneyTales",
     "startJourneyLore", "startJourneyWilds", "startJourneyCompanions", "startJourneySocial",
-    "startJourneyQuestLines", "startJourneyDungeons", "startJourneyParty", "startJourneyMirth", "startJourneyHonours", "startJourneyExplore", "startJourneyHolidays", "startJourneyRoadside",
+    "startJourneyQuestLines", "startJourneyDungeons", "startJourneyParty", "startJourneyMirth", "startJourneyHonours", "startJourneyExplore", "startJourneyHolidays", "startJourneyRoadside", "startJourneyBattles",
   }) do
     if ns[name] then ns[name]() end
   end
@@ -311,7 +311,7 @@ function ns.debugLines()
   for _, line in ipairs(ns.journeyCompanionsDebugLines and ns.journeyCompanionsDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.journeySocialDebugLines and ns.journeySocialDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.journeyQuestLinesDebugLines and ns.journeyQuestLinesDebugLines() or {}) do out[#out + 1] = line end
-  for _, name in ipairs({ "journeyDungeonsDebugLines", "journeyPartyDebugLines", "journeyOverviewDebugLines", "journeyMirthDebugLines", "journeyHonoursDebugLines", "journeyExploreDebugLines", "journeyHolidaysDebugLines", "journeyRoadsideDebugLines" }) do
+  for _, name in ipairs({ "journeyDungeonsDebugLines", "journeyPartyDebugLines", "journeyOverviewDebugLines", "journeyMirthDebugLines", "journeyHonoursDebugLines", "journeyExploreDebugLines", "journeyHolidaysDebugLines", "journeyRoadsideDebugLines", "journeyBattlesDebugLines" }) do
     if ns[name] then for _, line in ipairs(ns[name]() or {}) do out[#out + 1] = line end end
   end
   for _, line in ipairs(ns.questMapDebugLines and ns.questMapDebugLines() or {}) do out[#out + 1] = line end

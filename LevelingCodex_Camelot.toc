@@ -124,6 +124,7 @@ JourneyHonours.lua
 JourneyExplore.lua
 JourneyHolidays.lua
 JourneyRoadside.lua
+JourneyBattles.lua
 JourneyAPI.lua
 Minimap.lua
 Tracking.lua

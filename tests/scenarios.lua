@@ -18574,6 +18574,171 @@ function S.journeyExplore()
   click(win(), "Story")
   check(J.pageError == nil and (J.voice.lastError == nil), "the book draws with the new moments: " .. tostring(J.pageError or J.voice.lastError))
 end
+-- The field of honour and the deep: battleground firsts, slumps, comebacks and streaks, honorable kills in a
+-- match, revenge, a rampage, a duel rematch and streak; deeper, clean and regular runs, a boss beaten at last;
+-- and the new quest situations (a costly quest, a busy day, the first job of a day).
+function S.journeyBattles()
+  MOCK.mapInfo = STATS_MAPS
+  S.login()
+  MOCK.advance(3)
+  local J = MOCK.ns.journey
+  local j = LevelingCodexCharDB.journey
+  local Bt = J.battles
+  check(Bt ~= nil, "JourneyBattles loads")
+  if MOCK.minimal then
+    slash("")
+    click(win(), "Journey")
+    click(win(), "Trophies")
+    check(J.pageError == nil, "Trophies draws without battle events: " .. tostring(J.pageError))
+    return
+  end
+  local function count(kind)
+    local n = 0
+    for _, e in ipairs(j.events) do if e.k == kind then n = n + 1 end end
+    return n
+  end
+  local function match(name, winner, kills)
+    MOCK.instanceName, MOCK.instanceType = name, "pvp"
+    MOCK.event("PLAYER_ENTERING_WORLD", false, false)
+    for i = 1, kills or 0 do
+      MOCK.advance(20)
+      MOCK.event("CHAT_MSG_COMBAT_HONOR_GAIN", "Foe" .. i .. " dies, honorable kill Rank: Scout (Estimated Honor Points: 20)")
+    end
+    MOCK.advance(700)
+    MOCK.bgWinner = winner
+    MOCK.event("UPDATE_BATTLEFIELD_SCORE")
+    local e = j.events[#j.events]
+    MOCK.bgWinner = nil
+    MOCK.instanceName, MOCK.instanceType = nil, nil
+    MOCK.event("PLAYER_ENTERING_WORLD", false, false)
+    MOCK.advance(60)
+    return e
+  end
+  -- a first visit and a first win, with the kills of the match
+  local e = match("Warsong Gulch", 1, 3)
+  local entry = journeyHas("bg", "Warsong Gulch")
+  check(entry and entry.s:lower():find("first", 1, true), "the first visit to a battleground has its own words (" .. tostring(entry and entry.s) .. ")")
+  check(e.k == "bg" and e.bf == 1 and e.s:find("Alliance", 1, true), "the first win at a field has its own words (" .. tostring(e.s) .. ")")
+  check(e.d and e.d:find("^Victory") and e.d:find("3 honorable kills", 1, true), "the result counts the match's kills (" .. tostring(e.d) .. ")")
+  check(j.field.bgs["Warsong Gulch"].won == 1 and j.field.bgs["Warsong Gulch"].hk == 3, "the field's record is kept")
+  -- three losses, then a comeback
+  match("Arathi Basin", 0)
+  match("Arathi Basin", 0)
+  e = match("Arathi Basin", 0)
+  check(e.s:find("3", 1, true) and j.field.streak == -3, "a third loss in a row is a slump (" .. tostring(e.s) .. ")")
+  e = match("Arathi Basin", 1)
+  check(e.bf == 1 or e.s:find("3 de", 1, true) or e.s:find("3 losses", 1, true) or e.s:find(" 3 ", 1, true),
+    "a win after a slump is a comeback or a first win (" .. tostring(e.s) .. ")")
+  match("Arathi Basin", 1)
+  match("Warsong Gulch", 1)
+  local streak = journeyHas("streak")
+  check(streak and streak.n == 3 and streak.who == "battlegrounds", "three wins in a row is a streak (" .. tostring(streak and streak.s) .. ")")
+  -- killed by a player, then revenge, then a rampage
+  MOCK.target = { name = "Grukk", hostile = true, player = true, race = "Orc", class = "WARRIOR" }
+  MOCK.event("PLAYER_DEAD")
+  MOCK.target = nil
+  MOCK.event("PLAYER_ALIVE")
+  MOCK.advance(60)
+  MOCK.event("CHAT_MSG_COMBAT_HONOR_GAIN", "Grukk dies, honorable kill Rank: Scout (Estimated Honor Points: 20)")
+  check(journeyHas("revenge", "Grukk"), "killing a player who killed you is revenge")
+  MOCK.advance(30)
+  MOCK.event("CHAT_MSG_COMBAT_HONOR_GAIN", "Zug dies, honorable kill Rank: Scout (Estimated Honor Points: 20)")
+  MOCK.advance(30)
+  MOCK.event("CHAT_MSG_COMBAT_HONOR_GAIN", "Mok dies, honorable kill Rank: Scout (Estimated Honor Points: 20)")
+  check(count("rampage") == 1, "three honorable kills in three minutes is a rampage")
+  MOCK.advance(30)
+  MOCK.event("CHAT_MSG_COMBAT_HONOR_GAIN", "Lok dies, honorable kill Rank: Scout (Estimated Honor Points: 20)")
+  check(count("revenge") == 1 and count("rampage") == 1, "revenge once per death, a rampage once in a while")
+  -- duels: a loss, a rematch won, then a streak
+  MOCK.event("CHAT_MSG_SYSTEM", "Bo has defeated Tester in a duel")
+  MOCK.advance(10)
+  MOCK.event("CHAT_MSG_SYSTEM", "Tester has defeated Bo in a duel")
+  local rematch = journeyHas("duel", "Bo")
+  local found
+  for _, d in ipairs(j.events) do if d.k == "duel" and d.d == "Duel won" then found = d end end
+  check(found and (found.s:find("rematch", 1, true) or found.s:find("Not this time", 1, true) or found.s:find("score", 1, true)
+    or found.s:find("tables", 1, true) or found.s:find("your way", 1, true)), "beating someone who beat you is a rematch (" .. tostring(found and found.s) .. ")")
+  MOCK.advance(10)
+  MOCK.event("CHAT_MSG_SYSTEM", "Tester has defeated Cy in a duel")
+  MOCK.advance(10)
+  MOCK.event("CHAT_MSG_SYSTEM", "Tester has defeated Dee in a duel")
+  local ds
+  for _, d in ipairs(j.events) do if d.k == "streak" and d.who == "duels" then ds = d end end
+  check(ds and ds.n == 3, "three duels won in a row is a streak")
+  -- the deep: a first run, then a deeper, clean one with a boss beaten at last, then a regular
+  MOCK.party = true
+  MOCK.partyMembers = { { name = "Ann", level = 20, class = "MAGE" }, { name = "Bo", level = 20, class = "PRIEST" } }
+  MOCK.event("GROUP_ROSTER_UPDATE")
+  local function run(bosses, wipesOn)
+    MOCK.instanceName, MOCK.instanceID, MOCK.instanceType = "The Deadmines", 36, "party"
+    MOCK.event("PLAYER_ENTERING_WORLD", false, false)
+    if wipesOn then
+      for w = 1, 3 do
+        MOCK.event("ENCOUNTER_START", 9, wipesOn, 1, 5)
+        MOCK.advance(20)
+        MOCK.event("ENCOUNTER_END", 9, wipesOn, 1, 5, 0)
+        MOCK.advance(30)
+      end
+    end
+    for b = 1, bosses do
+      local name = (b == bosses and wipesOn) or ("Boss " .. b)
+      MOCK.event("ENCOUNTER_START", b, name, 1, 5)
+      MOCK.advance(30)
+      MOCK.event("ENCOUNTER_END", b, name, 1, 5, 1)
+      MOCK.advance(60)
+    end
+    MOCK.advance(200)
+    MOCK.instanceName, MOCK.instanceID, MOCK.instanceType = nil, nil, nil
+    MOCK.event("PLAYER_ENTERING_WORLD", false, false)
+    MOCK.advance(60)
+  end
+  run(1)
+  run(3, "Cookie")
+  check(journeyHas("atlast", "Cookie"), "a boss beaten after three wipes is beaten at last")
+  check(journeyHas("deeper", "The Deadmines"), "more bosses than ever before is a deeper run")
+  check(journeyHas("spotless", "The Deadmines"), "a run with no falls is spotless")
+  run(1); run(1); run(1)
+  local reg = journeyHas("regular", "The Deadmines")
+  check(reg and reg.n == 5, "the fifth run of a dungeon is a regular's moment")
+  MOCK.party, MOCK.partyMembers = nil, nil
+  MOCK.event("GROUP_ROSTER_UPDATE")
+  -- chapters, today and trophies tell them, in every voice
+  local lvl = J.level()
+  for _, voice in ipairs({ "chronicle", "fireside", "bard" }) do
+    j.voice = voice
+    local prose = J.voice.chapterProse(lvl, j.events, nil, true) or ""
+    check(not prose:find("[\128-\255]") and not prose:find("%", 1, true), "chapter prose is plain (" .. voice .. ")")
+  end
+  j.voice = nil
+  local today = table.concat(J.tales.todayLines(0), " ")
+  check(today:find("revenge", 1, true) and today:find("streak", 1, true), "Today's entry tells the battles (" .. today .. ")")
+  slash("")
+  click(win(), "Journey")
+  click(win(), "Trophies")
+  check(questText(win(), "THE FIELD OF HONOUR") and questText(win(), "Arathi Basin"), "Trophies has the field of honour")
+  check(J.pageError == nil, "Trophies draws: " .. tostring(J.pageError))
+  -- quest situations: a costly quest, a busy day, the first job of a day
+  local QL = J.questLines
+  local now = J.now()
+  j.events = {}
+  j.taken = j.taken or {}
+  for id = 900001, 900012 do j.taken[id] = { t = now - 600 } end
+  j.events[1] = { t = now - 300, k = "death", l = lvl, s = "Died" }
+  local costly = 0
+  for id = 900001, 900012 do if QL.situation(id, {}, "Nowhere", nil, nil, "kill") == "costly" then costly = costly + 1 end end
+  check(costly > 0, "a quest you died for is costly")
+  j.events = {}
+  for i = 9, 1, -1 do j.events[#j.events + 1] = { t = now - i * 600, k = "quest", l = lvl, s = "Did a thing" } end
+  local sit, vars = QL.situation(900099, {}, "Nowhere", nil, nil, "errand")
+  check(sit == "busyDay" and vars.nth == "tenth", "the tenth quest of a day is told (" .. tostring(sit) .. ")")
+  j.events = {}
+  for i = 6, 1, -1 do j.events[#j.events + 1] = { t = now - 10 * 3600 - i * 600, k = "quest", l = lvl, s = "Did a thing" } end
+  check(QL.situation(900098, {}, "Nowhere", nil, nil, "errand") == "firstToday", "the first quest after a night away is told")
+  for _, key in ipairs({ "costly", "busyDay", "firstToday" }) do
+    check(type(QL.SITUATIONS[key]) == "table" and #QL.SITUATIONS[key] >= 5, "situation pool " .. key)
+  end
+end
+
 function S.journeyRoadside()
   MOCK.mapInfo = STATS_MAPS
   S.login()

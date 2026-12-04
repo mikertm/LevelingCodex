@@ -135,36 +135,66 @@ end
 local WIPE = { "The party fell before %boss% in %dungeon%. Back to the entrance, and again",
   "Wiped on %boss% in %dungeon%: everyone down, nobody standing", "%boss% sent the whole party to the graveyard in %dungeon%",
     "The whole party went down to %boss% in %dungeon%. Run back, try again",
-    "%boss% won that round in %dungeon%. Everyone to the spirit healer" }
+    "%boss% won that round in %dungeon%. Everyone to the spirit healer",
+    "%boss% sent the whole party to the spirit healer in %dungeon%",
+    "One bad pull on %boss% in %dungeon%, and everyone was walking back",
+    "%boss% had a trick nobody knew about. Now everybody does",
+    "The party lay in a heap before %boss% in %dungeon%. Run back, try again",
+    "Wiped on %boss% in %dungeon%. The tank says it was the healer; the healer says otherwise",
+    "%boss% held %dungeon% against you this time. Only this time" }
 local RUN = { "Spent %time% in %dungeon%%with%: %bosses%", "Came out of %dungeon% after %time%%with%: %bosses%",
     "Walked out of %dungeon% after %time%%with%, with %bosses% behind you",
     "%time% in the dark of %dungeon%%with%: %bosses%, and the daylight never looked so good",
     "Cleared what you could of %dungeon% in %time%%with%: %bosses%",
-    "Back out of %dungeon% after %time%%with%, bags heavier: %bosses%" }
+    "Back out of %dungeon% after %time%%with%, bags heavier: %bosses%",
+    "Down into %dungeon%%with% and back out in %time%: %bosses%",
+    "Spent %time% in the dark of %dungeon%%with%, and came out with %bosses%",
+    "A good run through %dungeon%%with%: %time%, %bosses%",
+    "%dungeon% done%with%: %time%, %bosses%, and nobody lost their temper",
+    "Torches, traps and treasure in %dungeon%%with%: %time%, %bosses%" }
 local RUN_HARD = { "A hard-won run: %time% in %dungeon%%with%, %bosses% and %wipes% along the way",
     "%dungeon% fought for every inch: %time%%with%, %bosses%, and %wipes% before it gave in",
     "Earned every coin in %dungeon%: %time%%with%, %wipes% and %bosses% in the end",
-    "A long, bruising run through %dungeon%%with%: %time%, %wipes%, %bosses%" }
+    "A long, bruising run through %dungeon%%with%: %time%, %wipes%, %bosses%",
+    "%dungeon% made you earn it%with%: %time%, %wipes%, %bosses%",
+    "Every boss in %dungeon% took more than one try%with%: %time%, %wipes%, %bosses%",
+    "%wipes% in %dungeon%%with%, and still %bosses%. Stubborn lot" }
 local RUN_FAIL = { "Left %dungeon% after %time%%with% without a single boss down. Another day",
   "%dungeon% won this time: %time% inside%with%, no boss down",
     "Turned back from %dungeon% after %time%%with%, every boss still standing",
     "%time% in %dungeon%%with% and nothing to show for it but repair bills",
-    "Retreated from %dungeon% after %time%%with%. The bosses will keep" }
+    "Retreated from %dungeon% after %time%%with%. The bosses will keep",
+    "%dungeon% sent you home empty-handed%with% after %time%",
+    "%time% in %dungeon%%with%, and the first boss still standing. There's always tomorrow" }
 local BG_IN = { "Answered the call to arms at %bg%", "Marched into %bg% with banners raised",
     "Took up arms at %bg%",
     "Joined the fight for %bg%",
     "Rode out to %bg% when the horns sounded",
-    "Stepped onto the field at %bg%, weapon ready" }
+    "Stepped onto the field at %bg%, weapon ready",
+    "Answered the horns of %bg% and ran to the front",
+    "Another day, another fight at %bg%",
+    "Back to %bg%, where the war never stops",
+    "Joined the line at %bg% as the gates opened" }
 local BG_WON = { "Victory at %bg%! The %side% carried the day", "Won the field at %bg% for the %side%",
     "%bg% is won! The %side% hold the field",
     "Raised the banner of the %side% over %bg%",
     "Victory for the %side% at %bg%, and you were there for it",
-    "Fought at %bg% and came home a winner for the %side%" }
+    "Fought at %bg% and came home a winner for the %side%",
+    "The %side% took %bg%, and you were in the thick of it",
+    "%bg% won! The %foe% went home grumbling",
+    "Carried the flag of the %side% to victory at %bg%",
+    "A hard-fought win at %bg%: the %side% hold the field",
+    "The %foe% fought well at %bg%. The %side% fought better" }
 local BG_LOST = { "Defeat at %bg%. The %foe% held the field this time", "Fell back from %bg%: the %foe% won the day",
     "Lost %bg% to the %foe%. There will be another day",
     "The %foe% took %bg% this time; you made them work for it",
     "Beaten at %bg%. The %foe% will hear from you again",
-    "Defeat at %bg%: the %foe% had the numbers" }
+    "Defeat at %bg%: the %foe% had the numbers",
+    "%bg% went to the %foe%. Regroup and go again",
+    "The %foe% outfought the %side% at %bg% this time",
+    "Lost at %bg%, but the war goes on",
+    "A bitter day at %bg%: the %foe% held the field",
+    "%bg% belonged to the %foe% today. Tomorrow is another queue" }
 for _, s in ipairs({ "Everyone down before %boss% in %dungeon%. A long run back from the graveyard",
   "%boss% wiped the floor with the party in %dungeon%. Regroup, rebuff, again",
   "The pull on %boss% in %dungeon% went wrong, and then very wrong",
@@ -292,10 +322,18 @@ end
 
 local DUEL_WON = { "Bested %name% in a duel in %zone%", "Won a duel against %name% in %zone%. Bragging rights earned",
   "Knocked %name% flat in a friendly duel in %zone%", "Crossed blades with %name% in %zone% and came out on top",
-  "%name% asked for a duel in %zone% and got a lesson", "Won a duel against %name% in %zone%, then shook hands" }
+  "%name% asked for a duel in %zone% and got a lesson", "Won a duel against %name% in %zone%, then shook hands",
+    "%name% challenged you in %zone%. %name% will think twice next time",
+    "Won a duel against %name% in %zone% with a crowd watching",
+    "A quick duel with %name% in %zone%, and a quicker win",
+    "Bested %name% in %zone%, then offered a bandage" }
 local DUEL_LOST = { "Lost a duel to %name% in %zone%. Next time", "%name% got the better of you in a duel in %zone%",
   "%name% put you on your back in a duel in %zone%. Good fight", "A duel with %name% in %zone% went their way",
-  "Lost to %name% in a duel in %zone%, and took notes" }
+  "Lost to %name% in a duel in %zone%, and took notes",
+    "%name% won the duel in %zone%. You'll be practising",
+    "Took a beating from %name% in a duel in %zone%. Lessons were learned",
+    "%name% was too quick in %zone% this time",
+    "A duel with %name% in %zone%. Let's not talk about it" }
 local function duel(winner, loser, fled)
   local self = me()
   if not self or (winner ~= self and loser ~= self) then return end
