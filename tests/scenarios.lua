@@ -18444,6 +18444,54 @@ function S.journeyExplore()
   check(J.pageError == nil and (J.voice.lastError == nil), "the book draws with the new moments: " .. tostring(J.pageError or J.voice.lastError))
 end
 
+-- The sky the journal pictures (JourneyWeather.lua): stamped on moments, told on some quests, in chapters,
+-- today's entry and Trophies.
+function S.journeyWeather()
+  MOCK.mapInfo = STATS_MAPS
+  S.login()
+  MOCK.advance(3)
+  local J = MOCK.ns.journey
+  local Wx = J.weather
+  local function ascii(s) return type(s) == "string" and not s:find("[\128-\255]") and not s:find("%%") end
+  check(Wx, "the weather module loads")
+  -- the mock has no date(): the season comes from the journal's idea of today
+  local today = J.mirth.today
+  J.mirth.today = function() return 1, 10 end
+  local winter = 1000
+  local snowy = {}
+  for _, k in ipairs(Wx.CLIMATES.Snow[1]) do snowy[k] = true end
+  check(snowy[Wx.sky("Dun Morogh", winter)], "Dun Morogh in January gets a winter sky: " .. tostring(Wx.sky("Dun Morogh", winter)))
+  check(Wx.sky("Dun Morogh", winter) == Wx.sky("Dun Morogh", winter + 60), "the sky holds for a while")
+  J.mirth.today = function() return 7, 2 end
+  local hot = Wx.sky("Tanaris", 1000)
+  J.mirth.today = today
+  check(hot == "heat" or hot == "sandstorm" or hot == "dust", "Tanaris in July is hot and dry: " .. tostring(hot))
+  for key, sky in pairs(Wx.SKIES) do
+    check(ascii(sky[1]) and ascii(sky[2]) and ascii(sky[3]), key .. " is ASCII")
+  end
+  if not MOCK.minimal then -- the minimal client gives no land to stand in
+    local e = J.add("level", "Reached level 5", "Level 5")
+    check(e and Wx.SKIES[e.sky or ""], "an outdoor moment gets its sky: " .. tostring(e and e.sky))
+    local tails = 0
+    for i = 1, 40 do
+      local q = J.add("quest", "Gathered linen for the tailor number " .. i, "Quest: Linen " .. i)
+      if q and q.s:find(", ", 1, true) then tails = tails + 1 end
+      check(q and ascii(q.s), "a quest line stays ASCII")
+    end
+    check(tails > 0 and tails < 30, "some quest moments carry their sky (" .. tails .. " of 40)")
+    local lines = J.tales.todayLines(0)
+    local said = false
+    for _, l in ipairs(lines) do if l:find("today", 1, true) and ascii(l) then said = true end end
+    check(said, "today's entry tells the sky")
+  end
+  slash("")
+  click(win(), "Journey")
+  click(win(), "Trophies")
+  check(questText(win(), "UNDER EVERY SKY"), "Trophies has UNDER EVERY SKY")
+  click(win(), "Story")
+  check(J.pageError == nil and (J.voice.lastError == nil), "the pages draw: " .. tostring(J.pageError or J.voice.lastError))
+end
+
 -- Holidays and world events (JourneyHolidays.lua).
 function S.journeyHolidays()
   MOCK.mapInfo = STATS_MAPS
@@ -18470,7 +18518,7 @@ function S.journeyHolidays()
   local q = J.add("quest", "Turned in a quest", "Quest: Treats for Greatfather Winter", { q = 7023 })
   check(q.hol == "winter" and q.s:find("Treats for Greatfather Winter", 1, true), "a holiday quest gets the holiday's line: " .. q.s)
   local plainQ = J.add("quest", "Turned in a quest", "Quest: The Defias Brotherhood", { q = 65 })
-  check(plainQ.hol == nil and plainQ.s == "Turned in a quest", "other quests keep their own line")
+  check(plainQ.hol == nil and plainQ.s:find("^Turned in a quest"), "other quests keep their own line")
   local festive
   for l = 11, 29 do
     local lv = J.add("level", "Reached level " .. l, nil, { l = l })
@@ -18694,6 +18742,16 @@ function S.journeyHonours()
   check(j.title == nil, "or let the journal choose")
   click(win(), "Title Keeper of Fools")
   check(j.title == "Keeper of Fools", "clicking a title wears it")
+  -- more deeds, and the facts card
+  j.placeN = 50
+  Ho.check(true)
+  check(Ho.isEarned("the Pathfinder"), "discovering 50 places earns the Pathfinder")
+  local facts = Ho.facts(j)
+  for _, f in ipairs(facts) do
+    check(type(f[1]) == "string" and not tostring(f[2]):find("[\128-\255]") and not f[3]:find("[\128-\255]"), "a fact is ASCII: " .. tostring(f[1]))
+  end
+  click(win(), "Trophies")
+  check(questText(win(), "RECORDS AND CURIOSITIES") and Ho.lastError == nil, "Trophies has RECORDS AND CURIOSITIES: " .. tostring(Ho.lastError))
   -- earned titles stay when the trait fades
   j.closeCalls = 12
   Ho.check(true)

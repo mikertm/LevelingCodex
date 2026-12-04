@@ -121,6 +121,7 @@ JourneyMirth.lua
 JourneyHonours.lua
 JourneyExplore.lua
 JourneyHolidays.lua
+JourneyWeather.lua
 JourneyAPI.lua
 Minimap.lua
 Tracking.lua
