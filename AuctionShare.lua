@@ -49,9 +49,9 @@ Sh.SERVE_FRESH, Sh.SERVE_COOLDOWN = 30 * 60, 3 * 60
 Sh.CATCHUP_AGE, Sh.CATCHUP_MAX = 2 * 60 * 60, 900
 -- catch-up: this session's ask, who served (anonymous: only whether it was you), what came in
 Sh.catchup = { askedAt = nil, servedAt = nil, serving = 0, got = 0, filed = 0, sent = 0, answered = false }
-local catchOrder = {}
+local catchOrder, catchHead = {}, 1 -- read from catchHead on (no table.remove from the front)
 
-local pending, order = {}, {}
+local pending, order, orderHead = {}, {}, 1
 local heard, senders, held, agree, strikes, muted = {}, {}, {}, {}, {}, {}
 Sh.muted = muted
 Sh.STRIKES = 5
@@ -226,7 +226,7 @@ end
 
 function Sh.setOn(on)
   ns.db().auctionNoShare = (not on) or nil
-  if on then joinTries = 0; Sh.join() else Sh.leave(); pending, order = {}, {} end
+  if on then joinTries = 0; Sh.join() else Sh.leave(); pending, order, orderHead = {}, {}, 1 end
 end
 
 ----------------------------------------------------------------------------
@@ -246,16 +246,19 @@ local function value(it) return (tonumber(it.low) or 0) * math.min(20, math.max(
 -- item gets its turn however many dear ones keep arriving (Michael, 2026-11-25: a sniper running
 -- for an hour should cover every item, not only the top of the list).
 local function refill()
-  local s, list = A().store(), {}
+  local s, list, t = A().store(), {}, now()
   for id, since in pairs(pending) do
     local it = s.items[id]
-    if type(it) == "table" and it.low then
+    -- only what could still go out: a reading that aged past Sh.FRESH, or became someone else's,
+    -- leaves the queue here instead of being sorted with the rest (a full scan queues every item)
+    local at = type(it) == "table" and tonumber(it.at)
+    if at and tonumber(it.low) and (tonumber(it.n) or 0) > 0 and it.shAt ~= at and not it.ator and t - at <= Sh.FRESH then
       list[#list + 1] = { id, value(it), type(since) == "number" and since or 0 }
     else
       pending[id] = nil
     end
   end
-  order = {}
+  order, orderHead = {}, 1
   if #list <= Sh.ORDER_SIZE then
     table.sort(list, function(a, b) return a[2] > b[2] end)
     for i, e in ipairs(list) do order[i] = e[1] end
@@ -290,12 +293,12 @@ end
 function Sh.build()
   local t, parts, len, ids = now(), {}, 3, {}
   while true do
-    if #order == 0 then
+    if orderHead > #order then
       if next(pending) == nil then break end
       refill()
-      if #order == 0 then break end
+      if orderHead > #order then break end
     end
-    local id = order[1]
+    local id = order[orderHead]
     local e = entry(id, t)
     if e then
       if len + #e + 1 > Sh.MAX_BYTES then break end
@@ -303,7 +306,7 @@ function Sh.build()
       ids[#ids + 1] = id
       len = len + #e + 1
     end
-    table.remove(order, 1)
+    orderHead = orderHead + 1
   end
   if #parts == 0 then return end
   return "P1;" .. table.concat(parts, "/"), ids
@@ -312,14 +315,14 @@ end
 -- The next catch-up message ("C1;"), from catchOrder.
 function Sh.buildCatchup()
   local t, parts, len, n = now(), {}, 3, 0
-  while #catchOrder > 0 do
-    local e = entry(catchOrder[1], t, Sh.CATCHUP_AGE)
+  while catchHead <= #catchOrder do
+    local e = entry(catchOrder[catchHead], t, Sh.CATCHUP_AGE)
     if e then
       if len + #e + 1 > Sh.MAX_BYTES then break end
       parts[#parts + 1] = e
       len, n = len + #e + 1, n + 1
     end
-    table.remove(catchOrder, 1)
+    catchHead = catchHead + 1
   end
   if #parts == 0 then return end
   return "C1;" .. table.concat(parts, "/"), n
@@ -445,7 +448,8 @@ end
 function Sh.take(id, low, n, at, sender)
   local t = now()
   local p = person(sender)
-  heard[id] = { low = low, t = t }
+  local hr = heard[id]
+  if hr then hr.low, hr.t = low, t else heard[id] = { low = low, t = t } end
   local it = A().store().items[id]
   if type(it) ~= "table" and not realItem(id) then
     Sh.stats.bad = Sh.stats.bad + 1
@@ -580,7 +584,7 @@ function Sh.startServing()
     end
   end
   table.sort(list, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
-  catchOrder = {}
+  catchOrder, catchHead = {}, 1
   for i = 1, math.min(#list, Sh.CATCHUP_MAX) do catchOrder[i] = list[i][1] end
   Sh.catchup.servedAt, Sh.catchup.serving = t, Sh.catchup.serving + 1
   sendRaw("S1;" .. b36(#catchOrder))
@@ -764,11 +768,11 @@ function ns.auctionShareDebugLines()
   for _ in pairs(pending) do q = q + 1 end
   return { "price sharing: " .. (Sh.on() and "on" or "off") .. ", channel " .. tostring(channelID or "none")
     .. ", sent " .. s.sentMsgs .. " messages / " .. s.sentItems .. " prices, " .. s.refused .. " refused, gap " .. gap .. " s, queued "
-    .. (q + #order) .. "; heard " .. s.got .. " from " .. s.peers .. " players: filed " .. s.filed .. ", older " .. s.older
+    .. (q + #order - orderHead + 1) .. "; heard " .. s.got .. " from " .. s.peers .. " players: filed " .. s.filed .. ", older " .. s.older
     .. ", held for a second sender " .. s.doubted .. ", bad " .. s.bad .. ", over the rate " .. s.flooded .. ", waiting to file " .. inboxSize() .. ", dropped from the inbox " .. (s.dropped or 0) .. ", from muted " .. (s.mutedMsgs or 0) .. ", muted " .. (s.muted or 0) .. " players; own echoes skipped " .. (s.echo or 0)
     .. (Sh.lastPeer and (", last new player " .. ns.plain(Sh.lastPeer)) or "")
     .. "; catch-up asked " .. tostring(Sh.catchup.askedAt) .. ", got " .. Sh.catchup.got .. ", filed " .. Sh.catchup.filed
-    .. ", served " .. Sh.catchup.serving .. " times / " .. Sh.catchup.sent .. " prices, waiting " .. #catchOrder
+    .. ", served " .. Sh.catchup.serving .. " times / " .. Sh.catchup.sent .. " prices, waiting " .. (#catchOrder - catchHead + 1)
     .. "; join tries " .. joinTries .. (Sh.joinFailed() and " (gave up)" or "") .. ", other channel types skipped " .. (s.otherDist or 0) }
 end
 

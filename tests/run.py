@@ -1244,6 +1244,7 @@ def main():
             runs.append(("WARRIOR/full/auction-big-scan", "WARRIOR", False, ["auctionBigScan"]))
             runs.append(("WARRIOR/full/auction-market", "WARRIOR", False, ["auctionMarket"]))
         runs.append(("WARRIOR/%s/auction-share" % variant, "WARRIOR", minimal, ["auctionShare"]))
+        runs.append(("WARRIOR/%s/auction-compact" % variant, "WARRIOR", minimal, ["auctionCompact"]))
         runs.append(("WARRIOR/%s/auction-per-char" % variant, "WARRIOR", minimal, ["auctionPerChar"]))
         runs.append(("WARRIOR/%s/journey-record" % variant, "WARRIOR", minimal, ["journeyRecord"]))
         runs.append(("WARRIOR/%s/journey-tab" % variant, "WARRIOR", minimal, ["journeyTab"]))

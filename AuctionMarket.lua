@@ -80,17 +80,13 @@ function M.row(id, bulk)
       if tr and math.max(newest or 0, earlier or 0) >= 2 then r.soldTrend = tr end
     end
   end
-  -- Read the last two ticks directly from it.tk without allocating a full ticks array per item
-  local tk = type(it) == "table" and type(it.tk) == "table" and it.tk or nil
-  local tkLen = tk and #tk or 0
-  if tkLen >= 6 then
-    local aT, aLow, aN = tonumber(tk[tkLen - 5]), tonumber(tk[tkLen - 4]), tonumber(tk[tkLen - 3])
-    local bT, bLow, bN = tonumber(tk[tkLen - 2]), tonumber(tk[tkLen - 1]), tonumber(tk[tkLen])
-    if aT and bT and aLow and bLow and (bT - aT <= 2 * 86400) then
-      r.move, r.moveAge = pct(bLow, aLow), bT - aT
-      r.wasN = aN or 0
-      if aN and aN > 0 then r.supply = pct(bN or 0, aN) end
-    end
+  -- the last two readings, read from the end of it.tk without the rest
+  local aT, aLow, aN, bT, bLow, bN
+  if type(it) == "table" and it.tk ~= nil then aT, aLow, aN, bT, bLow, bN = A().lastTicks(it) end
+  if aT and bT and aLow and bLow and (bT - aT <= 2 * 86400) then
+    r.move, r.moveAge = pct(bLow, aLow), bT - aT
+    r.wasN = aN or 0
+    if aN and aN > 0 then r.supply = pct(bN or 0, aN) end
   end
   -- Compute daily volatility directly from it.days without sorting or allocating a history array
   if type(it) == "table" and type(it.days) == "table" and (r.days or 0) >= 2 then
