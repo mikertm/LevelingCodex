@@ -18984,6 +18984,39 @@ function S.journeyVerse()
   Ho.check(true)
   check(#j.events == before and j.titlesSeen["deed:testdeed"], "a newly added deed already met is earned without a card")
   table.remove(Ho.DEEDS)
+  -- the line audit (2026-12-04): every placeholder filled, the first boss told once with its name,
+  -- a land opening not followed by the same land's name, and no star or moon overhead
+  local style = Vo.style
+  local t0 = J.now() - 30 * 86400
+  for _, v in ipairs({ "chronicle", "fireside", "bard" }) do
+    Vo.style = function() return v end
+    for l = 30, 45 do
+      local ev = {
+        { t = t0 + l * 3600, k = "flight", l = l, m = 1429, x = 50, y = 50, s = "Flew" },
+        { t = t0 + l * 3600 + 10, k = "flight", l = l, m = 1429, x = 50, y = 50, s = "Flew" },
+        { t = t0 + l * 3600 + 20, k = "flight", l = l, m = 1429, x = 50, y = 50, s = "Flew" },
+        { t = t0 + l * 3600 + 30, k = "quest", l = l, m = 1429, x = 50, y = 50, s = "Did", d = "Quest: Alpha" },
+        { t = t0 + l * 3600 + 40, k = "quest", l = l, m = 1429, x = 50, y = 50, s = "Did", d = "Quest: Beta" } }
+      local ok, prose = pcall(Vo.chapterProse, l, ev, nil, false)
+      check(ok and not prose:find("  ", 1, true) and not prose:find("%", 1, true) and not prose:find(" ,", 1, true),
+        "a chapter has no empty placeholder (" .. v .. " " .. l .. "): " .. tostring(prose))
+      check(ok and not prose:find("Alpha and Beta is", 1, true) and not prose:find("Alpha and Beta was", 1, true)
+        and not prose:find("Alpha and Beta has", 1, true), "two quest names never take a singular verb: " .. tostring(prose))
+    end
+  end
+  Vo.style = style
+  for _, pools in ipairs({ Vo.M, Vo.L, Vo.PREFACE }) do
+    for slot, t in pairs(pools) do
+      for _, voice in ipairs({ "chronicle", "fireside", "bard" }) do
+        for _, line in ipairs(t[voice] or {}) do
+          local low = line:lower()
+          if low:find("moonlight", 1, true) or low:find("stars overhead", 1, true) or low:find("full moon", 1, true)
+            or low:find("sky full of stars", 1, true) then bad = slot .. ": " .. line end
+        end
+      end
+    end
+  end
+  check(not bad, "no chapter line claims the sky overhead: " .. tostring(bad))
 end
 
 function S.journeyArms()

@@ -166,7 +166,7 @@ Hd.EVENTS = {
     words = { "winter veil", "greatfather", "metzen", "smokywood", "snow", "treats", "gift", "presents" },
     arrive = { "The Feast of Winter Veil began: Greatfather Winter's tree went up in Ironforge and Orgrimmar, and you were in %zone%",
       "Winter Veil came to Azeroth, with snowmen and gifts; you were out in %zone%",
-    "Snow on the rooftops and gifts under the tree: Winter Veil reached %zone%" },
+    "Garlands on the doors and gifts under the tree: Winter Veil reached %zone%" },
     quest = { "Spread Winter Veil cheer in %zone% (%quest%)", "A Winter Veil good deed in %zone%: %quest%",
       "Winter Veil in %zone%: %quest%, and a mug of something warm after" },
     level = { "Reached level %n% in %zone% with Winter Veil bells ringing in the capitals", "A Winter Veil gift to yourself: level %n%, in %zone%",

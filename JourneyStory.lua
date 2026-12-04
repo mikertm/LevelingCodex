@@ -61,7 +61,7 @@ local MORE_L = {
       "New land, %a%, and the first hour was mostly staring.", "You got to %a% and the map had a whole new corner.",
       "%a%. You didn't know a single road, and that was half the fun.", "Somebody pointed and said %a%, and off you went." },
     bard = { "Now sing of %a%, where no song of yours had gone.", "%a% unrolled like a new page of the world.",
-      "Strange hills, strange stars: this was %a%.", "The wind changed, and it smelled of %a%.",
+      "Strange hills, strange roads: this was %a%.", "The wind changed, and it smelled of %a%.",
       "A new land, %a%, took you in without a word." } },
   backLand = {
     chronicle = { "%a% appears again, as it did in chapter %r%.", "The record returns to %a% once more; chapter %r% first told of it.",
@@ -138,7 +138,7 @@ local MORE_L = {
     "Below the earth, %b% was brought low%w%.",
     "The record of the deep names %b% among the fallen%w%." },
     fireside = { "You and the party took down %b%%w%.", "In the dungeon, %b% met you, and lost%w%.",
-    "Down in the dark you met %b%, and %b% didn't enjoy it%w%.",
+    "Down in the dark you met %b%, and it didn't end well for them%w%.",
     "%b% went down%w%. The party cheered loud enough to wake the next boss." },
     bard = { "In halls of stone, %b% fell%w%.", "The deep places gave up %b%%w%.",
     "Where no sun reaches, %b% fell%w%.",
@@ -205,7 +205,7 @@ local MORE_L = {
   camp = {
     chronicle = { "%name% rested by a campfire.", "A campfire is recorded in this chapter." },
     fireside = { "A campfire, a sit-down, a bit of quiet.", "You stopped at a fire and let your feet rest." },
-    bard = { "Embers and stars, and a quiet hour between." } },
+    bard = { "Embers and quiet, and an hour between." } },
   flight = {
     chronicle = { "A new flight path was learned.", "%name% learned a new road through the air." },
     fireside = { "One more flight master on the map.", "You picked up a new flight path." },
@@ -247,7 +247,7 @@ local MORE_M = {
     bard = { "Brief and bright as a spark." } },
   titles = {
     chronicle = { "The chapter's quests include %t%.", "Among the quests completed: %t%." },
-    fireside = { "There was %t%, which you won't forget.", "%T%: this level's work." },
+    fireside = { "You won't forget %t% in a hurry.", "%T%: this level's work." },
     bard = { "%T%: worth a line in the song." } },
   chainDone = {
     chronicle = { "The chain of quests named %t% was brought to its end." },
@@ -292,7 +292,7 @@ local MORE_M = {
   night = {
     chronicle = { "Most of this chapter took place in the small hours." },
     fireside = { "Late nights, this level. The candle burned low.", "You played this one when sensible folk were asleep." },
-    bard = { "By moon and lamp this verse was sung." } },
+    bard = { "By lamp and late hour this verse was sung." } },
   morning = {
     chronicle = { "Most of this chapter took place in the early morning." },
     fireside = { "Early mornings, this level. Before the coffee, even." },
@@ -311,7 +311,7 @@ local MORE_M = {
     bard = { "Faster than before by %d%." } },
   slower = {
     chronicle = { "This chapter was %d% longer than the one before." },
-    fireside = { "This one took %d% longer than the last. No hurry.", "%D% more than the level before." },
+    fireside = { "%D% slower than last time. Nobody was timing you. Except this book.", "%D% more than the level before." },
     bard = { "Slower than before by %d%, and none the worse." } },
   firstFind = {
     chronicle = { "%S%: a first for %name%." },
@@ -365,7 +365,7 @@ local NEW = {
       "In %a%, under snow and hard frost, this chapter was written." },
     fireside = { "%a%: cold enough to freeze your breath on your beard.", "Snow in %a%. Snow everywhere. Snow in your boots.",
       "You spent this one stamping your feet to keep warm in %a%.", "%a%, all white and blue and bitter. You loved it anyway." },
-    bard = { "White on white the snows of %a% fell.", "The frost of %a% sang thin and high.",
+    bard = { "White on white lay the snows of %a%.", "The frost of %a% sang thin and high.",
       "In %a% the wind had teeth, and the snow had no end." } },
   climForest = {
     chronicle = { "This chapter was written under the trees of %a%.", "The woods of %a% surround this chapter." },
@@ -377,7 +377,7 @@ local NEW = {
     chronicle = { "Gloom hung over %a% throughout this chapter.", "%a% is a dark land, and this is a dark chapter." },
     fireside = { "%a%, where the sun never quite gets up.", "Creepy %a%. Every shadow had teeth.",
       "%a%: grey skies, grey trees, and things howling.", "You kept looking over your shoulder in %a%." },
-    bard = { "In %a% the light grows thin, and the shadows long.", "Mist and moaning, %a%, and the moon behind cloud.",
+    bard = { "In %a% the light grows thin, and the shadows long.", "Mist and moaning, %a%, and no light worth the name.",
       "Dark is %a%, and darker what walks there." } },
   climPlains = {
     chronicle = { "The open country of %a% is the setting of this chapter.", "Fields and wide skies of %a% fill this chapter." },
@@ -392,7 +392,7 @@ local NEW = {
       "Gold and red the dust of %a% rose." } },
   climSwamp = {
     chronicle = { "Mire and mist covered %a% in this chapter.", "The marshes of %a% are the setting of this chapter." },
-    fireside = { "%a%: damp, muddy, and full of things that bite.", "Fog over %a% every morning. Your boots never dried.",
+    fireside = { "%a%: damp, muddy, and full of things that bite.", "Mud over everything in %a%. Your boots never dried.",
       "%a% squelched. All of it.", "Mosquitoes the size of sparrows in %a%." },
     bard = { "Grey the waters of %a%, and grey the mist.", "In %a% the reeds whispered and the frogs sang." } },
   climJungle = {
@@ -511,7 +511,7 @@ local NEW = {
     bard = { "Death drew near and turned away empty-handed." } },
   -- firsts of the whole journal
   firstDungeon = {
-    chronicle = { "This chapter records the first dungeon of %name%.", "Here %name% entered a dungeon for the first time.",
+    chronicle = { "This chapter records the first dungeon of %name%.", "Here %name% first went down into a dungeon.",
     "Here is recorded %name%'s first descent into a dungeon." },
     fireside = { "Your first dungeon. Remember how nervous you were?", "First time in a dungeon. Torches, traps, and a lot of shouting.",
     "The first dungeon. You didn't know what a pull was yet.",
@@ -540,7 +540,7 @@ local NEW = {
     bard = { "First blood in the old war, and the banners stirred.",
     "The first foe of the other banner fell to the hero." } },
   firstDeath = {
-    chronicle = { "Here %name% fell for the first time.", "The first death of %name% is recorded in this chapter." },
+    chronicle = { "Here the record notes the first fall of %name%.", "The first death of %name% is recorded in this chapter." },
     fireside = { "Your first death. The grey world, the long walk. Welcome to Azeroth.", "The first time you died. Everyone remembers it." },
     bard = { "For the first time the grey gates opened, and you walked back out." } },
   firstRez = {
@@ -730,7 +730,7 @@ local NEW = {
   afternoon = {
     chronicle = { "Most of this chapter was written in the afternoons." },
     fireside = { "Lazy afternoons, this level.", "An afternoon level. Tea and quests." },
-    bard = { "Under the high sun of afternoon this verse was sung." } },
+    bard = { "Through the long afternoon this verse was sung." } },
   weekend = {
     chronicle = { "Most of this chapter was written at the weekend." },
     fireside = { "A weekend level. The best kind.", "Weekend play, this one. No alarms." },
@@ -750,20 +750,20 @@ local NEW = {
   -- how the chapter ended: the next level, when and where (a closer)
   dingDawn = {
     chronicle = { "Level %next% came at dawn, in %z%.", "The chapter closed at first light in %z%." },
-    fireside = { "And level %next% hit at dawn in %z%, with the birds.", "Level %next% came at sunrise in %z%. Worth the early start." },
+    fireside = { "And level %next% hit at dawn in %z%, with the birds.", "Level %next% came early in the morning in %z%. Worth the early start." },
     bard = { "With the dawn in %z% came level %next%.", "At first light in %z% the verse was ended." } },
   dingDay = {
-    chronicle = { "Level %next% was reached in %z%, in the full light of day.", "The chapter ended in %z% around midday." },
-    fireside = { "Level %next% came in %z%, middle of the day.", "Level %next% popped in %z% with the sun high." },
-    bard = { "Under the high sun of %z% came level %next%." } },
+    chronicle = { "Level %next% was reached in %z% during the working day.", "The chapter ended in %z% around midday." },
+    fireside = { "Level %next% came in %z%, middle of the day.", "Level %next% popped in %z%, halfway through the day." },
+    bard = { "With the day at its height in %z% came level %next%." } },
   dingDusk = {
     chronicle = { "Level %next% came at dusk, in %z%.", "The chapter closed in %z% as evening fell." },
-    fireside = { "Level %next% came at dusk in %z%. A good way to end a day.", "As the sun went down over %z%, level %next%." },
-    bard = { "At dusk in %z% the golden light of %next% fell.", "The evening star rose over %z%, and with it level %next%." } },
+    fireside = { "Level %next% came at dusk in %z%. A good way to end a day.", "As the day wound down in %z%, level %next%." },
+    bard = { "At dusk in %z% the verse of level %next% began.", "Evening came to %z%, and with it level %next%." } },
   dingNight = {
     chronicle = { "Level %next% came at night, in %z%.", "The chapter closed in %z% in the dark hours." },
     fireside = { "Level %next% came in %z%, well after dark.", "Late at night in %z%: level %next%, and then bed. Maybe." },
-    bard = { "By moonlight in %z% came level %next%." } },
+    bard = { "In the deep of the night in %z% came level %next%." } },
   dingQuest = {
     chronicle = { "Level %next% came with the completion of %t%.", "The chapter closed as %t% was handed in." },
     fireside = { "And handing in %t% tipped you over to level %next%.", "%t% was the one that did it: level %next%.",
@@ -913,10 +913,10 @@ local TOLD = {
     chronicle = { "Inns sheltered %name% along this stretch of the road." },
     bard = { "Ale and a warm hearth, and the road waiting at the door." } },
   dingDay = {
-    chronicle = { "Level %next% was attained in %z% in the daylight hours." },
-    bard = { "In the bright of day in %z%, level %next% was won." } },
+    chronicle = { "Level %next% was attained in %z% in the middle hours of the day." },
+    bard = { "In the full of the day in %z%, level %next% was won." } },
   dingNight = {
-    bard = { "The stars over %z% watched level %next% arrive.", "In the deep of night, in %z%, level %next% came quietly." } },
+    bard = { "Late in the night, %z% saw level %next% arrive.", "In the deep of night, in %z%, level %next% came quietly." } },
   mark10 = {
     bard = { "Ten verses sung, and the first choice of the heart." } },
   mark59 = {
@@ -978,7 +978,8 @@ St.JOINS = {
 }
 local LOWER = { You = true, The = true, A = true, An = true, There = true, Your = true, Some = true, Most = true,
   Much = true, Somebody = true, Someone = true, Another = true, Nobody = true,
-  Every = true, This = true, That = true, Few = true, Little = true }
+  Every = true, Few = true, Little = true }
+-- not "This" or "That": they point at the chapter ("After this, this was the chapter...")
 -- Only between things that happened (the deeper roads, company, finds: orders 4 and 7-8), never before a
 -- tally, a list of quests, the falls or the clock: "Later, the tally stands at..." and "Somewhere in there,
 -- no chapter had hurt this much" read wrong.
@@ -1159,7 +1160,13 @@ Vo.noticers[#Vo.noticers + 1] = function(c)
   for k in pairs(here) do
     -- the very first chapter's death is nothing special to say twice
     if not before[k] and not (k == "death" and c.l <= 2) then
-      c.add(FIRST_PRI[k], 3.5, FIRSTS[k])
+      if k == "boss" and #c.bosses == 1 and type(c.bosses[1]) == "string" then
+        -- the first boss with its name, so the boss line doesn't say it again
+        c.add(FIRST_PRI[k], 3.5, "firstBossNamed", { b = c.bosses[1], B = capital(c.bosses[1]) })
+        c.drop("deep")
+      else
+        c.add(FIRST_PRI[k], 3.5, FIRSTS[k])
+      end
       -- the first time says it better than the everyday line
       if k == "rez" then c.drop("rez") elseif k == "dungeon" then c.drop("dark") elseif k == "duel" then c.drop("duel") end
     end
@@ -1386,7 +1393,7 @@ St.LEVEL_SIT = {
     "New land, new level: %lvl% in %zone%" },
   night = { "Level %lvl% in %zone%, long after midnight", "Dinged %lvl% in %zone% while the rest of the world slept",
     "Reached level %lvl% in %zone% by candlelight",
-    "Level %lvl% in %zone%, under a sky full of stars",
+    "Level %lvl% in %zone%, long after most sensible folk were asleep",
     "The night shift paid off: level %lvl% in %zone%" },
   rested = { "Level %lvl% in %zone%, carried on a good night's rest", "Rested and ready: level %lvl% in %zone%",
     "Level %lvl% in %zone%, fresh from the inn and full of vigour",
@@ -1485,7 +1492,7 @@ Vo.M.campObjs = {
 Vo.M.campSleep = {
   chronicle = { "%name% slept in the old sleeping bag %n%, and woke the better for it.", "The sleeping bag was unrolled %n%." },
   fireside = { "Out came the sleeping bag %n%. Old, but still good.", "You napped in that sleeping bag %n%, and the experience came easier after." },
-  bard = { "The old bag was unrolled %n%, and sleep was sweet beneath the stars.", "Wrapped in the old bag %n%, you dreamed the road ahead." } }
+  bard = { "The old bag was unrolled %n%, and sleep was sweet by the embers.", "Wrapped in the old bag %n%, you dreamed the road ahead." } }
 Vo.M.campDeep = {
   chronicle = { "Once, %name% slept until no more rest could be had.", "%name% reached the deepest rest the bag allows." },
   fireside = { "One night you slept so well the bag had nothing more to give.", "Three times rested, once. You needed it." },
