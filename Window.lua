@@ -902,11 +902,18 @@ local function roadStrip(V, y)
     local l = first + i
     local x = i * (cw + gap)
     local here = l == V
-    box(x, y, cw, ch, here and C.parch or C.panel, here and C.gold or C.edgeSoft)
-    if l == me and not here then rect(x + 1, y + 1, cw - 2, 2, C.gold) end
-    local ink = here and C.ink or (l < me and C.dim or C.light)
+    box(x, y, cw, ch, C.panel, here and C.gold or C.edgeSoft)
+    if here then
+      local a = C.accent or C.gold
+      rect(x + 1, y + 1, cw - 2, ch - 2, { a[1], a[2], a[3], 0.16 })
+      rect(x + 1, y + 1, cw - 2, 3, C.gold)
+      rect(x + 1, y + ch - 4, cw - 2, 3, C.gold)
+    elseif l == me then
+      rect(x + 1, y + 1, cw - 2, 2, C.gold)
+    end
+    local ink = (here and C.light) or (l < me and C.dim or C.light)
     T((l == me and "YOU  " or "") .. "LEVEL " .. l, x + 4, y + 8, cw - 8, "label",
-      here and C.inkSoft or (l == me and C.gold or C.dim), "CENTER")
+      (here or l == me) and C.gold or C.dim, "CENTER")
     local tip = {}
     local h, r = ns.talentAt(l)
     local t = ns.trainAt(l)
@@ -1043,27 +1050,102 @@ end
 renderers.talents = function(V) return ns.renderTalents(V) end
 
 -- Trainer visits as a timeline: a gold line down the left, a medallion with each visit's level, the
--- visit at the shown level on paper, the ones behind you dimmed.
+-- visit at the shown level lit in the accent, the ones behind you folded and dimmed.
+-- What your spellbook holds: lower(name) -> highest rank seen (0 = the book gives no rank), or nil
+-- when the client can't list it. Modern C_SpellBook first, then the classic tab calls.
+local WARM = { 1, 0.62, 0.25, 1 }
+
+local function knownSpells()
+  local seen, any = {}, false
+  local function note(name, sub)
+    if type(name) ~= "string" or name == "" then return end
+    any = true
+    local key = name:lower()
+    local r = type(sub) == "string" and tonumber(sub:match("(%d+)")) or 0
+    if (seen[key] or -1) < r then seen[key] = r end
+  end
+  local SB = C_SpellBook
+  if SB and SB.GetNumSpellBookSkillLines and SB.GetSpellBookSkillLineInfo and SB.GetSpellBookItemName then
+    local bank = (Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player) or 0
+    local ok, n = pcall(SB.GetNumSpellBookSkillLines)
+    for l = 1, (ok and tonumber(n)) or 0 do
+      local ok2, info = pcall(SB.GetSpellBookSkillLineInfo, l)
+      if ok2 and type(info) == "table" then
+        local off, cnt = tonumber(info.itemIndexOffset) or 0, tonumber(info.numSpellBookItems) or 0
+        for i = off + 1, off + cnt do
+          local ok3, name, sub = pcall(SB.GetSpellBookItemName, i, bank)
+          if ok3 then note(name, sub) end
+        end
+      end
+    end
+  end
+  if not any and GetNumSpellTabs and GetSpellTabInfo and GetSpellBookItemName then
+    local ok, n = pcall(GetNumSpellTabs)
+    for tab = 1, (ok and tonumber(n)) or 0 do
+      local ok2, _, _, off, cnt = pcall(GetSpellTabInfo, tab)
+      off, cnt = tonumber(off) or 0, tonumber(cnt) or 0
+      if ok2 then
+        for i = off + 1, off + cnt do
+          local ok3, name, sub = pcall(GetSpellBookItemName, i, BOOKTYPE_SPELL or "spell")
+          if ok3 then note(name, sub) end
+        end
+      end
+    end
+  end
+  return any and seen or nil
+end
+ns.knownSpells = knownSpells
+
+-- One trainer line against the spellbook: true = learned, false = not yet, nil = can't tell (no
+-- spellbook, or a book that shows no ranks for a rank above 1).
+local function spellLearned(known, line)
+  if not known then return nil end
+  local name, rank = plain(line):match("^(.-)%s*%(Rank (%d+)%)%s*$")
+  name = (name or plain(line)):lower()
+  rank = tonumber(rank)
+  local have = known[name]
+  if have == nil then
+    -- a spell the book lists under another heading or hides (some passives): asking by name only
+    -- answers for spells you know
+    local byName = plain(line):gsub("%s*%(Rank %d+%)%s*$", "")
+    local function ask(fn) if type(fn) ~= "function" then return nil end local ok, v = pcall(fn, byName) return ok and v or nil end
+    if not (ask(C_Spell and C_Spell.GetSpellInfo) or ask(GetSpellInfo)) then return false end
+    have = 0
+  end
+  if not rank or rank <= 1 or have >= rank then return true end
+  if have == 0 then return nil end
+  return false
+end
+
 renderers.trainer = function(V)
   local me = tonumber(UnitLevel("player")) or 1
   local list = {}
   for _, t in ipairs(ns.trainVisits()) do list[#list + 1] = t end
   table.sort(list, function(a, b) return a.level < b.level end)
-  local left, spells, nextAt = 0, 0, nil
+  local known = knownSpells()
+  local left, spells, nextAt, owed = 0, 0, nil, 0
   for _, t in ipairs(list) do
+    t.state = {}
     if t.level > me then
       left = left + 1
       spells = spells + #t.spells
       nextAt = nextAt or t.level
+    else
+      for k, sp in ipairs(t.spells) do
+        t.state[k] = spellLearned(known, sp)
+        if t.state[k] == false then owed = owed + 1 end
+      end
     end
   end
-  local y = pageHeader("TRAINER VISITS", "Every new spell and rank, by level", nextAt and ("NEXT: LV " .. nextAt) or "ALL TRAINED",
-    nextAt and C.gold or C.green)
+  local tag, tagColor = nextAt and ("NEXT: LV " .. nextAt) or "ALL TRAINED", nextAt and C.gold or C.green
+  if owed > 0 then tag, tagColor = owed .. " TO TRAIN", C.orange or WARM end
+  local y = pageHeader("TRAINER VISITS", "Every new spell and rank, by level", tag, tagColor)
   -- three figures
   local tiles = {
     { "VISITS AHEAD", tostring(left), "on your path" },
-    { "SPELLS AND RANKS", tostring(spells), "still to learn" },
-    { "NEXT VISIT", nextAt and ("Level " .. nextAt) or "-", nextAt and (nextAt - me == 1 and "at your next level" or ("in " .. (nextAt - me) .. " levels")) or "nothing left" },
+    { "SPELLS AND RANKS", tostring(spells + owed), owed > 0 and (owed .. " you can train now") or "still to learn" },
+    owed > 0 and { "NEXT VISIT", "Now", "your level has new ranks" }
+      or { "NEXT VISIT", nextAt and ("Level " .. nextAt) or "-", nextAt and (nextAt - me == 1 and "at your next level" or ("in " .. (nextAt - me) .. " levels")) or "nothing left" },
   }
   local tw = math.floor((W - 16) / 3)
   for i, tile in ipairs(tiles) do
@@ -1071,23 +1153,36 @@ renderers.trainer = function(V)
     box(x, y, tw, 58, C.panel, C.edgeSoft)
     T(tile[1], x + 12, y + 9, tw - 24, "label", C.gold)
     T(tile[2], x + 12, y + 24, tw - 24, "head", C.light)
-    T(tile[3], x + tw - 12 - 140, y + 30, 140, "small", C.dim, "RIGHT")
+    T(tile[3], x + tw - 12 - 160, y + 30, 160, "small", C.dim, "RIGHT")
   end
   y = y + 72
+  if not known then
+    y = y + T("Levels you have reached show as Reached: the game didn't list your spellbook, so the Codex can't tell what you trained.",
+      0, y, W, "small", C.dim) + 10
+  end
   local lineX = 22
   local first = y
   for _, t in ipairs(list) do
     local here = t.level == V
-    local done = t.level <= me and not here
+    local reached = t.level <= me
+    local missing = 0
+    for k = 1, #t.spells do if t.state[k] == false then missing = missing + 1 end end
+    local unsure = false
+    for k = 1, #t.spells do if reached and t.state[k] == nil then unsure = true end end
+    local trained = reached and missing == 0 and not unsure
+    local fold = reached and not here and missing == 0
     local top = y
     local cx = 50
     y = y + 12
-    T("LEVEL " .. t.level .. (here and "  -  THIS LEVEL" or (done and "  -  done" or "")), cx + 14, y, W - cx - 28, "label",
-      here and C.ink or (done and C.dim or C.gold))
-    if done then kit().pill(ns.ui, "TRAINED", W - 86, y - 3, 70, C.green, 18)
-    elseif t.level == nextAt and not here then kit().pill(ns.ui, "NEXT", W - 86, y - 3, 70, C.gold, 18) end
+    local status = here and "  -  THIS LEVEL" or (trained and "  -  trained" or (fold and "  -  reached" or ""))
+    T("LEVEL " .. t.level .. status, cx + 14, y, W - cx - 28, "label",
+      here and C.gold or (fold and C.dim or C.gold))
+    if missing > 0 then kit().pill(ns.ui, missing .. " TO TRAIN", W - 106, y - 3, 90, C.orange or WARM, 18)
+    elseif trained then kit().pill(ns.ui, "TRAINED", W - 86, y - 3, 70, C.green, 18)
+    elseif reached then kit().pill(ns.ui, "REACHED", W - 86, y - 3, 70, C.dim, 18)
+    elseif t.level == nextAt then kit().pill(ns.ui, "NEXT", W - 86, y - 3, 70, C.gold, 18) end
     y = y + 20
-    if done then
+    if fold then
       -- a visit behind you folds to one line of what it taught (hover for the notes)
       local names = {}
       for _, sp in ipairs(t.spells) do names[#names + 1] = plain(sp) end
@@ -1096,14 +1191,22 @@ renderers.trainer = function(V)
       for k, sp in ipairs(t.spells) do
         notes[#notes + 1] = plain(sp) .. ((t.notes and t.notes[k] and t.notes[k] ~= "") and (": " .. plain(t.notes[k])) or "")
       end
-      ns.ui.hit(cx, top, W - cx, h + 34, "Level " .. t.level .. " (trained)", table.concat(notes, "\n"))
+      ns.ui.hit(cx, top, W - cx, h + 34, "Level " .. t.level .. (trained and " (trained)" or " (reached)"), table.concat(notes, "\n"))
       y = y + h + 2
     else
-      y = y + spellIconsGrid(t, y, cx + 16, W - cx - 32, not here) + 6
+      y = y + spellIconsGrid(t, y, cx + 16, W - cx - 32, true) + 6
     end
-    box(cx, top, W - cx, y - top, here and C.parch or C.panel, here and C.edge or C.edgeSoft)
+    -- the shown level: a dark card lit in the theme's accent with a gold edge (paper read as a white
+    -- block on these small cards); a visit you still owe gets an orange edge
+    local edge = here and C.gold or (missing > 0 and (C.orange or WARM) or C.edgeSoft)
+    box(cx, top, W - cx, y - top, C.panel, edge)
+    if here then
+      local a = C.accent or C.gold
+      rect(cx + 1, top + 1, W - cx - 2, y - top - 2, { a[1], a[2], a[3], 0.12 }, "border", 1)
+      rect(cx + 1, top + 1, 3, y - top - 2, C.gold, "border", 2)
+    end
     -- the medallion on the line
-    local mc = here and C.gold or (done and C.dim or C.goldDim or C.gold)
+    local mc = here and C.gold or (fold and C.dim or C.goldDim or C.gold)
     local my = top + 10
     rect(lineX - 14, my, 28, 28, { 0, 0, 0, 0.75 }, "border", 2)
     A.book.frame(ns.ui, lineX - 14, my, 28, 28, { mc[1], mc[2], mc[3], 0.9 }, 3)

@@ -1189,6 +1189,7 @@ def main():
                 runs.append(("%s/full/no-art" % cls, cls, False, NOART))
         runs.append(("WARRIOR/%s/prof" % variant, "WARRIOR", minimal, PROF))
         runs.append(("WARRIOR/%s/class-trainer" % variant, "WARRIOR", minimal, ["login", "classTrainer"]))
+        runs.append(("WARRIOR/%s/trainer-known" % variant, "WARRIOR", minimal, ["login", "trainerKnown"]))
         runs.append(("WARRIOR/%s/prof-trainer" % variant, "WARRIOR", minimal, ["login", "profTrainer"]))
         runs.append(("WARRIOR/%s/vendor-junk" % variant, "WARRIOR", minimal, ["vendorJunk"]))
         runs.append(("WARRIOR/%s/vendor-repair" % variant, "WARRIOR", minimal, ["vendorRepair"]))

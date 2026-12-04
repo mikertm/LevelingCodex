@@ -231,40 +231,63 @@ local function titlesCard(V, y)
   if #list == 0 then
     y = y + U.T("No titles yet. Keep going: the journal is watching what kind of hero you are.", 10, y, W - 20, "small", C.inkSoft) + 8
   end
-  local group
-  local col = 0
-  local cw = math.floor((W - 20) / 2)
+  -- one fold row per group; one group open at a time (the one you wear from, until you pick another)
+  local groups, byGroup = {}, {}
   for _, t in ipairs(list) do
-    if t[3] ~= group then
-      if col == 1 then y = y + 20; col = 0 end
-      group = t[3]
-      y = y + 4
-      U.T(group:upper(), 10, y, W - 20, "small", C.gold)
-      y = y + 16
-    end
-    local x = 10 + col * cw
-    local on = worn == t[1]
-    U.T((on and "> " or "") .. plain(t[1]), x + 4, y, cw - 8, "small", on and C.gold or (C.ink or C.light))
-    U.hit(x, y - 3, cw, 19, plain(t[1]), t[4] .. (on and "\nYou wear it now." or "\nClick to wear it."),
-      function() Ho.wear(t[1]); ns.ui.refresh() end, "Title " .. plain(t[1]))
-    col = col + 1
-    if col == 2 then col = 0; y = y + 20 end
+    if not byGroup[t[3]] then byGroup[t[3]] = {}; groups[#groups + 1] = t[3] end
+    table.insert(byGroup[t[3]], t)
   end
-  if col == 1 then y = y + 20 end
+  local wornGroup
+  for _, t in ipairs(list) do if t[1] == (type(worn) == "string" and worn or shown) then wornGroup = t[3] end end
+  if Ho.openGroup == nil then Ho.openGroup = wornGroup or false end
+  local cw = math.floor((W - 20) / 2)
+  local function foldRow(label, count, open, key, tip, onClick, mark)
+    U.rect(10, y + 20, W - 20, 1, C.inkSoft or C.dim)
+    U.fold(open, 10, y + 2)
+    U.T(label, 32, y + 3, W - 140, "small", C.gold)
+    U.T(mark and (mark .. "  -  " .. count) or count, W - 160, y + 3, 150, "small", C.inkSoft or C.dim, "RIGHT")
+    U.hit(10, y, W - 20, 20, label, tip, onClick, key)
+    y = y + 24
+  end
+  for _, g in ipairs(groups) do
+    local items = byGroup[g]
+    local open = Ho.openGroup == g
+    foldRow(g:upper(), #items == 1 and "1 title" or (#items .. " titles"), open, "Titles " .. g,
+      open and "Click to fold these titles away." or "Click to see these titles.",
+      function() Ho.openGroup = (Ho.openGroup ~= g) and g or false; ns.ui.refresh() end,
+      g == wornGroup and "wearing one" or nil)
+    if open then
+      local col = 0
+      for _, t in ipairs(items) do
+        local x = 10 + col * cw
+        local on = worn == t[1]
+        U.T((on and "> " or "") .. plain(t[1]), x + 22, y, cw - 26, "small", on and C.gold or (C.ink or C.light))
+        U.hit(x + 18, y - 3, cw - 18, 19, plain(t[1]), t[4] .. (on and "\nYou wear it now." or "\nClick to wear it."),
+          function() Ho.wear(t[1]); ns.ui.refresh() end, "Title " .. plain(t[1]))
+        col = col + 1
+        if col == 2 then col = 0; y = y + 20 end
+      end
+      if col == 1 then y = y + 20 end
+      y = y + 4
+    end
+  end
   local locked = Ho.locked(j)
   if #locked > 0 then
-    y = y + 6
-    U.T("NOT YET EARNED", 10, y, W - 20, "small", C.dim)
-    y = y + 16
-    col = 0
-    for _, t in ipairs(locked) do
-      local x = 10 + col * cw
-      U.T(plain(t[1]), x + 4, y, cw - 8, "small", C.dim)
-      U.hit(x, y - 3, cw, 19, plain(t[1]), t[2], nil, "Locked " .. plain(t[1]))
-      col = col + 1
-      if col == 2 then col = 0; y = y + 20 end
+    local open = Ho.openLocked == true
+    foldRow("NOT YET EARNED", #locked .. " to earn", open, "Titles not yet earned",
+      open and "Click to fold these away." or "Titles for deeds still ahead of you.",
+      function() Ho.openLocked = not open; ns.ui.refresh() end)
+    if open then
+      local col = 0
+      for _, t in ipairs(locked) do
+        local x = 10 + col * cw
+        U.T(plain(t[1]), x + 22, y, cw - 26, "small", C.dim)
+        U.hit(x + 18, y - 3, cw - 18, 19, plain(t[1]), t[2], nil, "Locked " .. plain(t[1]))
+        col = col + 1
+        if col == 2 then col = 0; y = y + 20 end
+      end
+      if col == 1 then y = y + 20 end
     end
-    if col == 1 then y = y + 20 end
   end
   return y + 8
 end
