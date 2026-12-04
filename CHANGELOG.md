@@ -3,6 +3,8 @@
 ## v0.37.4
 
 - **Craft it or sell the materials?** Select a recipe in the crafting window and, right under its reagents, the Codex shows what the item sells for at the auction house after the 5% cut, what its materials cost (the cheapest listing from your scans, or the vendor's price for vials, thread and dye) and a clear verdict: Craft it, or Sell the materials, with the profit or loss per craft in coins and as a percentage. It adds up the profit for everything your bags can make, compares against the vendor when a vendor pays more or the item has no auction price yet, and tells you when the item's price is over a day old. Scan the auction house to price anything it doesn't know yet. Turn it off under Settings > Helpers > Professions.
+- Fixed: the quest guide kept saying "Fly to Farholde Keep" after you logged in or hearthed into the keep. A Fly step now counts as done anywhere in its destination town, not only next to the flight master.
+- Fixed: "Watch out here" no longer warns about friendly NPCs the guide sends you to, such as Farholde Keep's flight master.
 
 ## v0.37.3
 

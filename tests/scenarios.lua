@@ -7639,6 +7639,27 @@ function S.questRivergladesPreviewProgress()
   check(not completeBadge(), "accepting one Riverglades quest does not complete the rest of the guide")
 end
 
+-- Reported from the game (2026-12-04): logged in at the Farholde Keep inn, about 110 yd from the
+-- flight master, and the Riverglades guide still said "Fly to Farholde Keep" at 0%. A Fly step only
+-- counted as done within 35 yd of its flight master, which a flight lands you at but an inn doesn't.
+function S.questFlyAlreadyThere()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 42, 2548, 62.8, 82.4
+  S.login()
+  MOCK.advance(1)
+  local row = MOCK.ns.quests.current()
+  check(row and row.section.id == "riverglades-shroud", "the Riverglades guide is current: " .. tostring(row and row.section.id))
+  check(row and row.step.type ~= "fly", "standing in Farholde Keep passes its Fly step: " .. tostring(row and row.key))
+  check(not questText(questViewer(), "Fly to Farholde Keep"), "the window no longer says Fly to Farholde Keep")
+  local frame = questViewer()
+  for _ = 1, 8 do
+    if questText(frame, "Fly to Farholde Keep") then break end
+    click(frame, "Back")
+    MOCK.advance(0.3)
+  end
+  check(questText(questViewer(), "Fly to Farholde Keep"), "looking back at the Fly step")
+  check(not questText(questViewer(), "Gretchen Mayberry"), "the keep's own flight master isn't an elite to watch out for")
+end
+
 function S.questClassCatchup()
   classSideFixture()
   MOCK.level = 31

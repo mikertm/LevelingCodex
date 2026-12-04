@@ -1118,7 +1118,7 @@ def main():
                              "questDetour", "questCrossZoneResume", "questZoneResume", "questLoginResume",
                              "questHistoryResume", "questAlternateRoutes", "questLochHistory", "questLochReady",
                              "questLochFlight", "questLochBingles", "questWestfallDetour", "questDetourLibrary",
-                             "questDungeonContent", "questDungeonPlan", "questGrey", "questLoginWetlandsLocal", "questAlternateSharedPickup", "questSouthshoreTurnin", "questPinCapacity", "questLibraryResume", "questRivergladesPreviewProgress",
+                             "questDungeonContent", "questDungeonPlan", "questGrey", "questLoginWetlandsLocal", "questAlternateSharedPickup", "questSouthshoreTurnin", "questPinCapacity", "questLibraryResume", "questRivergladesPreviewProgress", "questFlyAlreadyThere",
                              "questIntegrationAuto", "questIntegrationTracker", "questIntegrationDB", "questIntegrationNearest",
                              "questIntegrationNearestItem", "questIntegrationNearestPart", "questIntegrationNearestError",
                              "questIntegrationTrackerLive", "questIntegrationNearestFallback", "questIntegrationNearestCleared",

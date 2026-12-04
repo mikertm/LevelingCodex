@@ -25,6 +25,8 @@ local index, level, resumeAt
 local inWorld = true
 local lastZone, checkLocalOnLog
 local RADIUS = 35
+-- How near a Fly step's flight master counts as being in its town already.
+local FLY_TOWN = 200
 local ARRIVAL = { ["goto"] = true, fly = true, hearth = true }
 local PHASE = { prepare = 1, inside = 2, after = 3 }
 
@@ -662,6 +664,12 @@ local function state(row, skips, blockedQuests, later, map, x, y)
       return "pending"
     end
     if dist and dist <= RADIUS then
+      visited[row.key] = true
+      return "done"
+    end
+    -- A Fly step sits at its destination's flight master: anywhere in that town (the inn you
+    -- logged out at, a hearth there) you have already arrived, so it's passed too.
+    if dist and dist <= FLY_TOWN and s.type == "fly" and not Q.inFlight() then
       visited[row.key] = true
       return "done"
     end
