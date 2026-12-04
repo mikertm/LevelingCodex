@@ -2470,8 +2470,8 @@ local lm = (function()
 
   local steps = {
     -- Keep the approach off the Loch Modan map until the first local step.
-    errand({ "HUMAN" }, carried(accept(353, sw("Grimand Elmore", 59.7, 33.8),
-      "If you did Elmore's Task in Elwynn, take Grimand Elmore's package in the Dwarven District, beside the tram. Otherwise use Next."))),
+    errand({ "HUMAN" }, with({ ifDone = 1097 }, carried(accept(353, sw("Grimand Elmore", 59.7, 33.8),
+      "Elmore's Task is done: take Grimand Elmore's package in the Dwarven District, beside the tram.")))),
     action("goto", nil, "Reach Ironforge via the Deeprun Tram in Stormwind's Dwarven District. If you are in Kalimdor, take the Auberdine ship to Stormwind. Use Next on the tram's Ironforge platform, or in Dun Morogh."),
     errand(byTram, accept(6661, nil, "Monty stands on the Ironforge platform of the tram. Take his Rat Catcher's Flute.")),
     errand(byTram, objectiveAt(6661, nil, "Play the flute next to the Deeprun Rats on the platform and along the tracks, then lead five of them back to Monty.",
@@ -2479,8 +2479,8 @@ local lm = (function()
     errand(byTram, finish(6661, nil, "Give Monty the rats and his flute back. Leave his brother's carton for a later trip.")),
     errand(byTram, accept(2039, at("Gnoarn", 69.2, 50.5, ironforge), "From level 12, Gnoarn in Tinker Town, by the tram, sends you to Bingles in Loch Modan.")),
     action("goto", at(nil, 86.28, 48.81, dunMorogh), "If you know the flight from Ironforge to Thelsamar, take it. Otherwise follow the Dun Morogh road east past Gol'Bolar Quarry to South Gate Outpost and enter the tunnel."),
-    errand(byRoad, carried(accept(414, at("Mountaineer Barleybrew", 86.28, 48.81, dunMorogh),
-      "If you finished Shimmer Stout, Barleybrew has a cask for Kadrell in Thelsamar. Otherwise use Next."))),
+    errand(byRoad, with({ ifDone = 413 }, carried(accept(414, at("Mountaineer Barleybrew", 86.28, 48.81, dunMorogh),
+      "Shimmer Stout is done: Barleybrew has a cask for Kadrell in Thelsamar.")))),
     taxi("getfp", thorgrum, "Thelsamar, Loch Modan",
       "From the Loch Modan end of South Gate Pass, take the north-east road to Thelsamar. Learn the flight path from Thorgrum Borrelson."),
     accept(418, vidra, "Find Vidra inside the Stoutlager Inn. Loot boars, bears and spiders as you travel between hubs, then top up on the way back to town."),
@@ -2615,7 +2615,7 @@ local lm = (function()
     finish(86614, khara, "Bring the hair clip to Khara on the west-shore dock."),
     finish(298, jern, "Follow the west-shore road south to Thelsamar and hand Ironband's report to Jern."),
     -- Report to Ironforge: an errand on the way out through Ironforge (2026-11-12 audit).
-    accept(301, jern, "Jern sends the report on to Prospector Stormpike in Ironforge, on your way to the tram and the southern zones. Use Next if he has nothing for you."),
+    with({ ifDone = 298 }, accept(301, jern, "Jern sends the report on to Prospector Stormpike in Ironforge, on your way to the tram and the southern zones.")),
     taxi("fly", gryth, "Ironforge, Dun Morogh",
       "Fly to Ironforge from Thorgrum. Without that flight path, take the road west through South Gate Pass and Dun Morogh."),
     finish(301, at("Prospector Stormpike", 74.64, 11.74, ironforge),
