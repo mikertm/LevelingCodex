@@ -791,7 +791,8 @@ function T.post(row)
   last.post = { name = row.name, qty = qty, price = sell.price, deposit = deposit }
   T.logTrade("post", row.id, row.name, qty, sell.price, deposit)
   notePosted(row.id, sell.price, qty)
-  notes.relist[row.id] = nil
+  -- an item (not a commodity) posts one piece a click: the rest stay RELIST until the last is up
+  if qty >= (tonumber(row.count) or qty) then notes.relist[row.id] = nil end
   ns.sayAs("auction", "Posted " .. qty .. " " .. Q.plain(row.name) .. " at " .. ns.money(sell.price) .. " each"
     .. (deposit and deposit > 0 and (" (deposit " .. ns.money(deposit) .. ")") or "") .. ".")
   return "posted"
@@ -1550,6 +1551,67 @@ function T.isRelist(id)
   local t = id and tonumber(T.notes().relist[id])
   return t and stamp() - t < 7 * 86400 or false
 end
+
+-- One-click relist run: the auctions that came back (expired, or cancelled after an undercut) and
+-- sit in your bags, the most valuable first, each repriced against what's listed now (Quick Sell's
+-- price: live check, undercut, pricing mode). T.relistNext() posts the next one; it runs only from a
+-- click (a button's OnClick or the key binding), like every post. An item a vendor now pays more
+-- for is left out of the run and counted (vendor). T.relistRun keeps this visit's run together while
+-- a stack of gear posts one piece a click.
+T.relistRun = {}
+function T.relistRows()
+  local out, vendor = {}, {}
+  for _, row in ipairs(T.sellable(false)) do
+    if (row.relist or T.relistRun[row.id]) and not row.kept then
+      T.relistRun[row.id] = true
+      if row.sell and row.sell.blocked then vendor[#vendor + 1] = row else out[#out + 1] = row end
+    end
+  end
+  return out, vendor
+end
+-- What the run would post: n rows, value (at Quick Sell prices), net after the cut and deposits.
+function T.relistSummary()
+  local rows, vendor = T.relistRows()
+  local value, net = 0, 0
+  for _, row in ipairs(rows) do
+    local n = T.sellNet(row, row.sell)
+    if n then value, net = value + n.gross, net + n.net end
+  end
+  return { n = #rows, value = value, net = net, vendor = #vendor, rows = rows, next = rows[1] }
+end
+function T.relistNext()
+  local row = T.relistRows()[1]
+  if not row then
+    ns.sayAs("auction", "No returned auctions in your bags to relist.")
+    return "none"
+  end
+  if not T.available() then
+    ns.sayAs("auction", "Open the auction house to relist.")
+    return "failed"
+  end
+  local result = T.post(row)
+  if result == "posted" then
+    local left = #(T.relistRows())
+    ns.sayAs("auction", left > 0 and (left .. " more to relist: click Relist next again.") or "That was the last returned auction.")
+  end
+  T.refresh()
+  return result
+end
+-- Prices the run's items in the background (live checks), so each click posts at once.
+function T.relistPrecheck()
+  if not T.liveFirst() then return 0 end
+  local ids = {}
+  for _, row in ipairs((T.relistRows())) do
+    if not T.liveCheck(row.id) and not T.sellChecking(row.id) then ids[#ids + 1] = row.id end
+  end
+  if #ids > 0 then T.checkSellPrices(ids, true) end
+  return #ids
+end
+-- The key binding's button (CLICK LevelingCodexRelistNext:LeftButton): a key press is a click, so
+-- the post may run from it.
+local relistButton = CreateFrame("Button", "LevelingCodexRelistNext", UIParent)
+relistButton:Hide()
+relistButton:SetScript("OnClick", function() T.relistNext() end)
 
 -- What a deal's search saw goes into the prices: a deal that is gone (none listed, or none cheap
 -- enough any more) leaves the Deals list instead of staying as "Gone".
@@ -2440,7 +2502,18 @@ function ns.startAuctionTrade()
       mine.list, mine.queue, mine.waiting, mine.checking = {}, {}, nil, nil
       T.resetSellChecks()
       visit.spent, visit.buys, visit.est = 0, 0, 0
+      T.relistRun = {}
       ns.after(0.5, T.queryOwned)
+      -- returned auctions in your bags: say so once a visit and price them for the run
+      ns.after(2, function()
+        if not ns.auction.isOpen() then return end
+        local r = T.relistSummary()
+        if r.n > 0 then
+          ns.sayAs("auction", r.n .. (r.n == 1 and " returned auction is" or " returned auctions are") .. " in your bags (about "
+            .. ns.money(r.net) .. " after the cut). Quick Sell > Relist next posts them at today's price, one click each.")
+          T.relistPrecheck()
+        end
+      end)
     elseif event == "AUCTION_HOUSE_CLOSED" then
       if popup then popup:Hide() end
       popupID = nil
@@ -2451,6 +2524,7 @@ function ns.startAuctionTrade()
       recheck.queue, recheck.active, recheck.done, recheck.total = {}, nil, 0, 0
       mine.queue, mine.waiting, mine.checking = {}, nil, nil
       T.resetSellChecks()
+      T.relistRun = {}
     elseif event == "BAG_UPDATE_DELAYED" then
       if readNoVendorItems() then dealCache.key = nil end
       if ns.auction.isOpen() then T.refresh() end

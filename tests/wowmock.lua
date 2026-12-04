@@ -2419,6 +2419,7 @@ local ALLOWED_GLOBALS = {
   BINDING_HEADER_LEVELINGCODEX = true, BINDING_NAME_LEVELINGCODEX_TOGGLE = true, ["BINDING_NAME_CLICK LevelingCodexQuestItem:LeftButton"] = true,
   ["BINDING_NAME_CLICK LevelingCodexQuestTarget:LeftButton"] = true,
   ["BINDING_NAME_CLICK LevelingCodexMailTakeAll:LeftButton"] = true,
+  ["BINDING_NAME_CLICK LevelingCodexRelistNext:LeftButton"] = true,
   ["BINDING_NAME_CLICK LevelingCodexJourneyAdd:LeftButton"] = true,
   LevelingCodexQuests = true, LevelingCodexQuestViewer = true, LevelingCodexQuestArrow = true,
   -- made by the test scenarios, not the addon

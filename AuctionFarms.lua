@@ -1,0 +1,230 @@
+-- AuctionFarms.lua: Gold farms for your level (the Auction Codex's Farms tab and a card on the Gold
+-- tab). Read-only. GoldFarmData.lua lists Forever farms (mobs, ore, herbs, fish) with mob levels,
+-- drops per kill and kills (or nodes) an hour; this prices every drop from your own scans and gives
+-- gold an hour: the drops as the Net worth figures them (the usual price, never more than the lowest
+-- listing, after the 5% cut, or what a vendor pays when that's more), plus coin and grey items
+-- estimated by mob level, plus a hide a kill with Skinning. Stats.lua's zone record (coin looted and
+-- the time spent there) is shown beside it as a check on the estimate.
+local _, ns = ...
+local GF = {}
+ns.auctionFarms = GF
+
+local function A() return ns.auction end
+local function try(f, ...) if type(f) ~= "function" then return end; local ok, a, b, c = pcall(f, ...); if ok then return a, b, c end end
+
+GF.KINDS = {
+  { "All", "all", "Every kind of farm." },
+  { "Mobs", "mobs", "Killing for drops, coin and greys." },
+  { "Gathering", "gather", "Mining, herb and fishing loops (needs the profession)." },
+}
+GF.SCOPES = {
+  { "Your level", "level", "Farms whose mobs suit your level, and gathering loops for your skill." },
+  { "All levels", "all", "Every farm, best gold an hour first." },
+}
+GF.LEVEL_BELOW = 1   -- a farm opens at its lowest mob level - 1
+GF.LEVEL_ABOVE = 8   -- and stays on your list until its highest mob level + 8
+GF.CUT = 0.05
+
+local function myFaction()
+  local f = try(UnitFactionGroup, "player")
+  return f == "Horde" and "H" or "A"
+end
+local function myLevel() return tonumber((try(UnitLevel, "player"))) or 1 end
+
+-- Coin and grey items a kill, in copper (an estimate by mob level: drop money for humanoids,
+-- grey items for every mob). Classic's averages, rounded down.
+function GF.coinPerKill(f)
+  if f.kind ~= "mobs" then return 0 end
+  local L = ((tonumber(f.lo) or 1) + (tonumber(f.hi) or 1)) / 2
+  local coin = f.humanoid and 0.3 * L * L or 0
+  return math.floor(coin + 0.12 * L * L)
+end
+
+-- The item's ID: the name in your scans first (an ID in the data is a hint), else the data's ID.
+function GF.idOf(name, hint)
+  local a = A()
+  local id = a and a.idFor and a.idFor(name)
+  return id or hint
+end
+
+-- What one unit fetches: copper, how ("ah"/"vendor"), or nil without a price.
+function GF.each(name, hint)
+  local id = GF.idOf(name, hint)
+  if not id then return nil, nil, nil end
+  local NW = ns.auctionWorth
+  local v, how
+  if NW and NW.each then v, how = NW.each(id) end
+  if not v or v <= 0 then return nil, nil, id end
+  return v, how, id
+end
+
+-- Your gathering skill for a farm's profession: rank, or nil when not learned / not known.
+local function skillFor(prof)
+  local rank = type(ns.profSkill) == "function" and ns.profSkill(prof) or nil
+  return tonumber(rank)
+end
+
+-- The gold an hour of one farm: { perHour, drops = { { name, id, units, each, how, total } }, coin,
+-- skin = { name, id, each, total, have }, missing = { names }, needs = "Needs Mining 125" or nil }
+function GF.rate(f)
+  local out = { drops = {}, missing = {}, perHour = 0 }
+  local kills = tonumber(f.kills) or 90
+  for _, d in ipairs(f.drops or {}) do
+    local units = kills * (tonumber(d[2]) or 0)
+    local each, how, id = GF.each(d[1], d[3])
+    local row = { name = d[1], id = id, units = units, each = each, how = how }
+    if each then row.total = math.floor(units * each + 0.5); out.perHour = out.perHour + row.total
+    else out.missing[#out.missing + 1] = d[1] end
+    out.drops[#out.drops + 1] = row
+  end
+  out.coin = GF.coinPerKill(f) * kills
+  out.perHour = out.perHour + out.coin
+  if f.skin then
+    local each, how, id = GF.each(f.skin)
+    local have = (skillFor("SKINNING") or 0) > 0
+    out.skin = { name = f.skin, id = id, each = each, how = how, total = each and math.floor(kills * each + 0.5) or nil, have = have }
+    if have and out.skin.total then out.perHour = out.perHour + out.skin.total end
+  end
+  if f.prof then
+    local rank = skillFor(f.prof)
+    local P = ns.P and ns.P[f.prof]
+    local pname = P and P.name or f.prof
+    if not rank then out.needs = "Needs " .. pname
+    elseif rank < (tonumber(f.skill) or 1) then out.needs = "Needs " .. pname .. " " .. f.skill .. " (you have " .. rank .. ")" end
+  end
+  local priced = #f.drops - #out.missing
+  out.priced = priced
+  out.unpriced = #out.missing
+  return out
+end
+
+-- Does a farm suit level L? true, or false with why ("too low", "outleveled")
+function GF.fits(f, L)
+  L = L or myLevel()
+  if L < (tonumber(f.lo) or 1) - GF.LEVEL_BELOW then return false, "low" end
+  if L > (tonumber(f.hi) or 60) + GF.LEVEL_ABOVE then return false, "high" end
+  return true
+end
+
+-- The farms for a choice, best gold an hour first: rows { f, r, fits, why }, info { shown, unpriced,
+-- best, mine }. opts = { scope = "level"/"all", kind = "all"/"mobs"/"gather" }.
+local cache = { key = nil, at = 0 }
+function GF.rows(opts)
+  opts = opts or {}
+  local scope, kind = opts.scope or "level", opts.kind or "all"
+  local L, fac = myLevel(), myFaction()
+  local a = A()
+  local key = scope .. "/" .. kind .. "/" .. L .. "/" .. fac .. "/" .. tostring(a and a.version or 0)
+  local t = GetTime and GetTime() or 0
+  if cache.key == key and t - cache.at < 5 then return cache.rows, cache.info end
+  local rows, info = {}, { shown = 0, unpriced = 0, level = L }
+  for _, f in ipairs(ns.GOLD_FARMS or {}) do
+    local facOK = f.faction == "AH" or f.faction == fac
+    local kindOK = kind == "all" or (kind == "mobs" and f.kind == "mobs") or (kind == "gather" and f.kind ~= "mobs")
+    local fits, why = GF.fits(f, L)
+    if facOK and kindOK and (scope == "all" or fits) then
+      local r = GF.rate(f)
+      -- at your level a gathering loop counts only with the profession (others go last, dimmed)
+      rows[#rows + 1] = { f = f, r = r, fits = fits, why = why, key = f.key }
+      if r.unpriced > 0 then info.unpriced = info.unpriced + 1 end
+    end
+  end
+  table.sort(rows, function(x, y)
+    local xa, ya = (x.r.needs == nil) and x.fits, (y.r.needs == nil) and y.fits
+    if xa ~= ya then return xa end
+    if x.r.perHour ~= y.r.perHour then return x.r.perHour > y.r.perHour end
+    return x.f.key < y.f.key
+  end)
+  info.shown = #rows
+  for _, row in ipairs(rows) do
+    if not row.r.needs and row.fits then info.best = info.best or row end
+    if not row.r.needs and row.fits and row.f.kind == "mobs" then info.bestMobs = info.bestMobs or row end
+    if not row.r.needs and row.fits and row.f.kind ~= "mobs" then info.bestGather = info.bestGather or row end
+  end
+  cache.key, cache.at, cache.rows, cache.info = key, t, rows, info
+  return rows, info
+end
+function GF.find(key)
+  for _, f in ipairs(ns.GOLD_FARMS or {}) do if f.key == key then return f end end
+end
+
+-- Your own figures there (Stats.lua): { zone, seconds, loot, perHour } from the zones a farm names,
+-- or nil (perHour only after 10 minutes counted).
+function GF.yours(f)
+  local S = ns.stats
+  if not S or not S.zoneNamed or type(f.zone) ~= "string" then return end
+  local best
+  for part in (f.zone:gsub(" or ", ", ") .. ","):gmatch("%s*(.-),") do
+    local z = part ~= "" and S.zoneNamed(part)
+    if z then
+      local secs = math.max(0, (tonumber(z.seconds) or 0) - (tonumber(z.lootFrom) or 0))
+      local loot = tonumber(z.loot) or 0
+      local e = { zone = z.name, seconds = secs, loot = loot, total = tonumber(z.seconds) or 0 }
+      if secs >= 600 then e.perHour = math.floor(loot * 3600 / secs + 0.5) end
+      if not best or e.seconds > best.seconds then best = e end
+    end
+  end
+  return best
+end
+
+-- Names to search for fresh prices: the items of the farms at the top, then any without a price.
+function GF.searchList(rows, n)
+  local out, seen = {}, {}
+  local function add(name) if name and not seen[name] and #out < (n or 15) then seen[name] = true; out[#out + 1] = name end end
+  for i, row in ipairs(rows or {}) do
+    if i > 6 then break end
+    for _, d in ipairs(row.f.drops or {}) do add(d[1]) end
+    if row.f.skin then add(row.f.skin) end
+  end
+  for _, row in ipairs(rows or {}) do for _, name in ipairs(row.r.missing) do add(name) end end
+  return out
+end
+
+-- The Gold tab's card: the three best farms for your level.
+function GF.renderGoldSection(y)
+  local U, C = ns.ui, ns.C
+  local W = U.W
+  local top = y
+  y = y + 10
+  local K = ns.art and ns.art.book and ns.art.book.kit
+  local title = "GOLD FARMS FOR LEVEL " .. myLevel()
+  if K then K.label(U, title, 14, y, W - 28) else U.T(title, 14, y, W - 28, "label", C.gold) end
+  y = y + 20
+  local rows = GF.rows({ scope = "level", kind = "all" })
+  local shown = 0
+  for _, row in ipairs(rows) do
+    if shown >= 3 then break end
+    if not row.r.needs then
+      shown = shown + 1
+      local f, r = row.f, row.r
+      U.T(f.name .. "  -  " .. f.zone, 14, y, W - 28 - 120, "body", C.light)
+      U.T((r.perHour > 0 and ("about " .. ns.money(r.perHour) .. " an hour") or "no prices yet"), W - 14 - 160, y, 160, "small",
+        C.gold, "RIGHT")
+      y = y + 16
+      local items = {}
+      for _, d in ipairs(r.drops) do items[#items + 1] = d.name end
+      y = y + U.T("Levels " .. f.lo .. "-" .. f.hi .. ", " .. f.where .. ". " .. table.concat(items, ", ") .. ".", 14, y, W - 28, "small", C.dim) + 6
+    end
+  end
+  if shown == 0 then
+    y = y + U.T("No farm on the list suits your level yet: they start at level 10.", 14, y, W - 28, "small", C.dim) + 6
+  end
+  y = y + U.T("Prices come from your auction scans. The auction house's Farms tab lists every farm with its drops, what each is worth and how your own time there compares.",
+    14, y, W - 28, "small", C.light) + 8
+  U.box(0, top, W, y - top, C.panel, C.edge)
+  return y + 12
+end
+
+function ns.startAuctionFarms()
+  if ns.gold and ns.gold.addSection and not GF.added then
+    GF.added = true
+    ns.gold.addSection(5, GF.renderGoldSection)
+  end
+end
+
+function ns.auctionFarmsDebugLines()
+  local rows, info = GF.rows({ scope = "level", kind = "all" })
+  local b = info.best
+  return { "gold farms: " .. #(ns.GOLD_FARMS or {}) .. " in the data, " .. info.shown .. " for level " .. info.level
+    .. (b and (", best " .. b.f.key .. " " .. ns.money(b.r.perHour) .. "/h") or "") .. ", " .. info.unpriced .. " with unpriced items" }
+end

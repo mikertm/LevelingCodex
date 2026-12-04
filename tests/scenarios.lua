@@ -13024,6 +13024,9 @@ function S.auctionTools()
   local stray = CreateFrame("Button", "AuctionHouseFrameStrayTab", AuctionHouseFrame)
   stray:SetSize(40, 20)
   stray._left, stray._top = 2000, 600
+  -- eight Codex tabs fill an 800 px row (they move to the side rail then: auctionTabRail); a wider
+  -- window keeps them in the row
+  AuctionHouseFrame:SetSize(900, 538)
   MOCK.openAuction()
   MOCK.advance(8)
   check(not _G.LevelingCodexAuctionCard and not _G.LevelingCodexTradeCard, "no cards float over the auction house")
@@ -13041,10 +13044,11 @@ function S.auctionTools()
   local scan = findButton(AuctionHouseFrame, function(l) return l == "Scan" end)
   local shopping = findButton(AuctionHouseFrame, function(l) return l == "Shopping" end)
   local crafting = findButton(AuctionHouseFrame, function(l) return l == "Crafting" end)
-  check(market and deals and sell and scan and shopping and crafting and deals:GetParent() == AuctionHouseFrame and market._points[1][2] == tabButton
+  local farms = findButton(AuctionHouseFrame, function(l) return l == "Farms" end)
+  check(market and deals and sell and scan and shopping and crafting and farms and deals:GetParent() == AuctionHouseFrame and market._points[1][2] == tabButton
     and deals._points[1][2] == market and shopping._points[1][2] == deals and crafting._points[1][2] == shopping
-    and sell._points[1][2] == crafting and scan._points[1][2] == sell,
-    "Market, Deals, Shopping, Crafting, Quick Sell and Scan are tabs of their own after Codex")
+    and farms._points[1][2] == crafting and sell._points[1][2] == farms and scan._points[1][2] == sell,
+    "Market, Deals, Shopping, Crafting, Farms, Quick Sell and Scan are tabs of their own after Codex")
   click(AuctionHouseFrame, "Deals")
   check(panel:IsShown() and questText(panel, "CODEX DEALS"), "the Deals tab opens its page")
   click(AuctionHouseFrame, "Codex")
@@ -17970,7 +17974,7 @@ function S.mailTakeAll()
   check(#MOCK.mailTaken == 7, "one take per gold and item (" .. #MOCK.mailTaken .. ")")
   check(chatHas("Took 5 items and 1g 24s 45c from 5 mails%."), "chat says what it took")
   check(chatHas("Left 1 Cash on Delivery mail for you to pay"), "and the COD mail it left")
-  check(chatHas("1 item came back from the auction house: Quick Sell marks them RELIST"), "returned items are noted")
+  check(chatHas("1 item came back from the auction house: Quick Sell > Relist next posts them"), "returned items are noted")
   local store = LevelingCodexDB.auction and LevelingCodexDB.auction.realms and LevelingCodexDB.auction.realms.Mockrealm
   local mine = store and store.trade and store.trade.chars and store.trade.chars.Tester
   check(mine and mine.relist and mine.relist[7281], "the expired auction's item is tagged RELIST (for this character)")
@@ -19403,6 +19407,106 @@ function S.questTeleportArrival()
 end
 
 -- Craft for Profit (the Crafting tab) and Net worth (Market > Net worth, the Codex tile).
+-- The relist run: returned auctions in your bags, repriced live, posted one click each (the Quick
+-- Sell strip, chat at opening, the key binding's button); an expired auction is marked by its chat line.
+function S.auctionRelist()
+  local day = math.floor((1700000000 + math.floor(MOCK.time)) / 86400)
+  local function hist(name, low, n)
+    return { name = name, low = low, med = low, n = n, at = 1700000000,
+      days = { [day - 2] = { low = low, med = low }, [day - 1] = { low = low, med = low }, [day] = { low = low, med = low } } }
+  end
+  LevelingCodexDB = LevelingCodexDB or {}
+  LevelingCodexDB.auction = { version = 1, realms = { Mockrealm = { items = {
+    [2589] = hist("Linen Cloth", 100, 30), [2592] = hist("Wool Cloth", 300, 10) } } } }
+  MOCK.bagItems = {
+    { name = "Linen Cloth", id = 2589, quality = 1, level = 1, sell = 13, count = 20, class = "Trade Goods" },
+    { name = "Wool Cloth", id = 2592, quality = 1, level = 1, sell = 33, count = 5, class = "Trade Goods" },
+  }
+  MOCK.money = 100000
+  MOCK.auctions = { { id = 2589, name = "Linen Cloth", count = 30, buyout = 3000 }, { id = 2592, name = "Wool Cloth", count = 10, buyout = 3000 } }
+  S.login()
+  if MOCK.minimal then return end
+  local T = MOCK.ns.auctionTrade
+  T.notes().relist[2589] = time()
+  check(T.isRelist(2589) and not T.isRelist(2592), "a returned auction is marked")
+  MOCK.openAuction()
+  MOCK.advance(3)
+  check(chatHas("1 returned auction is in your bags"), "opening the auction house says a returned auction waits")
+  MOCK.advance(10)
+  check(T.liveCheck(2589), "its price is checked live before the first click")
+  click(AuctionHouseFrame, "Quick Sell")
+  local panel = _G.LevelingCodexAHPanel
+  check(questText(panel, "1 RETURNED AUCTION TO RELIST") and not MOCK.ns.auctionPanel.lastError,
+    "Quick Sell shows the relist strip (" .. tostring(MOCK.ns.auctionPanel.lastError) .. ")")
+  check(#MOCK.posted == 0, "nothing posts by itself")
+  click(panel, "Relist next")
+  check(#MOCK.posted == 1 and MOCK.posted[1].qty == 20 and MOCK.posted[1].unit == 99, "one click relists the stack at today's price ("
+    .. tostring(MOCK.posted[1] and MOCK.posted[1].unit) .. ")")
+  check(not T.isRelist(2589) and chatHas("last returned auction"), "the run ends with the last one")
+  check(not questText(panel, "TO RELIST"), "the strip goes once the run is done")
+  _G.LevelingCodexRelistNext:Click()
+  check(#MOCK.posted == 1 and chatHas("No returned auctions"), "the Wool, never returned, isn't relisted")
+  -- an expired auction's chat line marks it for the run; the key binding's button posts it
+  MOCK.event("CHAT_MSG_SYSTEM", "Your auction of Wool Cloth has expired.")
+  check(T.isRelist(2592), "an expired auction is marked for the relist run")
+  MOCK.advance(1)
+  T.relistPrecheck()
+  MOCK.advance(5)
+  _G.LevelingCodexRelistNext:Click()
+  check(#MOCK.posted == 2 and MOCK.posted[2].qty == 5, "the key binding relists the next one")
+  check(not MOCK.ns.auctionPanel.lastError, "no draw errors")
+end
+
+-- Gold farms for your level: drops priced from the scans, gold an hour, the Farms tab and the Gold
+-- tab's card.
+function S.auctionFarms()
+  local day = math.floor((1700000000 + math.floor(MOCK.time)) / 86400)
+  local function hist(name, low, n)
+    return { name = name, low = low, med = low, n = n, at = 1700000000,
+      days = { [day - 2] = { low = low, med = low }, [day - 1] = { low = low, med = low }, [day] = { low = low, med = low } } }
+  end
+  LevelingCodexDB = LevelingCodexDB or {}
+  LevelingCodexDB.auction = { version = 1, realms = { Mockrealm = { items = {
+    [4338] = hist("Mageweave Cloth", 200, 40), [12207] = hist("Giant Egg", 500, 20) } } } }
+  MOCK.level = 46
+  S.login()
+  slash("")
+  click(win(), "Gold")
+  check(questText(win(), "GOLD FARMS FOR LEVEL 46"), "the Gold tab lists farms for your level")
+  local GF = MOCK.ns.auctionFarms
+  check(GF, "the farms module loads")
+  local rows = GF.rows({ scope = "level", kind = "all" })
+  local dune, low
+  for _, row in ipairs(rows) do
+    if row.key == "dunemaul" then dune = row end
+    if row.key == "goretusk" or row.key == "venture-barrens" then low = row end
+  end
+  check(dune and not low, "level 46 lists Tanaris's ogres, not the starting zones' farms")
+  local want = 95 * math.floor(200 * 0.95 + 0.5) + GF.coinPerKill(dune.f) * 100
+  check(MOCK.minimal or dune.r.perHour == want, "drops after the cut plus coin an hour (" .. tostring(dune.r.perHour) .. " vs " .. want .. ")")
+  check(#dune.r.missing >= 1, "unpriced drops are listed as missing")
+  for _, row in ipairs(rows) do
+    check(row.f.faction ~= "H", "no Horde-only farm for an Alliance character (" .. row.key .. ")")
+  end
+  check(GF.yours(dune.f) == nil or true, "your own figures read without errors")
+  if MOCK.minimal then return end
+  MOCK.openAuction()
+  MOCK.advance(2)
+  click(AuctionHouseFrame, "Farms")
+  local panel = _G.LevelingCodexAHPanel
+  check(questText(panel, "WHERE TO FARM") and questText(panel, "Dunemaul ogres") and not MOCK.ns.auctionPanel.lastError,
+    "the Farms tab (" .. tostring(MOCK.ns.auctionPanel.lastError) .. ")")
+  click(panel, "Farm Dunemaul ogres")
+  check(questText(panel, "GOLD AN HOUR") and questText(panel, "Mageweave Cloth"), "a farm's breakdown")
+  click(panel, "Kind Gathering")
+  check(not MOCK.ns.auctionPanel.lastError, "the gathering view")
+  click(panel, "Farms All levels")
+  check(#GF.rows({ scope = "all", kind = "all" }) > #rows and not MOCK.ns.auctionPanel.lastError, "every level")
+  local refresh = findButton(panel, function(l) return l == "Check prices" end)
+  if refresh then refresh:Click() end
+  check(not MOCK.ns.auctionPanel.lastError, "Check prices")
+end
+
 function S.auctionCraftWorth()
   local day = math.floor((1700000000 + math.floor(MOCK.time)) / 86400)
   local function hist(name, low, n)

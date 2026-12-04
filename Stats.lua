@@ -2,7 +2,7 @@
 -- character's saved stats (LevelingCodexCharDB.stats, version 1; a missing or broken table starts
 -- fresh), so the tab works whether or not Forever loads saved data back.
 --   levels[lvl] = { seconds, xp, questXP, killXP, rested, quests, kills, deaths, goldIn, goldOut }
---   zones[mapID] = { name, seconds, xp, quests, goldIn, goldOut } (a subzone map rolls up to its zone;
+--   zones[mapID] = { name, seconds, xp, quests, goldIn, goldOut, loot (coin looted) } (a subzone map rolls up to its zone;
 --   gold in copper, filed where you stood when the money moved)
 --   totals = { quests, kills, deaths, flights, flightSeconds, hearths, dungeons, bosses, goldIn, goldOut }
 --   played = { total, level, at } from the last /played (the Codex never asks for it: that prints)
@@ -102,6 +102,8 @@ local function zoneRec(tree, id, name)
     tree.zones[id] = z
   end
   z.goldIn, z.goldOut = tonumber(z.goldIn) or 0, tonumber(z.goldOut) or 0 -- older saves have no gold
+  -- coin looted counts from the first time this version saw the zone (lootFrom = its seconds then)
+  if tonumber(z.lootFrom) == nil then z.lootFrom, z.loot = tonumber(z.seconds) or 0, 0 end
   z.name = name
   return z
 end
@@ -183,6 +185,17 @@ end
 
 function S.data() return session, saved() end
 
+-- A zone's saved record by name (any case): { name, seconds, loot, goldIn, ... }, or nil.
+function S.zoneNamed(name)
+  if type(name) ~= "string" then return end
+  local session, tree = S.data()
+  tree = tree or session
+  local want = name:lower()
+  for _, z in pairs(type(tree) == "table" and type(tree.zones) == "table" and tree.zones or {}) do
+    if type(z) == "table" and type(z.name) == "string" and z.name:lower() == want then return z end
+  end
+end
+
 -- Net gold per hour this session (copper), nil before 5 minutes of play or without a gain.
 function S.goldRate()
   local now = time and time() or 0
@@ -235,7 +248,12 @@ local function addGold(dir, key, amount, lvl)
     local l = levelOf(t, lvl)
     l[dir][key] = (l[dir][key] or 0) + amount
     t.totals[dir][key] = (tonumber(t.totals[dir][key]) or 0) + amount
-    if zone then local z = zoneRec(t, zone, name); z[dir] = z[dir] + amount end
+    if zone then
+      local z = zoneRec(t, zone, name)
+      z[dir] = z[dir] + amount
+      -- coin looted there, for the Auction Codex's gold farms (it checks their estimates)
+      if dir == "goldIn" and key == "loot" then z.loot = (tonumber(z.loot) or 0) + amount end
+    end
   end)
 end
 

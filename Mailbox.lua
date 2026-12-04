@@ -182,7 +182,7 @@ local function sayDone(why)
   if r.full then r.left = M.summary().items end
   if r.full and r.left > 0 then line = line .. " Your bags are full: " .. r.left .. (r.left == 1 and " item stays" or " items stay") .. " in the mail." end
   if r.relist > 0 then
-    line = line .. " " .. r.relist .. (r.relist == 1 and " item" or " items") .. " came back from the auction house: Quick Sell marks them RELIST."
+    line = line .. " " .. r.relist .. (r.relist == 1 and " item" or " items") .. " came back from the auction house: Quick Sell > Relist next posts them at today's price, one click each."
   end
   if r.cod > 0 then line = line .. " Left " .. r.cod .. " Cash on Delivery " .. (r.cod == 1 and "mail" or "mails") .. " for you to pay." end
   if why == "done" then

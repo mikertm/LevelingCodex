@@ -11,6 +11,8 @@
   <Binding name="CLICK LevelingCodexQuestTarget:LeftButton" category="ADDONS"/>
   <!-- Takes the gold and items from every mail while a mailbox is open (Take all on the mail card). -->
   <Binding name="CLICK LevelingCodexMailTakeAll:LeftButton" category="ADDONS"/>
+  <!-- Posts the next returned auction at today's price (Quick Sell > Relist next) while the auction house is open. -->
+  <Binding name="CLICK LevelingCodexRelistNext:LeftButton" category="ADDONS"/>
   <!-- Adds your target (another player) to the Journey's Companions. -->
   <Binding name="CLICK LevelingCodexJourneyAdd:LeftButton" category="ADDONS"/>
 </Bindings>

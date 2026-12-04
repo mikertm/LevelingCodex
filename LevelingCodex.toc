@@ -102,6 +102,8 @@ AuctionShop.lua
 CraftProfit.lua
 AuctionWorth.lua
 AuctionCraft.lua
+GoldFarmData.lua
+AuctionFarms.lua
 AuctionPanel.lua
 Journey.lua
 JourneyBook.lua

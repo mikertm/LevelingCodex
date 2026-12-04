@@ -604,6 +604,12 @@ function M.onSystem(text)
   if not name then return end
   local e = T().closePost(name, kind)
   if e then e.chat = true end
+  -- an expired auction comes back by mail: Quick Sell's relist run picks it up, however it's taken
+  if kind == "expired" then
+    local id = e and e.id or (ns.auction.idFor and ns.auction.idFor(name))
+    local notes = T().notes()
+    if id and type(notes.relist) == "table" then notes.relist[id] = tonumber(time and time()) or 0 end
+  end
   if ns.auctionPanel then ns.auctionPanel.refresh() end
 end
 

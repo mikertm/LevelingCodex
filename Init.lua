@@ -46,7 +46,7 @@ local function start()
     "startTalentGuide", "startProfessions", "startCraftGuide", "startTrainerGuide",
     "startVendor", "startMailbox", "startPace", "startStats",
     "startGold", "startAuction", "startAuctionTrade", "startAuctionMarket",
-    "startAuctionShare", "startAuctionShop", "startCraftProfit", "startAuctionWorth", "startJourney", "startJourneyDeeds", "startJourneyTales",
+    "startAuctionShare", "startAuctionShop", "startCraftProfit", "startAuctionWorth", "startAuctionFarms", "startJourney", "startJourneyDeeds", "startJourneyTales",
     "startJourneyLore", "startJourneyWilds", "startJourneyCompanions", "startJourneySocial",
     "startJourneyQuestLines", "startJourneyDungeons", "startJourneyParty", "startJourneyMirth", "startJourneyHonours", "startJourneyExplore", "startJourneyHolidays", "startJourneyRoadside", "startJourneyBattles",
   }) do
@@ -160,6 +160,7 @@ BINDING_NAME_LEVELINGCODEX_TOGGLE = "Open or close the Codex"
 _G["BINDING_NAME_CLICK LevelingCodexQuestItem:LeftButton"] = "Use the quest guide item"
 _G["BINDING_NAME_CLICK LevelingCodexQuestTarget:LeftButton"] = "Target the quest guide NPC"
 _G["BINDING_NAME_CLICK LevelingCodexMailTakeAll:LeftButton"] = "Take all mail"
+_G["BINDING_NAME_CLICK LevelingCodexRelistNext:LeftButton"] = "Relist the next returned auction"
 _G["BINDING_NAME_CLICK LevelingCodexJourneyAdd:LeftButton"] = "Add my target to my journey"
 function LevelingCodex_Toggle() ns.toggleWindow() end
 
@@ -296,6 +297,7 @@ function ns.debugLines()
   if ns.craftProfitDebugLines then for _, line in ipairs(ns.craftProfitDebugLines()) do out[#out + 1] = line end end
   if ns.auctionWorthDebugLines then for _, line in ipairs(ns.auctionWorthDebugLines()) do out[#out + 1] = line end end
   if ns.auctionCraftDebugLines then for _, line in ipairs(ns.auctionCraftDebugLines()) do out[#out + 1] = line end end
+  if ns.auctionFarmsDebugLines then for _, line in ipairs(ns.auctionFarmsDebugLines()) do out[#out + 1] = line end end
   if ns.auctionShareDebugLines then for _, line in ipairs(ns.auctionShareDebugLines and ns.auctionShareDebugLines() or {}) do out[#out + 1] = line end end
   for _, line in ipairs(ns.auctionPanelDebugLines and ns.auctionPanelDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.vendorDebugLines and ns.vendorDebugLines() or {}) do out[#out + 1] = line end
