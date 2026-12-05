@@ -5055,6 +5055,7 @@ function S.dungeonFocusShare()
   local said = MOCK.said
   check(#said >= 2 and said[1].channel == "PARTY" and said[1].text:find("^Rhahk'Zor tactics: Pull him back")
     and said[2].text == "- Slam: Healers keep the tank healthy through the stun.", "Post tactics sends the plan and each mechanic to party chat")
+  check(said[#said].text:find("^%- Where: "), "Post tactics ends with where to find the boss")
   for _, line in ipairs(said) do check(#line.text <= 255 and not line.text:find("[\128-\255]"), "chat lines are short ASCII") end
   MOCK.said = {}
   click(frame, "Whisper tactics")

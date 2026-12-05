@@ -486,6 +486,8 @@ do
   local omusa = on.barrens("Omusa Thunderhorn", 44.5, 59.1)
   H.need(3341, "Bring the End", 42, 37)
   H.need(6521, "An Unholy Alliance", 36, 28, 6522)
+  H.need(97196, "The Coldbringer's Eye", 40, 35, nil, true)
+  local sutara = on.mulgore("Sutara Plainstalker", 34.6, 22.8)
   add({ id = "dungeon-razorfen-downs", title = name, zone = M.barrens, levels = { 37, 42 }, instanceID = 129, instance = name,
     links = { "dungeon-razorfen-kraul" },
     bosses = bosses("dungeon-razorfen-downs", { ["Tuten'kash"] = 2780, ["Plaguemaw the Rotting"] = 2781,
@@ -495,6 +497,7 @@ do
       once(6522, accept(6521, varimathras, "If you gave Varimathras Charlga's scroll from Razorfen Kraul, he now wants Ambassador Malcin's head.")),
       action("boat", tirisfalTower, "Take the zeppelin to Orgrimmar from the tower north-west of the Undercity gate.",
         { skipOn = { M.durotar, M.orgrimmar } }),
+      B.optional(accept(97196, sutara, "If you pass Thunder Bluff, Sutara Plainstalker in Mulgore wants the eye Amnennar the Coldbringer wears.")),
       taxi("fly", B.at("Omusa Thunderhorn", 44.45, 59.15, 1413), "Camp Taurajo, The Barrens", "Fly to Camp Taurajo."),
       action("goto", on.barrens(nil, 47.4, 89.0), "Ride south along the road toward the Great Lift. The Downs are the thorny mounds east of the road at the south end of the Barrens."),
       accept(6626, myriam, "Myriam Moonsinger waits at the foot of the path up to the Downs."),
@@ -511,7 +514,9 @@ do
       objective(3525, nil, "Protect Belnistrasz from the waves until his ritual ends. Pull adds off him at once; Plaguemaw comes late in the event.", "Idol extinguished"),
       finish(3525, nil, "Open Belnistrasz's Brazier for your reward."),
       objective(3341, nil, "Follow the paths to the top of the Downs and kill Amnennar the Coldbringer. Loot his skull.", "Skull of the Coldbringer"),
+      B.optional(objective(97196, nil, "Loot the Coldbringer's Eye from Amnennar as well.", "The Coldbringer's Eye")),
     }, {
+      B.optional(finish(97196, sutara, "Take the eye to Sutara Plainstalker in Mulgore.")),
       action("goto", omusa, "Ride north to Camp Taurajo."),
       taxi("fly", B.at("Doras", 45.12, 63.89, 1454), "Orgrimmar, Durotar", "Fly to Orgrimmar."),
       action("boat", durotarTower, "Take the zeppelin to Tirisfal Glades from the tower east of Orgrimmar.",

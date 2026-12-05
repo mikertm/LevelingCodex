@@ -367,6 +367,8 @@ local mechanics = {
     { "Flame Shock and Earth Shock", "Dispel Flame Shock and keep the tank topped up." },
   },
   ["High Interrogator Gerstahn"] = { { "Mind Blast and Shadow Word: Pain", "Interrupt Mind Blast and dispel the damage over time." } },
+  ["Houndmaster Grebmar"] = { { "Demoralizing Shout and hounds", "Kill or hold the hounds, then burn him; the shout lowers the tank's damage." } },
+  ["Warder Stilgiss"] = { { "Frost Nova and Frostbolt Volley", "Kill his pet Verek first or hold it apart. Dispel the slows and stay spread." } },
   ["Ring of Law"] = { { "Arena waves", "Fight in the middle and save damage cooldowns for the random final opponent." } },
   ["Pyromancer Loregrain"] = { { "Searing Totem and Flame Shock", "Kill the totems and remove the fire damage over time if available." } },
   ["Lord Incendius"] = { { "Fire Storm and knockback", "Tank with your back to a wall and keep clear of the fire." } },
@@ -376,6 +378,8 @@ local mechanics = {
   ["Golem Lord Argelmach"] = { { "Chain Lightning", "Interrupt after clearing the nearby golems." } },
   ["Hurley Blackbreath"] = { { "Keg event", "Clear a safe spot before breaking the kegs. Keep the fight away from the bar crowd." } },
   ["Ribbly Screwspigot"] = { { "Bodyguards", "Control or kill the bodyguards one at a time." } },
+  ["Plugger Spazzring"] = { { "Bar brawl", "Breaking his kegs turns the bar on you. Clear the patrons first, then pull him." } },
+  ["Phalanx"] = { { "Fire Nova and Thunderclap", "Ranged stay back. The tank turns him from the group; he hits hard, not fast." } },
   ["Ambassador Flamelash"] = { { "Fire spirits", "Intercept the elementals before they reach and strengthen the boss." } },
   ["The Seven"] = { { "Successive dwarves", "Focus one dwarf at a time before the next joins." } },
   ["Magmus"] = { { "Fire jets", "Fight in clear gaps away from the jets." } },
@@ -415,6 +419,7 @@ local mechanics = {
   ["Magister Kalendris"] = { { "Mind Blast and Shadow Word: Pain", "Interrupt Mind Blast and dispel the damage over time." } },
   ["Immol'thar"] = { { "Eyes and Trample", "Kill incoming eyes and keep ranged out of melee." } },
   ["Prince Tortheldrin"] = { { "Whirlwind and teleport", "Melee: step out during Whirlwind. Healers: watch whoever he teleports to." } },
+  ["Tsu'zee (rare, may be absent)"] = { { "Stealth and Gouge", "She hides in stealth near the courtyard; a gouge can drop threat, so the tank pulls her back fast." } },
 
   -- Dire Maul: North
   ["Guard Mol'dar"] = { { "Cleave", "On a normal kill, face him away from the group." } },
@@ -447,6 +452,12 @@ local mechanics = {
   ["The Unforgiven"] = { { "Ghosts and frost spells", "Kill the ghosts first. Dispel or heal affected players." } },
   ["Ezra Grimm"] = { { "Tobacco box", "Clear the shop entrance before opening the box to call him." } },
   ["Timmy the Cruel"] = { { "Heavy melee", "Let the tank pick him up when he appears after the market clears." } },
+  ["Hearthsinger Forresten (rare, may be absent)"] = { { "Demoralizing Shout and Enchanting Lullaby", "Interrupt the lullaby; it sleeps a player." } },
+  ["Skul (rare, may be absent)"] = { { "Frostbolt and Arcane Bolt", "A caster with little health: interrupt and burn him." } },
+  ["Postmaster Malown"] = { { "Fear and Curse of Weakness", "Comes after the three postbox keys are used. Fear ward or tremor totem helps; dispel the curse." } },
+  ["Malor the Zealous"] = { { "Holy Strike and heals", "Interrupt his heals and burn him before his Seal adds up." } },
+  ["Crimson Hammersmith"] = { { "Blacksmithing plans", "Tied to a Blacksmithing plans quest. A plain melee fight." } },
+  ["Stonespine (rare, may be absent)"] = { { "Heavy melee", "A sturdy gargoyle: the tank holds it while the others burn it." } },
   ["Cannon Master Willey"] = { { "Riflemen and cannon", "Deal with the riflemen and stay clear of where the cannon is aimed." } },
   ["Archivist Galford"] = { { "Fire damage", "Heal whoever Galford targets with fire." } },
   ["Balnazzar"] = { { "Psychic Scream and mind control", "Clear the surrounding rooms and control any charmed player after the transformation." } },
@@ -455,7 +466,308 @@ local mechanics = {
   ["Nerub'enkan"] = { { "Scarabs and poison", "Kill the summoned scarabs and cleanse poison." } },
   ["Maleki the Pallid"] = { { "Frostbolt and Drain Life", "Interrupt both. Dispel Ice Tomb from a frozen player." } },
   ["Ramstein the Gorger"] = { { "Knockback", "Tank Ramstein against a wall and heal through his melee hits." } },
+  ["Black Guard Swordsmith"] = { { "Blacksmithing plans", "Tied to a Blacksmithing plans quest. A plain melee fight." } },
   ["Baron Rivendare"] = { { "Skeletons and Death Pact", "Kill summoned skeletons before the Baron can consume them to heal." } },
+}
+
+-- Where each boss stands inside its dungeon, as a landmark or "after X". The game gives add-ons no
+-- position inside an instance, so the step window says it in words (Where: ...). Our own wording;
+-- left out where we are not sure. Checked against the 2026-12-05 Zygor comparison and the guides'
+-- own sources (tools/audits/2026-12-05-dungeon-guides-vs-zygor.md).
+local where = {
+  -- Ragefire Chasm
+  ["Oggleflint"] = "With the troggs in the first caves below the entrance.",
+  ["Taragaman the Hungerer"] = "In the fiery middle of the chasm, past the troggs.",
+  ["Jergosh the Invoker"] = "In the Searing Blade's chambers at the back of the chasm.",
+  ["Bazzalan"] = "In the last room of the Searing Blade's chambers, past Jergosh.",
+
+  -- Hall of Thanes
+  ["Faldrim Anvilmar"] = "Circles the large tomb in Anvilmar's Rest, the first halls.",
+  ["Magmatus"] = "With a Dark Iron Summoner where the Dark Iron breach opens into the caverns.",
+  ["Plunder"] = "Patrols the hall after the Dark Iron pack, before the golem bridge.",
+  ["Durgen Dirgehammer"] = "In the round chamber of the Reliquary of Kings, past the golem bridge.",
+
+  -- Ruins of Lordaeron
+  ["Witherfang"] = "Patrols the alleys east of the entrance, a little to the south.",
+  ["The Baron"] = "At the end of the first streets, straight south of the entrance.",
+  ["Viktor the Vile (optional event)"] = "Called from the fireplace of the burned house in the south-west.",
+  ["The Abandoned (optional event)"] = "Called from the statue in the south-west courtyard, west of the Baron.",
+  ["Bjork"] = "By the tower on the west side, toward the north.",
+  ["Rath'mael"] = "In the graveyard on the west side, back toward the middle.",
+  ["Lordaeron Captain (rare, may be absent)"] = "On the west side, when he is up.",
+
+  -- The Deadmines
+  ["Rhahk'Zor"] = "Behind the first wooden door, past the opening mine tunnels.",
+  ["Miner Johnson (rare, may be absent)"] = "With the miners in the tunnels between Rhahk'Zor and the lumber mill.",
+  ["Sneed's Shredder"] = "In the lumber mill, the big cavern full of saws past Rhahk'Zor's door.",
+  ["Gilnid"] = "Up the ramps of the foundry cavern, after the lumber mill.",
+  ["Mr. Smite"] = "At the foot of the ship's ramp, in the cove past the cannon door.",
+  ["Captain Greenskin"] = "On the ship's main deck.",
+  ["Edwin VanCleef"] = "On the top deck at the back of the ship.",
+  ["Cookie"] = "Below the ship, on a small ledge in the water.",
+
+  -- Wailing Caverns
+  ["Kresh"] = "Swims the river in the first big cavern.",
+  ["Mutanus the Devourer"] = "Comes at the end of the Disciple's escort, back near the entrance.",
+
+  -- Shadowfang Keep
+  ["Rethilgore"] = "In the cells just inside the keep, left of the entrance courtyard.",
+  ["Razorclaw the Butcher"] = "In the kitchen, through the door after the courtyard.",
+  ["Baron Silverlaine"] = "In the dining hall upstairs from the kitchen.",
+  ["Commander Springvale"] = "Past Silverlaine's dining hall, with his guards.",
+  ["Odo the Blindwatcher"] = "At the top of the ramp beyond Springvale, under the roof.",
+  ["Deathsworn Captain (rare, may be absent)"] = "On the courtyard path before Fenrus, when he is up.",
+  ["Fenrus the Devourer"] = "In the room past the outer courtyard.",
+  ["Wolf Master Nandos"] = "In the hall below Arugal's tower, with his worgs.",
+  ["Archmage Arugal"] = "At the top of the tower, the last room past Nandos.",
+
+  -- The Stockade
+  ["Targorr the Dread"] = "In a cell off the entry hall.",
+  ["Kam Deepfury"] = "In the cells of the east wing.",
+  ["Hamhock"] = "Farther down the east wing.",
+  ["Bazil Thredd"] = "At the end of the east wing.",
+  ["Bruegal Ironknuckle"] = "In the west wing, when he is up.",
+  ["Dextren Ward"] = "At the end of the west wing.",
+
+  -- Blackfathom Deeps
+  ["Ghamoo-ra"] = "In the water of the first big cave; swim down after the entrance ramps.",
+  ["Lady Sarevess"] = "In the naga hall past Ghamoo-ra's pool.",
+  ["Gelihast"] = "In the murloc cave reached through the side tunnel by Sarevess.",
+  ["Lorgus Jett"] = "In the moonshrine ruins, by the water, with his cultists.",
+  ["Baron Aquanis (Horde quest)"] = "Summoned at the Fathom Stone, in the water.",
+  ["Twilight Lord Kelris"] = "In the moonshrine room with the four braziers.",
+  ["Old Serra'kis"] = "Underwater in the flooded room between Kelris and Aku'mai.",
+  ["Aku'mai"] = "In the cave behind Kelris's room, after the brazier waves.",
+
+  -- Gnomeregan
+  ["Grubbis"] = "Comes with Emi Shortfuse's trogg waves, early in the dungeon.",
+  ["Viscous Fallout"] = "In the slime-filled tunnel off the Hall of Gears.",
+  ["Electrocutioner 6000"] = "In the Engineering Labs, below the Hall of Gears.",
+  ["Crowd Pummeler 9-60"] = "In the Launch Bay.",
+  ["Mekgineer Thermaplugg"] = "In the Tinkers' Court at the very bottom; the Workshop Key opens the back way.",
+
+  -- Razorfen Kraul
+  ["Roogug"] = "Near the first quilboar camps inside the thorns.",
+  ["Aggem Thorncurse"] = "In the thorny pen beyond Roogug.",
+  ["Death Speaker Jargba"] = "On the path after Aggem, with geomancers and adds.",
+  ["Overlord Ramtusk"] = "In the middle of the thorn maze, guarded by spearhides.",
+  ["Agathelos the Raging"] = "In the boar pit beyond Ramtusk.",
+  ["Blind Hunter (rare, may be absent)"] = "In the bat cave off the side paths, when he is up.",
+  ["Earthcaller Halmgar (rare, may be absent)"] = "In the side paths near the middle, when he is up.",
+  ["Charlga Razorflank"] = "In her hut at the far end of the Kraul, above the last pens.",
+
+  -- Excavation Site
+  ["Saltspine"] = "By the lake just inside the entrance.",
+  ["Shadetooth"] = "In the thicket beyond the lake, in the tall grass.",
+  ["Highland Horror (optional)"] = "By the camp shelter and Dragonmaw dig past Shadetooth.",
+  ["Highland Horror (optional, Alliance quest)"] = "By the camp shelter and Dragonmaw dig past Shadetooth.",
+  ["Relic Guardian"] = "At the lost dig at the end; the Archival Panel to its right wakes it.",
+
+  -- City of Dalaran
+  ["Atrexis the Grave Knight"] = "In the Circle of Wills, down in the Underbelly near the entrance.",
+  ["Lyn the Ignored (optional, needs the Tome of Dalaran)"] = "Summoned at the circle near the sewer exit.",
+  ["Arcane Anomaly"] = "In the graveyard past the sewers, before the way up into the city.",
+  ["Arcanic Enigma"] = "On the city route after the graveyard, with its Mana Phantoms.",
+  ["Unstable Sentinel"] = "Along the city streets, among the library's angry tomes.",
+  ["Fel Ancient"] = "In the square behind the barrier; the mage there opens it.",
+  ["Mana Devourer"] = "In the Violet Hold room.",
+  ["Shade of the Archmage"] = "On top of the Violet Citadel; Archmage Modera on its steps sends you up.",
+
+  -- Scarlet Monastery
+  ["Interrogator Vishas"] = "In the torture room at the end of the first Graveyard halls.",
+  ["Ironspine (rare, may be absent)"] = "In the Graveyard's crypt halls, when he is up.",
+  ["Fallen Champion (rare, may be absent)"] = "In the Graveyard's crypt halls, when he is up.",
+  ["Azshir the Sleepless (rare, may be absent)"] = "In the Graveyard's crypt halls, when he is up.",
+  ["Bloodmage Thalnos"] = "In the crypt at the end of the Graveyard.",
+  ["Houndmaster Loksey"] = "At the start of the Library halls, with his hounds.",
+  ["Arcanist Doan"] = "At the top of the Library, past the last bookshelf hall.",
+  ["Herod"] = "In the hall of arms at the end of the Armory, past the training yard.",
+  ["High Inquisitor Fairbanks"] = "Behind the side door in the Cathedral courtyard.",
+  ["Mograine and Whitemane"] = "At the altar at the far end of the Cathedral.",
+
+  -- Razorfen Downs
+  ["Tuten'kash"] = "Comes down the spider tunnel when you ring the gong near the start.",
+  ["Plaguemaw the Rotting"] = "On the winding path up the mound, past the first boneyard.",
+  ["Mordresh Fire Eye"] = "On the spiral ramp in the middle of the Downs.",
+  ["Glutton"] = "On the bridge path past Mordresh.",
+  ["Ragglesnout (rare, may be absent)"] = "On the last climb toward Amnennar, when he is up.",
+  ["Amnennar the Coldbringer"] = "At the top of the Downs, the last platform.",
+
+  -- The Drowned City
+  ["Zul'Alai"] = "On the hill after the entrance cave.",
+  ["Var'Taka"] = "Up the stairs from the central pool.",
+  ["Captain Dreadrise"] = "By the wreck in the Saltseer pirate area.",
+  ["\"Pyromancer\" Braxton"] = "Among the Saltseer pirates, when he is up.",
+  ["Gill"] = "On the right of the approach to the Deep Archives, when he is up.",
+  ["Umbra"] = "In the Deep Archives, when it is up.",
+  ["Primeval Elemental (optional)"] = "In the flooded tunnels of the Deep Archives.",
+  ["Deathless Marrow"] = "Behind the west barrier; the pearls behind Var'Taka and Dreadrise open it.",
+  ["Min'loth the Serpent"] = "In the last chamber, by a wreck.",
+
+  -- Uldaman
+  ["Revelosh"] = "In the trogg caves near the front entrance.",
+  ["The Lost Dwarves (Baelog, Eric and Olaf)"] = "In the room with the dwarf crates before the Hall of the Keepers.",
+  ["Ironaya"] = "Behind the sealed door in the Hall of the Keepers; the Staff of Prehistoria opens it.",
+  ["Obsidian Sentinel"] = "In the room after Ironaya.",
+  ["Ancient Stone Keeper"] = "In the big room after the Obsidian Sentinel.",
+  ["Galgann Firehammer"] = "With the Dark Iron dwarves past the Stone Keeper.",
+  ["Grimlok"] = "On the trogg side path before Archaedas.",
+  ["Archaedas"] = "In the Chamber of Khaz'mul at the end; wake him at the altar.",
+
+  -- Zul'Farrak
+  ["Antu'sul"] = "In the basilisk pit.",
+  ["Theka the Martyr"] = "In his hut near the pyramid.",
+  ["Witch Doctor Zum'rah"] = "In the graveyard at the north-west.",
+  ["Shadowpriest Sezz'ziz"] = "Atop the pyramid; he comes down with the last wave of the stairs event.",
+  ["Nekrum Gutchewer"] = "Comes with Sezz'ziz in the final wave of the stairs event.",
+  ["Hydromancer Velratha"] = "In the pool area west of the pyramid.",
+  ["Gahz'rilla (summoned)"] = "In the pool behind Velratha; ring its gong.",
+  ["Chief Ukorz Sandscalp and Ruuzlu"] = "At the top of the steps past the pyramid, the far end.",
+
+  -- Maraudon
+  ["Noxxion"] = "At the end of the orange path, Foulspore Cavern.",
+  ["Razorlash"] = "Patrols the orange path before Noxxion.",
+  ["Lord Vyletongue"] = "At the end of the purple path, the Wicked Grotto.",
+  ["Celebras the Cursed"] = "In the grove of Poison Falls, the first area through the inner portal.",
+  ["Landslide"] = "In inner Maraudon, between Celebras and Earth Song Falls.",
+  ["Rotgrip"] = "In the water below the inner falls.",
+  ["Princess Theradras"] = "In the Earth Song Falls cavern at the very end.",
+
+  -- Sunken Temple
+  ["Atal'alarion (statue event)"] = "In the lower ring of the temple, at the six statues.",
+  ["Troll minibosses (six balconies)"] = "On the six balconies around the upper ring.",
+  ["Jammal'an the Prophet and Ogom the Wretched"] = "In the middle of the upper ring once the six balconies fall.",
+  ["Dreamscythe"] = "On the dragon level, the first pair.",
+  ["Weaver"] = "With Dreamscythe, the first dragon pair.",
+  ["Morphaz"] = "On the dragon level, the second pair.",
+  ["Hazzas"] = "With Morphaz, the second dragon pair.",
+  ["Avatar of Hakkar (optional, needs Hakkari Blood)"] = "Summoned in the Sanctum below the dragon level.",
+  ["Shade of Eranikus"] = "In the dragon chamber at the very bottom.",
+
+  -- Krol'dok Stronghold
+  ["Slavecrusher Grox"] = "Near the slave pens, past the first ogre packs.",
+  ["Twilight Commander Zarmok"] = "In the room before the big gate; his death opens it.",
+  ["War Handler Ashka"] = "With her two wolves past the big gate, sometimes off the main road.",
+  ["Nar'gurk"] = "With the gnolls and Twilight cultists further up; Zalfan Moonshadow patrols near.",
+  ["Bossman Toof"] = "At the end of the bridge, behind waves of brutes.",
+  ["Kroog"] = "On the way to Mugg, when he is up.",
+  ["Overlord Mugg"] = "At the top of the hill, the last boss.",
+
+  -- Blackrock Depths
+  ["High Interrogator Gerstahn"] = "In the Detention Block, left of the first hall.",
+  ["Lord Roccor"] = "On the path from the entrance down to the Ring of Law.",
+  ["Houndmaster Grebmar"] = "With his dogs on the path between Roccor and the Ring of Law.",
+  ["Ring of Law"] = "In the arena in the middle of the city.",
+  ["Pyromancer Loregrain"] = "In the Shrine of Thaurissan, the hall past the arena.",
+  ["Warder Stilgiss"] = "In the Vault with Verek, behind the doors of the Detention Block.",
+  ["Lord Incendius"] = "At the Black Anvil, deep in the city.",
+  ["Fineous Darkvire"] = "In the Hall of Crafting near the Black Anvil.",
+  ["Bael'Gar"] = "On a ledge over the lava near the Black Forge.",
+  ["Golem Lord Argelmach"] = "In the Manufactory, up from the Field of Giants.",
+  ["Hurley Blackbreath"] = "In the Grim Guzzler, once the ale kegs are broken.",
+  ["Phalanx"] = "Guards the Grim Guzzler's back door; wakes if the bar turns hostile.",
+  ["Ribbly Screwspigot"] = "In the Grim Guzzler, with his bodyguards.",
+  ["Plugger Spazzring"] = "Behind the Grim Guzzler's bar.",
+  ["Ambassador Flamelash"] = "In the Chamber of Enchantment, past the Grim Guzzler's back door.",
+  ["The Seven"] = "In the Summoners' Tomb past Flamelash; talk to Doom'rel.",
+  ["Magmus"] = "At the doors of the Imperial Seat, among the fire jets.",
+  ["Emperor Dagran Thaurissan"] = "On the throne in the Imperial Seat, the last room.",
+
+  -- Lower Blackrock Spire
+  ["Highlord Omokk"] = "In Hordemar City, the ogres' halls near the start.",
+  ["Shadow Hunter Vosh'gajin"] = "In Tazz'Alaor, the troll hold.",
+  ["War Master Voone"] = "In Tazz'Alaor, up the ramps past Vosh'gajin.",
+  ["Mother Smolderweb"] = "In the spider tunnels off the middle of the Spire.",
+  ["Urok Doomhowl (event)"] = "Summoned at his pike, at the end of a side path.",
+  ["Quartermaster Zigris"] = "In the Hordemar storehouse off the middle hall.",
+  ["Halycon and Gizrul the Slavener"] = "In the worg den near the end; Gizrul comes after Halycon.",
+  ["Overlord Wyrmthalak"] = "In the Spire Throne at the end of Lower Spire.",
+
+  -- Upper Blackrock Spire
+  ["Pyroguard Emberseer"] = "In the Hall of Binding at the top of the first climb.",
+  ["Solakar Flamewreath"] = "In the rookery past Emberseer, at the egg room.",
+  ["Goraluk Anvilcrack"] = "In a side room after the rookery.",
+  ["Warchief Rend Blackhand and Gyth"] = "In the Stadium; the event starts at the balcony.",
+  ["The Beast"] = "In the hall past the Stadium.",
+  ["General Drakkisath"] = "In the last hall past The Beast.",
+
+  -- Dire Maul
+  ["Pusillin"] = "Near the east wing's entrance; he runs off through the halls.",
+  ["Zevrim Thornhoof"] = "In the pit at the bottom of the east wing ramps.",
+  ["Hydrospawn"] = "In the pool room on the east wing's upper level.",
+  ["Alzzin the Wildshaper"] = "Behind the door Ironbark opens, at the end of the east wing.",
+  ["Tendris Warpwood"] = "In the west wing courtyard.",
+  ["Illyanna Ravenoak"] = "On the west wing's first level, past Tendris.",
+  ["Magister Kalendris"] = "In the west wing halls near the pylons.",
+  ["Immol'thar"] = "In the prison in the middle of the west wing; the five pylons hold him.",
+  ["Prince Tortheldrin"] = "In the Athenaeum at the end of the west wing.",
+  ["Tsu'zee (rare, may be absent)"] = "In the west wing halls, stealthed, when she is up.",
+  ["Guard Mol'dar"] = "At the north wing's first gate.",
+  ["Stomper Kreeg"] = "In the courtyard past Mol'dar.",
+  ["Guard Fengus"] = "In the courtyard's middle.",
+  ["Guard Slip'kik"] = "Before the Gordok throne room hall.",
+  ["Captain Kromcrush"] = "In the hall before the throne room.",
+  ["Cho'Rush the Observer"] = "Beside King Gordok in the throne room.",
+  ["King Gordok"] = "In the throne room at the end of the north wing.",
+
+  -- Scholomance
+  ["Kirtonos the Herald (summoned)"] = "On the porch past the entrance, at the brazier.",
+  ["Jandice Barov"] = "In the Reliquary, down from the entrance halls.",
+  ["Rattlegore"] = "In the Great Ossuary, the bone pit down from Jandice's room.",
+  ["Marduk Blackpool"] = "On the balcony above the Viewing Room.",
+  ["Vectus"] = "On the balcony above the Viewing Room, with Marduk.",
+  ["Ras Frostwhisper"] = "In the lower halls past the Great Ossuary.",
+  ["Doctor Theolen Krastinov"] = "One of the six side rooms around the Headmaster's study.",
+  ["Lorekeeper Polkelt"] = "One of the six side rooms.",
+  ["Lady Illucia Barov"] = "One of the six side rooms.",
+  ["Lord Alexei Barov"] = "One of the six side rooms.",
+  ["The Ravenian"] = "One of the six side rooms.",
+  ["Instructor Malicia"] = "One of the six side rooms.",
+  ["Darkmaster Gandling"] = "In the Headmaster's study, in the middle of the six rooms.",
+
+  -- Stratholme
+  ["The Unforgiven"] = "On the living side, where the ghosts gather.",
+  ["Ezra Grimm"] = "In the smoke shop on Market Row.",
+  ["Timmy the Cruel"] = "In King's Square near the start of the living side.",
+  ["Cannon Master Willey"] = "In Crusaders' Square, before the Scarlet Bastion.",
+  ["Archivist Galford"] = "In the Scarlet Bastion's archive.",
+  ["Crimson Hammersmith"] = "In the Scarlet Bastion.",
+  ["Black Guard Swordsmith"] = "On the dead side.",
+  ["Balnazzar"] = "In the throne room at the end of the Scarlet Bastion.",
+  ["Malor the Zealous"] = "In the Scarlet Bastion halls before the archive.",
+  ["Hearthsinger Forresten (rare, may be absent)"] = "On the living side's streets, when he is up.",
+  ["Skul (rare, may be absent)"] = "On the living side's streets, when he is up.",
+  ["Postmaster Malown"] = "Comes after you open the three postboxes with the postbox key.",
+  ["Magistrate Barthilas"] = "At the gate into the dead side.",
+  ["Stonespine (rare, may be absent)"] = "On the dead side's streets, when he is up.",
+  ["Baroness Anastari"] = "In the first ziggurat on the dead side.",
+  ["Nerub'enkan"] = "In the second ziggurat.",
+  ["Maleki the Pallid"] = "In the third ziggurat.",
+  ["Ramstein the Gorger"] = "In the slaughterhouse yard once the ziggurats fall.",
+  ["Baron Rivendare"] = "In the slaughterhouse at the end.",
+
+  -- Alcaz Prison
+  ["Tidemistress Ca'zass"] = "In the flooded entrance area with her enchantresses.",
+  ["Overseer Wrex"] = "Patrols the central prison area and its three side rooms.",
+  ["Katerina the Cleaner"] = "Past Wrex, with two Alcaz Chaplains.",
+  ["Blazeroar"] = "Zarla Ober in the last rooms; she turns into Blazeroar at 30%.",
+  ["The Questioner"] = "In a side room; leave him for last, after Mason's quest.",
+
+  -- The Shaper's Terrace
+  ["Venomridge"] = "By the yellow crystals and tar pools.",
+  ["Direhorn Matriarch"] = "Near the eastern edge of the terrace.",
+  ["Cinder"] = "At the red panel along the south wall.",
+  ["Snowtalon"] = "At the blue panel behind the left waterfall.",
+  ["Nanaya"] = "At the Pillar of Assimilation once the four panel bosses fall.",
+
+  -- Blackmaw Hold
+  ["Impaan the Imprisoner"] = "Outside, near the entrance packs.",
+  ["Bonesnout the Unbroken"] = "In Bonesnout's Thicket, ringed by four Legashi Ritualists.",
+  ["Moontouched Wanderer"] = "In the south-east of Bonesnout's Thicket, when it is up.",
+  ["Withermaw"] = "In the Festering Grotto.",
+  ["Elder Shaman Bloodmane"] = "In his own room, opposite the Totem of Ursol.",
+  ["Blackmaw Behemoth"] = "In the room past the Totem of Ursoc.",
+  ["Unbound Spirit"] = "Elder Bramblesnap starts it.",
 }
 
 local skip = {
@@ -484,6 +796,12 @@ local skip = {
   ["Ezra Grimm"] = "Skip boss if your group is passing the tobacco shop.",
   ["Hurley Blackbreath"] = "Skip boss if your group is passing the keg event.",
   ["Ribbly Screwspigot"] = "Skip boss if your group is leaving Ribbly and his bodyguards alone.",
+  ["Warder Stilgiss"] = "Skip boss unless your group has the Dark Keeper keys for The Vault.",
+  ["Plugger Spazzring"] = "Skip boss if your group is leaving the Grim Guzzler friendly.",
+  ["Phalanx"] = "Skip boss if your group is leaving the Grim Guzzler friendly.",
+  ["Postmaster Malown"] = "Skip boss if nobody is opening the postboxes with the Key to the City.",
+  ["Crimson Hammersmith"] = "Skip boss unless a blacksmith in the group needs him.",
+  ["Black Guard Swordsmith"] = "Skip boss unless a blacksmith in the group needs him.",
 }
 
 for _, faction in ipairs({ "ALLIANCE", "HORDE" }) do
@@ -495,6 +813,7 @@ for _, faction in ipairs({ "ALLIANCE", "HORDE" }) do
       else
         boss.abilities = boss.abilities or mechanics[name]
       end
+      boss.where = boss.where or where[name]
       if skip[name] then
         boss.optional, boss.skip = "optional", skip[name]
       elseif name:match(" %(rare[,)]") then

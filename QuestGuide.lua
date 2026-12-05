@@ -1142,6 +1142,7 @@ function Q.detailBlocks(step, requiredFor, withStickies, focus)
   if step.min and level < step.min then add({ kind = "note", tone = "warn", text = "Requires level " .. step.min .. "." }) end
   local bossFocus = withStickies and step.type == "boss" and focus
   local hasAbilities = step.abilities and #step.abilities > 0
+  if step.type == "boss" and step.where then add({ kind = "note", tone = "head", text = "Where: " .. step.where }) end
   add({ kind = "text", text = Q.text(step) })
   if hasAbilities then
     add({ kind = "heading", text = "Watch for" })
@@ -2300,6 +2301,7 @@ function ns.bossChatLines(step)
   local name = Q.plain(step.name):gsub(" %(.*%)$", "")
   chatPieces(name .. " tactics: " .. Q.plain(step.text or ""), lines)
   for _, ability in ipairs(step.abilities or {}) do chatPieces("- " .. ability[1] .. ": " .. ability[2], lines) end
+  if step.where then chatPieces("- Where: " .. step.where, lines) end
   return lines
 end
 

@@ -218,7 +218,7 @@ local function addBossRows(section, first)
     local row = { section = section, pos = pos, key = section.id .. ":boss:" .. n,
       step = { type = "boss", name = boss.name, text = boss.tip, npc = boss.npc, encounter = boss.encounter,
         finishName = boss.finishName, targets = boss.targets, skipBossTip = boss.skip,
-        abilities = boss.abilities, optionalBoss = optional, phase = "inside" } }
+        abilities = boss.abilities, where = boss.where, optionalBoss = optional, phase = "inside" } }
     rows[n] = row
     table.insert(steps, at + n - 1, row)
   end
