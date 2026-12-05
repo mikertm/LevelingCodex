@@ -225,12 +225,12 @@ do
       withItem(6866, finish(94438, falgan,
         "Find Deathguard Falgan's body in Venomweb Vale. Target him and use the Symbol of Life, then talk to him. Danitha replaces a lost Symbol.")),
       accept(94440, falgan),
-      goal(94440, at(nil, 86.8, 43.4, M.tirisfal),
-        "Kill Scarlet Friars and Zealots in the camp just north of Falgan until one drops the attack plans.",
+      goal(94440, at(nil, 79.58, 55.13, M.tirisfal),
+        "Kill Scarlet Friars and Zealots in the Scarlet camp south-west of Falgan until one drops the attack plans.",
         "Scarlet Crusade Attack Plans"),
+      finish(94440, falgan, "Bring the plans back to Deathguard Falgan."),
+      accept(94441, falgan),
       action("goto", at(nil, 30.0, 48.0, M.tirisfal), "Head back west across Tirisfal to Bandarion Keep."),
-      finish(94440, billmuth),
-      accept(94441, billmuth),
       finish(94441, danitha, "Speak with Danitha upstairs in the keep to learn Redemption."),
     } })
 

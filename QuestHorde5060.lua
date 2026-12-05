@@ -1014,6 +1014,7 @@ do
   need(6025, "Unfinished Business", 58, 50, 6023)
   need(5049, "The Jeremiah Blues", 52, 50, 5023)
   need(5050, "Good Luck Charm", 52, 50, 5049)
+  need(97000, "Grain of Memory", 57, 55, nil, true)
   need(5051, "Two Halves Become One", 54, 50, 5050)
   need(3564, "Andron's Payment to Jediga", 52, 45, 3542)
 
@@ -1026,6 +1027,7 @@ do
     finish(5023, P.bauhaus, "Ask Bauhaus about the Felstone family."), accept(5049, P.bauhaus),
     finish(5049, P.payson, "Jeremiah Payson stands a few steps away. Give him Janice's parcel."),
     pre(accept(5050, P.payson, "Jeremiah sends half of a good luck charm back to Janice. You ride past Felstone Farm later in this chapter."), 5049),
+    B.optional(accept(97000, B.at("Abigail Sawyer", 54.72, 38.74, M.undercity), "Abigail Sawyer, in the Magic Quarter, wants her family's old wardrobe found in Mount Hyjal. Keep it for the Hyjal chapter.")),
     taxi("fly", B.at("Georgia", 70.53, 47.55, 1423), F.lightsHope, "Fly from Michael Garrett, the bat handler, to Light's Hope Chapel."),
     accept(6021, P.alen, "Caretaker Alen wants Zaeldarr the Outcast dead. You pass his lair at the Undercroft on this trip."),
     finish(5210, P.carlin), accept(5181, P.carlin), accept(5168, P.carlin),

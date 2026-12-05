@@ -2224,3 +2224,82 @@ do
     end
   end
 end
+
+-- Ways into caves, mines and crypts the reference guides lead through (2026-12-05 navigation
+-- audit, tools/audits/2026-12-05-navigation-forever-audit.md). Each entry puts a `path` on every
+-- step of both routes that matches its map, quest, kinds and objective, unless the step has one.
+-- Only steps inside (objectives, and hand-ins to an NPC or object inside) get one: never a hub
+-- turn-in you reach from outside.
+do
+  local WAYS = {
+    -- Arathi Highlands: the Iridescent Shards at the back of Drywhisker Gorge.
+    { map = 1417, quest = 642, kinds = { turnin = true }, path = { { 80.9, 39.96 }, { 82.66, 36.16 } } },
+    { map = 1417, quest = 651, kinds = { accept = true }, path = { { 80.9, 39.96 }, { 82.66, 36.16 } } },
+    -- Arathi Highlands: Kor'gresh Coldrage's cave.
+    { map = 1417, quest = 693, kinds = { complete = true }, path = { { 53.75, 77.37 } } },
+    -- Duskwood: Zzarc' Vul's mound.
+    { map = 1431, quest = 181, kinds = { complete = true }, path = { { 34.08, 77.02 } } },
+    -- Dun Morogh: the Grizzled Den.
+    { map = 1426, quest = 98319, kinds = { complete = true }, path = { { 42.2, 54.13 } } },
+    -- Darkshore: the path up to the Den Mother's cave.
+    { map = 1439, quest = 2139, kinds = { complete = true }, path = { { 52.4, 35.94 } } },
+    -- Northshire: the Echo Ridge Mine.
+    { map = 1429, quest = 91752, kinds = { complete = true }, path = { { 47.68, 31.81 } } },
+    -- Elwynn Forest: Fargodeep Mine.
+    { map = 1429, quest = 62, kinds = { complete = true }, path = { { 38.97, 82.33 } } },
+    -- Teldrassil: Fel Rock.
+    { map = 1438, quest = 932, kinds = { complete = true }, path = { { 54.65, 52.45 } } },
+    -- Feralas: the Writhing Deep (the pod and its captive).
+    { map = 1444, quest = 4135, kinds = { turnin = true }, path = { { 73.17, 63.88 }, { 72.69, 64.56 } } },
+    { map = 1444, quest = 4265, kinds = { accept = true, complete = true }, path = { { 73.17, 63.88 }, { 72.69, 64.56 } } },
+    -- Feralas: Lord Shalzaru's cave on the isle.
+    { map = 1444, quest = 2870, kinds = { complete = true }, path = { { 26.09, 67.26 } } },
+    -- Un'Goro Crater: Scrimshank's gear in the silithid tunnels.
+    { map = 1446, quest = 10, kinds = { complete = true }, path = { { 55.78, 68.91 }, { 57.61, 70.67 } } },
+    -- Un'Goro Crater: the Gorishi hive's hatchery.
+    { map = 1449, quest = 3883, kinds = { complete = true }, path = { { 49.95, 81.7 } } },
+    -- Un'Goro Crater: U'cha upstairs in Fungal Rock.
+    { map = 1449, quest = 4301, kinds = { complete = true }, path = { { 63.88, 16.44 }, { 69.07, 17.62 } } },
+    -- Felwood: Shadow Hold above Jaedenar.
+    { map = 1448, quest = 5165, kinds = { complete = true }, path = { { 38.4, 59.74 }, { 35.41, 58.69 } } },
+    -- Stranglethorn Vale: the Kurzen Stockpile's lower level.
+    { map = 1434, quest = 97047, kinds = { complete = true }, path = { { 45.82, 8.18 } } },
+    -- Durotar: Skull Rock, the Burning Blade Coven, Dustwind Cave.
+    { map = 1411, quest = 1501, kinds = { complete = true }, path = { { 54.98, 9.67 } } },
+    { map = 1411, quest = 6394, kinds = { complete = true }, path = { { 45.34, 56.36 } } },
+    { map = 1411, quest = 1525, objective = 2, kinds = { complete = true }, path = { { 52.82, 28.82 }, { 53.07, 27.09 } } },
+    -- Dustwallow Marsh: the Den of Flame (Mok'Morokk's strongbox).
+    { map = 1445, quest = 1166, objective = 3, kinds = { complete = true }, path = { { 38.41, 66.04 } } },
+    -- Thousand Needles: Splithoof Hold.
+    { map = 1441, quest = 1197, kinds = { complete = true }, path = { { 44.05, 37.34 }, { 42.06, 34.68 } } },
+    { map = 1441, quest = 1803, objective = 2, kinds = { complete = true }, path = { { 44.09, 37.29 } } },
+    -- Desolace: Mulara's cave south of Gelkis Village.
+    { map = 1443, quest = 93044, kinds = { complete = true }, path = { { 38.05, 85.17 }, { 38.58, 91.3 }, { 37.98, 95.26 } } },
+    -- Hillsbrad Foothills: Azel (top floor) and Veraz (downstairs) in the Darrow Hill cave.
+    { map = 1424, quest = 553, objective = 1, kinds = { complete = true }, path = { { 46.21, 31.86 }, { 44.11, 28.54 } } },
+    { map = 1424, quest = 553, objective = 2, kinds = { complete = true }, path = { { 46.21, 31.86 }, { 45.0, 28.07 } } },
+    -- Swamp of Sorrows: Stagalbog Cave, up to the Swamp Talker.
+    { map = 1435, quest = 2623, kinds = { complete = true }, path = { { 66.37, 76.54 }, { 64.07, 87.93 } } },
+    -- Tirisfal Glades: the Shadowvale crypt.
+    { map = 1420, quest = 99153, kinds = { complete = true }, path = { { 12.9, 65.73 } } },
+    { map = 1420, quest = 91316, kinds = { complete = true }, path = { { 12.9, 65.73 } } },
+    -- Thunder Bluff: the Pools of Vision under Spirit Rise.
+    { map = 1456, npc = "Apothecary Zamah", path = { { 29.84, 29.88 } } },
+    { map = 1456, npc = "Clarice Foster", path = { { 29.84, 29.88 } } },
+  }
+  local function fits(way, step)
+    if step.path or step.map ~= way.map or not step.x then return false end
+    if way.npc then return step.npc == way.npc end
+    return step.quest == way.quest and way.kinds[step.type]
+      and (not way.objective or step.objectiveIndex == way.objective)
+  end
+  for _, faction in ipairs({ "ALLIANCE", "HORDE" }) do
+    for _, section in ipairs(LevelingCodexQuests[faction].sections) do
+      for _, step in ipairs(section.steps or {}) do
+        for _, way in ipairs(WAYS) do
+          if fits(way, step) then step.path = way.path break end
+        end
+      end
+    end
+  end
+end

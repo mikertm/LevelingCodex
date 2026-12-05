@@ -49,7 +49,7 @@ local p = {
   gryshka = og("Innkeeper Gryshka", 54.1, 68.41), doras = og("Doras", 45.12, 63.89),
   zor = og("Zor Lonetree", 38.93, 38.4), neeru = og("Neeru Fireblade", 49.47, 50.59),
   ahanu = tb("Ahanu", 45.77, 55.84), tal = tb("Tal", 47, 49.83), pala = tb("Innkeeper Pala", 45.83, 64.74),
-  clarice = tb("Clarice Foster", 28.87, 26.4), zamah = tb("Apothecary Zamah", 22.81, 20.89),
+  clarice = tb("Clarice Foster", 24.72, 22.3), zamah = tb("Apothecary Zamah", 22.81, 20.89),
   hamuul = tb("Arch Druid Hamuul Runetotem", 78.62, 28.56), nara = tb("Nara Wildmane", 75.65, 31.61),
   magatha = tb("Magatha Grimtotem", 69.85, 30.91),
   kaya = st("Kaya Flathoof", 73.48, 85.59), xenzilla = st("Xen'Zilla", 71.25, 95.02),
@@ -524,7 +524,7 @@ local sunrock = (function()
     action("train", nil, "Train spells for level", { level = 20 }),
     finish(853, p.zamah, "Apothecary Zamah is in the Pools of Vision, under the Spirit Rise."),
     dungeon(accept(962, p.zamah), "wailing-caverns"),
-    accept(264, p.clarice, "Climb up to the Spirit Rise. Clarice Foster's quest leads to Silverpine; keep it."),
+    accept(264, p.clarice, "Go down into the Pools of Vision under the Spirit Rise. Clarice Foster walks around the pools; her quest leads to Silverpine, so keep it."),
     -- Until Death Do Us Part is turned in at Yuriv's Tombstone in the 22-30 file's Silverpine section.
     finish(1489, p.hamuul, "Cross to the Elder Rise to Hamuul Runetotem."), accept(1490, p.hamuul),
     finish(1490, p.nara),
