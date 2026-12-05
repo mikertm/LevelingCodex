@@ -17,7 +17,7 @@ FEATURES = {
         QuestHorde22to30 QuestHorde3040 QuestHorde4050 QuestHorde5060 QuestHordeRiverglades QuestAuditRoutes
         QuestHyjalData QuestHordeDungeons QuestHordeDungeons3045 QuestHordeDungeons4560 QuestForeverDungeons
         QuestHordeClassWarriorPaladin QuestHordeClassHunterRogue QuestHordeClassCasters QuestHordeClassDruidShaman
-        QuestHordeClass3060 QuestRepData DungeonEncounters QuestClassData QuestMobData QuestNPCData QuestShopData QuestDangerData QuestServiceData
+        QuestHordeClass3060 QuestRepData QuestHolidayData DungeonEncounters QuestClassData QuestMobData QuestNPCData QuestShopData QuestDangerData QuestServiceData
         Quests QuestSupport QuestTravel QuestGuide QuestMap QuestPortrait QuestParty ServiceFinder QuestTab
     """),
     "Prep": ("Endgame Codex", "PrepGear PrepDungeon MaxLevelPrep"),

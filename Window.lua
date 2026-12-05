@@ -1836,6 +1836,8 @@ renderers.settings = function()
       "Only the step's title, a thin progress bar and the buttons: for small screens. The corner button switches it too.")
     tick("Show the Find button", not db.noServiceButton, function() db.noServiceButton = not db.noServiceButton; ns.questRefresh() end,
       "A small button beside Quests on the step window: the arrow leads to the nearest repair, vendor, innkeeper, mailbox, trainer, bank... and back to your step. /codex find works too.")
+    tick("Say when a holiday is on", not db.noHolidayNote, function() db.noHolidayNote = not db.noHolidayNote end,
+      "After you log in, one chat line names the holidays on today that have a guide in Quests > Guides > Holidays. /codex holidays asks any time.")
   end }
   sections[#sections + 1] = { "QUEST HELPERS", "Questing", function()
     local providerKey = ns.questSupport.keyName()

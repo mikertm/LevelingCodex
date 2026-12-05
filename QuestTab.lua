@@ -24,6 +24,7 @@ local function pill(text, x, y, w, color, h) return K.pill(U, text, x, y, w, col
 local function guideStyle(section)
   if section.category == "dungeon" then return "Dungeon", "Interface\\Icons\\INV_Misc_Head_Dragon_01", { 0.75, 0.65, 1 } end
   if section.rep then return "Reputation", "Interface\\Icons\\INV_Scroll_05", C.gold end
+  if section.holiday then return "Holiday", "Interface\\Icons\\" .. (Q.HOLIDAY_ICONS[section.holiday] or "INV_Misc_Gift_01"), C.gold end
   if section.category == "special" then return "Special chain", "Interface\\Icons\\INV_Misc_Key_14", C.gold end
   if section.class or section.side then return "Class quest", "Interface\\Icons\\INV_Misc_Book_11", C.green end
   return section.alternate and "Alternate route" or "Leveling route", "Interface\\Icons\\INV_Misc_Map_01", C.accent
@@ -331,7 +332,7 @@ end
 local function showGuide(section, row, from)
   if from == nil and sub == "packs" then from = "packs" end
   if not librarySection then
-    board.libraryScroll = (sub == "packs" or sub == "guides" and (guideView == "special" or guideView == "rep")) and U.scrollOffset() or nil
+    board.libraryScroll = (sub == "packs" or sub == "guides" and (guideView == "special" or guideView == "rep" or guideView == "holiday")) and U.scrollOffset() or nil
   end
   librarySection, pageFrom = section, from
   board.section, board.leg, board.stepPage, board.phase, board.bosses, board.bossPreview = nil, nil, 1, nil, nil, nil
@@ -1182,6 +1183,66 @@ local function repGuideList(list, rows, y)
   return y
 end
 
+-- Quests > Guides > Holidays: a row per holiday guide, the events on today first, then in the
+-- year's order. The tag says whether the game's calendar has the event on today.
+local function holidayState(section)
+  local on = Q.holidayOn(section)
+  if on then return "On now", C.green end
+  if on == false then return "Not on today", C.dim end
+  return "See the calendar", C.dim
+end
+local function holidayGuideList(list, rows, y)
+  local byGuide, rank = {}, {}
+  for i, key in ipairs(Q.HOLIDAY_ORDER) do rank[key] = i end
+  for _, section in ipairs(list) do byGuide[section] = {} end
+  for _, row in ipairs(rows) do
+    local guide = byGuide[row.section]
+    if guide then guide[#guide + 1] = row end
+  end
+  local sorted = {}
+  for i, section in ipairs(list) do sorted[i] = { section = section, i = i, on = Q.holidayOn(section) and 0 or 1 } end
+  table.sort(sorted, function(a, b)
+    if a.on ~= b.on then return a.on < b.on end
+    local ra, rb = rank[a.section.holiday] or 99, rank[b.section.holiday] or 99
+    if ra ~= rb then return ra < rb end
+    return a.i < b.i
+  end)
+  U.rect(0, y, W, 26, C.panel)
+  U.T("HOLIDAY", 40, y + 6, W - 288, "label", C.gold)
+  U.T("TODAY", W - 236, y + 6, 110, "label", C.gold)
+  U.T("PROGRESS", W - 124, y + 6, 91, "label", C.gold)
+  y = y + 28
+  for i, entry in ipairs(sorted) do
+    local section = entry.section
+    local status, done, total = Q.sectionStatus(section, board.suggestions, byGuide[section])
+    local _, file = guideStyle(section)
+    local h = U.T(Q.plain(section.title), 40, y + 6, W - 292, "body", C.light) + 12
+    h = h + U.T("Levels " .. section.levels[1] .. "-" .. section.levels[2] .. (section.reward and ("  -  " .. Q.plain(section.reward)) or ""),
+      40, y + h - 4, W - 292, "small", C.dim)
+    h = math.max(44, h)
+    U.rect(0, y, W, h, (status == "current" or i % 2 == 0) and C.panel or C.wash)
+    U.rect(0, y + h - 1, W, 1, C.edgeSoft, "border")
+    if status == "current" then U.rect(0, y, 3, h, C.accent, "border", 1) end
+    glyph(file, 9, y + 10, 20)
+    local state, colour = holidayState(section)
+    U.T(state, W - 236, y + 10, 110, "small", colour)
+    local finished = total > 0 and done == total
+    U.T(guideTag(section, status, done, total) or "Available", W - 124, y + 9, 91, "small",
+      status == "current" and C.gold or finished and C.green or C.dim)
+    progressBar(W - 124, y + 26, 84, done, total, status == "current" and C.gold or C.accent)
+    U.T(">", W - 24, y + 9, 16, "body", C.gold, "CENTER")
+    local event = Q.HOLIDAY_NAMES[section.holiday] or "the event"
+    local tip = state == "On now" and ("The game's calendar has " .. event .. " on today.")
+      or state == "Not on today" and ("Its quests are only offered while " .. event .. " is on.")
+      or ("Check the game's calendar for " .. event .. ".")
+    U.hit(0, y, W, h, section.title, tip .. "\n" .. done .. " of " .. total .. " steps done.",
+      function() showGuide(section) end, section.title)
+    y = y + h + 2
+  end
+  if #list == 0 then y = y + emptyState(y, "No holiday guides", "Nothing here matches yet.", "Interface\\Icons\\INV_Misc_Gift_01") end
+  return y
+end
+
 -- Quests > Packs: guide packs from other addons. The overview has a card per pack (a pack
 -- registered in parts under one title is one card), the pack you're following first; a pack's page
 -- puts the guides for your level first, then its guides folded by group (the pack's `group`, else
@@ -1464,6 +1525,13 @@ local function guidePage(rows, section)
     if after then y = y + U.T("Next guide: " .. Q.plain(after.title) .. " (it starts by itself)", 0, y, W, "small", C.dim) + 8 end
   end
   if section.reward then y = y + U.T("You get: " .. Q.plain(section.reward), 0, y, W, "small", C.gold) + 10 end
+  if section.holiday then
+    local on, event = Q.holidayOn(section), Q.HOLIDAY_NAMES[section.holiday] or "the event"
+    y = y + U.T(on and ("On now: the game's calendar has " .. event .. " on today.")
+      or on == false and ("Not on today: its quests are only offered while " .. event .. " is on.")
+      or ("Check the game's calendar: its quests are only offered while " .. event .. " is on."),
+      0, y, W, "small", on and C.green or C.dim) + 10
+  end
   local minimum = Q.guideMinimum(section)
   if minimum then y = y + U.T("Available at level " .. minimum, 0, y, W, "body", C.dim) + 12
   elseif Q.guidanceMode() == "prep" then
@@ -1559,14 +1627,14 @@ local function routeBoard(rows, sections, level, dungeon)
   if librarySection then return guidePage(rows, librarySection) end
   local y = header(dungeon and "YOUR DUNGEON BOARD" or "CHOOSE YOUR ADVENTURE",
     dungeon and "Prepare. Group up. Go." or guideView == "special" and "Special guides"
-    or guideView == "rep" and "Reputation guides"
+    or guideView == "rep" and "Reputation guides" or guideView == "holiday" and "Holiday guides"
     or guideView == "all" and "Routes by level" or guideView == "class" and "Class quests" or "Routes for your level")
   if dungeon then
     y = y + dungeonChoices(0, y, W) + 12
     return tileGrid(Q.dungeons(), y, true, "dungeonPage")
   end
-  if guideView == "special" or guideView == "rep" then U.pinListAction("Back to top", function() U.scrollTo(0) end) end
-  local labels, views = { "Your level", "All levels", "Special", "Reputation", "Class" }, { "level", "all", "special", "rep", "class" }
+  if guideView == "special" or guideView == "rep" or guideView == "holiday" then U.pinListAction("Back to top", function() U.scrollTo(0) end) end
+  local labels, views = { "Your level", "All levels", "Special", "Reputation", "Holidays", "Class" }, { "level", "all", "special", "rep", "holiday", "class" }
   local lit = 1
   for i, view in ipairs(views) do if guideView == view then lit = i end end
   y = y + U.segments(0, y, W, labels, lit, function(i)
@@ -1576,24 +1644,25 @@ local function routeBoard(rows, sections, level, dungeon)
   U.questSearch(8, y, W - 100, draft, function(value) draft = value end, search)
   U.btn("Search", W - 80, y, 80, search)
   y = y + 34
-  local groups = { leveling = {}, special = {}, rep = {}, class = {}, dungeon = {}, packs = {} }
+  local groups = { leveling = {}, special = {}, rep = {}, holiday = {}, class = {}, dungeon = {}, packs = {} }
   for _, section in ipairs(sections) do
-    local key = section.packID and "packs" or section.rep and "rep" or section.category or (section.side and "class" or "leveling")
+    local key = section.packID and "packs" or section.rep and "rep" or section.holiday and "holiday" or section.category or (section.side and "class" or "leveling")
     if groups[key] and not section.prepAlias then groups[key][#groups[key] + 1] = section end
   end
   if query:find("%S") then
     local found, matches = Q.find(query)
-    if guideView == "special" or guideView == "rep" then
-      local rep = guideView == "rep"
+    if guideView == "special" or guideView == "rep" or guideView == "holiday" then
+      local rep, holiday = guideView == "rep", guideView == "holiday"
       local function wanted(section)
         return section.category == "special" and not section.packID and (not section.rep) == not rep
+          and (not section.holiday) == not holiday
       end
       local list = {}
       for _, section in ipairs(found) do
         if wanted(section) then list[#list + 1] = section end
       end
       U.btn("Clear search", 0, y, 120, function() query, draft = "", ""; U.refreshTop() end)
-      y = (rep and repGuideList or specialGuideList)(list, rows, y + 34)
+      y = (rep and repGuideList or holiday and holidayGuideList or specialGuideList)(list, rows, y + 34)
       local heading
       for _, row in ipairs(matches) do
         if wanted(row.section) and row.state ~= "filtered" then
@@ -1669,6 +1738,7 @@ local function routeBoard(rows, sections, level, dungeon)
   local list = {}
   if guideView == "special" then return specialGuideList(groups.special, rows, y)
   elseif guideView == "rep" then return repGuideList(groups.rep, rows, y)
+  elseif guideView == "holiday" then return holidayGuideList(groups.holiday, rows, y)
   elseif guideView == "class" then list = groups.class
   else
     local suggested = {}

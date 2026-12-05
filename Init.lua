@@ -257,6 +257,8 @@ SlashCmdList.LEVELINGCODEX = function(msg)
     ns.profShowWay()
   elseif cmd == "find" then
     if ns.services then ns.services.slash(rawRest) else ns.say("the quest guide isn't loaded.") end
+  elseif cmd == "holidays" or cmd == "holiday" then
+    if ns.holidayNote then ns.holidayNote(true) else ns.say("the quest guide isn't loaded.") end
   elseif cmd == "equip" then
     if ns.loot and ns.loot.equip then ns.loot.equip.slash(rest) else ns.say("the loot module isn't loaded.") end
   elseif cmd == "talents" and rest == "learn" then
@@ -280,6 +282,7 @@ SlashCmdList.LEVELINGCODEX = function(msg)
       "/codex resync - find your guide step again from your quest log. /codex tactics [name] - post the boss tactics to your group, or whisper them.",
       "/codex equip - equip the gear upgrade the Codex suggests from your bags; /codex equip reset - show skipped upgrades again.",
       "/codex find [repair, vendor, innkeeper, mailbox, trainer...] - the arrow leads to the nearest one; /codex find back - back to your step.",
+      "/codex holidays - which holidays with a guide are on today (Quests > Guides > Holidays).",
       "/codex way - point the arrow at the trainer or vendor a profession card named. /codex shop [add <name> [count] | clear] - your auction shopping list.",
       "/codex mail - take all at a mailbox. /codex add [name], /codex sign, /codex camp - your journey.",
       "/codex minimap, /codex banner, /codex quiet - the minimap button, the level-up banner and chat lines on or off. /codex reset - put the window and banner back.",

@@ -2664,6 +2664,33 @@ function ns.followSuggestedQuestSection(section)
   ns.showQuestViewer()
 end
 
+-- Holiday guides: once a session, 20 s after entering the world, a chat line names each holiday on
+-- today that has a guide (Quests > Guides > Holidays), unless it is already finished.
+-- `/codex holidays` says it again. db.noHolidayNote turns the login line off.
+local holidayNoteDue
+function ns.holidayNote(force)
+  if not force and (ns.db().noHolidayNote or not Q.guideEnabled()) then return end
+  local _, sections = Q.rows()
+  local seen, names = {}, {}
+  for _, section in ipairs(sections or {}) do
+    local key = section.holiday
+    if key and not seen[key] and Q.holidayOn(section) then
+      local done, total = Q.stepProgress(section)
+      if force or total == 0 or done < total then
+        seen[key] = true
+        names[#names + 1] = Q.HOLIDAY_NAMES[key] or key
+      end
+    end
+  end
+  if #names == 0 then
+    if force then ns.sayAs("quests", "no holiday with a guide is on today.") end
+    return
+  end
+  local list = #names == 1 and names[1] or (table.concat(names, ", ", 1, #names - 1) .. " and " .. names[#names])
+  ns.sayAs("quests", Q.plain(list:gsub("^%l", string.upper) .. (#names == 1 and " is" or " are")
+    .. " on today: Quests > Guides > Holidays has the guide" .. (#names == 1 and "." or "s.")))
+end
+
 -- Prep uses the same quest/position engine as the step viewer. While a
 -- Prep detour is active, entering a different dungeon leaves it selected.
 function ns.followPrepQuestGuide(section)
@@ -3202,6 +3229,10 @@ local function handle(event, a, b, c, d, e)
   end
   if event == "ZONE_CHANGED_NEW_AREA" or event == "PLAYER_ENTERING_WORLD" then
     Q.checkPosition()
+  end
+  if event == "PLAYER_ENTERING_WORLD" and not holidayNoteDue then
+    holidayNoteDue = true
+    ns.after(20, function() ns.holidayNote() end)
   end
   if recorder then
     if event == "QUEST_ACCEPTED" or event == "QUEST_TURNED_IN" then

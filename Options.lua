@@ -337,6 +337,8 @@ local function sections()
       "Only the step's title, a thin progress bar and the buttons: for small screens.", questRefresh),
     offKey("Show the Find button", "noServiceButton",
       "A small button beside Quests on the step window: the arrow leads to the nearest repair, vendor, innkeeper, mailbox, trainer, bank... and back to your step. /codex find works too.", questRefresh),
+    offKey("Say when a holiday is on", "noHolidayNote",
+      "After you log in, one chat line names the holidays on today that have a guide in Quests > Guides > Holidays. /codex holidays asks any time."),
   })
 
   local pingLabels = {}

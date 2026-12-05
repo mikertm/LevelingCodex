@@ -47,6 +47,7 @@ QuestHordeClassCasters.lua
 QuestHordeClassDruidShaman.lua
 QuestHordeClass3060.lua
 QuestRepData.lua
+QuestHolidayData.lua
 DungeonEncounters.lua
 QuestClassData.lua
 QuestMobData.lua

@@ -525,6 +525,91 @@ function Q.repReached(st, standing, value)
 end
 
 -- Reputation still to earn for a rep step (nil when the standing can't be read).
+-- Holiday guides (QuestHolidayData.lua): is the section's event on today? true, false, or nil when
+-- the game's calendar hasn't answered and the event has no fixed dates. The Journey's reader
+-- (JourneyHolidays.lua) is used when it loads; this one covers the Quest Codex on its own.
+Q.HOLIDAY_NAMES = { lunar = "the Lunar Festival", love = "Love is in the Air", children = "Children's Week",
+  midsummer = "the Midsummer Fire Festival", harvest = "the Harvest Festival", hallow = "Hallow's End",
+  winter = "the Feast of Winter Veil", darkmoon = "the Darkmoon Faire" }
+Q.HOLIDAY_ORDER = { "lunar", "love", "children", "midsummer", "harvest", "hallow", "winter", "darkmoon" }
+Q.HOLIDAY_ICONS = { lunar = "INV_Misc_ElvenCoins", love = "INV_ValentinesCandy", children = "INV_Misc_Toy_01",
+  midsummer = "Spell_Fire_Fireball", harvest = "INV_Misc_Food_33", hallow = "INV_Misc_Bag_28_Halloween",
+  winter = "INV_Holiday_Christmas_Present_01", darkmoon = "INV_Misc_Ticket_Darkmoon_01" }
+local HOLIDAY_MATCH = { lunar = "lunar festival", love = "love is in the air", children = "children", midsummer = "midsummer",
+  harvest = "harvest festival", hallow = "hallow", winter = "winter veil", darkmoon = "darkmoon" }
+-- Fixed dates (month, day, month, day), used only while the calendar names no holiday.
+local HOLIDAY_DATES = { love = { 2, 7, 2, 20 }, midsummer = { 6, 21, 7, 4 }, hallow = { 10, 18, 10, 31 }, winter = { 12, 15, 1, 2 } }
+local holidayCache, holidayAt, calendarSeen, calendarAnswers, calendarOpened
+function Q.calendarTitles()
+  if not (C_Calendar and C_Calendar.GetNumDayEvents and C_Calendar.GetDayEvent) then return nil end
+  if not calendarOpened then calendarOpened = true; try(C_Calendar.OpenCalendar) end
+  local t = C_DateAndTime and C_DateAndTime.GetCurrentCalendarTime and try(C_DateAndTime.GetCurrentCalendarTime)
+  if type(t) ~= "table" or not tonumber(t.monthDay) then return nil end
+  local off = 0
+  local info = C_Calendar.GetMonthInfo and try(C_Calendar.GetMonthInfo, 0)
+  if type(info) == "table" and tonumber(info.month) and tonumber(info.year) and tonumber(t.month) and tonumber(t.year) then
+    off = (t.year - info.year) * 12 + (t.month - info.month)
+  end
+  local out = {}
+  for i = 1, tonumber((try(C_Calendar.GetNumDayEvents, off, t.monthDay))) or 0 do
+    local e = try(C_Calendar.GetDayEvent, off, t.monthDay, i)
+    if type(e) == "table" and type(e.title) == "string" and (e.calendarType == "HOLIDAY" or e.calendarType == nil) then
+      out[#out + 1] = Q.plain(e.title):lower()
+    end
+  end
+  if #out > 0 then calendarSeen = true end
+  return out
+end
+-- { key = true or "where" } for the holidays on today; where = a Darkmoon site the calendar names.
+function Q.holidaysOn()
+  local now = GetTime()
+  if holidayCache and now - holidayAt < 30 then return holidayCache end
+  local out = {}
+  local titles = Q.calendarTitles()
+  calendarAnswers = titles ~= nil
+  for _, title in ipairs(titles or {}) do
+    for key, match in pairs(HOLIDAY_MATCH) do
+      if title:find(match, 1, true) then
+        out[key] = out[key] or true
+        if key == "darkmoon" then
+          if title:find("elwynn", 1, true) or title:find("goldshire", 1, true) then out[key] = "elwynn"
+          elseif title:find("mulgore", 1, true) then out[key] = "mulgore" end
+        end
+      end
+    end
+  end
+  local journey = ns.journey and ns.journey.holidays
+  if journey and journey.active then
+    local ok, active = pcall(journey.active)
+    if ok and type(active) == "table" then
+      for key in pairs(HOLIDAY_MATCH) do if active[key] and not out[key] then out[key] = true end end
+    end
+  end
+  if not calendarSeen and type(date) == "function" then
+    local ok, d = pcall(date, "*t")
+    if ok and type(d) == "table" and d.month and d.day then
+      local x = d.month * 100 + d.day
+      for key, r in pairs(HOLIDAY_DATES) do
+        local a, b = r[1] * 100 + r[2], r[3] * 100 + r[4]
+        if (a <= b and x >= a and x <= b) or (a > b and (x >= a or x <= b)) then out[key] = out[key] or true end
+      end
+    end
+  end
+  holidayCache, holidayAt = out, now
+  return out
+end
+function Q.holidayOn(section)
+  local key = section and section.holiday
+  if not key then return nil end
+  local on = Q.holidaysOn()[key]
+  if on then
+    if type(on) == "string" and section.holidayWhere and section.holidayWhere ~= on then return false end
+    return true
+  end
+  if calendarSeen or calendarAnswers or HOLIDAY_DATES[key] then return false end
+  return nil
+end
+
 function Q.repToGo(step)
   local st = Q.standing(step.faction, step.factionName)
   if not st or not step.standing then return nil, st end

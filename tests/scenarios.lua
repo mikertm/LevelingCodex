@@ -18836,6 +18836,65 @@ function S.repGuides()
     and text:find("You have 12; about 2,078 more to go.", 1, true), "the step says where you stand and how many beads: " .. text)
   MOCK.bags[21383] = nil
 end
+function S.holidayGuides()
+  local had, hadDT = C_Calendar, C_DateAndTime
+  local title = "Lunar Festival"
+  C_Calendar = { GetNumDayEvents = function() return 1 end,
+    GetDayEvent = function() return { title = title, calendarType = "HOLIDAY" } end }
+  C_DateAndTime = { GetCurrentCalendarTime = function() return { month = 2, monthDay = 2, year = 2027 } end }
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 30, 1453, 38.0, 64.0
+  MOCK.questLog = {}
+  S.login()
+  MOCK.advance(25)
+  check(chatHas("Lunar Festival is on today: Quests > Guides > Holidays"), "a chat line says the holiday with a guide is on")
+  slash("quests")
+  guidesView("Holidays")
+  check(questText(win(), "Lunar Festival") and questText(win(), "Lunar Festival: elders of Kalimdor")
+    and questText(win(), "Children's Week") and questText(win(), "Darkmoon Faire: Mulgore"), "the Holidays view lists the guides")
+  check(questText(win(), "On now") and questText(win(), "Not on today"), "each row says whether its event is on today")
+  guidesView("Special")
+  check(not questText(win(), "Hallow's End"), "holiday guides stay out of the Special view")
+  guidesView("Holidays")
+  click(win(), "Lunar Festival")
+  check(questText(win(), "On now: the game's calendar has the Lunar Festival on today."), "the guide's page says it is on")
+  click(win(), "Follow this guide")
+  MOCK.advance(0.5)
+  local Q = MOCK.ns.quests
+  local function at() local row = Q.current(); return row and row.section.id .. ":" .. row.step.type .. ":" .. tostring(row.step.quest) end
+  check(at() == "holiday-lunar:accept:8871", "the guide starts at the Stormwind invitation: " .. tostring(at()))
+  -- the Darkmoon Faire: only the site the calendar names is on
+  title = "Darkmoon Faire (Mulgore)"
+  MOCK.advance(31)
+  local faire = {}
+  for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
+    if section.holiday == "darkmoon" then faire[section.holidayWhere] = section end
+  end
+  check(Q.holidayOn(faire.mulgore) == true and Q.holidayOn(faire.elwynn) == false, "the Faire is on in Mulgore only")
+  check(Q.holidayOn(faire.mulgore) and not Q.holidaysOn().lunar, "and the festival is over")
+  -- a Faire turn-in shows only while your bags hold the goods
+  local function stateOf(quest)
+    for _, row in ipairs((Q.rows())) do
+      if row.section == faire.mulgore and row.step.type == "accept" and row.step.quest == quest then return row.state end
+    end
+  end
+  Q.jump(faire.mulgore)
+  MOCK.advance(1)
+  check(stateOf(7899) == "filtered", "no paws, no Small Furry Paws turn-in: " .. tostring(stateOf(7899)))
+  MOCK.bags[5134] = 5
+  MOCK.bags["Small Furry Paw"] = 5
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.advance(1)
+  check(stateOf(7899) ~= "filtered", "with five paws it shows: " .. tostring(stateOf(7899)))
+  MOCK.bags[5134], MOCK.bags["Small Furry Paw"] = nil, nil
+  -- /codex holidays answers any time
+  MOCK.chat = {}
+  slash("holidays")
+  check(chatHas("Darkmoon Faire is on today"), "/codex holidays names the Faire")
+  -- an older client without the calendar: fixed-date events say so, others point at the calendar
+  C_Calendar, C_DateAndTime = had, hadDT
+  MOCK.advance(31)
+  check(Q.holidayOn(faire.mulgore) ~= true, "without a calendar the Faire isn't claimed to be on")
+end
 function S.questFavorForKrazek()
   MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 37, 1434, 27.0, 77.3
   for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
