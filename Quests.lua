@@ -361,6 +361,17 @@ local function buildRoute()
     withChoices[#withChoices + 1] = row
   end
   steps = withChoices
+  -- An optional step for a quest its chapter never picks up (a carried hand-in, or a leftover from an
+  -- earlier chapter of the same zone that this one finishes on the way) doesn't make that chapter the
+  -- one you're on: login and zone catch-up look past it.
+  local picked = {}
+  for _, row in ipairs(steps) do
+    if row.step.type == "accept" and row.step.quest then picked[row.section.id .. ":" .. row.step.quest] = true end
+  end
+  for _, row in ipairs(steps) do
+    local s = row.step
+    row.away = s.optional and s.quest and not picked[row.section.id .. ":" .. s.quest] or nil
+  end
 end
 
 local function levelFits(section)
@@ -381,7 +392,7 @@ local function chooseSection()
   local active, progressed = {}, {}
   for _, row in ipairs(steps) do
     local s = row.step
-    if s.quest and included(s) then
+    if s.quest and included(s) and not row.away then
       if log[s.quest] then active[row.section] = true end
       if s.type == "accept" and turnedIn[s.quest] then progressed[row.section] = true end
     end
@@ -397,10 +408,16 @@ local function chooseSection()
   end
   local best
   for _, section in ipairs(sections) do
-    if not section.side and levelFits(section) and
+    -- A chapter with its quests in your log still counts up to three levels past its range: coming to
+    -- a zone late and starting it from the top (Riverglades' 36-41 Farholde chapter at 43) must not
+    -- land on the zone's later chapter at the next login without a saved place. A chapter that fits
+    -- your level wins a tie.
+    local fits = levelFits(section)
+    local late = not fits and active[section] and level >= section.levels[1] and level <= section.levels[2] + 3
+    if not section.side and (fits or late) and
         (not section.alternate or active[section] or (not section.manual and section.zone == map and not inside)) then
       local score = (section.zone == map and 4 or 0) + (active[section] and 2 or 0)
-        + (progressed[section] and 1 or 0)
+        + (progressed[section] and 1 or 0) + (fits and 0.5 or 0)
       if not best or score > best then
         selected, best = section, score
       end
@@ -1394,7 +1411,7 @@ local function activeStep(section, localMap)
     -- Automatic zone catch-up should not start an outleveled alternate. An
     -- alternate already being followed and manual resume still use its active quests.
     local outleveledAlternate = row.section.alternate and row.section ~= selected and level > row.section.levels[2]
-    if not row.section.side and (not section or row.section == section) and activeGoal(row, entry)
+    if not row.section.side and not (localMap and row.away) and (not section or row.section == section) and activeGoal(row, entry)
         and (not localMap or (not outleveledAlternate and (row.section.zone == map or row.section == selected)
           and (not s.map or s.map == map)
           and (entry.ready or #entry.objectives > 0))) then
@@ -1427,7 +1444,7 @@ local function containingSection(map, x, y)
   if not (Q.onMap and x) then return end
   local inLog = {}
   for _, row in ipairs(steps) do
-    if row.step.quest and log[row.step.quest] and row.state ~= "done" then inLog[row.section] = true end
+    if row.step.quest and log[row.step.quest] and row.state ~= "done" and not row.away then inLog[row.section] = true end
   end
   local best, bestScore
   for _, section in ipairs(sections) do

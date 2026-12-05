@@ -67,3 +67,42 @@ The arrow: way-in points walked through are shared by every step that names them
 (Quests.lua `pathPassed`), so after the stairs and the hole the next cave step no longer leads back
 up to the stairs. A step's own progress and the shared points are forgotten 400 yd from all of the
 path's points. Scenario `questClaireCaveOnce`.
+
+## Farholde leftovers in the Sunnyglade chapter (2026-12-05, later)
+
+Michael (Alliance, 43) had Foal Play, Freshwater Fiends, Stun 'Em and Stick 'Em and Gnoll
+Infestation unfinished in his log while following "Sunnyglade and the Twilight's Shroud" (40-46).
+All four live in the Farholde chapter (36-41, alternate), which the Sunnyglade chapter never looked
+back at. Added to the Sunnyglade chapter as `B.optional` steps (shown only while the quest is in the
+log), at places it already passes, so no extra trips:
+
+| Quest | Where in the Sunnyglade chapter | Spot |
+|---|---|---|
+| Foal Play (94615) clues + turn-in | end of the Ghostmaw river leg, Wheeler's Grange, before the keep | Zygor 54.31, 77.90; Benjy 54.8, 73.0 |
+| Stun 'Em and Stick 'Em (95156) hay | same stop | Zygor Hay Bale 54.85, 75.86 |
+| Freshwater Fiends (94614) | same stop, river just south-west of the grange | 49.6, 78.8 (the Farholde chapter's murloc spot) |
+| Stun 'Em and Stick 'Em turn-in | Farholde Keep, with Kaijo's bounty at Ember | 66.0, 79.6 |
+| Gnoll Infestation (94678) | after Gelinda's quests (29.6, 71.4), Bristle Hills 13% west; turn-in at Dalton on the way out | 17.4, 71.8; Dalton 39.4, 74.6 |
+
+Follow-ups (Coyote Huntin', Wheeler's Fleeing Steeds, Southern Watch Gnoll Report) are not added: a
+character this late has outgrown them.
+
+Data fix: 95156 is "Stun 'Em and Stick 'Em" in Michael's quest log (Zygor 1.6.37790 still says
+"Stuff 'Em"), and its one objective is "Bundle of Hay: 0/3" (Zygor: click Hay Bale, collect 3
+Bundle of Hay 268536). The Codex said "Destroy the Harvest Sentries". Scenario
+`questRivergladesLeftovers`.
+
+To check in game: whether a Bundle of Hay must then be used on something ("Stick 'Em") before Ember
+takes it; the log shows only the one objective.
+
+## Why the guide left the Farholde chapter (2026-12-05, later)
+
+Michael reached 43 in the Swamp of Sorrows, entered the Riverglades at 43 and started the Farholde
+chapter (36-41) from the top. At the next login the guide was on the Sunnyglade chapter (40-46). With a
+saved place the chapter holds (scenario `questRivergladesStayOnChapter`); without one (Forever does
+not always load SavedVariables back) Quests.lua `chooseSection` only considered chapters that fit your
+level, so an outleveled alternate never won, whatever your log held. Now a chapter with quests in your
+log counts up to three levels past its range, a chapter that fits your level wins a tie, and optional
+rows for a quest their chapter never picks up (`row.away`: the leftovers above, carried hand-ins) no
+longer make that chapter "active" for login and zone catch-up (`chooseSection`, `activeStep` with a
+map, `containingSection`). Scenario `questRivergladesStayNoSave`.

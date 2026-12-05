@@ -8136,6 +8136,88 @@ function S.questClaireCaveOnce()
   check(kind == "way in", "back from Farholde, the way in starts at the stairs again")
 end
 
+-- Reported from the game (2026-12-05): at 43 Michael's log still held four quests of the Farholde chapter
+-- (Foal Play, Freshwater Fiends, Stun 'Em and Stick 'Em, Gnoll Infestation) while he followed the Sunnyglade
+-- chapter, which never mentioned them. That chapter now finishes them where it passes anyway, only while
+-- they are in the log.
+function S.questRivergladesLeftovers()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 43, 2548, 49.0, 44.0
+  local leftovers = { 94615, 94614, 95156, 94678 }
+  local function shroudRows(Q)
+    local found = {}
+    for _, row in ipairs(Q.rows()) do
+      local st = row.step
+      if row.section.id == "riverglades-shroud" and st.optional then
+        for _, id in ipairs(leftovers) do
+          if st.quest == id then found[#found + 1] = row end
+        end
+      end
+    end
+    return found
+  end
+  MOCK.questLog = {
+    { questID = 94615, objectives = { { text = "Find Clues: 0/1" } } },
+    { questID = 94614, objectives = { { text = "Mudfin Warrior slain: 0/8" }, { text = "Mudfin Oracle slain: 0/8" } } },
+    { questID = 95156, objectives = { { text = "Bundle of Hay: 0/3" } } },
+    { questID = 94678, objectives = { { text = "Redridge Mystic slain: 0/8" }, { text = "Redridge Trapper slain: 0/8" },
+      { text = "Redridge Brute slain: 0/6" } } },
+  }
+  S.login()
+  MOCK.advance(1)
+  local Q = MOCK.ns.quests
+  local rows = shroudRows(Q)
+  check(#rows == 8, "the Sunnyglade chapter has a step for each leftover's work and hand-in: " .. #rows)
+  for _, row in ipairs(rows) do
+    check(row.state ~= "filtered", "a leftover in the log shows: " .. tostring(row.key) .. " " .. tostring(row.state))
+  end
+  MOCK.questLog = {}
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  for _, row in ipairs(shroudRows(Q)) do
+    check(row.state == "filtered", "without the quest in the log it stays hidden: " .. tostring(row.key) .. " " .. tostring(row.state))
+  end
+end
+
+-- Reported from the game (2026-12-05): Michael (43) came to the Riverglades already past the Farholde
+-- chapter's 36-41 and started it from the beginning; after logging out for the night the guide came back
+-- on the Sunnyglade chapter (40-46) with Farholde quests still in his log.
+local function farholdeLog()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 43, 2548, 62.8, 82.4
+  for _, id in ipairs({ 95147, 95148, 95315, 94929 }) do MOCK.questDone[id] = true end
+  MOCK.questLog = {
+    { questID = 94678, objectives = { { text = "Redridge Mystic slain: 0/8" }, { text = "Redridge Trapper slain: 0/8" },
+      { text = "Redridge Brute slain: 0/6" } } },
+    { questID = 94614, objectives = { { text = "Mudfin Warrior slain: 0/8" }, { text = "Mudfin Oracle slain: 0/8" } } },
+  }
+end
+
+function S.questRivergladesStayOnChapter()
+  farholdeLog()
+  LevelingCodexCharDB = LevelingCodexCharDB or {}
+  LevelingCodexCharDB.questPlace = { v = 1, section = "riverglades-farholde",
+    step = { key = "riverglades-farholde:accept:94613:1", section = "riverglades-farholde", quest = 94613, type = "accept", pos = 40 } }
+  S.login()
+  MOCK.advance(1)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.advance(2)
+  local Q = MOCK.ns.quests
+  local row = Q.current()
+  check(row and row.section.id == "riverglades-farholde", "a saved place in the Farholde chapter holds at 43: " .. tostring(row and row.key))
+end
+
+function S.questRivergladesStayNoSave()
+  farholdeLog()
+  S.login()
+  MOCK.advance(1)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.advance(2)
+  local row = MOCK.ns.quests.current()
+  check(row and row.section.id == "riverglades-farholde",
+    "without a saved place, the chapter whose quests fill your log is the one shown: " .. tostring(row and row.key))
+end
+
 -- Reported from the game (2026-12-04): logged in at the Farholde Keep inn, about 110 yd from the
 -- flight master, and the Riverglades guide still said "Fly to Farholde Keep" at 0%. A Fly step only
 -- counted as done within 35 yd of its flight master, which a flight lands you at but an inn doesn't.

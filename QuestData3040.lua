@@ -577,7 +577,7 @@ do
   rq(95254, "WANTED: Trapclaw", 42, 36)
   -- Added 2026-11-14 from a published Forever guide's Alliance Riverglades chapter (IDs, order and
   -- positions) and the Horde route's Sleebo data; levels from the Horde file or the quest pages.
-  rq(95156, "Stuff 'Em and Stick 'Em", 38, 36)
+  rq(95156, "Stun 'Em and Stick 'Em", 38, 36)
   rq(95943, "Foreman's Plight", 38, 36)
   rq(95561, "Apple of My Eye", 38, 36, 94877)
   rq(95913, "Fit for a Princess", 38, 36, 95561)
@@ -633,7 +633,7 @@ do
     B.optional(finish(94929, brant, "Give Demar Brant the Shipment to Farholde Keep from Watcher Biggs.")),
     B.optional(finish(95315, brant, "Give Demar Brant Captain Nials's correspondence from Refuge Pointe.")),
     accept(94613, brant),
-    accept(95156, ember, "Ember Bladewhisper, in the courtyard, wants the harvest sentries at Wheeler's Grange stopped."),
+    accept(95156, ember, "Ember Bladewhisper, in the courtyard, wants hay from Wheeler's Grange."),
     accept(95943, bertrand, "Bertrand Ironbrow lost a foreman's crate on the plains north of Wheeler's Grange."),
     accept(95330, cassandra, "Cassandra Wheeler has farm goods for Halligan Turner. You will pass his camp again later."),
     taxi("getfp", rg("Gretchen Mayberry", 60.6, 81.6), farholdeFlight, "Learn the Farholde Keep flight path from Gretchen Mayberry at the west gate."),
@@ -647,7 +647,7 @@ do
     finish(94613, benjy, "Ride west to Wheeler's Grange and find Benjy Wheeler."),
     accept(94615, benjy),
     along(objective(94615, rg(nil, 54.3, 77.9), "Search south of the Wheeler stables for signs of the missing horses.", "Evidence Found"), 95156),
-    along(objective(95156, rg(nil, 55.0, 75.9), "Destroy the Harvest Sentries in the fields around the grange for Ember.", "Harvest Sentries"), 94615),
+    along(objective(95156, rg("Hay Bale", 54.85, 75.86), "Take three Bundles of Hay from the hay bales around the grange for Ember.", "3 Bundles of Hay"), 94615),
     finish(94615, benjy), accept(94617, benjy), accept(94618, benjy),
     along(objective(94617, rg("Sootfur", 54.25, 85.82), "Sootfur, a coyote, lairs in a small cave in the hills south of the farm. "
       .. "Kill it inside and take its pelt.", "Sootfur's Pelt"), 95913),
@@ -834,6 +834,16 @@ do
       "On the way back south, hunt Ghostmaw, an elite white crocolisk. He swims the middle river from the waterfall above "
       .. "Rog'mar down past Sunnyglade to Wheeler's Grange and back: follow the river south and the arrow sweeps it. Bring a partner.",
       "Ghostmaw's Fang")),
+    -- Left over from the Farholde chapter (Michael, 2026-12-05: at 43 his log still held Foal Play, Freshwater
+    -- Fiends, Stun 'Em and Stick 'Em and Gnoll Infestation): each step shows only while the quest is in your
+    -- log, where this chapter already passes. The river leg ends at Wheeler's Grange, the gnolls by Gelinda.
+    B.optional(objective(94615, rg(nil, 54.3, 77.9), "Still carrying Foal Play? Search south of the Wheeler stables for signs of the missing horses.",
+      "Evidence Found")),
+    B.optional(objective(95156, rg("Hay Bale", 54.85, 75.86), "Still carrying Stun 'Em and Stick 'Em? Take three Bundles of Hay from the hay bales around the grange.",
+      "3 Bundles of Hay")),
+    B.optional(objective(94614, mudfin, "Still carrying Freshwater Fiends? Kill Mudfin Oracles and Warriors along the river just south-west of the grange.",
+      "8 Mudfin Oracles", "8 Mudfin Warriors")),
+    B.optional(finish(94615, benjy, "Give Benjy Wheeler what you found.")), B.optional(finish(94614, benjy)),
     action("goto", brant, "Ride south to Farholde Keep."),
     finish(94877, brant),
     finish(94926, brant, "Show Komuk's warmaul to Demar Brant."),
@@ -852,7 +862,7 @@ do
     finish(95561, tessa), B.with({ ifDone = 95561 }, accept(95913, tessa)),
     objective(95913, rg(nil, 54.86, 84.63), "Hunt the Plains Coyotes on the hills west of the chapel.", "3 Coyote Pelts"),
     finish(95913, tessa),
-    finish(95912, ember), finish(95991, rg("Wheatley", 63.6, 85.0)),
+    finish(95912, ember), B.optional(finish(95156, ember)), finish(95991, rg("Wheatley", 63.6, 85.0)),
     action("goto", riftan, "Ride west to the Twilight's Shroud and find Sergeant Riftan at the edge of the fog."),
     finish(94886, riftan), accept(94888, riftan), accept(94889, riftan), accept(96015, riftan),
     along(objective(94889, rg(nil, 29.6, 44.2), "Fight through the Twilight Fanatics, Corrupters and Champions in the Shroud.",
@@ -933,6 +943,9 @@ do
       "Elite from the Horde route's published data; spot from the published guides' routes."))),
     withItem(271612, accept(95935, nil, "If you took the Head of Scaldaron, read it. Captain Dalton at Southern Watch wants it.")),
     finish(95792, gelinda), finish(95934, gelinda),
+    B.optional(objective(94678, rg(nil, 17.4, 71.8), "Still carrying Gnoll Infestation? The gnoll camps of the Bristle Hills are just west of here: "
+      .. "clear Redridge Mystics, Trappers and Brutes.", "8 Redridge Mystics", "8 Redridge Trappers", "6 Redridge Brutes")),
+    B.optional(finish(94678, dalton, "Ride east to Captain Dalton at Southern Watch.")),
     finish(95935, dalton, "Ride back east to Southern Watch and give Captain Dalton the Head of Scaldaron."),
     taxi("fly", B.at("Dungar Longdrink", 71, 72.5, 1453), "Stormwind, Elwynn", "Ride back to Farholde Keep and fly to Stormwind."),
     finish(94893, at("Abigail Lawson", 50.2, 51.8, M.stormwind), "Deliver Marshal Ryan's last words to Abigail Lawson near the Cathedral."),
