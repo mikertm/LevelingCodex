@@ -1613,7 +1613,12 @@ end
 local function fromServer(fn)
   if MOCK.serverDelay then C_Timer.After(MOCK.serverDelay, fn) else fn() end
 end
+-- Clean Up Bags: MOCK.sorted counts calls; MOCK.bagOpen[bag] = true for IsBagOpen. SortBags is
+-- gone in the minimal client.
+MOCK.sorted, MOCK.bagOpen = 0, {}
+function IsBagOpen(bag) return MOCK.bagOpen[bag] and bag or nil end
 C_Container = {
+  SortBags = function() MOCK.sorted = MOCK.sorted + 1 end,
   -- MOCK.bagSlots[bag] = n: an equipped bag 1-4 with n empty slots
   GetContainerNumSlots = function(bag) return bag == 0 and #MOCK.bagItems or (MOCK.bagSlots and MOCK.bagSlots[bag]) or 0 end,
   GetContainerItemInfo = function(bag, slot)
@@ -2472,6 +2477,7 @@ function MOCK.setup(opts)
   MOCK.class = opts.class
   MOCK.minimal = opts.minimal
   if opts.minimal then
+    C_Container.SortBags = nil
     C_QuestLog, C_Map, GetPlayerFacing, GetQuestID, GetNumQuestChoices, AcceptQuest, GetQuestReward = nil, nil, nil, nil, nil, nil, nil
     C_MapExplorationInfo = nil
     C_UnitAuras = nil

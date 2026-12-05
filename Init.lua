@@ -44,7 +44,7 @@ local function start()
   ns.updateMini()
   for _, name in ipairs({
     "startTalentGuide", "startProfessions", "startCraftGuide", "startTrainerGuide",
-    "startVendor", "startMailbox", "startPace", "startStats",
+    "startVendor", "startMailbox", "startBagSort", "startPace", "startStats",
     "startGold", "startAuction", "startAuctionTrade", "startAuctionMarket",
     "startAuctionShare", "startAuctionShop", "startCraftProfit", "startAuctionWorth", "startAuctionFarms", "startJourney", "startJourneyDeeds", "startJourneyTales",
     "startJourneyLore", "startJourneyWilds", "startJourneyCompanions", "startJourneySocial",
@@ -176,7 +176,7 @@ SlashCmdList.LEVELINGCODEX = function(msg)
   local feature = ({
     macros = "Leveling", test = "Leveling", banner = "Leveling", quiet = "Leveling",
     quests = "QuestGuide", record = "QuestGuide", resync = "QuestGuide", tactics = "QuestGuide", sync = "QuestGuide",
-    loot = "Loot", mail = "Utilities", add = "Journey", camp = "Journey", sign = "Journey",
+    loot = "Loot", mail = "Utilities", sort = "Utilities", add = "Journey", camp = "Journey", sign = "Journey",
     way = "Professions", prep = "Prep", shop = "Auction",
     talents = "Leveling", trainer = "Leveling", tips = "Leveling", level = "Leveling",
     journey = "Journey", professions = "Professions", profs = "Professions", stats = "Stats", gold = "Stats",
@@ -232,6 +232,8 @@ SlashCmdList.LEVELINGCODEX = function(msg)
     ns.options.open(rest ~= "" and rawRest or nil)
   elseif cmd == "mail" then
     ns.mailbox.takeAll()
+  elseif cmd == "sort" then
+    if ns.bagSort then ns.bagSort.slash() end
   elseif cmd == "shop" then
     if ns.auctionShop then ns.auctionShop.slash(rawRest) end
   elseif cmd == "add" then
@@ -284,7 +286,7 @@ SlashCmdList.LEVELINGCODEX = function(msg)
       "/codex find [repair, vendor, innkeeper, mailbox, trainer...] - the arrow leads to the nearest one; /codex find back - back to your step.",
       "/codex holidays - which holidays with a guide are on today (Quests > Guides > Holidays).",
       "/codex way - point the arrow at the trainer or vendor a profession card named. /codex shop [add <name> [count] | clear] - your auction shopping list.",
-      "/codex mail - take all at a mailbox. /codex add [name], /codex sign, /codex camp - your journey.",
+      "/codex mail - take all at a mailbox. /codex sort - clean up your bags. /codex add [name], /codex sign, /codex camp - your journey.",
       "/codex minimap, /codex banner, /codex quiet - the minimap button, the level-up banner and chat lines on or off. /codex reset - put the window and banner back.",
       "/codex packs, /codex tabs - guide packs and other addons' tabs. /codex test - a test banner. /codex debug - a report for bug reports.",
     }) do ns.say(line) end
@@ -336,6 +338,7 @@ function ns.debugLines()
   for _, line in ipairs(ns.auctionPanelDebugLines and ns.auctionPanelDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.vendorDebugLines and ns.vendorDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.mailDebugLines and ns.mailDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.bagSortDebugLines and ns.bagSortDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.paceDebugLines and ns.paceDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.journeyDebugLines and ns.journeyDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.journeyDeedsDebugLines and ns.journeyDeedsDebugLines() or {}) do out[#out + 1] = line end

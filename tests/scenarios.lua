@@ -18684,6 +18684,80 @@ local function mailFixture()
   }
 end
 
+-- Automatic bag clean-up (BagSort.lua): bags closing, looting stopping, leaving a vendor or a
+-- mailbox; never in combat (it waits for the fight to end), never with a window open, on by default.
+function S.bagSort()
+  S.login()
+  MOCK.advance(2)
+  if MOCK.minimal then
+    MOCK.event("LOOT_CLOSED")
+    MOCK.advance(5)
+    check(MOCK.sorted == 0, "no sort without the API")
+    slash("sort")
+    check(chatHas("can't clean up the bags now"), "/codex sort says why")
+    return
+  end
+  local n = MOCK.sorted
+  -- bags close
+  MOCK.bagOpen[0] = true
+  MOCK.advance(1)
+  check(MOCK.sorted == n, "no sort while the bags are open")
+  MOCK.bagOpen[0] = nil
+  MOCK.advance(3)
+  check(MOCK.sorted == n + 1, "closing the bags cleans them up (" .. MOCK.sorted - n .. ")")
+  -- looting mob after mob: one sort once it stops
+  MOCK.advance(11)
+  n = MOCK.sorted
+  MOCK.event("LOOT_OPENED"); MOCK.event("LOOT_CLOSED")
+  MOCK.advance(2)
+  MOCK.event("LOOT_OPENED"); MOCK.event("LOOT_CLOSED")
+  MOCK.advance(2)
+  check(MOCK.sorted == n, "not while looting goes on")
+  MOCK.advance(3)
+  check(MOCK.sorted == n + 1, "one clean-up after looting stops (" .. MOCK.sorted - n .. ")")
+  -- combat holds it until the fight ends
+  MOCK.advance(11)
+  n = MOCK.sorted
+  MOCK.event("LOOT_CLOSED")
+  MOCK.combat = true
+  MOCK.advance(8)
+  check(MOCK.sorted == n, "never in combat")
+  MOCK.combat = false
+  MOCK.event("PLAYER_REGEN_ENABLED")
+  MOCK.advance(3)
+  check(MOCK.sorted == n + 1, "the clean-up runs once the fight ends")
+  -- leaving a vendor
+  MOCK.advance(11)
+  n = MOCK.sorted
+  MOCK.openMerchant({ items = {} })
+  MOCK.advance(3)
+  check(MOCK.sorted == n, "not at the vendor")
+  MOCK.closeMerchant()
+  MOCK.advance(3)
+  check(MOCK.sorted == n + 1, "leaving the vendor cleans up")
+  -- leaving a mailbox
+  MOCK.advance(11)
+  n = MOCK.sorted
+  MOCK.inbox = {}
+  MOCK.event("MAIL_SHOW")
+  MOCK.advance(3)
+  check(MOCK.sorted == n, "not at the mailbox")
+  MOCK.event("MAIL_CLOSED")
+  MOCK.advance(3)
+  check(MOCK.sorted == n + 1, "leaving the mailbox cleans up")
+  -- the switch
+  MOCK.advance(11)
+  n = MOCK.sorted
+  check(not LevelingCodexDB.noBagSort, "on by default")
+  LevelingCodexDB.noBagSort = true
+  MOCK.event("LOOT_CLOSED")
+  MOCK.advance(5)
+  check(MOCK.sorted == n, "off means off")
+  slash("sort")
+  check(MOCK.sorted == n + 1 and chatHas("bags cleaned up"), "/codex sort still works")
+  LevelingCodexDB.noBagSort = nil
+end
+
 function S.mailTakeAll()
   S.login()
   MOCK.money = 0
