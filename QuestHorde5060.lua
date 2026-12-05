@@ -535,8 +535,9 @@ do
     action("goto", P.winna, "Ride south along the road to Bloodvenom Post."),
     finish(4505, P.winna), finish(6162, P.dreka),
     action("goto", P.greta, "Ride on south to the Emerald Sanctuary."),
-    finish(4102, P.maybess), finish(5157, P.greta),
+    finish(5157, P.greta),
     accept(5158, P.greta, "Greta wants the water taken to Islen Waterseer outside Ratchet."), finish(5156, P.taronn),
+    finish(4102, P.maybess, "Maybess waits on the sanctuary's west side."),
     action("hearth", P.gryshka, "Hearth to Orgrimmar.", ORGRIMMAR_BIND),
     finish(3541, P.jesrimon, "Give Jes'rimon the Tablet of Jin'yael."),
     accept(3563, P.jesrimon, "Take Jes'rimon's note back to Jediga on your next Azshara visit."),
@@ -786,11 +787,11 @@ do
     action("goto", P.storm, "Ride back north to Everlook."),
     finish(5055, P.storm), finish(969, mauari), accept(975, mauari),
     finish(975, mauari, "Give Mau'ari a moment to prepare the lucky charm, then speak to her again."),
+    accept(6029, P.gregor, "Find Gregor Greystone inside Everlook's inn. He has a report for the Bulwark and a book for Light's Hope Chapel."), accept(6030, P.gregor),
+    accept(5601, P.jessica, "Jessica Redpath asks you to find her sister Pamela in Darrowshire."),
     objective(92859, ws(nil, 57.0, 39.0), "Hunt Chillwind chimaeras and Winterspring owls in the snow west of Everlook. Return to Evie for the potions.",
       "5 Chillwind Chimaera Fur", "5 Winterspring Owl Feathers"),
     finish(92859, evie, "Evie's potion reduces detection only in Winterspring. Give the demons room if you take the road through Darkwhisper Gorge to Mount Hyjal."),
-    accept(6029, P.gregor, "Find Gregor Greystone inside Everlook's inn. He has a report for the Bulwark and a book for Light's Hope Chapel."), accept(6030, P.gregor),
-    accept(5601, P.jessica, "Jessica Redpath asks you to find her sister Pamela in Darrowshire."),
     taxi("fly", B.at("Brakkar", 34.44, 53.96, 1448), F.bloodvenom, "Fly to Bloodvenom Post."),
     finish(4521, P.trull), accept(4741, P.trull, "Trull next wants Moontouched Owlbeasts from Winterspring."),
     action("goto", P.greta, "Ride south to the Emerald Sanctuary."),
@@ -1359,7 +1360,7 @@ do
     objective(8461, fw(nil, 62.0, 8.0), "Clear the Deadwood camp next to the tunnel.", "6 Deadwood Den Watcher", "6 Deadwood Avenger", "6 Deadwood Shaman"),
     finish(8461, P.nafien),
     action("goto", P.greta, "Ride back south along the road to the Emerald Sanctuary."),
-    finish(4102, P.maybess), finish(5157, P.greta), finish(5156, P.taronn),
+    finish(5157, P.greta), finish(5156, P.taronn), finish(4102, P.maybess, "Maybess waits on the sanctuary's west side."),
   })
 
   alternate("plaguelands-alt", "Western Plaguelands: the Bulwark", M.wpl, 53, 58, {

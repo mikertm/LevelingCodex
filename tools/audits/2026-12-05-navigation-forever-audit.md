@@ -69,6 +69,32 @@ check in game which is quicker. Hadrec's crypt (Desolace/Silverpine) is 20 yd in
 - 97000 Grain of Memory (Horde): optional accept at Abigail Sawyer in plaguelands-57.
 - 92842 A Cousin Abroad (Alliance): optional turn-in at Quintus (pickup not found).
 
+## Back-and-forth sweep (every zone, both factions)
+
+questloops.py (hubs, zig-zags, late pickups) plus a return-trip check: a visit to a spot, a trip of 250+ yd
+without travel steps, then a return to the same spot (within 60 yd, the whole stop within 150 yd) where every
+step could have been done on the first visit (accepts with their prerequisites in, turn-ins not fed by the trip).
+Both measure on the 2D map, so a cave under a spot the route passes looks "on the way" (see Sunnyglade).
+
+Fixed:
+- A searing-alt: Cyrus' A Taste of Flame proof and turn-in right after the pickup (the molt comes from Searing Gorge),
+  before Dreadmaul Rock, instead of a ride back east.
+- H dustwallow-40 / tanaris-41: Mok'Morokk's snuff with the Firemane kills, then the hatchlings, then strongbox and grog
+  on the way west to the raptors (parts now 1, 3, 2 by objectiveIndex).
+- H winterspring-55: Gregor Greystone (6029, 6030) and Jessica Redpath (5601) taken with the Everlook hand-ins,
+  before the chimaera hunt west of town.
+- H felwood-53 / felwood-alt: Greta and Taronn first, Maybess (west side) last.
+- A mount-hyjal: Elaena and Witherbeard (92960, 95793) accepted at the fox hunt beside them (Horde order unchanged).
+
+Reviewed and kept (the return is needed anyway, or the "return" work depends on the trip):
+- Westfall Defias hand-ins (the Deadmines), Hinterlands Fraggar necklaces (Witherbark drops), Blasted Lands
+  bloodmage hand-ins (the hunt), Hillsbrad "finish the skulls / tongues" catch-up steps, Loch Modan Ylva's banner
+  (on the way to the south-eastern slopes), Mulgore Boarton's fish (the pole and Fishing are near Cairne's lodge),
+  Tanaris-46 Zul'Farrak pickups (Gadgetzan is revisited for the Scrimshank chain), Valanaar Endaria (only Shamans
+  pass her earlier), Tirisfal warlock grimoire, Rog'mar Tan'jani (beside the hand-ins).
+- Riverglades (Ember, Claire): left to the Riverglades thread.
+- Remaining questloops hub items are under 400 yd and mostly cross-chapter.
+
 ## Still open (next pass)
 
 - Forever riding quests ("Learning to Ride" 97018 and the per-race "Your First ..." quests).
