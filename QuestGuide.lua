@@ -378,12 +378,25 @@ local function makeViewer()
   -- Keep controller focus in the Quests tab so the overlay can stay up during gameplay.
   viewer.buttons = {
     icon("Back", 12, A.FILES.prevUp, "<", function() ns.moveQuestStep(true) end),
-    icon("Quests", 270, A.FILES.questBook, "Q", function() ns.openQuestStep() end),
-    icon("Hide", 302, A.FILES.closeUp, "x", ns.hideQuestViewer), -- the close art: minus is compact's
+    icon("Quests", 302, A.FILES.questBook, "Q", function() ns.openQuestStep() end),
   }
+  -- Hide sits in the top-right corner beside Compact (the close art: minus is compact's).
+  viewer.hideButton = icon("Hide", 0, A.FILES.closeUp, "x", ns.hideQuestViewer)
+  viewer.hideButton:SetSize(18, 18)
+  if viewer.hideButton.icon then viewer.hideButton.icon:SetSize(16, 16) end
+  viewer.hideButton:ClearAllPoints()
+  viewer.hideButton:SetPoint("TOPRIGHT", -5, -6)
+  viewer.compactButton:ClearAllPoints()
+  viewer.compactButton:SetPoint("RIGHT", viewer.hideButton, "LEFT", -2, 0)
+  viewer.buttons[#viewer.buttons + 1] = viewer.hideButton
   runButton = icon("Dungeon", 238, "Interface\\TargetingFrame\\UI-TargetingFrame-Skull", "D", function(_, mouse)
     local run = Q.readyRun()
-    if not run then return end
+    if not run then
+      -- no run ready yet: open the best dungeon at your level
+      local spare = viewer.spareRun
+      if spare and mouse ~= "RightButton" then ns.openQuestGuide(spare) end
+      return
+    end
     if mouse == "RightButton" then ns.restQuestRun(run) return end
     Q.jump(run); ns.showQuestViewer()
   end)
@@ -395,7 +408,7 @@ local function makeViewer()
   viewer.buttons[#viewer.buttons + 1] = runButton
   runButton:Hide()
   -- Find: the nearest repair, vendor, innkeeper, trainer... (ServiceFinder.lua); right-click = back to the step.
-  local findButton = icon("Find", 238, A.FILES.findUp, "?", function(self, mouse)
+  local findButton = icon("Find", 270, A.FILES.findUp, "?", function(self, mouse)
     if not ns.services then return end
     if mouse == "RightButton" then ns.services.stop() return end
     ns.services.toggleMenu(self)
@@ -2487,10 +2500,22 @@ function ns.questRefresh()
     local find = ns.services and not ns.db().noServiceButton
     viewer.findButton:SetShown(find and true or false)
     if find then ns.services.paintButton(viewer.findButton) end
-    runButton:SetShown(run ~= nil)
+    -- The dungeon button stays while a dungeon fits your level: lit when a run is ready, dim otherwise.
+    local options = not run and not focus and Q.dungeonOptions() or nil
+    viewer.spareRun = options and options[1] and options[1].section or nil
+    local dungeonShown = run ~= nil or viewer.spareRun ~= nil
+    runButton:SetShown(dungeonShown)
     runButton:ClearAllPoints()
-    runButton:SetPoint("BOTTOMLEFT", find and 206 or 238, 12)
-    local buttonWidth = (run and 190 or 222) - (find and 32 or 0)
+    runButton:SetPoint("BOTTOMLEFT", find and 238 or 270, 12)
+    if runButton.icon then
+      try(runButton.icon.SetDesaturated, runButton.icon, run == nil)
+      runButton.icon:SetAlpha(run and 1 or 0.6)
+    end
+    if not run and viewer.spareRun then
+      runButton.codexLabel = "Dungeons at your level"
+      runButton.tipTitle = "Dungeons at your level"
+    end
+    local buttonWidth = 254 - (dungeonShown and 32 or 0) - (find and 32 or 0)
     nextButton:SetWidth(skipBoss and buttonWidth - 114 or buttonWidth)
     viewer.markBoss:SetShown(skipBoss ~= nil and skipBoss ~= false)
     if run then
@@ -3281,7 +3306,24 @@ end
 -- The dungeon button's tooltip: why this run, the other ready runs, and the other dungeons at your level.
 function ns.dungeonButtonTip(b)
   local run, inLog, runs = Q.readyRun()
-  if not run then b.tipTitle, b.tipText, b.tipRows = nil, nil, nil return end
+  if not run then
+    -- no run ready: the dungeons at your level and what each still needs
+    local rows, gold, soft, dim = {}, { 1, 0.82, 0 }, { 0.82, 0.82, 0.82 }, { 0.6, 0.6, 0.6 }
+    b.tipTitle = "Dungeons at your level"
+    b.tipText = "No run is ready yet: plan one and pick up its quests outdoors first."
+    for i, o in ipairs(Q.dungeonOptions()) do
+      if i > 5 then break end
+      local s = o.section
+      local state = o.rested and ("set aside to " .. o.rested) or not o.planned and "not planned"
+        or o.left > 0 and (o.left .. (o.left == 1 and " pickup" or " pickups") .. " left")
+        or o.inLog == 0 and "no quests yet" or "ready"
+      rows[#rows + 1] = { Q.plain(s.title) .. " (" .. s.levels[1] .. "-" .. s.levels[2] .. ")", state, soft, dim }
+    end
+    rows[#rows + 1] = { " " }
+    rows[#rows + 1] = { "Click: open the first one's guide page.", nil, dim }
+    b.tipRows = rows
+    return
+  end
   b.tipTitle = "Find a group for " .. Q.plain(run.title)
   local lo, hi = run.levels[1], run.levels[2]
   local lvl = UnitLevel("player") or lo

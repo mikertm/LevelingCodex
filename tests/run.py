@@ -1117,7 +1117,7 @@ def main():
 
     runs = []
     for minimal in (False, True):
-        for scenario in ("lootTab", "lootGraphics", "lootCardViews", "lootDetailCards", "lootBrowse", "lootWeaponRoutes", "lootLevelAvailability", "lootCompareVerdicts", "lootInputBounds", "lootTracker", "lootTooltips", "lootScoreDetails", "lootTooltipStaysOpen", "lootPad", "lootCacheLate"):
+        for scenario in ("lootTab", "lootGraphics", "lootCardViews", "lootDetailCards", "lootBrowse", "lootWeaponRoutes", "lootLevelAvailability", "lootCompareVerdicts", "lootInputBounds", "lootTracker", "lootTooltips", "lootScoreDetails", "lootTooltipStaysOpen", "lootPad", "lootCacheLate", "lootEquipCard"):
             runs.append(("WARRIOR/%s/%s" % ("minimal" if minimal else "full", scenario), "WARRIOR", minimal, [scenario]))
         for loot_class in CLASSES:
             if loot_class != "WARRIOR":

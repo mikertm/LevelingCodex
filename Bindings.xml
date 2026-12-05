@@ -17,4 +17,6 @@
   <Binding name="CLICK LevelingCodexRelistNext:LeftButton" category="ADDONS"/>
   <!-- Adds your target (another player) to the Journey's Companions. -->
   <Binding name="CLICK LevelingCodexJourneyAdd:LeftButton" category="ADDONS"/>
+  <!-- Equips the gear upgrade the Codex suggests from your bags (Equip on the upgrade card). -->
+  <Binding name="CLICK LevelingCodexEquipNow:LeftButton" category="ADDONS"/>
 </Bindings>

@@ -85,6 +85,7 @@ LootTab.lua
 LootMap.lua
 LootHints.lua
 LootTracker.lua
+LootEquip.lua
 QuestPortrait.lua
 QuestParty.lua
 ServiceFinder.lua

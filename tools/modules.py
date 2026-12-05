@@ -21,7 +21,7 @@ FEATURES = {
         Quests QuestSupport QuestTravel QuestGuide QuestMap QuestPortrait QuestParty ServiceFinder QuestTab
     """),
     "Prep": ("Endgame Codex", "PrepGear PrepDungeon MaxLevelPrep"),
-    "Loot": ("Loot Codex", "LootData Loot LootProfiles LootItems LootCompare LootCatalog LootTargets LootTab LootMap LootHints LootTracker"),
+    "Loot": ("Loot Codex", "LootData Loot LootProfiles LootItems LootCompare LootCatalog LootTargets LootTab LootMap LootHints LootTracker LootEquip"),
     "Professions": ("Profession Codex", "ProfessionData ProfessionPlaces Professions Disenchant ProfessionTab ProfessionGuide"),
     "Journey": ("Journey Codex", """
         Journey JourneyBook JourneyDeeds JourneyTales JourneyQuestLog JourneyLore JourneyVoice JourneyStory

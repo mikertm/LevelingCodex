@@ -1924,6 +1924,9 @@ function S.stepButtons()
   end
   local hide = findButton(frame, function(l) return l == "Hide" end)
   local compactB = findButton(frame, function(l) return l == "Compact" end)
+  local hp = { hide:GetPoint() }
+  local cp = { compactB:GetPoint() }
+  check(hp[1] == "TOPRIGHT" and cp[2] == hide, "Hide sits in the top-right corner beside Compact")
   if hide.icon then
     check(hide.icon._path == "Interface\\Buttons\\UI-Panel-MinimizeButton-Up"
       and not (compactB.icon and compactB.icon._path == hide.icon._path),
@@ -4689,6 +4692,12 @@ function S.questDungeonChoice()
     MOCK.event("QUEST_ACCEPTED", 1, id)
   end
   check(not findButton(frame, function(l) return l == "Run The Deadmines" end), "finish the remaining outdoor chains before declaring the run ready")
+  local dim = findButton(frame, function(l) return l == "Dungeons at your level" end)
+  check(dim and dim:IsShown() and findButton(frame, function(l) return l == "Find" end),
+    "before a run is ready the dungeon button stays, dimmed, beside Find")
+  MOCK.fire(dim, "OnEnter")
+  check(GameTooltip._lines[1] == "Dungeons at your level", "its tooltip lists the dungeons at your level")
+  MOCK.fire(dim, "OnLeave")
   for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
     if section.id == "dungeon-deadmines" then
       for _, step in ipairs(section.steps) do
@@ -16101,6 +16110,71 @@ function S.lootTab()
   click(win(),"Browse Ranged / relic")
   local relic=MOCK.class=="PALADIN" or MOCK.class=="SHAMAN" or MOCK.class=="DRUID"
   check(questText(win(),relic and "Relic upgrades" or "Ranged upgrades"),"paper doll chooses the class's ranged or relic category")
+end
+-- One-click equip: a card offers a conclusive upgrade sitting in your bags; Equip puts it on, Not now remembers.
+function S.lootEquipCard()
+  MOCK.bagItems = { { id = 900002, name = "Better Vest" } }
+  lootSetup()
+  MOCK.advance(1)
+  local card = _G.LevelingCodexEquipCard
+  local canRead = type(GetItemInfo) == "function" or type(C_Item) == "table" and type(C_Item.GetItemInfo) == "function"
+  if not canRead then
+    check(not (card and card:IsShown()), "without item info nothing is offered")
+    slash("equip")
+    check(chatHas("No gear upgrades in your bags"), "/codex equip says there's nothing")
+    return
+  end
+  check(card and card:IsShown() and questText(card, "Better Vest") and questText(card, "Chest"),
+    "the card offers Better Vest from your bags")
+  check(questText(card, "Replaces Old Vest"), "it says what it replaces")
+  check(chatHas("Gear upgrade in your bags: Better Vest"), "one chat line names it")
+  MOCK.combat = true
+  MOCK.event("PLAYER_REGEN_DISABLED")
+  check(not card:IsShown(), "the card steps aside in combat")
+  slash("equip")
+  check(#MOCK.equips == 0 and chatHas("once the fight is over"), "no equipping in combat")
+  MOCK.combat = false
+  MOCK.event("PLAYER_REGEN_ENABLED")
+  MOCK.advance(0.5)
+  check(card:IsShown(), "the card comes back after the fight")
+  click(card, "Equip upgrade")
+  MOCK.advance(0.5)
+  check(MOCK.equipped[5] == "item:900002" and #MOCK.equips == 1, "Equip puts it on")
+  check(chatHas("Equipped Better Vest") and not card:IsShown(), "the card says so and goes (the old vest is no upgrade)")
+  -- a skipped upgrade stays skipped; reset offers it again
+  MOCK.lootItems[900003] = { name = "Best Vest", stats = { ITEM_MOD_STRENGTH_SHORT = 300 } }
+  MOCK.bagItems[#MOCK.bagItems + 1] = { id = 900003, name = "Best Vest" }
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.advance(0.5)
+  check(card:IsShown() and questText(card, "Best Vest"), "a new upgrade shows")
+  click(card, "Skip upgrade")
+  MOCK.advance(0.2)
+  check(not card:IsShown() and LevelingCodexCharDB.equipSkip, "Not now hides it and remembers")
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.advance(0.5)
+  check(not card:IsShown(), "a skipped upgrade stays away")
+  slash("equip reset")
+  MOCK.advance(0.5)
+  check(card:IsShown() and questText(card, "Best Vest"), "/codex equip reset offers it again")
+  -- binds when equipped: the game's popup is the player's
+  MOCK.lootItems[900003].bind = 2
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.advance(0.5)
+  check(questText(card, "Binds when equipped"), "the card warns that it binds")
+  click(card, "Equip upgrade")
+  check(MOCK.bindPending and MOCK.equipped[5] == "item:900002", "the game asks first; nothing is equipped yet")
+  MOCK.advance(5)
+  check(not chatHas("didn't equip Best Vest"), "waiting on the popup isn't a failure")
+  MOCK.confirmBind()
+  MOCK.advance(0.5)
+  check(MOCK.equipped[5] == "item:900003" and chatHas("Equipped Best Vest"), "confirming the popup equips it")
+  -- the setting
+  MOCK.bagItems[#MOCK.bagItems + 1] = { id = 900004, name = "Mega Vest" }
+  MOCK.lootItems[900004] = { name = "Mega Vest", stats = { ITEM_MOD_STRENGTH_SHORT = 900 } }
+  LevelingCodexDB.noEquipCard = true
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.advance(0.5)
+  check(not card:IsShown(), "Settings can turn the card off")
 end
 function S.lootGraphics()
   lootSetup()

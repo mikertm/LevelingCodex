@@ -71,6 +71,7 @@ local STAT_NAMES={str="Strength",agi="Agility",sta="Stamina",int="Intellect",spi
   spFire="Fire spell power",spFrost="Frost spell power",spShadow="Shadow spell power",spNature="Nature spell power",
   spArcane="Arcane spell power",spHoly="Holy spell power",resHoly="Holy resistance",resFire="Fire resistance",
   resNature="Nature resistance",resFrost="Frost resistance",resShadow="Shadow resistance",resArcane="Arcane resistance"}
+L.STAT_NAMES=STAT_NAMES
 
 local function refresh(top)
   if top then U.refreshTop() elseif ns.refreshLootTab then ns.refreshLootTab() end

@@ -70,7 +70,7 @@ for _, event in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "
   "UI_INFO_MESSAGE", "PLAYER_GUILD_UPDATE", "UPDATE_BATTLEFIELD_SCORE", "MAIL_SHOW", "MAIL_CLOSED", "MAIL_INBOX_UPDATE", "UI_ERROR_MESSAGE",
   "AUCTION_HOUSE_PURCHASE_COMPLETED", "PLAYER_UPDATE_RESTING", "PLAYER_MOUNT_DISPLAY_CHANGED", "NAME_PLATE_UNIT_ADDED",
   "UPDATE_MOUSEOVER_UNIT", "CHAT_MSG_WHISPER", "CHAT_MSG_WHISPER_INFORM", "TRADE_ACCEPT_UPDATE", "TRADE_CLOSED",
-  "PARTY_INVITE_REQUEST", "PLAYER_FLAGS_CHANGED" }) do
+  "PARTY_INVITE_REQUEST", "PLAYER_FLAGS_CHANGED", "EQUIP_BIND_CONFIRM" }) do
   MOCK.knownEvents[event] = true
   table.insert(MOCK.optionalEvents, event)
 end
@@ -1627,7 +1627,41 @@ function GetItemInfo(ref)
   local it=lootItem(ref)
   if not it then return beforeLootItemInfo(ref) end
   if it.loaded==false then return end
-  return it.name,tostring(ref),it.quality or 2,it.itemLevel or 20,it.level or 1,"Armor","Cloth",1,it.slot or "INVTYPE_CHEST",134400,0,it.classID or 4,it.subclassID or 1
+  return it.name,tostring(ref),it.quality or 2,it.itemLevel or 20,it.level or 1,"Armor","Cloth",1,it.slot or "INVTYPE_CHEST",134400,0,it.classID or 4,it.subclassID or 1,it.bind
+end
+-- Equipping from bag 0 (LootEquip.lua): the bag item swaps with what that slot wears; refused in combat.
+-- An unbound item with MOCK.lootItems[id].bind == 2 waits for the bind popup: MOCK.confirmBind() answers it.
+MOCK.equips = {}
+local function equipNow(i, slot)
+  local it = MOCK.bagItems[i]
+  local old = MOCK.equipped[slot]
+  MOCK.equipped[slot] = "item:" .. it.id
+  local oldID = old and tonumber(old:match("item:(%d+)"))
+  MOCK.bagItems[i] = oldID and { id = oldID, name = (MOCK.lootItems[oldID] or {}).name or "Old item", bound = true } or { empty = true }
+  MOCK.equips[#MOCK.equips + 1] = { it.id, slot }
+  MOCK.event("PLAYER_EQUIPMENT_CHANGED", slot)
+  MOCK.event("BAG_UPDATE_DELAYED")
+end
+function EquipItemByName(item, slot)
+  if MOCK.combat then return end
+  local id = tonumber(tostring(item):match("item:(%d+)")) or tonumber(item)
+  for i, it in ipairs(MOCK.bagItems) do
+    if not it.empty and it.id == id then
+      local info = MOCK.lootItems[id] or {}
+      slot = slot or 5
+      if info.bind == 2 and not it.bound then
+        MOCK.bindPending = { i, slot }
+        MOCK.event("EQUIP_BIND_CONFIRM", slot)
+        return
+      end
+      return equipNow(i, slot)
+    end
+  end
+end
+function MOCK.confirmBind()
+  local p = MOCK.bindPending
+  MOCK.bindPending = nil
+  if p then MOCK.bagItems[p[1]].bound = true; equipNow(p[1], p[2]) end
 end
 C_Item.GetItemInfo=GetItemInfo
 -- C_Item.GetItemCount (Forever's; scenario noGlobalItemCount drops the old global): a name, or an ID
@@ -2422,6 +2456,7 @@ local ALLOWED_GLOBALS = {
   ["BINDING_NAME_CLICK LevelingCodexRelistNext:LeftButton"] = true,
   ["BINDING_NAME_CLICK LevelingCodexStepToggle:LeftButton"] = true,
   ["BINDING_NAME_CLICK LevelingCodexJourneyAdd:LeftButton"] = true,
+  ["BINDING_NAME_CLICK LevelingCodexEquipNow:LeftButton"] = true,
   LevelingCodexQuests = true, LevelingCodexQuestViewer = true, LevelingCodexQuestArrow = true,
   -- made by the test scenarios, not the addon
   PlayerSpellsFrame = true, ClassTalentFrame = true, ToggleTalentFrame_Mock = true,

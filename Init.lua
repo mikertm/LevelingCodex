@@ -163,6 +163,7 @@ _G["BINDING_NAME_CLICK LevelingCodexStepToggle:LeftButton"] = "Show or hide the 
 _G["BINDING_NAME_CLICK LevelingCodexMailTakeAll:LeftButton"] = "Take all mail"
 _G["BINDING_NAME_CLICK LevelingCodexRelistNext:LeftButton"] = "Relist the next returned auction"
 _G["BINDING_NAME_CLICK LevelingCodexJourneyAdd:LeftButton"] = "Add my target to my journey"
+_G["BINDING_NAME_CLICK LevelingCodexEquipNow:LeftButton"] = "Equip the suggested upgrade"
 function LevelingCodex_Toggle() ns.toggleWindow() end
 
 SLASH_LEVELINGCODEX1 = "/codex"
@@ -256,6 +257,8 @@ SlashCmdList.LEVELINGCODEX = function(msg)
     ns.profShowWay()
   elseif cmd == "find" then
     if ns.services then ns.services.slash(rawRest) else ns.say("the quest guide isn't loaded.") end
+  elseif cmd == "equip" then
+    if ns.loot and ns.loot.equip then ns.loot.equip.slash(rest) else ns.say("the loot module isn't loaded.") end
   elseif cmd == "packs" then
     ns.guidePacks.report(ns.say)
   elseif cmd == "tabs" then
@@ -272,6 +275,7 @@ SlashCmdList.LEVELINGCODEX = function(msg)
       "/codex talents, trainer, tips, quests, journey, professions, loot, prep, stats, gold or settings - open that tab.",
       "/codex macros - set up your macros; /codex macros tidy - delete old Codex macros your path no longer uses.",
       "/codex resync - find your guide step again from your quest log. /codex tactics [name] - post the boss tactics to your group, or whisper them.",
+      "/codex equip - equip the gear upgrade the Codex suggests from your bags; /codex equip reset - show skipped upgrades again.",
       "/codex find [repair, vendor, innkeeper, mailbox, trainer...] - the arrow leads to the nearest one; /codex find back - back to your step.",
       "/codex way - point the arrow at the trainer or vendor a profession card named. /codex shop [add <name> [count] | clear] - your auction shopping list.",
       "/codex mail - take all at a mailbox. /codex add [name], /codex sign, /codex camp - your journey.",
@@ -346,6 +350,7 @@ function ns.debugLines()
   for _, line in ipairs(ns.partyDebugLines and ns.partyDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.travelDebugLines and ns.travelDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.serviceDebugLines and ns.serviceDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.lootEquipDebugLines and ns.lootEquipDebugLines() or {}) do out[#out + 1] = line end
   for _, b in ipairs(type(ns.db().blocked) == "table" and ns.db().blocked or {}) do
     local label = blockedThisSession[b] and "blocked by the game: " or "blocked by the game (previous session): "
     out[#out + 1] = label .. tostring(b.func) .. " (" .. tostring(b.event) .. ") at " .. tostring(b.at) ..

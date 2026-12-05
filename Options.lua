@@ -419,6 +419,8 @@ local function sections()
     offKey("Show loot target tracker", "noLootTracker", "A small panel lists your tracked items. Drag it to move it.",
       function() if ns.loot then ns.loot.refreshTracker() end end),
     onKey("Loot notifications", "lootNotifications", "Off by default. Announce obtained targets and conclusively new bag upgrades once."),
+    offKey("Offer gear upgrades from your bags", "noEquipCard", "A card offers each conclusive gear upgrade in your bags with an Equip button (/codex equip).",
+      function() if ns.loot and ns.loot.equip then ns.loot.equip.refresh() end end),
   })
   add("Helpers", "AUCTION HOUSE", {
     offKey("Add the Codex tabs to the auction house", "noAuctionTabs",
