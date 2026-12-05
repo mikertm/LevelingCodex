@@ -1207,7 +1207,9 @@ local itemCount = Q.itemCount
 local function itemTooltip(self)
   GameTooltip:SetOwner(self, "ANCHOR_LEFT")
   local shown = type(self.item) == "number" and try(GameTooltip.SetItemByID, GameTooltip, self.item)
-  if not shown then GameTooltip:SetText(Q.plain(tostring(self.item or "Quest item"))) end
+  if self.spell then shown = try(GameTooltip.SetSpellByID, GameTooltip, self.spell) end
+  if not shown then GameTooltip:SetText(Q.plain(tostring(self.label or self.item or "Quest item"))) end
+  if self.label then GameTooltip:AddLine(Q.plain(self.label)) end
   GameTooltip:AddLine("Click to use it. Key Bindings > AddOns can give it a key.")
   GameTooltip:Show()
 end
@@ -1490,6 +1492,24 @@ updateItemButton = function()
   if itemButton == false then return end
   local row = viewer and viewer:IsShown() and Q.current()
   local item, icon = stepItem(row and row.step)
+  -- The arrow says to hearth or teleport (QuestTravel.lua): the button offers it meanwhile.
+  local shortcut = row and Q.shortcutUse and Q.shortcutUse()
+  if shortcut and shortcut.item and itemCount(shortcut.item) > 0 then item, icon = shortcut.item, nil end
+  if shortcut and shortcut.spell and not ns.db().noQuestItem then
+    if not itemButton then
+      makeItemButton()
+      if not itemButton then return end
+    end
+    itemButton:SetAttribute("type", "spell")
+    itemButton:SetAttribute("spell", shortcut.spell)
+    itemButton.item, itemButton.spell, itemButton.label = nil, shortcut.spell, shortcut.label
+    local spellIcon = try(C_Spell and C_Spell.GetSpellTexture, shortcut.spell) or try(GetSpellTexture, shortcut.spell)
+    if not spellIcon or itemButton.icon:SetTexture(spellIcon) == false then itemButton.icon:SetTexture(ns.QUESTION_ICON) end
+    itemButton.count:SetText("")
+    placeStepButton(itemButton, "item")
+    itemButton:Show()
+    return
+  end
   local count = item and itemCount(item) or 0
   if not item or count == 0 or ns.db().noQuestItem then
     if itemButton then itemButton:Hide() end
@@ -1501,7 +1521,8 @@ updateItemButton = function()
   end
   itemButton:SetAttribute("type", "item")
   itemButton:SetAttribute("item", type(item) == "number" and ("item:" .. item) or item)
-  itemButton.item = item
+  itemButton.item, itemButton.spell = item, nil
+  itemButton.label = shortcut and shortcut.item == item and shortcut.label or nil
   icon = icon or try(C_Item and C_Item.GetItemIconByID, item) or try(GetItemIcon, item)
   if not icon or itemButton.icon:SetTexture(icon) == false then itemButton.icon:SetTexture(ns.QUESTION_ICON) end
   itemButton.count:SetText(count > 1 and tostring(count) or "")

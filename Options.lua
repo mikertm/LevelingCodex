@@ -265,6 +265,8 @@ local function sections()
       "Zoning into a dungeon the Codex has a guide for switches the step window to it, boss by boss. Return to leveling takes you back."),
     offKey("Plan trips through flight masters", "noFlightPlans",
       "For a long trip the arrow leads to a flight master when flying is quicker, and the flight map marks the flight to take.", questRefresh),
+    offKey("Hearth, teleport and sail when quicker", "noTravelShortcuts",
+      "When your Hearthstone (or a mage's teleport) lands you closer to the step than walking or flying gets you, the arrow says so and the item button offers it. A step on another continent takes the boat.", questRefresh),
     offKey("Lead me to flight paths I don't have", "noFlightLearn",
       "When a flight master you haven't talked to is close to the way, the arrow stops there first so you learn the flight path.", questRefresh),
     onKey("Auto-fly: take the guide's flights and binds", "questAutoTravel",

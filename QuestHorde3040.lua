@@ -149,6 +149,7 @@ do
   road(M.undercity, M.durotar, at(nil, 60.8, 58.7, M.tirisfal), "Take the zeppelin to Orgrimmar")
   road(M.undercity, M.orgrimmar, at(nil, 60.8, 58.7, M.tirisfal), "Take the zeppelin to Orgrimmar")
   road(M.orgrimmar, M.undercity, at(nil, 50.8, 13.8, M.durotar), "Leave Orgrimmar for the zeppelin to the Undercity")
+  road(M.durotar, M.undercity, at(nil, 50.8, 13.8, M.durotar), "Take the zeppelin to the Undercity")
   road(M.barrens, M.stv, ratchetPier, "Take the Booty Bay boat from the Ratchet dock")
   road(M.stv, M.barrens, bootyBayPier, "Take the Ratchet boat from the Booty Bay docks")
   -- Overland legs out of the Horde towns used by more than one band.

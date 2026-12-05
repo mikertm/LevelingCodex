@@ -407,8 +407,12 @@ function S.questTravelArrow()
 
   MOCK.questMap = 1457
   MOCK.event("ZONE_CHANGED_NEW_AREA")
+  check(questText(arrow, "Stormwind ship"), "across the sea the arrow takes the boat (QuestTravel.lua's boats)")
+  LevelingCodexDB.noTravelShortcuts = true
+  MOCK.advance(0.3)
   check(questText(arrow, "Travel to Redridge Mountains") and not art:IsShown() and not questText(arrow, " yd"),
-    "an unsupported connection names the destination zone")
+    "without the boats an unsupported connection names the destination zone")
+  LevelingCodexDB.noTravelShortcuts = nil
   MOCK.questMap, MOCK.questX, MOCK.questY = 1433, 0, 0
   MOCK.event("ZONE_CHANGED_NEW_AREA")
   check(questText(arrow, "Position unavailable") and not art:IsShown(), "an invalid map position has no heading")
@@ -4103,6 +4107,63 @@ local function walkTo(map, x, y)
   MOCK.questMap, MOCK.questX, MOCK.questY = map, x, y
   if zone then MOCK.event("ZONE_CHANGED_NEW_AREA") end
   MOCK.advance(0.3)
+end
+
+-- Shortcuts (QuestTravel.lua): the Hearthstone when it lands you much closer than walking, a mage's
+-- teleport, and the boat to another continent when the route has no road for that pair of maps.
+function S.questTravelHearth()
+  MOCK.class = "MAGE"
+  MOCK.bags[6948] = 1
+  redridgeBrutes()
+  local frame = questViewer()
+  -- The innkeeper sets your home: the Codex keeps where you stood.
+  MOCK.bind = "Lakeshire"
+  walkTo(1433, 26.9, 44.6)
+  MOCK.event("HEARTHSTONE_BOUND")
+  MOCK.advance(1.2)
+  local spot = LevelingCodexCharDB.hearthSpot
+  check(spot and spot.name == "Lakeshire" and spot.map == 1433, "the bind spot is learned at the innkeeper")
+  walkTo(1436, 56.0, 50.0) -- Westfall, a long walk from the brutes
+  check(arrowSays("Hearth to Lakeshire") and arrowSays("saves about"), "the Hearthstone beats the walk: " .. arrowCaption())
+  MOCK.advance(0.5)
+  local button = _G.LevelingCodexQuestItem
+  check(button and button:IsShown() and button.item == 6948 and button:GetAttribute("item") == "item:6948",
+    "the item button offers the Hearthstone")
+  slash("debug")
+  check(chatHas("travel shortcuts: on, hearth to Lakeshire") and chatHas("now: Hearth to Lakeshire"), "debug names the shortcut")
+  -- Close by, walking wins.
+  walkTo(1433, 30.0, 33.0)
+  check(not arrowSays("Hearth"), "no hearth a short walk from the step: " .. arrowCaption())
+  -- On cooldown, or turned off: no hearth.
+  MOCK.cooldowns = { [6948] = { GetTime(), 3600 } }
+  walkTo(1436, 56.0, 50.0)
+  check(not arrowSays("Hearth"), "no hearth while it cools down: " .. arrowCaption())
+  MOCK.cooldowns = nil
+  LevelingCodexDB.noTravelShortcuts = true
+  walkTo(1436, 56.1, 50.0)
+  check(not arrowSays("Hearth"), "Hearth, teleport and sail when quicker off: no hearth")
+  LevelingCodexDB.noTravelShortcuts = nil
+  -- A mage in Darnassus with the Hearthstone cooling down teleports to a capital.
+  MOCK.cooldowns = { [6948] = { GetTime(), 3600 } }
+  MOCK.knownSpells[3561], MOCK.knownSpells[3562] = true, true
+  walkTo(1457, 50.0, 50.0)
+  check(arrowSays("Teleport to Stormwind") or arrowSays("Teleport to Ironforge"), "a mage teleports across the sea: " .. arrowCaption())
+  MOCK.advance(0.5)
+  local spell = button:GetAttribute("spell")
+  check(button:IsShown() and button:GetAttribute("type") == "spell" and (spell == 3561 or spell == 3562),
+    "the item button casts the teleport")
+  -- Without it, the boat: Ashenvale has no road of its own to Redridge.
+  MOCK.knownSpells[3561], MOCK.knownSpells[3562] = nil, nil
+  -- (Asked of the planner directly: walking into Ashenvale moves the guide to its own chapter.)
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1440, 35.0, 50.0
+  local Q = MOCK.ns.quests
+  local leg, label = Q.destination({ map = 1433, x = 32.5, y = 31.5, type = "complete" }, 1440)
+  check(leg and leg.leg and label and label:find("Stormwind ship", 1, true),
+    "a step across the sea takes the nearest boat: " .. tostring(label))
+  walkTo(1457, 50.0, 50.0)
+  MOCK.advance(0.5)
+  check(not button:IsShown() or button:GetAttribute("type") ~= "spell", "the teleport leaves the item button")
+  MOCK.cooldowns = nil
 end
 
 function S.questFlightPlan()

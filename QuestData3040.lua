@@ -79,6 +79,7 @@ do
   road(M.barrens, M.stv, ratchetPier, "Take the Booty Bay boat from the Ratchet dock")
   road(M.darkshore, M.stormwind, auberdineSouth, "Take the Stormwind ship from Auberdine's south pier")
   road(M.stormwind, M.dustwallow, stormwindPier, "Take the Auberdine ship, then fly south to Theramore")
+  road(M.stormwind, M.darkshore, stormwindPier, "Take the Auberdine ship from Stormwind Harbor")
   -- Overland legs out of the Alliance towns.
   road(M.westfall, M.stv, on.westfall(nil, 68, 63), "Take the east bridge into Duskwood, then follow the south road to Stranglethorn")
   road(M.westfall, M.duskwood, on.westfall(nil, 68, 63), "Take the east bridge into Duskwood")

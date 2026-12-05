@@ -1736,6 +1736,9 @@ function Q.greyPickups() return greyRows end
 -- Items any step of your route names (`item`, `items`, `startItem`): the vendor never sells them.
 function Q.routeItems() return routeItems end
 
+-- The route's roads and boats: roadTo[toMap][fromMap] = { waypoint, label } (QuestTravel.lua's boats).
+function Q.roads() return route and route.roadTo end
+
 -- The route's quest-starting items: item ID -> in your bags (as of the last bag read).
 function Q.starterItems() return startItems end
 
@@ -2411,6 +2414,12 @@ function Q.destination(step, map)
   if (step.world or (Q.continentMap and Q.continentMap(map))) and Q.sameContinent and Q.sameContinent(step.map, map) then
     return step
   end
+  -- Your Hearthstone or a mage's teleport, when it lands you closer than walking, flying or a
+  -- boat gets you there (QuestTravel.lua): the arrow names it and the item button offers it.
+  if Q.shortcut then
+    local spot, label = Q.shortcut(step, map)
+    if label then return spot, label end
+  end
   -- A long trip goes through a flight master when that's quicker (QuestTravel.lua), and a flight
   -- path you don't have close to the way there is learned on the way.
   if Q.travelLeg then
@@ -2424,6 +2433,12 @@ function Q.destination(step, map)
   local origin, flight = Q.hubFlight(step, map)
   if origin and hubPays(origin, step, map, x, y, direct) then return origin, "Fly to " .. flight:match("^[^,]+") end
   if road then return road.waypoint, road.label end
+  -- A step on another continent with no boat known for this pair of maps: the quickest boat
+  -- from your continent to the step's, and a flight to its dock when that is quicker.
+  if Q.boatLeg then
+    local boat, label = Q.boatLeg(step, map)
+    if boat then return boat, label end
+  end
   -- Standing inside the step's zone (the client reported a subzone or a neighbour) the arrow just
   -- points at it with its distance, as on the step's own map. Only here: zone rectangles overlap
   -- (Ironforge lies inside the Wetlands' one), so flights and roads above don't look at it.

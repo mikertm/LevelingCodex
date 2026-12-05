@@ -3,7 +3,7 @@
 -- from the flight map and C_TaxiMap (Quests.lua). For a long trip on one continent the arrow
 -- compares walking with: walk to one of the closest flight masters, fly to the flight point you
 -- have that is closest to the step, walk the rest. It never chains flights you'd have to change
--- yourself, boats or portals. A flight path you don't have close to the way is learned on the
+-- yourself; boats, the Hearthstone and teleports are its shortcuts (below). A flight path you don't have close to the way is learned on the
 -- way, the flight map marks the guide's flight, and Quests > Nearest flight master points at one.
 local _, ns = ...
 local Q = ns.quests
@@ -561,6 +561,282 @@ end
 
 function ns.pointingToFlightMaster() return pointing ~= nil end
 
+-- Shortcuts: the Hearthstone, a mage's teleports and boats between the continents. Each is timed
+-- like the flight planner times its trips: the cast and the loading screen, then the quickest walk
+-- or flight from where it lands. The arrow names a shortcut only when it clearly beats what it would
+-- do otherwise (the Hearthstone, with its hour of cooldown, must save three minutes), never takes the
+-- Hearthstone when the guide plans its own hearth in the next few steps, and the item button offers
+-- the Hearthstone or the teleport meanwhile. Where you bind is learned at the innkeeper and when you
+-- land from a hearth (charDB.hearthSpot), else read from the route's bind steps.
+local HEARTHSTONE, HEARTH_SPELL = 6948, 8690
+local CAST = 10          -- seconds to cast the Hearthstone or a teleport
+local LOADING = 12       -- the loading screen
+local BOAT = 150         -- seconds waiting for and riding a boat or a zeppelin
+local HEARTH_GAIN = 180  -- seconds the Hearthstone must save
+local TELEPORT_GAIN = 60 -- seconds a teleport must save
+local PLANNED_AHEAD = 6  -- the guide's own hearth within this many steps keeps the Hearthstone for it
+local TELEPORTS = {
+  { spell = 3561, map = 1453, name = "Stormwind" },
+  { spell = 3562, map = 1455, name = "Ironforge" },
+  { spell = 3565, map = 1457, name = "Darnassus" },
+  { spell = 3567, map = 1454, name = "Orgrimmar" },
+  { spell = 3566, map = 1456, name = "Thunder Bluff" },
+  { spell = 3563, map = 1458, name = "Undercity" },
+}
+Q.TELEPORTS = TELEPORTS
+
+-- The quickest way between two spots on one continent, in seconds: walking, or a flight you have.
+local function tripSeconds(c, px, py, tx, ty)
+  local speed = walkSpeed()
+  local direct = dist(px, py, tx, ty)
+  local best = direct / speed
+  if direct < MIN_TRIP or not nodes then return best end
+  local around = {}
+  for _, n in pairs(nodes) do
+    if n.continent == c then around[#around + 1] = { node = n, yards = dist(px, py, n.wx, n.wy) } end
+  end
+  table.sort(around, function(a, b) return a.yards < b.yards end)
+  for i = 1, math.min(ORIGINS, #around) do
+    local origin, walkTo = around[i].node, around[i].yards / speed
+    for _, to in pairs(nodes) do
+      if to.continent == c and to ~= origin and Q.knownFlight(to.name) then
+        local total = walkTo + flightSeconds(origin, to) + dist(to.wx, to.wy, tx, ty) / speed
+        if total < best and reachable(origin, to) then best = total end
+      end
+    end
+  end
+  return best
+end
+
+-- The town's spot from the route's bind steps (a hearth step lands there too).
+local binds
+local function routeBind(name)
+  if not binds then
+    local steps = Q.rows()
+    if type(steps) ~= "table" or #steps == 0 then return end
+    binds = {}
+    for _, row in ipairs(steps) do
+      local s = row.step
+      if type(s.bind) == "string" and s.map and s.x and s.y and (s.type == "sethearth" or s.type == "hearth") then
+        local k = s.bind:lower()
+        if not binds[k] or s.type == "sethearth" then binds[k] = { map = s.map, x = s.x, y = s.y } end
+      end
+    end
+  end
+  return binds[name:lower()]
+end
+
+-- Where your Hearthstone lands you: spot, town (nil when neither you nor the route say).
+function Q.hearthSpot()
+  local name = Q.bindLocation()
+  if not name then return end
+  local saved = ns.charDB().hearthSpot
+  if type(saved) == "table" and saved.name == name and saved.map and saved.x and saved.y then return saved, name end
+  local spot = routeBind(name)
+  if spot then return spot, name end
+end
+
+local shortcutCache, boatCache, lastPick = {}, {}, {}
+local chosen -- the shortcut the arrow names now
+local hearthCast
+
+local function recordBind()
+  local map, x, y = Q.position()
+  local name = Q.bindLocation()
+  if not (name and map and x and ns.questWorld and ns.questWorld[map]) then return end
+  ns.charDB().hearthSpot = { name = name, map = map, x = math.floor(x * 10 + 0.5) / 10, y = math.floor(y * 10 + 0.5) / 10 }
+  shortcutCache.key = nil
+end
+Q.recordBind = recordBind
+
+local function landed()
+  if hearthCast and GetTime() - hearthCast < 120 then
+    hearthCast = nil
+    recordBind()
+  end
+end
+
+do
+  local f = CreateFrame("Frame")
+  for _, ev in ipairs({ "HEARTHSTONE_BOUND", "PLAYER_BIND_CHANGED", "PLAYER_ENTERING_WORLD" }) do
+    pcall(f.RegisterEvent, f, ev)
+  end
+  if not (f.RegisterUnitEvent and pcall(f.RegisterUnitEvent, f, "UNIT_SPELLCAST_SUCCEEDED", "player")) then
+    pcall(f.RegisterEvent, f, "UNIT_SPELLCAST_SUCCEEDED")
+  end
+  f:SetScript("OnEvent", function(_, event, unit, _, spell)
+    if event == "HEARTHSTONE_BOUND" or event == "PLAYER_BIND_CHANGED" then
+      ns.after(1, recordBind)
+    elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+      if unit == "player" and spell == HEARTH_SPELL then
+        hearthCast = GetTime()
+        ns.after(4, landed) -- no loading screen on the same continent
+      end
+    elseif event == "PLAYER_ENTERING_WORLD" and hearthCast then
+      ns.after(2, landed)
+    end
+  end)
+end
+
+-- The quickest boat from your continent to the step's: a route road whose dock is on your
+-- continent, to a map on the step's, with the way back known (its dock is where you land).
+local function boatPlan(c, px, py, tc, tx, ty)
+  local roads = Q.roads and Q.roads()
+  if type(roads) ~= "table" then return end
+  local best
+  for to, froms in pairs(roads) do
+    local wt = ns.questWorld and ns.questWorld[to]
+    if wt and wt[1] == tc then
+      for from, road in pairs(froms) do
+        local wp = road.waypoint
+        local back = roads[from] and roads[from][to]
+        local ap = back and back.waypoint
+        local dc, dx, dy = world(wp and wp.map, wp and wp.x, wp and wp.y)
+        local ac, ax, ay = world(ap and ap.map, ap and ap.x, ap and ap.y)
+        if dc and dc == c and ac == tc then
+          local seconds = tripSeconds(c, px, py, dx, dy) + BOAT + tripSeconds(tc, ax, ay, tx, ty)
+          if not best or seconds < best.seconds then best = { road = road, dock = wp, seconds = seconds } end
+        end
+      end
+    end
+  end
+  return best
+end
+
+local function spellUsable(spell)
+  if not try(IsPlayerSpell, spell) then return false end
+  local ok = try(C_Spell and C_Spell.IsSpellUsable, spell)
+  if ok == nil then ok = try(IsUsableSpell, spell) end
+  return ok ~= false
+end
+
+local function cityLanding(map)
+  for _, n in pairs(nodes or {}) do
+    if n.map == map then return n.map, n.x, n.y end
+  end
+  return map, 50, 50
+end
+
+local function routeHearthSoon()
+  local _, i = Q.current()
+  if not i then return false end
+  for _, row in ipairs(Q.upcoming(i, PLANNED_AHEAD)) do
+    if row.step.type == "hearth" then return true end
+  end
+  return false
+end
+
+local function minutes(seconds)
+  local m = math.floor(seconds / 60 + 0.5)
+  return m <= 1 and "a minute" or (m .. " min")
+end
+
+local function pickShortcut(step, c, px, py, tc, tx, ty, hearthReady, bind, bindName)
+  local current -- seconds the arrow's own way takes; nil = no known way to the step's continent
+  if c == tc then
+    if dist(px, py, tx, ty) < MIN_TRIP then return end
+    current = tripSeconds(c, px, py, tx, ty)
+  else
+    local boat = boatPlan(c, px, py, tc, tx, ty)
+    current = boat and boat.seconds
+  end
+  local options = {}
+  if hearthReady and bind and not routeHearthSoon() then
+    local bc, bx, by = world(bind.map, bind.x, bind.y)
+    if bc and bc == tc then
+      options[#options + 1] = { key = "hearth", item = HEARTHSTONE, gain = HEARTH_GAIN,
+        seconds = CAST + LOADING + tripSeconds(tc, bx, by, tx, ty), label = "Hearth to " .. Q.plain(bindName) }
+    end
+  end
+  if select(2, try(UnitClass, "player")) == "MAGE" then
+    for _, t in ipairs(TELEPORTS) do
+      local lc, lx, ly = world(cityLanding(t.map))
+      if lc and lc == tc and spellUsable(t.spell) then
+        options[#options + 1] = { key = "teleport:" .. t.spell, spell = t.spell, gain = TELEPORT_GAIN,
+          seconds = CAST + LOADING + tripSeconds(tc, lx, ly, tx, ty), label = "Teleport to " .. t.name }
+      end
+    end
+  end
+  local spotKey = step.map .. ":" .. step.x .. ":" .. step.y
+  local last = lastPick[spotKey]
+  local previous = last and dist(last.x, last.y, px, py) <= STICK_REACH and last.key or nil
+  local best
+  for _, o in ipairs(options) do
+    local beats = not current or (o.seconds < current * SAVE and current - o.seconds >= o.gain)
+    if o.key == previous and current and o.seconds < current then beats = true end
+    if beats and (not best or o.seconds < best.seconds) then best = o end
+  end
+  lastPick[spotKey] = { key = best and best.key or "none", x = px, y = py }
+  if best and current then
+    best.saved = current - best.seconds
+    best.label = best.label .. ": saves about " .. minutes(best.saved)
+  end
+  return best
+end
+
+local function choose(pick)
+  local was = chosen and chosen.key
+  chosen = pick
+  if pick then pick.at = GetTime() end
+  if (pick and pick.key) ~= was and ns.placeQuestButtons then ns.after(0, ns.placeQuestButtons) end
+end
+
+-- The Hearthstone or a teleport when it beats walking, flying or a boat to the step: nil, caption.
+function Q.shortcut(step, map)
+  if ns.db().noTravelShortcuts or not step or not step.x or step.type == "hearth" or step.type == "sethearth"
+      or step.errand then
+    return choose(nil)
+  end
+  load()
+  local _, x, y = Q.position()
+  if not (x and nodes) or try(IsInInstance) == true then return choose(nil) end
+  local c, px, py = world(map, x, y)
+  local tc, tx, ty = world(step.map, step.x, step.y)
+  if not (c and tc) then return choose(nil) end
+  local cooldown = Q.hearthCooldown()
+  local hearthReady = (cooldown or 0) < 30 and (ns.itemCount(HEARTHSTONE) or 1) > 0
+  local bind, bindName = Q.hearthSpot()
+  local key = table.concat({ step.map, step.x, step.y, map, math.floor(x), math.floor(y), Q.flightVersion(),
+    tostring(hearthReady), tostring(bindName), bind and (bind.map .. ":" .. bind.x .. ":" .. bind.y) or "" }, ":")
+  if shortcutCache.key ~= key then
+    shortcutCache.key = key
+    shortcutCache.pick = pickShortcut(step, c, px, py, tc, tx, ty, hearthReady, bind, bindName)
+  end
+  local pick = shortcutCache.pick
+  choose(pick)
+  if pick then return nil, pick.label end
+end
+
+-- What the item button offers for the arrow's shortcut: { item } or { spell }, while the arrow names it.
+function Q.shortcutUse()
+  if chosen and chosen.at and GetTime() - chosen.at < 3 then return chosen end
+end
+
+-- A step on another continent with no road known for this pair of maps: the quickest boat, and
+-- the flight to its dock when that is quicker than riding there.
+function Q.boatLeg(step, map)
+  if ns.db().noTravelShortcuts or not step or not step.x then return end
+  load()
+  local _, x, y = Q.position()
+  if not x then return end
+  local c, px, py = world(map, x, y)
+  local tc, tx, ty = world(step.map, step.x, step.y)
+  if not (c and tc) or c == tc then return end
+  local key = table.concat({ step.map, step.x, step.y, map, math.floor(x), math.floor(y), Q.flightVersion() }, ":")
+  if boatCache.key ~= key then
+    boatCache.key, boatCache.boat, boatCache.leg, boatCache.caption = key, boatPlan(c, px, py, tc, tx, ty), nil, nil
+    local boat = boatCache.boat
+    if boat and not ns.db().noFlightPlans then
+      local dock = { map = boat.dock.map, x = boat.dock.x, y = boat.dock.y }
+      boatCache.leg, boatCache.caption = Q.travelLeg(dock, map)
+    end
+  end
+  local boat = boatCache.boat
+  if not boat then return end
+  if boatCache.leg then return boatCache.leg, boatCache.caption .. ", then take the boat" end
+  return { map = boat.dock.map, x = boat.dock.x, y = boat.dock.y, leg = true, type = "goto" }, boat.road.label
+end
+
 function ns.travelDebugLines()
   load()
   local count, known, plans = 0, 0, nil
@@ -571,5 +847,10 @@ function ns.travelDebugLines()
   if cache.plan then plans = short(cache.plan.origin.name) .. " > " .. short(cache.plan.to.name) end
   return { "travel: " .. count .. " flight points for your faction, " .. known .. " known"
     .. (Q.flightsListed() and " (listed by the client)" or "") .. ", plan: " .. (plans or "walk")
-    .. (cache.learn and (", learn " .. short(cache.learn.name)) or "") }
+    .. (cache.learn and (", learn " .. short(cache.learn.name)) or ""),
+    "travel shortcuts: " .. (ns.db().noTravelShortcuts and "off" or "on") .. ", hearth to "
+    .. tostring(select(2, Q.hearthSpot()) or Q.bindLocation() or "unknown")
+    .. (ns.charDB().hearthSpot and " (spot learned)" or "") .. ", now: "
+    .. (Q.shortcutUse() and Q.shortcutUse().label or "none")
+    .. (boatCache.boat and (", boat: " .. boatCache.boat.road.label) or "") }
 end
