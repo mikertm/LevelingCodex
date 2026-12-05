@@ -43,3 +43,4 @@ Wormwing 91883, the hunter epic 7636).
 - Ghostmaw's river sweep: does the river really run 63, 37 -> 54, 42 -> 47, 57 -> 42.5, 65 -> 51, 75?
 - Baron Vardus's spawn spots between the ruins and Strahnbrad.
 - Alliance order: Ghostmaw moved from the Sunnyglade outside work to the ride south from Bolder'ok (after the cave, Kaijo and Dunston), where the river runs on the way to Farholde Keep (Michael: the old order sent him back up to the cave).
+- Alliance order: Fuzzle's turn-in and treasure moved after the whole cave block (Michael was sent out of the cave to Fuzzle between Chogg'Zac and Claire's turn-in, then back in).

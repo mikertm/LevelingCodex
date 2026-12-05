@@ -7902,8 +7902,9 @@ function S.questClaireCave()
 end
 
 -- Reported from the game (2026-12-05): the guide sent Michael down to Claire in the Sunnyglade cave,
--- then straight back out to Fuzzle's cage, and down again later. Everything above ground now comes
--- first and the cave is one visit; inside it, the next cave step doesn't lead back up the stairs.
+-- then straight back out to Fuzzle's cage, and down again later. The cave is one visit and Fuzzle,
+-- right above it, comes after (a second report: Fuzzle's turn-in sat between Chogg'Zac and Claire);
+-- inside it, the next cave step doesn't lead back up the stairs.
 function S.questClaireCaveOnce()
   MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 43, 2548, 49.0, 44.0
   S.login()
@@ -7921,7 +7922,7 @@ function S.questClaireCaveOnce()
   end
   check(first and last and fuzzleDone, "the Sunnyglade steps are there")
   if not (first and last and fuzzleDone) then return end
-  check(fuzzleDone < first, "Fuzzle's quests are done before the cave")
+  check(fuzzleDone > last, "Fuzzle's quests come after the whole cave, on the way out (no trip out and back in)")
   for i = first, last do
     local st = rows[i].step
     check(st.path ~= nil, "every step between Claire's first pickup and her last is in the cave: " .. tostring(rows[i].key))

@@ -795,12 +795,10 @@ do
     along(objective(94961, twilight, "Loot Twilight Finger Bones from the cultists for Fuzzle.", "20 Twilight Finger Bones"), 94877, 94881),
     along(objective(94879, twilight, "Pick up five Twilight Pages around the cultists' camps for Ashe.", "5 Twilight Pages"), 94877, 94881),
     withItem(266427, accept(94885, nil, "A cultist carries the Field Marshal's log. Read it when it drops.")),
-    finish(94961, fuzzle), accept(94963, fuzzle),
-    objective(94963, rg("Fuzzle's Treasure", 41.7, 47.7), "Follow Fuzzle to its hidden treasure. At the stash Fuzzle turns on you with "
-      .. "two friends: kill them.", "Fuzzle's Treasure"),
-    finish(94963, rg("Fuzzle's Treasure", 41.7, 47.7)),
     -- The cave under Sunnyglade in one visit (Michael, 2026-12-05: the guide sent him down to Claire,
-    -- then straight back out to Fuzzle and down again): everything above ground first, then Claire.
+    -- then straight back out to Fuzzle and down again, twice): every cave step first, then Fuzzle, whose
+    -- cage stands right above the cave, on the way out. A character already in the cave with Fuzzle's
+    -- quest still open finishes the cave first too.
     underground(accept(95642, claire, "Now the cave. Apprentice Claire is in the cave under Sunnyglade: go down the stairs east of the farm, "
       .. "then jump down the hole inside the cave. She stands on the lower level."), true),
     underground(accept(95643, claire), true),
@@ -814,6 +812,10 @@ do
       "Chogg'Zac's Heads")),
     underground(finish(95562, claire, "Take Chogg'Zac's heads back to Claire."), true),
     underground(accept(94884, claire, "Claire's findings go to Ashe Amberhall at Farholde Keep."), true),
+    finish(94961, fuzzle, "Back up the stairs: Fuzzle's cage is at the south end of Sunnyglade, right above the cave."), accept(94963, fuzzle),
+    objective(94963, rg("Fuzzle's Treasure", 41.7, 47.7), "Follow Fuzzle to its hidden treasure. At the stash Fuzzle turns on you with "
+      .. "two friends: kill them.", "Fuzzle's Treasure"),
+    finish(94963, rg("Fuzzle's Treasure", 41.7, 47.7)),
     objective(95912, rg("Blademaster Kaijo", 57.4, 36.6), "Blademaster Kaijo trains warriors north of Sunnyglade. Kill him for the bounty.", "Kaijo's Blade"),
     B.optional(action("collect", rg("Komuk", 68.6, 34.5),
       "With a group, look for Komuk patrolling the hills between Rog'mar and Bolder'ok and loot his warmaul. Use Next to skip.",
