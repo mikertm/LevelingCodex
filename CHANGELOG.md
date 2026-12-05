@@ -29,6 +29,8 @@
 - Each row says whether the holiday is **on today**, read from the game's calendar, and the ones that are on come first. After you log in, one chat line names the holidays on today that have a guide; `/codex holidays` asks any time, and Settings > Questing > **Say when a holiday is on** turns the line off.
 - **Darkmoon Faire turn-ins.** A guide for each Faire site (Elwynn Forest and Mulgore) lists every ticket turn-in, but each one only shows while your bags hold the goods it wants, so the guide is a list of what you can hand in right now.
 - **Gear upgrades keep your shield.** With a shield or held off-hand item equipped (or on a tank talent path), a one-hand weapon is only weighed against your main hand, so the upgrade card and auto-equip never offer to swap your shield for a second weapon. The card also stops saying "Check you have trained ..." when the game's proficiency spells show you already know that weapon.
+- **Sparkling quest objects.** Quest objects and things you can loot now sparkle in the world, using the game's own loot effect (its outline effect is turned off meanwhile). Settings > Questing > **Make quest objects sparkle** turns it off and gives your outline setting back.
+- **The target button marks its target.** A click puts a skull on an enemy or a star on a friendly NPC, so it's easy to spot in a crowd (never in a raid unless you lead or assist). Settings > Questing > **Mark what the target button targets** turns it off.
 
 ## v0.38.1
 

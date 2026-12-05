@@ -960,6 +960,16 @@ function Minimap:GetZoom() return MOCK.minimapZoom or 0 end
 function IsIndoors() return MOCK.indoors or false end
 MOCK.cvars = {}
 function GetCVar(name) return MOCK.cvars and MOCK.cvars[name] end
+function SetCVar(name, value)
+  MOCK.cvars = MOCK.cvars or {}
+  if MOCK.cvars[name] == nil then return false end
+  MOCK.cvars[name] = tostring(value)
+  return true
+end
+-- Raid target markers: MOCK.marks[unit] (the target only, as the mock has one target).
+MOCK.marks = {}
+function GetRaidTargetIndex(unit) return MOCK.marks[unit] end
+function SetRaidTarget(unit, index) MOCK.marks[unit] = index ~= 0 and index or nil end
 
 -- The world map: a canvas (ScrollContainer.Child, 1002 x 668) showing MOCK.worldMapID.
 WorldMapFrame = CreateFrame("Frame", "WorldMapFrame", UIParent)

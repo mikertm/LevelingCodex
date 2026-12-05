@@ -339,6 +339,10 @@ local function sections()
       "A small button beside Quests on the step window: the arrow leads to the nearest repair, vendor, innkeeper, mailbox, trainer, bank... and back to your step. /codex find works too.", questRefresh),
     offKey("Say when a holiday is on", "noHolidayNote",
       "After you log in, one chat line names the holidays on today that have a guide in Quests > Guides > Holidays. /codex holidays asks any time."),
+    offKey("Make quest objects sparkle", "noQuestSparkle",
+      "Quest objects and things you can loot sparkle in the world, by the game's own loot effect (its outline effect is turned off meanwhile). Turning this off gives your outline setting back.", function() ns.applyQuestSparkle() end),
+    offKey("Mark what the target button targets", "noTargetMark",
+      "A click on the target button also marks what it targets: a skull on an enemy, a star on a friendly NPC. Not in a raid unless you lead or assist."),
   })
 
   local pingLabels = {}

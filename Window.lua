@@ -1838,6 +1838,10 @@ renderers.settings = function()
       "A small button beside Quests on the step window: the arrow leads to the nearest repair, vendor, innkeeper, mailbox, trainer, bank... and back to your step. /codex find works too.")
     tick("Say when a holiday is on", not db.noHolidayNote, function() db.noHolidayNote = not db.noHolidayNote end,
       "After you log in, one chat line names the holidays on today that have a guide in Quests > Guides > Holidays. /codex holidays asks any time.")
+    tick("Make quest objects sparkle", not db.noQuestSparkle, function() db.noQuestSparkle = not db.noQuestSparkle; ns.applyQuestSparkle() end,
+      "Quest objects and things you can loot sparkle in the world, by the game's own loot effect (its outline effect is turned off meanwhile). Turning this off gives your outline setting back.")
+    tick("Mark what the target button targets", not db.noTargetMark, function() db.noTargetMark = not db.noTargetMark end,
+      "A click on the target button also marks what it targets: a skull on an enemy, a star on a friendly NPC. Not in a raid unless you lead or assist.")
   end }
   sections[#sections + 1] = { "QUEST HELPERS", "Questing", function()
     local providerKey = ns.questSupport.keyName()

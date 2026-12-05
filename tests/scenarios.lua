@@ -919,6 +919,40 @@ function S.questMobTarget()
     "finished objectives stop targeting their creatures")
 end
 
+-- Zygor's two world cues (Michael, 2026-12-05, on by default): the target button marks what it
+-- targets, and the game's loot sparkle shows quest objects (its outline effect off meanwhile).
+function S.questTargetMark()
+  MOCK.cvars = { graphicsOutlineMode = "2", outlineModeShowLootEffectWhenDisabled = "0" }
+  MOCK.questDone[783], MOCK.questDone[5261], MOCK.questDone[33] = true, true, true
+  MOCK.questLog = { { questID = 7, objectives = { { text = "Kobold Vermin 4/10", numFulfilled = 4, numRequired = 10 } } } }
+  S.login()
+  check(MOCK.cvars.graphicsOutlineMode == "0" and MOCK.cvars.outlineModeShowLootEffectWhenDisabled == "1",
+    "quest objects sparkle by default")
+  check(LevelingCodexDB.sparkleOutline == "2", "the outline mode you had is kept")
+  local target = _G.LevelingCodexQuestTarget
+  MOCK.target = { name = "Kobold Vermin", hostile = true }
+  target:Click()
+  check(MOCK.marks.target == 8, "the target button puts a skull on an enemy")
+  MOCK.marks.target = nil
+  MOCK.target = { name = "Kobold Vermin", hostile = true, dead = true }
+  target:Click()
+  check(MOCK.marks.target == nil, "nothing dead is marked")
+  MOCK.target = { name = "Marshal McBride", hostile = false }
+  target:Click()
+  check(MOCK.marks.target == 1, "a friendly NPC gets a star")
+  if not win() or not win():IsShown() then slash("") end
+  click(win(), "Settings")
+  click(win(), "Mark what the target button targets")
+  check(LevelingCodexDB.noTargetMark == true, "Settings turns the marker off")
+  MOCK.marks.target = nil
+  target:Click()
+  check(MOCK.marks.target == nil, "and then nothing is marked")
+  click(win(), "Make quest objects sparkle")
+  check(LevelingCodexDB.noQuestSparkle == true and MOCK.cvars.graphicsOutlineMode == "2"
+    and MOCK.cvars.outlineModeShowLootEffectWhenDisabled == "0", "turning the sparkle off gives your outline back")
+  MOCK.target = nil
+end
+
 function S.questMapPin()
   S.login()
   local frame = questViewer()

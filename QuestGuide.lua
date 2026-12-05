@@ -1491,7 +1491,50 @@ local function makeTargetButton()
   end
   b:SetScript("OnEnter", targetTooltip)
   b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  -- After the secure macro has targeted: a skull on an enemy, a star on a friend.
+  b:HookScript("OnClick", function() ns.markQuestTarget() end)
   b:Hide()
+end
+
+-- The target button's marker (Zygor's gap: it marks its targets too). SetRaidTarget is not
+-- protected; in a raid only a leader or assistant may mark, so it stays out of raids otherwise.
+function ns.markQuestTarget()
+  if ns.db().noTargetMark then return end
+  if not try(UnitExists, "target") or try(UnitIsDead, "target") or try(UnitIsPlayer, "target") then return end
+  if try(IsInRaid) and not (try(UnitIsGroupLeader, "player") or try(UnitIsGroupAssistant, "player")) then return end
+  local mark = try(UnitCanAttack, "player", "target") and 8 or 1
+  if try(GetRaidTargetIndex, "target") == mark then return end
+  try(SetRaidTarget, "target", mark)
+end
+
+-- Sparkling quest objects (Zygor's gap): the game draws its loot sparkle on what you can use or
+-- loot while its outline effect is off. The outline mode you had is kept to give back.
+do
+local function cvar(name)
+  local v = C_CVar and try(C_CVar.GetCVar, name)
+  if v == nil then v = try(GetCVar, name) end
+  return v
+end
+local function setCVar(name, value)
+  if C_CVar and C_CVar.SetCVar then return try(C_CVar.SetCVar, name, value) end
+  return try(SetCVar, name, value)
+end
+function ns.applyQuestSparkle()
+  local db = ns.db()
+  if cvar("outlineModeShowLootEffectWhenDisabled") == nil then return end
+  if not db.noQuestSparkle then
+    local mode = cvar("graphicsOutlineMode")
+    if db.sparkleOutline == nil and mode and mode ~= "0" then db.sparkleOutline = mode end
+    if mode ~= "0" then setCVar("graphicsOutlineMode", "0") end
+    if cvar("outlineModeShowLootEffectWhenDisabled") ~= "1" then setCVar("outlineModeShowLootEffectWhenDisabled", "1") end
+    db.sparkleSet = true
+  elseif db.sparkleSet then
+    -- Only undo what the Codex set: another add-on may keep the sparkle on itself.
+    setCVar("graphicsOutlineMode", db.sparkleOutline or "1")
+    setCVar("outlineModeShowLootEffectWhenDisabled", "0")
+    db.sparkleOutline, db.sparkleSet = nil, nil
+  end
+end
 end
 
 local function updateTargetButton()
@@ -3233,6 +3276,7 @@ local function handle(event, a, b, c, d, e)
   if event == "PLAYER_ENTERING_WORLD" and not holidayNoteDue then
     holidayNoteDue = true
     ns.after(20, function() ns.holidayNote() end)
+    ns.applyQuestSparkle()
   end
   if recorder then
     if event == "QUEST_ACCEPTED" or event == "QUEST_TURNED_IN" then
