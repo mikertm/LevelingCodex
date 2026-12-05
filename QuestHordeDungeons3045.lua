@@ -119,6 +119,7 @@ do
   H.need(2949, "Return of the Ring", 34, 28, 2945)
   H.need(2950, "Nogg's Ring Redo", 35, 28, 2949)
   local sovikStep = accept(2842, sovik, "Sovik stands beside Nogg. Choose his gossip option 'What else do you have to say?' to receive Chief Engineer Scooty; it may accept automatically. If it does not appear, talk again and retry; take Nogg's Rig Wars if needed. Confirm Chief Engineer Scooty is in your quest log before leaving Orgrimmar.")
+  sovikStep.gossip = "what else do you have to say"
   add({ id = "dungeon-gnomeregan", title = name, zone = M.dunMorogh, levels = { 30, 38 }, instanceID = 90,
     instance = name, bosses = H.bosses("dungeon-gnomeregan"),
     sources = { "https://questing.wiki/wow-forever/dungeons/gnomeregan/quests/",

@@ -1519,10 +1519,34 @@ local function setCVar(name, value)
   if C_CVar and C_CVar.SetCVar then return try(C_CVar.SetCVar, name, value) end
   return try(SetCVar, name, value)
 end
-function ns.applyQuestSparkle()
+-- Graphics presets (and settings synced late after login) turn the sparkle off again, so it is
+-- put back 5 s after login and 1 s after a graphics or outline change; in combat it waits.
+local WATCHED = { graphicsquality = true, raidgraphicsquality = true, graphicsoutlinemode = true,
+  outlinemodeshowlooteffectwhendisabled = true }
+local watcher, applying, inCombatWait, shownThisGame
+local function later(sec) ns.after(sec, function() ns.applyQuestSparkle() end) end
+local function watch()
+  if watcher then return end
+  watcher = CreateFrame("Frame")
+  pcall(watcher.RegisterEvent, watcher, "CVAR_UPDATE")
+  watcher:RegisterEvent("PLAYER_REGEN_ENABLED")
+  watcher:SetScript("OnEvent", function(_, event, name)
+    if event == "PLAYER_REGEN_ENABLED" then
+      if inCombatWait then inCombatWait = nil; ns.applyQuestSparkle() end
+    elseif not applying and type(name) == "string" and WATCHED[name:lower()] and not ns.db().noQuestSparkle then
+      later(1)
+    end
+  end)
+  later(5)
+end
+function ns.applyQuestSparkle(fromSetting)
   local db = ns.db()
   if cvar("outlineModeShowLootEffectWhenDisabled") == nil then return end
+  watch()
+  if try(InCombatLockdown) then inCombatWait = true; return end
+  applying = true
   if not db.noQuestSparkle then
+    shownThisGame = true
     local mode = cvar("graphicsOutlineMode")
     if db.sparkleOutline == nil and mode and mode ~= "0" then db.sparkleOutline = mode end
     if mode ~= "0" then setCVar("graphicsOutlineMode", "0") end
@@ -1533,7 +1557,12 @@ function ns.applyQuestSparkle()
     setCVar("graphicsOutlineMode", db.sparkleOutline or "1")
     setCVar("outlineModeShowLootEffectWhenDisabled", "0")
     db.sparkleOutline, db.sparkleSet = nil, nil
+    -- The game keeps drawing the sparkle until it restarts (ForeverLootSparkles found the same).
+    if fromSetting and shownThisGame then
+      ns.sayAs("quests", "restart the game to take the sparkles away: /reload is not enough.")
+    end
   end
+  applying = false
 end
 end
 
@@ -3142,6 +3171,114 @@ local function travelGossip()
   end
 end
 
+-- Dialogue (Settings > Pick the guide's dialogue options, on by default; Zygor's auto gossip): a step's
+-- `gossip` (option text, or a list of them, or a gossipOptionID) is picked at its NPC, and on a "talk to
+-- X" objective step the one chat option X offers is picked, page after page, until the objective is
+-- done. Never a vendor, trainer, flight or bind option, never two chat options to choose between,
+-- at most GOSSIP_MAX picks a step; Alt (or quest tracker's key) and combat hold it back.
+-- A function, not a do block: the main chunk is at Lua's 200-local limit here.
+;(function()
+  local GOSSIP_MAX, picks, pickedFor = 8, 0, nil
+  local CHAT_ICON = 132060
+  local NOT_CHAT = { "browse your goods", "where i can fly", "i need a ride", "inn your home", "make this inn",
+    "train", "teach me", "bank", "auction", "stable", "repair" }
+
+  local function low(text) return type(text) == "string" and Q.plain(text):lower() or "" end
+
+  local function isChat(option)
+    if option.type == "gossip" then return true end
+    local icon = option.icon
+    if icon == CHAT_ICON or (type(icon) == "string" and icon:find("GossipGossipIcon", 1, true)) then return true end
+    if type(icon) == "number" and icon == try(GetFileIDFromPath, "Interface\\GossipFrame\\GossipGossipIcon") then
+      return true
+    end
+    if icon == nil and option.type == nil then
+      local name = low(option.name)
+      if name == "" then return false end
+      for _, word in ipairs(NOT_CHAT) do
+        if name:find(word, 1, true) then return false end
+      end
+      return true
+    end
+    return false
+  end
+
+  local function options()
+    local G = C_GossipInfo
+    local list = type(G) == "table" and try(G.GetOptions)
+    if type(list) == "table" then
+      local out = {}
+      for _, o in ipairs(list) do
+        if type(o) == "table" and o.gossipOptionID then
+          out[#out + 1] = { id = o.gossipOptionID, name = o.name, icon = o.icon, type = o.type, modern = true }
+        end
+      end
+      return out
+    end
+    local raw, out = { try(GetGossipOptions) }, {}
+    for i = 1, #raw, 2 do out[#out + 1] = { id = (i + 1) / 2, name = raw[i], type = raw[i + 1] } end
+    return out
+  end
+
+  local function pickOption(o)
+    if o.modern then try(C_GossipInfo.SelectOption, o.id) else try(SelectGossipOption, o.id) end
+    return true
+  end
+
+  -- The NPC you're talking to is the step's (by its npc, else its name in the step text).
+  local function stepNPC(s, name)
+    if name == "" then return false end
+    if s.npc then return low(s.npc) == name end
+    return low(s.text):find(name, 1, true) ~= nil
+  end
+
+  local function talkStep(s)
+    if s.type ~= "complete" or not s.quest then return false end
+    local text = low(s.text)
+    return text:find("talk to", 1, true) or text:find("speak with", 1, true) or text:find("speak to", 1, true)
+      or text:find("dialogue", 1, true)
+  end
+
+  function ns.gossipAllowed()
+    return Q.questAutomationAllowed() and not ns.db().noAutoGossip and try(InCombatLockdown) == false and not heldBack()
+  end
+
+  function ns.stepGossip()
+    if not ns.gossipAllowed() then return end
+    local s = Q.autoStep()
+    if not s then return end
+    if pickedFor ~= s then pickedFor, picks = s, 0 end
+    if picks >= GOSSIP_MAX then return end
+    local npc = low(try(UnitName, "npc"))
+    local list = options()
+    if s.gossip and (not s.npc or stepNPC(s, npc)) then
+      local wants = type(s.gossip) == "table" and s.gossip or { s.gossip }
+      for _, want in ipairs(wants) do
+        for _, o in ipairs(list) do
+          if (type(want) == "number" and o.modern and o.id == want)
+            or (type(want) == "string" and low(o.name):find(low(want), 1, true)) then
+            picks = picks + 1
+            return pickOption(o)
+          end
+        end
+      end
+    end
+    if talkStep(s) and stepNPC(s, npc) then
+      local chat
+      for _, o in ipairs(list) do
+        if isChat(o) then
+          if chat then return end -- a choice to make: the player's
+          chat = o
+        end
+      end
+      if chat then
+        picks = picks + 1
+        return pickOption(chat)
+      end
+    end
+  end
+end)()
+
 -- The flight map: mark the guide's flight (a Fly step's, else the travel plan's from here) and,
 -- with travel automation on, take it.
 local function takeFlight(nodes)
@@ -3222,7 +3359,7 @@ local function handle(event, a, b, c, d, e)
     return
   end
   if event == "GOSSIP_SHOW" or event == "QUEST_GREETING" then
-    if not pickFromList(event) and event == "GOSSIP_SHOW" then travelGossip() end
+    if not pickFromList(event) and event == "GOSSIP_SHOW" and not ns.stepGossip() then travelGossip() end
     return
   end
   if event == "CHAT_MSG_COMBAT_XP_GAIN" then

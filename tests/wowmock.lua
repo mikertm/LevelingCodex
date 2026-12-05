@@ -43,7 +43,7 @@ MOCK.ascii = ascii
 -- Events that exist in the client. Anything else throws on RegisterEvent, like Forever.
 MOCK.knownEvents = {
   PLAYER_LOGIN = true, PLAYER_LOGOUT = true, PLAYER_ENTERING_WORLD = true, PLAYER_LEAVING_WORLD = true, PLAYER_LEVEL_UP = true,
-  PLAYER_REGEN_ENABLED = true, PLAYER_REGEN_DISABLED = true, ADDON_LOADED = true, VARIABLES_LOADED = true,
+  PLAYER_REGEN_ENABLED = true, PLAYER_REGEN_DISABLED = true, CVAR_UPDATE = true, ADDON_LOADED = true, VARIABLES_LOADED = true,
   -- optional: the minimal client doesn't know these (MOCK.setup removes them)
   PLAYER_ALIVE = true, PLAYER_UNGHOST = true, MINIMAP_UPDATE_TRACKING = true, LEARNED_SPELL_IN_TAB = true,
   SPELLS_CHANGED = true, SKILL_LINES_CHANGED = true, CHAT_MSG_SKILL = true, TRADE_SKILL_SHOW = true,

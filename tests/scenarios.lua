@@ -651,6 +651,59 @@ function S.questTravelFlight()
   check(MOCK.tookTaxi == nil, "an unreachable destination is left to the player")
 end
 
+-- Zygor's auto gossip: a step's named dialogue option at its NPC, and the one chat option on a
+-- talk-to objective, page after page; never a choice, never at another NPC, Alt holds it back.
+function S.questGossip()
+  local northshire
+  for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
+    if section.id == "northshire" then northshire = section end
+  end
+  table.insert(northshire.steps, 1, { type = "accept", quest = 998, name = "Hidden Errand", npc = "Sovik",
+    text = "Ask Sovik what else he has to say.", gossip = "what else do you have to say", map = 1429, x = 48, y = 43 })
+  table.insert(northshire.steps, 2, { type = "complete", quest = 999, name = "Old Errand",
+    text = "Talk to Marshal Dughan and continue through his dialogue.", map = 1429, x = 48, y = 43 })
+  S.login()
+  local frame = questViewer()
+  check(questText(frame, "Hidden Errand"), "the gossip step is current")
+  MOCK.gossipOptions = { { gossipOptionID = 1, name = "I want to browse your goods." },
+    { gossipOptionID = 2, name = "What else do you have to say?" } }
+  MOCK.units.npc = { name = "Bob" }
+  MOCK.event("GOSSIP_SHOW")
+  check(MOCK.gossipOption == nil, "another NPC's dialogue is left alone")
+  MOCK.units.npc = { name = "Sovik" }
+  MOCK.alt = true
+  MOCK.event("GOSSIP_SHOW")
+  check(MOCK.gossipOption == nil, "Alt holds the dialogue back")
+  MOCK.alt = false
+  MOCK.event("GOSSIP_SHOW")
+  check(MOCK.gossipOption == 2, "the step's dialogue option is picked at its NPC")
+  MOCK.gossipOption = nil
+  MOCK.questLog = { { questID = 998, title = "Hidden Errand" }, { questID = 999, title = "Old Errand" } }
+  MOCK.event("QUEST_ACCEPTED", 998)
+  MOCK.event("QUEST_LOG_UPDATE")
+  check(questText(frame, "Old Errand"), "the talk step is current")
+  MOCK.units.npc = { name = "Marshal Dughan" }
+  MOCK.gossipOptions = { { gossipOptionID = 5, name = "I want to browse your goods." },
+    { gossipOptionID = 6, name = "Tell me more." } }
+  MOCK.event("GOSSIP_SHOW")
+  check(MOCK.gossipOption == 6, "the one chat option is picked on a talk-to step")
+  MOCK.gossipOption = nil
+  MOCK.gossipOptions = { { gossipOptionID = 7, name = "Tell me about the war." },
+    { gossipOptionID = 8, name = "Tell me about the king." } }
+  MOCK.event("GOSSIP_SHOW")
+  check(MOCK.gossipOption == nil, "two chat options are the player's choice")
+  MOCK.gossipOptions = { { gossipOptionID = 9, name = "Go on." } }
+  LevelingCodexDB.noAutoGossip = true
+  MOCK.event("GOSSIP_SHOW")
+  check(MOCK.gossipOption == nil, "the setting turns it off")
+  LevelingCodexDB.noAutoGossip = nil
+  for _ = 1, 12 do MOCK.event("GOSSIP_SHOW") end
+  check(MOCK.gossipOption == 9, "the next page is picked once it is on again")
+  MOCK.gossipOption = nil
+  MOCK.event("GOSSIP_SHOW")
+  check(MOCK.gossipOption == nil, "a dialogue that never ends stops after a few pages")
+end
+
 function S.questTravelBind()
   MOCK.race, MOCK.level, MOCK.questMap, MOCK.bind = "Skyborne", 18, 1433, "Goldshire"
   MOCK.gossipOptions = { { gossipOptionID = 3, name = "Make this inn your home." },
@@ -929,6 +982,11 @@ function S.questTargetMark()
   check(MOCK.cvars.graphicsOutlineMode == "0" and MOCK.cvars.outlineModeShowLootEffectWhenDisabled == "1",
     "quest objects sparkle by default")
   check(LevelingCodexDB.sparkleOutline == "2", "the outline mode you had is kept")
+  -- A graphics preset turns the sparkle off again (ForeverLootSparkles watches for it too).
+  MOCK.cvars.outlineModeShowLootEffectWhenDisabled = "0"
+  MOCK.event("CVAR_UPDATE", "graphicsQuality")
+  MOCK.advance(2)
+  check(MOCK.cvars.outlineModeShowLootEffectWhenDisabled == "1", "the sparkle comes back after a graphics preset")
   local target = _G.LevelingCodexQuestTarget
   MOCK.target = { name = "Kobold Vermin", hostile = true }
   target:Click()
@@ -950,6 +1008,7 @@ function S.questTargetMark()
   click(win(), "Make quest objects sparkle")
   check(LevelingCodexDB.noQuestSparkle == true and MOCK.cvars.graphicsOutlineMode == "2"
     and MOCK.cvars.outlineModeShowLootEffectWhenDisabled == "0", "turning the sparkle off gives your outline back")
+  check(chatHas("restart the game to take the sparkles away"), "chat says the sparkle goes at the next restart")
   MOCK.target = nil
 end
 

@@ -306,6 +306,8 @@ do
   local sovik = dungeon("gnomeregan", accept(2842, on.orgrimmar("Sovik", 75.49, 25.36),
     "Sovik stands beside Nogg. Choose his gossip option 'What else do you have to say?' to receive Chief Engineer Scooty; it may accept automatically. If it does not appear, talk again and retry; take Nogg's Rig Wars if needed. Confirm Chief Engineer Scooty is in your quest log before leaving Orgrimmar. This is for Gnomeregan; the route reaches Booty Bay at 36."))
 
+  sovik.gossip = "what else do you have to say"
+
   local cleanup = action("note", nil, "Clean out your quest log. If you are not going to run Wailing Caverns, Shadowfang Keep or Blackfathom Deeps, abandon their quests now: the thirties need the room.",
     { name = "Quest log", drop = { 914, 962, 1014, 1098, 6563, 6921 } })
   cleanup.suggest = { "stv-30", "desolace-31" }
