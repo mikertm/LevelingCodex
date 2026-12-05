@@ -9410,7 +9410,7 @@ function S.warriorPackMacros()
     "Bloodrage and Cleave no longer take their own macro slots")
   check(installedMacroBody("Fight pack"):match("\n/cast Thunder Clap$") and not has("Fight pack", "Cleave"),
     "Thunder Clap alone from 20: no Cleave wasted on one enemy (Michael, 2026-12-04)")
-  check(has("Battle Shout", "[combat,harm,nodead,known:1160] Demoralizing Shout; Battle Shout"),
+  check(has("Battle Shout", "[combat,harm,nodead] Demoralizing Shout; Battle Shout"),
     "the Shout button buffs out of combat and Demoralizing Shouts in combat")
   check(has("Taunt", "[@targettarget,harm,nodead] Taunt\n") and
     installedMacroBody("Taunt"):match("\n/cast [^\n]*Sunder Armor$"),

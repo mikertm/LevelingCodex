@@ -1354,6 +1354,9 @@ def audit_macros(macros, R, spell_level, rows_of, add, prefix, strict=False):
     ids = {r["id"] for rows in R["spells"].values() for r in rows} | {r["id"] for rows in R["pet"].values() for r in rows} \
         | {t["spell"] for t in R["talents"].values()}
     known_names = {n.lower() for n in R["spells"]} | {n.lower() for n in R["talents"]}
+    # a ranked spell's IDs: Forever drops a rank from the spellbook when the next is learned
+    ranked_ids = {r["id"] for rows in R["spells"].values() if len(rows) > 1 or any(r.get("rank") for r in rows)
+                  for r in rows}
     for m in macros:
         where = "%smacro %s (%d-%d)" % (prefix, m["name"], m["lo"], m["hi"])
         body = m.get("body") or ""
@@ -1413,6 +1416,9 @@ def audit_macros(macros, R, spell_level, rows_of, add, prefix, strict=False):
             k = k.strip()
             if (k.isdigit() and int(k) not in ids) or (not k.isdigit() and k.lower() not in known_names):
                 add("error", "%s: known:%s is not a spell or talent of this class" % (where, k))
+            elif k.isdigit() and int(k) in ranked_ids:
+                add("error", "%s: known:%s is one rank of a ranked spell: Forever forgets it once the next rank "
+                    "is learned, so the clause stops matching (gate by level instead)" % (where, k))
         # Forever stops a macro at the first known spell that can't be used now: a spell with a cooldown on an
         # unconditional line blocks every line after it while it cools down
         lines = macro_cast_lines(body)

@@ -2249,7 +2249,7 @@ ns.PATH_MACROS = {
           "From 14 this button also casts Demoralizing Shout when you are in combat.",
         } },
       { name = "Battle Shout", title = "Battle Shout / Demoralizing Shout", icon = "ability_warrior_battleshout", lo = 14, hi = 60,
-        body = "#showtooltip\n/cast [combat,harm,nodead,known:1160] Demoralizing Shout; Battle Shout",
+        body = "#showtooltip\n/cast [combat,harm,nodead] Demoralizing Shout; Battle Shout",
         pad = "LT+Up", kb = "G",
         tips = {
           "Out of combat it casts Battle Shout: buff up before the pull.",
@@ -2392,7 +2392,7 @@ ns.PATH_MACROS = {
           "From 14 this button also casts Demoralizing Shout when you are in combat.",
         } },
       { name = "Battle Shout", title = "Battle Shout / Demoralizing Shout", icon = "ability_warrior_battleshout", lo = 14, hi = 60,
-        body = "#showtooltip\n/cast [combat,harm,nodead,known:1160] Demoralizing Shout; Battle Shout",
+        body = "#showtooltip\n/cast [combat,harm,nodead] Demoralizing Shout; Battle Shout",
         pad = "LT+Up", kb = "G",
         tips = {
           "Out of combat it casts Battle Shout: buff up before the pull.",
@@ -2700,6 +2700,10 @@ do
         "#showtooltip Thunder Clap\n/startattack [harm,nodead]\n/cast Thunder Clap\n/cast [harm,nodead] Cleave",
         "#showtooltip Thunder Clap\n/startattack [harm,nodead]\n/cast [stance:3] Battle Stance; Thunder Clap\n/cast [nostance:3,harm,nodead] Cleave",
         "#showtooltip Thunder Clap\n/startattack [harm,nodead]\n/cast [stance:3,known:71] Defensive Stance; [stance:3] Battle Stance; Thunder Clap\n/cast [nostance:3,harm,nodead] Cleave",
+      },
+      -- known:1160 is Demoralizing Shout rank 1: Forever forgets it once rank 2 is learned (24), so it never fired
+      ["Battle Shout"] = {
+        "#showtooltip\n/cast [combat,harm,nodead,known:1160] Demoralizing Shout; Battle Shout",
       },
     },
   }

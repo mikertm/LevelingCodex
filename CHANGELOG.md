@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.38.1
+
+- **Warriors: Demoralizing Shout casts again in combat.** The Battle Shout button (Battle Shout out of combat, Demoralizing Shout in combat with an enemy selected) kept shouting Battle Shout in fights from level 24 on: it checked for Demoralizing Shout's first rank, which the game forgets once you learn the second. Your macro updates itself; the Codex's macro check now refuses that kind of rank check.
+
 ## v0.38.0
 
 - **Step guide polish.** A Train step now finishes on its own: when you close your class trainer, when your spellbook already has everything for that level, or when you carry on with the next quest. Its title names the level ("Level 12 spells").

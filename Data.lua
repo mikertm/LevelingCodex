@@ -23,7 +23,7 @@ LevelingCodexData = {
      body = "#showtooltip Battle Shout\n/cast Battle Shout", pad = "LT+Up", kb = "G",
      tips = {"Refresh the 3-minute attack power buff between pulls. Buff the group when you can.", "From 14 this button also casts Demoralizing Shout when you are in combat."}},
     {name = "Battle Shout", title = "Battle Shout / Demoralizing Shout", icon = "ability_warrior_battleshout", lo = 14, hi = 60,
-     body = "#showtooltip\n/cast [combat,harm,nodead,known:1160] Demoralizing Shout; Battle Shout", pad = "LT+Up", kb = "G",
+     body = "#showtooltip\n/cast [combat,harm,nodead] Demoralizing Shout; Battle Shout", pad = "LT+Up", kb = "G",
      tips = {"Out of combat it casts Battle Shout: buff up before the pull.", "In combat with an enemy selected it casts Demoralizing Shout: less melee damage from everything nearby for 45 sec. Worth it on packs and tough single enemies.", "Battle Shout dropped mid-fight? Clear your target and press: with no enemy selected it shouts the buff."}},
     {name = "Rend again", title = "Rend", icon = "ability_gouge", lo = 4, hi = 60,
      body = "#showtooltip Rend\n/startattack [harm,nodead]\n/cast [harm,nodead] Rend", pad = "RT+Y", kb = "4",
