@@ -34,7 +34,7 @@ local rogmarInn = { bind = "Rog'mar" }
 -- Places more than one chapter uses (bindonforever NPC pages; the flight points from the client).
 local place = {
   flight = rg("Grakna", 59.6, 45.1),
-  toka = rg("Innkeeper Toka", 58.4, 46.2),
+  toka = rg("Innkeeper Toka", 58.0, 45.1),
   kromrosh = rg("Krom'rosh", 59.4, 45.6),
   kreza = rg("Kreza Darkthorn", 59.9, 46.0),
   gorg = rg("Gorg", 58.6, 44.6),
@@ -42,7 +42,7 @@ local place = {
   tanjani = rg("Tan'jani", 58.1, 45.3),
   trangul = rg("Tran'gul", 59.5, 44.0),
   dagrosh = rg("Da'grosh", 33.5, 37.9),
-  clugfist = rg("Clugfist", 64.2, 15.7),
+  clugfist = rg("Clugfist", 64.5, 14.8),
   friz = rg("Friz Frazzlespark", 77.1, 52.9),
   whizzbuzz = rg("Wharfmaster Whizzbuzz", 79.5, 52.7),
 }
@@ -216,8 +216,12 @@ do
   local hamur = rg("Hamur", 67.2, 21.8)
   local jomjom = rg("Jom-jom", 73.4, 24.7)
   local cragrog = rg("Crag'rog", 27.7, 36.5)
-  local camp = rg(nil, 39.5, 45.5)
-  local caves = rg(nil, 45.5, 51.2)
+  -- The cultists hold the farm buildings of Sunnyglade (Zygor's Forever guide pins 46.5-49.2, 44.7-50.2;
+  -- forevertavern's Raider 46.1, 48.5, Shadowmancer 45.7, 47.8, Neophyte 50.3, 46.0). The brutes, ritualists
+  -- and Chogg'Zac are in the cave under it: down the stairs at 49.9, 46.1 (the Alliance's Claire steps).
+  local camp = rg(nil, 47.8, 48.6)
+  local caves = rg(nil, 48.4, 49.8)
+  local function underground(step) return B.with({ path = { { 49.89, 46.06 } } }, step) end
   local shroud = rg(nil, 26.0, 42.5)
   local gelinda = rg("Gelinda Coppergleam", 30.2, 69.1)
   local nazok = rg("Na'zok", 70.7, 28.1)
@@ -285,31 +289,33 @@ do
     accept(95882, rg("Wanted", 59.6, 47.0), "The second poster names Scoutmaster Vargas, an Alliance scout."),
     note(action("sethearth", p.toka, "Make Rog'mar your home at Innkeeper Toka before you leave. This guide hearths back here.", rogmarInn),
       "Bind name assumed to be Rog'mar."),
-    action("goto", fuzzle, "Ride west toward Sunnyglade. Fuzzle, a gnoll, hides in the brush on the way."),
+    B.with({ path = { { 46.64, 53.66 } } }, action("goto", fuzzle, "Ride west toward Sunnyglade. Fuzzle, a gnoll, is locked in a cage "
+      .. "at the south end of the farms: take the path up the hill from the south-east.")),
     accept(94961, fuzzle, "Fuzzle pays for Twilight finger bones."),
-    action("goto", camp, "Go on west to the Twilight's Hammer camp below the ogre fortress."),
-    along(targets(objective(94672, camp, "Kill Twilight Raiders and Neophytes around the camp.", "8 Twilight Raiders", "8 Twilight Neophytes"),
+    action("goto", camp, "The Twilight's Hammer hold the farm buildings of Sunnyglade, just north of Fuzzle."),
+    along(targets(objective(94672, camp, "Kill Twilight Raiders and Neophytes around the farm buildings.", "8 Twilight Raiders", "8 Twilight Neophytes"),
       "Twilight Raider", "Twilight Neophyte"), 94680, 94961),
-    along(targets(objective(94680, rg(nil, 43.3, 49.9), "Kill Twilight Shadowmancers southeast of the camp for their missives.",
+    along(targets(objective(94680, rg(nil, 46.5, 47.6), "Kill Twilight Shadowmancers around the farm buildings for their missives.",
       "3 Twilight Missives"), "Twilight Shadowmancer"), 94961),
-    along(note(objective(94961, rg(nil, 42.0, 47.5), "Loot finger bones from the Twilight cultists as you go.", "20 Twilight Finger Bones"),
+    along(note(objective(94961, rg(nil, 47.8, 48.9), "Loot finger bones from the Twilight cultists as you go.", "20 Twilight Finger Bones"),
       "Drop sources are not published; any Twilight's Hammer member is the guess."), 94672, 94680),
     finish(94961, fuzzle), accept(94963, fuzzle),
-    objective(94963, stash, "Follow Fuzzle to its hidden stash and fight off anything that attacks you on the way.", "Fuzzle's Treasure"),
+    objective(94963, stash, "Follow Fuzzle to its hidden stash. There Fuzzle turns on you with two friends: kill them.", "Fuzzle's Treasure"),
     finish(94963, stash, "Open Fuzzle's treasure."),
     action("goto", rg(nil, 41.2, 64.0), "Ride south to the river by Turner's Logging Camp."),
     note(targets(objective(95992, rg("Ghostmaw", 41.2, 65.9), "Ghostmaw, an elite white crocolisk, swims the river here. "
       .. "Kill it for its fang.", "Ghostmaw's Fang"), "Ghostmaw"), "Elite, level 42. It patrols the river, so the spot is a guess."),
     action("goto", gelinda, "Ride west into the Bristle Hills to Gelinda Coppergleam's camp."),
-    accept(95792, gelinda, "Gelinda Coppergleam wants the dragon whelps around her camp cleared."),
+    accept(95792, gelinda, "Gelinda Coppergleam wants the dragon whelps in the cave beside her camp cleared."),
     accept(95934, gelinda, "She also wants a piece of Cubic Draconia from the same hills."),
-    along(targets(objective(95792, rg(nil, 30.1, 72.9), "Kill Cinderscale Whelps and Warriors in the cave south of her camp.",
-      "8 Cinderscale Whelps", "4 Cinderscale Warriors"), "Cinderscale Whelp", "Cinderscale Warrior"), 95934),
-    note(objective(95934, rg(nil, 30.1, 73.3), "Search the whelps' hills for a piece of Cubic Draconia.", "Cubic Draconia"),
-      "Spot from a published Forever guide's route; what the draconia looks like is not published."),
-    B.optional(note(action("collect", rg("Scaldaron", 31.5, 73.3), "Scaldaron, an elite dragon, waits just east of the whelps. "
+    along(B.with({ path = { { 30.29, 69.49 } } }, targets(objective(95792, rg(nil, 29.6, 71.4), "Kill Cinderscale Whelps and Warriors in "
+      .. "the cave whose mouth is right beside her camp.", "8 Cinderscale Whelps", "4 Cinderscale Warriors"),
+      "Cinderscale Whelp", "Cinderscale Warrior")), 95934),
+    B.with({ path = { { 30.29, 69.49 }, { 29.33, 73.01 } } }, objective(95934, rg(nil, 30.14, 73.33), "Follow the cave path up to its "
+      .. "upper level and take the piece of Cubic Draconia there.", "Cubic Draconia")),
+    B.optional(note(B.with({ path = { { 30.29, 69.49 } } }, action("collect", rg("Scaldaron", 31.5, 73.3), "Scaldaron, an elite dragon, waits in the cave just east of the whelps. "
       .. "With a group, kill him for his head. Use Next to skip him.", { item = 271613, name = "Head of Scaldaron" }),
-      "Elite (level 43) in the earlier notes; spot from a published Forever guide's route.")),
+      "Elite (level 43) in the earlier notes; spot from a published Forever guide's route."))),
     withItem(271613, accept(95936, nil, "If you took the Head of Scaldaron, read it. Krom'rosh at Rog'mar wants it.")),
     finish(95792, gelinda), finish(95934, gelinda),
     action("goto", p.trangul, "Ride back east to Rog'mar."),
@@ -321,18 +327,19 @@ do
     accept(95602, clubtoe), accept(95417, clubtoe),
     finish(95417, rg("Twilight Brute", 49.2, 46.7), "Look at the dead ogre just west of Clubtoe."),
     accept(95601, rg("Twilight Brute", 49.2, 46.7)),
-    along(targets(objective(95601, caves, "Go down into the caves under Sunnyglade. Kill the Empowered Brutes and Twilight Ritualists.",
-      "5 Empowered Brutes", "10 Twilight Ritualists"), "Empowered Brute", "Twilight Ritualist"), 95602),
-    along(note(objective(95602, caves, "Destroy the glowing ritual circles in the same caves.", "5 Twilight Ritual Circles"),
-      "Circle spots inside the caves are not published."), 95601),
+    along(underground(targets(objective(95601, caves, "Go down the stairs east of the farm into the cave under Sunnyglade. "
+      .. "Kill the Empowered Brutes and Twilight Ritualists.", "5 Empowered Brutes", "10 Twilight Ritualists"),
+      "Empowered Brute", "Twilight Ritualist")), 95602),
+    along(underground(objective(95602, rg(nil, 48.6, 49.6), "Destroy the purple ritual circles on the cave floor.",
+      "5 Twilight Ritual Circles")), 95601),
     finish(95601, clubtoe), finish(95602, clubtoe), accept(95427, clubtoe),
-    note(targets(objective(95427, rg("Chogg'Zac", 45.4, 51.2), "Chogg'Zac, a two-headed ogre, waits deep in the caves. "
-      .. "Bring a group and take both heads.", "Chogg's Head", "Zac's Head"), "Chogg'Zac"), "Elite quest; group size not known."),
+    note(underground(targets(objective(95427, rg("Chogg'Zac", 45.4, 51.2), "Chogg'Zac, a two-headed ogre, waits deep in the cave "
+      .. "under Sunnyglade. Bring a group and take both heads.", "Chogg's Head", "Zac's Head"), "Chogg'Zac")), "Elite quest; group size not known."),
     finish(95427, clubtoe), accept(95418, clubtoe),
     action("goto", p.trangul, "Ride back to Rog'mar."),
     finish(95418, p.trangul), accept(95420, p.trangul),
     action("goto", p.clugfist, "Ride north into the hills to Bolder'ok, the town of the free ogres."),
-    finish(95420, p.clugfist, "Offer the head to Clugfist, the ogre chief."),
+    finish(95420, p.clugfist, "Offer the head to Clugfist, the ogre chief, inside his hall."),
     accept(95424, p.clugfist), accept(95425, p.clugfist), accept(94668, p.clugfist),
     finish(94668, jezap, "Jezap Jinglesprocket runs the Bloodmaster's Ring just south of Clugfist."), accept(94669, jezap),
     note(objective(94669, jezap, "Pay Jezap the safety deposit.", "Safety deposit paid"), "The fee is not published."),
@@ -347,7 +354,7 @@ do
     finish(94964, jezap), accept(94733, jezap),
     finish(94733, gobam, "Gobam waits just north of the ring."),
     accept(94734, gobam, "Gobam wants Sweetberries and Riverweed. Both grow on your way: the berries in the eastern hills, the weed along the river to Rog'mar."),
-    accept(94556, jomjom, "Jom-jom, east of Gorgegut, wants to go home to Clugfist."),
+    accept(94556, jomjom, "Jom-jom, in the cave east of Gorgegut, wants to go home to Clugfist."),
     note(objective(94556, jomjom, "Keep Jom-jom alive on the walk back to Clugfist.", "Escort Jom-jom"),
       "Escort path not published. If it starts at once, do the next steps after it."),
     finish(94556, p.clugfist),
@@ -385,9 +392,9 @@ do
     action("goto", p.dagrosh, "Ride west past Sunnyglade to the hills east of the Twilight's Shroud and find Da'grosh."),
     finish(94744, p.dagrosh),
     accept(94745, p.dagrosh), accept(94748, p.dagrosh), accept(95431, p.dagrosh),
-    finish(95431, cragrog, "Crag'rog, a Bolder'ok ogre, hides in the cave just west."), accept(95432, cragrog),
-    note(targets(objective(95432, rg(nil, 26.5, 33.9), "Win over the Ogre Miners at the dig north of the cave. Their Twilight "
-      .. "Subjugators fight back.", "5 Ogre Miners recruited"), "Twilight Subjugator", "Ogre Miner"),
+    finish(95431, cragrog, "Crag'rog, a Bolder'ok ogre, hides at the mouth of the Forlorn Pit, the mine just west."), accept(95432, cragrog),
+    note(B.with({ path = { { 27.52, 36.51 } } }, targets(objective(95432, rg(nil, 26.5, 33.9), "Go into the Forlorn Pit mine and win "
+      .. "over the Ogre Miners. Their Twilight Subjugators fight back.", "5 Ogre Miners recruited"), "Twilight Subjugator", "Ogre Miner")),
       "How the miners are recruited (talking, or freeing them) is not published."),
     finish(95432, cragrog), accept(95433, cragrog),
     along(targets(objective(94745, shroud, "Fight into the Twilight's Shroud. Kill Twilight Fanatics, Corrupters and Champions.",
@@ -466,7 +473,8 @@ do
     accept(95119, p.whizzbuzz),
     accept(95121, fimbo, "Fimbo Greasemitz wants seafood for a new stew."),
     accept(95254, poster, "Read the wanted posters by the inn."), note(accept(95120, poster), "Old Rot-Chum is elite (level 42)."),
-    targets(objective(95254, rg("Trapclaw", 79.5, 52.5), "Trapclaw, a huge crab, walks under the docks. Kill it for its pincer.",
+    targets(objective(95254, rg("Trapclaw", 84.4, 51.1), "Trapclaw, a huge red crab, walks the sea floor east of the port. "
+      .. "Swim out and kill it under water for its pincer.",
       "Trapclaw's Pincer"), "Trapclaw"),
     finish(95254, fimbo),
     accept(95260, hide, "Ride south along the shore. Look at the painted hide lying on the beach."),
@@ -489,7 +497,8 @@ do
     finish(95119, p.whizzbuzz), accept(95122, p.whizzbuzz), accept(95123, p.whizzbuzz),
     B.with({ ifDone = 93976 }, finish(95288, p.friz)), B.with({ ifDone = 95288 }, accept(95293, p.friz,
       "Friz has a special delivery for Captain Bentcoin at Windstead. You pass there with the charges later.")),
-    action("goto", raiders, "Ride north to the pirates who burned Windstead."),
+    B.with({ path = { { 81.35, 41.54 } } }, action("goto", raiders, "Take the path up the mountain north of the port and over it "
+      .. "to the pirates who burned Windstead.")),
     along(targets(objective(95122, raiders, "Kill Eastsea Raiders and Bombardiers.", "8 Eastsea Raiders", "8 Eastsea Bombardiers"),
       "Eastsea Raider", "Eastsea Bombardier"), 95123),
     along(objective(95123, rg(nil, 79.5, 32.9), "Take Eastsea Powder Kegs around Windstead. Check the basement under the roofless house.",
@@ -498,20 +507,20 @@ do
       "15 Beast Entrails"), "Juvenile Paletusk", "Plains Prowler"),
     part(95261, 2, rg(nil, 76.8, 26.7), "Enter the ogre cave northwest of Windstead and pick Rotflesh Mushrooms inside.",
       "8 Rotflesh Mushrooms"),
-    action("goto", p.whizzbuzz, "Ride south back to Powderfuse Port."),
+    action("goto", p.whizzbuzz, "Ride south over the mountain path back to Powderfuse Port."),
     finish(95122, p.whizzbuzz), finish(95123, p.whizzbuzz), accept(95165, p.whizzbuzz), accept(95124, p.whizzbuzz),
     finish(95261, argo), accept(95267, argo),
     action("goto", bentcoin, "Ride north-east to the ruins of Windstead."),
-    B.with({ ifDone = 95288 }, finish(95293, bentcoin, "Deliver the Friz Special to Captain Bentcoin.")),
-    B.with({ ifDone = 95293 }, accept(95294, haynes, "Captain Haynes has an offer for Friz.")),
-    note(part(95165, 3, rg(nil, 91.1, 39.4), "One Eastsea boat lies off Windstead. Board it and plant a charge.", "Third charge planted"),
+    B.with({ ifDone = 95288 }, finish(95293, bentcoin, "Deliver the Friz Special to Captain Bentcoin on the top deck of the ship.")),
+    B.with({ ifDone = 95293 }, accept(95294, haynes, "Captain Haynes, beside him on the top deck, has an offer for Friz.")),
+    note(part(95165, 3, rg(nil, 91.1, 39.4), "One Eastsea boat lies off Windstead. Board it and plant a charge on the cannon ammunition on its middle deck.", "Third charge planted"),
       "Boat spots from a published Forever guide's route; the objective names are not published."),
     action("goto", rg(nil, 90.5, 29.8), "Ride north to the Eastsea ships and Admiral Lamora's camp."),
-    along(note(part(95165, 2, rg(nil, 90.6, 29.6), "Plant a charge on the boat by Lamora's camp.", "Second charge planted"),
+    along(note(part(95165, 2, rg(nil, 90.6, 29.6), "Plant a charge on the middle deck of the boat by Lamora's camp.", "Second charge planted"),
       "Boat spot from a published Forever guide's route."), 95124),
-    note(targets(objective(95124, rg("Admiral Lamora", 90.5, 29.6), "Kill Admiral Lamora, take his key and open his stash of loot nearby.",
+    note(targets(objective(95124, rg("Admiral Lamora", 90.5, 29.6), "Kill Admiral Lamora on the top deck of his ship and take his key. Open the Admiral's Treasure Chest on the bottom deck.",
       "Admiral Lamora", "Lamora's Loot"), "Admiral Lamora"), "Group size needed is not known; spots from a published Forever guide's route."),
-    note(part(95165, 1, rg(nil, 88.3, 25.8), "The last boat lies farther north-west along the shore. Plant your last charge there.", "First charge planted"),
+    note(part(95165, 1, rg(nil, 88.3, 25.8), "The last boat lies farther north-west along the shore. Plant your last charge on its middle deck.", "First charge planted"),
       "Boat spot from a published Forever guide's route."),
     action("goto", p.whizzbuzz, "Ride back to Powderfuse Port."),
     finish(95165, p.whizzbuzz), finish(95124, p.whizzbuzz),
