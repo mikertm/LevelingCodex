@@ -794,6 +794,7 @@ function V.sellSnipes(onDone, auto)
   return total
 end
 function V.sellingSnipes() return snipeRun ~= nil end
+function V.isOpen() return merchantOpen end
 
 function V.buy()
   if not isOpen() then hideCard(); return end

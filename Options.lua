@@ -425,6 +425,10 @@ local function sections()
     onKey("Take all as the mailbox opens", "mailAutoTake",
       "Empties your inbox by itself every time you open a mailbox (Cash on Delivery mail is left alone). Click Stop on the card to stop it."),
   })
+  add("Helpers", "BAGS", {
+    offKey("Clean up my bags by themselves", "noBagSort",
+      "Runs the game's Clean Up Bags when you close your bags, a few seconds after you stop looting, and when you leave a vendor or a mailbox. Never in combat (it waits until the fight ends) and never while a vendor, mailbox, bank, trade or auction window is open. /codex sort cleans up now."),
+  })
   add("Helpers", "LOOT", {
     offKey("Loot tooltip advice", "noLootHints", "Compare equipment against your current gear with your selected loot profile."),
     offKey("Mark gear upgrade rewards", "noLootRewards", "A plus marks the strongest conclusive gear upgrade. Vendor value keeps its separate coin mark."),

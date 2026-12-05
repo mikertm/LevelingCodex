@@ -1398,13 +1398,20 @@ function S.guidePackApi()
   valid, errors = api.ValidateGuidePack("Fancy", { apiVersion = 2, title = "Fancy", guides = {
     { id = "a", title = "Caf\195\169", mapID = 1429, minLevel = 1, steps = { { kind = "note", text = "a|cff00ff00b" } } } } })
   check(not valid and errors[1]:find("title has a character WoW's font can't draw") and errors[2]:find("has a |"), "text problems are explained")
+  valid, errors = api.ValidateGuidePack("Cross", { apiVersion = 2, title = "Cross", guides = {
+    { id = "a", title = "A", mapID = 1429, minLevel = 1, next = { "b", "TgOther:b" }, steps = { { kind = "note", text = "Hi." } } },
+    { id = "b", title = "B", mapID = 1429, minLevel = 1, steps = { { kind = "note", text = "Hi." } } } } })
+  check(valid and #errors == 0, "a next guide in another pack is allowed: " .. table.concat(errors or {}, " / "))
+  valid, errors = api.ValidateGuidePack("Cross", { apiVersion = 2, title = "Cross", guides = {
+    { id = "a", title = "A", mapID = 1429, minLevel = 1, next = "Other:b c", steps = { { kind = "note", text = "Hi." } } } } })
+  check(not valid and errors[1]:find('has "Other:b c"', 1, true), "a broken pack link is still refused: " .. tostring(errors and errors[1]))
   -- the documented template registers as it ships
   local root = debug.getinfo(1, "S").source:match("^@(.*)tests/[^/]*$") or ""
   local template = assert(loadfile(root .. "docs/guide-pack-template/MyCodexGuides/Guides.lua"))
   template("MyCodexGuides", {})
   check(api.RegisterGuidePack("ClassPack", { apiVersion = 2, title = "Class Pack", guides = {
     { id = "mage", title = "Mage Only Guide", mapID = 1429, minLevel = 1, class = "MAGE", steps = { { kind = "note", text = "Mages." } } },
-    { id = "old", title = "Classic Pack Guide", mapID = 1429, minLevel = 1, faction = "Alliance", steps = {
+    { id = "old", title = "Classic Pack Guide", mapID = 1429, minLevel = 1, faction = "Alliance", next = "OldPack:old", steps = {
       { kind = "accept", questID = 783, title = "A Threat Within", text = "Talk to Willem.", mapID = 1429, x = 48.17, y = 42.94 } } },
   } }), "a class pack registers")
   check(api.RegisterGuidePack("OldPack", { apiVersion = 1, title = "Old Pack", guides = {
@@ -1449,6 +1456,13 @@ function S.guidePackApi()
   check(questText(win(), "Next guide: Northshire: Wolves"), "the guide page names its next guide")
   click(win(), "Back to packs")
   check(questText(win(), "FOR YOUR LEVEL"), "Back to packs returns to the pack's page")
+  click(win(), "All packs")
+  click(win(), "Pack Class Pack")
+  click(win(), "Classic Pack Guide")
+  check(questText(win(), "Next guide: Version One Guide"), "a next guide in another pack is followed")
+  click(win(), "Back to packs")
+  click(win(), "All packs")
+  click(win(), "Pack My Codex Guides")
   click(win(), "Northshire: First Steps")
   click(win(), "Follow this guide")
   local id, title, pack = api.GetCurrentGuide()
@@ -5114,6 +5128,7 @@ function S.dungeonFocusShare()
   local said = MOCK.said
   check(#said >= 2 and said[1].channel == "PARTY" and said[1].text:find("^Rhahk'Zor tactics: Pull him back")
     and said[2].text == "- Slam: Healers keep the tank healthy through the stun.", "Post tactics sends the plan and each mechanic to party chat")
+  check(said[#said].text:find("^%- Where: "), "Post tactics ends with where to find the boss")
   for _, line in ipairs(said) do check(#line.text <= 255 and not line.text:find("[\128-\255]"), "chat lines are short ASCII") end
   MOCK.said = {}
   click(frame, "Whisper tactics")
@@ -18726,6 +18741,80 @@ local function mailFixture()
     { sender = "Ann", subject = "Gift", money = 100, items = { { id = 2589, name = "Linen Cloth", count = 5 },
       { id = 2592, name = "Wool Cloth", count = 2 } } },
   }
+end
+
+-- Automatic bag clean-up (BagSort.lua): bags closing, looting stopping, leaving a vendor or a
+-- mailbox; never in combat (it waits for the fight to end), never with a window open, on by default.
+function S.bagSort()
+  S.login()
+  MOCK.advance(2)
+  if MOCK.minimal then
+    MOCK.event("LOOT_CLOSED")
+    MOCK.advance(5)
+    check(MOCK.sorted == 0, "no sort without the API")
+    slash("sort")
+    check(chatHas("can't clean up the bags now"), "/codex sort says why")
+    return
+  end
+  local n = MOCK.sorted
+  -- bags close
+  MOCK.bagOpen[0] = true
+  MOCK.advance(1)
+  check(MOCK.sorted == n, "no sort while the bags are open")
+  MOCK.bagOpen[0] = nil
+  MOCK.advance(3)
+  check(MOCK.sorted == n + 1, "closing the bags cleans them up (" .. MOCK.sorted - n .. ")")
+  -- looting mob after mob: one sort once it stops
+  MOCK.advance(11)
+  n = MOCK.sorted
+  MOCK.event("LOOT_OPENED"); MOCK.event("LOOT_CLOSED")
+  MOCK.advance(2)
+  MOCK.event("LOOT_OPENED"); MOCK.event("LOOT_CLOSED")
+  MOCK.advance(2)
+  check(MOCK.sorted == n, "not while looting goes on")
+  MOCK.advance(3)
+  check(MOCK.sorted == n + 1, "one clean-up after looting stops (" .. MOCK.sorted - n .. ")")
+  -- combat holds it until the fight ends
+  MOCK.advance(11)
+  n = MOCK.sorted
+  MOCK.event("LOOT_CLOSED")
+  MOCK.combat = true
+  MOCK.advance(8)
+  check(MOCK.sorted == n, "never in combat")
+  MOCK.combat = false
+  MOCK.event("PLAYER_REGEN_ENABLED")
+  MOCK.advance(3)
+  check(MOCK.sorted == n + 1, "the clean-up runs once the fight ends")
+  -- leaving a vendor
+  MOCK.advance(11)
+  n = MOCK.sorted
+  MOCK.openMerchant({ items = {} })
+  MOCK.advance(3)
+  check(MOCK.sorted == n, "not at the vendor")
+  MOCK.closeMerchant()
+  MOCK.advance(3)
+  check(MOCK.sorted == n + 1, "leaving the vendor cleans up")
+  -- leaving a mailbox
+  MOCK.advance(11)
+  n = MOCK.sorted
+  MOCK.inbox = {}
+  MOCK.event("MAIL_SHOW")
+  MOCK.advance(3)
+  check(MOCK.sorted == n, "not at the mailbox")
+  MOCK.event("MAIL_CLOSED")
+  MOCK.advance(3)
+  check(MOCK.sorted == n + 1, "leaving the mailbox cleans up")
+  -- the switch
+  MOCK.advance(11)
+  n = MOCK.sorted
+  check(not LevelingCodexDB.noBagSort, "on by default")
+  LevelingCodexDB.noBagSort = true
+  MOCK.event("LOOT_CLOSED")
+  MOCK.advance(5)
+  check(MOCK.sorted == n, "off means off")
+  slash("sort")
+  check(MOCK.sorted == n + 1 and chatHas("bags cleaned up"), "/codex sort still works")
+  LevelingCodexDB.noBagSort = nil
 end
 
 function S.mailTakeAll()

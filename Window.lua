@@ -1657,6 +1657,11 @@ renderers.settings = function()
       "Empties your inbox by itself every time you open a mailbox (Cash on Delivery mail is left alone). Click Stop on the card to stop it.")
     y = y + 12
   end }
+  sections[#sections + 1] = { "BAGS", "Helpers", function()
+    tick("Clean up my bags by themselves", not db.noBagSort, function() db.noBagSort = not db.noBagSort end,
+      "Runs the game's Clean Up Bags when you close your bags, a few seconds after you stop looting, and when you leave a vendor or a mailbox. Never in combat (it waits until the fight ends) and never while a vendor, mailbox, bank, trade or auction window is open. /codex sort cleans up now.")
+    y = y + 12
+  end }
   sections[#sections + 1] = { "AUCTION HOUSE", "Helpers", function()
     tick("Add the Codex tabs to the auction house", not db.noAuctionTabs, function() db.noAuctionTabs = not db.noAuctionTabs end,
       "Codex, Market, Deals, Shopping, Crafting, Farms, Quick Sell and Scan, next to Buy, Sell and Auctions. Takes effect the next time you open the auction house.")

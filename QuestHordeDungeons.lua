@@ -166,6 +166,25 @@ do
     })
 end
 
+-- The Deadmines for the Horde: no Horde quests, a long trip into Alliance land, the same bosses.
+do
+  local name = "The Deadmines"
+  add({ id = "dungeon-deadmines", title = name, zone = m.westfall, levels = { 17, 26 },
+    instanceID = 36, instance = "Deadmines",
+    bosses = B.horde.bosses("dungeon-deadmines"),
+    sources = {
+      "https://www.wowhead.com/forever/zone=1581",
+      "https://bindonforever.com/dungeons/deadmines",
+    } }, {
+      note("Horde approach", "No Horde quests send you here; run it for the gear and the experience. Take the zeppelin to Grom'gol, ride north through Duskwood and west into Westfall, and keep clear of Sentinel Hill and the Duskwood guards."),
+      action("goto", B.at("Moonbrook mine entrance", 42.56, 71.74, m.westfall),
+        "Meet your group in Moonbrook and go into the large mine building together."),
+      enter(name, B.at("Deadmines portal", 38.15, 77.47, m.westfall),
+        "Follow the uninstanced tunnels down past the undead to the instance portal.",
+        { { 40.79, 79.3 }, { 39.98, 77.89 } }),
+    }, {}, {})
+end
+
 do
   local name = "Ruins of Lordaeron"
   local kristof = B.at("Deathguard Kristof", 65.25, 60.2, m.tirisfal)

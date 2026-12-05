@@ -55,7 +55,8 @@ def audit(data, ref, cap=20):
 
     def boss_shape(boss):
         if (not isinstance(boss, dict) or not ascii_text(boss.get("name")) or not ascii_text(boss.get("tip"))
-                or set(boss) - {"name", "tip", "npc", "encounter", "optional", "abilities", "skip", "finishName", "targets"}
+                or set(boss) - {"name", "tip", "npc", "encounter", "optional", "abilities", "skip", "finishName", "targets", "where"}
+                or (boss.get("where") is not None and not (ascii_text(boss.get("where")) and len(boss["where"]) <= 110))
                 or boss.get("optional") not in (None, "rare", "optional")):
             return False
         if "skip" in boss and (not boss.get("optional") or not ascii_text(boss["skip"])):

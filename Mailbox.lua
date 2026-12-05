@@ -301,6 +301,7 @@ function M.takeAll()
 end
 
 function M.running() return run ~= nil end
+function M.isOpen() return mailOpen end
 
 -- The card ------------------------------------------------------------------------------------
 

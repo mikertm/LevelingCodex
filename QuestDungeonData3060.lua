@@ -214,7 +214,14 @@ do
   local name = "Scarlet Monastery: Cathedral"
   local raleigh = on.hillsbrad("Raleigh the Devout", 51.47, 58.35)
   need(1053, "In the Name of the Light", 40, 34, 1052)
-  local prep = join(copy("desolace-35", { 261, 1052 }), {
+  need(6141, "Brother Anton", 39, 34)
+  B.quest[6141].breadcrumb = 261
+  local crowley = on.stormwind("Brother Crowley", 52.6, 43.2)
+  local anton = on.desolace("Brother Anton", 66.52, 7.91)
+  local prep = join({
+    B.optional(accept(6141, crowley, "Brother Crowley in Stormwind's Cathedral of Light sends you to Brother Anton at Nijel's Point in Desolace.")),
+    B.optional(finish(6141, anton, "Brother Anton waits just south of the Nijel's Point inn.")),
+  }, copy("desolace-35", { 261, 1052 }), {
     finish(1052, raleigh, "Bring Anton's letter to Raleigh the Devout upstairs inside the Southshore inn."),
     accept(1053, raleigh, "Find Raleigh upstairs inside the Southshore inn. His quest covers three wings."),
     smApproach,
@@ -245,7 +252,11 @@ do
   local name = "Razorfen Downs"
   need(3523, "Scourge of the Downs", 37, 32)
   need(3525, "Extinguishing the Idol", 37, 32, 3523)
-  local prep = join(copy("dustwallow-40", { 3636, 6626 }), {
+  need(96773, "The Coldbringer's Eye", 40, 35, nil, true)
+  local landalock = on.alterac("Archmage Lan'dalock", 15.3, 73.95)
+  local prep = join({
+    B.optional(accept(96773, landalock, "If you pass the Dalaran camp in Alterac, Archmage Lan'dalock wants the eye Amnennar the Coldbringer wears.")),
+  }, copy("dustwallow-40", { 3636, 6626 }), {
     enter(name, at("Razorfen Downs entrance", 49.3, 93.1, M.barrens),
       "Myriam waits outside the thorn path. Follow it up to the portal at the top of the mound."),
   })
@@ -272,8 +283,10 @@ do
     objective(3525, nil, "Protect Belnistrasz from the waves until the ritual ends. Pull adds off him at once.", "Idol extinguished"),
     finish(3525, nil, "Open the brazier he leaves behind for your reward."),
     objective(3636, nil, "Follow the paths to the top of the downs and kill Amnennar the Coldbringer.", "Amnennar the Coldbringer"),
+    B.optional(objective(96773, nil, "Loot the Coldbringer's Eye from Amnennar's body.", "The Coldbringer's Eye")),
   }, {
     finish(3636, on.stormwind("Archbishop Benedictus", 50.31, 45.47), "Archbishop Benedictus stands in the Cathedral of Light."),
+    B.optional(finish(96773, landalock, "Take the eye to Archmage Lan'dalock at the Dalaran camp in Alterac.")),
   })
 end
 
@@ -710,8 +723,12 @@ do
     bosses = {
       { name = "Lord Roccor", encounter = 228, npc = 9025,
         tip = "A rock elemental near the start. Dispel Flame Shock and step out of his Ground Tremor." },
+      { name = "Houndmaster Grebmar", encounter = 229, npc = 9319,
+        tip = "Kill his dogs first. He enrages and hits the tank hard, and he carries the Dark Keeper's key for The Vault quest." },
       { name = "High Interrogator Gerstahn", encounter = 227, npc = 9018,
         tip = "In the Detention Block. Dispel her Shadow Word: Pain and interrupt her Mind Blast." },
+      { name = "Warder Stilgiss", encounter = 233, npc = 9041,
+        tip = "Only reached through The Vault with Dark Keeper keys. Kill his hound Verek first; interrupt his frost spells and dispel the slow." },
       { name = "Ring of Law", encounter = 230, npc = 9027,
         tip = "Jumping into the arena starts waves and a random boss. Fight in the middle and save cooldowns for the boss." },
       { name = "Pyromancer Loregrain", encounter = 231, npc = 9024,
@@ -730,6 +747,10 @@ do
         tip = "In the Grim Guzzler, after the ale kegs are broken. Fight him away from the bar crowd." },
       { name = "Ribbly Screwspigot", encounter = 240, npc = 9543,
         tip = "In the Grim Guzzler. Pulling him angers his bodyguards; take them one at a time." },
+      { name = "Plugger Spazzring", encounter = 241, npc = 9499,
+        tip = "The barkeep. Stealing his ale or breaking his kegs turns the whole bar on you; pull him only once the patrons are ready to fight." },
+      { name = "Phalanx", encounter = 239, npc = 9502,
+        tip = "A huge golem at the bar's back door. He knocks the tank back and Fireballs the group, so tank him against a wall." },
       { name = "Ambassador Flamelash", encounter = 242, npc = 9156,
         tip = "Fire elementals walk to him from the runes. Stop them reaching him or he grows stronger." },
       { name = "The Seven", encounter = 243, npc = 9039,
@@ -943,6 +964,8 @@ do
         tip = "Shut down the five pylons first. He summons eyes of Immol'thar; kill them and avoid his Trample." },
       { name = "Prince Tortheldrin", encounter = 361, npc = 11486,
         tip = "In the Athenaeum. He whirlwinds and teleports to random players; keep healers ready." },
+      { name = "Tsu'zee (rare, may be absent)", encounter = 2794, npc = 11467,
+        tip = "A stealthed rogue rare. Her Gouge and Blind break the tank's hold; keep a second player ready to pick her up." },
     },
     sources = { "https://www.wowhead.com/forever/zone=2557", qdb } }, {
     accept(7482, runethorn, "Scholar Runethorn at Feathermoon wants news of Kariel Winthalus."),
@@ -966,6 +989,8 @@ do
   local name = "Dire Maul: North"
   need(5528, "The Gordok Taste Test", 60, 57)
   need(7703, "Unfinished Gordok Business", 60, 56)
+  need(5525, "Free Knot!", 60, 57)
+  need(5518, "The Gordok Ogre Suit", 60, 56)
   add({ id = "dungeon-dire-maul-north", title = name, zone = M.feralas, levels = { 57, 60 }, instanceID = 429, instance = "Dire Maul",
     links = { "dungeon-dire-maul-west", "dungeon-dire-maul-east" },
     bosses = {
@@ -985,10 +1010,18 @@ do
         tip = "Kill him after Cho'Rush engages; his Mortal Strike and knockback need a steady tank. The ogres then crown your group." },
     },
     sources = { "https://www.wowhead.com/forever/zone=2557", qdb } }, {
+    tip("Ogre suit", "Knot Thimblejack in the wing sews a Gordok Ogre Suit. Pack 4 Bolts of Runecloth, 8 Rugged Leather and 2 Rune Thread if your group wants one."),
     uncertain(enter(name, dmDoor, "Ride to the ruined city in central Feralas. The Gordok wing's portal is on the north side of the courtyard."),
       "Wing entrance positions from the classic map; check in game."),
   }, {
     tip("Tribute run", "Leave the guards alive and kill only King Gordok for the tribute chest. Any guard you kill makes the chest smaller."),
+    accept(5525, nil, "Knot Thimblejack sits in chains in the wing and wants the Gordok Shackle Key."),
+    objective(5525, nil, "The Gordok guards carry the Gordok Shackle Key; loot it as you clear.", "Gordok Shackle Key"),
+    finish(5525, nil, "Unlock Knot's shackles with the key."),
+    accept(5518, nil, "Freed, Knot offers to sew a Gordok Ogre Suit from your cloth, leather, thread and some Ogre Tannin."),
+    objective(5518, nil, "The Ogre Tannin is in a basket inside the wing; only one of you can take it.",
+      "4 Bolts of Runecloth", "8 Rugged Leather", "2 Rune Thread", "Ogre Tannin"),
+    finish(5518, nil, "Hand Knot the materials for the suit."),
     accept(5528, nil, "After King Gordok falls, Stomper Kreeg offers a taste test."),
     finish(5528, nil, "Try the brew and turn the quest in to Kreeg."),
     accept(7703, nil, "Captain Kromcrush wants the Gauntlet of Gordok Might; Prince Tortheldrin in the West wing has it."),
@@ -1124,14 +1157,26 @@ do
         tip = "Opening the tobacco box in his smoke shop calls him. Fight him in the shop doorway and loot the tobacco after." },
       { name = "Timmy the Cruel", encounter = 474, npc = 10808,
         tip = "Appears after the market's undead are cleared. A heavy hitter; keep the tank healed." },
+      { name = "Hearthsinger Forresten (rare, may be absent)", encounter = 473, npc = 10558,
+        tip = "A ghostly bard who fears and slows. Fight him on cleared ground so nobody runs into the next pack." },
+      { name = "Skul (rare, may be absent)", encounter = 2799, npc = 10393,
+        tip = "A skeletal mage rare. Interrupt his Frostbolts and keep moving out of his frost spells." },
+      { name = "Postmaster Malown", encounter = 2798, npc = 11143,
+        tip = "Opening the three postboxes with the Key to the City calls couriers and then him. He curses and fears; keep the healer safe." },
       { name = "Cannon Master Willey", encounter = 475, npc = 10997,
         tip = "His riflemen shoot from the platform. Kill them, then pull him; his cannon knocks people back." },
       { name = "Archivist Galford", encounter = 477, npc = 10811,
         tip = "In the archive. Burn the archive after he dies for Zverenhoff's quest." },
+      { name = "Malor the Zealous", encounter = 476, npc = 11032,
+        tip = "Clear the Scarlet halls around him first. He hits hard and heals; interrupt his Holy Light." },
+      { name = "Crimson Hammersmith", encounter = 2796, npc = 11120,
+        tip = "Tied to a Blacksmithing plans quest. A plain melee fight; keep the tank healed." },
       { name = "Balnazzar", encounter = 478, npc = 10813,
         tip = "Grand Crusader Dathrohan turns into Balnazzar at half health. He mind controls and casts Psychic Scream; spread out." },
       { name = "Magistrate Barthilas", encounter = 482,
         tip = "He stands at the way into the dead side. Clear the area around him before you pull." },
+      { name = "Stonespine (rare, may be absent)", encounter = 2800, npc = 10809,
+        tip = "A gargoyle rare on the dead side. Plain fight; pull him away from the street packs." },
       { name = "Baroness Anastari", encounter = 479, npc = 10436,
         tip = "Dead side. She possesses a player; keep crowd control ready and dispel her silence." },
       { name = "Nerub'enkan", encounter = 480, npc = 10437,
@@ -1140,6 +1185,8 @@ do
         tip = "Dead side. Interrupt his Frostbolt and Drain Life, and dispel Ice Tomb from a frozen player." },
       { name = "Ramstein the Gorger", encounter = 483, npc = 10439,
         tip = "After the abominations. He knocks the tank back; tank him against a wall." },
+      { name = "Black Guard Swordsmith", encounter = 2795, npc = 11121,
+        tip = "Tied to a Blacksmithing plans quest. A plain melee fight; keep the tank healed." },
       { name = "Baron Rivendare", encounter = 484, npc = 10440,
         tip = "He calls skeletons and uses Death Pact. Kill the skeletons fast; there is no timer unless you started the run's event." },
     },

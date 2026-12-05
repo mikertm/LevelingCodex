@@ -143,5 +143,6 @@ ProfessionGuide.lua
 TrainerGuide.lua
 Vendor.lua
 Mailbox.lua
+BagSort.lua
 Options.lua
 Init.lua

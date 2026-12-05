@@ -303,6 +303,10 @@ do
   need(4003, "The Royal Rescue", 59, 48, 4002)
   need(4004, "The Princess Saved?", 60, 48, 4003)
   need(4024, "A Taste of Flame", 58, 52, 4022)
+  need(4324, "Yuka Screwspigot", 53, 48)
+  need(4136, "Ribbly Screwspigot", 53, 48, 4324)
+  local yorba = on.tanaris("Yorba Screwspigot", 67.04, 24.01)
+  local yuka = bs("Yuka Screwspigot", 66.06, 21.95)
   add({ id = "dungeon-blackrock-depths", title = name, zone = M.searing, levels = { 52, 60 }, instanceID = 230, instance = name,
     links = { "dungeon-lower-blackrock-spire", "shadowforge-key-horde", "molten-core-attunement-horde" },
     bosses = bosses("dungeon-blackrock-depths", { ["Lord Roccor"] = 228, ["High Interrogator Gerstahn"] = 227,
@@ -311,6 +315,7 @@ do
       ["Ribbly Screwspigot"] = 240, ["Ambassador Flamelash"] = 242, ["The Seven"] = 243, Magmus = 244,
       ["Emperor Dagran Thaurissan"] = 2790 }),
     sources = { "https://www.wowhead.com/forever/zone=1584", "https://questing.wiki/wow-forever/dungeons/blackrock-depths/quests/" } }, {
+    B.optional(accept(4324, yorba, "If you pass Steamwheedle Port in Tanaris, Yorba Screwspigot asks you to look in on her brother Yuka at Flame Crest.")),
     accept(4133, zinge, "In the Undercity's Apothecarium, Apothecary Zinge sends you to Vivian Lagrave in Kargath."),
     taxi("fly", kargathFlights, "Kargath, Badlands", "Fly to Kargath on the western edge of the Badlands."),
     finish(4133, vivian, "Find Shadowmage Vivian Lagrave in Kargath."),
@@ -321,6 +326,8 @@ do
     accept(4061, theodora, "Hierophant Theodora Mulvadania wants Fractured Elemental Shards from the Burning Steppes."),
     taxi("fly", flameCrestFlights, "Flame Crest, Burning Steppes", "Fly to Flame Crest in the Burning Steppes."),
     accept(4123, maxwort, "Maxwort Uberglint wants the Heart of the Mountain from the Depths' vault."),
+    B.optional(finish(4324, yuka, "Yuka Screwspigot sits a few steps from Maxwort.")),
+    B.optional(accept(4136, yuka, "Yuka wants her brother Ribbly's head: he hides in the Depths' tavern.")),
     objective(4061, bs(nil, 65.2, 36.6), "Ride south from Flame Crest. War Reavers and obsidian elementals drop the shards.", "10 Fractured Elemental Shards"),
     uncertain(action("goto", brm, "Ride west along the northern Steppes to Blackrock Mountain and go in through its gate."),
       "The arrow points at the mountain's north gate; the Steppes gate is on its south face."),
@@ -361,11 +368,11 @@ do
     uncertain(objective(4123, nil, "After the Ring of Law, find the Vault. Open the safe in its wall for the Heart of the Mountain.", "The Heart of the Mountain"),
       "How the Vault opens in Forever: check in game."),
     objective(4134, nil, "In the Grim Guzzler, break the ale kegs to bring out Hurley Blackbreath. Kill him for the recipe.", "Lost Thunderbrew Recipe"),
-    carried(objective(4136, nil, "If you carry Ribbly Screwspigot: talk to Ribbly in the Grim Guzzler and choose the dialogue demanding his head. Kill him and his friends, then loot his head.",
+    carried(objective(4136, nil, "If you took Ribbly Screwspigot: talk to Ribbly in the Grim Guzzler and choose the dialogue demanding his head. Kill him and his friends, then loot his head.",
       "Ribbly's Head")),
   }, {
     finish(4123, maxwort, "Leave the Depths and ride east to Flame Crest."),
-    carried(finish(4136, bs("Yuka Screwspigot", 66.06, 21.95), "If you carry Ribbly Screwspigot, give his head to Yuka Screwspigot at Flame Crest.")),
+    carried(finish(4136, yuka, "If you took Ribbly Screwspigot, give his head to Yuka Screwspigot at Flame Crest.")),
     carried(finish(4024, cyrus, "If you carry A Taste of Flame, ride east to Cyrus Therepentous at the edge of the Steppes.")),
     taxi("fly", kargathFlights, "Kargath, Badlands", "Fly to Kargath."),
     finish(4081, goretooth),

@@ -225,7 +225,9 @@ local function readGuide(packID, spec, guide, where, fail, warnings)
     local why = type(guide.next) == "table" and badArray(guide.next, 10) or nil
     nextIDs = {}
     for _, ref in ipairs(why and {} or list) do
-      local pack, id = type(ref) == "string" and ref:match("^([^:]+):(.+)$")
+      -- not `type(ref) == "string" and ref:match(...)`: `and` keeps only the first capture
+      local pack, id
+      if type(ref) == "string" then pack, id = ref:match("^([^:]+):(.+)$") end
       if not (identifier(id or ref) and (not pack or identifier(pack))) then
         why = why or ("has " .. show(ref) .. "; use a guide id from this pack, or \"OtherPack:guide-id\"")
       else
