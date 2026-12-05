@@ -1635,6 +1635,16 @@ renderers.settings = function()
     end, "WoW: Forever turns gathering tracking off when you log in, zone or die. The Codex turns the one you had back on (out of combat), unless you picked another tracking such as Track Beasts.")
     y = y + 12
   end }
+  sections[#sections + 1] = { "QUEST OBJECTS AND NPCS", "Helpers", function()
+    local providerKey = ns.questSupport.keyName()
+    tick("Pick the guide's dialogue options", not db.noAutoGossip, function() db.noAutoGossip = not db.noAutoGossip end,
+      "At the step's NPC the Codex picks the dialogue the guide needs, and on a talk-to step it clicks through the NPC's one chat option until the objective is done. It never picks when there are two to choose from, and never a vendor, trainer or flight option. Hold Alt" .. (providerKey and (" or " .. providerKey) or "") .. " to stop it.")
+    tick("Make quest objects sparkle", not db.noQuestSparkle, function() db.noQuestSparkle = not db.noQuestSparkle; ns.applyQuestSparkle(true) end,
+      "Quest objects and things you can loot sparkle in the world, by the game's own loot effect (its outline effect is turned off meanwhile). Turning this off gives your outline setting back.")
+    tick("Mark what the target button targets", not db.noTargetMark, function() db.noTargetMark = not db.noTargetMark end,
+      "A click on the target button also marks what it targets: a skull on an enemy, a star on a friendly NPC. Not in a raid unless you lead or assist.")
+    y = y + 12
+  end }
   sections[#sections + 1] = { "VENDOR", "Helpers", function()
     tick("Sell grey items at vendors", not db.noAutoSell, function() db.noAutoSell = not db.noAutoSell end,
       "When you open a vendor, grey items with a sell price are sold one by one. Items a guide step needs and your Hearthstone are kept. Hold Alt to stop it.")
@@ -1843,10 +1853,6 @@ renderers.settings = function()
       "A small button beside Quests on the step window: the arrow leads to the nearest repair, vendor, innkeeper, mailbox, trainer, bank... and back to your step. /codex find works too.")
     tick("Say when a holiday is on", not db.noHolidayNote, function() db.noHolidayNote = not db.noHolidayNote end,
       "After you log in, one chat line names the holidays on today that have a guide in Quests > Guides > Holidays. /codex holidays asks any time.")
-    tick("Make quest objects sparkle", not db.noQuestSparkle, function() db.noQuestSparkle = not db.noQuestSparkle; ns.applyQuestSparkle(true) end,
-      "Quest objects and things you can loot sparkle in the world, by the game's own loot effect (its outline effect is turned off meanwhile). Turning this off gives your outline setting back.")
-    tick("Mark what the target button targets", not db.noTargetMark, function() db.noTargetMark = not db.noTargetMark end,
-      "A click on the target button also marks what it targets: a skull on an enemy, a star on a friendly NPC. Not in a raid unless you lead or assist.")
   end }
   sections[#sections + 1] = { "QUEST HELPERS", "Questing", function()
     local providerKey = ns.questSupport.keyName()
@@ -1860,8 +1866,6 @@ renderers.settings = function()
     tick("Auto-turn in the current guide quest", db.questAutoTurnin, function() db.questAutoTurnin = not db.questAutoTurnin end,
       "Off by default. On: turns in only the guide's current quest, out of combat, when there is no reward to choose. " .. holdBack)
     providerNote(ns.questSupport.autoComplete(), "Your quest tracker's auto-complete is on and handles quest turn-ins.")
-    tick("Pick the guide's dialogue options", not db.noAutoGossip, function() db.noAutoGossip = not db.noAutoGossip end,
-      "At the step's NPC the Codex picks the dialogue the guide needs, and on a talk-to step it clicks through the NPC's one chat option until the objective is done. It never picks when there are two to choose from, and never a vendor, trainer or flight option. " .. holdBack)
     tick("Mark the best-selling quest reward", not db.noRewardHint, function() db.noRewardHint = not db.noRewardHint end,
       "When a quest offers a choice of rewards, a coin marks the one that sells for the most and chat names it. The Codex never picks a reward for you.")
     tick("Open a dungeon's guide when you enter it", not db.noDungeonOpen, function() db.noDungeonOpen = not db.noDungeonOpen end,
