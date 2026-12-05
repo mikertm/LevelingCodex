@@ -1606,6 +1606,8 @@ renderers.settings = function()
   sections[#sections + 1] = { "TALENT WINDOW GUIDE", "Helpers", function()
     tick("Trace my talent in the talent window", not db.noTalentGuide, function() db.noTalentGuide = not db.noTalentGuide end,
       "When you have a talent point to spend and open your talent window, the Codex traces the talent to take and shows a card above the window.")
+    tick("Offer a Learn button for my path's points", not db.noTalentLearn, function() db.noTalentLearn = not db.noTalentLearn end,
+      "On the talent window's card and the Talents tab: one click spends your unspent points on your path, in level order. Never in combat.")
     y = y + 12
   end }
   sections[#sections + 1] = { "CLASS TRAINERS", "Helpers", function()

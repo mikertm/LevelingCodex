@@ -292,6 +292,147 @@ function ns.traitRanks()
   return out
 end
 
+-- Learn your path's next points (the Zygor gap "apply talent build", 2026-12-05). Only ever from a
+-- click (the trait calls may be protected), never in combat. The points are the path's, in level
+-- order, skipping ranks you already have; the game's own rules decide (a refused rank stops the run).
+local learn = { last = nil }
+
+local function traitNodes(configID)
+  local out = {}
+  local iok, info = pcall(C_Traits.GetConfigInfo, configID)
+  if not (iok and type(info) == "table" and type(info.treeIDs) == "table") then return out end
+  for _, treeID in ipairs(info.treeIDs) do
+    local nok, nodes = pcall(C_Traits.GetTreeNodes, treeID)
+    if nok and type(nodes) == "table" then
+      for i = 1, math.min(#nodes, 400) do
+        local gok, node = pcall(C_Traits.GetNodeInfo, configID, nodes[i])
+        if gok and type(node) == "table" and type(node.entryIDs) == "table" then
+          local active = type(node.activeEntry) == "table" and node.activeEntry.entryID
+          for _, entryID in ipairs(node.entryIDs) do
+            local eok, entry = pcall(C_Traits.GetEntryInfo, configID, entryID)
+            local defID = eok and type(entry) == "table" and entry.definitionID
+            local dok, def = false, nil
+            if defID then dok, def = pcall(C_Traits.GetDefinitionInfo, defID) end
+            if dok and type(def) == "table" then
+              local name = (def.overrideName and def.overrideName ~= "" and def.overrideName) or spellNameOf(def.spellID or def.overriddenSpellID)
+              if name and not out[lower(name)] then
+                out[lower(name)] = { node = nodes[i], entry = entryID, choice = #node.entryIDs > 1,
+                  active = active == entryID }
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+  return out
+end
+
+-- -> list of { name, rank, max, level, node, entry, choice } (the points one click spends), or nil, why.
+function ns.talentLearnList()
+  if not ns.D then return nil, "No talent guide for your class." end
+  if not (C_ClassTalents and C_ClassTalents.GetActiveConfigID and C_Traits and C_Traits.GetTreeNodes
+    and C_Traits.GetNodeInfo and C_Traits.PurchaseRank) then
+    return nil, "This game client can't learn talents for you."
+  end
+  local unspent = unspentPoints()
+  if not unspent or unspent <= 0 then return nil, "No talent points to spend." end
+  local ok, configID = pcall(C_ClassTalents.GetActiveConfigID)
+  if not (ok and configID) then return nil, "The game hasn't loaded your talents yet." end
+  local have = {}
+  for k, v in pairs(ns.traitRanks() or {}) do have[k] = v end
+  local nodes = traitNodes(configID)
+  local list, level = {}, math.min(UnitLevel("player") or 0, 60)
+  for l = 10, level do
+    if #list >= unspent then break end
+    local hit, rank = ns.talentAt(l)
+    if not hit then
+      if #list == 0 then return nil, "Your path has no point planned for level " .. l .. "." end
+      break
+    end
+    local key = lower(hit.name)
+    if (have[key] or 0) > 0 then
+      have[key] = have[key] - 1
+    else
+      local n = nodes[key]
+      if not n then
+        if #list == 0 then return nil, "Can't find " .. hit.name .. " in the game's talent tree." end
+        break
+      end
+      list[#list + 1] = { name = hit.name, rank = rank, max = hit.max, level = l, node = n.node, entry = n.entry,
+        choice = n.choice and not n.active, configID = configID }
+    end
+  end
+  if #list == 0 then return nil, "Your talents already follow your path." end
+  return list
+end
+
+-- The button's label and tooltip rows for the list.
+function ns.talentLearnLabel(list)
+  if not list then return nil end
+  if #list == 1 then return "Learn " .. list[1].name end
+  return "Learn " .. #list .. " points"
+end
+function ns.talentLearnTip(list)
+  local rows = {}
+  for _, p in ipairs(list or {}) do rows[#rows + 1] = { "Level " .. p.level, p.name .. " " .. p.rank .. "/" .. p.max } end
+  return rows
+end
+
+-- Spends the points (call only from a click). Says what happened in chat; returns how many it learned.
+function ns.talentLearn()
+  if InCombatLockdown and InCombatLockdown() then
+    ns.sayAs("talents", "can't learn talents in combat.")
+    return 0
+  end
+  local list, why = ns.talentLearnList()
+  if not list then
+    ns.sayAs("talents", why)
+    learn.last = why
+    return 0
+  end
+  local configID = list[1].configID
+  local done, refused = {}, nil
+  for _, p in ipairs(list) do
+    local ok, res
+    if p.choice and C_Traits.SetSelection then
+      ok, res = pcall(C_Traits.SetSelection, configID, p.node, p.entry)
+    else
+      ok, res = pcall(C_Traits.PurchaseRank, configID, p.node)
+    end
+    if not ok or res == false then refused = p; break end
+    done[#done + 1] = p
+  end
+  if #done == 0 then
+    ns.sayAs("talents", "the game didn't let the Codex learn " .. refused.name .. ". Spend it in the talent window.")
+    learn.last = "refused " .. refused.name
+    return 0
+  end
+  local commit = (C_ClassTalents.CommitConfig and C_ClassTalents.CommitConfig) or C_Traits.CommitConfig
+  local cok, committed = false, false
+  if commit then cok, committed = pcall(commit, configID) end
+  if not cok or committed == false then
+    if C_Traits.RollbackConfig then pcall(C_Traits.RollbackConfig, configID) end
+    ns.sayAs("talents", "the game didn't take the talents. Spend them in the talent window.")
+    learn.last = "commit failed" .. (cok and "" or (": " .. ns.plain(tostring(committed))))
+    return 0
+  end
+  local names = {}
+  for _, p in ipairs(done) do names[#names + 1] = p.name .. " " .. p.rank .. "/" .. p.max end
+  local line = "learned " .. table.concat(names, ", ") .. "."
+  if refused then line = line .. " The game didn't allow " .. refused.name .. ": spend that one yourself." end
+  ns.sayAs("talents", line)
+  learn.last = "learned " .. #done .. (refused and (", refused " .. refused.name) or "")
+  if ns.refreshTab then ns.refreshTab("talents") end
+  return #done
+end
+
+function ns.talentLearnDebug()
+  local list, why = ns.talentLearnList()
+  return "learn button: " .. (list and ns.talentLearnLabel(list) or tostring(why)) ..
+    (learn.last and ("; last: " .. learn.last) or "")
+end
+
 -- The plan level of the next point to spend: with 2 points left at 30, that's level 29's.
 local function nextPlanLevel(level, unspent)
   if not unspent then return level end
@@ -570,7 +711,32 @@ local function makeHint()
   h.next = h:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   h.next:SetPoint("TOPLEFT", h.name, "BOTTOMLEFT", 0, -2)
   h.next:SetWidth(360); h.next:SetJustifyH("LEFT"); h.next:SetWordWrap(false)
+  -- Learn the path's next points (one click; the card itself takes no mouse, only this button)
+  h.learn = A.button(h, 170, 22)
+  h.learn:SetPoint("BOTTOMRIGHT", -10, 9)
+  h.learn:SetScript("OnClick", function()
+    ns.talentLearn()
+    guide.key = nil -- paint the card again for what's left
+  end)
+  h.learn:Hide()
   return h
+end
+
+-- The Learn button on the card: shown while the path's next points can be learned here.
+local function paintLearn(h, show)
+  local list = show and not ns.db().noTalentLearn and not (InCombatLockdown and InCombatLockdown()) and ns.talentLearnList()
+  if list then
+    local label = ns.talentLearnLabel(list)
+    h.learn:SetLabel(label)
+    h.learn.codexLabel = "Learn talents"
+    h.learn.tipTitle = #list == 1 and "Learn this point" or ("Learn these " .. #list .. " points")
+    h.learn.tipRows = ns.talentLearnTip(list)
+    h.learn:Show()
+    h:SetHeight(92)
+  else
+    h.learn:Hide()
+    h:SetHeight(62)
+  end
 end
 
 local function paintHint(h)
@@ -602,6 +768,7 @@ local function showUnplanned(root, planLevel)
   h.label:SetText(ns.moduleName("talents"):upper() .. "  -  LEVEL " .. planLevel)
   h.name:SetText("No point planned")
   h.next:SetText("Plan it in /codex talents.")
+  paintLearn(h, false)
   guide.trace:Hide()
   ns.placeByWindow(h, root, guide)
   h:Show()
@@ -683,6 +850,7 @@ local function talentGuideTick()
     if h2 then nexts[#nexts + 1] = l .. ": " .. h2.name .. " " .. r2 .. "/" .. h2.max end
   end
   local nextText = #nexts > 0 and ("Then  " .. table.concat(nexts, "   ")) or ""
+  paintLearn(h, true)
   ns.placeByWindow(h, root, guide)
   h:Show()
 
@@ -723,6 +891,7 @@ function ns.talentDebugLines()
   else
     out[#out + 1] = "traced: nothing" .. (root and " (talent not found in the window)" or "")
   end
+  out[#out + 1] = ns.talentLearnDebug()
   if guide.hint and guide.hint:IsShown() then out[#out + 1] = "card: " .. tostring(guide.hint.where) .. " the talent window" end
   return out
 end

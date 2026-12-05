@@ -10405,6 +10405,87 @@ local function listHas(list, value)
   return false
 end
 
+-- The Learn button (the Zygor gap "apply talent build", 2026-12-05): one click spends the unspent points on
+-- your path in level order, skipping ranks you have; a refused rank stops the run, a failed commit rolls back.
+function S.talentLearn()
+  local ns = MOCK.ns
+  if not D() then return end
+  local function typed(msg) local was = MOCK.inClick; MOCK.inClick = true; slash(msg); MOCK.inClick = was end
+  MOCK.level = 40
+  MOCK.unspent = 6
+  if not C_Traits then
+    check(ns.talentLearnList() == nil, "no trait API: nothing to learn")
+    MOCK.chat = {}
+    typed("talents learn")
+    check(chatHas("can't learn talents for you"), "the slash says why")
+    return
+  end
+  ns.setTalentPath("arms")
+  -- every talent of the plan has a node; the first 25 points (levels 10-34) are spent
+  local plan, ranks, order = ns.talentPlan(), {}, {}
+  local points = {}
+  for _, p in ipairs(plan) do for l = p.from, p.to do points[#points + 1] = { level = l, name = p.name } end end
+  table.sort(points, function(a, b) return a.level < b.level end)
+  for i, p in ipairs(points) do
+    if not ranks[p.name] then ranks[p.name] = 0; order[#order + 1] = p.name end
+    if i <= 25 then ranks[p.name] = ranks[p.name] + 1 end
+  end
+  MOCK.traitNodes = {}
+  local nodeOf = {}
+  for i, name in ipairs(order) do
+    MOCK.spells[60000 + i] = name
+    MOCK.traitNodes[800 + i] = { posX = i * 100, posY = 0, spellID = 60000 + i, rank = ranks[name] }
+    nodeOf[name] = 800 + i
+  end
+  local list = ns.talentLearnList()
+  check(list and #list == 6 and list[1].level == 35 and list[6].level == 40, "six points, levels 35-40: " ..
+    tostring(list and #list))
+  check(list and list[6].name == "Mortal Strike", "the last is Mortal Strike at 40")
+  -- the talent window's card offers it
+  ToggleTalentFrame()
+  MOCK.advance(0.8)
+  local hint = _G.LevelingCodexTalentHint
+  local learnBtn = hint and findButton(hint, function(l) return l == "Learn talents" end)
+  check(learnBtn and learnBtn:IsShown(), "the card shows the Learn button")
+  check(learnBtn and learnBtn:GetText() == "Learn 6 points", "it says how many: " .. tostring(learnBtn and learnBtn:GetText()))
+  -- in combat: nothing spent
+  MOCK.combat = true
+  MOCK.chat = {}
+  learnBtn:Click()
+  check(chatHas("can't learn talents in combat") and MOCK.traitCommits == 0, "combat refuses")
+  MOCK.combat = false
+  -- a refused rank stops the run after what came before it
+  MOCK.purchaseRefuse = { [nodeOf[list[3].name]] = true }
+  MOCK.chat = {}
+  learnBtn:Click()
+  check(MOCK.traitCommits == 1 and MOCK.unspent == 4, "two points learned before the refusal (" .. tostring(MOCK.unspent) .. " left)")
+  check(chatHas("didn't allow " .. list[3].name), "chat names the refused talent")
+  MOCK.purchaseRefuse = nil
+  -- a commit the game refuses rolls back
+  MOCK.commitFails = true
+  MOCK.chat = {}
+  MOCK.advance(0.5)
+  learnBtn = findButton(hint, function(l) return l == "Learn talents" end)
+  learnBtn:Click()
+  check(MOCK.traitRollbacks == 1 and MOCK.unspent == 4 and chatHas("didn't take the talents"), "a failed commit rolls back")
+  MOCK.commitFails = nil
+  -- the Talents tab learns the rest
+  openAt(40, "Talents")
+  check(MOCK.textUnder(win()):find("4 points to spend on your path", 1, true), "the tab lists the points")
+  MOCK.chat = {}
+  click(win(), "Learn talents")
+  check(MOCK.unspent == 0 and chatHas("Mortal Strike 1/1"), "the rest learned, Mortal Strike included")
+  check(MOCK.traitNodes[nodeOf["Mortal Strike"]].rank == 1, "Mortal Strike has its rank")
+  check(not findButton(win(), function(l) return l == "Learn talents" end), "no button once all are spent")
+  win():Hide()
+  MOCK.advance(0.5)
+  check(not (hint:IsShown()), "the card goes with the last point")
+  -- the slash says there's nothing left
+  MOCK.chat = {}
+  typed("talents learn")
+  check(chatHas("No talent points to spend"), "/codex talents learn with nothing to spend")
+end
+
 function S.talentPathApi()
   local ns = MOCK.ns
   if not D() then

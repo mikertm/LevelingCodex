@@ -391,6 +391,23 @@ function ns.renderTalents(V)
     return y + T("No talent tree for your class yet.", 0, y, W, "body", C.dim) + 10
   end
   y = drawCards(y)
+  -- unspent points the path can spend now: one click learns them (TalentGuide.lua's ns.talentLearn)
+  local list = not ns.db().noTalentLearn and ns.talentLearnList and ns.talentLearnList()
+  if list then
+    U.box(0, y, W, 40, C.panel, GOLD)
+    local names = {}
+    for _, p in ipairs(list) do names[#names + 1] = p.name .. " " .. p.rank .. "/" .. p.max end
+    T((#list == 1 and "1 point" or (#list .. " points")) .. " to spend on your path: " .. table.concat(names, ", "),
+      12, y + 6, W - 200, "small", C.light)
+    local lines = {}
+    for _, r in ipairs(ns.talentLearnTip(list)) do lines[#lines + 1] = r[1] .. ": " .. r[2] end
+    local b = U.btn(ns.talentLearnLabel(list), W - 180, y + 9, 168, function()
+      ns.talentLearn()
+      U.refresh()
+    end, true, table.concat(lines, "\n") .. "\n\nSpends your unspent points on your path, in level order.")
+    b.codexLabel = "Learn talents"
+    y = y + 48
+  end
   local path = ns.talentPath()
   local custom = path and path.custom
   if not custom then editing = false end

@@ -373,6 +373,8 @@ local function sections()
   add("Helpers", "TALENT WINDOW GUIDE", {
     offKey("Trace my talent in the talent window", "noTalentGuide",
       "When you have a talent point to spend and open your talent window, the Codex traces the talent to take and shows a card above the window."),
+    offKey("Offer a Learn button for my path's points", "noTalentLearn",
+      "On the talent window's card and the Talents tab: one click spends your unspent points on your path, in level order. Never in combat."),
   })
   add("Helpers", "CLASS TRAINERS", {
     offKey("Show what to train at my class trainer", "noTrainerGuide",

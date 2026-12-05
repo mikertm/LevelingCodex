@@ -259,6 +259,8 @@ SlashCmdList.LEVELINGCODEX = function(msg)
     if ns.services then ns.services.slash(rawRest) else ns.say("the quest guide isn't loaded.") end
   elseif cmd == "equip" then
     if ns.loot and ns.loot.equip then ns.loot.equip.slash(rest) else ns.say("the loot module isn't loaded.") end
+  elseif cmd == "talents" and rest == "learn" then
+    ns.talentLearn()
   elseif cmd == "packs" then
     ns.guidePacks.report(ns.say)
   elseif cmd == "tabs" then
@@ -273,6 +275,7 @@ SlashCmdList.LEVELINGCODEX = function(msg)
     for _, line in ipairs({
       "/codex - open or close the Codex. Settings are on its Settings tab and in Esc > Options > AddOns (/codex options).",
       "/codex talents, trainer, tips, quests, journey, professions, loot, prep, stats, gold or settings - open that tab.",
+      "/codex talents learn - spend your unspent talent points on your path.",
       "/codex macros - set up your macros; /codex macros tidy - delete old Codex macros your path no longer uses.",
       "/codex resync - find your guide step again from your quest log. /codex tactics [name] - post the boss tactics to your group, or whisper them.",
       "/codex equip - equip the gear upgrade the Codex suggests from your bags; /codex equip reset - show skipped upgrades again.",

@@ -1355,6 +1355,33 @@ C_Traits.GetDefinitionInfo = function(defID)
   local n = MOCK.traitNodes[defID]
   return n and { spellID = n.spellID } or nil
 end
+-- Spending points (only from a click, like the other protected calls): PurchaseRank stages a rank,
+-- CommitConfig applies what's staged; MOCK.purchaseRefuse[nodeID] refuses one, MOCK.commitFails the commit.
+MOCK.traitStaged, MOCK.traitCommits, MOCK.traitRollbacks = {}, 0, 0
+C_Traits.PurchaseRank = function(configID, nodeID)
+  if not MOCK.inClick then problem("hardware", "PurchaseRank outside a click"); error("PurchaseRank: blocked", 2) end
+  local n = MOCK.traitNodes[nodeID]
+  if not n or (MOCK.purchaseRefuse and MOCK.purchaseRefuse[nodeID]) then return false end
+  if #MOCK.traitStaged >= unspentNow() then return false end
+  MOCK.traitStaged[#MOCK.traitStaged + 1] = nodeID
+  return true
+end
+C_Traits.CommitConfig = function(configID)
+  if not MOCK.inClick then problem("hardware", "CommitConfig outside a click"); error("CommitConfig: blocked", 2) end
+  if MOCK.commitFails then return false end
+  for _, id in ipairs(MOCK.traitStaged) do
+    MOCK.traitNodes[id].rank = (MOCK.traitNodes[id].rank or 0) + 1
+  end
+  MOCK.unspent = math.max(0, unspentNow() - #MOCK.traitStaged)
+  MOCK.traitStaged = {}
+  MOCK.traitCommits = MOCK.traitCommits + 1
+  return true
+end
+C_Traits.RollbackConfig = function(configID)
+  MOCK.traitStaged = {}
+  MOCK.traitRollbacks = MOCK.traitRollbacks + 1
+  return true
+end
 function GetSpellInfo(id) return MOCK.spells[id] end
 -- The spellbook (classic tab calls): MOCK.spellBook = { { "Name", "Rank N" }, ... }; nil = no tabs.
 function GetNumSpellTabs() return MOCK.spellBook and 1 or 0 end
