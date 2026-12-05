@@ -9410,8 +9410,18 @@ function S.warriorPackMacros()
     "Bloodrage and Cleave no longer take their own macro slots")
   check(installedMacroBody("Fight pack"):match("\n/cast Thunder Clap$") and not has("Fight pack", "Cleave"),
     "Thunder Clap alone from 20: no Cleave wasted on one enemy (Michael, 2026-12-04)")
-  check(has("Battle Shout", "[combat,harm,nodead] Demoralizing Shout; Battle Shout"),
-    "the Shout button buffs out of combat and Demoralizing Shouts in combat")
+  check(installedMacroBody("Battle Shout") == "#showtooltip Battle Shout\n/cast Battle Shout" and
+    installedMacroBody("Demo Shout") == "#showtooltip Demoralizing Shout\n/cast Demoralizing Shout",
+    "Battle Shout and Demoralizing Shout have a button each: no target clearing while tanking (Michael, 2026-12-05)")
+  if not MOCK.minimal then -- the minimal client has no GetMacroInfo to recognise a body by
+    for _, m in ipairs(MOCK.macros) do
+      if m.name == "Battle Shout" then m.body = "#showtooltip\n/cast [combat,harm,nodead] Demoralizing Shout; Battle Shout" end
+    end
+    LevelingCodexCharDB.made = {}
+    slash("macros")
+    check(installedMacroBody("Battle Shout") == "#showtooltip Battle Shout\n/cast Battle Shout",
+      "the v0.38.1 combined Shout macro becomes plain Battle Shout")
+  end
   check(has("Taunt", "[@targettarget,harm,nodead] Taunt\n") and
     installedMacroBody("Taunt"):match("\n/cast [^\n]*Sunder Armor$"),
     "Taunt works through a selected party member and Sunders on the same press")

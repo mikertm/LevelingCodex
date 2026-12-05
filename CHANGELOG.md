@@ -2,7 +2,7 @@
 
 ## v0.38.1
 
-- **Warriors: Demoralizing Shout casts again in combat.** The Battle Shout button (Battle Shout out of combat, Demoralizing Shout in combat with an enemy selected) kept shouting Battle Shout in fights from level 24 on: it checked for Demoralizing Shout's first rank, which the game forgets once you learn the second. Your macro updates itself; the Codex's macro check now refuses that kind of rank check.
+- **Warriors: Battle Shout and Demoralizing Shout have a button each again.** The combined Shout button only cast Battle Shout in a fight once you cleared your target, which is no good while tanking, and from level 24 it never cast Demoralizing Shout at all (it checked for the first rank, which the game forgets once you learn the second). Battle Shout keeps its button (LT + Up / G); Demoralizing Shout gets the new **Demo Shout** macro from level 14 (LT + Down / Shift+G). Your Battle Shout macro updates itself; run `/codex macros` to make Demo Shout. The Codex's macro check now refuses that kind of rank check.
 
 ## v0.38.0
 
