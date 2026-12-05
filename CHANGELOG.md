@@ -35,6 +35,7 @@
 - **More bosses in the dungeon guides.** Blackrock Depths adds Houndmaster Grebmar, Warder Stilgiss, Plugger Spazzring and Phalanx; Dire Maul West adds Tsu'zee (rare); Stratholme adds Hearthsinger Forresten and Skul (rares), Postmaster Malown, Malor the Zealous, Stonespine (rare) and the two blacksmith bosses, Crimson Hammersmith and Black Guard Swordsmith (marked as skippable unless a blacksmith needs them). Each has tips and what to watch for.
 - **A Deadmines guide for the Horde.** It leads from Grom'gol through Duskwood into Westfall and down the Moonbrook mine to the portal, with the full boss list.
 - **More dungeon quests.** Razorfen Downs: The Coldbringer's Eye (Archmage Lan'dalock in Alterac for the Alliance, Sutara Plainstalker in Mulgore for the Horde). Scarlet Monastery Cathedral (Alliance): Brother Crowley's Brother Anton lead-in from Stormwind. Blackrock Depths (Horde): Yorba's Yuka Screwspigot and Ribbly's head for Yuka at Flame Crest. Dire Maul North (Alliance): Free Knot! and the Gordok Ogre Suit, which only the Horde guide had. All are optional and show with Show optional quests or once they're in your log.
+- **Guide packs can chain into another pack.** A guide whose `next` names a guide in another pack (`"OtherPack:guide-id"`, as GUIDE_PACK_API.md documents) was refused when the pack loaded. It now registers, and the next guide starts when the first one ends.
 
 ## v0.38.1
 

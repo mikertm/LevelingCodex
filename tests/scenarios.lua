@@ -1339,13 +1339,20 @@ function S.guidePackApi()
   valid, errors = api.ValidateGuidePack("Fancy", { apiVersion = 2, title = "Fancy", guides = {
     { id = "a", title = "Caf\195\169", mapID = 1429, minLevel = 1, steps = { { kind = "note", text = "a|cff00ff00b" } } } } })
   check(not valid and errors[1]:find("title has a character WoW's font can't draw") and errors[2]:find("has a |"), "text problems are explained")
+  valid, errors = api.ValidateGuidePack("Cross", { apiVersion = 2, title = "Cross", guides = {
+    { id = "a", title = "A", mapID = 1429, minLevel = 1, next = { "b", "TgOther:b" }, steps = { { kind = "note", text = "Hi." } } },
+    { id = "b", title = "B", mapID = 1429, minLevel = 1, steps = { { kind = "note", text = "Hi." } } } } })
+  check(valid and #errors == 0, "a next guide in another pack is allowed: " .. table.concat(errors or {}, " / "))
+  valid, errors = api.ValidateGuidePack("Cross", { apiVersion = 2, title = "Cross", guides = {
+    { id = "a", title = "A", mapID = 1429, minLevel = 1, next = "Other:b c", steps = { { kind = "note", text = "Hi." } } } } })
+  check(not valid and errors[1]:find('has "Other:b c"', 1, true), "a broken pack link is still refused: " .. tostring(errors and errors[1]))
   -- the documented template registers as it ships
   local root = debug.getinfo(1, "S").source:match("^@(.*)tests/[^/]*$") or ""
   local template = assert(loadfile(root .. "docs/guide-pack-template/MyCodexGuides/Guides.lua"))
   template("MyCodexGuides", {})
   check(api.RegisterGuidePack("ClassPack", { apiVersion = 2, title = "Class Pack", guides = {
     { id = "mage", title = "Mage Only Guide", mapID = 1429, minLevel = 1, class = "MAGE", steps = { { kind = "note", text = "Mages." } } },
-    { id = "old", title = "Classic Pack Guide", mapID = 1429, minLevel = 1, faction = "Alliance", steps = {
+    { id = "old", title = "Classic Pack Guide", mapID = 1429, minLevel = 1, faction = "Alliance", next = "OldPack:old", steps = {
       { kind = "accept", questID = 783, title = "A Threat Within", text = "Talk to Willem.", mapID = 1429, x = 48.17, y = 42.94 } } },
   } }), "a class pack registers")
   check(api.RegisterGuidePack("OldPack", { apiVersion = 1, title = "Old Pack", guides = {
@@ -1390,6 +1397,13 @@ function S.guidePackApi()
   check(questText(win(), "Next guide: Northshire: Wolves"), "the guide page names its next guide")
   click(win(), "Back to packs")
   check(questText(win(), "FOR YOUR LEVEL"), "Back to packs returns to the pack's page")
+  click(win(), "All packs")
+  click(win(), "Pack Class Pack")
+  click(win(), "Classic Pack Guide")
+  check(questText(win(), "Next guide: Version One Guide"), "a next guide in another pack is followed")
+  click(win(), "Back to packs")
+  click(win(), "All packs")
+  click(win(), "Pack My Codex Guides")
   click(win(), "Northshire: First Steps")
   click(win(), "Follow this guide")
   local id, title, pack = api.GetCurrentGuide()
