@@ -36,6 +36,7 @@ A.FILES = {
   plusUp      = "Interface\\Buttons\\UI-PlusButton-Up",
   minusUp     = "Interface\\Buttons\\UI-MinusButton-Up",
   questBook   = "Interface\\QuestFrame\\UI-QuestLog-BookIcon",
+  findUp      = "Interface\\Minimap\\Tracking\\None",
   closeUp     = "Interface\\Buttons\\UI-Panel-MinimizeButton-Up",
 }
 

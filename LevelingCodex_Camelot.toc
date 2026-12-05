@@ -52,6 +52,7 @@ QuestMobData.lua
 QuestNPCData.lua
 QuestShopData.lua
 QuestDangerData.lua
+QuestServiceData.lua
 QuestFlightData.lua
 Theme.lua
 Art.lua
@@ -86,6 +87,7 @@ LootHints.lua
 LootTracker.lua
 QuestPortrait.lua
 QuestParty.lua
+ServiceFinder.lua
 Pace.lua
 PrepGear.lua
 PrepDungeon.lua

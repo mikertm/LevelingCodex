@@ -1908,7 +1908,7 @@ function S.stepButtons()
   S.login()
   local frame = questViewer()
   local nextB = findButton(frame, function(l) return l == "Next" end)
-  check(nextB and nextB.label and nextB.label._text:find("^Next step") and nextB:GetWidth() > 200, "a wide Next step")
+  check(nextB and nextB.label and nextB.label._text:find("^Next step") and nextB:GetWidth() >= 190, "a wide Next step")
   for _, name in ipairs({ "Back", "Quests", "Hide" }) do
     local b = findButton(frame, function(l) return l == name end)
     check(b and b:GetWidth() <= 30, name .. " is an icon button")
@@ -4178,6 +4178,83 @@ function S.questFlightPlan()
   click(win(), "Back to the step")
   MOCK.advance(0.3)
   check(not arrowSays("Nearest flight master"), "pressing it again returns the arrow to the step")
+end
+
+-- The step window's Find button: the arrow leads to the nearest repair, innkeeper, mailbox... of your
+-- faction, again = the next closest, right-click = back to the step; services you use are learned
+-- (Forever's new zones aren't in the records); Quests > Step and /codex find do the same.
+function S.serviceFinder()
+  S.login()
+  walkTo(1429, 42.5, 66.5) -- Goldshire
+  local frame = questViewer()
+  local find = findButton(frame, function(l) return l == "Find" end)
+  check(find and find:IsShown() and find:GetWidth() <= 30, "the step window has a small Find button")
+  local nextB = findButton(frame, function(l) return l == "Next" end)
+  local _, _, _, findX = find:GetPoint()
+  check(44 + nextB:GetWidth() <= findX, "Next step stops before the Find button")
+  find:Click()
+  local menu = _G.LevelingCodexServiceMenu
+  check(menu and menu:IsShown(), "Find opens the service menu")
+  check(questText(menu, "FIND THE NEAREST") and questText(menu, "Repair") and questText(menu, "Innkeeper")
+    and questText(menu, "Mailbox") and questText(menu, "Warrior trainer"), "the menu lists the services")
+  check(questText(menu, "Innkeeper Farley"), "each service names its closest NPC")
+  click(menu, "Find Repair")
+  MOCK.advance(0.3)
+  check(not menu:IsShown(), "picking a service closes the menu")
+  check(arrowSays("Repair: ") and arrowSays(" yd"), "the arrow leads to the nearest repair: " .. arrowCaption())
+  check(chatHas("the arrow points to") and chatHas("%(repair%)"), "chat says where the arrow points")
+  local first = arrowCaption()
+  find:Click()
+  click(menu, "Find Repair")
+  MOCK.advance(0.3)
+  check(arrowSays("Repair: ") and arrowCaption() ~= first and chatHas("the next closest"),
+    "picking it again leads to the next closest: " .. arrowCaption())
+  find:Click("RightButton")
+  MOCK.advance(0.3)
+  check(not arrowSays("Repair: "), "right-click Find: back to the step")
+
+  slash("find innkeeper")
+  MOCK.advance(0.3)
+  check(arrowSays("Innkeeper: Innkeeper Farley"), "/codex find innkeeper: " .. arrowCaption())
+  walkTo(1429, 43.8, 65.8)
+  MOCK.event("GOSSIP_SHOW")
+  MOCK.advance(0.3)
+  check(not arrowSays("Innkeeper"), "talking to the innkeeper ends the side trip")
+  slash("find nothing")
+  check(chatHas("no such service"), "an unknown service is named")
+
+  -- Quests > Step has the same list (the controller's way in).
+  slash("quests")
+  click(win(), "Step")
+  click(win(), "Find Mailbox")
+  MOCK.advance(0.3)
+  check(arrowSays("Mailbox: Mailbox"), "Quests > Step > Mailbox: " .. arrowCaption())
+  click(win(), "Back to my step")
+  MOCK.advance(0.3)
+  check(not arrowSays("Mailbox"), "Back to my step")
+
+  -- Forever's new zones aren't in the records: a vendor you visit there is learned.
+  walkTo(2548, 61.0, 80.0) -- Farholde Keep, Riverglades
+  slash("find repair")
+  local before = arrowCaption()
+  MOCK.units.npc = { name = "Quartermaster Testa" }
+  MOCK.openMerchant({ items = {}, canRepair = true, repairCost = 0 })
+  check(next(LevelingCodexDB.serviceSeen or {}), "a vendor you visit is learned")
+  MOCK.closeMerchant()
+  MOCK.units.npc = nil
+  walkTo(2548, 50.0, 70.0)
+  slash("find repair")
+  MOCK.advance(0.3)
+  check(arrowSays("Repair: Quartermaster Testa"), "a repair vendor you visited is found again: " .. arrowCaption() .. " / " .. before)
+  slash("find back")
+
+  -- The switch.
+  LevelingCodexDB.noServiceButton = true
+  MOCK.ns.questRefresh()
+  check(not find:IsShown() and nextB:GetWidth() > 200, "Show the Find button off: no button, Next as wide as before")
+  LevelingCodexDB.noServiceButton = nil
+  slash("debug")
+  check(chatHas("service finder: %d+ NPCs, 1 learned"), "/codex debug reports the finder")
 end
 
 function S.questFlightLearn()

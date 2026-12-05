@@ -578,6 +578,28 @@ local function renderStepView(current, selected, y)
     return y + U.T("Lost your place after a break? Find my place works it out again from your quest log and where you stand.",
       x, y + 2, w, "small", C.dim) + 2
   end)
+  if ns.services then
+    y = toolCard(y, "FIND THE NEAREST", "INV_Misc_Spyglass_02", function(x, y, w)
+      local SF = ns.services
+      local cur = SF.current()
+      local third = (w - 16) / 3
+      if ns.questErrand and ns.questErrand() then
+        U.btn("Back to my step", x, y, w, SF.stop, false, "The arrow leads to your guide step again.")
+        y = y + 30
+      end
+      for i, kind in ipairs(SF.kinds()) do
+        local col = (i - 1) % 3
+        local lit = cur and cur.kind == kind.key
+        local b = U.btn(kind.label, x + col * (third + 8), y, third, function() SF.find(kind) end, lit,
+          (kind.tip and (kind.tip .. " ") or "") .. "The arrow leads to the closest one; press again for the next closest.")
+        if b then b.codexLabel = "Find " .. kind.label end
+        if col == 2 then y = y + 30 end
+      end
+      if #SF.kinds() % 3 ~= 0 then y = y + 30 end
+      return y + U.T("The step window's Find button (the magnifying glass) opens the same list, with distances.",
+        x, y + 2, w, "small", C.dim) + 2
+    end)
+  end
   y = toolCard(y, "HELP", "INV_Misc_QuestionMark", function(x, y, w)
     local half = (w - 8) / 2
     if current then

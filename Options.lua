@@ -333,6 +333,8 @@ local function sections()
       "In combat the step window drops to 30% so it's out of your way; the mouse over it brings it back."),
     onKey("Compact step window", "questCompact",
       "Only the step's title, a thin progress bar and the buttons: for small screens.", questRefresh),
+    offKey("Show the Find button", "noServiceButton",
+      "A small button beside Quests on the step window: the arrow leads to the nearest repair, vendor, innkeeper, mailbox, trainer, bank... and back to your step. /codex find works too.", questRefresh),
   })
 
   local pingLabels = {}

@@ -395,6 +395,20 @@ local function makeViewer()
   end)
   viewer.buttons[#viewer.buttons + 1] = runButton
   runButton:Hide()
+  -- Find: the nearest repair, vendor, innkeeper, trainer... (ServiceFinder.lua); right-click = back to the step.
+  local findButton = icon("Find", 238, A.FILES.findUp, "?", function(self, mouse)
+    if not ns.services then return end
+    if mouse == "RightButton" then ns.services.stop() return end
+    ns.services.toggleMenu(self)
+  end)
+  findButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  findButton.glowTex = findButton:CreateTexture(nil, "BACKGROUND")
+  findButton.glowTex:SetAllPoints()
+  findButton.glowTex:SetColorTexture(1, 0.82, 0.25, 0.3)
+  findButton.glowTex:Hide()
+  viewer.buttons[#viewer.buttons + 1] = findButton
+  viewer.findButton = findButton
+  viewer:HookScript("OnHide", function() if ns.services then ns.services.hideMenu() end end)
   nextButton = primary("Next", 44, 222, function(_, mouse)
     local row = Q.current()
     ns.moveQuestStep(mouse == "RightButton", row and row.step.optionalBoss)
@@ -737,7 +751,8 @@ function ns.pointArrowTo(place, why)
       .. string.format(" (%.1f, %.1f).", place.x, place.y))) end
     return
   end
-  if errand and (not place or (place.name == errand.npc and place.map == errand.map)) then
+  if errand and (not place or (place.name == errand.npc and place.map == errand.map
+      and (place.x == nil or (place.x == errand.x and place.y == errand.y)))) then
     errand = nil
     ns.sayAs("quests", "the arrow leads to your step again.")
     ns.questRefresh()
@@ -745,11 +760,11 @@ function ns.pointArrowTo(place, why)
   end
   if not place then return end
   errand = { map = place.map, x = place.x, y = place.y, type = "goto", npc = place.name, name = place.name,
-    why = why, errand = true }
+    why = why, errand = true, label = place.label }
   ns.showQuestViewer()
   if viewer and viewer:IsShown() and not ns.db().noQuestArrow then
-    ns.sayAs("quests", Q.plain("the arrow points to " .. place.name .. (place.zone and (" in " .. place.zone) or "") ..
-      (why and (" (" .. why .. ")") or "") .. ". /codex way again leads back to your step."))
+    ns.sayAs("quests", Q.plain("the arrow points to " .. place.name .. (place.hint or "") .. (place.zone and (" in " .. place.zone) or "") ..
+      (why and (" (" .. why .. ")") or "") .. "." .. (place.back or " /codex way again leads back to your step.")))
   else
     ns.sayAs("quests", Q.plain(place.name .. (place.zone and (" is in " .. place.zone) or "") ..
       string.format(" at %.1f, %.1f", place.x, place.y) .. ": the arrow shows with the step window."))
@@ -766,6 +781,8 @@ local function errandDone()
     ns.questRefresh()
   end
 end
+-- Opening a mailbox, the bank, the auction house, a stable or a flight map (ServiceFinder.lua).
+ns.questErrandReached = function() errandDone() end
 
 local function paintArrow()
   arrowGoal = nil
@@ -858,7 +875,7 @@ local function paintArrow()
       -- every leg shows how far it is: a road's gate or a zone hub's flight master too
       arrowCaption = travel .. (distance ~= "" and ("\n" .. distance) or "")
     elseif goal.errand then
-      arrowCaption = Q.plain(goal.npc) .. "\n" .. distance
+      arrowCaption = Q.plain(goal.label or goal.npc) .. "\n" .. distance
     else
       arrowCaption = travel or (distance .. which)
     end
@@ -2468,8 +2485,13 @@ function ns.questRefresh()
     local skipBoss = boss and Q.bossSkipLabel(row.step)
     nextButton.codexLabel = skipBoss or (choosing or eliteAsk) and "Skip" or boss and "Mark defeated" or "Next"
     nextButton:SetLabel(choosing and "Skip run" or (nextButton.codexLabel == "Next" and "Next step" or nextButton.codexLabel), true)
+    local find = ns.services and not ns.db().noServiceButton
+    viewer.findButton:SetShown(find and true or false)
+    if find then ns.services.paintButton(viewer.findButton) end
     runButton:SetShown(run ~= nil)
-    local buttonWidth = run and 190 or 222
+    runButton:ClearAllPoints()
+    runButton:SetPoint("BOTTOMLEFT", find and 206 or 238, 12)
+    local buttonWidth = (run and 190 or 222) - (find and 32 or 0)
     nextButton:SetWidth(skipBoss and buttonWidth - 114 or buttonWidth)
     viewer.markBoss:SetShown(skipBoss ~= nil and skipBoss ~= false)
     if run then
@@ -3172,6 +3194,7 @@ function ns.startQuestGuide()
     end)
   end
   ns.startQuestParty()
+  if ns.startServiceFinder then ns.startServiceFinder() end
   ns.every(0.25, function()
     if not Q.guideEnabled() then recordFlight(); return end
     tickFlight()

@@ -1,5 +1,12 @@
 # Leveling Codex
 
+## v0.38.2
+
+- **Find the nearest service from the step window.** A new **Find** button (the magnifier) sits beside Next step. Click it for a list of what's nearby: repair, vendor, food and drink, innkeeper, mailbox, flight master, your class trainer, a trainer for each of your professions, weapon master, riding trainer (from level 38), stable master for hunters, reagents for casters, poisons for rogues, general goods, bank and auction house. Each row shows the closest one and how far it is. Pick one and the arrow, map pin and minimap lead you there as a side trip; your step comes back once you talk to them or arrive. Pick the same service again for the next closest. Right-click Find (or **Back to my step** in the list) to go back to your step at once.
+- The same list is on the Quests tab's **Step** page (handy with a controller), and `/codex find repair` (or vendor, inn, mail, flight, trainer, bank, auction...) works from chat.
+- **It learns as you play.** Forever's own zones (the Riverglades, Zephras Isle, Shen'dralas, Mount Hyjal) aren't in the usual NPC lists, so the Codex remembers each vendor, trainer, innkeeper, banker, auctioneer, stable master and mailbox you use there and finds them next time.
+- Settings > Questing > **Show the Find button** hides the button if you don't want it.
+
 ## v0.38.1
 
 - **Warriors: Battle Shout and Demoralizing Shout have a button each again.** The combined Shout button only cast Battle Shout in a fight once you cleared your target, which is no good while tanking, and from level 24 it never cast Demoralizing Shout at all (it checked for the first rank, which the game forgets once you learn the second). Battle Shout keeps its button (LT + Up / G); Demoralizing Shout gets the new **Demo Shout** macro from level 14 (LT + Down / Shift+G). Your Battle Shout macro updates itself; run `/codex macros` to make Demo Shout. The Codex's macro check now refuses that kind of rank check.

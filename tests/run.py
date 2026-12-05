@@ -293,7 +293,7 @@ def data_checks():
     prof_errors, prof_warnings = prof_shape_checks()
     game_errors, game_warnings = game_checks()
     choice_errors, choice_warnings = quest_choice_checks()
-    return (errors + prof_errors + game_errors + quest_mob_checks() + quest_npc_checks() + quest_shop_checks() + quest_danger_checks()
+    return (errors + prof_errors + game_errors + quest_mob_checks() + quest_npc_checks() + quest_shop_checks() + quest_danger_checks() + quest_service_checks()
             + quest_flight_checks() + recipe_data_checks() + choice_errors + quest_reward_checks() + release_notes_checks() + talent_tree_checks()
             + talent_path_checks() + path_macro_checks(),
             warnings + prof_warnings + game_warnings + choice_warnings)
@@ -451,6 +451,45 @@ def quest_danger_checks():
             values = list(spots.values()) if lupa.lua_type(spots) == "table" else []
             if not values or len(values) % 2 or any(not isinstance(v, (int, float)) or not 0 <= v <= 100 for v in values):
                 errors.append(where + ": spots must be x, y pairs in 0-100")
+    return errors
+
+
+def quest_service_checks():
+    """QuestServiceData.lua (tools/questservices.py): { name, map, x, y, faction, services, teaches } rows and
+    mailboxes per map, for the step window's Find button; Innkeeper Farley in Goldshire is an innkeeper."""
+    errors = []
+    path = os.path.join(ROOT, "QuestServiceData.lua")
+    if not os.path.exists(path):
+        return ["quest services: QuestServiceData.lua missing"]
+    lua = lupa.LuaRuntime(unpack_returned_tuples=True, encoding="utf-8")
+    ns = lua.table()
+    lua.execute("local f = ...; f('LevelingCodex', select(2, ...))",
+                lua.eval("loadstring")(open(path, encoding="utf-8").read()), ns)
+    rows, mail = ns["serviceNPCs"], ns["serviceMailboxes"]
+    if lupa.lua_type(rows) != "table" or lupa.lua_type(mail) != "table":
+        return ["quest services: QuestServiceData.lua sets no ns.serviceNPCs / ns.serviceMailboxes"]
+    farley = False
+    for r in rows.values():
+        name, map_id, x, y, faction, letters, teaches = (r[i] for i in range(1, 8))
+        where = "quest services %s" % (name,)
+        if not isinstance(name, str) or not name.strip() or any(ord(c) > 127 for c in name):
+            errors.append(where + ": bad name")
+        if not isinstance(map_id, int) or not all(isinstance(v, (int, float)) and 0 < v < 100 for v in (x, y)):
+            errors.append(where + ": bad spot")
+        if faction not in ("A", "H", "AH"):
+            errors.append(where + ": bad faction %r" % (faction,))
+        if not isinstance(letters, str) or not letters or set(letters) - set("RVFIBASGONT"):
+            errors.append(where + ": bad services %r" % (letters,))
+        if not isinstance(teaches, str) or bool(teaches) != ("T" in (letters or "")):
+            errors.append(where + ": a trainer names what it teaches, nothing else does")
+        if name == "Innkeeper Farley" and map_id == 1429 and "I" in letters:
+            farley = True
+    if not farley:
+        errors.append("quest services: Innkeeper Farley (Elwynn Forest) is no innkeeper")
+    for map_id, spots in mail.items():
+        values = list(spots.values()) if lupa.lua_type(spots) == "table" else []
+        if not isinstance(map_id, int) or not values or len(values) % 2:
+            errors.append("quest services: mailboxes on %s must be x, y pairs" % (map_id,))
     return errors
 
 
@@ -1130,7 +1169,7 @@ def main():
                              "questCarriedTurninNotTaken", "questCarriedTurninCarried",
                              "questStepTypes", "questTrainStep", "questTrainVisit", "questTrainPassed", "questPrereqPassed", "questBuyItems", "questBuyUsedUp", "questBuyNotSkipped", "questUiHidden", "questFreshProgress", "arrowMove", "arrowArrival", "arrowColor", "minimapPins", "minimapRoute", "minimapPath", "guideRowsLong", "guideRowsFade", "worldMapPins", "worldMapLine", "guideRewards", "questDuskwoodFlanks", "stepProgress", "stepPolish", "questTabViews", "questWaypoints", "questWindowExtras",
                              "questArrowTimes", "questTracker", "questSetup", "questPreviewAhead", "questDanger", "questParty", "questPartySync", "questPartyGoal", "questPartyChat", "questPartyChatSteps", "questPartyHeartbeat", "questPartyTab", "questPartyShare", "questPartyCatchUp", "questPartyTogether", "questPartySurnames",
-                             "questFlightPlan", "questFlightLearn", "questFlightGap", "questFlightZone", "questBoatNotNeeded", "questTeleportArrival", "questFlightHub", "questFlightBack", "questFlightMorbent", "questNearOtherMap", "questKodoRoundupAccept", "questFavorForKrazek", "questStayInDesolace", "questStayInDesolaceLogin", "questLoginSameChapter", "questPlaceRestore", "questPlaceShifted", "questPlaceResync", "questArrowInsideZone", "questRoadPassed",
+                             "questFlightPlan", "serviceFinder", "questFlightLearn", "questFlightGap", "questFlightZone", "questBoatNotNeeded", "questTeleportArrival", "questFlightHub", "questFlightBack", "questFlightMorbent", "questNearOtherMap", "questKodoRoundupAccept", "questFavorForKrazek", "questStayInDesolace", "questStayInDesolaceLogin", "questLoginSameChapter", "questPlaceRestore", "questPlaceShifted", "questPlaceResync", "questArrowInsideZone", "questRoadPassed",
                              "questDarkshireStranglethornHandoff", "questDarkshirePantherSuggestion", "questDarkshireSouthshorePreview", "questDungeonChoice",
                              "questBossSteps", "dungeonFocusShare", "questStockadeBossGuide", "questDungeonEncounterGuides",
                              "questEntrancePath", "questEliteAsk", "questEliteInLog", "questEliteModes",

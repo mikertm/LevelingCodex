@@ -1832,6 +1832,8 @@ renderers.settings = function()
       "In combat the step window drops to 30% so it's out of your way; the mouse over it brings it back.")
     tick("Compact step window", db.questCompact, function() db.questCompact = not db.questCompact; ns.questRefresh() end,
       "Only the step's title, a thin progress bar and the buttons: for small screens. The corner button switches it too.")
+    tick("Show the Find button", not db.noServiceButton, function() db.noServiceButton = not db.noServiceButton; ns.questRefresh() end,
+      "A small button beside Quests on the step window: the arrow leads to the nearest repair, vendor, innkeeper, mailbox, trainer, bank... and back to your step. /codex find works too.")
   end }
   sections[#sections + 1] = { "QUEST HELPERS", "Questing", function()
     local providerKey = ns.questSupport.keyName()
@@ -2516,6 +2518,7 @@ local function closeWithEsc(f)
   f:HookScript("OnHide", escapeBind)
   if f:IsShown() then escapeBind(f) end
 end
+ns.closeWithEsc = closeWithEsc -- other popups (ServiceFinder.lua's menu)
 
 local function makeFrame()
   frame = A.frame("Frame", "LevelingCodexFrame", UIParent)
