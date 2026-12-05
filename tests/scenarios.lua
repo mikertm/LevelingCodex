@@ -18760,6 +18760,58 @@ function S.questBoatNotNeeded()
   check(row and (row.step.type == "boat" or row.step.type == "getfp"), "at Ratchet the dock steps come back: " .. tostring(row and row.step.type))
 end
 
+-- Reputation guides (2026-12-05): Quests > Guides > Reputation lists your faction's guides with
+-- your standing; a rep step finishes at its standing; a repeatable quest comes round again until
+-- its standing is reached.
+function S.repGuides()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 59, 1452, 49.9, 9.9
+  MOCK.questLog = {}
+  S.login()
+  slash("quests")
+  guidesView("Reputation")
+  check(questText(win(), "Timbermaw Hold") and questText(win(), "Wintersaber Trainers") and questText(win(), "Stormwind City"),
+    "the Reputation view lists the Alliance reputation guides")
+  check(not questText(win(), "Rumstag Proudstrider") and not questText(win(), "Darkspear Trolls"), "and no Horde capital")
+  check(questText(win(), "Not met yet"), "a faction you haven't met says so")
+  guidesView("Special")
+  check(not questText(win(), "Timbermaw Hold"), "reputation guides stay out of the Special view")
+  if type(GetFactionInfoByID) ~= "function" then return end
+  MOCK.setStanding(589, "Wintersaber Trainers", 4, 200)
+  guidesView("Reputation")
+  check(questText(win(), "Neutral  200 / 3,000"), "the row shows your standing")
+  click(win(), "Wintersaber Trainers")
+  click(win(), "Follow this guide")
+  MOCK.advance(0.5)
+  local Q = MOCK.ns.quests
+  local function at() local row = Q.current(); return row and row.section.id .. ":" .. row.step.type .. ":" .. tostring(row.step.quest) end
+  check(at() == "rep-wintersaber:accept:4970", "the guide starts at Frostsaber Provisions: " .. tostring(at()))
+  MOCK.questLog = { { questID = 4970, isComplete = true, objectives = {} } }
+  MOCK.event("QUEST_ACCEPTED", 4970)
+  MOCK.advance(1)
+  check(at() == "rep-wintersaber:turnin:4970", "with the meat it's the hand-in: " .. tostring(at()))
+  MOCK.questLog = {}
+  MOCK.event("QUEST_TURNED_IN", 4970)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  check(at() == "rep-wintersaber:accept:4970", "a repeatable quest comes round again: " .. tostring(at()))
+  MOCK.setStanding(589, "Wintersaber Trainers", 4, 1600)
+  MOCK.advance(1)
+  check(at() == "rep-wintersaber:accept:5201", "past 1,500 into Neutral it moves on to Winterfall Intrusion: " .. tostring(at()))
+  MOCK.setStanding(589, "Wintersaber Trainers", 8, 0)
+  MOCK.advance(1)
+  check(not (at() or ""):find("^rep%-wintersaber"), "at Exalted the guide is finished: " .. tostring(at()))
+  -- a rep step's detail: standing, what's left, what your bags hold
+  MOCK.setStanding(576, "Timbermaw Hold", 7, 100)
+  MOCK.bags[21383] = 12
+  local last
+  for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
+    if section.id == "rep-timbermaw" then last = section.steps[#section.steps] end
+  end
+  local text = Q.detail(last)
+  check(text:find("Standing: Revered, 100 / 21,000.", 1, true) and text:find("20,900 reputation to Exalted.", 1, true)
+    and text:find("You have 12; about 2,078 more to go.", 1, true), "the step says where you stand and how many beads: " .. text)
+  MOCK.bags[21383] = nil
+end
 function S.questFavorForKrazek()
   MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 37, 1434, 27.0, 77.3
   for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do

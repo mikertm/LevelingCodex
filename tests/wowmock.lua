@@ -70,12 +70,26 @@ for _, event in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "
   "UI_INFO_MESSAGE", "PLAYER_GUILD_UPDATE", "UPDATE_BATTLEFIELD_SCORE", "MAIL_SHOW", "MAIL_CLOSED", "MAIL_INBOX_UPDATE", "UI_ERROR_MESSAGE",
   "AUCTION_HOUSE_PURCHASE_COMPLETED", "PLAYER_UPDATE_RESTING", "PLAYER_MOUNT_DISPLAY_CHANGED", "NAME_PLATE_UNIT_ADDED",
   "UPDATE_MOUSEOVER_UNIT", "CHAT_MSG_WHISPER", "CHAT_MSG_WHISPER_INFORM", "TRADE_ACCEPT_UPDATE", "TRADE_CLOSED",
-  "PARTY_INVITE_REQUEST", "PLAYER_FLAGS_CHANGED", "EQUIP_BIND_CONFIRM" }) do
+  "PARTY_INVITE_REQUEST", "PLAYER_FLAGS_CHANGED", "EQUIP_BIND_CONFIRM", "UPDATE_FACTION" }) do
   MOCK.knownEvents[event] = true
   table.insert(MOCK.optionalEvents, event)
 end
 
 MOCK.questLog, MOCK.questDone = {}, {}
+-- Reputation: MOCK.factions[id] = { name, standing (1-8), value (into the standing) }.
+MOCK.factions = {}
+local STANDING_BASE = { -42000, -6000, -3000, 0, 3000, 9000, 21000, 42000 }
+local STANDING_SIZE = { 36000, 3000, 3000, 3000, 6000, 12000, 21000, 1000 }
+function GetFactionInfoByID(id)
+  local f = MOCK.factions[id]
+  if not f then return nil end
+  local base = STANDING_BASE[f.standing]
+  return f.name, "", f.standing, base, base + STANDING_SIZE[f.standing], base + (f.value or 0)
+end
+function MOCK.setStanding(id, name, standing, value)
+  MOCK.factions[id] = { name = name, standing = standing, value = value or 0 }
+  MOCK.event("UPDATE_FACTION")
+end
 MOCK.questMap, MOCK.questX, MOCK.questY, MOCK.facing = 1429, 48, 43, 0
 C_QuestLog = {
   GetNumQuestLogEntries = function() return #MOCK.questLog end,
@@ -2423,7 +2437,7 @@ function MOCK.drag(f, dx, dy)
 end
 
 -- Remove the APIs a careful addon must not rely on.
-local OPTIONAL = { "Settings", "JoinTemporaryChannel", "GetChannelName", "LeaveChannelByName", "C_Timer", "C_Spell", "GetSpellInfo", "GetNumSpellTabs", "GetSpellTabInfo", "GetSpellBookItemName", "BackdropTemplateMixin", "CLASS_ICON_TCOORDS", "C_Texture", "SetPortraitToTexture",
+local OPTIONAL = { "GetFactionInfoByID", "Settings", "JoinTemporaryChannel", "GetChannelName", "LeaveChannelByName", "C_Timer", "C_Spell", "GetSpellInfo", "GetNumSpellTabs", "GetSpellTabInfo", "GetSpellBookItemName", "BackdropTemplateMixin", "CLASS_ICON_TCOORDS", "C_Texture", "SetPortraitToTexture",
   "GetPhysicalScreenSize",
   "C_ClassTalents", "C_Traits", "GetBuildInfo", "C_AddOns", "GetFileIDFromPath", "EnumerateFrames", "hooksecurefunc",
   "CreateColor", "GetMinimapShape", "PlaySound", "GetMacroInfo", "GetNumMacros", "C_Minimap", "UnitIsDeadOrGhost",

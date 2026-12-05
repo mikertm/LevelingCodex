@@ -23,6 +23,7 @@ local function pill(text, x, y, w, color, h) return K.pill(U, text, x, y, w, col
 
 local function guideStyle(section)
   if section.category == "dungeon" then return "Dungeon", "Interface\\Icons\\INV_Misc_Head_Dragon_01", { 0.75, 0.65, 1 } end
+  if section.rep then return "Reputation", "Interface\\Icons\\INV_Scroll_05", C.gold end
   if section.category == "special" then return "Special chain", "Interface\\Icons\\INV_Misc_Key_14", C.gold end
   if section.class or section.side then return "Class quest", "Interface\\Icons\\INV_Misc_Book_11", C.green end
   return section.alternate and "Alternate route" or "Leveling route", "Interface\\Icons\\INV_Misc_Map_01", C.accent
@@ -330,7 +331,7 @@ end
 local function showGuide(section, row, from)
   if from == nil and sub == "packs" then from = "packs" end
   if not librarySection then
-    board.libraryScroll = (sub == "packs" or sub == "guides" and guideView == "special") and U.scrollOffset() or nil
+    board.libraryScroll = (sub == "packs" or sub == "guides" and (guideView == "special" or guideView == "rep")) and U.scrollOffset() or nil
   end
   librarySection, pageFrom = section, from
   board.section, board.leg, board.stepPage, board.phase, board.bosses, board.bossPreview = nil, nil, 1, nil, nil, nil
@@ -1132,6 +1133,55 @@ local function specialGuideList(list, rows, y)
   return y
 end
 
+-- Quests > Guides > Reputation: a row per reputation guide with your standing now and its goal.
+local function repGuideList(list, rows, y)
+  local byGuide = {}
+  for _, section in ipairs(list) do byGuide[section] = {} end
+  for _, row in ipairs(rows) do
+    local guide = byGuide[row.section]
+    if guide then guide[#guide + 1] = row end
+  end
+  U.rect(0, y, W, 26, C.panel)
+  U.T("FACTION", 40, y + 6, W - 288, "label", C.gold)
+  U.T("YOUR STANDING", W - 236, y + 6, 140, "label", C.gold)
+  U.T("GOAL", W - 84, y + 6, 60, "label", C.gold)
+  y = y + 28
+  for i, section in ipairs(list) do
+    local status, done, total = Q.sectionStatus(section, board.suggestions, byGuide[section])
+    local goal
+    for _, step in ipairs(section.steps) do
+      if step.type == "rep" and step.faction == section.rep then goal = step.standing end
+    end
+    local st = Q.standing(section.rep)
+    local _, file = guideStyle(section)
+    local h = U.T(Q.plain(section.title), 40, y + 6, W - 292, "body", C.light) + 12
+    h = h + U.T("Levels " .. section.levels[1] .. "-" .. section.levels[2] .. (section.reward and ("  -  " .. Q.plain(section.reward)) or ""),
+      40, y + h - 4, W - 292, "small", C.dim)
+    h = math.max(44, h)
+    U.rect(0, y, W, h, (status == "current" or i % 2 == 0) and C.panel or C.wash)
+    U.rect(0, y + h - 1, W, 1, C.edgeSoft, "border")
+    if status == "current" then U.rect(0, y, 3, h, C.accent, "border", 1) end
+    glyph(file, 9, y + 10, 20)
+    local reached = st and goal and Q.repReached(st, goal)
+    if st then
+      local text = st.standing == 8 and "Exalted" or (st.label .. "  " .. ns.thousands(st.value) .. " / " .. ns.thousands(st.size))
+      U.T(text, W - 236, y + 8, 140, "small", reached and C.green or C.light)
+      progressBar(W - 236, y + 26, 130, st.standing == 8 and 1 or st.value, st.standing == 8 and 1 or st.size,
+        reached and C.green or C.accent)
+    else
+      U.T("Not met yet", W - 236, y + 8, 140, "small", C.dim)
+    end
+    U.T(goal and Q.STANDINGS[goal] or "-", W - 84, y + 8, 60, "small", reached and C.green or C.gold)
+    U.T(">", W - 24, y + 9, 16, "body", C.gold, "CENTER")
+    local tip = st and ("You are " .. st.label .. " with " .. st.name .. ".") or "The game hasn't shown this faction to you yet."
+    U.hit(0, y, W, h, section.title, tip .. "\n" .. done .. " of " .. total .. " steps done.",
+      function() showGuide(section) end, section.title)
+    y = y + h + 2
+  end
+  if #list == 0 then y = y + emptyState(y, "No reputation guides", "Nothing here matches yet.", "Interface\\Icons\\INV_Scroll_05") end
+  return y
+end
+
 -- Quests > Packs: guide packs from other addons. The overview has a card per pack (a pack
 -- registered in parts under one title is one card), the pack you're following first; a pack's page
 -- puts the guides for your level first, then its guides folded by group (the pack's `group`, else
@@ -1509,13 +1559,14 @@ local function routeBoard(rows, sections, level, dungeon)
   if librarySection then return guidePage(rows, librarySection) end
   local y = header(dungeon and "YOUR DUNGEON BOARD" or "CHOOSE YOUR ADVENTURE",
     dungeon and "Prepare. Group up. Go." or guideView == "special" and "Special guides"
+    or guideView == "rep" and "Reputation guides"
     or guideView == "all" and "Routes by level" or guideView == "class" and "Class quests" or "Routes for your level")
   if dungeon then
     y = y + dungeonChoices(0, y, W) + 12
     return tileGrid(Q.dungeons(), y, true, "dungeonPage")
   end
-  if guideView == "special" then U.pinListAction("Back to top", function() U.scrollTo(0) end) end
-  local labels, views = { "Your level", "All levels", "Special", "Class" }, { "level", "all", "special", "class" }
+  if guideView == "special" or guideView == "rep" then U.pinListAction("Back to top", function() U.scrollTo(0) end) end
+  local labels, views = { "Your level", "All levels", "Special", "Reputation", "Class" }, { "level", "all", "special", "rep", "class" }
   local lit = 1
   for i, view in ipairs(views) do if guideView == view then lit = i end end
   y = y + U.segments(0, y, W, labels, lit, function(i)
@@ -1525,23 +1576,24 @@ local function routeBoard(rows, sections, level, dungeon)
   U.questSearch(8, y, W - 100, draft, function(value) draft = value end, search)
   U.btn("Search", W - 80, y, 80, search)
   y = y + 34
-  local groups = { leveling = {}, special = {}, class = {}, dungeon = {}, packs = {} }
+  local groups = { leveling = {}, special = {}, rep = {}, class = {}, dungeon = {}, packs = {} }
   for _, section in ipairs(sections) do
-    local key = section.packID and "packs" or section.category or (section.side and "class" or "leveling")
+    local key = section.packID and "packs" or section.rep and "rep" or section.category or (section.side and "class" or "leveling")
     if groups[key] and not section.prepAlias then groups[key][#groups[key] + 1] = section end
   end
   if query:find("%S") then
     local found, matches = Q.find(query)
-    if guideView == "special" then
+    if guideView == "special" or guideView == "rep" then
+      local rep = guideView == "rep"
       local function wanted(section)
-        return section.category == "special" and not section.packID
+        return section.category == "special" and not section.packID and (not section.rep) == not rep
       end
       local list = {}
       for _, section in ipairs(found) do
         if wanted(section) then list[#list + 1] = section end
       end
       U.btn("Clear search", 0, y, 120, function() query, draft = "", ""; U.refreshTop() end)
-      y = specialGuideList(list, rows, y + 34)
+      y = (rep and repGuideList or specialGuideList)(list, rows, y + 34)
       local heading
       for _, row in ipairs(matches) do
         if wanted(row.section) and row.state ~= "filtered" then
@@ -1616,6 +1668,7 @@ local function routeBoard(rows, sections, level, dungeon)
   end
   local list = {}
   if guideView == "special" then return specialGuideList(groups.special, rows, y)
+  elseif guideView == "rep" then return repGuideList(groups.rep, rows, y)
   elseif guideView == "class" then list = groups.class
   else
     local suggested = {}

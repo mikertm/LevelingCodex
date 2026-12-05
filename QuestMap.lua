@@ -114,7 +114,7 @@ local KIND_STYLE = {
   kill = { "Kill", { 0.95, 0.45, 0.4 } }, collect = { "Collect", { 0.95, 0.65, 0.25 } },
   travel = { "Travel", { 0.4, 0.7, 1 } }, dungeon = { "Dungeon", { 0.7, 0.55, 1 } },
 }
-local OTHER_WORD = { note = "Note", train = "Train", grind = "Grind", abandon = "Abandon", use = "Use" }
+local OTHER_WORD = { note = "Note", train = "Train", grind = "Grind", abandon = "Abandon", use = "Use", rep = "Reputation" }
 -- A travel chip says the step's own verb, so a flight path or a boat keeps its meaning.
 local TRAVEL_WORD = { fly = "Fly", getfp = "Flight path", boat = "Boat", hearth = "Hearth", sethearth = "Bind" }
 

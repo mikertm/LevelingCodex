@@ -900,7 +900,7 @@ end
 local ACTION = { accept = "Accept", complete = "Complete", turnin = "Turn in", ["goto"] = "Travel",
   fly = "Fly", getfp = "Flight path", sethearth = "Bind hearthstone", hearth = "Hearth",
   boat = "Boat", train = "Train", buy = "Buy", use = "Use", grind = "Level up", dungeon = "Dungeon", note = "Note",
-  abandon = "Abandon", collect = "Collect", plan = "Dungeon ahead", boss = "Boss", elite = "Elite quest" }
+  abandon = "Abandon", collect = "Collect", plan = "Dungeon ahead", boss = "Boss", elite = "Elite quest", rep = "Reputation" }
 
 function Q.label(step)
   if step.type == "hearth" and step.bind then return "Return to " .. step.bind end
@@ -948,6 +948,34 @@ local function addGoals(out, entry, index, fallback, incompleteOnly, small, inde
     if b then out[#out + 1] = b; n = n + 1 end
   end
   return n
+end
+
+-- A reputation step's detail: where you stand, what's left, and what your bags are worth.
+function Q.repLines(step)
+  local lines = {}
+  local toGo, st = Q.repToGo(step)
+  local target = Q.STANDINGS[step.standing or 0] or "the goal"
+  if not st then
+    lines[1] = "Your standing with " .. (step.factionName or "this faction") .. " isn't known yet: open the Reputation pane once."
+    return lines
+  end
+  if st.standing == 8 then
+    lines[1] = "Standing: Exalted."
+  else
+    lines[1] = "Standing: " .. st.label .. ", " .. ns.thousands(st.value) .. " / " .. ns.thousands(st.size) .. "."
+  end
+  if toGo and toGo > 0 then
+    lines[#lines + 1] = ns.thousands(toGo) .. " reputation to " .. target .. (step.value and step.value > 0 and " " .. ns.thousands(step.value) or "") .. "."
+    local per = step.per
+    if per and per[1] and per[2] and step.itemName then
+      local have = step.item and Q.itemCount(step.item) or 0
+      local hands = math.ceil(toGo / per[2])
+      local need = hands * per[1]
+      lines[#lines + 1] = per[1] .. " " .. step.itemName .. " = " .. per[2] .. " reputation. You have " .. have
+        .. (have >= need and ": enough to get there." or "; about " .. ns.thousands(need - have) .. " more to go.")
+    end
+  end
+  return lines
 end
 
 -- XP for grind steps: the last five kills (CHAT_MSG_COMBAT_XP_GAIN) estimate the kills left.
@@ -1127,6 +1155,9 @@ function Q.detailBlocks(step, requiredFor, withStickies, focus)
   if have then add(itemGoal("In your bags", have, need, false, "You have " .. have .. "/" .. need .. ".")) end
   if step.type == "grind" and step.level then
     for _, line in ipairs(grindLines(step, level)) do add({ kind = "info", text = line }) end
+  end
+  if step.type == "rep" then
+    for _, line in ipairs(Q.repLines(step)) do add({ kind = "info", text = line }) end
   end
   if focus then return out end
   local danger = withStickies and dangerText(step)
@@ -3221,7 +3252,8 @@ function ns.startQuestGuide()
     "QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_COMPLETE", "HEARTHSTONE_BOUND", "PLAYER_BIND_CHANGED",
     "GOSSIP_SHOW", "QUEST_GREETING", "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED",
     "PLAYER_XP_UPDATE", "CHAT_MSG_COMBAT_XP_GAIN", "QUEST_FINISHED", "ENCOUNTER_START", "ENCOUNTER_END", "BOSS_KILL",
-    "PLAYER_REGEN_DISABLED", "MERCHANT_SHOW", "TRAINER_SHOW", "TRAINER_CLOSED", "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB" }) do
+    "PLAYER_REGEN_DISABLED", "MERCHANT_SHOW", "TRAINER_SHOW", "TRAINER_CLOSED", "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB",
+    "UPDATE_FACTION" }) do
     pcall(events.RegisterEvent, events, ev)
   end
   events:SetScript("OnEvent", function(_, ...) handle(...) end)

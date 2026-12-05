@@ -224,6 +224,7 @@ local function addBossRows(section, first)
   end
 end
 
+Q.repeatable = {}
 local function buildRoute()
   local faction = try(UnitFactionGroup, "player")
   local _, raceToken = try(UnitRace, "player")
@@ -261,6 +262,7 @@ local function buildRoute()
             questNames[step.quest] = step.name
           end
           if step.quest and type(step.elite) == "string" and not section.side then eliteQuests[step.quest] = step.elite end
+          if step.quest and step.repeatable then Q.repeatable[step.quest] = true end
           if step.quest then
             -- A story chain: links where a quest has exactly one prerequisite and one follow-up.
             local pre = step.chain and #step.chain == 1 and step.chain[1]
@@ -479,7 +481,61 @@ end
 -- Step gates: `maxLevel` (skipped above it), `profession` + optional `skill` (filtered without the
 -- profession, blocked below the skill), `ifOnQuest` (only while that quest is in your log),
 -- `ifDone` (only once it's turned in) and `unlessDone` (skipped once it's turned in).
+-- Reputation: standings 1 (Hated) to 8 (Exalted) and where each starts, counted from Neutral.
+Q.STANDINGS = { "Hated", "Hostile", "Unfriendly", "Neutral", "Friendly", "Honored", "Revered", "Exalted" }
+Q.STANDING_BASE = { -42000, -6000, -3000, 0, 3000, 9000, 21000, 42000 }
+Q.STANDING_SIZE = { 36000, 3000, 3000, 3000, 6000, 12000, 21000, 1000 }
+
+local function standingFrom(name, standing, total)
+  standing, total = tonumber(standing), tonumber(total)
+  if not standing or standing < 1 or standing > 8 then return nil end
+  local base = Q.STANDING_BASE[standing]
+  total = total or base
+  return { name = name, standing = standing, label = Q.STANDINGS[standing], total = total,
+    value = math.max(0, total - base), size = Q.STANDING_SIZE[standing] }
+end
+
+-- Your standing with a faction (its ID, else its name in the reputation list): { name, standing,
+-- label, total (from Neutral), value (into the standing), size }, or nil when the client can't say.
+function Q.standing(faction, factionName)
+  if faction and C_Reputation and type(C_Reputation.GetFactionDataByID) == "function" then
+    local d = try(C_Reputation.GetFactionDataByID, faction)
+    if type(d) == "table" and d.reaction and d.name then
+      local total = tonumber(d.currentStanding)
+      return standingFrom(d.name, d.reaction, total)
+    end
+  end
+  if faction and type(GetFactionInfoByID) == "function" then
+    local ok, name, _, standing, _, _, value = pcall(GetFactionInfoByID, faction)
+    if ok and name and standing then return standingFrom(name, standing, value) end
+  end
+  if factionName and type(GetNumFactions) == "function" and type(GetFactionInfo) == "function" then
+    for i = 1, tonumber(try(GetNumFactions)) or 0 do
+      local ok, name, _, standing, _, _, value = pcall(GetFactionInfo, i)
+      if ok and name == factionName then return standingFrom(name, standing, value) end
+    end
+  end
+end
+
+-- Has `st` (Q.standing) reached `standing` (1-8), `value` into it?
+function Q.repReached(st, standing, value)
+  if not st or not standing then return false end
+  local want = (Q.STANDING_BASE[standing] or 0) + (value or 0)
+  return st.total >= want
+end
+
+-- Reputation still to earn for a rep step (nil when the standing can't be read).
+function Q.repToGo(step)
+  local st = Q.standing(step.faction, step.factionName)
+  if not st or not step.standing then return nil, st end
+  local want = (Q.STANDING_BASE[step.standing] or 0) + (step.value or 0)
+  return math.max(0, want - st.total), st
+end
+
 local function gated(s)
+  if s.untilStanding and s.faction and Q.repReached(Q.standing(s.faction, s.factionName), s.untilStanding, s.untilValue) then
+    return "skipped"
+  end
   if s.maxLevel and level > s.maxLevel then return "skipped" end
   if s.profession and ns.profSkill then
     local skill, _, unseen = ns.profSkill(s.profession)
@@ -585,6 +641,13 @@ local function state(row, skips, blockedQuests, later, map, x, y)
   local gate = gated(s)
   if gate then return gate end
   if s.type == "abandon" and not (s.quest and log[s.quest]) then return "done" end
+  -- A reputation step: done once your standing reaches it (and stays done: standing only moves on).
+  if s.type == "rep" then
+    local toGo = Q.repToGo(s)
+    if toGo == 0 then visited[row.key] = true; return "done" end
+    if visited[row.key] then return "done" end
+    return "pending"
+  end
   if (s.type == "collect" or s.type == "buy") and (s.item or s.items) then
     -- Items get handed in and used up: once a later step of its guide is done (a reload after the
     -- hand-in finds empty bags), the errand is behind you.
@@ -1582,7 +1645,8 @@ function Q.update(event, id, newLevel)
     end
   end
   level = newLevel or UnitLevel("player") or 1
-  if event == "QUEST_TURNED_IN" and id then liveDone[id] = true end
+  -- A repeatable quest (a reputation guide's hand-in) can be taken again: it never counts as done.
+  if event == "QUEST_TURNED_IN" and id and not Q.repeatable[id] then liveDone[id] = true end
   if event == "QUEST_REMOVED" and id then
     removed[id] = true
     for _, row in ipairs(steps) do

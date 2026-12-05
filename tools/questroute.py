@@ -13,12 +13,13 @@ from pathlib import Path
 
 QUEST_TYPES = {"accept", "complete", "turnin"}
 TRAVEL_TYPES = {"goto", "fly", "getfp", "sethearth", "hearth", "boat"}
-STEP_TYPES = QUEST_TYPES | TRAVEL_TYPES | {"train", "buy", "use", "grind", "dungeon", "note", "abandon", "collect"}
+STEP_TYPES = QUEST_TYPES | TRAVEL_TYPES | {"train", "buy", "use", "grind", "dungeon", "note", "abandon", "collect", "rep"}
 STEP_FIELDS = {"type", "bind", "item", "startItem", "breadcrumb", "quest", "name", "npc", "map", "x", "y", "level", "min", "text",
                "class", "race", "optional", "dungeon", "chain", "forever", "objectives", "objectiveIndex", "flight", "suggest", "also",
                "phase", "uncertain", "guide", "xp", "mobs", "logOnly", "count", "items", "skipOn", "maxLevel",
                "profession", "skill", "ifOnQuest", "ifDone", "unlessDone", "sticky", "points", "nearest", "path", "drop",
-               "elite", "recoverNearby", "ifItems", "ifReady"}
+               "elite", "recoverNearby", "ifItems", "ifReady",
+               "faction", "factionName", "standing", "value", "untilStanding", "untilValue", "per", "itemName", "repeatable"}
 ROOT = Path(__file__).resolve().parent.parent
 ROUTE = ROOT / "QuestData.lua"
 CLASS_ROUTE = ROOT / "QuestClassData.lua"
@@ -251,6 +252,15 @@ def audit(data, ref, cap=20):
                     index = step["objectiveIndex"]
                     if kind != "complete" or type(index) is not int or index < 1:
                         fail(where, "objectiveIndex must be a positive quest log objective index on a complete step")
+                if kind == "rep" and not (type(step.get("faction")) is int and ascii_text(step.get("factionName"))
+                                          and type(step.get("standing")) is int and 1 <= step["standing"] <= 8):
+                    fail(where, "a rep step needs faction (ID), factionName and standing (1-8)")
+                if "untilStanding" in step and not (type(step.get("faction")) is int
+                                                    and type(step["untilStanding"]) is int and 1 <= step["untilStanding"] <= 8):
+                    fail(where, "untilStanding needs the step's faction and a standing 1-8")
+                if "per" in step and not (kind == "rep" and isinstance(step["per"], list) and len(step["per"]) == 2
+                                          and all(type(n) is int and n > 0 for n in step["per"]) and ascii_text(step.get("itemName"))):
+                    fail(where, "per = { count, reputation } belongs on a rep step with itemName")
                 if kind == "abandon" and not quest:
                     fail(where, "an abandon step needs its quest")
                 if kind in ("collect", "buy") and "count" in step and (type(step["count"]) is not int or step["count"] < 1):
@@ -298,7 +308,9 @@ def audit(data, ref, cap=20):
                 if not isinstance(chain, list) or any(type(q) is not int or q not in ids for q in chain):
                     fail(where, "chain has an unknown prerequisite")
                     continue
-                if (quest is not None or kind in QUEST_TYPES) and (type(quest) is not int or quest not in ids):
+                # Repeatable quests have no QuestV2 row (the game keeps no bit for them).
+                if (quest is not None or kind in QUEST_TYPES) and (type(quest) is not int
+                                                                   or quest not in ids and not step.get("repeatable")):
                     fail(where, f"unknown quest ID {quest}")
                     continue
                 if kind in {"fly", "getfp"} and step.get("flight") not in flights:
