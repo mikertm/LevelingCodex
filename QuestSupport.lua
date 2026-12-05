@@ -324,7 +324,7 @@ function M.nearest(step, map, x, y)
   for _, spot in ipairs(candidates) do
     local _, yards = Q.vector(spot, map, x, y)
     if yards then
-      local here = yards <= Q.arrived()
+      local here = yards <= Q.arrived("spawn")
       if here then visited[spot] = t end
       if not anyYards or yards < anyYards then any, anyYards = spot, yards end
       local fresh = here or not visited[spot] or t - visited[spot] >= VISITED_FOR

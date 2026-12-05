@@ -359,7 +359,7 @@ function Q.travelLeg(step, map)
   if pointing then
     local _, yards = Q.worldVector(pointing, map, x, y)
     local name = short(pointing.name)
-    if yards and yards <= Q.arrived() then
+    if yards and yards <= Q.arrived("leg") then
       return leg(pointing), (Q.knownFlight(pointing.name) and "Flight master at " or "Learn the flight path at ") .. name
     end
     return leg(pointing), "Nearest flight master: " .. name
@@ -379,7 +379,7 @@ function Q.travelLeg(step, map)
     local missing = Q.flightUnlearned(step)
     if missing and missing ~= trip.to then onward = ", then ride to " .. short(missing.name) end
     local _, yards = Q.worldVector(trip.origin, map, x, y)
-    if yards and yards <= Q.arrived() then
+    if yards and yards <= Q.arrived("leg") then
       return leg(trip.origin), Q.knownFlight(trip.origin.name) and ("Fly to " .. to .. ": talk to the flight master" .. onward)
         or ("Learn this flight path, then fly to " .. to .. onward)
     end

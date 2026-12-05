@@ -866,6 +866,7 @@ do
 
   q(4442, "Purified!", 54, 49, 4441)
   q(5165, "Dousing the Flames of Protection", 55, 48, 5159)
+  q(91952, "The Source of the Corruption", 56, 54, 5165, true)
   q(5202, "A Strange Red Key", 55, 49)
   quest[5202].startItem = 13140
   q(5203, "Rescue From Jaedenar", 55, 49, 5202)
@@ -950,6 +951,7 @@ do
     finish(4261, at("Kayneth Stillwind", 85.24, 44.71, M.ashenvale), "Ride west into Ashenvale. Kayneth Stillwind waits at Forest Song."),
     action("goto", fw(nil, 51.2, 82.0), "Ride west through Ashenvale and north into Felwood to the Emerald Sanctuary."),
     finish(5165, greta), accept(5242, greta),
+    accept(91952, greta, "Greta also asks you to carry word of the corruption to Ketharas in Mount Hyjal. Keep it for the Hyjal chapter."),
     finish(5203, jessir), accept(5204, jessir),
     finish(3942, eridan),
     objective(5204, fw("Rakaiah", 38.3, 50.5), "Return to Shadow Hold and kill the succubus Rakaiah.", "Rakaiah"),

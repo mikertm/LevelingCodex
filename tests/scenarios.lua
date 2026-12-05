@@ -2481,9 +2481,8 @@ function S.minimapRoute()
   check(#line >= 5 and line[#line]:GetAlpha() < 0.6 * brightest(line, 1, #line - 2),
     "the line fades out toward the rim")
 
-  -- At the step (30 yd out, inside the 35 yd arrival; 52 px at 40 yd across, room for a line):
-  -- no line, and the pin pulses its ring once.
-  MOCK.viewRadius, MOCK.questY = 40, 44.24
+  -- At the step (6 yd out, inside the 8 yd arrival at an NPC): no line, and the pin pulses its ring once.
+  MOCK.viewRadius, MOCK.questY = 40, 43.2
   MOCK.advance(0.3)
   check(#shown(pins.dots) == 0, "on arrival the line stops")
   check(pins.current:IsShown() and pins.current.pulse and pins.current.pulse:IsPlaying(), "and the pin pulses")
@@ -5125,6 +5124,22 @@ function S.questEntrancePath()
   MOCK.advance(0.5)
   check(not questText(arrow, "way in") and questText(arrow, " yd"),
     "a point reached on the continent map counts; then the step's own spot")
+end
+
+-- Logging in (or hearthing) inside a cave beside the step: the way in is passed, not walked back to.
+function S.questPathIndoors()
+  local northshire
+  for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
+    if section.id == "northshire" then northshire = section end
+  end
+  table.insert(northshire.steps, 1, { type = "goto", text = "Talk to the hermit in the cave.", map = 1429,
+    x = 52, y = 47, path = { { 44, 47 } } })
+  MOCK.questX, MOCK.questY, MOCK.indoors = 52.8, 47, true
+  S.login()
+  local frame, arrow = questViewer(), LevelingCodexQuestArrow
+  MOCK.advance(0.5)
+  check(questText(frame, "Talk to the hermit") and not questText(arrow, "way in"),
+    "indoors beside the step, the arrow leads to it, not back out to the entrance")
 end
 
 -- The pace card: XP per hour, time to level, where this level's XP came from, finished levels.

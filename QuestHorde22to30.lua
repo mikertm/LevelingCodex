@@ -591,7 +591,7 @@ local needles = (function()
       "Kill Gravelsnout Diggers and Surveyors in the canyon south-east of the egg until one drops an Unrefined Ore Sample. Gibblesnik, a kobold near the egg, can drop it too.",
       "Unrefined Ore Sample"), { mobs = { "Gravelsnout Digger", "Gravelsnout Surveyor", "Gibblesnik" } }),
     along(objectiveAt(4841, tn(nil, 43.12, 36.86), "Kill Galak centaur in the camps north-west of Freewind.", "12 Galak Scouts", "10 Galak Wranglers", "6 Galak Windchasers"), 1197),
-    objectiveAt(1197, tn(nil, 42.0, 31.8), "Kill Galak Flame Guards at Splithoof Hold until one drops the Cloven Hoof.", "Cloven Hoof"),
+    objectiveAt(1197, tn("Ancient Brazier", 42.01, 31.51), "Enter the Splithoof Hold cave and follow it to the Ancient Brazier at the back. Take the Cloven Hoof from it; two Galak guards stand beside it.", "Cloven Hoof"),
     finish(4841, longhorn, "Return to Freewind Post."), accept(5064, longhorn),
     finish(1197, rau),
     finish(4821, hagar), accept(4865, hagar),

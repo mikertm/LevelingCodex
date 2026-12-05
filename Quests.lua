@@ -673,7 +673,7 @@ local function state(row, skips, blockedQuests, later, map, x, y)
     if dist and dist <= RADIUS and s.type == "fly" and Q.flightUnlearned and Q.flightUnlearned(s) then
       return "pending"
     end
-    if dist and dist <= RADIUS then
+    if dist and dist <= (s.type == "goto" and Q.ARRIVAL.goto or RADIUS) then
       visited[row.key] = true
       return "done"
     end
@@ -1795,7 +1795,13 @@ function Q.incomplete(id)
   local entry = log[id]
   if entry and not entry.ready and not turnedIn[id] then return entry end
 end
-function Q.arrived() return RADIUS end
+-- How close counts as "there", by what the arrow leads to (Michael, 2026-12-05: 35 yd felt too wide).
+-- npc = a step's NPC, object or spot (the arrow's "Arrived"); goto = a travel stop that finishes when
+-- reached; spawn = a nearest-spawn spot (mobs move); leg = a flight master or road gate on the way;
+-- point = a looping patrol point; corpse = your corpse (the game revives you within about 40 yd).
+-- No kind = the older, wider reach that a Fly/Hearth step and the catch-up checks still use.
+Q.ARRIVAL = { npc = 8, goto = 15, spawn = 20, leg = 12, point = 15, corpse = 25 }
+function Q.arrived(kind) return kind and Q.ARRIVAL[kind] or RADIUS end
 Q.FLY_TOWN = FLY_TOWN
 
 function Q.section(id)
@@ -2241,6 +2247,16 @@ local function pathWaypoint(step)
     local walked = 0
     while walked < count and pathPassed[pathKey(step, walked + 1)] do walked = walked + 1 end
     n = math.max(best, walked + 1)
+    -- Already inside (a login or a hearth into the cave): standing indoors closer to the step
+    -- than to any point of its way in, the step is the goal. Outdoors a spot above a cave
+    -- (Sunnyglade over Claire) is close on the map too, so it needs the indoor flag.
+    if Q.try(IsIndoors) then
+      local d = yardsTo(step, map, x, y)
+      if d and d <= PATH_JOIN and (not bestDist or d < bestDist) then
+        for i = 1, count do pathPassed[pathKey(step, i)] = true end
+        n = count + 1
+      end
+    end
   end
   n = n or 1
   while n <= count and x do
@@ -2288,7 +2304,7 @@ function Q.waypoint(step)
     n = best or n
   elseif here then
     local _, d = Q.vector(spot(n), map, x, y)
-    if d and d <= RADIUS then n = n % #step.points + 1 end
+    if d and d <= Q.ARRIVAL.point then n = n % #step.points + 1 end
   end
   pointAt[step] = n
   local target = spot(n)
@@ -2685,7 +2701,8 @@ function Q.checkPosition()
   if row and ARRIVAL[row.step.type] then
     local _, dist = Q.vector(row.step, map, x, y)
     local waiting = row.step.type == "fly" and Q.flightUnlearned and Q.flightUnlearned(row.step)
-    if ((dist and dist <= RADIUS) or Q.inTown(row.step, map, x, y, dist)) and not waiting then
+    local reach = row.step.type == "goto" and Q.ARRIVAL.goto or RADIUS
+    if ((dist and dist <= reach) or Q.inTown(row.step, map, x, y, dist)) and not waiting then
       visited[row.key] = true
       calculate()
       return true

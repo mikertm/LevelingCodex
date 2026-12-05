@@ -1172,7 +1172,7 @@ def main():
                              "questFlightPlan", "serviceFinder", "questFlightLearn", "questFlightGap", "questFlightZone", "questBoatNotNeeded", "questTeleportArrival", "questFlightHub", "questFlightBack", "questFlightMorbent", "questNearOtherMap", "questKodoRoundupAccept", "questFavorForKrazek", "questStayInDesolace", "questStayInDesolaceLogin", "questLoginSameChapter", "questPlaceRestore", "questPlaceShifted", "questPlaceResync", "questArrowInsideZone", "questRoadPassed",
                              "questDarkshireStranglethornHandoff", "questDarkshirePantherSuggestion", "questDarkshireSouthshorePreview", "questDungeonChoice",
                              "questBossSteps", "dungeonFocusShare", "questStockadeBossGuide", "questDungeonEncounterGuides",
-                             "questEntrancePath", "questEliteAsk", "questEliteInLog", "questEliteModes",
+                             "questEntrancePath", "questPathIndoors", "questEliteAsk", "questEliteInLog", "questEliteModes",
                              "questEliteChain", "questEliteFresh", "questSovikDungeon", "questSovikRoute", "questSovikWithoutRigWars",
                              "questIncendiariesDone", "questIncendiariesReady", "questAwbeePickup", "questFinklePickup",
                              "questHearthModernCooldown", "questFlightRouteInitialization", "questCompletedSet",

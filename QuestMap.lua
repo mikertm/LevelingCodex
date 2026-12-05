@@ -399,7 +399,7 @@ local function layout(map, x, y, half, radius, turn, square, goal, chain, pinSpo
   if not gx then return end
   local cx, cy, out = clamp(gx, gy, half, square)
   -- arrived only at the chain's last spot: near a tunnel point the arrow moves on by itself
-  local here = #chain == 1 and goal.kind ~= "leg" and yards <= Q.arrived()
+  local here = #chain == 1 and goal.kind ~= "leg" and yards <= Q.arrived(goal.kind == "step" and "npc" or goal.kind)
   local icon = goalIcon(goal)
   if iconFor ~= icon then
     iconFor = icon

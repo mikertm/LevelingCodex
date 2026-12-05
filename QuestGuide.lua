@@ -12,7 +12,6 @@ local itemButton, itemPending, updateItemButton -- itemButton false = the client
 local recorder, objectiveCounts, onTaxi, flightPaths, flightTarget
 local events = CreateFrame("Frame")
 local ARROW_TEXTURE = "Interface\\AddOns\\LevelingCodex\\media\\quest-arrow.tga"
-local ARROW_ARRIVAL_YARDS = 8
 local BAR_TEXTURE = "Interface\\TargetingFrame\\UI-StatusBar"
 local BAR_TRACK = 282 -- the bar's track width (the percent sits to its right)
 local RING_TEXTURE = "Interface\\TaxiFrame\\UI-Taxi-Icon-Highlight"
@@ -718,7 +717,7 @@ local function paintCorpse(corpse)
   arrowArt:Hide()
   local map, x, y = Q.position()
   local bearing, yards = Q.vector(corpse, map, x, y)
-  if yards and yards <= Q.arrived() then
+  if yards and yards <= Q.arrived("corpse") then
     arrive("corpse", CORPSE, "Your corpse is here")
     return
   end
@@ -852,10 +851,10 @@ local function paintArrow()
   end
   local which = point and not travel and (" (" .. kind .. " " .. point .. " of " .. count .. ")") or ""
   arrowArt:Hide()
-  if spawn and yards and yards <= Q.arrived() then
+  if spawn and yards and yards <= Q.arrived("spawn") then
     arrive(key .. ":" .. spawnName, goal, spawnName .. " nearby")
     return
-  elseif yards and yards <= ARROW_ARRIVAL_YARDS and not travel then
+  elseif yards and yards <= Q.arrived("npc") and not travel then
     if goal.errand and not goal.arrivedAt then goal.arrivedAt = GetTime() end
     local npc = which == "" and type(goal.npc) == "string" and Q.plain(goal.npc) or nil
     arrive(key, goal, (npc and (npc .. "\n") or "") .. "Arrived" .. which)
@@ -866,7 +865,7 @@ local function paintArrow()
   if spawn and bearing then
     arrowBearing, arrowCaption, arrowFacing = bearing, spawnName .. " - " .. math.floor(yards + 0.5) .. " yd", false
     turnArrow()
-  elseif travel and yards and yards <= Q.arrived() then
+  elseif travel and yards and yards <= Q.arrived("leg") then
     arrowText:SetText(travel)
   elseif bearing then
     arrowBearing, arrowFacing = bearing, false
