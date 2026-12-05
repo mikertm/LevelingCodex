@@ -132,7 +132,7 @@ insert(thendal, "complete", 92465, {
   objective(92598, z(nil, 48.4, 20.4),
     "Use your Skysight ability at the Elemental Convergence, the swirling stones north-east of Yala's camp.",
     "Use Skysight at the Elemental Convergence"),
-  objective(92466, z(nil, 46.6, 24.6), "Shamans: loot a Signet of Akir from the Al'Aketh Converts.", "Signet of Akir"),
+  objective(92466, z(nil, 47.6, 19.8), "Shamans: loot a Signet of Akir from the Al'Aketh Converts.", "Signet of Akir"),
 }, true)
 insert(thendal, "turnin", 92469, {
   finish(92598, ventaari),
@@ -171,7 +171,7 @@ insert(valanaar, "accept", 94484, {
   accept(97243, sessaria, "Shamans: Sessaria Skystride by the brazier in Valanaar sends you to the Shrine of Flames."),
 })
 insert(valanaar, "turnin", 93948, {
-  finish(92579, zi.valennia), accept(92700, zi.valennia),
+  finish(92579, zi.valennia, "Valennia is at the top of the tower in Valanaar."), accept(92700, zi.valennia),
   finish(92700, ayessa, "Grand Skyseer Ayessa stands on the south side of town."),
   accept(93735, ayessa),
   accept(93736, endaria, "Endaria Mistgaze stands a short walk north-west of Ayessa. Her essences come from the Wind Hollows in Shadowgale Forest, later on."),

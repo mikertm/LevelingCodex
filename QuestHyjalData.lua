@@ -22,12 +22,13 @@ local hyacinth = hy("Hyacinth", 54, 84.4)
 local fraxinus = hy("Fraxinus", 53.4, 84.3)
 local thylaen = hy("Thylaen", 54.8, 84.6)
 local crow = hy("Curious Crow", 48.3, 85.7)
-local felflick = hy("Felflick", 48.6, 73.5)
+local felflick = hy("Felflick", 49.3, 77.2)
 local shrubbery = hy(nil, 63, 70.8)
-local ashenCamp = hy(nil, 46.8, 72.6)
+local ashenCamp = hy(nil, 45.8, 69.6)
 local eluneth = hy("Eluneth", 18.78, 62.01)
 local thisalee = hy("Thisalee Crow", 69, 50)
 local sebelia = hy("Sebelia", 70.8, 51.4)
+local galvinquam = hy("Galvinquam Leafsyre", 32.9, 54.4)
 
 -- The branch through the Curious Crow opens The Western Post without the elite fights.
 q(94479, "One Person's Trash", 56, 54, nil, true)
@@ -51,7 +52,8 @@ q(95380, "A Prolific Source", 57, 54, 95317, true)
 q(96262, "Prickly Pinecones", 57, 54, 95317, true)
 q(95316, "The Experimental Method", 57, 54, { 95380, 96262 }, true)
 q(90865, "Eyes of the Watchers", 58, 54, nil, true)
-q(96991, "Trail Assist", 59, 56, nil, true)
+q(96979, "Sacred Refreshment", 57, 54, nil, true)
+q(96991, "Trail Assist", 59, 56, 96979, true)
 q(93197, "Mending Communications", 58, 56, nil, true)
 q(93406, "Unfrozen Deliveries", 56, 56, 93197, true)
 q(93269, "Top of the Post", 58, 56, 93406, true)
@@ -125,17 +127,17 @@ local function chapter(route, faction)
     objective(95569, hy(nil, 75.3, 77.4), "Look for owl eggs on the same slopes.", "12 Hyjal Owl Eggs"),
     finish(95568, ketharas), finish(95569, ketharas),
     accept(93747, ketharas), accept(93759, ketharas),
+    objective(93759, hy(nil, 72.5, 78.0), "Hunt Hyjal Stags and dig up Scarlet Dart Tubers on the slopes north and south of the cave.",
+      "2 Hyjal Venison Cuts", "6 Scarlet Dart Tubers"),
+    with({ points = { { 66.4, 79.3 }, { 66.3, 83.1 }, { 63.0, 82.8 } } }, withItem("Bag of Enchanted Seeds", objective(93747, hy(nil, 66.4, 79.3),
+      "On the way west, use the seeds beside the ruined ballista, flying machine and catapult in the fields.", "3 Siege Equipment Reclaimed"))),
     taxi("getfp", bluebell, FOOTHILLS, "Follow the westbound foothills road to Bluebell and learn the flight back to Everlook."),
     accept(91754, hyacinth), accept(91755, hyacinth),
     accept(91923, thylaen, "Celastrus is an elite that roams the shrub field. Group up or skip this hunt."),
+    objective(91754, hy(nil, 59.0, 83.0), "Pick up Untainted Soil in the fields east of the ancients' outpost.", "6 Untainted Soil"),
     finish(96796, kaylaena,
       "Find Kaylaena at the workshop up the slope. Wait for the elite chimaera Ghansurok to pass before approaching."),
     accept(92594, kaylaena),
-    objective(91754, shrubbery, "Pick up soil in the fields east of the ancients' outpost.", "6 Untainted Soil"),
-    objective(93759, hy(nil, 70.2, 72.7), "Hunt Hyjal Stags and dig up Scarlet Dart Tubers in the foothills.",
-      "2 Hyjal Venison Cuts", "6 Scarlet Dart Tubers"),
-    withItem("Bag of Enchanted Seeds", objective(93747, hy(nil, 70.2, 72.7),
-      "Use the seeds beside the ruined catapult, flying machine and ballista in the eastern fields.", "3 Siege Equipment Reclaimed")),
     objective(92594, shrubbery, "Cull the ordinary Tainted Shrubbery. Keep clear of Celastrus and Sunderbark.", "15 Tainted Shrubbery"),
     objective(91755, shrubbery, "Collect the leaves from Tainted Shrubbery as you clear the field.", "12 Verdant Leaves"),
     objective(91923, hy(nil, 65.7, 71.6), "With your group, defeat Celastrus and loot his frond.", "Broken Frond of Celastrus"),
@@ -159,8 +161,8 @@ local function chapter(route, faction)
     objective(96262, hy(nil, 48, 88), "Search beneath the healthy trees near the crow for pinecones.", "10 Prickly Pinecones"),
     finish(95380, crow), finish(96262, crow),
     accept(95316, crow),
-    objective(95316, ashenCamp, "Use the supplied pinecones on the slime, alchemy, disease and vessel workstations in the Ashen Reign camp.",
-      "Ashen Reign workstations destroyed"),
+    with({ points = { { 49.6, 69.9 }, { 46.4, 67.2 }, { 44.2, 68.4 }, { 42.8, 71.9 } } }, objective(95316, ashenCamp, "Use the supplied pinecones on the slime, alchemy, disease and vessel workstations in the Ashen Reign camp.",
+      "Ashen Reign workstations destroyed")),
     finish(95316, crow),
     accept(western, crow),
     action("goto", post, "Follow the road west past Malorne's Retreat, then head north to your faction's Elderwild outpost."),
@@ -168,16 +170,18 @@ local function chapter(route, faction)
     accept(blight, post),
     accept(final, post, "The summoned Reanimator is level 59-60. Bring help if needed, or skip the fight and still visit the Summit."),
     accept(90865, eluneth, "Find Eluneth on the slope above Mourning's Rest."),
-    objective(blight, hy(nil, 18, 60.4), "Clear the undead in Mourning's Rest. Give wandering rare elite Death Wailers a wide berth.",
+    objective(blight, hy(nil, 22.5, 54.0), "Clear the undead in Mourning's Rest. Give wandering rare elite Death Wailers a wide berth.",
       "3 Forgotten Soldiers", "12 Fleshflay Raveners"),
     objective(90865, hy(nil, 24.5, 53.8), "Loot Watcher's Eyes from the Eternal Sentries among the ruins.", "8 Watcher's Eyes"),
-    withItem(274411, objective(final, hy("Bone Pile", 26.6, 55.7),
+    withItem(274411, objective(final, hy("Bone Pile", 27.5, 57.6),
       "Clear nearby undead and heal up, then use the Survivor's Torch at the bones. Defeat the Scourge Reanimator and loot its amulet.",
       "Reanimator's Amulet")),
     finish(90865, eluneth), finish(blight, post), finish(final, post),
     accept(summit, post),
-    accept(96991, hy("Galvinquam Leafsyre", 32.9, 54.4),
-      "Take the road east from Mourning's Rest into the Cradle of Tranquility and collect Galvinquam's pack."),
+    accept(96979, galvinquam, "Galvinquam Leafsyre rests by the road east of Mourning's Rest. Take his gourd first."),
+    objective(96979, hy(nil, 41.4, 45.0), "Fill Galvinquam's drinking gourd at the waterfall up the road.", "Gourd refilled"),
+    finish(96979, galvinquam),
+    accept(96991, galvinquam, "Now take Galvinquam's pack along the road to the Summit."),
     action("goto", hy("Renalard", 60, 49.4),
       "Keep to the road through the Cradle and Dae'gun toward the eastern summit. Avoid the demon camps off the road."),
     taxi("getfp", fayran, SUMMIT, "Follow the uphill road into the Summit of Eternity and learn the flight to Tainted Foothills."),

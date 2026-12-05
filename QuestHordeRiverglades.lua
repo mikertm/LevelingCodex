@@ -545,6 +545,8 @@ do
   local liranne = sh("Liranne", 47.5, 65.6)
   local kogthug = sh("Kog'thug the Brave", 72.7, 31.2)
   local pylon = sh("Shen'dralar Pylon", 43.6, 34.3)
+  -- Unstable Mana Rifts (Zygor's Forever map markers): crystals for 96018, the heart for 99258.
+  local rifts = { { 37.6, 45.8 }, { 38.0, 52.2 }, { 45.2, 38.0 }, { 48.6, 43.0 }, { 50.4, 36.4 }, { 53.4, 51.2 } }
 
   need(92914, "Strange Pylons", 43, 35, nil, true)
   need(96010, "Fragments of the Pylons", 41, 35, 92914, true)
@@ -566,28 +568,44 @@ do
     note(action("goto", on.desolace(nil, 58.6, 88.8), "Ride east across southern Desolace to the Valley of Bones, then south "
       .. "into Shen'dralas."), "The road south from the Valley of Bones is from zone notes; check it in game."),
     accept(92914, pylon, "Examine the strange pylon in the Valley of Bones once its mana elementals are dead."),
-    finish(92914, mordent, "Mordent Evenshade camps at Evenshade's Overlook, northwest of the temple."), accept(96010, mordent),
-    note(accept(99257, biraxas, "Historian Biraxas works inside the temple. He wants a crystal heart from a pylon guard."),
+    part(92914, 1, pylon, "Look over the western pylon you just touched.", "Western pylon found"),
+    B.with({ path = { { 46.9, 61.0 } } }, part(92914, 3, sh(nil, 47.4, 77.9),
+      "Ride south to the temple, climb the stairs and find the pylon inside it.", "Temple pylon found")),
+    note(accept(99257, biraxas, "Historian Biraxas works upstairs inside the temple. He wants a crystal heart from a pylon guard."),
       "His text mentions an earlier errand; check that he offers this on your first visit."),
-    note(targets(objective(99257, sh(nil, 43.3, 32.7), "Kill Decrepit Pylon Protectors around the northern pylons until a "
-      .. "crystal heart drops.", "Depleted Crystal Heart"), "Decrepit Pylon Protector"), "Protector spots need an in-game check."),
-    note(objective(96010, sh(nil, 33.0, 26.0), "Recover the pylon fragment and shard. The centaur camps that trespass in "
-      .. "Shen'dralas guard them.", "Pylon Fragment", "Pylon Shard"), "Fragment and shard positions need an in-game check."),
+    part(92914, 2, sh(nil, 73.0, 23.3), "Cross the valley to the eastern pylon on the north-east ridge.", "Eastern pylon found"),
+    targets(objective(99257, sh(nil, 73.5, 23.0), "Kill Decrepit Pylon Protectors at the pylon until a crystal heart drops. "
+      .. "The western pylon has them too.", "Depleted Crystal Heart"), "Decrepit Pylon Protector"),
     withItem(259893, accept(93574, nil, "If Corpsefeeder dropped its carapace, read it.")),
     finish(93574, kogthug, "Kog'thug the Brave, a quilboar chief at Bristleback Retreat, wants the carapace."),
     withItem(260347, accept(93644, nil, "If an outcast necromancer dropped a tattered journal, read it.")),
+    finish(92914, mordent, "Mordent Evenshade camps at Evenshade's Overlook, up on the cliff west of the temple."),
+    accept(96010, mordent),
+    action("goto", on.desolace(nil, 58.6, 88.8), "Ride north out of Shen'dralas through the Valley of Bones into Desolace.", { skipOn = M.desolace }),
+    part(96010, 1, on.desolace("Pylon Shard", 68.1, 78.9),
+      "Ride north into Desolace to the Magram village and take the Pylon Fragment from the shard there. The centaurs attack on sight.",
+      "Pylon Fragment"),
+    part(96010, 2, on.desolace("Pylon Shard", 36.3, 85.6), "Ride west to the Gelkis village and take the Pylon Shard from the shard there.",
+      "Pylon Shard"),
     finish(96010, mordent), finish(93644, mordent), accept(96018, mordent),
+    B.with({ path = { { 46.9, 61.0 } } }, part(96018, 1, sh("Mana Sieve", 46.2, 78.0),
+      "Borrow the Mana Sieve upstairs inside the temple.", "Mana Sieve")),
     finish(99257, biraxas), accept(99258, biraxas),
-    note(objective(96018, sh(nil, 47.0, 74.0), "Borrow the Mana Sieve inside the temple, collect mana from the floating sparks, "
-      .. "then empower the pylons.", "Ancient Mana Crystals", "Pylons empowered"), "Spark and pylon positions need an in-game check."),
-    note(objective(99258, sh(nil, 37.6, 52.8), "Throw the crystal heart into an Unstable Mana Rift.", "Rift fed"),
-      "Rift position needs an in-game check."),
-    withItem(259461, accept(93568, nil, "If a prowler coughed up a partially digested collar, read it.")),
-    finish(93568, liranne, "Liranne waits in the gardens north of the temple."),
-    finish(99258, biraxas),
+    B.with({ points = rifts, nearest = true }, action("collect", sh(nil, 45.2, 54.7),
+      "Unstable Mana Rifts in the valley north of the temple give off blue orbs. Walk into them until you hold 8 Coalesced Mana Crystals.",
+      { item = 255667, count = 8, quest = 96018 })),
+    B.with({ points = rifts, nearest = true }, objective(99258, sh(nil, 45.2, 54.7),
+      "Throw the crystal heart into an Unstable Mana Rift and kill the Nascent Pylon Protector that forms.",
+      "Nascent Pylon Protector slain")),
+    withItem(271882, part(96018, 2, sh(nil, 44.1, 35.7), "Use the Pile of Pylon Parts on the western pylon.", "Western pylon repaired")),
+    withItem(271882, part(96018, 3, sh(nil, 73.0, 23.0), "Repair the eastern pylon the same way.", "Eastern pylon repaired")),
     finish(96018, mordent), accept(93016, mordent),
     finish(93016, mordent, "Listen to Mordent's story of the crystals."),
-    accept(93394, mordent), finish(93394, kirandis, "Magister Kirandis waits deep inside the temple."),
+    accept(93394, mordent),
+    withItem(259461, accept(93568, nil, "If a prowler coughed up a partially digested collar, read it.")),
+    finish(93568, liranne, "Liranne waits in the gardens north of the temple, up the stairs."),
+    finish(93394, kirandis, "Magister Kirandis waits deep inside the temple."),
+    finish(99258, biraxas, "Historian Biraxas is upstairs in the temple."),
   })
 end
 

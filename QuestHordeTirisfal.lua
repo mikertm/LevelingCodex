@@ -330,7 +330,8 @@ local glades = (function()
     finish(97960, ti("Rand Rhobart", 65.58, 60.03), "Rand Rhobart, the skinning trainer, shares the camp."),
     along(objective(404, 52.6, 57.0, "Head back west past Brill. Kill Rotting Dead and Ravaged Corpses in the fields for Putrid Claws.",
       "7 Putrid Claws"), 367, 97558),
-    objectivePart(99141, 3, gordo, "Find Gordo on the road west of Brill. Talk to him and choose the dialogue about Executor Zygand's report.", "Gordo's Report"),
+    B.with({ points = { { 52.4, 54.4 }, { 50.6, 57.6 }, { 47.5, 57.5 }, { 44.5, 55.5 }, { 40.8, 54.4 } } },
+      objectivePart(99141, 3, ti("Gordo", 47.5, 57.5), "Gordo walks the road between Brill and Deathguard Simmer, sometimes stepping off it for plants: the arrow walks his path. Talk to him and choose the dialogue about Executor Zygand's report.", "Gordo's Report")),
     objective(5481, 44.4, 57.3, "Pick Gloom Weed beside the river south of the road.", "3 Gloom Weed"),
     objective(365, 36.6, 50.1, "Loot pumpkins in the farm fields north of the Deathknell road.", "10 Tirisfal Pumpkins"),
     accept(99144, ti("Bareth Dawnstone", 31.96, 46.34), "Fight your way into the Scarlet tower to the west and talk to Bareth Dawnstone at the top."),
@@ -396,7 +397,7 @@ local glades = (function()
     accept(1478, ti("Ageron Kargal", 61.62, 52.68), "Warlocks: Ageron Kargal stands outside the tavern."),
     accept(1881, ti("Cain Firesong", 61.97, 52.47)),
     accept(1885, ti("Marion Call", 61.75, 52.0)),
-    accept(96895, ti("Deathguard Terrence", 63.47, 56.55), "Deathguard Terrence guards the road south of Brill toward the Undercity."),
+    accept(96895, ti("Deathguard Terrence", 61.5, 53.6), "Deathguard Terrence guards the road south of Brill toward the Undercity."),
     accept(91282, shari),
     -- First Undercity visit: class quests only (Warlocks, Mages, Rogues).
     only(action("goto", town.ucGate, "Follow the road south into the ruins of Lordaeron and take the elevator down into the Undercity."), classUC),

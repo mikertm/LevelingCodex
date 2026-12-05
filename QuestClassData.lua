@@ -515,7 +515,7 @@ do
     },
   })
 
-  local josephine = at("Josephine Carson", 42.77, 66.38, maps.elwynn)
+  local josephine = at("Josephine Carson", 41.2, 66.2, maps.elwynn)
   local isaac = at("Isaac Chan", 41.79, 66.38, maps.elwynn)
   q(94792, "Taming the Beast", 10, 10, nil, true, "HUNTER")
   q(94863, "Taming the Beast", 10, 10, 94792, true, "HUNTER")

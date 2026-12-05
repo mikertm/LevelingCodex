@@ -1656,7 +1656,7 @@ zi.aonda = zi.at("Constable Aonda", 45.67, 45.5)
 zi.rathiril = zi.at("Rathiril Sunlance", 44.98, 46.36)
 zi.coriella = zi.at("Coriella Calmbreeze", 43.0, 43.2)
 zi.raan = zi.at("Raan Wildwind", 41.66, 44.8)
-zi.zerril = zi.at("Zerril Softbreeze", 44.32, 44.66)
+zi.zerril = zi.at("Zerril Softbreeze", 43.8, 43.9)
 zi.teeri = zi.at("Teeri Wellwind", 44.46, 44.96)
 zi.indari = zi.at("Indari Sunseam", 44.67, 44.36)
 zi.taleen = zi.at("Taleen Shimmerthread", 44.88, 44.18)
@@ -1682,7 +1682,7 @@ zi.seena = zi.at("Seena Skybreaker", 59.89, 72.87)
 zi.quelana = zi.at("Quel'ana Quickgale", 59.56, 72.63)
 zi.queldora = zi.at("Quel'dora Quickgale", 59.92, 72.87)
 zi.ealaane = zi.at("Ealaane Nimbuswalker", 66.04, 74.41)
-zi.aamelia = zi.at("Aamelia Windfield", 46.68, 82.11)
+zi.aamelia = zi.at("Aamelia Windfield", 47.5, 78.5)
 zi.construct = zi.at("Malfunctioning Cyclone Construct", 48.73, 78.38)
 zi.yorana = zi.at("Yorana Windyreed", 69.65, 67.07)
 zi.ursendris = zi.at("Urs'endris", 69.81, 61.71)
@@ -1730,7 +1730,7 @@ zi.thendal = {
   finish(92461, zi.rorian), finish(92462, zi.elatrell), accept(92463, zi.elatrell),
   accept(94414, zi.halaan, "Climb the watchtower stairs to Halaan Hawk-Eye."),
   objectiveAt(94414, zi.halaan, "Talk to Halaan and look at the distant pylon. Move or press Escape to end the view."),
-  finish(94414, zi.halaan), accept(92474, zi.myriaal),
+  finish(94414, zi.halaan), accept(92474, zi.myriaal, "Myriaal stands beside Halaan at the top of the watchtower."),
   objectiveAt(92474, zi.myriaal, "Jump down from the tower and slow your fall with Walk on Air. A hop on flat ground may also count."),
   accept(92481, zi.rorian), accept(92482, zi.rorian), accept(92483, zi.rorian),
   accept(92485, zi.rorian), accept(92532, zi.rorian),
@@ -1818,9 +1818,9 @@ zi.shendar = {
     "6 Al'Aketh Stormcallers", "4 Living Lightning", "Commander Cyclas's Head"), 92551),
   along(objectiveAt(92551, zi.at(nil, 50.0, 56.9), "Finish collecting stolen supplies around Falaath Village.",
     "10 Stolen Shen'dar Supplies"), 92550),
-  along(objectiveAt(92515, zi.at(nil, 47.4, 51.5), "Loot Prideclaw pelts north of Falaath. Hunt Galestriders for eggs and meat on the way back.",
+  along(objectiveAt(92515, zi.at(nil, 42.5, 43.6), "Loot Prideclaw pelts in the fields just west of Falaath. Hunt Galestriders for eggs and meat as you go.",
     "10 Prideclaw Pelts"), 92553),
-  along(objectiveAt(92553, zi.at(nil, 47.3, 51.7), "Finish the eggs and meat from Galestriders. Loot any Prideclaw pelts you still need.",
+  along(objectiveAt(92553, zi.at(nil, 42.5, 39.5), "Finish the eggs and meat from Galestriders a little north. Loot any Prideclaw pelts you still need.",
     "3 Small Eggs", "8 Strider Meat"), 92515),
   finish(92553, zi.zerril), finish(92515, zi.indari), finish(92551, zi.danarii),
   finish(92550, zi.aonda), finish(93927, zi.aonda), accept(92701, zi.aonda), accept(93948, zi.aonda),
@@ -1835,7 +1835,7 @@ zi.valanaar = {
   accept(92679, zi.alvarion, "Alvarion is upstairs in the house. Listen to his story."),
   accept(94484, zi.lotheluum),
   finish(93948, zi.talaanis, "Climb the tower stairs to Talaanis."),
-  finish(92701, zi.valennia), accept(92699, zi.valennia), accept(93949, zi.valennia),
+  finish(92701, zi.valennia, "Valennia is at the top of the tower, beside Talaanis."), accept(92699, zi.valennia), accept(93949, zi.valennia),
   finish(92699, zi.elaadrin), accept(92709, zi.elaadrin),
   objectiveAt(92709, zi.elaadrin, "Listen to Elaadrin."),
   finish(92709, zi.elaadrin),
@@ -1849,7 +1849,7 @@ zi.valanaar = {
   objectiveAt(92850, zi.at(nil, 52.0, 65.5), "Kill the Shriekling Matriarch deeper in the den.", "Shriekling Matriarch's Head"),
   along(finish(92679, zi.aamelia, "Head south-west to Windfield Orchard. If you still need crawler meat, hunt the ones by the water on the way."), 93317),
   accept(92682, zi.aamelia), accept(92683, zi.aamelia), accept(92684, zi.aamelia),
-  objectiveAt(92682, zi.at(nil, 47.2, 77.9), "Pick stormapples in the orchard. Hungry Bandits hide in stealth by the trees.",
+  objectiveAt(92682, zi.at(nil, 47.5, 82.0), "Pick stormapples in the orchard. Hungry Bandits hide in stealth by the trees.",
     "10 Ripe Stormapples", "5 Hungry Bandits"),
   accept(92698, zi.construct),
   along(withItem("Flutterfly Swatter", objectiveAt(92683, zi.at(nil, 50.4, 78.1),
@@ -1876,7 +1876,7 @@ zi.valanaar = {
   along(withItem("Taming Rod", objectiveAt(94978, zi.at(nil, 54.5, 78.8),
     "Tame a Windsong Crawler from max range. If you still need meat, loot it from other crawlers.")), 93317),
   finish(94978, zi.quelana), accept(94979, zi.quelana),
-  withItem("Taming Rod", objectiveAt(94979, zi.at(nil, 60.9, 69.4), "Use the Taming Rod on an Ornery Galestrider from max range.")),
+  withItem("Taming Rod", objectiveAt(94979, zi.at(nil, 57.2, 71.5), "Use the Taming Rod on an Ornery Galestrider from max range.")),
   finish(94979, zi.quelana), accept(94013, zi.quelana),
   withItem("Taming Rod", objectiveAt(94013, zi.at(nil, 54.1, 74.7), "Dismiss your last tame, then use the Taming Rod on a Vuldren Alpha.")),
   finish(94013, zi.quelana), accept(94050, zi.quelana), finish(94050, zi.queldora),
