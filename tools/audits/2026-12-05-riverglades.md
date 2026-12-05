@@ -50,3 +50,20 @@ Nothing changed in quest order or gating. Coordinates that matched were left as 
 - Gelinda's cave: does the upstairs path at 29.4, 73.0 reach the Cubic Draconia?
 - The Forlorn Pit entrance at 27.5, 36.5 for both factions' miner quests.
 - Trapclaw's spot under water east of the port.
+
+## Sunnyglade cave in one visit (2026-12-05, later)
+
+Michael reported the Alliance guide sending him down to Apprentice Claire in the lower cave, then
+straight back out to Fuzzle's cage (Biting the Hand), and down to Claire again after Fuzzle's
+treasure. Now everything above ground comes first (Elbrim, Fuzzle, the cultist kills, Ghostmaw,
+Fuzzle's treasure) and the cave is one visit: Claire's two pickups, the brutes, ritualists and
+circles, both turn-ins, Cut Off the Heads, Chogg'Zac and An Unsettling Discovery. Prerequisites are
+unchanged (Cut Off the Heads still follows both of Claire's quests; Biting the Hand's two parts keep
+their order). `questloops.py` now reports Claire's pickups as "late" and a hub repeat: it measures
+on the map, where Claire stands right under the farm; underground she is a long walk away, so these
+two lines are expected.
+
+The arrow: way-in points walked through are shared by every step that names them this session
+(Quests.lua `pathPassed`), so after the stairs and the hole the next cave step no longer leads back
+up to the stairs. A step's own progress and the shared points are forgotten 400 yd from all of the
+path's points. Scenario `questClaireCaveOnce`.

@@ -2194,15 +2194,38 @@ local function yardsTo(spot, map, x, y)
   return d
 end
 
+-- Way-in points walked through this session ("map:x:y"), shared by every step whose path names
+-- them: once you went down the stairs into a cave for one step, the next step in the same cave
+-- (the Sunnyglade cave's Claire steps) doesn't lead you back up to them. Forgotten, with the
+-- step's own progress, once you are PATH_FORGET yd from all of a path's points (you left the area).
+local pathPassed = {}
+local PATH_FORGET = 400
+local function pathKey(step, i)
+  local p = step.path[i]
+  return (p[3] or step.map) .. ":" .. p[1] .. ":" .. p[2]
+end
+
 -- A step with `path` ({ {x, y [, map]}, ... }): the way in through tunnels or a cave. The arrow
 -- leads through the points in order, then to the step's own spot. You join it at the closest
--- point within 60 yd (else the first), and wandering 150 yd from the point you're on starts over.
+-- point within 60 yd (else the first, or past the points you already walked through), and
+-- wandering 150 yd from the point you're on starts over.
 local function pathWaypoint(step)
   local map, x, y = Q.position()
   local count = #step.path
   local function spot(i)
     local p = step.path[i]
     return { map = p[3] or step.map, x = p[1], y = p[2], world = true, type = "goto" }
+  end
+  if x and (pathPassed[pathKey(step, 1)] or (pointAt[step] or 1) > 1) then
+    local near
+    for i = 1, count do
+      local d = yardsTo(spot(i), map, x, y)
+      if d and d <= PATH_FORGET then near = true break end
+    end
+    if not near then
+      for i = 1, count do pathPassed[pathKey(step, i)] = nil end
+      pointAt[step] = nil
+    end
   end
   local n = pointAt[step]
   if n and n <= count and x then
@@ -2215,12 +2238,19 @@ local function pathWaypoint(step)
       local d = yardsTo(spot(i), map, x, y)
       if d and d <= PATH_JOIN and (not bestDist or d < bestDist) then best, bestDist = i, d end
     end
-    n = best
+    local walked = 0
+    while walked < count and pathPassed[pathKey(step, walked + 1)] do walked = walked + 1 end
+    n = math.max(best, walked + 1)
   end
   n = n or 1
   while n <= count and x do
     local d = yardsTo(spot(n), map, x, y)
-    if d and d <= PATH_RADIUS then n = n + 1 else break end
+    if d and d <= PATH_RADIUS then
+      if n == 1 or pathPassed[pathKey(step, n - 1)] then pathPassed[pathKey(step, n)] = true end
+      n = n + 1
+    else
+      break
+    end
   end
   pointAt[step] = n
   if n > count then return step end

@@ -7809,6 +7809,62 @@ function S.questClaireCave()
   check(questText(LevelingCodexQuestArrow, "way in"), "the arrow leads through the cave first, not to the farm above her")
 end
 
+-- Reported from the game (2026-12-05): the guide sent Michael down to Claire in the Sunnyglade cave,
+-- then straight back out to Fuzzle's cage, and down again later. Everything above ground now comes
+-- first and the cave is one visit; inside it, the next cave step doesn't lead back up the stairs.
+function S.questClaireCaveOnce()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 43, 2548, 49.0, 44.0
+  S.login()
+  MOCK.advance(1)
+  local Q = MOCK.ns.quests
+  local first, last, fuzzleDone, target
+  local rows = Q.rows()
+  for i, row in ipairs(rows) do
+    local st = row.step
+    if row.section.id == "riverglades-shroud" then
+      if st.type == "accept" and st.quest == 95642 then first, target = i, row end
+      if st.type == "accept" and st.quest == 94884 then last = i end
+      if st.type == "turnin" and st.quest == 94963 then fuzzleDone = i end
+    end
+  end
+  check(first and last and fuzzleDone, "the Sunnyglade steps are there")
+  if not (first and last and fuzzleDone) then return end
+  check(fuzzleDone < first, "Fuzzle's quests are done before the cave")
+  for i = first, last do
+    local st = rows[i].step
+    check(st.path ~= nil, "every step between Claire's first pickup and her last is in the cave: " .. tostring(rows[i].key))
+  end
+  Q.jump(target.section, target)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(0.5)
+  check(questText(LevelingCodexQuestArrow, "way in 1 of 2"), "the arrow starts at the stairs")
+  MOCK.questX, MOCK.questY = 49.89, 46.06
+  MOCK.advance(0.5)
+  MOCK.questX, MOCK.questY = 47.70, 49.42
+  MOCK.advance(0.5)
+  MOCK.questX, MOCK.questY = 47.71, 47.36
+  MOCK.advance(0.5)
+  MOCK.questLog = { { questID = 95642, objectives = { { text = "Crystal Catalyst filled: 0/25" } } },
+    { questID = 95643, objectives = { { text = "Empowered Brute slain: 0/5" }, { text = "Twilight Ritualist slain: 0/5" } } } }
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  check(questText(questViewer(), "Empowered Brutes"), "the cave kills come next")
+  check(not questText(LevelingCodexQuestArrow, "way in"), "standing by Claire, the arrow doesn't lead back up the stairs")
+  -- a later cave step too (the minimap only looks two steps ahead): Chogg'Zac's way in is already walked
+  local chogg
+  for _, row in ipairs(rows) do
+    if row.step.type == "complete" and row.step.quest == 95562 then chogg = row end
+  end
+  local _, _, _, kind = Q.waypoint(chogg.step)
+  check(kind ~= "way in", "a later cave step doesn't lead back up the stairs either")
+  MOCK.questX, MOCK.questY = 62.8, 82.4
+  MOCK.advance(0.5)
+  _, _, _, kind = Q.waypoint(chogg.step)
+  MOCK.questX, MOCK.questY = 49.0, 44.0
+  _, _, _, kind = Q.waypoint(chogg.step)
+  check(kind == "way in", "back from Farholde, the way in starts at the stairs again")
+end
+
 -- Reported from the game (2026-12-04): logged in at the Farholde Keep inn, about 110 yd from the
 -- flight master, and the Riverglades guide still said "Fly to Farholde Keep" at 0%. A Fly step only
 -- counted as done within 35 yd of its flight master, which a flight lands you at but an inn doesn't.
