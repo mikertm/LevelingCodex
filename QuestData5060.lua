@@ -1596,7 +1596,7 @@ do
     4451, 4449 }), {
     taxi("fly", B.at("Borgus Stoutarm", 84.3, 68.3, 1428), MORGANS, "Fly to Morgan's Vigil. Without that flight path, fly to Lakeshire and ride north."),
   }, from("blasted-51", { 3823 }, "accept"), from("steppes-56", { 4283, 4182, 4726, 4296, 4022 }, "accept"),
-    from("blasted-51", { 3823 }, "rest"), from("steppes-56", { 4283, 4182, 4726, 4296, 4022 }, "rest")),
+    from("steppes-56", { 4022 }, "rest"), from("blasted-51", { 3823 }, "rest"), from("steppes-56", { 4283, 4182, 4726, 4296 }, "rest")),
     with(alt, { "steppes-56", "winterspring-alt", "silithus-alt" }))
 
   chapter("winterspring-alt", "Winterspring: Everlook and the Winterfall", M.winterspring, 55, 60, {
