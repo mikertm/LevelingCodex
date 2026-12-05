@@ -485,7 +485,7 @@ do
   local zizplink = rg("Innkeeper Zizplink", 78.8, 54.0)
   local argo = rg("Argo Brinewhistle", 79.8, 52.4)
   local elbrim = rg("Farmer Elbrim", 52.8, 42.4)
-  local claire = rg("Apprentice Claire", 47.6, 47.4)
+  local claire = rg("Apprentice Claire", 47.71, 47.36)
   local fuzzle = rg("Fuzzle", 47.31, 51.41)
   local riftan = rg("Sergeant Riftan", 30.6, 49.0)
   local ryan = rg("Marshal Ryan", 26.2, 40.8)
@@ -747,6 +747,13 @@ do
   rq(95792, "Clear 'em Out", 42, 36)
   local krol = "dungeon-krol-dok-stronghold"
   local function relief(step) return B.with({ ifDone = 95984 }, step) end
+  -- Claire stands in the lower cave under Sunnyglade, right below the farm (Zygor's Forever guide:
+  -- down the stairs at 49.9, 46.1, then the hole at 47.7, 49.4). The arrow leads that way in.
+  local function underground(step, deep)
+    local way = { { 49.89, 46.06 } }
+    if deep then way[2] = { 47.70, 49.42 } end
+    return B.with({ path = way }, step)
+  end
 
   section("riverglades-shroud", "Riverglades: Sunnyglade and the Twilight's Shroud", M.riverglades, 40, 46, sources, {
     taxi("fly", B.at(nil, 60.6, 81.6, 2548), farholdeFlight, "Fly to Farholde Keep."),
@@ -765,7 +772,9 @@ do
     finish(94829, elbrim), accept(94858, elbrim),
     objective(94858, rg("Converted Farmer", 53.4, 45.0), "Look for what is left of Elbrim's family among the converted farmers east of the farm.", "Converted Farmer"),
     finish(94858, elbrim),
-    accept(95642, claire, "Apprentice Claire is camped west of the farm."), accept(95643, claire),
+    underground(accept(95642, claire, "Apprentice Claire is in the cave under Sunnyglade. Go down the stairs east of the farm, "
+      .. "then jump down the hole inside the cave: she stands on the lower level."), true),
+    underground(accept(95643, claire), true),
     accept(94961, fuzzle, "Find Fuzzle in the cage at the south end of Sunnyglade."),
     along(objective(94877, twilight, "Defeat Twilight Shadowmancers, Neophytes and Raiders around Sunnyglade.",
       "8 Twilight Shadowmancers", "8 Twilight Neophytes", "8 Twilight Raiders"), 94881, 94961, 94885),
@@ -774,17 +783,18 @@ do
     along(objective(94879, twilight, "Pick up five Twilight Pages around the cultists' camps for Ashe.", "5 Twilight Pages"), 94877, 94881),
     withItem(266427, accept(94885, nil, "A cultist carries the Field Marshal's log. Read it when it drops.")),
     objective(95991, rg("Ghostmaw", 47.2, 56.7), "Ghostmaw, an elite, prowls the south edge of Sunnyglade. Bring a partner.", "Ghostmaw's Head"),
-    along(objective(95643, rg(nil, 48.4, 48.4), "Kill the Empowered Brutes and Twilight Ritualists at the ritual site.", "5 Empowered Brutes", "5 Twilight Ritualists"),
-      95642),
-    along(objective(95642, rg(nil, 47.8, 49.4), "Use the item Claire gave you on the brutes and ritualists to absorb their magic.",
-      "25 Samples"), 95643),
-    finish(95642, claire), finish(95643, claire), accept(95562, claire, "Claire now wants Chogg'Zac's heads."),
-    objective(95562, rg("Chogg'Zac", 44.8, 51.2), "Chogg'Zac, an elite two-headed ogre, lurks in the caves beneath Sunnyglade. Bring a partner.",
-      "Chogg'Zac's Heads"),
+    along(underground(objective(95643, rg(nil, 47.19, 51.31), "Kill the Empowered Brutes and Twilight Ritualists in the cave.",
+      "5 Empowered Brutes", "5 Twilight Ritualists")), 95642),
+    along(underground(objective(95642, rg(nil, 47.19, 51.31), "Use Claire's Crystal Catalyst near their corpses and on the purple "
+      .. "ritual circles on the cave floor.", "Fill the Crystal Catalyst 25 times")), 95643),
+    underground(finish(95642, claire, "Follow the cave path back up and jump down the hole to Claire."), true),
+    underground(finish(95643, claire), true), underground(accept(95562, claire, "Claire now wants Chogg'Zac's heads."), true),
+    underground(objective(95562, rg("Chogg'Zac", 44.8, 51.2), "Chogg'Zac, an elite two-headed ogre, lurks in the caves beneath Sunnyglade. Bring a partner.",
+      "Chogg'Zac's Heads")),
     finish(94961, fuzzle), accept(94963, fuzzle),
     objective(94963, rg("Fuzzle's Treasure", 41.7, 47.7), "Follow Fuzzle to its hidden treasure.", "Fuzzle's Treasure"),
     finish(94963, rg("Fuzzle's Treasure", 41.7, 47.7)),
-    finish(95562, claire), accept(94884, claire, "Claire's findings go to Ashe Amberhall at Farholde Keep."),
+    underground(finish(95562, claire), true), underground(accept(94884, claire, "Claire's findings go to Ashe Amberhall at Farholde Keep."), true),
     objective(95912, rg("Blademaster Kaijo", 57.4, 36.6), "Blademaster Kaijo trains warriors north of Sunnyglade. Kill him for the bounty.", "Kaijo's Blade"),
     B.optional(action("collect", rg("Komuk", 68.6, 34.5),
       "With a group, look for Komuk patrolling the hills between Rog'mar and Bolder'ok and loot his warmaul. Use Next to skip.",

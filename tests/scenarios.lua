@@ -7790,6 +7790,25 @@ function S.questRivergladesPreviewProgress()
   check(not completeBadge(), "accepting one Riverglades quest does not complete the rest of the guide")
 end
 
+-- Reported from the game (2026-12-05): standing on the Sunnyglade farm at 47.4, 47.3, the step
+-- "Accept Abominable Magics" said Apprentice Claire was 9 yd away, but she stands in the lower cave
+-- right below. Her steps now lead the arrow through the cave: the stairs, then the hole.
+function S.questClaireCave()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 43, 2548, 47.4, 47.3
+  S.login()
+  MOCK.advance(1)
+  local Q, target = MOCK.ns.quests
+  for _, row in ipairs(Q.rows()) do
+    if row.step.type == "accept" and row.step.quest == 95642 then target = row end
+  end
+  check(target and target.step.path and #target.step.path == 2, "Claire's pickup has the way into the cave")
+  Q.jump(target.section, target)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(0.5)
+  check(questText(questViewer(), "lower level"), "the step says she is on the cave's lower level")
+  check(questText(LevelingCodexQuestArrow, "way in"), "the arrow leads through the cave first, not to the farm above her")
+end
+
 -- Reported from the game (2026-12-04): logged in at the Farholde Keep inn, about 110 yd from the
 -- flight master, and the Riverglades guide still said "Fly to Farholde Keep" at 0%. A Fly step only
 -- counted as done within 35 yd of its flight master, which a flight lands you at but an inn doesn't.
