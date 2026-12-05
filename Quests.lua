@@ -2188,7 +2188,8 @@ function Q.suggestions(browse)
 end
 
 -- A step with `points` ({ {x, y}, ... } on its map) leads through them in turn and loops, or
--- with `nearest = true` to whichever is closest. Reaching a point moves on to the next one.
+-- with `nearest = true` to whichever is closest. A loop starts at the point closest to you; reaching
+-- a point moves on to the next one.
 -- Returns where to go now (a step-like table) and the point's number.
 local pointAt = setmetatable({}, { __mode = "k" })
 local PATH_RADIUS, PATH_JOIN, PATH_LOST = 15, 60, 150
@@ -2292,20 +2293,22 @@ function Q.waypoint(step)
   if step and step.path and step.map and #step.path > 0 then return pathWaypoint(step) end
   if not (step and step.points and step.map and #step.points > 0) then return step end
   local map, x, y = Q.position()
-  local n = pointAt[step] or 1
+  local n = pointAt[step]
   local here = map == step.map and x
   local function spot(i) return { map = step.map, x = step.points[i][1], y = step.points[i][2] } end
-  if here and step.nearest then
+  -- A loop joins at its closest point (a patrol such as Ghostmaw's river), then goes on in order.
+  if here and (step.nearest or not n) then
     local best, bestDist
     for i in ipairs(step.points) do
       local _, d = Q.vector(spot(i), map, x, y)
       if d and (not bestDist or d < bestDist) then best, bestDist = i, d end
     end
-    n = best or n
+    n = best or n or 1
   elseif here then
     local _, d = Q.vector(spot(n), map, x, y)
     if d and d <= Q.ARRIVAL.point then n = n % #step.points + 1 end
   end
+  n = n or 1
   pointAt[step] = n
   local target = spot(n)
   target.type, target.bind, target.flight = step.type, step.bind, step.flight

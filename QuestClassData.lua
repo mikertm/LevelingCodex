@@ -2303,3 +2303,91 @@ do
     end
   end
 end
+
+-- Hunt hints (2026-12-05, after Michael searched Sunnyglade for Ghostmaw in vain): leveling targets
+-- that walk a patrol or spawn in one of several spots. The arrow loops through `points` (starting at
+-- the one nearest you, Quests.lua's Q.waypoint) and the step text gets a short hint. Spots compared
+-- with Zygor's Forever 1-60 guides (its patrol paths and spawn markers; our own wording) and
+-- tools/audits/2026-12-05-hunt-hints.md. Both routes: matched by quest and objective index.
+-- { quest, objective index or nil, points, hint, replacement text or nil }
+do
+  local HUNTS = {
+    { 932, nil, { { 51.8, 50.4 }, { 51.2, 50.8 }, { 51.4, 49.4 }, { 52.6, 49.4 }, { 51.6, 51.6 } },
+      "Lord Melenas can stand in any of the cave's chambers: check each one." },
+    { 2518, nil, { { 44.2, 25.5 }, { 46.2, 24.4 }, { 48.0, 25.2 }, { 41.0, 25.6 }, { 39.2, 25.4 } },
+      "She wanders the north shore of the lake, from 39, 25 east to 48, 25." },
+    { 98025, nil, nil, "Jai'vhanel flies over the slope, so look up." },
+    { 142, nil, { { 44.3, 28.0 }, { 41.2, 33.1 }, { 37.7, 37.4 }, { 36.9, 42.3 }, { 33.0, 42.9 }, { 37.8, 45.6 },
+      { 41.7, 50.3 }, { 43.1, 54.3 }, { 43.5, 59.1 }, { 44.7, 64.1 }, { 45.5, 68.9 } },
+      "He walks the whole road between Jangolode Mine and Moonbrook, with a turn into the Gold Coast Quarry: follow the road until you meet him." },
+    { 104, nil, { { 26.0, 66.4 }, { 28.0, 72.8 }, { 29.4, 77.0 }, { 30.4, 82.6 }, { 34.0, 84.6 }, { 30.4, 82.6 },
+      { 29.4, 77.0 }, { 28.0, 72.8 } }, "He walks the whole beach, from 26, 66 down to 34, 85." },
+    { 1009, nil, { { 7.2, 13.0 }, { 6.8, 11.4 }, { 5.2, 11.4 }, { 5.0, 14.0 }, { 4.8, 16.0 }, { 6.0, 17.2 }, { 6.4, 14.8 } },
+      "Ruuzel walks around the island's shore with the two guards: circle it to find them." },
+    { 126, nil, { { 22.6, 21.4 }, { 21.1, 22.6 }, { 23.7, 23.2 }, { 23.7, 26.0 }, { 26.3, 21.8 } },
+      "Yowler moves between the gnoll camps here: check each one." },
+    { 1373, nil, { { 65.1, 22.0 }, { 64.2, 20.8 }, { 60.2, 20.0 }, { 59.8, 23.6 }, { 61.3, 23.3 }, { 63.0, 24.6 } },
+      "Ongeku walks around Fallow Sanctuary, from 60, 20 to 64, 25." },
+    { 193, nil, { { 47.1, 28.5 }, { 49.8, 24.7 }, { 49.0, 20.7 } }, "She moves between 47, 28, 50, 25 and 49, 21." },
+    { 628, nil, { { 21.4, 15.8 }, { 22.4, 19.0 }, { 25.2, 19.2 }, { 29.2, 22.4 }, { 29.4, 25.2 }, { 33.6, 32.6 } },
+      "The elders share spawns with the ordinary crocolisks, so look over every croc on the coast from 21, 16 to 29, 25." },
+    { 2781, nil, { { 63.8, 31.9 }, { 61.9, 33.4 }, { 58.7, 38.2 }, { 59.5, 41.2 }, { 62.3, 37.8 }, { 63.3, 37.2 } },
+      "He walks a wide loop through the camps between 59, 41 and 64, 32, with two stealthed guards." },
+    { 197, nil, { { 28.8, 45.8 }, { 27.0, 44.0 }, { 28.2, 42.4 }, { 30.4, 40.6 }, { 31.4, 43.4 } },
+      "Tethis roams between 27, 44 and 31, 41: check each spot." },
+    { 208, nil, nil, "At half health he calls two panthers to help." },
+    { 88809, 2, { { 37.1, 56.7 }, { 34.4, 57.4 }, { 39.2, 55.2 } }, "Lord Sarthiss walks between 34, 57 and 39, 55." },
+    { 7731, nil, { { 75.6, 61.6 }, { 73.2, 63.4 }, { 73.6, 64.6 }, { 74.4, 62.4 }, { 75.2, 60.4 }, { 77.0, 61.6 }, { 78.0, 62.6 } },
+      nil, "Stinglasher, a big green wasp, flies around the hive, mostly outside it. Kill it for its glands." },
+    { 7816, nil, { { 81.4, 47.2 }, { 81.4, 51.2 }, { 79.4, 56.2 }, { 77.2, 59.4 }, { 75.4, 62.2 }, { 76.8, 65.0 }, { 77.4, 68.4 },
+      { 75.2, 71.0 }, { 75.4, 74.2 }, { 75.2, 71.0 }, { 77.4, 68.4 }, { 76.8, 65.0 }, { 75.4, 62.2 }, { 77.2, 59.4 },
+      { 79.4, 56.2 }, { 81.4, 51.2 } }, "She walks the coast from 81, 47 south to 75, 74." },
+    { 1886, nil, { { 47.5, 39.8 }, { 50.7, 35.1 }, { 49.7, 32.3 }, { 50.6, 25.3 }, { 53.1, 20.6 }, { 55.5, 15.3 }, { 59.1, 11.8 },
+      { 64.6, 8.9 }, { 67.8, 4.9 }, { 64.6, 8.9 }, { 59.1, 11.8 }, { 55.5, 15.3 }, { 53.1, 20.6 }, { 50.6, 25.3 }, { 49.7, 32.3 },
+      { 50.7, 35.1 } }, "He starts at the Sepulcher (47, 40) and walks north toward Brill: follow the road." },
+    { 1205, nil, { { 47.1, 51.4 }, { 47.6, 53.3 }, { 46.4, 54.2 }, { 47.8, 55.9 }, { 45.9, 61.7 }, { 44.7, 62.3 }, { 48.9, 57.1 },
+      { 50.9, 54.1 }, { 49.9, 52.7 } }, "He swims a wide loop around the lake: follow the shore." },
+    { 1131, nil, { { 17.6, 19.5 }, { 17.2, 18.9 }, { 18.7, 24.8 }, { 18.2, 26.6 }, { 17.2, 29.6 }, { 14.7, 30.8 }, { 11.1, 22.6 },
+      { 13.3, 19.8 } }, "He walks a big loop between 11, 23 and 18, 31." },
+    { 852, nil, { { 45.0, 39.4 }, { 46.0, 36.4 }, { 46.4, 38.0 }, { 47.4, 39.2 }, { 48.8, 39.8 }, { 47.6, 41.2 }, { 46.2, 41.4 } },
+      "Hezrul walks around the oasis with two guards." },
+    { 895, nil, { { 62.4, 49.4 }, { 63.4, 49.2 }, { 64.2, 47.2 } }, "He can be at 62, 49, 63, 49 or 64, 47." },
+    { 879, 1, { { 45.1, 80.1 }, { 45.6, 80.2 }, { 44.0, 81.6 }, { 42.8, 79.6 } }, "Kuz walks around the camp." },
+    { 1068, 1, { { 64.1, 46.4 }, { 65.8, 45.2 }, { 67.3, 46.6 }, { 68.8, 47.6 }, { 71.4, 46.0 }, { 71.2, 43.8 }, { 70.6, 48.8 },
+      { 67.2, 49.2 }, { 65.2, 48.6 }, { 63.4, 46.8 }, { 63.4, 44.8 } }, "XT:4 wanders a wide area from 63, 45 to 71, 49." },
+    { 1068, 2, { { 70.6, 56.1 }, { 69.0, 57.6 }, { 66.6, 56.8 }, { 66.4, 54.8 }, { 64.6, 56.4 }, { 62.2, 56.0 }, { 60.0, 54.6 },
+      { 59.8, 51.2 } }, "XT:9 wanders a wide area from 60, 51 to 71, 58." },
+    { 96130, nil, { { 39.4, 66.0 }, { 38.8, 62.2 }, { 39.4, 67.2 } }, "Chakuyak roams between 39, 62 and 39, 67." },
+    { 527, 4, { { 35.2, 37.5 }, { 36.7, 39.4 }, { 35.2, 40.4 } }, "Farmer Getz can be in the house or out in the field." },
+    { 529, 1, { { 32.2, 45.3 }, { 31.0, 44.8 }, { 31.2, 47.4 } }, "Verringtan sometimes steps inside the smithy." },
+    { 567, 2, { { 32.6, 39.8 }, { 34.2, 38.7 }, { 35.5, 38.7 }, { 36.5, 39.5 }, { 32.6, 38.1 }, { 32.6, 36.0 }, { 32.5, 42.6 },
+      { 31.1, 41.7 }, { 30.6, 40.6 }, { 32.5, 44.7 } }, "He walks the paths between the buildings." },
+    { 567, 4, { { 35.9, 46.6 }, { 34.4, 45.8 }, { 36.4, 45.2 }, { 36.4, 47.6 } }, "She walks around the field." },
+    { 498, 2, { { 79.8, 39.7 }, { 79.2, 40.6 }, { 77.8, 40.4 }, { 77.6, 39.2 }, { 78.8, 42.0 }, { 76.6, 46.5 } },
+      "Jailor Marlgen walks around inside the keep." },
+    { 1365, nil, { { 73.4, 41.6 }, { 72.9, 46.7 }, { 74.7, 48.8 } }, "He can be inside any of the buildings from 73, 42 to 75, 49." },
+    { 503, nil, { { 63.1, 43.4 }, { 62.7, 40.1 }, { 60.6, 43.9 } }, "He can be in any of the buildings here, upstairs too." },
+    { 566, nil, { { 47.8, 17.1 }, { 53.4, 20.4 }, { 56.0, 26.2 }, { 58.2, 29.4 }, { 60.2, 43.4 } },
+      "He spawns in one of several places: the ruins here, the road east, or the cellar of a house in Strahnbrad (60, 43)." },
+    { 586, nil, nil, "Ana'thek walks the ruins with two guards, from 44, 44 to 46, 41, and sometimes stands in a small cave there." },
+    { 8279, 2, { { 16.1, 86.4 }, { 16.4, 84.4 }, { 18.0, 86.0 }, { 16.6, 88.0 } }, "Exeter walks around the camp." },
+  }
+  local byQuest = {}
+  for _, h in ipairs(HUNTS) do
+    byQuest[h[1]] = byQuest[h[1]] or {}
+    table.insert(byQuest[h[1]], h)
+  end
+  for _, faction in ipairs({ "ALLIANCE", "HORDE" }) do
+    for _, section in ipairs(LevelingCodexQuests[faction].sections) do
+      for _, step in ipairs(section.steps) do
+        for _, h in ipairs(step.type == "complete" and byQuest[step.quest] or {}) do
+          if h[2] == nil or h[2] == step.objectiveIndex then
+            if h[3] and not step.points and not step.path then step.points = h[3] end
+            if h[5] then step.text = h[5]
+            elseif h[4] and step.text and not step.text:find(h[4], 1, true) then step.text = step.text .. " " .. h[4] end
+          end
+        end
+      end
+    end
+  end
+end

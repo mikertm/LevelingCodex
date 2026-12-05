@@ -121,6 +121,18 @@ local objective, withItem, along, breadcrumb = B.objectiveAt, B.withItem, B.alon
 local forDungeon, withGuide, note = B.forDungeon, B.withGuide, B.note
 local on, section = B.on, B.section
 
+-- Ghostmaw (WANTED: Ghostmaw, both factions) swims the middle river of the Riverglades: from the
+-- waterfall above Rog'mar (63.4, 37.2) past Sunnyglade and south to Wheeler's Grange, then back
+-- (conquestcapped and Icy Veins guides; Zygor marks him in the river at 42.5-49.6, 65-69; the
+-- quest database's spawn clusters 53.7, 41.7 and 47.2, 56.7). Michael searched Sunnyglade's
+-- south edge for him in vain (2026-12-05). The step's arrow sweeps the river down and back up.
+B.GHOSTMAW_RIVER = {
+  { 63.4, 37.2 }, { 58.6, 39.4 }, { 53.7, 41.7 }, { 50.4, 49.2 }, { 47.2, 56.7 }, { 43.9, 58.6 },
+  { 42.5, 64.9 }, { 45.1, 68.8 }, { 49.6, 67.9 }, { 51.3, 75.3 },
+  { 49.6, 67.9 }, { 45.1, 68.8 }, { 42.5, 64.9 }, { 43.9, 58.6 }, { 47.2, 56.7 }, { 50.4, 49.2 },
+  { 53.7, 41.7 }, { 58.6, 39.4 },
+}
+
 -- Darkshire at 30: the worgen and Night Watch chains, Mor'Ladim and the first Nesingwary hunts.
 do
   local dw = on.duskwood
@@ -783,7 +795,6 @@ do
     along(objective(94961, twilight, "Loot Twilight Finger Bones from the cultists for Fuzzle.", "20 Twilight Finger Bones"), 94877, 94881),
     along(objective(94879, twilight, "Pick up five Twilight Pages around the cultists' camps for Ashe.", "5 Twilight Pages"), 94877, 94881),
     withItem(266427, accept(94885, nil, "A cultist carries the Field Marshal's log. Read it when it drops.")),
-    objective(95991, rg("Ghostmaw", 47.2, 56.7), "Ghostmaw, an elite, prowls the south edge of Sunnyglade. Bring a partner.", "Ghostmaw's Head"),
     finish(94961, fuzzle), accept(94963, fuzzle),
     objective(94963, rg("Fuzzle's Treasure", 41.7, 47.7), "Follow Fuzzle to its hidden treasure. At the stash Fuzzle turns on you with "
       .. "two friends: kill them.", "Fuzzle's Treasure"),
@@ -814,6 +825,12 @@ do
     relief(finish(96126, dunston)), relief(accept(94927, dunston)),
     relief(objective(94927, dunston, "Escort Dunston out of the cave and south out of Bolder'ok. Fight off the ogres that chase you.", "Dunston Escorted")),
     relief(finish(94927, cornelius, "Report to Watcher Cornelius at Terral's Watch.")),
+    -- Ghostmaw on the way south (Michael, 2026-12-05: hunting him before the cave sent him back up to
+    -- Sunnyglade): his river runs from the waterfall above Rog'mar down to Wheeler's Grange, by the keep.
+    B.with({ points = B.GHOSTMAW_RIVER, mobs = { "Ghostmaw" } }, objective(95991, rg("Ghostmaw", 63.4, 37.2),
+      "On the way back south, hunt Ghostmaw, an elite white crocolisk. He swims the middle river from the waterfall above "
+      .. "Rog'mar down past Sunnyglade to Wheeler's Grange and back: follow the river south and the arrow sweeps it. Bring a partner.",
+      "Ghostmaw's Fang")),
     action("goto", brant, "Ride south to Farholde Keep."),
     finish(94877, brant),
     finish(94926, brant, "Show Komuk's warmaul to Demar Brant."),

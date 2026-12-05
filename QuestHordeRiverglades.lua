@@ -303,8 +303,9 @@ do
     objective(94963, stash, "Follow Fuzzle to its hidden stash. There Fuzzle turns on you with two friends: kill them.", "Fuzzle's Treasure"),
     finish(94963, stash, "Open Fuzzle's treasure."),
     action("goto", rg(nil, 41.2, 64.0), "Ride south to the river by Turner's Logging Camp."),
-    note(targets(objective(95992, rg("Ghostmaw", 41.2, 65.9), "Ghostmaw, an elite white crocolisk, swims the river here. "
-      .. "Kill it for its fang.", "Ghostmaw's Fang"), "Ghostmaw"), "Elite, level 42. It patrols the river, so the spot is a guess."),
+    B.with({ points = B.GHOSTMAW_RIVER }, targets(objective(95992, rg("Ghostmaw", 41.2, 65.9), "Ghostmaw, an elite white crocolisk, "
+      .. "swims the middle river from the waterfall above Rog'mar down to Wheeler's Grange and back. The arrow follows the river: "
+      .. "he is somewhere along it. Kill him for his fang.", "Ghostmaw's Fang"), "Ghostmaw")),
     action("goto", gelinda, "Ride west into the Bristle Hills to Gelinda Coppergleam's camp."),
     accept(95792, gelinda, "Gelinda Coppergleam wants the dragon whelps in the cave beside her camp cleared."),
     accept(95934, gelinda, "She also wants a piece of Cubic Draconia from the same hills."),

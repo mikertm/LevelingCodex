@@ -12,6 +12,8 @@
 - The same list is on the Quests tab's **Step** page (handy with a controller), and `/codex find repair` (or vendor, inn, mail, flight, trainer, bank, auction...) works from chat.
 - **It learns as you play.** Forever's own zones (the Riverglades, Zephras Isle, Shen'dralas, Mount Hyjal) aren't in the usual NPC lists, so the Codex remembers each vendor, trainer, innkeeper, banker, auctioneer, stable master and mailbox you use there and finds them next time.
 - Settings > Questing > **Show the Find button** hides the button if you don't want it.
+- **Ghostmaw is in the river, not at Sunnyglade.** WANTED: Ghostmaw (both factions) now sends you to the middle river of the Riverglades, where the white crocolisk swims from the waterfall above Rog'mar down past Sunnyglade to Wheeler's Grange and back. The Alliance guide now hunts him on the ride back south from Bolder'ok, after the Sunnyglade cave, so it no longer sends you back up to the cave. The arrow sweeps the river for you, the target button targets him, and the Alliance step names his fang, as the quest log does.
+- **Hunt hints for roaming targets.** About 35 quests whose target walks a patrol or spawns in one of several spots now say so in the step, and the arrow loops through the places to look, starting with the one nearest you: Old Murk-Eye's beach, the Defias Messenger's road, Lady Sathrah, Ruuzel's island, Yowler, Bhag'thera, Tethis, the Elder Saltwater Crocolisks, Caliph Scorpidsting, Gammerita, Deadmire, Steelsnap, Astor Hadren's road, XT:4 and XT:9, the Hillsbrad townsfolk, Baron Vardus and more. Stinglasher now points outside its hive, where it flies most of the time.
 
 ## v0.38.1
 
