@@ -28,6 +28,7 @@
 - **Holiday guides.** Quests > Guides has a new **Holidays** view with a guide for each holiday, for both factions: the Lunar Festival (the trip to Moonglade, plus the elders of the Eastern Kingdoms and of Kalimdor for your Coins of Ancestry), Love is in the Air, Children's Week, the Midsummer Fire Festival's bonfires, the Harvest Festival, Hallow's End (the tricks for treats and the Southshore pranks) and the Feast of Winter Veil (cookies and milk, the Greench and Metzen the reindeer).
 - Each row says whether the holiday is **on today**, read from the game's calendar, and the ones that are on come first. After you log in, one chat line names the holidays on today that have a guide; `/codex holidays` asks any time, and Settings > Questing > **Say when a holiday is on** turns the line off.
 - **Darkmoon Faire turn-ins.** A guide for each Faire site (Elwynn Forest and Mulgore) lists every ticket turn-in, but each one only shows while your bags hold the goods it wants, so the guide is a list of what you can hand in right now.
+- **Gear upgrades keep your shield.** With a shield or held off-hand item equipped (or on a tank talent path), a one-hand weapon is only weighed against your main hand, so the upgrade card and auto-equip never offer to swap your shield for a second weapon. The card also stops saying "Check you have trained ..." when the game's proficiency spells show you already know that weapon.
 
 ## v0.38.1
 

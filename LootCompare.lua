@@ -200,6 +200,16 @@ function L.noValueReason(item, score)
   return "No stats your build uses"
 end
 
+-- A shield or held off-hand stays: a one-hander is only weighed for the main hand then, and
+-- for a tank path too (Michael's Protection warrior was offered a mace for his shield's hand).
+function L.keepsOffHand(ctx, slots)
+  local off = slots and slots[17]
+  if off and (off.slot=="INVTYPE_SHIELD" or off.slot=="INVTYPE_HOLDABLE") then return true end
+  local profile = ctx and ctx.profile
+  if profile and profile.role=="Tank" and CLASS_SHIELD[ctx.class] then return true end
+  return false
+end
+
 function L.compare(ref, ctx, baseline, weaponSlot)
   ctx = ctx or (L.context and L.context())
   local item = type(ref) == "table" and ref or (L.item and L.item(ref))
@@ -211,7 +221,8 @@ function L.compare(ref, ctx, baseline, weaponSlot)
   end
   local slots = baseline or (ctx.snapshot and ctx.snapshot.slots) or {}
   local locations = L.slotsFor(item.slot)
-  if item.slot=="INVTYPE_WEAPON" and (weaponSlot==16 or weaponSlot==17) then locations={weaponSlot} end
+  if item.slot=="INVTYPE_WEAPON" and (weaponSlot==16 or weaponSlot==17) then locations={weaponSlot}
+  elseif item.slot=="INVTYPE_WEAPON" and L.keepsOffHand(ctx, slots) then locations={16} end
   if #locations == 0 then return result(item.slot and "cannotEquip" or "needsReview",item.slot and "This is not a supported equipment slot" or "Equipment slot information is unavailable",item) end
   local r = L.compareSlots(item, ctx, slots, locations)
   if r.verdict == "cannotEquip" and (item.requiredLevel or 0) > (ctx.level or 1) and r.reason == "Requires level "..item.requiredLevel then

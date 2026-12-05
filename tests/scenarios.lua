@@ -16347,6 +16347,34 @@ function S.lootEquipMace()
   check(card:IsShown() and questText(card, "Ogre Mace"), "a weapon whose only doubt is the skill is still offered")
   _G.GetItemSubClassInfo = nil
 end
+-- A shield stays: a one-hand weapon is weighed for the main hand only, never offered in place of
+-- the shield (Michael's Protection warrior, 2026-12-05), and the proficiency spells answer the
+-- skill question when the skill list says nothing.
+function S.lootEquipShield()
+  MOCK.lootItems[900040] = { name = "Old Axe", slot = "INVTYPE_WEAPON", classID = 2, subclassID = 0,
+    tip = { "(10.0 damage per second)", "Speed 2.60" }, stats = { ITEM_MOD_STRENGTH_SHORT = 5 } }
+  MOCK.lootItems[900041] = { name = "Tower Shield", slot = "INVTYPE_SHIELD", classID = 4, subclassID = 6,
+    stats = { RESISTANCE0_NAME = 1300, ITEM_MOD_STAMINA_SHORT = 4 } }
+  MOCK.lootItems[900042] = { name = "Ogre Duster", slot = "INVTYPE_WEAPON", classID = 2, subclassID = 4,
+    tip = { "(29.8 damage per second)", "Speed 2.60" }, stats = { ITEM_MOD_STRENGTH_SHORT = 60 } }
+  MOCK.equipped[16] = "item:900040"
+  MOCK.equipped[17] = "item:900041"
+  MOCK.bagItems = { { id = 900042, name = "Ogre Duster" } }
+  MOCK.knownSpells[198] = true
+  lootSetup()
+  MOCK.skills = { { name = "Cloth", rank = 1, max = 1 } }
+  MOCK.event("SKILL_LINES_CHANGED")
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.advance(1)
+  local canRead = type(GetItemInfo) == "function" or type(C_Item) == "table" and type(C_Item.GetItemInfo) == "function"
+  if not canRead then MOCK.knownSpells[198] = nil; return end
+  local card = _G.LevelingCodexEquipCard
+  check(card and card:IsShown() and questText(card, "Ogre Duster") and questText(card, "Main hand"),
+    "a one-hander is offered for the main hand")
+  check(questText(card, "Replaces Old Axe") and not questText(card, "Tower Shield"), "never in place of the shield")
+  check(not questText(card, "Check you have trained"), "the mace proficiency spell counts as trained")
+  MOCK.knownSpells[198] = nil
+end
 -- Settings > Helpers > Equip upgrades by themselves (off by default): an upgrade goes on as it
 -- lands in your bags; one that binds when equipped still waits on the card.
 function S.lootEquipAuto()

@@ -179,6 +179,10 @@ end
 -- Proficiencies are read from the character, not inferred from the selected talent path.
 local weaponNames={[0]="Axes",[1]="Two-Handed Axes",[2]="Bows",[3]="Guns",[4]="Maces",[5]="Two-Handed Maces",
   [6]="Polearms",[7]="Swords",[8]="Two-Handed Swords",[10]="Staves",[13]="Fist Weapons",[15]="Daggers",[16]="Thrown",[18]="Crossbows",[19]="Wands"}
+-- Classic proficiency spells: weapon subclass -> spell, armor subclass -> spell.
+local WEAPON_SPELLS={[0]=196,[1]=197,[2]=264,[3]=266,[4]=198,[5]=199,[6]=200,[7]=201,[8]=202,[10]=227,
+  [13]=15590,[15]=1180,[16]=2567,[18]=5011,[19]=5009}
+local ARMOR_SPELLS={[1]=9078,[2]=9077,[3]=8737,[4]=750}
 function L.proficiencies()
   local p={armor=1,armorKnown=false,weapons={},weaponKnown=false}
   local count=call(GetNumSkillLines)
@@ -198,6 +202,16 @@ function L.proficiencies()
       if name=="Dual Wield" then p.dualWield=true end
     end
   end
+  -- Forever may give no skill list: the proficiency spells say it too (only ever a yes).
+  local known=function(id)
+    local ok=call(IsPlayerSpell,id)
+    if ok==nil and C_SpellBook then ok=call(C_SpellBook.IsSpellKnown,id) end
+    return ok==true
+  end
+  for sub,id in pairs(WEAPON_SPELLS) do if known(id) then p.weapons[sub]=true; p.weaponKnown=true end end
+  for sub,id in pairs(ARMOR_SPELLS) do if known(id) then p.armor=math.max(p.armor,sub); p.armorKnown=true end end
+  if known(9116) then p.shield=true end
+  if known(674) then p.dualWield=true end
   -- Already equipped items establish at least that proficiency, even with collapsed skills.
   for _,it in pairs(L.snapshot().slots) do
     if it then
