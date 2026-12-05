@@ -1,12 +1,13 @@
 -- One-click equip: a card offers the best gear upgrade sitting in your bags (looted, bought or a
 -- quest reward), scored by the Loot Codex's own comparison, with an Equip button.
--- Equipping only ever happens from a click (the card, its key binding or /codex equip): never a
--- timer. The game's own "binds when equipped" popup is the player's to answer; the Codex never
+-- Equipping happens from a click (the card, its key binding or /codex equip), or, with
+-- Settings > Helpers > Equip upgrades by themselves (db.equipAuto, off by default), when a new
+-- upgrade lands in your bags; one try per item, never one that binds when equipped. The game's own "binds when equipped" popup is the player's to answer; the Codex never
 -- accepts or hides it. Nothing here moves an item out of combat rules: the card waits for the fight.
 local _, ns = ...
 local L = ns.loot
 local A = ns.art
-local E = { skipped = {}, told = {}, list = {}, shown = 0 }
+local E = { skipped = {}, told = {}, list = {}, shown = 0, autoTried = {} }
 L.equip = E
 E.WAIT = 3          -- seconds before an equip the game didn't make is called a failure
 E.BIND_WAIT = 30    -- while the game's bind popup waits for the player
@@ -237,6 +238,14 @@ function E.refresh()
   local waiting = E.pending and E.pending.key == c.key
   card.equip:SetLabel(waiting and "Equipping..." or "Equip")
   card.iconHit.codexLabel = "Upgrade " .. ns.plain(it.name or "")
+  -- Auto-equip: once per item, never a binds-when-equipped one (the game's popup is the player's).
+  if db().equipAuto and not E.pending and not E.autoTried[c.key] and not bindNote(c) then
+    E.autoTried[c.key] = true
+    E.told[c.key] = true
+    E.autoEquips = (E.autoEquips or 0) + 1
+    E.equip()
+    return
+  end
   if not E.told[c.key] then
     E.told[c.key] = true
     say("Gear upgrade in your bags: " .. ns.plain(it.name or "item") .. " (" .. where .. "). Equip it from the card or with /codex equip.")
@@ -331,8 +340,8 @@ end
 function E.debugLines()
   local n = 0
   for _ in pairs(skips()) do n = n + 1 end
-  return { string.format("equip card: %s, %d candidate(s), shown %d time(s), %d equip click(s), %d skipped; last: %s",
-    db().noEquipCard and "off" or "on", #E.list, E.shown, E.equips or 0, n, tostring(E.last or "none")) }
+  return { string.format("equip card: %s, auto-equip %s (%d), %d candidate(s), shown %d time(s), %d equip(s), %d skipped; last: %s",
+    db().noEquipCard and "off" or "on", db().equipAuto and "on" or "off", E.autoEquips or 0, #E.list, E.shown, E.equips or 0, n, tostring(E.last or "none")) }
 end
 ns.lootEquipDebugLines = E.debugLines
 

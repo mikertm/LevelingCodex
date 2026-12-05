@@ -1874,6 +1874,8 @@ renderers.settings = function()
       "Off by default. Announce obtained targets and conclusively new bag upgrades once.")
     tick("Offer gear upgrades from your bags",not db.noEquipCard,function() db.noEquipCard=not db.noEquipCard;if ns.loot and ns.loot.equip then ns.loot.equip.refresh() end end,
       "A card offers each conclusive gear upgrade in your bags with an Equip button (/codex equip).")
+    tick("Equip upgrades by themselves",db.equipAuto,function() db.equipAuto=not db.equipAuto;if ns.loot and ns.loot.equip then ns.loot.equip.refresh() end end,
+      "Off by default. A conclusive upgrade is put on as soon as it lands in your bags, out of combat. Gear that binds when equipped still waits on the card for you.")
   end }
   sections[#sections + 1] = { "MINIMAP BUTTON", "General", function()
     tick("Minimap button", not db.noMinimap, function() db.noMinimap = not db.noMinimap; ns.updateMini() end,

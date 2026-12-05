@@ -16347,6 +16347,30 @@ function S.lootEquipMace()
   check(card:IsShown() and questText(card, "Ogre Mace"), "a weapon whose only doubt is the skill is still offered")
   _G.GetItemSubClassInfo = nil
 end
+-- Settings > Helpers > Equip upgrades by themselves (off by default): an upgrade goes on as it
+-- lands in your bags; one that binds when equipped still waits on the card.
+function S.lootEquipAuto()
+  MOCK.bagItems = {}
+  lootSetup()
+  local canRead = type(GetItemInfo) == "function" or type(C_Item) == "table" and type(C_Item.GetItemInfo) == "function"
+  check(not LevelingCodexDB.equipAuto, "auto-equip is off by default")
+  click(win(), "Settings")
+  click(win(), "Equip upgrades by themselves")
+  check(LevelingCodexDB.equipAuto == true, "the Settings check turns it on")
+  if not canRead then return end
+  MOCK.bagItems = { { id = 900002, name = "Better Vest" } }
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.advance(1)
+  check(MOCK.equipped[5] == "item:900002" and chatHas("Equipped Better Vest"), "the upgrade goes on by itself")
+  local card = _G.LevelingCodexEquipCard
+  check(not (card and card:IsShown()), "no card for it")
+  MOCK.lootItems[900003] = { name = "Best Vest", stats = { ITEM_MOD_STRENGTH_SHORT = 300 }, bind = 2 }
+  MOCK.bagItems[#MOCK.bagItems + 1] = { id = 900003, name = "Best Vest" }
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.advance(1)
+  check(MOCK.equipped[5] == "item:900002" and not MOCK.bindPending, "binds-when-equipped gear isn't put on by itself")
+  check(card and card:IsShown() and questText(card, "Best Vest"), "it waits on the card")
+end
 function S.lootGraphics()
   lootSetup()
   check(questText(win(),"Armor") and questText(win(),"Accessories") and questText(win(),"Weapons"),

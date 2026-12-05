@@ -425,6 +425,8 @@ local function sections()
     onKey("Loot notifications", "lootNotifications", "Off by default. Announce obtained targets and conclusively new bag upgrades once."),
     offKey("Offer gear upgrades from your bags", "noEquipCard", "A card offers each conclusive gear upgrade in your bags with an Equip button (/codex equip).",
       function() if ns.loot and ns.loot.equip then ns.loot.equip.refresh() end end),
+    onKey("Equip upgrades by themselves", "equipAuto", "Off by default. A conclusive upgrade is put on as soon as it lands in your bags, out of combat. Gear that binds when equipped still waits on the card for you.",
+      function() if ns.loot and ns.loot.equip then ns.loot.equip.refresh() end end),
   })
   add("Helpers", "AUCTION HOUSE", {
     offKey("Add the Codex tabs to the auction house", "noAuctionTabs",
