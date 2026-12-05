@@ -257,7 +257,7 @@ function L.compareSlots(item, ctx, slots, locations, skipLevel)
       refusal = refusal or result("cannotEquip",eligible.reasons[1],item)
     else
       local r = result("needsReview",eligible.reasons[1] or "Comparison needs more information",item)
-      r.eligibility=eligible.state; r.replacedSlots=replaced; r.notes={}
+      r.eligibility=eligible.state; r.eligibleWhy=eligible.reasons; r.replacedSlots=replaced; r.notes={}
       local weapon=slots[slot]
       if weapon and weapon.classID==2 and item.classID==2 and type(weapon.damage)=="number" and type(item.damage)=="number" then
         r.weaponDpsDelta=item.damage-weapon.damage

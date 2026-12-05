@@ -71,6 +71,16 @@ local function statLine(r)
   return table.concat(parts, ", ")
 end
 
+-- A weapon whose only doubt is the weapon skill (Forever's skill list may not say): offer it;
+-- the game refuses an untrained weapon and the card says it didn't equip.
+local function onlySkillCheck(r)
+  if r.eligibility ~= "unknown" or type(r.eligibleWhy) ~= "table" or #r.eligibleWhy == 0 then return false end
+  for _, why in ipairs(r.eligibleWhy) do
+    if not why:find("^Check you have trained") and not why:find("^Weapon proficiency not known") then return false end
+  end
+  return true
+end
+
 -- Every conclusive upgrade in your bags, best first.
 function E.candidates()
   local out = {}
@@ -86,7 +96,8 @@ function E.candidates()
         and not (it.classID == 2 and (it.subclassID == 20 or it.subclassID == 14)) then
         local r = L.compare(it, ctx)
         local slot = r.replacedSlots and r.replacedSlots[1]
-        if r.verdict == "upgrade" and r.confidence == "complete" and r.eligibility == "yes" and slot then
+        if r.verdict == "upgrade" and r.confidence == "complete" and slot
+          and (r.eligibility == "yes" or onlySkillCheck(r)) then
           out[#out + 1] = { key = key, item = it, r = r, slot = slot, gain = r.percent or r.slotPercent or 0 }
         end
       end

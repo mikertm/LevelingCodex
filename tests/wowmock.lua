@@ -1713,7 +1713,11 @@ end
 C_Item.GetItemStats=GetItemStats
 C_TooltipInfo={GetHyperlink=function(ref)
   local it=lootItem(ref)
-  if it and it.loaded~=false then return {lines={{leftText=it.effect or "Plain equipment"}}} end
+  if it and it.loaded~=false then
+    local lines={{leftText=it.effect or "Plain equipment"}}
+    for _,t in ipairs(it.tip or {}) do lines[#lines+1]={leftText=t} end
+    return {lines=lines}
+  end
 end}
 -- Your buffs (the Journey's camps): MOCK.buffs = { { name, stacks, exp, id, tip = { "line", ... } } },
 -- read by C_UnitAuras.GetBuffDataByIndex and the tooltip by aura instance; gone in the minimal client.

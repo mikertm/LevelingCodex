@@ -186,11 +186,13 @@ function L.proficiencies()
     local name,header=call(GetSkillLineInfo,i)
     if name and not header then
       for sub,english in pairs(weaponNames) do
+        -- The item subclass reads "One-Handed Maces" where the skill line says "Maces": match either.
         local localized=call(GetItemSubClassInfo,2,sub)
-        if name==(localized or english) then p.weapons[sub]=true; p.weaponKnown=true end
+        local short=type(localized)=="string" and localized:gsub("^One%-Handed ","") or nil
+        if name==english or name==localized or name==short then p.weapons[sub]=true; p.weaponKnown=true end
       end
       for sub,english in ipairs({"Cloth","Leather","Mail","Plate"}) do
-        if name==(call(GetItemSubClassInfo,4,sub) or english) then p.armor=math.max(p.armor,sub); p.armorKnown=true end
+        if name==english or name==call(GetItemSubClassInfo,4,sub) then p.armor=math.max(p.armor,sub); p.armorKnown=true end
       end
       if name=="Shields" then p.shield=true end
       if name=="Dual Wield" then p.dualWield=true end

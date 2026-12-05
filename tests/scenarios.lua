@@ -16318,6 +16318,35 @@ function S.lootEquipCard()
   MOCK.advance(0.5)
   check(not card:IsShown(), "Settings can turn the card off")
 end
+-- Forever names the item subclass "One-Handed Maces" while the skill line says "Maces": a trained
+-- mace still counts, and a weapon whose only doubt is the skill is still offered (2026-12-05).
+function S.lootEquipMace()
+  local subNames = { [0] = "One-Handed Axes", [4] = "One-Handed Maces", [7] = "One-Handed Swords" }
+  _G.GetItemSubClassInfo = function(class, sub) if class == 2 then return subNames[sub] end end
+  MOCK.lootItems[900030] = { name = "Old Axe", slot = "INVTYPE_WEAPONMAINHAND", classID = 2, subclassID = 0,
+    tip = { "(10.0 damage per second)", "Speed 2.60" }, stats = { ITEM_MOD_STRENGTH_SHORT = 5 } }
+  MOCK.lootItems[900031] = { name = "Ogre Mace", slot = "INVTYPE_WEAPONMAINHAND", classID = 2, subclassID = 4,
+    tip = { "(29.8 damage per second)", "Speed 2.60" }, stats = { ITEM_MOD_STRENGTH_SHORT = 60 } }
+  MOCK.equipped[16] = "item:900030"
+  MOCK.bagItems = { { id = 900031, name = "Ogre Mace" } }
+  lootSetup()
+  MOCK.skills = { { name = "Maces", rank = 150, max = 150 }, { name = "Cloth", rank = 1, max = 1 } }
+  MOCK.event("SKILL_LINES_CHANGED")
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.advance(1)
+  local canRead = type(GetItemInfo) == "function" or type(C_Item) == "table" and type(C_Item.GetItemInfo) == "function"
+  if not canRead then _G.GetItemSubClassInfo = nil; return end
+  local card = _G.LevelingCodexEquipCard
+  check(card and card:IsShown() and questText(card, "Ogre Mace"), "a mace upgrade is offered with the skill line 'Maces'")
+  -- the skill list can't be read: the weapon is still offered
+  MOCK.skills = { { name = "Cloth", rank = 1, max = 1 } }
+  LevelingCodexCharDB.equipSkip = nil
+  MOCK.event("SKILL_LINES_CHANGED")
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.advance(1)
+  check(card:IsShown() and questText(card, "Ogre Mace"), "a weapon whose only doubt is the skill is still offered")
+  _G.GetItemSubClassInfo = nil
+end
 function S.lootGraphics()
   lootSetup()
   check(questText(win(),"Armor") and questText(win(),"Accessories") and questText(win(),"Weapons"),
