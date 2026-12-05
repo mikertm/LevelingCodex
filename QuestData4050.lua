@@ -51,8 +51,9 @@ local function dungeon(id, step) return forDungeon(step, "dungeon-" .. id) end
 local qdb = "Cached quest records (revision 0f7d8ad)"
 
 -- Desolace at 40: Nijel's Point, Mannoroc Coven and the Valley of Bones' spectres, with a Shimmering Flats errand.
--- The Gelkis line (Ongeku 1373, Khan Jehn 1374 and Forever's Valley of Bones chain 93034-93128 behind it) is left
--- out: Ongeku needs Raid on the Kolkar and Stealing Supplies at 35 and a Swamp of Sorrows kill that no chapter runs.
+-- The Gelkis line (Raid on the Kolkar, Stealing Supplies, Ongeku 1373 and Forever's Valley of Bones chain 93034-93128
+-- behind it) is its own opt-in guide, desolace-gelkis in QuestAuditRoutes.lua: it needs Honored Gelkis and a Swamp of
+-- Sorrows kill.
 do
   local ds = on.desolace
   local kreldig = ds("Kreldig Ungor", 66.2, 9.63)
@@ -939,13 +940,54 @@ do
   quest[93574].startItem = 259893
   q(93644, "Tattered Journal", 45, 35, nil, true)
   quest[93644].startItem = 260347
+  q(93450, "Phantasmal Problems", 42, 35, nil, true)
+  q(93546, "Spectral Iron Ore", 42, 35, 93450, true)
+  q(96060, "Tempered Expectations", 42, 35, 93546, true)
+  q(93341, "Forlorn Gardens", 43, 35, nil, true)
+  q(93362, "What They've Done to My Peonies", 43, 35, 93341, true)
+  q(93594, "Word of the Woods", 43, 35, 93341, true)
 
-  alternate("shendralas", "Shen'dralas: The Pylons and the Temple", M.shendralas, 40, 46, {
+  -- Vindael's blade and Mithera's gardens, both factions (QuestHordeRiverglades.lua calls this too).
+  -- Spots: foreverdb.net player pins; the ore deposits from Zygor's Forever map markers.
+  local ore = { { 48.0, 64.0 }, { 51.1, 67.0 }, { 52.8, 70.9 }, { 54.0, 73.3 }, { 54.9, 77.7 }, { 55.0, 77.8 },
+    { 51.7, 82.3 }, { 60.5, 63.3 }, { 62.4, 67.4 }, { 65.4, 80.9 }, { 70.0, 77.4 }, { 72.3, 67.5 } }
+  function B.shendralasTemple()
+    local vindael = sh("Vindael", 42.1, 78.8)
+    local mithera = sh("Mithera", 53.2, 76.0)
+    local woodwyrd = sh("Woodwyrd", 69.5, 71.8)
+    return {
+      accept(93450, vindael, "Vindael works outside the temple, west of its doors."),
+      action("collect", sh("Unfinished Masterwork Sword", 42.0, 78.9), "Pick up the unfinished sword beside Vindael.",
+        { item = 258734, count = 1, quest = 93450 }),
+      B.objectiveAt(93450, sh(nil, 46.85, 60.45),
+        "The sword only crosses over with a ghost: take off your gear to save on repairs and let the creatures at the foot of the "
+        .. "temple stairs kill you. As a ghost you hold the Phantasmal Blade; run back to your body and revive.", "Phantasmal Blade"),
+      finish(93450, vindael), accept(93546, vindael),
+      accept(93341, mithera, "Mithera is inside the building east of the temple, up the path."),
+      B.with({ points = ore, nearest = true }, B.objectiveAt(93546, sh(nil, 54.0, 73.3),
+        "Mine Spectral Iron Deposits around the gardens east of the temple as you pass them.", "10 Spectral Iron Ore")),
+      B.objectiveAt(93341, sh("Pedestal", 70.5, 79.8), "Ride east to the Forlorn Gardens and examine the pedestal.", "Pedestal examined"),
+      finish(93341, mithera), accept(93362, mithera), accept(93594, mithera),
+      finish(93594, woodwyrd, "Woodwyrd stands among the trees of the Forlorn Gardens."),
+      B.objectiveAt(93362, sh(nil, 67.0, 72.0), "Cull the plants of the Forlorn Gardens: roses and tulips by the paths, marigolds all over.",
+        "4 Rowdy Rose", "4 Terrible Tulip", "20 Malevolent Marigold"),
+      finish(93362, mithera),
+      finish(93546, vindael), accept(96060, vindael),
+      withItem(271992, B.objectiveAt(96060, sh(nil, 50.9, 58.4),
+        "Finish off bears, prowlers and Blind Screechers in the valley north of the temple with the Phantasmal Blade.",
+        "8 Shen'dralas wildlife slain with the blade")),
+      finish(96060, vindael),
+    }
+  end
+
+  local sources = {
     "https://www.wowhead.com/forever/zone=16651/shendralas",
     "https://www.wowhead.com/forever/quest=92914/strange-pylons",
     "https://www.wowhead.com/forever/quest=99257/a-heart-of-crystal",
     "https://warcraft.wiki.gg/wiki/Shen'dralas",
-  }, { "feralas-44", "searing-gorge" }, {
+    "https://foreverdb.net/quest/93450",
+  }
+  local steps = {
     note(action("goto", pylon, "From Nijel's Point, ride south through Desolace past the Valley of Bones into Shen'dralas."),
       "Entrance path not published; check the way in from the Valley of Bones in game."),
     accept(92914, pylon, "Examine the strange pylon on the rise north of the temple."),
@@ -988,7 +1030,9 @@ do
     finish(93568, liranne, "Liranne waits in the gardens north of the temple, up the stairs."),
     finish(93394, kirandis, "Magister Kirandis waits deep inside the temple."),
     finish(99258, biraxas, "Historian Biraxas is upstairs in the temple."),
-  })
+  }
+  for _, step in ipairs(B.shendralasTemple()) do steps[#steps + 1] = step end
+  alternate("shendralas", "Shen'dralas: The Pylons and the Temple", M.shendralas, 40, 46, sources, { "feralas-44", "searing-gorge" }, steps)
 end
 
 -- Alternate, 45-50: Thorium Point and the Cauldron in the Searing Gorge.

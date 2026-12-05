@@ -64,3 +64,27 @@ and the Forever-only (5-digit) quests on the starter-zone routes.
 - Hyjal: Sacred Refreshment (gourd at the waterfall), Felflick's spot, the Ketharas order.
 - Tirisfal: Gordo's patrol points; Deathguard Terrence.
 - Zephras: Zerril, Aamelia, the Prideclaw and Galestrider fields, the tower hints.
+
+## Follow-up: the rest of Shen'dralas (same day)
+
+Michael asked for the quest lines the chapter skipped.
+
+- Temple quests, both factions (`B.shendralasTemple()` in QuestData4050.lua, also called by
+  QuestHordeRiverglades.lua), after Meeting the Magister:
+  - Vindael (42.1, 78.8): Phantasmal Problems 93450 (take the sword, die to the creatures at the foot
+    of the temple stairs at 46.85, 60.45, the ghost holds the Phantasmal Blade, revive), Spectral Iron
+    Ore 93546 (12 deposit points, nearest first), Tempered Expectations 96060 (8 wildlife with the blade).
+  - Mithera (53.2, 76.0, inside the building east of the temple): Forlorn Gardens 93341 (pedestal
+    70.5, 79.8), What They've Done to My Peonies 93362, Word of the Woods 93594 (Woodwyrd 69.5, 71.8).
+  - Prerequisites from foreverdb "Earlier quests" (93450 > 93546 > 96060); Mithera's two follow-ups
+    after 93341 from the Zygor order. Pins from foreverdb (8-26 players).
+- Gelkis and the Valley of Bones (QuestAuditRoutes.lua `desolace-gelkis`): the Horde guide already
+  had it; the Alliance now gets the same opt-in guide, starting after Strange Alliance 1382 with Raid
+  on the Kolkar 1384 (10 Crude Charms from the Kolkar village, 72.3, 45.0). Stealing Supplies 1370
+  follows 1368 (Horde) or 1384 (Alliance), as the quest database says. It still needs Honored Gelkis.
+- Going Home 93125 added to both: Rokren (34.2, 77.9, in a tent in the Outcast Hideaway) during
+  Checking Things Out, escort to 48.6, 47.6, hand in to Nerlokh.
+
+Check in game: Phantasmal Problems' death step (whether any death works or it must be in
+Shen'dralas), Mithera inside the building, Rokren's tent, and whether Going Home needs Checking
+Things Out first (assumed).

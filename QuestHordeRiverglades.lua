@@ -559,11 +559,7 @@ do
   fromItem(93574, 259893, "Corpsefeeder's Carapace", 45, 35)
   fromItem(93644, 260347, "Tattered Journal", 45, 35)
 
-  alternate("shendralas-pylons", "Shen'dralas: The Pylons and the Temple", M.shendralas, 41, 46, {
-    "https://bindonforever.com/zones/shendralas",
-    "https://www.foreverdb.app/en/forever/zones/shen-dralas/quests",
-    "https://warcraft.wiki.gg/wiki/Shen'dralas",
-  }, nil, {
+  local steps = {
     taxi("fly", on.desolace(nil, 21.6, 74.0), "Shadowprey Village, Desolace", "Fly to Shadowprey Village in Desolace."),
     note(action("goto", on.desolace(nil, 58.6, 88.8), "Ride east across southern Desolace to the Valley of Bones, then south "
       .. "into Shen'dralas."), "The road south from the Valley of Bones is from zone notes; check it in game."),
@@ -606,7 +602,15 @@ do
     finish(93568, liranne, "Liranne waits in the gardens north of the temple, up the stairs."),
     finish(93394, kirandis, "Magister Kirandis waits deep inside the temple."),
     finish(99258, biraxas, "Historian Biraxas is upstairs in the temple."),
-  })
+  }
+  -- Vindael's blade and Mithera's gardens: the same steps as the Alliance chapter (QuestData4050.lua).
+  for _, step in ipairs(B.shendralasTemple()) do steps[#steps + 1] = step end
+  alternate("shendralas-pylons", "Shen'dralas: The Pylons and the Temple", M.shendralas, 41, 46, {
+    "https://bindonforever.com/zones/shendralas",
+    "https://www.foreverdb.app/en/forever/zones/shen-dralas/quests",
+    "https://warcraft.wiki.gg/wiki/Shen'dralas",
+    "https://foreverdb.net/quest/93450",
+  }, nil, steps)
 end
 
 -- Krol'dok Stronghold for the Horde: Krom'rosh, Tran'gul and Da'grosh send you in; a moulding that
