@@ -2507,7 +2507,7 @@ function S.minimapRoute()
 
   -- A ghost: the pin and the line lead to the corpse, 46 yd east.
   MOCK.viewRadius = 100
-  MOCK.ghost, MOCK.corpse = true, { 1429, 49.5, 44.24 }
+  MOCK.ghost, MOCK.corpse = true, { 1429, 49.5, MOCK.questY }
   MOCK.advance(0.5)
   _, _, _, x, y = pins.current:GetPoint()
   check(x > 20 and math.abs(y) < 1, "as a ghost the minimap leads to your corpse (" .. x .. ", " .. y .. ")")
