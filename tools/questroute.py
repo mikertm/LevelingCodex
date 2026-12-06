@@ -16,7 +16,7 @@ TRAVEL_TYPES = {"goto", "fly", "getfp", "sethearth", "hearth", "boat"}
 STEP_TYPES = QUEST_TYPES | TRAVEL_TYPES | {"train", "buy", "use", "grind", "dungeon", "note", "abandon", "collect", "rep"}
 STEP_FIELDS = {"type", "bind", "gossip", "item", "startItem", "breadcrumb", "quest", "name", "npc", "map", "x", "y", "level", "min", "text",
                "class", "race", "optional", "dungeon", "chain", "forever", "objectives", "objectiveIndex", "flight", "suggest", "also",
-               "phase", "uncertain", "guide", "xp", "mobs", "logOnly", "count", "items", "skipOn", "maxLevel", "minLevel",
+               "phase", "uncertain", "guide", "xp", "mobs", "logOnly", "count", "items", "skipOn", "maxLevel",
                "profession", "skill", "ifOnQuest", "ifDone", "unlessDone", "sticky", "points", "nearest", "path", "drop",
                "elite", "recoverNearby", "ifItems", "ifReady",
                "faction", "factionName", "standing", "value", "untilStanding", "untilValue", "per", "itemName", "repeatable"}
@@ -273,7 +273,7 @@ def audit(data, ref, cap=20):
                     fail(where, "items must be a list of { itemID, count } pairs on a collect or buy step")
                 if kind == "collect" and not item and not items:
                     fail(where, "a collect step needs its item")
-                for key in ("maxLevel", "minLevel", "skill"):
+                for key in ("maxLevel", "skill"):
                     if key in step and (type(step[key]) is not int or not 1 <= step[key] <= 300):
                         fail(where, f"{key} must be a positive integer")
                 if "profession" in step and not ascii_text(step["profession"]):
@@ -421,10 +421,6 @@ def audit(data, ref, cap=20):
                         if not section.get("category") and step.get("ifDone") and step["ifDone"] not in finished:
                             if step["type"] == "accept" and step.get("quest"):
                                 gated_out.add(step["quest"])
-                            continue
-                        # A step only shown from a level above the chapter's start (a later chapter's
-                        # quests for a player who arrives late) isn't part of the route's own run.
-                        if step.get("minLevel") and not section.get("category") and step["minLevel"] > section["levels"][0]:
                             continue
                         kind, quest = step["type"], step.get("quest")
                         # The game waits with the other steps of a pickup its gate left out (Quests.lua).

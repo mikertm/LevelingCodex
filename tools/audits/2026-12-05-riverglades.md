@@ -120,15 +120,3 @@ Now, while the chapter you follow is in this zone and `hasSectionWork(selected, 
 never moves you to another chapter of the zone. Scenarios `questRivergladesBothChapters`,
 `questRivergladesBothChaptersStarted`, `questRivergladesBothChaptersTurnin` (his log and done list from
 the SavedVariables journal).
-
-## Gelinda on the Farholde chapter (2026-12-06)
-
-Michael (44, Farholde chapter, gnolls in progress) stood at Gelinda Coppergleam's camp (30.2, 69.1) and
-asked whether Clear 'em Out (95792) and Proof of Profit (95934) are in the guide. They were, but only in
-the Sunnyglade chapter (40-46; Zygor has them in its 44-46 chapter). The Farholde chapter passes her camp
-on the way back east from the Bristle Hills gnolls to Captain Dalton, so it now carries the same six
-steps right after Snargl, gated by a new step field `minLevel = 41` (Quests.lua `gated`: filtered below
-it, `Q.reason` says why; `questroute.py` accepts the field and leaves such steps out of a chapter's
-simulation when `minLevel` is above the chapter's first level). Once done there, the Sunnyglade chapter's
-copies count as done. Scenarios `questRivergladesGelinda` (44: pending, after the gnolls) and
-`questRivergladesGelindaLow` (38: filtered).

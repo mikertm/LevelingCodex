@@ -639,7 +639,6 @@ local function gated(s)
     return "skipped"
   end
   if s.maxLevel and level > s.maxLevel then return "skipped" end
-  if s.minLevel and level < s.minLevel then return "filtered" end
   if s.profession and ns.profSkill then
     local skill, _, unseen = ns.profSkill(s.profession)
     if not unseen then
@@ -2273,7 +2272,6 @@ function Q.reason(row)
       return "Skipped: you already have its follow-up, " .. named(s.breadcrumb) .. "."
     end
     if s.maxLevel and level > s.maxLevel then return "Skipped: you're past level " .. s.maxLevel .. "." end
-    if s.minLevel and level < s.minLevel then return "Only from level " .. s.minLevel .. ": the quest fits a later chapter." end
     if s.unlessDone and turnedIn[s.unlessDone] then return "Skipped: not needed once " .. named(s.unlessDone) .. " is done." end
     if row.leadIn then return "Skipped: you've already reached this guide's zone." end
     if s.quest and not row.section.side and eliteSkipped(s) then
