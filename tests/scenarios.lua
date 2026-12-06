@@ -20999,6 +20999,22 @@ function S.auctionFarms()
     check(row.f.faction ~= "H", "no Horde-only farm for an Alliance character (" .. row.key .. ")")
   end
   check(GF.yours(dune.f) == nil or true, "your own figures read without errors")
+  check(GF.coinPerKill(GF.find("rocs")) == 0, "a farm that lists its greys gets no grey estimate on top")
+  check(GF.skinSkill(15) == 50 and GF.skinSkill(33) == 165 and GF.skinSkill(5) == 1, "the Skinning skill a mob's level needs")
+  local owl = GF.rate(GF.find("owlbeasts-hinterlands"))
+  check(owl.skin and owl.skin.skill == 210 and not owl.skin.have, "no Skinning: the hide isn't counted (" .. tostring(owl.skin and owl.skin.skill) .. ")")
+  for _, f in ipairs(MOCK.ns.GOLD_FARMS) do
+    for _, d in ipairs(f.drops) do check(GF.idOf(d[1], d[3]) == d[3], "the data's ID wins for " .. d[1]) end
+  end
+  local mine = GF.rate(GF.find("mine-mithril"))
+  check(mine.needs == "Needs Mining" or mine.needs == nil, "a gathering loop without the profession (" .. tostring(mine.needs) .. ")")
+  local real = MOCK.ns.profSkill
+  MOCK.ns.profSkill = function() return nil, nil, true end
+  check(GF.rate(GF.find("mine-mithril")).needs == nil, "a skill the game didn't say isn't read as missing")
+  MOCK.ns.profSkill = function(key) if key == "SKINNING" then return 230, 300 end end
+  local owl2 = GF.rate(GF.find("owlbeasts-hinterlands"))
+  check(owl2.skin.have, "Skinning 230 skins level 42 owlbeasts")
+  MOCK.ns.profSkill = real
   if MOCK.minimal then return end
   MOCK.openAuction()
   MOCK.advance(2)

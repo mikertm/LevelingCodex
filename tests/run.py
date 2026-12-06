@@ -295,7 +295,7 @@ def data_checks():
     choice_errors, choice_warnings = quest_choice_checks()
     return (errors + prof_errors + game_errors + quest_mob_checks() + quest_npc_checks() + quest_shop_checks() + quest_danger_checks() + quest_service_checks()
             + quest_flight_checks() + recipe_data_checks() + choice_errors + quest_reward_checks() + release_notes_checks() + talent_tree_checks()
-            + talent_path_checks() + path_macro_checks(),
+            + talent_path_checks() + path_macro_checks() + gold_farm_checks(),
             warnings + prof_warnings + game_warnings + choice_warnings)
 
 
@@ -581,6 +581,64 @@ def quest_shop_checks():
     spices = shop[1218]
     if lupa.lua_type(spices) != "table" or [list(p.values()) for p in spices.values()] != [[3713, 3]]:
         errors.append("quest shop: quest 1218 (Soothing Spices) should hold { 3713, 3 }")
+    return errors
+
+
+def gold_farm_checks():
+    """GoldFarmData.lua (hand-written): the fields AuctionFarms.lua reads, ASCII text, an ID on every
+    drop (one ID per item name), skins AuctionFarms.lua knows, gathering farms naming a profession."""
+    errors = []
+    path = os.path.join(ROOT, "GoldFarmData.lua")
+    lua = lupa.LuaRuntime(unpack_returned_tuples=True, encoding="utf-8")
+    ns = lua.table()
+    lua.execute("local f = ...; f('LevelingCodex', select(2, ...))",
+                lua.eval("loadstring")(open(path, encoding="utf-8").read()), ns)
+    farms = ns["GOLD_FARMS"]
+    if lupa.lua_type(farms) != "table":
+        return ["gold farms: GoldFarmData.lua sets no ns.GOLD_FARMS"]
+    skins = set(re.findall(r'\["([A-Za-z ]+ Leather)"\] = \d+', open(os.path.join(ROOT, "AuctionFarms.lua"), encoding="utf-8").read()))
+    keys, names = set(), {}
+    for f in farms.values():
+        key = f["key"]
+        where = "gold farm %s" % key
+        if not isinstance(key, str) or key in keys:
+            errors.append(where + ": missing or repeated key")
+        keys.add(key)
+        for field in ("name", "zone", "where", "note"):
+            v = f[field]
+            if v is None and field == "note":
+                continue
+            if not isinstance(v, str) or not v or any(ord(c) > 126 for c in v):
+                errors.append(where + ": %s must be ASCII text" % field)
+        lo, hi = f["lo"], f["hi"]
+        if not (isinstance(lo, int) and isinstance(hi, int) and 1 <= lo <= hi <= 60):
+            errors.append(where + ": levels %r-%r" % (lo, hi))
+        if f["faction"] not in ("A", "H", "AH"):
+            errors.append(where + ": faction %r" % f["faction"])
+        kind = f["kind"]
+        if kind not in ("mobs", "ore", "herbs", "fish"):
+            errors.append(where + ": kind %r" % kind)
+        if kind != "mobs" and (f["prof"] is None or f["skill"] is None):
+            errors.append(where + ": a gathering farm needs prof and skill")
+        if kind != "mobs" and (f["humanoid"] or f["greys"] or f["skin"]):
+            errors.append(where + ": humanoid, greys and skin are for mob farms")
+        if not isinstance(f["kills"], int) or not 10 <= f["kills"] <= 300:
+            errors.append(where + ": kills an hour %r" % f["kills"])
+        if f["skin"] is not None and f["skin"] not in skins:
+            errors.append(where + ": skin %r has no ID in AuctionFarms.lua's SKIN_IDS" % f["skin"])
+        drops = f["drops"]
+        if lupa.lua_type(drops) != "table" or not len(drops):
+            errors.append(where + ": no drops")
+            continue
+        for d in drops.values():
+            name, per, id_ = d[1], d[2], d[3]
+            if not isinstance(name, str) or not isinstance(per, (int, float)) or not 0 < per <= 5 or not isinstance(id_, int):
+                errors.append(where + ": bad drop %r" % ([name, per, id_],))
+                continue
+            if names.setdefault(name, id_) != id_:
+                errors.append(where + ": %s has ID %d here and %d elsewhere" % (name, id_, names[name]))
+    if len(keys) < 40:
+        errors.append("gold farms: only %d farms" % len(keys))
     return errors
 
 
