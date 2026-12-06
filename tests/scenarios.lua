@@ -8416,6 +8416,57 @@ function S.questRivergladesBothChaptersStarted()
   stayOnFarholde("and after riding out of the zone and back")
 end
 
+-- Reported from the game (2026-12-06): at 44 on the Farholde chapter, Michael stood by Gelinda
+-- Coppergleam on the way to the gnolls; her quests were only in the Sunnyglade chapter.
+local function gelindaRows()
+  local found = {}
+  for _, row in ipairs((MOCK.ns.quests.rows())) do
+    if row.section.id == "riverglades-farholde" and (row.step.quest == 95792 or row.step.quest == 95934) then
+      found[#found + 1] = row
+    end
+  end
+  return found
+end
+
+function S.questRivergladesGelinda()
+  farholdeLog()
+  MOCK.questDone[95148] = nil -- Dalton gives the report only for Gnoll Infestation, still in the log
+  MOCK.level, MOCK.questX, MOCK.questY = 44, 30.2, 69.1
+  LevelingCodexCharDB = LevelingCodexCharDB or {}
+  LevelingCodexCharDB.questPlace = { v = 1, section = "riverglades-farholde",
+    step = { key = "riverglades-farholde:complete:94678:1", section = "riverglades-farholde", quest = 94678, type = "complete", pos = 22 } }
+  S.login()
+  MOCK.advance(2)
+  local rows = gelindaRows()
+  check(#rows == 6, "Gelinda's six steps are in the Farholde chapter at 44: " .. #rows)
+  for _, row in ipairs(rows) do
+    local ok = row.state == "pending" or (row.step.type ~= "accept" and row.state == "blocked")
+    check(ok, row.key .. " is to do at 44: " .. tostring(row.state))
+  end
+  local row = MOCK.ns.quests.current()
+  check(row and row.section.id == "riverglades-farholde", "still the Farholde chapter: " .. tostring(row and row.key))
+  local gnolls, gel
+  for i, r in ipairs((MOCK.ns.quests.rows())) do
+    if r.section.id == "riverglades-farholde" then
+      if r.step.quest == 94679 and r.step.type == "complete" then gnolls = i end
+      if r.step.quest == 95792 and r.step.type == "accept" then gel = i end
+    end
+  end
+  check(gnolls and gel and gel > gnolls, "Gelinda comes on the ride back east from the gnolls")
+end
+
+function S.questRivergladesGelindaLow()
+  farholdeLog()
+  MOCK.level, MOCK.questX, MOCK.questY = 38, 30.2, 69.1
+  S.login()
+  MOCK.advance(2)
+  local row = MOCK.ns.quests.current()
+  check(row and row.section.id == "riverglades-farholde", "the Farholde chapter at 38: " .. tostring(row and row.key))
+  for _, r in ipairs(gelindaRows()) do
+    check(r.state == "filtered", r.key .. " waits for the Sunnyglade chapter below 41: " .. tostring(r.state))
+  end
+end
+
 -- Reported from the game (2026-12-04): logged in at the Farholde Keep inn, about 110 yd from the
 -- flight master, and the Riverglades guide still said "Fly to Farholde Keep" at 0%. A Fly step only
 -- counted as done within 35 yd of its flight master, which a flight lands you at but an inn doesn't.
