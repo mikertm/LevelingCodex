@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.38.3
+
+- **Abandon all in the quest log clean-up.** Quests > Quest log > Clean up now has an **Abandon all** button for the quests no guide of yours uses and the grey ones nothing needs. It first shows the list and asks; nothing goes until you confirm, and never in combat. Quests a later quest of your route needs first, dungeon, class and attunement quests, and quests ready to turn in are kept, and their row says why.
+
 ## v0.38.2
 
 - **Riverglades leftovers.** Quests from the Farholde Keep chapter still in your log (Foal Play, Freshwater Fiends, Stun 'Em and Stick 'Em, Gnoll Infestation) are now finished in the Sunnyglade chapter where it already passes: Wheeler's Grange at the end of the river ride, Ember at the keep, and the Bristle Hills gnolls beside Gelinda's camp, with Captain Dalton on the way out. They only show while the quest is in your log.

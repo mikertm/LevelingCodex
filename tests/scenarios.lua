@@ -854,6 +854,41 @@ function S.questCleanup()
   check(MOCK.abandoned == 999 and chatHas("abandoned Stray Errand"), "the second click abandons the quest")
 end
 
+-- Abandon all: lists what it takes, asks first, keeps quests the route still needs, never in combat.
+function S.questAbandonAll()
+  MOCK.level = 20
+  MOCK.questLog = { { questID = 783, title = "A Threat Within", level = 1 },
+    { questID = 999, title = "Stray Errand", level = 19 },
+    { questID = 998, title = "Lost Letter", level = 12 },
+    { questID = 7, title = "Kobold Camp Cleanup", level = 2, isComplete = true } }
+  S.login()
+  slash("quests")
+  click(win(), "Quest log"); click(win(), "Clean up")
+  check(questText(win(), "kept, it leads to"), "a grey quest a later quest needs says why it is kept")
+  MOCK.combat = true
+  click(win(), "Abandon all")
+  check(not findButton(win(), function(l) return l == "Confirm abandon all" end), "combat: Abandon all doesn't ask")
+  check(chatHas("can't abandon quests in combat"), "combat: it says why")
+  MOCK.combat = false
+  click(win(), "Abandon all")
+  check(MOCK.abandonedAll == nil, "the first click only lists the quests")
+  check(questText(win(), "ABANDON THESE 2 QUESTS") and questText(win(), "Lost Letter"), "the confirm card lists them")
+  click(win(), "Cancel abandon all")
+  check(MOCK.abandonedAll == nil and not findButton(win(), function(l) return l == "Confirm abandon all" end),
+    "Cancel closes the list without abandoning")
+  click(win(), "Abandon all")
+  MOCK.combat = true
+  click(win(), "Confirm abandon all")
+  check(MOCK.abandonedAll == nil, "combat between asking and confirming abandons nothing")
+  MOCK.combat = false
+  click(win(), "Confirm abandon all")
+  local got = {}
+  for _, id in ipairs(MOCK.abandonedAll or {}) do got[id] = true end
+  check(got[999] and got[998] and not got[783] and not got[7] and #MOCK.abandonedAll == 2,
+    "Abandon all takes the two unneeded quests and keeps the chain start and the finished one")
+  check(chatHas("abandoned 2 quests"), "one chat line names them")
+end
+
 function S.questReward()
   S.login()
   local buttons = {}

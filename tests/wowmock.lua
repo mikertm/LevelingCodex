@@ -102,7 +102,11 @@ C_QuestLog = {
   -- Abandoning: the selected quest goes when AbandonQuest runs after SetAbandonQuest (MOCK.abandoned).
   SetSelectedQuest = function(id) MOCK.selectedQuest = id end,
   SetAbandonQuest = function() MOCK.abandoning = MOCK.selectedQuest end,
-  AbandonQuest = function() MOCK.abandoned, MOCK.abandoning = MOCK.abandoning, nil end,
+  AbandonQuest = function()
+    MOCK.abandoned, MOCK.abandoning = MOCK.abandoning, nil
+    MOCK.abandonedAll = MOCK.abandonedAll or {}
+    MOCK.abandonedAll[#MOCK.abandonedAll + 1] = MOCK.abandoned
+  end,
   -- The objective tracker: MOCK.watches[questID] = true while watched.
   AddQuestWatch = function(id) MOCK.watches = MOCK.watches or {}; MOCK.watches[id] = true end,
   RemoveQuestWatch = function(id) if MOCK.watches then MOCK.watches[id] = nil end end,
