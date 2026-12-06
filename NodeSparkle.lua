@@ -26,29 +26,36 @@ ns.nodeSparkle = N
 
 local SOFT = "softinteract"
 local GLINT_ART = "Interface\\Cooldown\\star4"
-local GLINTS = 6
-local OFFSET_Y = -40     -- from the nameplate down to the node (pixels)
-local SPREAD = 40
+local GLOW_ART = { "Interface\\GLUES\\Models\\UI_Draenei\\GenericGlow64", "Interface\\Cooldown\\starburst" }
+local GLINTS = 12
+local OFFSET_Y = -45     -- from the nameplate down to the node (pixels)
+local SPREAD = 64        -- radius the glints appear in (pixels)
+local GLINT_MIN, GLINT_MAX = 30, 58
+local GLOW_SIZE = 150    -- the soft light under the glints (pixels), breathing 85-115%
 local POLL = 0.15
 N.RESUME_YARDS = 5
 N.RESUME_WAIT = 3
 N.STALE_WINDOW = 30 -- seconds: an NPC window whose close event never came stops counting
 N.CHECKS = { 3, 10, 30, 60 } -- seconds after login: settings the server syncs late can undo ours
 
-local COLORS = { herb = { 0.45, 1, 0.45 }, ore = { 1, 0.72, 0.35 } }
+local COLORS = { herb = { 0.3, 1, 0.35 }, ore = { 1, 0.62, 0.15 } }
 local GREY = { 0.6, 0.6, 0.6 }
 
 -- name -> the value the Codex wants (nil = only remembered: the nameplate switch is set per node)
 local WANT = {
   SoftTargetInteract = "3",
   SoftTargetIconGameObject = "1",
-  SoftTargetInteractRange = "30",
+  SoftTargetInteractRange = "60",
   SoftTargetInteractArc = "2",
   SoftTargetInteractOnlyInRange = "0",
   SoftTargetNameplateInteract = false,
 }
+-- name -> raised to at least this (a player's higher value stays): objects farther away than
+-- nameplateGameObjectMaxDistance get no nameplate, so nothing to hang the glints on.
+local AT_LEAST = { nameplateGameObjectMaxDistance = 60 }
 local ORDER = { "SoftTargetInteract", "SoftTargetIconGameObject", "SoftTargetInteractRange",
-  "SoftTargetInteractArc", "SoftTargetInteractOnlyInRange", "SoftTargetNameplateInteract" }
+  "SoftTargetInteractArc", "SoftTargetInteractOnlyInRange", "SoftTargetNameplateInteract",
+  "nameplateGameObjectMaxDistance" }
 
 -- Rank spells: Apprentice to Artisan.
 local PROFESSION = {
@@ -160,6 +167,9 @@ local function apply()
   if not paused then
     for _, name in ipairs(ORDER) do
       if WANT[name] then setCVar(name, WANT[name]) end
+      local least = AT_LEAST[name]
+      local now = least and tonumber(getCVar(name))
+      if now and now < least then setCVar(name, least) end
     end
   end
   applied, gate = true, nil
@@ -289,15 +299,23 @@ local function respawn(g, now)
   g.x, g.y = math.cos(a) * r * SPREAD, math.sin(a) * r * SPREAD * 0.7
   g.born = now + math.random() * 0.4
   g.life = 0.7 + math.random() * 0.7
-  g.size = 18 + math.random() * 16
+  g.size = GLINT_MIN + math.random() * (GLINT_MAX - GLINT_MIN)
   g.spin = (math.random() - 0.5) * 2
 end
 
 local function animate(frame)
   local now = GetTime()
   local colour = sparkle.grey and GREY or COLORS[sparkle.kind] or COLORS.herb
-  local alpha = sparkle.far and 0.55 or 1
+  local alpha = sparkle.far and 0.75 or 1
   local shown = math.min(1, (now - (sparkle.since or now)) / 0.35)
+  local glow = sparkle.glow
+  if glow then
+    -- a slow breath, drawn from the clock
+    local breath = 0.5 + 0.5 * math.cos(now * 2 * math.pi / 1.6)
+    local size = GLOW_SIZE * (0.85 + 0.3 * breath)
+    glow:SetSize(size, size * 0.75)
+    glow:SetVertexColor(colour[1], colour[2], colour[3], alpha * shown * (0.45 + 0.35 * breath))
+  end
   for _, g in ipairs(sparkle.glints) do
     local t = now - g.born
     if t >= g.life then respawn(g, now); t = now - g.born end
@@ -305,11 +323,21 @@ local function animate(frame)
     local shine = t > 0 and math.sin(math.pi * t / g.life) or 0
     local tex = g.tex
     tex:ClearAllPoints()
-    tex:SetPoint("CENTER", frame, "CENTER", g.x, g.y + 8 * math.max(t, 0))
+    tex:SetPoint("CENTER", frame, "CENTER", g.x, g.y + 14 * math.max(t, 0))
     local size = math.max(g.size * (0.4 + 0.6 * shine), 1)
     tex:SetSize(size, size)
     if tex.SetRotation then tex:SetRotation(g.spin * math.max(t, 0)) end
     tex:SetVertexColor(colour[1], colour[2], colour[3], alpha * shine * shown)
+    -- The same shape blended normally under it keeps the colour on snow and sand, where the
+    -- additive glint alone washes out to white.
+    local tint = g.tint
+    if tint then
+      tint:ClearAllPoints()
+      tint:SetPoint("CENTER", tex, "CENTER", 0, 0)
+      tint:SetSize(size * 1.1, size * 1.1)
+      if tint.SetRotation then tint:SetRotation(g.spin * math.max(t, 0)) end
+      tint:SetVertexColor(colour[1], colour[2], colour[3], 0.45 * alpha * shine * shown)
+    end
   end
 end
 
@@ -318,13 +346,34 @@ local function makeSparkle()
   local f = CreateFrame("Frame", "LevelingCodexNodeSparkle", UIParent)
   f:SetSize(1, 1)
   f:Hide()
+  local glow = f:CreateTexture(nil, "BACKGROUND")
+  for _, art in ipairs(GLOW_ART) do
+    if glow:SetTexture(art) ~= false then sparkle.glow = glow; break end
+  end
+  if sparkle.glow then
+    glow:SetBlendMode("ADD")
+    glow:SetPoint("CENTER", f, "CENTER", 0, 0)
+    glow:SetVertexColor(1, 1, 1, 0)
+  else
+    glow:Hide()
+  end
   for i = 1, GLINTS do
     local tex = f:CreateTexture(nil, "OVERLAY")
-    if tex:SetTexture(GLINT_ART) == false then tex:SetColorTexture(1, 1, 1, 1) end
+    local tint = f:CreateTexture(nil, "ARTWORK")
+    if tex:SetTexture(GLINT_ART) == false then
+      tex:SetColorTexture(1, 1, 1, 1)
+      tint:Hide()
+      tint = nil
+    else
+      tint:SetTexture(GLINT_ART)
+      tint:SetBlendMode("BLEND")
+      tint:SetVertexColor(1, 1, 1, 0)
+      if tint.SetSnapToPixelGrid then tint:SetSnapToPixelGrid(false) end
+    end
     tex:SetBlendMode("ADD")
     tex:SetVertexColor(1, 1, 1, 0)
     if tex.SetSnapToPixelGrid then tex:SetSnapToPixelGrid(false) end
-    sparkle.glints[i] = { tex = tex }
+    sparkle.glints[i] = { tex = tex, tint = tint }
   end
   f:SetScript("OnUpdate", animate)
   sparkle.frame = f
@@ -535,7 +584,9 @@ end)
 -- For /codex debug.
 function ns.nodeSparkleDebugLines()
   local parts = {}
-  for _, name in ipairs(ORDER) do parts[#parts + 1] = name:gsub("^SoftTarget", "") .. "=" .. tostring(getCVar(name)) end
+  for _, name in ipairs(ORDER) do
+    parts[#parts + 1] = name:gsub("^SoftTarget", ""):gsub("^nameplateGameObjectMax", "Plate") .. "=" .. tostring(getCVar(name))
+  end
   return {
     "node sparkle: " .. (last.what or "?") .. (paused and (", paused " .. paused) or "")
       .. (last.error and (", error " .. last.error) or ""),

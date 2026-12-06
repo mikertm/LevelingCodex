@@ -709,12 +709,15 @@ end
 -- and next to a living player, and the game's settings put back when it is turned off.
 function S.nodeSparkle()
   MOCK.cvars = { SoftTargetInteract = "0", SoftTargetIconGameObject = "0", SoftTargetNameplateInteract = "0",
-    SoftTargetInteractRange = "10", SoftTargetInteractArc = "0", SoftTargetInteractOnlyInRange = "1" }
+    SoftTargetInteractRange = "10", SoftTargetInteractArc = "0", SoftTargetInteractOnlyInRange = "1",
+    nameplateGameObjectMaxDistance = "20" }
   MOCK.knownSpells[2575] = true -- Apprentice Mining, no Herbalism
   S.login()
   MOCK.advance(3)
   check(MOCK.cvars.SoftTargetInteract == "3" and MOCK.cvars.SoftTargetIconGameObject == "1"
     and MOCK.cvars.SoftTargetInteractArc == "2", "soft targeting is set up for the sparkle")
+  check(MOCK.cvars.SoftTargetInteractRange == "60" and MOCK.cvars.nameplateGameObjectMaxDistance == "60",
+    "nodes are picked and get a nameplate up to 60 yd away (no aiming at them)")
   MOCK.setSoftTarget({ object = true, cursor = "Mine" })
   MOCK.advance(0.5)
   local f = _G.LevelingCodexNodeSparkle
@@ -747,7 +750,8 @@ function S.nodeSparkle()
   check(LevelingCodexDB.noNodeSparkle == true and not f:IsShown(), "Settings turns it off")
   check(MOCK.cvars.SoftTargetInteract == "0" and MOCK.cvars.SoftTargetIconGameObject == "0"
     and MOCK.cvars.SoftTargetInteractRange == "10" and MOCK.cvars.SoftTargetInteractOnlyInRange == "1"
-    and MOCK.cvars.SoftTargetNameplateInteract == "0", "and puts your soft targeting settings back")
+    and MOCK.cvars.SoftTargetNameplateInteract == "0" and MOCK.cvars.nameplateGameObjectMaxDistance == "20",
+    "and puts your soft targeting settings back")
   check(MOCK.softPlate.UnitFrame:GetAlpha() == 1, "leaving the nameplate as it was")
   MOCK.setSoftTarget(nil)
 end
