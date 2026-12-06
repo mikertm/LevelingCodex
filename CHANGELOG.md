@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.38.6
+
+- **Codex auction tabs cover the game's Auctions page.** After you opened the game's Auctions tab, its Auctions / Bids tabs and its Cancel Auction button showed through every Codex tab. The Codex tabs now draw over everything in the auction house.
+
 ## v0.38.5
 
 - **Hand in where you stand.** When a quest of your chapter is ready and you're standing by its NPC, the guide now has you hand it in first instead of leaving it in UP NEXT.

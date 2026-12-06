@@ -3901,6 +3901,71 @@ function P.refresh()
   end
 end
 
+-- Blizzard's own frames inside the auction house (the Auctions page's Auctions / Bids tabs and its
+-- Cancel Auction button) sit at frame levels far above the auction house's, and drew through the
+-- panel. Nothing of Blizzard's is hidden or moved (taint): the panel is raised above every frame in
+-- the auction house that isn't the Codex's own, and its own frames keep their levels above it.
+local STRATA = { BACKGROUND = 1, LOW = 2, MEDIUM = 3, HIGH = 4, DIALOG = 5, FULLSCREEN = 6,
+  FULLSCREEN_DIALOG = 7, TOOLTIP = 8 }
+local MAX_LEVEL = 9000
+P.cover = { level = nil, strata = nil, raised = 0 }
+local function children(f)
+  if not has(f, "GetChildren") then return {} end
+  local got = { pcall(f.GetChildren, f) }
+  if not got[1] then return {} end
+  table.remove(got, 1)
+  return got
+end
+local function skip(f)
+  if f == panel or ours[f] or f == rail then return true end
+  local name = has(f, "GetName") and f:GetName()
+  return type(name) == "string" and name:find("^LevelingCodex") ~= nil
+end
+function P.coverRoot()
+  if not panel or not root then return end
+  local strataOf = function(f)
+    local ok, s = pcall(f.GetFrameStrata, f)
+    return ok and STRATA[s] and s or nil
+  end
+  local mine = strataOf(panel) or "MEDIUM"
+  local top, topStrata, seen = 0, mine, 0
+  local function walk(f, depth)
+    for _, c in ipairs(children(f)) do
+      seen = seen + 1
+      if seen > 4000 then return end
+      if type(c) == "table" and not skip(c) then
+        local s = strataOf(c)
+        if s and STRATA[s] > STRATA[topStrata] then topStrata, top = s, 0 end
+        if not s or s == topStrata then
+          local l = tonumber((try(c.GetFrameLevel, c))) or 0
+          if l > top then top = l end
+        end
+        if depth < 8 then walk(c, depth + 1) end
+      end
+    end
+  end
+  walk(root, 1)
+  if topStrata ~= mine and has(panel, "SetFrameStrata") then pcall(panel.SetFrameStrata, panel, topStrata) end
+  local current = tonumber((try(panel.GetFrameLevel, panel))) or 1
+  local want = math.min(MAX_LEVEL, top + 2)
+  P.cover.level, P.cover.strata = top, topStrata
+  if want <= current then return end
+  -- the client may or may not carry the children along: set every one explicitly
+  local delta, list = want - current, {}
+  local function record(f)
+    for _, c in ipairs(children(f)) do
+      if type(c) == "table" and has(c, "SetFrameLevel") then
+        list[#list + 1] = { c, tonumber((try(c.GetFrameLevel, c))) or 1 }
+        record(c)
+      end
+    end
+  end
+  record(panel)
+  pcall(panel.SetFrameLevel, panel, want)
+  for _, e in ipairs(list) do pcall(e[1].SetFrameLevel, e[1], math.min(MAX_LEVEL + 50, e[2] + delta)) end
+  P.cover.raised = P.cover.raised + 1
+end
+
 function P.open(name)
   if not root or not P.enabled() then return end
   if name then page = name end
@@ -3908,6 +3973,9 @@ function P.open(name)
   if page ~= "selling" and T().sellCheckActive() then T().stopSellChecks() end
   if not panel then makePanel() end
   panel:Show()
+  P.coverRoot()
+  -- the auction house may raise a page's frames a moment after a tab switch
+  ns.after(0.2, function() if P.shown() then P.coverRoot() end end)
   lightTabs(true)
   local deselect = PanelTemplates_DeselectTab
   if type(deselect) == "function" and type(root.Tabs) == "table" then
@@ -3975,5 +4043,7 @@ function ns.auctionPanelDebugLines()
     .. ", opened " .. shows .. "x, " .. (type(root) == "table" and #tabsOf(root) or 0) .. " tabs seen"
     .. (P.shown() and (", showing " .. page) or "")
     .. (P.enabled() and "" or ", turned off") .. (reopen and ", reopens" or "")
+    .. (P.cover.level and (", covers level " .. P.cover.level .. " " .. tostring(P.cover.strata)
+      .. " (panel " .. tostring(panel and try(panel.GetFrameLevel, panel)) .. ")") or "")
     .. (P.lastError and (", last error: " .. Q.plain(P.lastError)) or "") }
 end

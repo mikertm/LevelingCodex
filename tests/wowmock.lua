@@ -651,7 +651,13 @@ end
 function Frame:SetFrameStrata(s) self._strata = s end
 function Frame:GetFrameStrata() return self._strata or "MEDIUM" end
 function Frame:SetFrameLevel(l) self._level = l end
-function Frame:GetFrameLevel() return self._level or 1 end
+-- like the client: a frame no one set a level on sits one above its parent
+function Frame:GetFrameLevel()
+  if self._level then return self._level end
+  local p = rawget(self, "_parent")
+  if type(p) == "table" and type(p.GetFrameLevel) == "function" then return p:GetFrameLevel() + 1 end
+  return 1
+end
 function Frame:SetToplevel() end
 function Frame:Raise() end
 function Frame:SetMovable(on) self._movable = on end
@@ -1885,6 +1891,18 @@ for i, label in ipairs({ "Buy", "Sell", "Auctions" }) do
   t:SetText(label)
   t:SetScript("OnClick", function() AuctionHouseFrame:SetDisplayMode(label) end)
   AuctionHouseFrame.Tabs[i] = t
+end
+-- The Auctions page (retail's AuctionsFrame): its Auctions / Bids tabs and Cancel Auction button sit
+-- far above the auction house's own level, like the client's (they drew through the Codex panel).
+do
+  local af = CreateFrame("Frame", nil, AuctionHouseFrame)
+  af:SetFrameLevel(510)
+  AuctionHouseFrame.AuctionsFrame = af
+  for _, key in ipairs({ "AuctionsTab", "BidsTab", "CancelAuctionButton" }) do
+    local b = CreateFrame("Button", nil, af)
+    b:SetFrameLevel(key == "AuctionsTab" and 640 or 512)
+    af[key] = b
+  end
 end
 do
   local sf = CreateFrame("Frame", nil, AuctionHouseFrame)

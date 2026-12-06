@@ -14192,6 +14192,52 @@ end
 
 -- The auction tools: quick searches for what the guide needs, a full scan, the price history and its
 -- trend, tooltip lines, the sell helper (fills the price only on a click) and the Gold tab's card.
+-- Michael (2026-12-06): after the game's Auctions tab, its Auctions / Bids tabs and Cancel Auction
+-- button drew through every Codex tab. The panel and all its frames sit above every Blizzard frame.
+function S.auctionCoverBlizzard()
+  S.login()
+  if MOCK.minimal then return end
+  AuctionHouseFrame:SetSize(900, 538)
+  MOCK.openAuction()
+  MOCK.advance(4)
+  local af = AuctionHouseFrame.AuctionsFrame
+  local top = af.AuctionsTab:GetFrameLevel()
+  local function allAbove(label)
+    local panel = _G.LevelingCodexAHPanel
+    check(panel and panel:IsShown(), label .. ": the Codex panel shows")
+    if not panel then return end
+    check(panel:GetFrameLevel() > top, label .. ": the panel is above the Auctions tab's buttons ("
+      .. panel:GetFrameLevel() .. " vs " .. top .. ")")
+    local low, n = nil, 0
+    local function walk(f)
+      for _, c in ipairs({ f:GetChildren() }) do
+        n = n + 1
+        if c:IsShown() and c:GetFrameLevel() <= top then low = low or c end
+        walk(c)
+      end
+    end
+    walk(panel)
+    check(n > 10 and not low, label .. ": every frame on the panel is above Blizzard's (" .. n .. " frames)")
+  end
+  for _, pair in ipairs({ { 3, "Market" }, { 1, "Codex" }, { 2, "Deals" }, { 3, "Quick Sell" }, { 3, "Scan" } }) do
+    AuctionHouseFrame.Tabs[pair[1]]:Click()
+    MOCK.advance(0.5)
+    check(not LevelingCodexAHPanel or not LevelingCodexAHPanel:IsShown(), "a Blizzard tab hides the panel")
+    click(AuctionHouseFrame, pair[2])
+    MOCK.advance(0.5)
+    allAbove(AuctionHouseFrame.Tabs[pair[1]]:GetText() .. " to " .. pair[2])
+  end
+  -- the auction house raising a frame later is covered on the next open
+  af.CancelAuctionButton:SetFrameLevel(900)
+  top = 900
+  AuctionHouseFrame.Tabs[3]:Click()
+  click(AuctionHouseFrame, "Shopping")
+  MOCK.advance(0.5)
+  allAbove("a frame raised later")
+  check(MOCK.ns.auctionPanelDebugLines()[1]:find("covers level 900", 1, true), "/codex debug says what the panel covers")
+  MOCK.closeAuction()
+end
+
 function S.auctionTools()
   local day = math.floor((1700000000 + math.floor(MOCK.time)) / 86400)
   LevelingCodexDB = LevelingCodexDB or {}
