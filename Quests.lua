@@ -304,6 +304,19 @@ local function buildRoute()
             key = section.id .. ":" .. action .. ":" .. occurrences[action] }
         end
       end
+      -- A shopping or gathering errand for a quest you hold: the hand-in right after it names the
+      -- quest (`forQuest`), so a later step of the chapter done earlier never passes it while that
+      -- quest still waits for the items (Holy Candles for Keeping the Light On, 2026-12-06).
+      for i = first, #steps do
+        local s = steps[i].step
+        if (s.type == "buy" or s.type == "collect") and not s.quest and not s.ifOnQuest then
+          for j = i + 1, math.min(i + 3, #steps) do
+            local t = steps[j].step
+            if t.type == "buy" or t.type == "collect" then break end
+            if t.type == "turnin" and t.quest then steps[i].forQuest = t.quest; break end
+          end
+        end
+      end
       if section.category == "dungeon" and type(section.bosses) == "table" and #section.bosses > 0 then
         addBossRows(section, first)
       end
@@ -755,6 +768,8 @@ local function state(row, skips, blockedQuests, later, map, x, y)
     -- hand-in finds empty bags), the errand is behind you.
     local used = shopUsedUp(s)
     if used == nil then used = later and not s.ifDone and not s.ifOnQuest end
+    local holding = row.forQuest and log[row.forQuest]
+    if used and holding and not holding.ready then used = false end
     if (s.quest and turnedIn[s.quest]) or haveItems(s) or used then
       visited[row.key] = true -- keep it done when the items get used up later
       return "done"
