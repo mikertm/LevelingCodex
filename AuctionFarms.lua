@@ -32,19 +32,33 @@ end
 local function myLevel() return tonumber((try(UnitLevel, "player"))) or 1 end
 
 -- Coin and grey items a kill, in copper (an estimate by mob level: drop money for humanoids,
--- grey items for every mob). Classic's averages, rounded down.
+-- grey items for every mob unless the farm lists its greys as drops, `greys = true`, which would
+-- count them twice). Classic's averages, rounded down.
 function GF.coinPerKill(f)
   if f.kind ~= "mobs" then return 0 end
   local L = ((tonumber(f.lo) or 1) + (tonumber(f.hi) or 1)) / 2
   local coin = f.humanoid and 0.3 * L * L or 0
-  return math.floor(coin + 0.12 * L * L)
+  local grey = f.greys and 0 or 0.12 * L * L
+  return math.floor(coin + grey)
 end
 
--- The item's ID: the name in your scans first (an ID in the data is a hint), else the data's ID.
+-- The leathers a skin gives (their IDs, so a name another item shares never prices them).
+GF.SKIN_IDS = { ["Light Leather"] = 2318, ["Medium Leather"] = 2319, ["Heavy Leather"] = 4234,
+  ["Thick Leather"] = 4304, ["Rugged Leather"] = 8170 }
+
+-- The Skinning skill a mob of level L needs: Classic's rule (level x 10 - 100 up to 20, then x 5).
+function GF.skinSkill(L)
+  L = tonumber(L) or 1
+  if L <= 10 then return 1 end
+  if L <= 20 then return (L - 10) * 10 end
+  return L * 5
+end
+
+-- The item's ID: the data's (checked against the game's database), else the name in your scans.
 function GF.idOf(name, hint)
+  if hint then return hint end
   local a = A()
-  local id = a and a.idFor and a.idFor(name)
-  return id or hint
+  return a and a.idFor and a.idFor(name) or nil
 end
 
 -- What one unit fetches: copper, how ("ah"/"vendor"), or nil without a price.
@@ -58,11 +72,16 @@ function GF.each(name, hint)
   return v, how, id
 end
 
--- Your gathering skill for a farm's profession: rank, or nil when not learned / not known.
+-- Your skill in a profession: rank, or nil when not learned; the second value is true when the
+-- game didn't say (a closed heading in the skill list, or no skill API): unknown, not missing.
 local function skillFor(prof)
-  local rank = type(ns.profSkill) == "function" and ns.profSkill(prof) or nil
-  return tonumber(rank)
+  if type(ns.profSkill) ~= "function" then return nil, true end
+  local rank, _, hidden, unavailable = ns.profSkill(prof)
+  rank = tonumber(rank)
+  if rank then return rank end
+  return nil, (hidden or unavailable) and true or false
 end
+GF.skillFor = skillFor
 
 -- The gold an hour of one farm: { perHour, drops = { { name, id, units, each, how, total } }, coin,
 -- skin = { name, id, each, total, have }, missing = { names }, needs = "Needs Mining 125" or nil }
@@ -80,16 +99,20 @@ function GF.rate(f)
   out.coin = GF.coinPerKill(f) * kills
   out.perHour = out.perHour + out.coin
   if f.skin then
-    local each, how, id = GF.each(f.skin)
-    local have = (skillFor("SKINNING") or 0) > 0
-    out.skin = { name = f.skin, id = id, each = each, how = how, total = each and math.floor(kills * each + 0.5) or nil, have = have }
+    local each, how, id = GF.each(f.skin, GF.SKIN_IDS[f.skin])
+    local need = GF.skinSkill(f.lo)
+    local rank = skillFor("SKINNING")
+    local have = rank ~= nil and rank >= need
+    out.skin = { name = f.skin, id = id, each = each, how = how, total = each and math.floor(kills * each + 0.5) or nil,
+      have = have, skill = need, rank = rank }
     if have and out.skin.total then out.perHour = out.perHour + out.skin.total end
   end
   if f.prof then
-    local rank = skillFor(f.prof)
+    local rank, unknown = skillFor(f.prof)
     local P = ns.P and ns.P[f.prof]
     local pname = P and P.name or f.prof
-    if not rank then out.needs = "Needs " .. pname
+    if not rank then
+      if not unknown then out.needs = "Needs " .. pname end
     elseif rank < (tonumber(f.skill) or 1) then out.needs = "Needs " .. pname .. " " .. f.skill .. " (you have " .. rank .. ")" end
   end
   local priced = #f.drops - #out.missing
@@ -207,7 +230,7 @@ function GF.renderGoldSection(y)
     end
   end
   if shown == 0 then
-    y = y + U.T("No farm on the list suits your level yet: they start at level 10.", 14, y, W - 28, "small", C.dim) + 6
+    y = y + U.T("No farm on the list suits your level yet: killing farms start at level 11, gathering loops sooner with the profession.", 14, y, W - 28, "small", C.dim) + 6
   end
   y = y + U.T("Prices come from your auction scans. The auction house's Farms tab lists every farm with its drops, what each is worth and how your own time there compares.",
     14, y, W - 28, "small", C.light) + 8

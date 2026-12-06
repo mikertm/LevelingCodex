@@ -3512,9 +3512,11 @@ local function farmDetail(row, x, y, w, h)
     text(v, x + w - 14 - 160, cy, 160, "small", col or ns.C.light, "RIGHT")
     cy = cy + 15
   end
-  if f.kind == "mobs" then line(f.humanoid and "Coin and greys (estimate)" or "Grey items (estimate)", ns.money(r.coin)) end
+  if f.kind == "mobs" and r.coin > 0 then
+    line(f.humanoid and (f.greys and "Coin (estimate)" or "Coin and greys (estimate)") or "Grey items (estimate)", ns.money(r.coin))
+  end
   if r.skin then
-    line("With Skinning: " .. Q.plain(r.skin.name), r.skin.total and ((r.skin.have and "" or "+") .. ns.money(r.skin.total)) or "no price",
+    line("With Skinning " .. r.skin.skill .. ": " .. Q.plain(r.skin.name), r.skin.total and ((r.skin.have and "" or "+") .. ns.money(r.skin.total)) or "no price",
       r.skin.have and ns.C.light or ns.C.dim)
   end
   text("GOLD AN HOUR", x + 14, cy + 4, 140, "dim", ns.C.dim)
@@ -3571,7 +3573,7 @@ function pages.farms(W, top, H)
   for _, row in ipairs(rows) do if row.key == view.farmSel then sel = row end end
   sel = sel or rows[1]
   if #rows == 0 then
-    text(opts.scope == "level" and "No farm on the list suits your level yet: they start at level 10. Pick All levels to see them all." or "No farms for this choice.",
+    text(opts.scope == "level" and "No farm on the list suits your level yet: killing farms start at level 11, gathering loops sooner with the profession. Pick All levels to see them all." or "No farms for this choice.",
       30, y + 40, lw - 28, "small", ns.C.dim, nil, true)
   else
     list("farms", rows, 22, y + 32, lw - 12, 30, bottom - y - 38, function(row, ix, iy, iw)
