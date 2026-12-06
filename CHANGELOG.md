@@ -1,5 +1,12 @@
 # Leveling Codex
 
+## v0.38.5
+
+- **Hand in where you stand.** When a quest of your chapter is ready and you're standing by its NPC, the guide now has you hand it in first instead of leaving it in UP NEXT.
+- **Goes Down Smooth (Powderfuse Port).** The port's goods stay on the route while the quest needs them, and you buy them and hand the quest in right after the beach, before the murloc camps.
+- **Shopping stops.** Buy and collect rows in UP NEXT now name their item. A stop counts as bought once your quest log shows that goal met. Optional "if cheap" auction buys are no longer held back by unrelated quests.
+- **Bag space.** Several quests are now handed in while you're already there, so their items don't ride in your bags: Johaan's pumpkin in Brill, A New Plague on the way back to Brill, Ishamuhale and the hoof at Camp Taurajo, Deeg's snuff at Grom'gol, Natural Materials at Uzer'i, Screecher Spirits in Tanaris, the stolen feed at Rog'mar and Kaijo's bounty at Farholde Keep.
+
 ## v0.38.4
 
 - **No more trips to flight points that don't exist.** Powderfuse Port in the Riverglades and Tidegear Coast in Dun Morogh have no flight master and no routes. The arrow no longer sends you to them to fly or learn a flight path, and the nearest flight master and Find skip them.
