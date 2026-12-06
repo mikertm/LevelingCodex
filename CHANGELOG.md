@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.38.4
+
+- **No more trips to flight points that don't exist.** Powderfuse Port in the Riverglades and Tidegear Coast in Dun Morogh have no flight master and no routes. The arrow no longer sends you to them to fly or learn a flight path, and the nearest flight master and Find skip them.
+
 ## v0.38.3
 
 - **Abandon all in the quest log clean-up.** Quests > Quest log > Clean up now has an **Abandon all** button for the quests no guide of yours uses and the grey ones nothing needs. It first shows the list and asks; nothing goes until you confirm, and never in combat. Quests a later quest of your route needs first, dungeon, class and attunement quests, and quests ready to turn in are kept, and their row says why.
