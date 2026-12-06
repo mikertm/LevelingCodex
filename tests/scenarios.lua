@@ -8334,8 +8334,45 @@ function S.questRivergladesHolyCandles()
   MOCK.advance(1)
   local row = Q.current()
   check(row and row.step.type == "buy", "the candle errand: " .. tostring(row and row.key))
-  MOCK.bagItems = { { name = "Holy Candle", id = 17028, count = 5, sell = 0 } }
+  MOCK.bags[17028] = 5
   MOCK.questLog = { { questID = 95613, objectives = { { text = "Holy Candle: 5/5", finished = true } } } }
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(2)
+  check(candles().state == "done", "with the candles in your bags the errand is done: " .. tostring(candles().state))
+end
+
+function S.questRivergladesHolyCandlesNoObjectives()
+  farholdeLog()
+  MOCK.level, MOCK.questX, MOCK.questY = 44, 61.8, 83.4
+  for _, id in ipairs({ 95603, 94613, 94615, 95156 }) do MOCK.questDone[id] = true end
+  -- Forever lists no objective for it and calls it complete at once (the dialog says "Required items").
+  MOCK.questLog = { { questID = 95613, objectives = {}, isComplete = true } }
+  LevelingCodexCharDB = LevelingCodexCharDB or {}
+  LevelingCodexCharDB.questPlace = { v = 1, section = "riverglades-farholde",
+    step = { key = "riverglades-farholde:accept:95613:1", section = "riverglades-farholde", quest = 95613, type = "accept" } }
+  S.login()
+  MOCK.advance(1)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(2)
+  local Q = MOCK.ns.quests
+  local function candles()
+    for _, r in ipairs((Q.rows())) do
+      if r.section.id == "riverglades-farholde" and r.step.type == "buy" and r.step.item == 17028 then return r end
+    end
+  end
+  check(candles() and candles().state == "pending",
+    "with Keeping the Light On in the log the candle errand is still to do: " .. tostring(candles() and candles().state))
+  Q.jump(Q.section("riverglades-farholde"), candles())
+  MOCK.advance(1)
+  local row = Q.current()
+  check(row and row.step.type == "buy", "the candle errand: " .. tostring(row and row.key))
+  local _, _, _, _, _, ready = Q.rows()
+  for _, r in ipairs(ready or {}) do
+    check(r.step.quest ~= 95613, "Keeping the Light On isn't ready to turn in without the candles")
+  end
+  MOCK.bags[17028] = 5
+  MOCK.questLog = { { questID = 95613, objectives = {}, isComplete = true } }
   MOCK.event("BAG_UPDATE_DELAYED")
   MOCK.event("QUEST_LOG_UPDATE")
   MOCK.advance(2)

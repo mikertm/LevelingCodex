@@ -234,6 +234,7 @@ local function buildRoute()
   sections, sectionsById, steps, startItems, flightHubs, collectItems = {}, {}, {}, {}, {}, {}
   bossRows = {}
   routeItems = {}
+  Q.errandsFor = {} -- quest -> the buy/collect steps that gather its hand-in items
   questNames, chainBefore, chainAfter, runQuests, questRun = {}, {}, {}, {}, {}
   eliteQuests, elitePrior = {}, {}
   if not route then return end
@@ -313,7 +314,13 @@ local function buildRoute()
           for j = i + 1, math.min(i + 3, #steps) do
             local t = steps[j].step
             if t.type == "buy" or t.type == "collect" then break end
-            if t.type == "turnin" and t.quest then steps[i].forQuest = t.quest; break end
+            if t.type == "turnin" and t.quest then
+              steps[i].forQuest = t.quest
+              local list = Q.errandsFor[t.quest] or {}
+              list[#list + 1] = s
+              Q.errandsFor[t.quest] = list
+              break
+            end
           end
         end
       end
@@ -769,7 +776,7 @@ local function state(row, skips, blockedQuests, later, map, x, y)
     local used = shopUsedUp(s)
     if used == nil then used = later and not s.ifDone and not s.ifOnQuest end
     local holding = row.forQuest and log[row.forQuest]
-    if used and holding and not holding.ready then used = false end
+    if used and holding then used = false end
     if (s.quest and turnedIn[s.quest]) or haveItems(s) or used then
       visited[row.key] = true -- keep it done when the items get used up later
       return "done"
@@ -1120,7 +1127,26 @@ local function unavailablePickup(row, s, blocked, pickupState)
   end
 end
 
+-- A quest whose log lists no objectives ("Required items: Holy Candle x5" on Forever) reads as
+-- complete from the moment you take it. When the route gathers its hand-in items in an errand, it is
+-- ready only once your bags hold them (2026-12-06: Keeping the Light On went straight to its hand-in).
+local function errandReadiness()
+  for id, list in pairs(Q.errandsFor or {}) do
+    local e = log[id]
+    if e and #(e.objectives or {}) == 0 then
+      if e.apiReady == nil then e.apiReady = e.ready and true or false end
+      local short = false
+      for _, s in ipairs(list) do
+        if (s.item or s.items) and not haveItems(s) then short = true end
+      end
+      e.ready = e.apiReady and not short
+      if short then e.readyKnown = true end
+    end
+  end
+end
+
 local function calculate()
+  errandReadiness()
   if review and sideHidden(steps[review].section) then review = nil end
   if sideSection and sideHidden(sideSection) then leaveSide() end
   local map, x, y = Q.position()
