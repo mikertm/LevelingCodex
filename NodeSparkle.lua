@@ -32,6 +32,7 @@ local SPREAD = 40
 local POLL = 0.15
 N.RESUME_YARDS = 5
 N.RESUME_WAIT = 3
+N.STALE_WINDOW = 30 -- seconds: an NPC window whose close event never came stops counting
 N.CHECKS = { 3, 10, 30, 60 } -- seconds after login: settings the server syncs late can undo ours
 
 local COLORS = { herb = { 0.45, 1, 0.45 }, ore = { 1, 0.72, 0.35 } }
@@ -83,7 +84,15 @@ local function getCVar(name)
 end
 
 local function windowOpen()
-  if next(interacting) then return true end
+  if next(interacting) then
+    -- walking away can skip the HIDE event: an old entry with nobody to talk to is gone
+    local now = GetTime()
+    if ask(UnitExists, "npc") then return true end
+    for k, at in pairs(interacting) do
+      if now - at > N.STALE_WINDOW then interacting[k] = nil end
+    end
+    if next(interacting) then return true end
+  end
   for _, name in ipairs(WINDOWS) do
     local f = _G[name]
     if type(f) == "table" and f.IsShown and ask(f.IsShown, f) == true then return true end
@@ -513,7 +522,7 @@ events:SetScript("OnEvent", function(_, event, arg)
     release() -- a plate handed on to the next target doesn't show the change itself
     if ready then pcall(evaluate) end
   elseif event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" then
-    interacting[(arg ~= nil and not secret(arg)) and arg or "?"] = true
+    interacting[(arg ~= nil and not secret(arg)) and arg or "?"] = GetTime()
   elseif event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" then
     if arg ~= nil and not secret(arg) and interacting[arg] then
       interacting[arg] = nil
