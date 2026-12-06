@@ -16,7 +16,7 @@ local KINDS = {
 local lastAction = "none yet"
 local wanted       -- { herbs = true, ... }: the gathering trackers last seen on (nil = all you know)
 local knownCount   -- how many gathering trackers the list had last time (to notice a new one)
-local pendingCombat, told, reminded
+local pendingCombat, told, reminded, pendingLeftovers
 local gen = 0
 
 local function trackingAPI()
@@ -192,6 +192,35 @@ end
 
 function ns.restoreTracking() restore(false) end
 
+-- The herb and vein sparkle (removed 2026-12-06) changed soft targeting settings and kept the
+-- player's own values in db.nodeCVars (and db.nodePaused while paused): put them back once.
+local LEFTOVER = { "SoftTargetInteract", "SoftTargetIconGameObject", "SoftTargetInteractRange",
+  "SoftTargetInteractArc", "SoftTargetInteractOnlyInRange", "SoftTargetNameplateInteract",
+  "nameplateGameObjectMaxDistance" }
+local function cvarGet(name)
+  local ok, v = pcall(function() return C_CVar and C_CVar.GetCVar(name) or GetCVar(name) end)
+  if ok and v ~= nil and not (issecretvalue and issecretvalue(v)) then return tostring(v) end
+end
+local function cvarSet(name, value)
+  pcall(function()
+    if C_CVar and C_CVar.SetCVar then C_CVar.SetCVar(name, value) else SetCVar(name, value) end
+  end)
+end
+local function restoreLeftovers()
+  local db = ns.db()
+  if not db.nodeCVars and not db.nodePaused then return end
+  if InCombatLockdown and InCombatLockdown() then pendingLeftovers = true; return end
+  local saved = db.nodeCVars or {}
+  if saved.SoftTargetInteract == nil and db.nodePaused then saved.SoftTargetInteract = db.nodePaused end
+  for _, name in ipairs(LEFTOVER) do
+    local v = saved[name]
+    if v and cvarGet(name) ~= nil and cvarGet(name) ~= tostring(v) then cvarSet(name, tostring(v)) end
+  end
+  db.nodeCVars, db.nodePaused, db.noNodeSparkle = nil, nil, nil
+  lastAction = "put your soft targeting settings back"
+end
+ns.restoreNodeLeftovers = restoreLeftovers
+
 local events = CreateFrame("Frame")
 for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "PLAYER_ALIVE", "PLAYER_UNGHOST",
     "MINIMAP_UPDATE_TRACKING", "LEARNED_SPELL_IN_TAB", "SPELLS_CHANGED" }) do
@@ -203,9 +232,11 @@ events:SetScript("OnEvent", function(_, event, isLogin, isReload)
     local first = not seenWorld
     seenWorld = true
     soon(first or isLogin or isReload)
+    if first then ns.after(2, restoreLeftovers) end
   elseif event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
     soon(false)
   elseif event == "PLAYER_REGEN_ENABLED" then
+    if pendingLeftovers then pendingLeftovers = nil; ns.after(1, restoreLeftovers) end
     if pendingCombat then
       pendingCombat = nil
       ns.after(1, function() restore(false) end)
