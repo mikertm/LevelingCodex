@@ -3,6 +3,7 @@
 ## v0.38.3
 
 - **Abandon all in the quest log clean-up.** Quests > Quest log > Clean up now has an **Abandon all** button for the quests no guide of yours uses and the grey ones nothing needs. It first shows the list and asks; nothing goes until you confirm, and never in combat. Quests a later quest of your route needs first, dungeon, class and attunement quests, and quests ready to turn in are kept, and their row says why.
+- **Bought and collected quest items (Holy Candles for Keeping the Light On and the like).** The step to buy or collect them now stays until your bags hold them, even when you did later steps first or the quest log shows no objectives for that quest, and it comes back when you abandon the quest and take it again.
 
 ## v0.38.2
 
