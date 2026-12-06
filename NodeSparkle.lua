@@ -36,6 +36,7 @@ local POLL = 0.15
 N.RESUME_YARDS = 5
 N.RESUME_WAIT = 3
 N.STALE_WINDOW = 30 -- seconds: an NPC window whose close event never came stops counting
+N.RECHECK = 3   -- seconds: settings the game put back (the controller's own soft targeting) are set again
 N.CHECKS = { 3, 10, 30, 60 } -- seconds after login: settings the server syncs late can undo ours
 
 local COLORS = { herb = { 0.3, 1, 0.35 }, ore = { 1, 0.62, 0.15 } }
@@ -173,6 +174,35 @@ local function apply()
     end
   end
   applied, gate = true, nil
+end
+
+-- The names whose value isn't the Codex's (the game's controller settings can put theirs back).
+local function drifted()
+  local off = {}
+  for _, name in ipairs(ORDER) do
+    local want, now = WANT[name], getCVar(name)
+    if now ~= nil then
+      if want and now ~= want and not (paused and name == "SoftTargetInteract") then off[#off + 1] = name end
+      local least = AT_LEAST[name]
+      if least and (tonumber(now) or 0) < least then off[#off + 1] = name end
+    end
+  end
+  return off
+end
+N.drifted = drifted
+
+local lastRecheck = 0
+local function recheck(now)
+  now = now or GetTime()
+  if now - lastRecheck < N.RECHECK then return end
+  lastRecheck = now
+  local off = drifted()
+  if #off == 0 then return end
+  last.reapplied = (last.reapplied or 0) + 1
+  last.putBack = table.concat(off, ", "):gsub("SoftTarget", "")
+  apply()
+  local still = drifted()
+  last.refused = #still > 0 and table.concat(still, ", "):gsub("SoftTarget", "") or nil
 end
 
 local function restore()
@@ -458,7 +488,7 @@ local function evaluate()
   end
   if windowOpen() then return end
   if ask(InCombatLockdown) then release(); return end
-  if not applied then apply() end
+  if not applied then apply() elseif not paused then recheck() end
   if paused then
     if paused == "unit" and movedOn() then resume() end
     release()
@@ -522,7 +552,9 @@ function N.refresh()
 end
 
 local function check()
-  if ready and wanted() and not paused and not ask(InCombatLockdown) and not windowOpen() then apply() end
+  if ready and wanted() and not paused and not ask(InCombatLockdown) and not windowOpen() then
+    if applied then lastRecheck = 0; recheck() else apply() end
+  end
 end
 
 local function start()
@@ -591,5 +623,8 @@ function ns.nodeSparkleDebugLines()
     "node sparkle: " .. (last.what or "?") .. (paused and (", paused " .. paused) or "")
       .. (last.error and (", error " .. last.error) or ""),
     "node sparkle settings: " .. table.concat(parts, " ") .. (ownInteractKey() and ", own interact key" or ""),
+    "node sparkle: settings set again " .. (last.reapplied or 0) .. " times"
+      .. (last.putBack and (" (the game had put back " .. last.putBack .. ")") or "")
+      .. (last.refused and (", refused: " .. last.refused) or ""),
   }
 end

@@ -718,6 +718,14 @@ function S.nodeSparkle()
     and MOCK.cvars.SoftTargetInteractArc == "2", "soft targeting is set up for the sparkle")
   check(MOCK.cvars.SoftTargetInteractRange == "60" and MOCK.cvars.nameplateGameObjectMaxDistance == "60",
     "nodes are picked and get a nameplate up to 60 yd away (no aiming at them)")
+  -- The game's controller settings put their own soft targeting back (Michael, 2026-12-06:
+  -- Interact=1 InteractRange=20 InteractArc=1 a while after login): the Codex sets its own again.
+  MOCK.cvars.SoftTargetInteract, MOCK.cvars.SoftTargetInteractRange, MOCK.cvars.SoftTargetInteractArc = "1", "20", "1"
+  MOCK.advance(4)
+  check(MOCK.cvars.SoftTargetInteract == "3" and MOCK.cvars.SoftTargetInteractRange == "60"
+    and MOCK.cvars.SoftTargetInteractArc == "2", "settings the game put back are set again")
+  slash("debug")
+  check(chatHas("node sparkle: settings set again %d+ times %(the game had put back"), "and /codex debug says so")
   MOCK.setSoftTarget({ object = true, cursor = "Mine" })
   MOCK.advance(0.5)
   local f = _G.LevelingCodexNodeSparkle
