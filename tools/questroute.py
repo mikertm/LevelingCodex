@@ -18,7 +18,7 @@ STEP_FIELDS = {"type", "bind", "gossip", "item", "startItem", "breadcrumb", "que
                "class", "race", "optional", "dungeon", "chain", "forever", "objectives", "objectiveIndex", "flight", "suggest", "also",
                "phase", "uncertain", "guide", "xp", "mobs", "logOnly", "count", "items", "skipOn", "maxLevel",
                "profession", "skill", "ifOnQuest", "ifDone", "unlessDone", "sticky", "points", "nearest", "path", "drop",
-               "elite", "recoverNearby", "ifItems", "ifReady",
+               "elite", "recoverNearby", "ifItems", "ifReady", "forQuest",
                "faction", "factionName", "standing", "value", "untilStanding", "untilValue", "per", "itemName", "repeatable"}
 ROOT = Path(__file__).resolve().parent.parent
 ROUTE = ROOT / "QuestData.lua"

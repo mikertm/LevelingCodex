@@ -310,7 +310,13 @@ local function buildRoute()
       -- quest still waits for the items (Holy Candles for Keeping the Light On, 2026-12-06).
       for i = first, #steps do
         local s = steps[i].step
-        if (s.type == "buy" or s.type == "collect") and not s.quest and not s.ifOnQuest then
+        if (s.type == "buy" or s.type == "collect") and not s.quest and s.forQuest then
+          -- named in the data: the goods Goes Down Smooth needs, bought before its crawler hunt
+          steps[i].forQuest = s.forQuest
+          local list = Q.errandsFor[s.forQuest] or {}
+          list[#list + 1] = s
+          Q.errandsFor[s.forQuest] = list
+        elseif (s.type == "buy" or s.type == "collect") and not s.quest and not s.ifOnQuest then
           for j = i + 1, math.min(i + 3, #steps) do
             local t = steps[j].step
             if t.type == "buy" or t.type == "collect" then break end

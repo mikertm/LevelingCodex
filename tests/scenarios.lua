@@ -8368,6 +8368,64 @@ function S.questRivergladesNoPowderfuseFlight()
   end
 end
 
+-- Goes Down Smooth (Powderfuse Port, 2026-12-06): Michael had the Crawler Spittle but not the three goods
+-- from the port's merchants. The buy errands had been passed because a later step (the crawler meat)
+-- was done, and the crawler step held all four goals with the arrow on the beach. The errands come
+-- back while the quest is in the log without the goods, and the crawler step is only the spittle.
+function S.questRivergladesGoesDownSmooth()
+  farholdeLog()
+  MOCK.level, MOCK.questX, MOCK.questY = 45, 82.2, 46.8
+  for _, id in ipairs({ 95603, 94613, 94615, 95156, 95613 }) do MOCK.questDone[id] = true end
+  MOCK.questLog = {
+    { questID = 95988, objectives = { { text = "Crawler Spittle: 3/3", finished = true }, { text = "Fresh Chum: 0/1" },
+      { text = "Goblin Degreaser: 0/1" }, { text = "Expired Poison: 0/1" } } },
+    { questID = 95121, objectives = { { text = "Murloc Eye: 12/12", finished = true }, { text = "Sand Crawler Meat: 6/6", finished = true } },
+      isComplete = true },
+    { questID = 95254, objectives = { { text = "Trapclaw's Pincer: 0/1" } } },
+  }
+  LevelingCodexCharDB = LevelingCodexCharDB or {}
+  LevelingCodexCharDB.questPlace = { v = 1, section = "riverglades-farholde",
+    step = { key = "riverglades-farholde:accept:95988:1", section = "riverglades-farholde", quest = 95988, type = "accept" } }
+  S.login()
+  MOCK.advance(1)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(2)
+  local Q = MOCK.ns.quests
+  local function rowFor(test)
+    for _, r in ipairs((Q.rows())) do
+      if r.section.id == "riverglades-farholde" and test(r.step) then return r end
+    end
+  end
+  for _, item in ipairs({ 271657, 271654, 271653 }) do
+    local r = rowFor(function(st) return st.type == "buy" and st.item == item end)
+    check(r and r.state == "pending", "the goods for Goes Down Smooth are still to buy: " .. item .. " " .. tostring(r and r.state))
+  end
+  local crawl = rowFor(function(st) return st.quest == 95988 and st.objectiveIndex == 1 end)
+  check(crawl and crawl.state == "done", "the crawler step is done once the spittle is: " .. tostring(crawl and crawl.state))
+  -- everything of the chapter before the port is behind him
+  local held = { [95988] = true, [95121] = true, [95254] = true, [95118] = true }
+  for _, r in ipairs((Q.rows())) do
+    if r.section.id == "riverglades-farholde" then
+      if r.step.quest == 95988 and r.step.type == "accept" then break end
+      if r.step.quest and not held[r.step.quest] then MOCK.questDone[r.step.quest] = true end
+    end
+  end
+  table.insert(MOCK.questLog, { questID = 95118, objectives = { { text = "Murloc Oracle slain: 0/8" }, { text = "Murloc Warrior slain: 0/8" } } })
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(2)
+  local row = Q.current()
+  check(row and row.step.type == "buy" and row.step.forQuest == 95988,
+    "the guide leads to a merchant for the goods: " .. tostring(row and row.key))
+  MOCK.bags[271657], MOCK.bags[271654], MOCK.bags[271653] = 1, 1, 1
+  MOCK.questLog[1] = { questID = 95988, isComplete = true, objectives = { { text = "Crawler Spittle: 3/3", finished = true },
+    { text = "Fresh Chum: 1/1", finished = true }, { text = "Goblin Degreaser: 1/1", finished = true }, { text = "Expired Poison: 1/1", finished = true } } }
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(2)
+  local chum = rowFor(function(st) return st.type == "buy" and st.item == 271657 end)
+  check(chum.state == "done", "bought: the errand is done: " .. tostring(chum.state))
+end
+
 function S.questRivergladesHolyCandles()
   farholdeLog()
   MOCK.level, MOCK.questX, MOCK.questY = 44, 61.8, 83.4
