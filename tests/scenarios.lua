@@ -8379,6 +8379,64 @@ function S.questRivergladesHolyCandlesNoObjectives()
   check(candles().state == "done", "with the candles in your bags the errand is done: " .. tostring(candles().state))
 end
 
+-- Again (2026-12-06): he abandoned it, went Back to the accept, took it again, and the guide still
+-- skipped the candles.
+function S.questRivergladesHolyCandlesAgain()
+  farholdeLog()
+  MOCK.level, MOCK.questX, MOCK.questY = 44, 61.8, 83.4
+  for _, id in ipairs({ 95603, 94613, 94615, 95156 }) do MOCK.questDone[id] = true end
+  MOCK.questLog = {}
+  LevelingCodexCharDB = LevelingCodexCharDB or {}
+  LevelingCodexCharDB.questPlace = { v = 1, section = "riverglades-farholde",
+    step = { key = "riverglades-farholde:accept:95613:1", section = "riverglades-farholde", quest = 95613, type = "accept" } }
+  S.login()
+  MOCK.advance(1)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(2)
+  local Q = MOCK.ns.quests
+  local accept
+  for _, r in ipairs((Q.rows())) do
+    if r.section.id == "riverglades-farholde" and r.step.type == "accept" and r.step.quest == 95613 then accept = r end
+  end
+  Q.jump(Q.section("riverglades-farholde"), accept)
+  MOCK.advance(1)
+  local row = Q.current()
+  check(row == accept, "looking at the accept: " .. tostring(row and row.key))
+  MOCK.questLog = { { questID = 95613, objectives = {}, isComplete = true } }
+  MOCK.event("QUEST_ACCEPTED", 95613)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(2)
+  row = Q.current()
+  local dbg = {}
+  for _, r in ipairs((Q.rows())) do
+    if r.section.id == "riverglades-farholde" and (r.step.quest == 95613 or r.step.item == 17028) then dbg[#dbg + 1] = r.key .. "=" .. tostring(r.state) end
+  end
+  check(row and row.step.type == "buy", table.concat(dbg, " ") .. " after taking it again, the candles: " .. tostring(row and row.key) .. " " .. tostring(row and row.state))
+end
+
+-- After a /reload with the hand-in saved as his place.
+function S.questRivergladesHolyCandlesSaved()
+  farholdeLog()
+  MOCK.level, MOCK.questX, MOCK.questY = 44, 61.8, 83.4
+  for _, id in ipairs({ 94613, 94614, 94678, 94679, 94842, 94843, 94857, 94861, 94923, 94929, 94931, 94999,
+      95147, 95148, 95156, 95315, 95330, 95603, 95943, 94615 }) do MOCK.questDone[id] = true end
+  MOCK.questLog = { { questID = 95613, objectives = {}, isComplete = true } }
+  LevelingCodexCharDB = LevelingCodexCharDB or {}
+  LevelingCodexCharDB.questPlace = { v = 1, section = "riverglades-farholde",
+    visited = { ["riverglades-farholde:buy:49:1"] = true },
+    step = { key = "riverglades-farholde:turnin:95613:1", section = "riverglades-farholde", quest = 95613, type = "turnin" } }
+  S.login()
+  MOCK.advance(1)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(2)
+  local Q = MOCK.ns.quests
+  local row = Q.current()
+  check(row and row.step.type == "buy", "a saved place on the hand-in gives way to the candles: " .. tostring(row and row.key))
+  for _, r in ipairs((Q.rows())) do
+    if r.key == "riverglades-farholde:buy:49:1" then check(r.state == "pending", "the candles are still to buy: " .. tostring(r.state)) end
+  end
+end
+
 -- The moment it happened: on the Farholde chapter's crawfish (Unsavory Plant Food), he rode to Benjy and
 -- handed in Freshwater Fiends and Foal Play, both later Farholde turn-ins.
 function S.questRivergladesBothChaptersTurnin()

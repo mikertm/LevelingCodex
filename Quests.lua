@@ -777,8 +777,16 @@ local function state(row, skips, blockedQuests, later, map, x, y)
     if used == nil then used = later and not s.ifDone and not s.ifOnQuest end
     local holding = row.forQuest and log[row.forQuest]
     if used and holding then used = false end
-    if (s.quest and turnedIn[s.quest]) or haveItems(s) or used then
-      visited[row.key] = true -- keep it done when the items get used up later
+    local have = haveItems(s)
+    -- The quest it shops for is in your log and your bags lack the items: still to do, whatever was
+    -- remembered (taken again after abandoning it, or passed before you took it; 2026-12-06).
+    if holding and not have and not turnedIn[row.forQuest] then
+      visited[row.key] = nil
+      return "pending"
+    end
+    if (s.quest and turnedIn[s.quest]) or have or used then
+      -- keep it done when the items get used up later (not for an errand whose quest you haven't taken)
+      if not (row.forQuest and not turnedIn[row.forQuest] and not have) then visited[row.key] = true end
       return "done"
     end
   end
@@ -1177,7 +1185,9 @@ local function calculate()
     row.deferredByOtherGuide = nil
     row.requiredFor = resumeAt and i < resumeAt and needed[s.quest] or nil
     if s.quest and row.state == "skipped" then blocked[s.quest] = "skipped" end
-    if not row.section.side and row.state == "pending" and resumeAt and (deferred[s.quest] or
+    -- an errand for a quest in your log (row.forQuest) stays on the route like that quest's own steps
+    local errandFor = not s.quest and row.forQuest and log[row.forQuest]
+    if not row.section.side and row.state == "pending" and resumeAt and not errandFor and (deferred[s.quest] or
         (i < resumeAt and not needed[s.quest] and not (reached and entry))) then
       row.state = "deferred"
       row.deferredByOtherGuide = row.section ~= fromSection or nil
