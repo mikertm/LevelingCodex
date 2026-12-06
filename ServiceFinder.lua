@@ -320,7 +320,17 @@ local LEARN = {
     SF.learn(try(CanMerchantRepair) and "VR" or "V")
   end,
   TRAINER_SHOW = function()
-    if try(IsTradeskillTrainer) ~= true then SF.learn("T", classToken()) end
+    -- the services can arrive a moment after the event: a weapon master or riding trainer must
+    -- never be filed as your class trainer, so it's learned only once it can tell what it teaches
+    local function look(tries)
+      local kind = ns.trainerKind and ns.trainerKind()
+      if kind then
+        SF.learn("T", kind == "CLASS" and classToken() or kind)
+      elseif tries > 0 then
+        ns.after(0.5, function() look(tries - 1) end)
+      end
+    end
+    look(4)
   end,
   BANKFRAME_OPENED = function() SF.learn("B") end,
   AUCTION_HOUSE_SHOW = function() SF.learn("A") end,

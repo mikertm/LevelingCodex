@@ -1525,6 +1525,8 @@ end
 local WATCHED = { graphicsquality = true, raidgraphicsquality = true, graphicsoutlinemode = true,
   outlinemodeshowlooteffectwhendisabled = true }
 local watcher, applying, inCombatWait, shownThisGame
+local NPC_WINDOWS = { "MerchantFrame", "GossipFrame", "QuestFrame", "TaxiFrame", "MailFrame", "ClassTrainerFrame",
+  "AuctionHouseFrame", "BankFrame" }
 local function later(sec) ns.after(sec, function() ns.applyQuestSparkle() end) end
 local function watch()
   if watcher then return end
@@ -1545,6 +1547,12 @@ function ns.applyQuestSparkle(fromSetting)
   if cvar("outlineModeShowLootEffectWhenDisabled") == nil then return end
   watch()
   if try(InCombatLockdown) then inCombatWait = true; return end
+  -- A CVar write while an NPC window is open can taint the controller's interact (NodeSparkle.lua
+  -- keeps the same rule): try again once it closes.
+  for _, name in ipairs(NPC_WINDOWS) do
+    local f = _G[name]
+    if type(f) == "table" and f.IsVisible and f:IsVisible() then later(2); return end
+  end
   applying = true
   if not db.noQuestSparkle then
     shownThisGame = true

@@ -404,6 +404,8 @@ function ns.talentLearn()
     done[#done + 1] = p
   end
   if #done == 0 then
+    -- nothing taken: leave no half-staged change behind for the talent window
+    if C_Traits.RollbackConfig then pcall(C_Traits.RollbackConfig, configID) end
     ns.sayAs("talents", "the game didn't let the Codex learn " .. refused.name .. ". Spend it in the talent window.")
     learn.last = "refused " .. refused.name
     return 0

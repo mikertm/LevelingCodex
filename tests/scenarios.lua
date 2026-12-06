@@ -4466,13 +4466,32 @@ function S.serviceFinder()
   check(arrowSays("Repair: Quartermaster Testa"), "a repair vendor you visited is found again: " .. arrowCaption() .. " / " .. before)
   slash("find back")
 
+  -- A weapon master there is filed as one, never as your class trainer.
+  MOCK.units.npc = { name = "Weaponsmith Testb" }
+  MOCK.trainer = { { "Swords", cost = 1000 }, { "Daggers", cost = 1000 } }
+  MOCK.event("TRAINER_SHOW")
+  MOCK.advance(0.6)
+  local weapon
+  for _, s in pairs(LevelingCodexDB.serviceSeen or {}) do
+    if s.name == "Weaponsmith Testb" then weapon = s end
+  end
+  check(weapon and weapon.teaches == "WEAPON", "a weapon master is learned as a weapon master: "
+    .. tostring(weapon and weapon.teaches))
+  MOCK.event("TRAINER_CLOSED")
+  MOCK.trainer = {}
+  MOCK.units.npc = nil
+  slash("find class trainer")
+  MOCK.advance(0.3)
+  check(not arrowSays("Weaponsmith Testb"), "the class trainer search never leads to a weapon master")
+  slash("find back")
+
   -- The switch.
   LevelingCodexDB.noServiceButton = true
   MOCK.ns.questRefresh()
   check(not find:IsShown() and nextB:GetWidth() > 200, "Show the Find button off: no button, Next as wide as before")
   LevelingCodexDB.noServiceButton = nil
   slash("debug")
-  check(chatHas("service finder: %d+ NPCs, 1 learned"), "/codex debug reports the finder")
+  check(chatHas("service finder: %d+ NPCs, 2 learned"), "/codex debug reports the finder")
 end
 
 function S.questFlightLearn()

@@ -60,6 +60,7 @@ function B.blocked()
   if ns.mailbox and ns.mailbox.running and ns.mailbox.running() then return "taking mail" end
   if ns.vendor and ns.vendor.isOpen and ns.vendor.isOpen() then return "vendor open" end
   if ns.mailbox and ns.mailbox.isOpen and ns.mailbox.isOpen() then return "mailbox open" end
+  if ns.loot and ns.loot.equip and ns.loot.equip.pending then return "equipping an upgrade" end
   if try(GetCursorInfo) then return "cursor holds something" end
   local C = type(C_Container) == "table" and C_Container or nil
   if C and type(C.GetContainerNumSlots) == "function" and type(C.GetContainerItemInfo) == "function" then

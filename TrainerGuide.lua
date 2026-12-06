@@ -322,6 +322,28 @@ local function safeRefresh()
   end
 end
 
+-- What the open trainer teaches, for the service finder (ServiceFinder.lua learns trainers in zones
+-- the records don't cover): "RIDING", "WEAPON", a profession key, "CLASS" or nil (can't tell yet).
+local WEAPON_SKILLS = { swords = true, axes = true, maces = true, daggers = true, staves = true,
+  polearms = true, bows = true, guns = true, crossbows = true, thrown = true, ["fist weapons"] = true,
+  ["two-handed swords"] = true, ["two-handed axes"] = true, ["two-handed maces"] = true, wands = true }
+function ns.trainerKind()
+  local list = services()
+  if #list == 0 then return nil end
+  local prof = professionOf(list)
+  if prof then return prof end
+  for _, s in ipairs(list) do
+    local n = s.name:lower()
+    if n:find("riding", 1, true) then return "RIDING" end
+    if WEAPON_SKILLS[n] then return "WEAPON" end
+  end
+  local all = {}
+  for _, g in ipairs(guideSpells(60)) do all[g.name:lower()] = true end
+  for _, s in ipairs(list) do
+    if all[s.name:lower()] then return "CLASS" end
+  end
+end
+
 function ns.startTrainerGuide()
   if place.events or not (ns.D or ns.PROF_ORDER) then return end
   local events = CreateFrame("Frame")
