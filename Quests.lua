@@ -1565,6 +1565,7 @@ local function resumeLocal(event, previous)
     return
   end
   local changed = map ~= lastZone
+  local cameBack = changed and lastZone ~= nil
   lastZone = map
   local arrivedByFlight = guidedFlight and guidedFlight.started and guidedFlight.step == previous
   if changed or event == "PLAYER_CONTROL_GAINED" then guidedFlight = nil end
@@ -1584,6 +1585,16 @@ local function resumeLocal(event, previous)
     and select(3, Q.onMap(selected.zone, map, x, y)) and hasSectionWork(selected)
   local best = next(log) and activeStep(nil, map)
   if home and (not best or steps[best].section ~= selected) then
+    checkLocalOnLog = false
+    return
+  end
+  -- The chapter you follow is in this zone and has work left here: coming back into the zone never
+  -- hands you to another chapter of it, even one that fits your level better (Michael, 2026-12-06:
+  -- started the Riverglades' Farholde chapter at 44 and a ride along the zone's edge put him on the
+  -- Sunnyglade chapter, whose quests were also in his log).
+  -- (Not at login: the first pick there is only a guess until the quest log arrives.)
+  if cameBack and best and selected and not selected.side and selected.zone == map and steps[best].section ~= selected
+      and hasSectionWork(selected, map) then
     checkLocalOnLog = false
     return
   end

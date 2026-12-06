@@ -1157,7 +1157,7 @@ def main():
                              "questDetour", "questCrossZoneResume", "questZoneResume", "questLoginResume",
                              "questHistoryResume", "questAlternateRoutes", "questLochHistory", "questLochReady",
                              "questLochFlight", "questLochBingles", "questWestfallDetour", "questDetourLibrary",
-                             "questDungeonContent", "questDungeonPlan", "questDungeonRank", "questGrey", "questLoginWetlandsLocal", "questAlternateSharedPickup", "questSouthshoreTurnin", "questPinCapacity", "questLibraryResume", "questRivergladesPreviewProgress", "questFlyAlreadyThere", "questRivergladesLeftovers", "questRivergladesStayOnChapter", "questRivergladesStayNoSave", "questClaireCave", "questClaireCaveOnce", "questFlyTowns",
+                             "questDungeonContent", "questDungeonPlan", "questDungeonRank", "questGrey", "questLoginWetlandsLocal", "questAlternateSharedPickup", "questSouthshoreTurnin", "questPinCapacity", "questLibraryResume", "questRivergladesPreviewProgress", "questFlyAlreadyThere", "questRivergladesLeftovers", "questRivergladesStayOnChapter", "questRivergladesStayNoSave", "questRivergladesBothChapters", "questRivergladesBothChaptersStarted", "questRivergladesBothChaptersTurnin", "questClaireCave", "questClaireCaveOnce", "questFlyTowns",
                              "questIntegrationAuto", "questIntegrationTracker", "questIntegrationDB", "questIntegrationNearest",
                              "questIntegrationNearestItem", "questIntegrationNearestPart", "questIntegrationNearestError",
                              "questIntegrationTrackerLive", "questIntegrationNearestFallback", "questIntegrationNearestCleared",
