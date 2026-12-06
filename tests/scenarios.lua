@@ -8477,6 +8477,47 @@ function S.questRivergladesGoodsBought()
   check(Q.label(buy(271653).step) == "Buy - Goblin Degreaser", "the stop names its item: " .. Q.label(buy(271653).step))
 end
 
+-- Goes Down Smooth (2026-12-06): Michael stood at Innkeeper Zizplink with every item, but the step
+-- was Saltwater Savages and the hand-in waited in UP NEXT. A ready hand-in beside you comes first.
+function S.questReadyTurninHere()
+  farholdeLog()
+  MOCK.level = 45
+  MOCK.questLog = {
+    { questID = 95988, isComplete = true, objectives = { { text = "Crawler Spittle: 3/3", finished = true },
+      { text = "Fresh Chum: 1/1", finished = true }, { text = "Goblin Degreaser: 1/1", finished = true }, { text = "Expired Poison: 1/1", finished = true } } },
+    { questID = 95118, objectives = { { text = "Murloc Warrior slain: 5/8" }, { text = "Murloc Oracle slain: 5/8" } } },
+    { questID = 95121, objectives = { { text = "Murloc Eye: 4/12" }, { text = "Sand Crawler Meat: 6/6", finished = true } } },
+  }
+  LevelingCodexCharDB = LevelingCodexCharDB or {}
+  LevelingCodexCharDB.questPlace = { v = 1, section = "riverglades-farholde",
+    step = { key = "riverglades-farholde:complete:95118:1", section = "riverglades-farholde", quest = 95118, type = "complete" } }
+  S.login()
+  MOCK.advance(1)
+  local Q = MOCK.ns.quests
+  local held = { [95988] = true, [95121] = true, [95118] = true }
+  for _, r in ipairs((Q.rows())) do
+    if r.section.id == "riverglades-farholde" then
+      if r.step.quest == 95988 and r.step.type == "turnin" then break end
+      if r.step.quest and not held[r.step.quest] then MOCK.questDone[r.step.quest] = true end
+    end
+  end
+  MOCK.bags[271657], MOCK.bags[271654], MOCK.bags[271653] = 1, 1, 1
+  walkTo(2548, 72.4, 69.5) -- at the murloc camps
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(2)
+  local row = Q.current()
+  check(row and row.section.id == "riverglades-farholde" and row.step.type ~= "turnin", "away from the inn the route goes on: " .. tostring(row and row.key))
+  local turnin
+  for _, r in ipairs((Q.rows())) do
+    if r.step.type == "turnin" and r.step.quest == 95988 then turnin = r end
+  end
+  walkTo(2548, turnin.step.x, turnin.step.y + 0.05) -- beside Zizplink
+  MOCK.advance(1)
+  row = Q.current()
+  check(row and row.step.type == "turnin" and row.step.quest == 95988,
+    "beside Zizplink with everything, the hand-in comes first: " .. tostring(row and row.key))
+end
+
 function S.questRivergladesHolyCandles()
   farholdeLog()
   MOCK.level, MOCK.questX, MOCK.questY = 44, 61.8, 83.4

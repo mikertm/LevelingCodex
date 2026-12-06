@@ -25,6 +25,7 @@ local index, level, resumeAt
 local inWorld = true
 local lastZone, checkLocalOnLog
 local RADIUS = 35
+local READY_HERE = 25 -- a ready hand-in this close to you is done before the current step
 -- How near a Fly step's flight master counts as being in its town already: the farthest inn the
 -- route binds at from its town's flight master is Ironforge's (about 300 yd).
 local FLY_TOWN = 350
@@ -1369,6 +1370,25 @@ local function calculate()
     return calculate() -- restore temporarily skipped rows to the browser and pickup queue
   end
   mainIndex = nearbyPickup or mainIndex
+  -- A ready hand-in of this chapter whose NPC you stand beside comes first: hand it in now rather
+  -- than carry its items to the next camp and back (Goes Down Smooth at Zizplink, 2026-12-06).
+  if mainIndex and not sideIndex and x and y and steps[mainIndex].step.type ~= "turnin" then
+    local section = steps[mainIndex].section
+    for i, row in ipairs(steps) do
+      local s = row.step
+      if row.section == section and i ~= mainIndex and s.type == "turnin" and row.state == "pending"
+          and not row.waitingForPickup and not s.sticky and not row.sticky then
+        local entry = log[s.quest]
+        if entry and entry.ready and not turnedIn[s.quest] and s.map == map then
+          local _, distance = Q.vector(s, map, x, y)
+          if distance and distance <= READY_HERE then
+            mainIndex = i
+            break
+          end
+        end
+      end
+    end
+  end
   index = sideIndex or mainIndex
   if mainIndex then selected = steps[mainIndex].section end
   savePlace()
@@ -3014,6 +3034,19 @@ function Q.checkPosition()
     return true
   end
   local row = not review and index and steps[index]
+  -- walking up to the NPC of a ready hand-in of this chapter: it comes first (see calculate)
+  if row and not sideSection and row.step.type ~= "turnin" and x then
+    for _, r in ipairs(ready) do
+      if r ~= row and r.section == row.section and r.state == "pending" and r.step.map == map
+          and not r.step.sticky and not r.sticky then
+        local _, dist = Q.vector(r.step, map, x, y)
+        if dist and dist <= READY_HERE then
+          calculate()
+          return true
+        end
+      end
+    end
+  end
   if row and ARRIVAL[row.step.type] then
     local _, dist = Q.vector(row.step, map, x, y)
     local waiting = row.step.type == "fly" and Q.flightUnlearned and Q.flightUnlearned(row.step)
