@@ -8285,6 +8285,125 @@ function S.questRivergladesStayNoSave()
     "without a saved place, the chapter whose quests fill your log is the one shown: " .. tostring(row and row.key))
 end
 
+-- Reported from the game (2026-12-06): Michael (44) had done most of the Sunnyglade chapter the day
+-- before, went back to start the Farholde chapter from the top, and after handing Foal Play to Benjy
+-- the guide jumped to the Sunnyglade chapter's "Turn in Stun 'Em and Stick 'Em" (a Farholde quest
+-- that chapter only finishes as a leftover). His log held quests of both chapters.
+local function bothChaptersLog()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 44, 2548, 54.8, 73.4
+  for _, id in ipairs({ 95147, 94678, 94679, 94857, 94861, 94614, 94999, 94923, 95148, 94929, 95315, 94613, 95943,
+      95330, 95603, 95613, 95615, 94615, 96009, 94877, 94881, 94879, 95912, 95991, 96125, 94829, 94858, 94961, 94885,
+      95642, 95643, 95562, 94884, 94963, 94926, 96126, 94927, 95561, 95913 }) do
+    MOCK.questDone[id] = true
+  end
+  MOCK.questLog = {
+    { questID = 95156, objectives = { { text = "Bundle of Hay: 3/3", finished = true } } },
+    { questID = 94617, objectives = { { text = "Sootfur's Pelt: 0/1" } } },
+    { questID = 94842, objectives = { { text = "Jumbo Crawfish Shell: 2/4" }, { text = "Fresh Manure: 0/4" },
+      { text = "Mudfin Murloc Head: 0/6" } } },
+    { questID = 94931, objectives = { { text = "Saw Blade: 0/8" } } },
+    { questID = 94886, objectives = {} },
+    { questID = 94887, objectives = { { text = "Marshal Ryan found: 0/1" } } },
+    { questID = 94907, objectives = { { text = "Twilight Tome: 0/1" } } },
+  }
+end
+
+local function stayOnFarholde(what)
+  local Q = MOCK.ns.quests
+  local row = Q.current()
+  check(row and row.section.id == "riverglades-farholde", what .. ": " .. tostring(row and row.key))
+end
+
+function S.questRivergladesBothChapters()
+  bothChaptersLog()
+  LevelingCodexCharDB = LevelingCodexCharDB or {}
+  LevelingCodexCharDB.questPlace = { v = 1, section = "riverglades-farholde",
+    step = { key = "riverglades-farholde:accept:94617:1", section = "riverglades-farholde", quest = 94617, type = "accept", pos = 75 } }
+  S.login()
+  MOCK.advance(1)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  stayOnFarholde("the saved Farholde place holds with both chapters in the log")
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.advance(2)
+  stayOnFarholde("a zone change in the Riverglades keeps the Farholde chapter")
+  MOCK.questX, MOCK.questY = 62.8, 82.4
+  MOCK.event("ZONE_CHANGED")
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(3)
+  stayOnFarholde("riding to Farholde Keep, where the other chapter's turn-ins are, keeps it too")
+end
+
+-- The moment it happened: on the Farholde chapter's crawfish (Unsavory Plant Food), he rode to Benjy and
+-- handed in Freshwater Fiends and Foal Play, both later Farholde turn-ins.
+function S.questRivergladesBothChaptersTurnin()
+  bothChaptersLog()
+  for _, id in ipairs({ 94678, 94614, 94615, 94999, 94923 }) do MOCK.questDone[id] = nil end
+  table.insert(MOCK.questLog, { questID = 94678, objectives = { { text = "Redridge Mystic slain: 0/8" },
+    { text = "Redridge Trapper slain: 0/8" }, { text = "Redridge Brute slain: 0/6" } } })
+  table.insert(MOCK.questLog, { questID = 94614, objectives = { { text = "Mudfin Warrior slain: 8/8", finished = true },
+    { text = "Mudfin Oracle slain: 8/8", finished = true } } })
+  table.insert(MOCK.questLog, { questID = 94615, objectives = { { text = "Evidence Found: 1/1", finished = true } } })
+  table.remove(MOCK.questLog, 2)
+  LevelingCodexCharDB = LevelingCodexCharDB or {}
+  LevelingCodexCharDB.questPlace = { v = 1, section = "riverglades-farholde",
+    step = { key = "riverglades-farholde:complete:94842:1", section = "riverglades-farholde", quest = 94842, type = "complete", pos = 13 } }
+  S.login()
+  MOCK.advance(1)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  stayOnFarholde("on the crawfish with Benjy's quests ready")
+  for _, id in ipairs({ 94614, 94615 }) do
+    for i, q in ipairs(MOCK.questLog) do if q.questID == id then table.remove(MOCK.questLog, i) break end end
+    MOCK.questDone[id] = true
+    MOCK.event("QUEST_TURNED_IN", id, 1000, 0)
+    MOCK.event("QUEST_LOG_UPDATE")
+    MOCK.advance(1)
+    stayOnFarholde("after handing in " .. id)
+  end
+  table.insert(MOCK.questLog, { questID = 94617, objectives = { { text = "Sootfur's Pelt: 0/1" } } })
+  MOCK.event("QUEST_ACCEPTED", 94617)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(3)
+  stayOnFarholde("after taking Coyote Huntin'")
+  -- Riding along the edge of the zone: the client names another map for a moment, then the Riverglades.
+  MOCK.questMap = 1435
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.advance(2)
+  MOCK.questMap = 2548
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  for _ = 1, 20 do MOCK.advance(1) end
+  stayOnFarholde("a little later")
+end
+
+function S.questRivergladesBothChaptersStarted()
+  bothChaptersLog()
+  S.login()
+  MOCK.advance(1)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  local Q = MOCK.ns.quests
+  Q.jump(Q.section("riverglades-farholde"))
+  MOCK.advance(1)
+  stayOnFarholde("Start this route puts you on the Farholde chapter")
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.advance(2)
+  stayOnFarholde("a started Farholde chapter holds through a zone change")
+  MOCK.questX, MOCK.questY = 62.8, 82.4
+  MOCK.event("ZONE_CHANGED")
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(3)
+  stayOnFarholde("and at Farholde Keep")
+  MOCK.questMap = 1435
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.advance(2)
+  MOCK.questMap = 2548
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.advance(3)
+  stayOnFarholde("and after riding out of the zone and back")
+end
+
 -- Reported from the game (2026-12-04): logged in at the Farholde Keep inn, about 110 yd from the
 -- flight master, and the Riverglades guide still said "Fly to Farholde Keep" at 0%. A Fly step only
 -- counted as done within 35 yd of its flight master, which a flight lands you at but an inn doesn't.

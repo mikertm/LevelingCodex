@@ -106,3 +106,17 @@ log counts up to three levels past its range, a chapter that fits your level win
 rows for a quest their chapter never picks up (`row.away`: the leftovers above, carried hand-ins) no
 longer make that chapter "active" for login and zone catch-up (`chooseSection`, `activeStep` with a
 map, `containingSection`). Scenario `questRivergladesStayNoSave`.
+
+## It still switched mid-session (2026-12-06)
+
+Michael (44) had done most of the Sunnyglade chapter on 12-04, went back to start Farholde from the
+top, and on 12-06 at 00:10 UTC, two minutes after handing Freshwater Fiends and Foal Play to Benjy, the
+guide moved to the Sunnyglade chapter's leftover "Turn in Stun 'Em and Stick 'Em" (his saved
+questPlace said exactly that). His log held quests of both chapters (The Western Front, Saving Marshal
+Ryan, A Small Favor from Sunnyglade). Cause: `resumeLocal` on a map change (leaving the zone's map and
+coming back, or the client naming a neighbour map at the edge) runs `activeStep(nil, map)`, which adds
+8 for a chapter that fits your level and only 1 for the chapter you follow, then `followFrom` that row.
+Now, while the chapter you follow is in this zone and `hasSectionWork(selected, map)`, a map change
+never moves you to another chapter of the zone. Scenarios `questRivergladesBothChapters`,
+`questRivergladesBothChaptersStarted`, `questRivergladesBothChaptersTurnin` (his log and done list from
+the SavedVariables journal).
