@@ -70,7 +70,8 @@ for _, event in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "
   "UI_INFO_MESSAGE", "PLAYER_GUILD_UPDATE", "UPDATE_BATTLEFIELD_SCORE", "MAIL_SHOW", "MAIL_CLOSED", "MAIL_INBOX_UPDATE", "UI_ERROR_MESSAGE",
   "AUCTION_HOUSE_PURCHASE_COMPLETED", "PLAYER_UPDATE_RESTING", "PLAYER_MOUNT_DISPLAY_CHANGED", "NAME_PLATE_UNIT_ADDED",
   "UPDATE_MOUSEOVER_UNIT", "CHAT_MSG_WHISPER", "CHAT_MSG_WHISPER_INFORM", "TRADE_ACCEPT_UPDATE", "TRADE_CLOSED",
-  "PARTY_INVITE_REQUEST", "PLAYER_FLAGS_CHANGED", "EQUIP_BIND_CONFIRM", "UPDATE_FACTION" }) do
+  "PARTY_INVITE_REQUEST", "PLAYER_FLAGS_CHANGED", "EQUIP_BIND_CONFIRM", "UPDATE_FACTION", "PLAYER_SOFT_INTERACT_CHANGED",
+  "NAME_PLATE_UNIT_REMOVED" }) do
   MOCK.knownEvents[event] = true
   table.insert(MOCK.optionalEvents, event)
 end
@@ -1113,6 +1114,7 @@ function time() return 1700000000 + math.floor(MOCK.time) end
 -- and UnitIsUnit read it. Party members count as visible unless .hidden.
 MOCK.units = {}
 function UnitExists(unit)
+  if unit == "softinteract" then return MOCK.softTarget ~= nil and MOCK.softTarget.unit == true end
   if MOCK.units[unit] then return true end
   if MOCK.partyMember(unit) then return true end
   if unit == "player" then return true end
@@ -1316,6 +1318,36 @@ function MOCK.fileID(path)
   return MOCK.fileIDs[k]
 end
 function GetFileIDFromPath(path) return MOCK.fileID(path) end
+
+-- Soft targeting (NodeSparkle.lua): MOCK.softTarget = { object = true, cursor = "Mine" / "UnableGather" / ...,
+-- far (out of interact range), unit = true (a living unit), dead, player }. Its nameplate (MOCK.softPlate, a
+-- frame with a UnitFrame) only exists while the cvar SoftTargetNameplateInteract is "1", like the client's.
+-- MOCK.worldPos = { y, x } for UnitPosition("player"). All gone in the minimal client.
+function UnitIsGameObject(unit) return unit == "softinteract" and MOCK.softTarget ~= nil and MOCK.softTarget.object == true end
+function SetUnitCursorTexture(tex, unit)
+  local t = unit == "softinteract" and MOCK.softTarget
+  if not (t and t.cursor) then return false end
+  tex:SetTexture("Interface\\Cursor\\" .. t.cursor)
+  return true
+end
+function UnitIsInInteractRange(unit)
+  if unit == "softinteract" and MOCK.softTarget then return not MOCK.softTarget.far end
+  return false
+end
+function UnitPosition(unit) if unit == "player" and MOCK.worldPos then return MOCK.worldPos[1], MOCK.worldPos[2], 0, 0 end end
+C_NamePlate = { GetNamePlateForUnit = function(unit)
+  if unit ~= "softinteract" or not MOCK.softTarget or MOCK.cvars.SoftTargetNameplateInteract ~= "1" then return nil end
+  if not MOCK.softPlate then
+    MOCK.softPlate = CreateFrame("Frame", nil, UIParent)
+    MOCK.softPlate.UnitFrame = CreateFrame("Frame", nil, MOCK.softPlate)
+  end
+  return MOCK.softPlate
+end }
+-- Turn soft targeting's pick into t (nil = nothing), as the client does.
+function MOCK.setSoftTarget(t)
+  MOCK.softTarget = t
+  MOCK.event("PLAYER_SOFT_INTERACT_CHANGED", nil, t and "GameObject-0-1-2-3-1731-0" or nil)
+end
 
 C_Spell = { GetSpellName = function(id) return MOCK.spells[id] end }
 BackdropTemplateMixin = {}
@@ -1545,11 +1577,15 @@ function UnitGUID(unit) if unit == "target" then return MOCK.targetGUID elseif u
 function UnitHealth(unit) if unit == "player" then return MOCK.health or 100 end return 100 end
 function UnitHealthMax(unit) return unit == "player" and (MOCK.healthMax or 100) or 100 end
 function UnitCanAttack(a, b) return b == "target" and MOCK.target and MOCK.target.hostile or false end
-function UnitIsDead(unit) return unit == "target" and MOCK.target and MOCK.target.dead or false end
+function UnitIsDead(unit)
+  if unit == "softinteract" then return MOCK.softTarget and MOCK.softTarget.dead or false end
+  return unit == "target" and MOCK.target and MOCK.target.dead or false
+end
 function UnitClassification(unit) return unit == "target" and MOCK.target and MOCK.target.kind or "normal" end
 function UnitIsTapDenied(unit) return unit == "target" and MOCK.target and MOCK.target.tapDenied or false end
 -- MOCK.target.player / race / class: another player; MOCK.guild (GetGuildInfo), MOCK.bgWinner (0 Horde, 1 Alliance).
 function UnitIsPlayer(unit)
+  if unit == "softinteract" then return MOCK.softTarget and MOCK.softTarget.player or false end
   if MOCK.units[unit] or MOCK.partyMember(unit) then return true end
   return unit == "target" and MOCK.target and MOCK.target.player or false
 end
@@ -2452,7 +2488,7 @@ function MOCK.drag(f, dx, dy)
 end
 
 -- Remove the APIs a careful addon must not rely on.
-local OPTIONAL = { "GetFactionInfoByID", "Settings", "JoinTemporaryChannel", "GetChannelName", "LeaveChannelByName", "C_Timer", "C_Spell", "GetSpellInfo", "GetNumSpellTabs", "GetSpellTabInfo", "GetSpellBookItemName", "BackdropTemplateMixin", "CLASS_ICON_TCOORDS", "C_Texture", "SetPortraitToTexture",
+local OPTIONAL = { "C_NamePlate", "SetUnitCursorTexture", "UnitIsGameObject", "UnitIsInInteractRange", "UnitPosition", "GetFactionInfoByID", "Settings", "JoinTemporaryChannel", "GetChannelName", "LeaveChannelByName", "C_Timer", "C_Spell", "GetSpellInfo", "GetNumSpellTabs", "GetSpellTabInfo", "GetSpellBookItemName", "BackdropTemplateMixin", "CLASS_ICON_TCOORDS", "C_Texture", "SetPortraitToTexture",
   "GetPhysicalScreenSize",
   "C_ClassTalents", "C_Traits", "GetBuildInfo", "C_AddOns", "GetFileIDFromPath", "EnumerateFrames", "hooksecurefunc",
   "CreateColor", "GetMinimapShape", "PlaySound", "GetMacroInfo", "GetNumMacros", "C_Minimap", "UnitIsDeadOrGhost",

@@ -1636,13 +1636,21 @@ renderers.settings = function()
     y = y + 12
   end }
   sections[#sections + 1] = { "QUEST OBJECTS AND NPCS", "Helpers", function()
-    local providerKey = ns.questSupport.keyName()
-    tick("Pick the guide's dialogue options", not db.noAutoGossip, function() db.noAutoGossip = not db.noAutoGossip end,
-      "At the step's NPC the Codex picks the dialogue the guide needs, and on a talk-to step it clicks through the NPC's one chat option until the objective is done. It never picks when there are two to choose from, and never a vendor, trainer or flight option. Hold Alt" .. (providerKey and (" or " .. providerKey) or "") .. " to stop it.")
-    tick("Make quest objects sparkle", not db.noQuestSparkle, function() db.noQuestSparkle = not db.noQuestSparkle; ns.applyQuestSparkle(true) end,
-      "Quest objects and things you can loot sparkle in the world, by the game's own loot effect (its outline effect is turned off meanwhile). Turning this off gives your outline setting back.")
-    tick("Mark what the target button targets", not db.noTargetMark, function() db.noTargetMark = not db.noTargetMark end,
-      "A click on the target button also marks what it targets: a skull on an enemy, a star on a friendly NPC. Not in a raid unless you lead or assist.")
+    local providerKey = ns.questSupport and ns.questSupport.keyName()
+    if ns.applyQuestSparkle then
+      tick("Pick the guide's dialogue options", not db.noAutoGossip, function() db.noAutoGossip = not db.noAutoGossip end,
+        "At the step's NPC the Codex picks the dialogue the guide needs, and on a talk-to step it clicks through the NPC's one chat option until the objective is done. It never picks when there are two to choose from, and never a vendor, trainer or flight option. Hold Alt" .. (providerKey and (" or " .. providerKey) or "") .. " to stop it.")
+      tick("Make quest objects sparkle", not db.noQuestSparkle, function() db.noQuestSparkle = not db.noQuestSparkle; ns.applyQuestSparkle(true) end,
+        "Quest objects and things you can loot sparkle in the world, by the game's own loot effect (its outline effect is turned off meanwhile). Turning this off gives your outline setting back.")
+    end
+    if ns.nodeSparkle then
+      tick("Make herbs and ore veins sparkle", not db.noNodeSparkle, function() db.noNodeSparkle = not db.noNodeSparkle; if ns.nodeSparkle then ns.nodeSparkle.refresh() end end,
+        "The herb or ore vein in front of you sparkles (green for herbs, copper for ore, grey when your skill is too low), for the professions you know. It uses the game's soft targeting and puts your own settings back when turned off. Soft targeting pauses in combat and near players and NPCs, so a spell cast without a target never lands on them.")
+    end
+    if ns.applyQuestSparkle then
+      tick("Mark what the target button targets", not db.noTargetMark, function() db.noTargetMark = not db.noTargetMark end,
+        "A click on the target button also marks what it targets: a skull on an enemy, a star on a friendly NPC. Not in a raid unless you lead or assist.")
+    end
     y = y + 12
   end }
   sections[#sections + 1] = { "VENDOR", "Helpers", function()

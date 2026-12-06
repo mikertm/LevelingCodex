@@ -653,7 +653,7 @@ end
 
 -- Zygor's auto gossip: a step's named dialogue option at its NPC, and the one chat option on a
 -- talk-to objective, page after page; never a choice, never at another NPC, Alt holds it back.
-function S.questGossip()
+function S.questStepGossip()
   local northshire
   for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
     if section.id == "northshire" then northshire = section end
@@ -702,6 +702,54 @@ function S.questGossip()
   MOCK.gossipOption = nil
   MOCK.event("GOSSIP_SHOW")
   check(MOCK.gossipOption == nil, "a dialogue that never ends stops after a few pages")
+end
+
+-- Herbs and ore veins sparkle (asked 2026-12-05, after ForeverLootSparkles_Coloring): glints on the soft
+-- target's nameplate for a node your professions gather, the plate hidden, soft targeting paused in combat
+-- and next to a living player, and the game's settings put back when it is turned off.
+function S.nodeSparkle()
+  MOCK.cvars = { SoftTargetInteract = "0", SoftTargetIconGameObject = "0", SoftTargetNameplateInteract = "0",
+    SoftTargetInteractRange = "10", SoftTargetInteractArc = "0", SoftTargetInteractOnlyInRange = "1" }
+  MOCK.knownSpells[2575] = true -- Apprentice Mining, no Herbalism
+  S.login()
+  MOCK.advance(3)
+  check(MOCK.cvars.SoftTargetInteract == "3" and MOCK.cvars.SoftTargetIconGameObject == "1"
+    and MOCK.cvars.SoftTargetInteractArc == "2", "soft targeting is set up for the sparkle")
+  MOCK.setSoftTarget({ object = true, cursor = "Mine" })
+  MOCK.advance(0.5)
+  local f = _G.LevelingCodexNodeSparkle
+  check(MOCK.cvars.SoftTargetNameplateInteract == "1", "a vein gets the soft target nameplate")
+  check(f and f:IsShown(), "a vein sparkles for a miner")
+  check(MOCK.softPlate and MOCK.softPlate.UnitFrame:GetAlpha() == 0, "the nameplate itself is hidden under the glints")
+  MOCK.setSoftTarget({ object = true, cursor = "Gather" })
+  MOCK.advance(0.5)
+  check(not f:IsShown(), "a herb doesn't sparkle without Herbalism")
+  check(MOCK.softPlate.UnitFrame:GetAlpha() == 1, "the nameplate gets its alpha back")
+  check(MOCK.cvars.SoftTargetNameplateInteract == "0", "and no nameplate is asked for")
+  MOCK.setSoftTarget({ unit = true, player = true })
+  MOCK.advance(0.5)
+  check(MOCK.cvars.SoftTargetInteract == "0", "soft targeting pauses next to another player (safe self-cast)")
+  MOCK.setSoftTarget(nil)
+  MOCK.advance(4)
+  check(MOCK.cvars.SoftTargetInteract == "3", "and comes back a few seconds later")
+  MOCK.event("PLAYER_REGEN_DISABLED")
+  MOCK.combat = true
+  check(MOCK.cvars.SoftTargetInteract == "0" and MOCK.cvars.SoftTargetNameplateInteract == "0", "paused for combat")
+  MOCK.combat = false
+  MOCK.event("PLAYER_REGEN_ENABLED")
+  check(MOCK.cvars.SoftTargetInteract == "3", "back on after combat")
+  MOCK.setSoftTarget({ object = true, cursor = "UnableMine", far = true })
+  MOCK.advance(0.5)
+  check(f:IsShown(), "a vein above your skill sparkles too (grey)")
+  if not win() or not win():IsShown() then slash("") end
+  click(win(), "Settings")
+  click(win(), "Make herbs and ore veins sparkle")
+  check(LevelingCodexDB.noNodeSparkle == true and not f:IsShown(), "Settings turns it off")
+  check(MOCK.cvars.SoftTargetInteract == "0" and MOCK.cvars.SoftTargetIconGameObject == "0"
+    and MOCK.cvars.SoftTargetInteractRange == "10" and MOCK.cvars.SoftTargetInteractOnlyInRange == "1"
+    and MOCK.cvars.SoftTargetNameplateInteract == "0", "and puts your soft targeting settings back")
+  check(MOCK.softPlate.UnitFrame:GetAlpha() == 1, "leaving the nameplate as it was")
+  MOCK.setSoftTarget(nil)
 end
 
 function S.questTravelBind()

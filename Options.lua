@@ -53,6 +53,8 @@ local function flip(key) local d = db(); d[key] = not d[key] or nil end
 ----------------------------------------------------------------------------
 
 -- A check box on db[key] that is on while the key is unset (the "no..." keys).
+-- An item shown only while when() is true (a feature folder that may not load).
+local function only(when, item) item.shown = when; return item end
 local function offKey(label, key, tip, after)
   return { kind = "check", label = label, tip = tip,
     get = function() return not db()[key] end,
@@ -400,12 +402,14 @@ local function sections()
       function() if not db().noAutoTrack then ns.restoreTracking() end end),
   })
   add("Helpers", "QUEST OBJECTS AND NPCS", {
-    offKey("Pick the guide's dialogue options", "noAutoGossip",
-      "At the step's NPC the Codex picks the dialogue the guide needs, and on a talk-to step it clicks through the NPC's one chat option until the objective is done. Never a choice between two. Hold Alt to stop it."),
-    offKey("Make quest objects sparkle", "noQuestSparkle",
-      "Quest objects and things you can loot sparkle in the world, by the game's own loot effect (its outline effect is turned off meanwhile). Turning this off gives your outline setting back.", function() ns.applyQuestSparkle(true) end),
-    offKey("Mark what the target button targets", "noTargetMark",
-      "A click on the target button also marks what it targets: a skull on an enemy, a star on a friendly NPC. Not in a raid unless you lead or assist."),
+    only(function() return ns.applyQuestSparkle ~= nil end, offKey("Pick the guide's dialogue options", "noAutoGossip",
+      "At the step's NPC the Codex picks the dialogue the guide needs, and on a talk-to step it clicks through the NPC's one chat option until the objective is done. Never a choice between two. Hold Alt to stop it.")),
+    only(function() return ns.applyQuestSparkle ~= nil end, offKey("Make quest objects sparkle", "noQuestSparkle",
+      "Quest objects and things you can loot sparkle in the world, by the game's own loot effect (its outline effect is turned off meanwhile). Turning this off gives your outline setting back.", function() ns.applyQuestSparkle(true) end)),
+    only(function() return ns.nodeSparkle ~= nil end, offKey("Make herbs and ore veins sparkle", "noNodeSparkle",
+      "The herb or ore vein in front of you sparkles (green for herbs, copper for ore, grey when your skill is too low), for the professions you know. It uses the game's soft targeting and puts your own settings back when turned off. Soft targeting pauses in combat and near players and NPCs, so a spell cast without a target never lands on them.", function() if ns.nodeSparkle then ns.nodeSparkle.refresh() end end)),
+    only(function() return ns.applyQuestSparkle ~= nil end, offKey("Mark what the target button targets", "noTargetMark",
+      "A click on the target button also marks what it targets: a skull on an enemy, a star on a friendly NPC. Not in a raid unless you lead or assist.")),
   })
   add("Helpers", "VENDOR", {
     offKey("Sell grey items at vendors", "noAutoSell",
