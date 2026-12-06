@@ -2199,6 +2199,40 @@ function Q.dungeons()
   return result
 end
 
+-- Why a quest in your log is worth keeping although it is grey or no guide uses it: a later
+-- quest of your route needs it first (its `chain`), it belongs to a dungeon, attunement, class or
+-- other special guide, or it is ready to turn in. nil = nothing needs it (Abandon all takes it).
+function Q.questKeepReason(id, entry)
+  entry = entry or log[id]
+  if entry and entry.ready then return "ready to turn in" end
+  for _, row in ipairs(steps) do
+    local s, section = row.step, row.section
+    if row.state ~= "filtered" then
+      if s.quest == id then
+        if section.category == "dungeon" then return "a dungeon guide uses it" end
+        if section.class then return "a class quest" end
+        if section.category == "special" then return Q.plain(section.title) .. " needs it" end
+      elseif s.quest and not row.grey and not turnedIn[s.quest] and s.chain then
+        for _, pre in ipairs(s.chain) do
+          if pre == id then
+            return "it leads to " .. Q.plain(s.name or questNames[s.quest] or ("quest " .. s.quest))
+          end
+        end
+      end
+    end
+  end
+  return nil
+end
+
+-- The quests Abandon all takes: listed by Q.unusedQuests and needed by nothing.
+function Q.abandonAllList()
+  local list = {}
+  for _, quest in ipairs(Q.unusedQuests()) do
+    if not quest.keep then list[#list + 1] = quest end
+  end
+  return list
+end
+
 -- Quests in your log and the most the game lets you hold (nil when the client doesn't say).
 function Q.unusedQuests()
   local used, result = {}, {}
@@ -2214,7 +2248,9 @@ function Q.unusedQuests()
       reason = "Grey"
     end
     if reason then
-      result[#result + 1] = { id = id, reason = reason, title = entry.title or questNames[id] or ("Quest " .. id) }
+      local keep = Q.questKeepReason(id, entry)
+      result[#result + 1] = { id = id, reason = reason, keep = keep,
+        title = entry.title or questNames[id] or ("Quest " .. id) }
     end
   end
   table.sort(result, function(a, b)

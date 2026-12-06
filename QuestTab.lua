@@ -367,21 +367,94 @@ end
 -- Quest log cleanup: quests no guide uses and grey ones. Abandon takes two clicks; the second
 -- must come within 5 seconds.
 local confirmAbandon, confirmAt
+-- Abandon all: the first click lists what it will take and asks; the list stays until Abandon
+-- these or Cancel. Never in combat.
+local abandonAllAsk = false
+local function inCombat()
+  return InCombatLockdown and InCombatLockdown() and true or false
+end
+
+local function abandonAll()
+  if inCombat() then
+    ns.sayAs("quests", "can't abandon quests in combat. Try again once the fight is over.")
+    return
+  end
+  local list, done, names = Q.abandonAllList(), 0, {}
+  for _, quest in ipairs(list) do
+    if Q.abandon(quest.id) then
+      done = done + 1
+      names[#names + 1] = Q.plain(quest.title)
+    end
+  end
+  abandonAllAsk = false
+  if done == 0 then
+    ns.sayAs("quests", "this client can't abandon quests from the Codex. Use the quest log.")
+  else
+    ns.sayAs("quests", "abandoned " .. done .. (done == 1 and " quest: " or " quests: ") .. table.concat(names, ", ") .. ".")
+  end
+end
+
+local function renderAbandonAll(y)
+  local list = Q.abandonAllList()
+  if #list == 0 then
+    abandonAllAsk = false
+    return y
+  end
+  local fight = inCombat()
+  if not abandonAllAsk then
+    local b = U.btn("Abandon all (" .. #list .. ")", 0, y, 200, function()
+      if inCombat() then
+        ns.sayAs("quests", "can't abandon quests in combat. Try again once the fight is over.")
+      else
+        abandonAllAsk = true
+      end
+      U.refresh()
+    end, false, "Abandon every quest below that nothing needs. You see the list and confirm first.")
+    b.codexLabel = "Abandon all"
+    U.T(fight and "Not in combat." or "Keeps quests a guide, chain, dungeon or attunement still needs.",
+      212, y + 6, W - 212, "small", C.dim)
+    return y + 32
+  end
+  local h = 96 + #list * 16
+  U.box(0, y, W, h, C.panel, C.edgeSoft)
+  local ly = y + 10
+  ly = ly + U.T("ABANDON THESE " .. #list .. (#list == 1 and " QUEST?" or " QUESTS?"), 12, ly, W - 24, "body", C.gold) + 4
+  for _, quest in ipairs(list) do
+    U.T("- " .. Q.plain(quest.title) .. "  (" .. quest.reason .. ")", 18, ly, W - 36, "small", C.light)
+    ly = ly + 16
+  end
+  ly = ly + U.T("Their progress is lost. You can pick most up again from their quest giver.",
+    12, ly + 2, W - 24, "small", C.dim) + 8
+  local go = U.btn(fight and "Not in combat" or ("Abandon these " .. #list), 12, ly, 200, function()
+    abandonAll()
+    U.refresh()
+  end, not fight, "Abandon every quest in this list.")
+  go.codexLabel = "Confirm abandon all"
+  local no = U.btn("Cancel", 220, ly, 120, function()
+    abandonAllAsk = false
+    U.refresh()
+  end)
+  no.codexLabel = "Cancel abandon all"
+  return math.max(y + h, ly + 30) + 8
+end
+
 local function renderCleanup(y)
   local unused = Q.unusedQuests()
   y = y + 6 + U.sectionTitle("Quest log cleanup", y + 6)
   if #unused == 0 then
+    abandonAllAsk = false
     return y + emptyState(y, "Your quest log is tidy", "Every quest in it belongs to one of your guides, and none has gone grey.",
       "Interface\\GossipFrame\\VendorGossipIcon")
   end
   y = y + U.T("Quests no guide of yours uses, and grey quests that give little XP. Abandoning one frees log space.",
     0, y, W, "small", C.dim) + 6
+  y = renderAbandonAll(y)
   for _, quest in ipairs(unused) do
     local name = Q.plain(quest.title)
     U.rect(0, y, W, 36, C.wash)
     U.rect(0, y + 35, W, 1, C.edgeSoft, "border")
     U.T(name, 12, y + 4, W - 190, "body", C.light)
-    U.T(quest.reason, 12, y + 20, W - 190, "small", C.dim)
+    U.T(quest.keep and (quest.reason .. ": kept, " .. quest.keep) or quest.reason, 12, y + 20, W - 190, "small", C.dim)
     local armed = confirmAbandon == quest.id and GetTime() - (confirmAt or 0) < 5
     local b = U.btn(armed and "Click again" or "Abandon", W - 164, y + 7, 160, function()
       if confirmAbandon == quest.id and GetTime() - (confirmAt or 0) < 5 then
