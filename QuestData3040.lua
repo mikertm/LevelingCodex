@@ -544,8 +544,6 @@ do
   rq(94857, "If a Tree Falls, and No One Hears...", 39, 36)
   rq(94861, "Helping Hands", 39, 36, 94857)
   rq(94842, "Unsavory Plant Food", 38, 36)
-  rq(95934, "Proof of Profit", 42, 36)
-  rq(95792, "Clear 'em Out", 42, 36)
   rq(94843, "From Seed to Sprout", 38, 36, 94842)
   rq(94931, "Stolen Saws", 38, 36)
   rq(95330, "Love Thy Neighbor", 37, 36)
@@ -624,16 +622,6 @@ do
     along(objective(94931, rg("Stolen Tools", 18.6, 69.8), "Open Stolen Tools in the western gnoll camps for Halligan's saw blades.", "8 Saw Blades"), 94678),
     objective(94679, rg("Snargl", 16.1, 73.4), "Snargl, an elite, leads the gnolls from a cave at the west end of the hills. Kill him for his snout.",
       "Snargl's Snout"),
-    -- Gelinda's two quests (level 42) belong to the Sunnyglade chapter, but a player already 41 or more
-    -- who takes this chapter passes her camp on the ride back east from the gnolls (Michael, 2026-12-06,
-    -- at 44): do them now rather than ride back later. Below 41 these steps stay hidden.
-    B.with({ minLevel = 41 }, accept(95792, gelinda, "You're past this chapter's levels: on the ride back east, Gelinda Coppergleam wants the dragon whelps cleared.")),
-    B.with({ minLevel = 41 }, accept(95934, gelinda, "She also wants a piece of Cubic Draconia from the same hills.")),
-    B.with({ minLevel = 41 }, along(B.with({ path = { { 30.29, 69.49 } } }, objective(95792, rg(nil, 29.6, 71.4),
-      "Kill Cinderscale Whelps and Warriors in the cave whose mouth is right beside her camp.", "8 Cinderscale Whelps", "4 Cinderscale Warriors")), 95934)),
-    B.with({ minLevel = 41 }, along(B.with({ path = { { 30.29, 69.49 }, { 29.36, 73.01 } } }, objective(95934, rg(nil, 30.12, 73.33),
-      "Follow the cave path up to its upper level and take the piece of Cubic Draconia there.", "Cubic Draconia")), 95792)),
-    B.with({ minLevel = 41 }, finish(95792, gelinda)), B.with({ minLevel = 41 }, finish(95934, gelinda)),
     finish(94678, dalton, "Ride back east to Captain Dalton at Southern Watch."), finish(94679, dalton),
     accept(95148, dalton, "Dalton's report on the gnolls goes to Demar Brant at Farholde Keep."),
     finish(94842, halligan, "Ride north to Turner's Logging Camp."), finish(94931, halligan), accept(94843, halligan),
@@ -762,6 +750,7 @@ do
   rq(95293, "Smuggler's Special", 42, 38, 95288)
   rq(95294, "Smuggler's Bargain", 42, 38, 95293)
   rq(94879, "Scraps of Knowledge", 40, 36)
+  rq(95934, "Proof of Profit", 42, 36)
   rq(95935, "Hail the Dragonslayer", 43, 36)
   quest[95935].startItem = 271612
   quest[94885].startItem = 266427
@@ -772,6 +761,7 @@ do
   rq(95267, "The Monster Surfaces", 42, 38, 95261)
   rq(95120, "WANTED: Old Rot-Chum", 42, 36)
   B.elite(95120, "Old Rot-Chum")
+  rq(95792, "Clear 'em Out", 42, 36)
   local krol = "dungeon-krol-dok-stronghold"
   local function relief(step) return B.with({ ifDone = 95984 }, step) end
   -- Claire stands in the lower cave under Sunnyglade, right below the farm (Zygor's Forever guide:
