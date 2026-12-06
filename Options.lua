@@ -53,6 +53,8 @@ local function flip(key) local d = db(); d[key] = not d[key] or nil end
 ----------------------------------------------------------------------------
 
 -- A check box on db[key] that is on while the key is unset (the "no..." keys).
+-- An item shown only while when() is true (a feature folder that may not load).
+local function only(when, item) item.shown = when; return item end
 local function offKey(label, key, tip, after)
   return { kind = "check", label = label, tip = tip,
     get = function() return not db()[key] end,
@@ -259,8 +261,6 @@ local function sections()
     { kind = "note", text = function()
         return ns.questSupport.autoComplete() and "Your quest tracker's auto-complete is on and handles quest turn-ins." or nil
       end },
-    offKey("Pick the guide's dialogue options", "noAutoGossip",
-      "At the step's NPC the Codex picks the dialogue the guide needs, and on a talk-to step it clicks through the NPC's one chat option until the objective is done. Never a choice between two. Hold Alt to stop it."),
     offKey("Mark the best-selling quest reward", "noRewardHint",
       "When a quest offers a choice of rewards, a coin marks the one that sells for the most and chat names it. The Codex never picks a reward for you."),
     offKey("Open a dungeon's guide when you enter it", "noDungeonOpen",
@@ -341,10 +341,6 @@ local function sections()
       "A small button beside Quests on the step window: the arrow leads to the nearest repair, vendor, innkeeper, mailbox, trainer, bank... and back to your step. /codex find works too.", questRefresh),
     offKey("Say when a holiday is on", "noHolidayNote",
       "After you log in, one chat line names the holidays on today that have a guide in Quests > Guides > Holidays. /codex holidays asks any time."),
-    offKey("Make quest objects sparkle", "noQuestSparkle",
-      "Quest objects and things you can loot sparkle in the world, by the game's own loot effect (its outline effect is turned off meanwhile). Turning this off gives your outline setting back.", function() ns.applyQuestSparkle(true) end),
-    offKey("Mark what the target button targets", "noTargetMark",
-      "A click on the target button also marks what it targets: a skull on an enemy, a star on a friendly NPC. Not in a raid unless you lead or assist."),
   })
 
   local pingLabels = {}
@@ -404,6 +400,16 @@ local function sections()
     offKey("Keep Find Herbs / Find Minerals on", "noAutoTrack",
       "WoW: Forever turns gathering tracking off when you log in, zone or die. The Codex turns the one you had back on (out of combat).",
       function() if not db().noAutoTrack then ns.restoreTracking() end end),
+  })
+  add("Helpers", "QUEST OBJECTS AND NPCS", {
+    only(function() return ns.applyQuestSparkle ~= nil end, offKey("Pick the guide's dialogue options", "noAutoGossip",
+      "At the step's NPC the Codex picks the dialogue the guide needs, and on a talk-to step it clicks through the NPC's one chat option until the objective is done. Never a choice between two. Hold Alt to stop it.")),
+    only(function() return ns.applyQuestSparkle ~= nil end, offKey("Make quest objects sparkle", "noQuestSparkle",
+      "Quest objects and things you can loot sparkle in the world, by the game's own loot effect (its outline effect is turned off meanwhile). Turning this off gives your outline setting back.", function() ns.applyQuestSparkle(true) end)),
+    only(function() return ns.nodeSparkle ~= nil end, offKey("Make herbs and ore veins sparkle", "noNodeSparkle",
+      "The herb or ore vein in front of you sparkles (green for herbs, copper for ore, grey when your skill is too low), for the professions you know. It uses the game's soft targeting and puts your own settings back when turned off. Soft targeting pauses in combat and near players and NPCs, so a spell cast without a target never lands on them.", function() if ns.nodeSparkle then ns.nodeSparkle.refresh() end end)),
+    only(function() return ns.applyQuestSparkle ~= nil end, offKey("Mark what the target button targets", "noTargetMark",
+      "A click on the target button also marks what it targets: a skull on an enemy, a star on a friendly NPC. Not in a raid unless you lead or assist.")),
   })
   add("Helpers", "VENDOR", {
     offKey("Sell grey items at vendors", "noAutoSell",

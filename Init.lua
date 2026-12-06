@@ -320,6 +320,7 @@ function ns.debugLines()
   for _, line in ipairs(ns.addonAPI.debugLines()) do out[#out + 1] = line end
   for _, line in ipairs(ns.talentDebugLines and ns.talentDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.trackingDebugLines and ns.trackingDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.nodeSparkleDebugLines and ns.nodeSparkleDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.optionsDebugLines and ns.optionsDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.profDebugLines and ns.profDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.craftDebugLines and ns.craftDebugLines() or {}) do out[#out + 1] = line end

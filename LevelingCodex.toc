@@ -138,6 +138,7 @@ JourneyVerse.lua
 JourneyAPI.lua
 Minimap.lua
 Tracking.lua
+NodeSparkle.lua
 TalentGuide.lua
 ProfessionGuide.lua
 TrainerGuide.lua

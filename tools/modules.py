@@ -30,7 +30,7 @@ FEATURES = {
     """),
     "Stats": ("Stats Codex", "Pace Stats Gold"),
     "Auction": ("Auction Codex", "Auction AuctionTrade AuctionMarket AuctionShare RecipeData AuctionShop CraftProfit AuctionWorth AuctionCraft GoldFarmData AuctionFarms AuctionPanel"),
-    "Utilities": ("Helper Codex", "Tracking Vendor Mailbox BagSort"),
+    "Utilities": ("Helper Codex", "Tracking NodeSparkle Vendor Mailbox BagSort"),
 }
 SHARED = set("Theme Art SkinSupport QuestClient GuidePacks QuestFlightData Banner Window AddonAPI Gamepad Minimap TrainerGuide Options Init".split())
 # What each feature folder's notes say in the AddOns list (ASCII).
@@ -43,7 +43,7 @@ NOTES = {
     "Journey": "A storybook of your adventure in Azeroth.",
     "Stats": "Your leveling pace, level splits and gold.",
     "Auction": "Auction house prices, deals, the sniper, quick selling and a crafting shopping list.",
-    "Utilities": "Sells junk, repairs, takes your mail, cleans up your bags and keeps gathering tracking on.",
+    "Utilities": "Sells junk, repairs, takes your mail, cleans up your bags, keeps gathering tracking on and makes herbs and ore sparkle.",
 }
 ASSETS = {
     None: ("journey-paper.tga", "journey-leather.tga", "journey-ornament.tga", "journey-corner.tga"),
