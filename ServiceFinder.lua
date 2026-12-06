@@ -147,7 +147,7 @@ function SF.collect(kind)
     end
   elseif kind.flight then
     for _, n in pairs(ns.questFlightNodes or {}) do
-      if type(n) == "table" and type(n[1]) == "string" and ours(n[2] or "AH") then
+      if type(n) == "table" and type(n[1]) == "string" and ours(n[2] or "AH") and type(n[6]) == "table" and #n[6] > 0 then
         local place = Q.plain((n[1]:match("^[^,]+")))
         out[#out + 1] = { name = place .. " flight master", map = n[3], x = n[4], y = n[5] }
       end

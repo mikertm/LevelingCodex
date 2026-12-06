@@ -32,7 +32,8 @@ local function load()
   if not letter then nodes = nil; return end
   for id, d in pairs(ns.questFlightNodes or {}) do
     local world = ns.questWorld and ns.questWorld[d[3]]
-    if d[2]:find(letter, 1, true) and world then
+    -- A flight point no flight path links (Powderfuse Port in the Riverglades) has no flight master in game.
+    if d[2]:find(letter, 1, true) and world and type(d[6]) == "table" and #d[6] > 0 then
       local node = { id = id, name = d[1], map = d[3], x = d[4], y = d[5], links = d[6], continent = world[1],
         wx = world[2] - d[5] / 100 * world[4], wy = world[3] - d[4] / 100 * world[5] }
       nodes[id], byName[node.name] = node, node

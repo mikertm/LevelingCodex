@@ -8345,6 +8345,29 @@ end
 -- Reported from the game (2026-12-06): Michael (44) took Keeping the Light On from Sister Rowland and
 -- the guide went straight to its hand-in. He had done later Farholde steps before (Benjy's horses),
 -- so the Holy Candle errand counted as behind him although the quest still needed the five candles.
+-- Powderfuse Port (Riverglades): the client lists a flight point for each faction there, but with no
+-- flight paths linked to it, and Michael found no flight master (2026-12-06). A flight point no path
+-- reaches is never offered: not learned on the way, not a trip, not in Find the nearest.
+function S.questRivergladesNoPowderfuseFlight()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 44, 2548, 70, 53
+  S.login()
+  MOCK.advance(1)
+  taxiMap({ { "Farholde Keep, Riverglades", "CURRENT" }, { "Ironforge, Dun Morogh", "REACHABLE" } })
+  TaxiFrame:Hide()
+  MOCK.advance(0.3)
+  local Q = MOCK.ns.quests
+  local friz = { type = "accept", quest = 95059, map = 2548, x = 77.0, y = 52.8, npc = "Friz Frazzlespark", text = "Accept Frazzlespark's Crate." }
+  local _, caption = Q.travelLeg(friz, 2548)
+  check(not (caption or ""):find("Powderfuse", 1, true), "no flight path to learn at Powderfuse Port: " .. tostring(caption))
+  local SF = MOCK.ns.services
+  local flight
+  for _, k in ipairs(SF.KINDS) do if k.flight then flight = k end end
+  check(flight ~= nil, "Find has a flight master kind")
+  for _, p in ipairs(flight and SF.places(flight) or {}) do
+    check(not tostring(p.name):find("Powderfuse", 1, true), "Find the nearest flight master leaves out Powderfuse Port")
+  end
+end
+
 function S.questRivergladesHolyCandles()
   farholdeLog()
   MOCK.level, MOCK.questX, MOCK.questY = 44, 61.8, 83.4
