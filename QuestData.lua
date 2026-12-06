@@ -912,7 +912,7 @@ local dusk = {
   finish(148, eva), accept(149, eva), finish(96139, sirra), finish(96137, sirra),
   action("buy", dw("Herble Baubbletump", 78.0, 48.3),
     "Buy a Bronze Tube from Herble Baubbletump on the east side of town. His stock is limited: if he has none, use Next and the Look To The Stars chain stays out of your route.",
-    { item = 4371, count = 1, unlessDone = 174 }),
+    { item = 4371, count = 1, name = "Bronze Tube", unlessDone = 174, forQuest = 174 }),
   with({ ifItems = { { 4371, 1 } } }, accept(174, dw("Viktori Prism'Antras", 79.8, 48.02), "Take Viktori's quest next door to Herble.")),
   with({ ifReady = true }, finish(174, dw("Viktori Prism'Antras", 79.8, 48.02), "Give Viktori the Bronze Tube.")),
   accept(175, dw("Viktori Prism'Antras", 79.8, 48.02)),

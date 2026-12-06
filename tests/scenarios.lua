@@ -8426,6 +8426,57 @@ function S.questRivergladesGoesDownSmooth()
   check(chum.state == "done", "bought: the errand is done: " .. tostring(chum.state))
 end
 
+-- 2026-12-06 audit: an errand holds its place only for the quest it shops for. A hand-in of another
+-- quest right after an "if they're cheap" buy (Hillman's Cloak before Grand Mason Marblesten) must not
+-- hold the buy while that quest is in your log; named errands (forQuest) and quest database goods do.
+function S.questErrandLinks()
+  farholdeLog()
+  S.login()
+  MOCK.advance(1)
+  local Q = MOCK.ns.quests
+  local function errand(item)
+    for _, r in ipairs((Q.rows())) do
+      local st = r.step
+      if (st.type == "buy" or st.type == "collect") and (st.item == item or (st.items and st.items[1] and st.items[1][1] == item)) then
+        return r
+      end
+    end
+  end
+  check(errand(3719) and errand(3719).forQuest == nil, "the Hillman's Cloak buy isn't tied to the next hand-in")
+  check(Q.errandsFor[686] == nil, "Marblesten's quest waits on no errand")
+  check(errand(17028) and errand(17028).forQuest == 95613, "the Holy Candles are for Keeping the Light On")
+  check(errand(4371) and errand(4371).forQuest == 174, "the Bronze Tube is for Look To The Stars")
+  check(errand(4306) and errand(4306).forQuest == 4449, "the Silk Cloth is for Caught!")
+  check(errand(3713) and errand(3713).forQuest == 1218, "the quest database's Soothing Spices are for Swamp Eye Jarl")
+  check(errand(271657) and errand(271657).forQuest == 95988, "the Fresh Chum is for Goes Down Smooth")
+end
+
+-- Goes Down Smooth, later the same day: the step window's UP NEXT showed two bare "Buy" rows on every
+-- step. A shop stop names its item, and one whose goal the quest log shows as met is done even when
+-- the bags don't count the item by the data's ID.
+function S.questRivergladesGoodsBought()
+  farholdeLog()
+  MOCK.level, MOCK.questX, MOCK.questY = 45, 82.2, 46.8
+  MOCK.questLog = {
+    { questID = 95988, objectives = { { text = "Crawler Spittle: 3/3", finished = true }, { text = "Fresh Chum: 1/1", finished = true },
+      { text = "Goblin Degreaser: 0/1" }, { text = "Expired Poison: 1/1", finished = true } } },
+  }
+  S.login()
+  MOCK.advance(1)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(2)
+  local Q = MOCK.ns.quests
+  local function buy(item)
+    for _, r in ipairs((Q.rows())) do
+      if r.step.type == "buy" and r.step.item == item then return r end
+    end
+  end
+  check(buy(271657).state == "done", "the log says the Fresh Chum is bought: " .. buy(271657).state)
+  check(buy(271654).state == "done", "the log says the Expired Poison is bought: " .. buy(271654).state)
+  check(buy(271653).state == "pending", "the Goblin Degreaser is still to buy: " .. buy(271653).state)
+  check(Q.label(buy(271653).step) == "Buy - Goblin Degreaser", "the stop names its item: " .. Q.label(buy(271653).step))
+end
+
 function S.questRivergladesHolyCandles()
   farholdeLog()
   MOCK.level, MOCK.questX, MOCK.questY = 44, 61.8, 83.4

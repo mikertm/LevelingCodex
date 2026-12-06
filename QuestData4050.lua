@@ -1064,7 +1064,7 @@ do
     qdb,
   }, { "ungoro-49", "blasted-lands-47" }, {
     action("collect", nil, "Bring 15 Silk Cloth: the prisoner in the Grimesilt outhouse wants it. If your bags are short, buy it at an Auction House before you fly out, or use Next.",
-      { item = 4306, count = 15, name = "Silk Cloth" }),
+      { item = 4306, count = 15, name = "Silk Cloth", forQuest = 4449 }),
     taxi("fly", B.at("Lanie Reed", 37.9, 30.9, 1427), "Thorium Point, Searing Gorge",
       "Fly to Thorium Point. You learned it from the Badlands; if not, ride west from the Badlands through the gorge gate."),
     accept(7728, poster, "Read the board at Thorium Point."), accept(7729, poster), accept(7701, poster),

@@ -1345,7 +1345,7 @@ do
     qdb,
   }, { "hinterlands-48", "feralas-49", "ungoro-48" }, {
     action("collect", nil, "Bring 15 Silk Cloth: the prisoner in the Grimesilt outhouse wants it. If your bags are short, buy it at an Auction House before you fly out, or use Next.",
-      { item = 4306, count = 15, name = "Silk Cloth" }),
+      { item = 4306, count = 15, name = "Silk Cloth", forQuest = 4449 }),
     taxi("fly", B.at("Gorrik", 4, 44.8, 1418), "Kargath, Badlands", "Fly to Kargath in the Badlands (from Stonard, Grom'gol or the Undercity)."),
     note(action("goto", grisha, "Take the road west out of Kargath into the Searing Gorge and climb to Thorium Point on the north-west rim."),
       "Check the way in from the Badlands in game."),

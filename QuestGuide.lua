@@ -908,6 +908,15 @@ function Q.label(step)
   local name = step.name or step.flight
   -- a trainer visit names its level ("Train - Level 4 spells"), not a half sentence
   if not name and step.type == "train" then name = Q.trainTitle(step) end
+  -- a shopping or gathering stop names its item ("Buy - Expired Poison"), never a bare verb
+  if not name and (step.type == "buy" or step.type == "collect") then
+    local item = step.item or (type(step.items) == "table" and type(step.items[1]) == "table" and step.items[1][1])
+    local info = item and ns.itemInfo(item)
+    if type(info) == "string" and info ~= "" then
+      name = Q.plain(info)
+      if type(step.items) == "table" and #step.items > 1 then name = name .. " and more" end
+    end
+  end
   return name and (verb .. " - " .. name) or verb
 end
 

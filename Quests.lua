@@ -225,6 +225,19 @@ local function addBossRows(section, first)
 end
 
 Q.repeatable = {}
+-- The quest database's vendor goods for a quest (QuestShopData.lua) include one of the errand's items.
+local function shopWants(quest, s)
+  local list = type(ns.questShop) == "table" and ns.questShop[quest]
+  if not list then return false end
+  local want = {}
+  for _, pair in ipairs(list) do want[pair[1]] = true end
+  if s.item and want[s.item] then return true end
+  for _, pair in ipairs(type(s.items) == "table" and s.items or {}) do
+    if type(pair) == "table" and want[pair[1]] then return true end
+  end
+  return false
+end
+
 local function buildRoute()
   local faction = try(UnitFactionGroup, "player")
   local _, raceToken = try(UnitRace, "player")
@@ -320,7 +333,9 @@ local function buildRoute()
           for j = i + 1, math.min(i + 3, #steps) do
             local t = steps[j].step
             if t.type == "buy" or t.type == "collect" then break end
-            if t.type == "turnin" and t.quest then
+            -- only when the quest database says that quest takes the item: a hand-in of another quest
+            -- right after an "if it's cheap" buy must not hold the buy (2026-12-06 audit)
+            if t.type == "turnin" and t.quest and shopWants(t.quest, s) then
               steps[i].forQuest = t.quest
               local list = Q.errandsFor[t.quest] or {}
               list[#list + 1] = s
@@ -699,7 +714,9 @@ end
 -- every `items` pair ({ itemID, count }).
 local function haveItems(s)
   if not (s.item or s.items) then return false end
-  if s.item and Q.itemCount(s.item) < (s.count or 1) then return false end
+  -- by its ID, else by the step's own name (a Forever item whose ID the data has wrong)
+  if s.item and Q.itemCount(s.item) < (s.count or 1)
+      and not (s.name and Q.itemCount(s.name) >= (s.count or 1)) then return false end
   for _, pair in ipairs(type(s.items) == "table" and s.items or {}) do
     if Q.itemCount(pair[1]) < (pair[2] or 1) then return false end
   end
@@ -784,9 +801,20 @@ local function state(row, skips, blockedQuests, later, map, x, y)
     local holding = row.forQuest and log[row.forQuest]
     if used and holding then used = false end
     local have = haveItems(s)
+    -- the quest log says its goal for this item is met (or the quest is ready): bought, whatever the bags say
+    if not have and holding then
+      local e = log[row.forQuest]
+      if e.ready and #(e.objectives or {}) > 0 then have = true end
+      local want = s.name and Q.plain(s.name):lower()
+      for _, o in ipairs(want and e.objectives or {}) do
+        if (o.finished == true or o.finished == 1) and type(o.text) == "string" and Q.plain(o.text):lower():find(want, 1, true) then
+          have = true
+        end
+      end
+    end
     -- The quest it shops for is in your log and your bags lack the items: still to do, whatever was
     -- remembered (taken again after abandoning it, or passed before you took it; 2026-12-06).
-    if holding and not have and not turnedIn[row.forQuest] then
+    if holding and not have and not turnedIn[row.forQuest] and not skips[row.key] then
       visited[row.key] = nil
       return "pending"
     end

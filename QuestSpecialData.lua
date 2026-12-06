@@ -365,7 +365,7 @@ do
       finish(5538, at("Krinkle Goodsteel", 51.46, 28.81, tanaris), "Krinkle Goodsteel is the smith in Gadgetzan."),
       accept(5801, at("Krinkle Goodsteel", 51.46, 28.81, tanaris),
         "Krinkle gives you the Skeleton Key Mold. You also need 2 Thorium Bars: smelt them or buy them on the Auction House."),
-      action("buy", nil, "Get 2 Thorium Bars before you go to Un'Goro: a miner can smelt them, or check the Auction House."),
+      action("collect", nil, "Get 2 Thorium Bars before you go to Un'Goro: a miner can smelt them, or check the Auction House.", { item = 12359, count = 2 }),
       goal(5801, at("Fire Plume Ridge", 50.5, 49.5, ungoro), "Climb Fire Plume Ridge in the middle of Un'Goro and use the mold beside the lava lake.",
         "Unfinished Skeleton Key"),
       finish(5801, arbington, "Take the unfinished key back to Arbington at Chillwind Camp."), accept(5803, arbington),
