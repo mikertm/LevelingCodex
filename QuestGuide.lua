@@ -1547,8 +1547,8 @@ function ns.applyQuestSparkle(fromSetting)
   if cvar("outlineModeShowLootEffectWhenDisabled") == nil then return end
   watch()
   if try(InCombatLockdown) then inCombatWait = true; return end
-  -- A CVar write while an NPC window is open can taint the controller's interact (NodeSparkle.lua
-  -- keeps the same rule): try again once it closes.
+  -- A CVar write while an NPC window is open can taint the controller's interact: try
+  -- again once it closes.
   for _, name in ipairs(NPC_WINDOWS) do
     local f = _G[name]
     if type(f) == "table" and f.IsVisible and f:IsVisible() then later(2); return end

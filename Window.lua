@@ -1643,10 +1643,6 @@ renderers.settings = function()
       tick("Make quest objects sparkle", not db.noQuestSparkle, function() db.noQuestSparkle = not db.noQuestSparkle; ns.applyQuestSparkle(true) end,
         "Quest objects and things you can loot sparkle in the world, by the game's own loot effect (its outline effect is turned off meanwhile). Turning this off gives your outline setting back.")
     end
-    if ns.nodeSparkle then
-      tick("Make herbs and ore veins sparkle", not db.noNodeSparkle, function() db.noNodeSparkle = not db.noNodeSparkle; if ns.nodeSparkle then ns.nodeSparkle.refresh() end end,
-        "The herb or ore vein in front of you sparkles (green for herbs, copper for ore, grey when your skill is too low), for the professions you know. It uses the game's soft targeting and puts your own settings back when turned off. Soft targeting pauses in combat and near players and NPCs, so a spell cast without a target never lands on them.")
-    end
     if ns.applyQuestSparkle then
       tick("Mark what the target button targets", not db.noTargetMark, function() db.noTargetMark = not db.noTargetMark end,
         "A click on the target button also marks what it targets: a skull on an enemy, a star on a friendly NPC. Not in a raid unless you lead or assist.")

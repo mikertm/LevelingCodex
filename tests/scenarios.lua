@@ -704,64 +704,25 @@ function S.questStepGossip()
   check(MOCK.gossipOption == nil, "a dialogue that never ends stops after a few pages")
 end
 
--- Herbs and ore veins sparkle (asked 2026-12-05, after ForeverLootSparkles_Coloring): glints on the soft
--- target's nameplate for a node your professions gather, the plate hidden, soft targeting paused in combat
--- and next to a living player, and the game's settings put back when it is turned off.
-function S.nodeSparkle()
-  MOCK.cvars = { SoftTargetInteract = "0", SoftTargetIconGameObject = "0", SoftTargetNameplateInteract = "0",
-    SoftTargetInteractRange = "10", SoftTargetInteractArc = "0", SoftTargetInteractOnlyInRange = "1",
-    nameplateGameObjectMaxDistance = "20" }
-  MOCK.knownSpells[2575] = true -- Apprentice Mining, no Herbalism
+-- The herb and vein sparkle was removed (Michael, 2026-12-06). A player who had it keeps their own
+-- soft targeting values in db.nodeCVars (and db.nodePaused): the next login puts them back once.
+function S.nodeSparkleLeftovers()
+  MOCK.cvars = { SoftTargetInteract = "0", SoftTargetIconGameObject = "1", SoftTargetNameplateInteract = "0",
+    SoftTargetInteractRange = "60", SoftTargetInteractArc = "2", SoftTargetInteractOnlyInRange = "0",
+    nameplateGameObjectMaxDistance = "60" }
+  LevelingCodexDB = LevelingCodexDB or {}
+  LevelingCodexDB.nodeCVars = { SoftTargetInteract = "1", SoftTargetIconGameObject = "0",
+    SoftTargetInteractRange = "20", SoftTargetInteractArc = "1", SoftTargetInteractOnlyInRange = "1",
+    SoftTargetNameplateInteract = "0", nameplateGameObjectMaxDistance = "20" }
+  LevelingCodexDB.nodePaused = "1"
   S.login()
   MOCK.advance(3)
-  check(MOCK.cvars.SoftTargetInteract == "3" and MOCK.cvars.SoftTargetIconGameObject == "1"
-    and MOCK.cvars.SoftTargetInteractArc == "2", "soft targeting is set up for the sparkle")
-  check(MOCK.cvars.SoftTargetInteractRange == "60" and MOCK.cvars.nameplateGameObjectMaxDistance == "60",
-    "nodes are picked and get a nameplate up to 60 yd away (no aiming at them)")
-  -- The game's controller settings put their own soft targeting back (Michael, 2026-12-06:
-  -- Interact=1 InteractRange=20 InteractArc=1 a while after login): the Codex sets its own again.
-  MOCK.cvars.SoftTargetInteract, MOCK.cvars.SoftTargetInteractRange, MOCK.cvars.SoftTargetInteractArc = "1", "20", "1"
-  MOCK.advance(4)
-  check(MOCK.cvars.SoftTargetInteract == "3" and MOCK.cvars.SoftTargetInteractRange == "60"
-    and MOCK.cvars.SoftTargetInteractArc == "2", "settings the game put back are set again")
-  slash("debug")
-  check(chatHas("node sparkle: settings set again %d+ times %(the game had put back"), "and /codex debug says so")
-  MOCK.setSoftTarget({ object = true, cursor = "Mine" })
-  MOCK.advance(0.5)
-  local f = _G.LevelingCodexNodeSparkle
-  check(MOCK.cvars.SoftTargetNameplateInteract == "1", "a vein gets the soft target nameplate")
-  check(f and f:IsShown(), "a vein sparkles for a miner")
-  check(MOCK.softPlate and MOCK.softPlate.UnitFrame:GetAlpha() == 0, "the nameplate itself is hidden under the glints")
-  MOCK.setSoftTarget({ object = true, cursor = "Gather" })
-  MOCK.advance(0.5)
-  check(not f:IsShown(), "a herb doesn't sparkle without Herbalism")
-  check(MOCK.softPlate.UnitFrame:GetAlpha() == 1, "the nameplate gets its alpha back")
-  check(MOCK.cvars.SoftTargetNameplateInteract == "0", "and no nameplate is asked for")
-  MOCK.setSoftTarget({ unit = true, player = true })
-  MOCK.advance(0.5)
-  check(MOCK.cvars.SoftTargetInteract == "0", "soft targeting pauses next to another player (safe self-cast)")
-  MOCK.setSoftTarget(nil)
-  MOCK.advance(4)
-  check(MOCK.cvars.SoftTargetInteract == "3", "and comes back a few seconds later")
-  MOCK.event("PLAYER_REGEN_DISABLED")
-  MOCK.combat = true
-  check(MOCK.cvars.SoftTargetInteract == "0" and MOCK.cvars.SoftTargetNameplateInteract == "0", "paused for combat")
-  MOCK.combat = false
-  MOCK.event("PLAYER_REGEN_ENABLED")
-  check(MOCK.cvars.SoftTargetInteract == "3", "back on after combat")
-  MOCK.setSoftTarget({ object = true, cursor = "UnableMine", far = true })
-  MOCK.advance(0.5)
-  check(f:IsShown(), "a vein above your skill sparkles too (grey)")
-  if not win() or not win():IsShown() then slash("") end
-  click(win(), "Settings")
-  click(win(), "Make herbs and ore veins sparkle")
-  check(LevelingCodexDB.noNodeSparkle == true and not f:IsShown(), "Settings turns it off")
-  check(MOCK.cvars.SoftTargetInteract == "0" and MOCK.cvars.SoftTargetIconGameObject == "0"
-    and MOCK.cvars.SoftTargetInteractRange == "10" and MOCK.cvars.SoftTargetInteractOnlyInRange == "1"
-    and MOCK.cvars.SoftTargetNameplateInteract == "0" and MOCK.cvars.nameplateGameObjectMaxDistance == "20",
-    "and puts your soft targeting settings back")
-  check(MOCK.softPlate.UnitFrame:GetAlpha() == 1, "leaving the nameplate as it was")
-  MOCK.setSoftTarget(nil)
+  check(MOCK.cvars.SoftTargetInteract == "1" and MOCK.cvars.SoftTargetIconGameObject == "0"
+    and MOCK.cvars.SoftTargetInteractRange == "20" and MOCK.cvars.SoftTargetInteractArc == "1"
+    and MOCK.cvars.SoftTargetInteractOnlyInRange == "1" and MOCK.cvars.nameplateGameObjectMaxDistance == "20",
+    "your own soft targeting settings come back")
+  check(LevelingCodexDB.nodeCVars == nil and LevelingCodexDB.nodePaused == nil, "once")
+  check(_G.LevelingCodexNodeSparkle == nil, "and nothing sparkles any more")
 end
 
 function S.questTravelBind()
