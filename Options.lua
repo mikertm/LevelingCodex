@@ -365,6 +365,10 @@ local function sections()
       tips = { "A quiet chime (the game's friend-online sound).", "The game's party invite sound.", "The game's ready-check sound: the loudest." },
       get = function() return ns.partyPingIndex() end,
       set = function(i) db().partyPingSound = i; ns.playPartyPing(i) end },
+    { kind = "choice", label = "My dungeon role", labels = ns.DUNGEON_ROLE_LABELS or { "Auto", "Tank", "Healer", "Damage" },
+      tips = ns.DUNGEON_ROLE_TIPS,
+      get = function() return ns.dungeonRoleIndex and ns.dungeonRoleIndex() or 1 end,
+      set = function(i) if ns.setDungeonRole then ns.setDungeonRole(i) end end },
     { kind = "buttons", { label = "Preview quest announcements", width = 240, run = function() ns.previewQuestAnnouncements() end,
       tip = "Show sample icons, links and progress privately. Nothing is sent to the party." } },
     { kind = "note", text = function()

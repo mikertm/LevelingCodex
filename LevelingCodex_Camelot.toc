@@ -49,6 +49,7 @@ QuestHordeClass3060.lua
 QuestRepData.lua
 QuestHolidayData.lua
 DungeonEncounters.lua
+DungeonRoles.lua
 QuestClassData.lua
 QuestMobData.lua
 QuestNPCData.lua

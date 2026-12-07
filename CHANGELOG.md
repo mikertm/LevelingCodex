@@ -19,6 +19,10 @@
     - **Dungeon Set 2 summons:** Mor Grayhoof (Lower Spire), Lord Valthalak (Upper Spire), Isalien (Dire Maul East), Kormok (Scholomance) and Jarien and Sothos (Stratholme), each with where to summon it and how to fight it. All are optional and skip in one click.
     - **Better tactics** for Scholomance, Stratholme and Lower Blackrock Spire bosses (Rattlegore's threat drop, Ras's Freeze, Anastari's Possess, Ramstein's Knockout, Malown's postmen, Wyrmthalak's adds at half health and more), Pyroguard Emberseer's altar start, Drakkisath's Conflagration and King Gordok's tribute order.
     - **Fixes:** Houndmaster Grebmar no longer claims to carry a Vault key; Warder Stilgiss's notes say to avoid frost damage; the Heart of the Mountain step explains the Relic Coffers and the Secret Safe; Baron Rivendare's notes cover Forever's gates (they close when he pulls and open when he dies or resets) and the 45 minute timer.
+- **Boss plans for every role.** Every dungeon boss (267 fights, both factions) now has a job for the tank, the healer and the damage dealers: where to stand and face it, what to interrupt, dispel or cleanse, which adds die first, when to save a cooldown, and class tips like decursing, Fear Ward, Tremor Totem or Tranquilizing Shot.
+    - **Your job on the boss step.** The step window shows your own job right under the boss's plan, before the mechanics, so it's quick to read mid-fight. The Quests tab's boss page lists all three roles with yours marked.
+    - **Pick your role** in Settings > Group > My dungeon role (Auto, Tank, Healer, Damage). Auto uses your group finder role, else your talent path's role; until it knows, the step window shows all three.
+    - **Post tactics** now sends each role's job to your group after the mechanics.
 
 ## v0.38.8
 

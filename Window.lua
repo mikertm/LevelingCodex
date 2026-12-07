@@ -1805,6 +1805,13 @@ renderers.settings = function()
       ns.playPartyPing(i)
       refresh()
     end, pingTips) + 8
+    if ns.setDungeonRole then
+      T("My dungeon role", 0, y + 5, 110, "body", C.light)
+      y = y + segments(left + 116, y, width - 116, ns.DUNGEON_ROLE_LABELS, ns.dungeonRoleIndex(), function(i)
+        ns.setDungeonRole(i)
+        refresh()
+      end, ns.DUNGEON_ROLE_TIPS) + 8
+    end
     if ns.questSupport.announces("objectives") or ns.questSupport.announces("items") then
       y = y - 4 + T("Your quest tracker already announces finished objectives and quest-starting items, so the Codex avoids repeating them.",
         28, y - 4, width - 28, "small", C.dim) + 6

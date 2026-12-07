@@ -1262,7 +1262,7 @@ def main():
                              "questArrowTimes", "questTracker", "questSetup", "questPreviewAhead", "questDanger", "questParty", "questPartySync", "questPartyGoal", "questPartyChat", "questPartyChatSteps", "questPartyHeartbeat", "questPartyTab", "questPartyShare", "questPartyCatchUp", "questPartyTogether", "questPartySurnames",
                              "questFlightPlan", "questTravelHearth", "serviceFinder", "questFlightLearn", "questFlightGap", "questFlightZone", "questBoatNotNeeded", "questTeleportArrival", "questFlightHub", "questFlightBack", "questFlightMorbent", "questNearOtherMap", "questKodoRoundupAccept", "questFavorForKrazek", "repGuides", "holidayGuides", "questStayInDesolace", "questStayInDesolaceLogin", "questLoginSameChapter", "questPlaceRestore", "questPlaceShifted", "questPlaceResync", "questArrowInsideZone", "questRoadPassed",
                              "questDarkshireStranglethornHandoff", "questDarkshirePantherSuggestion", "questDarkshireSouthshorePreview", "questDungeonChoice",
-                             "questBossSteps", "dungeonFocusShare", "questStockadeBossGuide", "questDungeonEncounterGuides",
+                             "questBossSteps", "dungeonFocusShare", "dungeonBossRoles", "questStockadeBossGuide", "questDungeonEncounterGuides",
                              "questEntrancePath", "questPathIndoors", "questEliteAsk", "questEliteInLog", "questEliteModes",
                              "questEliteChain", "questEliteFresh", "questSovikDungeon", "questSovikRoute", "questSovikWithoutRigWars",
                              "questIncendiariesDone", "questIncendiariesReady", "questAwbeePickup", "questFinklePickup",

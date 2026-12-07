@@ -55,7 +55,7 @@ def audit(data, ref, cap=20):
 
     def boss_shape(boss):
         if (not isinstance(boss, dict) or not ascii_text(boss.get("name")) or not ascii_text(boss.get("tip"))
-                or set(boss) - {"name", "tip", "npc", "encounter", "optional", "abilities", "skip", "finishName", "targets", "where"}
+                or set(boss) - {"name", "tip", "npc", "encounter", "optional", "abilities", "skip", "finishName", "targets", "where", "roles"}
                 or (boss.get("where") is not None and not (ascii_text(boss.get("where")) and len(boss["where"]) <= 110))
                 or boss.get("optional") not in (None, "rare", "optional")):
             return False
@@ -65,6 +65,11 @@ def audit(data, ref, cap=20):
             return False
         if "targets" in boss and (not isinstance(boss["targets"], list) or not boss["targets"]
                                   or not all(ascii_text(name) for name in boss["targets"])):
+            return False
+        # DungeonRoles.lua: every boss has a tank, healer and damage line.
+        roles = boss.get("roles")
+        if not (isinstance(roles, dict) and set(roles) == {"tank", "heal", "dps"}
+                and all(ascii_text(text) and text.strip() and len(text) <= 160 for text in roles.values())):
             return False
         abilities = boss.get("abilities", [])
         return isinstance(abilities, list) and bool(abilities) and all(

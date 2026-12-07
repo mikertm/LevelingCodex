@@ -5242,6 +5242,50 @@ function S.dungeonFocusShare()
   check(questText(frame, "Ann (20)"), "the setting brings the party list back")
 end
 
+-- Boss plans by role (DungeonRoles.lua): the step window shows your job, the boss page and
+-- Post tactics every role; the role comes from Settings, else the group finder's role.
+function S.dungeonBossRoles()
+  MOCK.race, MOCK.level, MOCK.questMap = "Human", 20, nil
+  MOCK.instanceName, MOCK.instanceID = "Deadmines", 36
+  LevelingCodexDB = LevelingCodexDB or {}
+  LevelingCodexDB.dungeonRole = "heal"
+  S.login()
+  local frame = questViewer()
+  check(questText(frame, "Boss - Rhahk'Zor") and questText(frame, "YOUR JOB") and questText(frame, "Healer")
+    and questText(frame, "Heal the tank through each Slam stun") and not questText(frame, "Pull him into the open room"),
+    "the step window shows only the healer's job")
+  slash("quests")
+  guidesView("Dungeons")
+  click(win(), "The Deadmines")
+  check(questText(win(), "By role") and questText(win(), "Healer (you)") and questText(win(), "Pull him into the open room")
+    and questText(win(), "Wait a few seconds for threat"), "the boss page lists every role, yours marked")
+  click(frame, "Post tactics")
+  check(chatHas("Tank: Pull him into the open room") and chatHas("Healer: He hits harder")
+    and chatHas("Damage: Wait a few seconds"), "Post tactics says each role's job")
+  -- Auto: the group finder's role
+  LevelingCodexDB.dungeonRole = nil
+  _G.UnitGroupRolesAssigned = function() return "TANK" end
+  MOCK.event("QUEST_LOG_UPDATE")
+  check(questText(frame, "YOUR JOB") and questText(frame, "Pull him into the open room")
+    and not questText(frame, "Heal the tank through each Slam stun"), "Auto follows the group finder's role")
+  _G.UnitGroupRolesAssigned = nil
+  -- the setting
+  slash("settings")
+  click(win(), "Damage")
+  check(LevelingCodexDB.dungeonRole == "dps" and questText(frame, "Wait a few seconds for threat"),
+    "Settings > Group picks the role")
+  click(win(), "Auto")
+  check(LevelingCodexDB.dungeonRole == nil, "Auto clears the saved role")
+  -- every boss of both routes has all three roles
+  for _, faction in ipairs({ "ALLIANCE", "HORDE" }) do
+    for _, section in ipairs(LevelingCodexQuests[faction].sections) do
+      for _, boss in ipairs(section.bosses or {}) do
+        check(type(boss.roles) == "table" and boss.roles.tank and boss.roles.heal and boss.roles.dps, boss.name .. " has a plan per role")
+      end
+    end
+  end
+end
+
 function S.questStockadeBossGuide()
   MOCK.race, MOCK.level, MOCK.questMap = "Human", 26, nil
   MOCK.instanceName, MOCK.instanceID = "Stormwind Stockade", 34

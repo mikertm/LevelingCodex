@@ -1131,6 +1131,52 @@ end
 -- name above its goals), tactic (the mechanic name and response), info, danger and chain.
 -- withStickies is set by the step window; focus (Q.dungeonFocus) keeps a dungeon step to itself: a
 -- boss card is the plan and the mechanics, other steps drop quests nearby, dangers and sticky goals.
+-- Your dungeon role for the boss plans (DungeonRoles.lua): Settings > Group > My dungeon role
+-- (db.dungeonRole), else the role the group finder gave you, else your talent path's role.
+Q.ROLE_ORDER = { "tank", "heal", "dps" }
+Q.ROLE_LABELS = { tank = "Tank", heal = "Healer", dps = "Damage" }
+Q.GROUP_ROLES = { TANK = "tank", HEALER = "heal", DAMAGER = "dps" }
+
+function Q.dungeonRole()
+  local saved = ns.db().dungeonRole
+  if Q.ROLE_LABELS[saved] then return saved, "setting" end
+  local assigned = Q.GROUP_ROLES[Q.try(UnitGroupRolesAssigned, "player") or ""]
+  if assigned then return assigned, "group" end
+  local path = ns.talentPath and ns.talentPath()
+  local role = type(path) == "table" and type(path.role) == "string" and path.role:lower() or ""
+  if role == "tank" then return "tank", "talents" end
+  if role == "healer" then return "heal", "talents" end
+  if role:find("damage") then return "dps", "talents" end
+end
+
+-- Settings > Group > My dungeon role: 1 = Auto, then Tank, Healer, Damage.
+ns.DUNGEON_ROLE_LABELS = { "Auto", "Tank", "Healer", "Damage" }
+ns.DUNGEON_ROLE_TIPS = {
+  "Your group finder role, else your talent path's role. Boss steps show every role until one is known.",
+  "Boss steps show the tank's job first.", "Boss steps show the healer's job first.", "Boss steps show the damage dealer's job first.",
+}
+function ns.dungeonRoleIndex()
+  local saved = ns.db().dungeonRole
+  for i, key in ipairs(Q.ROLE_ORDER) do if key == saved then return i + 1 end end
+  return 1
+end
+function ns.setDungeonRole(i)
+  ns.db().dungeonRole = Q.ROLE_ORDER[(tonumber(i) or 1) - 1]
+  ns.questRefresh()
+end
+
+-- The boss plan for each role, yours first: { { key, label, text, mine } }.
+function Q.bossRoleLines(step)
+  local roles, out = step and step.roles, {}
+  if type(roles) ~= "table" then return out end
+  local mine = Q.dungeonRole()
+  if mine and roles[mine] then out[1] = { key = mine, label = Q.ROLE_LABELS[mine], text = roles[mine], mine = true } end
+  for _, key in ipairs(Q.ROLE_ORDER) do
+    if key ~= mine and roles[key] then out[#out + 1] = { key = key, label = Q.ROLE_LABELS[key], text = roles[key] } end
+  end
+  return out
+end
+
 function Q.detailBlocks(step, requiredFor, withStickies, focus)
   local out = {}
   local function add(block) out[#out + 1] = block end
@@ -1156,6 +1202,18 @@ function Q.detailBlocks(step, requiredFor, withStickies, focus)
   local hasAbilities = step.abilities and #step.abilities > 0
   if step.type == "boss" and step.where then add({ kind = "note", tone = "head", text = "Where: " .. step.where }) end
   add({ kind = "text", text = Q.text(step) })
+  -- The step window shows your own job only (when your role is known); the boss page shows all three.
+  local roleLines = step.type == "boss" and Q.bossRoleLines(step) or {}
+  if roleLines[1] then
+    local onlyMine = withStickies and roleLines[1].mine
+    add({ kind = "heading", text = onlyMine and "Your job" or "By role" })
+    for i, r in ipairs(roleLines) do
+      if i == 1 or not onlyMine then
+        add({ kind = "tactic", name = r.label .. (r.mine and not onlyMine and " (you)" or ""), text = r.text,
+          flat = r.label .. " - " .. r.text })
+      end
+    end
+  end
   if hasAbilities then
     add({ kind = "heading", text = "Watch for" })
     for _, ability in ipairs(step.abilities) do
@@ -2351,6 +2409,10 @@ function ns.bossChatLines(step)
   local name = Q.plain(step.name):gsub(" %(.*%)$", "")
   chatPieces(name .. " tactics: " .. Q.plain(step.text or ""), lines)
   for _, ability in ipairs(step.abilities or {}) do chatPieces("- " .. ability[1] .. ": " .. ability[2], lines) end
+  for _, key in ipairs(Q.ROLE_ORDER) do
+    local text = type(step.roles) == "table" and step.roles[key]
+    if text then chatPieces("- " .. Q.ROLE_LABELS[key] .. ": " .. text, lines) end
+  end
   if step.where then chatPieces("- Where: " .. step.where, lines) end
   return lines
 end
