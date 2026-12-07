@@ -8,6 +8,7 @@ creatures whose names match the farm's patterns below (and whose levels meet the
 of slack), or of the objects (veins, herbs, pools) a gathering farm names, on the farm's zones.
 Their spawns are gathered into the busiest spots (a 3 x 3 block of 5% squares around the busiest
 square, its points' centre, then the next), up to SPOTS a zone with MIN_POINTS spawns or more.
+Elites, rare elites, bosses and rares (any rank) are left out: they aren't the farm's pulls.
 Auction Codex > Farms' Show the way leads the arrow to the closest spot, then the next.
 """
 import argparse
@@ -43,7 +44,7 @@ MOBS = {
     "venture-stv": ["Venture Co."],
     "sparkleshell": ["Sparkleshell"],
     "syndicate-alterac": ["Syndicate"],
-    "jaguars": ["Swamp Jaguar"],
+    "jaguars": ["Swamp Jaguar", "Shadow Panther"],
     "burning-exiles": ["Burning Exile"],
     "thundering-exiles": ["Thundering Exile"],
     "cresting-exiles": ["Cresting Exile"],
@@ -162,6 +163,8 @@ def build():
             if not name or not matches(name, patterns):
                 continue
             if not gather:
+                if entry.get("rank"):
+                    continue  # elites, rares and bosses: not farm pulls (Forever's elite Dragonmaw by Angerfang)
                 lo, hi = entry.get("minLevel") or 0, entry.get("maxLevel") or 0
                 if hi < farm["lo"] - 1 or lo > farm["hi"] + 1:
                     continue
