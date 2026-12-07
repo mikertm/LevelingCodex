@@ -11,6 +11,9 @@
     - **Your last runs.** A farm's sheet lists your last five runs there, green when they beat the estimate (hover for the dates and times). **Forget runs** clears a farm's record (click twice).
     - **A forgotten run stops itself.** Time away from the farm's zone isn't counted once it passes 5 minutes, and a run left 30 minutes outside the zone stops on its own.
     - **Item tooltips on drops.** Hovering a drop shows the game's own item tooltip with its price; click to chart it.
+- **Farm guides in the Quests tab.** A new **Farms** page in Quests lists the gold farms for your level (or every level, mobs or gathering), each with its gold an hour and its best drops after the 5% auction cut. A farm's page shows every drop with what it's worth an hour, where the mobs, nodes or fish schools spawn, and your own runs.
+    - **Guide me there** loads a farm as navigation: the arrow, the minimap and the map pin lead you to its spawn spots, then round them in a loop until you press Stop guiding. A farm spread over several zones lets you pick the zone.
+    - The auction house's Farms tab has **Show the way** on each farm too, and `/codex farm way [name]` leads to a farm (the best for your level without a name; again to stop).
 
 ## v0.38.8
 

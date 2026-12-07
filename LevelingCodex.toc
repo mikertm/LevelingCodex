@@ -110,7 +110,9 @@ CraftProfit.lua
 AuctionWorth.lua
 AuctionCraft.lua
 GoldFarmData.lua
+GoldFarmSpots.lua
 AuctionFarms.lua
+FarmGuide.lua
 AuctionPanel.lua
 Journey.lua
 JourneyBook.lua

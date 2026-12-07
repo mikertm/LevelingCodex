@@ -293,7 +293,7 @@ def data_checks():
     prof_errors, prof_warnings = prof_shape_checks()
     game_errors, game_warnings = game_checks()
     choice_errors, choice_warnings = quest_choice_checks()
-    return (errors + prof_errors + game_errors + quest_mob_checks() + quest_npc_checks() + quest_shop_checks() + quest_danger_checks() + quest_service_checks()
+    return (errors + prof_errors + game_errors + quest_mob_checks() + quest_npc_checks() + quest_shop_checks() + quest_danger_checks() + quest_service_checks() + farm_spot_checks()
             + quest_flight_checks() + recipe_data_checks() + choice_errors + quest_reward_checks() + release_notes_checks() + talent_tree_checks()
             + talent_path_checks() + path_macro_checks() + gold_farm_checks(),
             warnings + prof_warnings + game_warnings + choice_warnings)
@@ -451,6 +451,39 @@ def quest_danger_checks():
             values = list(spots.values()) if lupa.lua_type(spots) == "table" else []
             if not values or len(values) % 2 or any(not isinstance(v, (int, float)) or not 0 <= v <= 100 for v in values):
                 errors.append(where + ": spots must be x, y pairs in 0-100")
+    return errors
+
+
+def farm_spot_checks():
+    """GoldFarmSpots.lua (tools/farmspots.py): every gold farm of GoldFarmData.lua has spawn spots
+    { uiMap, x, y, spawns } for the farm guide's arrow, and no spot names a farm the data lacks."""
+    errors = []
+    lua = lupa.LuaRuntime(unpack_returned_tuples=True, encoding="utf-8")
+    ns = lua.table()
+    for name in ("GoldFarmData.lua", "GoldFarmSpots.lua"):
+        path = os.path.join(ROOT, name)
+        if not os.path.exists(path):
+            return ["farm spots: %s missing" % name]
+        lua.execute("local f = ...; f('LevelingCodex', select(2, ...))",
+                    lua.eval("loadstring")(open(path, encoding="utf-8").read()), ns)
+    farms, spots = ns["GOLD_FARMS"], ns["GOLD_FARM_SPOTS"]
+    if lupa.lua_type(farms) != "table" or lupa.lua_type(spots) != "table":
+        return ["farm spots: GoldFarmSpots.lua sets no ns.GOLD_FARM_SPOTS"]
+    keys = set()
+    for f in farms.values():
+        key = f["key"]
+        keys.add(key)
+        list_ = spots[key]
+        if lupa.lua_type(list_) != "table" or len(list_) == 0:
+            errors.append("farm spots %s: no spawn spots (rerun tools/farmspots.py)" % key)
+            continue
+        for s in list_.values():
+            m, x, y, n = (s[i] for i in range(1, 5))
+            if not isinstance(m, int) or not all(isinstance(v, (int, float)) and 0 < v < 100 for v in (x, y)) or not isinstance(n, int) or n < 1:
+                errors.append("farm spots %s: bad spot %r" % (key, (m, x, y, n)))
+    for key in spots.keys():
+        if key not in keys:
+            errors.append("farm spots %s: no such farm in GoldFarmData.lua" % key)
     return errors
 
 
@@ -1334,6 +1367,7 @@ def main():
         runs.append(("WARRIOR/%s/auction-shopping" % variant, "WARRIOR", minimal, ["skills:AL;10;75:professions", "auctionShopping"]))
         runs.append(("WARRIOR/%s/auction-craft-worth" % variant, "WARRIOR", minimal, ["skills:AL;10;75:professions", "auctionCraftWorth"]))
         runs.append(("WARRIOR/%s/auction-farms" % variant, "WARRIOR", minimal, ["auctionFarms"]))
+        runs.append(("WARRIOR/%s/farm-guide" % variant, "WARRIOR", minimal, ["farmGuide"]))
         if not minimal:
             runs.append(("WARRIOR/full/auction-relist", "WARRIOR", False, ["auctionRelist"]))
         if not minimal:

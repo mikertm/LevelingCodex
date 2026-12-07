@@ -21611,3 +21611,72 @@ function S.auctionCraftWorth()
   check(not MOCK.ns.auctionPanel.lastError, "no draw errors")
   MOCK.trade = nil
 end
+
+-- FarmGuide.lua: Quests > Farms lists the gold farms for your level with their gold an hour and best
+-- drops after the cut; a farm's page loads it as navigation: the arrow (and the map pin) lead round
+-- its spawn spots (GoldFarmSpots.lua) in a loop until you stop it.
+function S.farmGuide()
+  local day = math.floor((1700000000 + math.floor(MOCK.time)) / 86400)
+  local function hist(name, low, n)
+    return { name = name, low = low, med = low, n = n, at = 1700000000,
+      days = { [day - 2] = { low = low, med = low }, [day - 1] = { low = low, med = low }, [day] = { low = low, med = low } } }
+  end
+  LevelingCodexDB = LevelingCodexDB or {}
+  LevelingCodexDB.auction = { version = 1, realms = { Mockrealm = { items = {
+    [4338] = hist("Mageweave Cloth", 2000, 40), [12207] = hist("Giant Egg", 500, 20) } } } }
+  MOCK.level = 46
+  S.login()
+  local GF = MOCK.ns.auctionFarms
+  check(GF and GF.questBoard, "the farm guide loads")
+  local spots = GF.spots("dunemaul")
+  check(#spots >= 1 and spots[1][1] == 1446, "the ogres' spawn spots are in Tanaris")
+  slash("quests")
+  click(win(), "Farms")
+  check(questText(win(), "Farms for level 46"), "Quests > Farms lists the farms for your level")
+  check(questText(win(), "1. Dunemaul ogres"), "the best farm is listed first")
+  check(MOCK.minimal or questTextStarts(win(), "Best: Mageweave Cloth"), "each row names its best drops after the cut")
+  click(win(), "Farm guide Dunemaul ogres")
+  check(questText(win(), "BEST DROPS AFTER THE CUT") and questText(win(), "WHERE THE MOBS ARE"), "a farm's page: its drops and where they spawn")
+  check(questText(win(), "GOLD AN HOUR, AFTER THE AUCTION CUT"), "the page shows the gold an hour")
+  walkTo(1446, 50.0, 30.0)
+  click(win(), "Load farm Dunemaul ogres")
+  MOCK.advance(0.5)
+  check(GF.guiding() == "dunemaul", "loading the farm makes the arrow lead round it")
+  check(MOCK.minimal or arrowSays("Dunemaul ogres"), "the arrow names the farm: " .. arrowCaption())
+  check(chatHas("spawn spots in a loop"), "chat says the arrow loops the spawn spots")
+  local wp = MOCK.userWaypoint
+  check(MOCK.minimal or (wp and wp.uiMapID == 1446), "the map pin goes on the farm")
+  -- standing at a spot moves the arrow on to the next
+  walkTo(1446, spots[1][2], spots[1][3])
+  MOCK.advance(0.5)
+  check(MOCK.minimal or #spots < 2 or arrowSays("spot 2 of " .. #spots), "at a spot the arrow leads on to the next: " .. arrowCaption())
+  MOCK.advance(120)
+  check(GF.guiding() == "dunemaul", "a farm loop doesn't end a minute after arriving")
+  check(questText(win(), "Guiding you round"), "the page says it is guiding you")
+  click(win(), "Stop farm guide")
+  MOCK.advance(0.5)
+  check(GF.guiding() == nil and not arrowSays("Dunemaul"), "Stop guiding: back to the step")
+  click(win(), "All farms")
+  check(questText(win(), "Farms for level 46"), "All farms goes back to the list")
+  slash("farm way")
+  MOCK.advance(0.5)
+  check(GF.guiding() ~= nil, "/codex farm way leads to the best farm for your level")
+  slash("farm way")
+  MOCK.advance(0.5)
+  check(GF.guiding() == nil, "/codex farm way again stops it")
+  slash("farm way rocs")
+  MOCK.advance(0.5)
+  check(GF.guiding() == "rocs", "/codex farm way <name> picks that farm")
+  slash("farm way")
+  if not MOCK.minimal then
+    MOCK.openAuction()
+    MOCK.advance(2)
+    click(AuctionHouseFrame, "Farms")
+    local panel = _G.LevelingCodexAHPanel
+    click(panel, "Farm Dunemaul ogres")
+    click(panel, "Way to farm")
+    MOCK.advance(0.5)
+    check(GF.guiding() == "dunemaul", "the auction house's Farms tab has Show the way")
+    MOCK.closeAuction()
+  end
+end

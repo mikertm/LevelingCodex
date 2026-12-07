@@ -29,7 +29,7 @@ FEATURES = {
         JourneyDungeons JourneyParty JourneyOverview JourneyMirth JourneyHonours JourneyExplore JourneyHolidays JourneyRoadside JourneyBattles JourneyArmoury JourneyLedger JourneyVerse JourneyAPI
     """),
     "Stats": ("Stats Codex", "Pace Stats Gold"),
-    "Auction": ("Auction Codex", "Auction AuctionTrade AuctionMarket AuctionShare RecipeData AuctionShop CraftProfit AuctionWorth AuctionCraft GoldFarmData AuctionFarms AuctionPanel"),
+    "Auction": ("Auction Codex", "Auction AuctionTrade AuctionMarket AuctionShare RecipeData AuctionShop CraftProfit AuctionWorth AuctionCraft GoldFarmData GoldFarmSpots AuctionFarms FarmGuide AuctionPanel"),
     "Utilities": ("Helper Codex", "Tracking Vendor Mailbox BagSort"),
 }
 SHARED = set("Theme Art SkinSupport QuestClient GuidePacks QuestFlightData Banner Window AddonAPI Gamepad Minimap TrainerGuide Options Init".split())

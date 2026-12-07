@@ -771,8 +771,11 @@ function ns.pointArrowTo(place, why)
     return
   end
   if not place then return end
+  -- `points` (a gold farm's spawn spots, AuctionFarms.lua) make a loop the arrow walks in turn:
+  -- `reach` yards to pass a spot, and `stay` keeps it until pointed again (no minute after arriving).
   errand = { map = place.map, x = place.x, y = place.y, type = "goto", npc = place.name, name = place.name,
-    why = why, errand = true, label = place.label }
+    why = why, errand = true, label = place.label, points = place.points, reach = place.reach, stay = place.stay,
+    farm = place.farm }
   ns.showQuestViewer()
   if viewer and viewer:IsShown() and not ns.db().noQuestArrow then
     ns.sayAs("quests", Q.plain("the arrow points to " .. place.name .. (place.hint or "") .. (place.zone and (" in " .. place.zone) or "") ..
@@ -785,7 +788,7 @@ function ns.pointArrowTo(place, why)
 end
 
 local function errandDone()
-  if not errand then return end
+  if not errand or errand.stay then return end
   local map, x, y = Q.position()
   local _, yards = Q.vector(errand, map, x, y)
   if yards and yards <= 15 then
@@ -802,7 +805,7 @@ local function paintArrow()
     if arrow then arrow:Hide() end
     return
   end
-  if errand and errand.arrivedAt and GetTime() - errand.arrivedAt > 60 then errand = nil end
+  if errand and not errand.stay and errand.arrivedAt and GetTime() - errand.arrivedAt > 60 then errand = nil end
   local row = Q.current()
   local goal = row and row.step
   if errand then
@@ -887,7 +890,7 @@ local function paintArrow()
       -- every leg shows how far it is: a road's gate or a zone hub's flight master too
       arrowCaption = travel .. (distance ~= "" and ("\n" .. distance) or "")
     elseif goal.errand then
-      arrowCaption = Q.plain(goal.label or goal.npc) .. "\n" .. distance
+      arrowCaption = Q.plain(goal.label or goal.npc) .. "\n" .. distance .. which
     else
       arrowCaption = travel or (distance .. which)
     end
@@ -1704,7 +1707,8 @@ local function updateMapPin()
   local M = C_Map
   if type(M) ~= "table" or type(M.SetUserWaypoint) ~= "function" then return end
   local row = viewer and viewer:IsShown() and Q.current()
-  local step = row and Q.waypoint(row.step)
+  local goal = viewer and viewer:IsShown() and errand or (row and row.step)
+  local step = goal and Q.waypoint(goal)
   local want = Q.guidanceMode() == "normal" and not ns.db().noQuestMapPin and step and step.map and step.x and step.y
   local map, x, y = userWaypoint()
   local ours = map and (pinned and samePoint(pinned, map, x, y)

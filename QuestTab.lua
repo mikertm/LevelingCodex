@@ -1867,6 +1867,13 @@ local function navigation(selected, counts)
     { "dungeons", "Dungeons", "Dungeons", "INV_Misc_Head_Dragon_01" }, { "prep", "60 Prep", "60 Prep", "Achievement_Level_60" },
     { "log", "Quest log", "Quest log", "INV_Misc_Note_01" },
     { "party", "Party", "Party", "INV_Misc_GroupLooking" }, { "options", "Options", "Setup", "INV_Misc_Gear_01" } }
+  -- the gold farms (Auction Codex's FarmGuide.lua) as guides you can load
+  local GF = ns.auctionFarms
+  if GF and GF.questBoard then
+    table.insert(nav, 4, { "farms", "Farms", "Farms", "INV_Misc_Coin_02" })
+  elseif sub == "farms" then
+    sub = "route"
+  end
   -- guide packs get their own entry once any pack (loaded or refused) is installed
   if #ns.guidePacks.packs() + #ns.guidePacks.rejected() > 0 then
     table.insert(nav, 4, { "packs", "Packs", "Packs", "INV_Misc_Book_06" })
@@ -1912,6 +1919,7 @@ local function navigation(selected, counts)
       if sub == "party" then board.member = nil end
       if sub == "options" then board.option = nil end
       if sub == "packs" then board.pack = nil end
+      if sub == "farms" and ns.auctionFarms and ns.auctionFarms.questOpen then ns.auctionFarms.questOpen() end
       U.refreshTop()
     end, entry[3])
   end
@@ -2113,6 +2121,7 @@ local function render()
     if sub == "guides" then return routeBoard(rows, sections, level, false) end
     if sub == "dungeons" then return routeBoard(rows, sections, level, true) end
     if sub == "packs" then return packsBoard(rows, sections, level) end
+    if sub == "farms" and ns.auctionFarms and ns.auctionFarms.questBoard then return ns.auctionFarms.questBoard(U, W) end
     if sub == "options" then return optionsBoard() end
     if sub == "log" then return logBoard(missed, ready) end
     if sub == "party" then return partyBoard() end

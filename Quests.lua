@@ -2673,7 +2673,7 @@ function Q.waypoint(step)
     n = best or n or 1
   elseif here then
     local _, d = Q.vector(spot(n), map, x, y)
-    if d and d <= Q.ARRIVAL.point then n = n % #step.points + 1 end
+    if d and d <= (tonumber(step.reach) or Q.ARRIVAL.point) then n = n % #step.points + 1 end
   end
   n = n or 1
   pointAt[step] = n

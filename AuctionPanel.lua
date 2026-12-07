@@ -3584,8 +3584,15 @@ local function farmDetail(row, x, y, w, h)
   local GF = ns.auctionFarms
   local f, r = row.f, row.r
   local bottom = y + h
-  text(Q.plain(f.name), x + 14, y + 36, w - 28 - 74, "head", ns.C.light)
+  text(Q.plain(f.name), x + 14, y + 36, w - 28 - 74 - 110, "head", ns.C.light)
   pill(KIND_TAG[f.kind] or "FARM", x + w - 14 - 66, y + 36, 66, KIND_COLOR[f.kind] or ns.C.gold)
+  if GF.showWay then
+    local on = GF.guiding() == f.key
+    button(on and "Stop the way" or "Show the way", x + w - 14 - 66 - 108, y + 35, 102, function() GF.showWay(f.key) end,
+      { style = on and "danger" or "pill", h = 18, label = on and "Stop farm guide" or "Way to farm", tip = on and "Stop the way" or "Show the way",
+        tipText = on and "The arrow goes back to your quest step."
+          or "The arrow, minimap and map pin lead you to where this farm's mobs or nodes spawn, then round them in a loop. Quests > Farms has every farm as a guide." })
+  end
   local fit, fk = GF.fitText(f)
   text(fit .. "|cff9a9a9a  -  levels " .. f.lo .. "-" .. f.hi .. "|r", x + 14, y + 54, w - 28, "small", FIT_COLOR[fk] or ns.C.light)
   local cy = y + 70

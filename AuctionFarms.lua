@@ -366,6 +366,10 @@ end
 
 function GF.slash(rest)
   rest = (rest or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+  if rest == "way" or rest:find("^way ") then
+    if GF.wayslash then GF.wayslash(rest:sub(4)) end
+    return
+  end
   if rest == "stop" then
     if not GF.stopRun() then ns.sayAs("auction", "No farm run is being timed.") end
     return
