@@ -2024,6 +2024,7 @@ end
 local GROUPS = {
   leveling = { label = "Leveling", tabs = { "level", "talents", "trainer", "macros", "tips" } },
   stats = { label = "Stats", tabs = { "stats", "gold" } },
+  loot = { label = "Loot", tabs = { "loot", "items" } },
   addons = { label = "Add-ons", tabs = {} }, -- other addons' tabs (AddonAPI.lua): one shows under its own name
 }
 local TOP_ORDER = { "leveling", "quests", "prep", "journey", "professions", "loot", "stats", "addons", "settings" }

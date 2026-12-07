@@ -35,7 +35,7 @@ end
 
 -- Tabs that sit in a group's strip (the tab under the window opens the group).
 local TAB_GROUP = { ["This Level"] = "Leveling", Talents = "Leveling", Trainer = "Leveling", Macros = "Leveling",
-  Tips = "Leveling", Gold = "Stats" }
+  Tips = "Leveling", Gold = "Stats", ["Item Book"] = "Loot" }
 
 local function click(root, text, mouse)
   local b = findButton(root, function(l) return l == text end)
@@ -17019,6 +17019,57 @@ function S.lootTab()
   local relic=MOCK.class=="PALADIN" or MOCK.class=="SHAMAN" or MOCK.class=="DRUID"
   check(questText(win(),relic and "Relic upgrades" or "Ranged upgrades"),"paper doll chooses the class's ranged or relic category")
 end
+-- The Item Book: search every usable item by name or effect; shift-click searches the auction house.
+function S.itemBook()
+  MOCK.level = 30
+  MOCK.event("PLAYER_LOGIN")
+  slash("items water walking")
+  check(win() and win():IsShown() and questText(win(), "ITEM BOOK"), "/codex items opens the Item Book")
+  check(questText(win(), "Draught of Water Walking") and questText(win(), "Surfer Shoes"),
+    "a search for an effect finds every item that does it")
+  check(questText(win(), "Lets you walk on water"), "rows show the game's effect text")
+  local box = _G.LevelingCodexItemBookSearch
+  check(box and box:GetText() == "water walking", "the search box holds the search")
+  box:SetText("swiftness potion")
+  MOCK.advance(0.5)
+  check(questText(win(), "Swiftness Potion") and not questText(win(), "Surfer Shoes"), "typing searches again")
+  click(win(), "Category Elixirs")
+  check(questText(win(), "Nothing matches"), "a category narrows the list")
+  click(win(), "Category All")
+  click(win(), "Item Swiftness Potion")
+  check(questText(win(), "Use: Increases run speed"), "a click opens the item's card")
+  check(questText(win(), "requires level 5"), "the card says the level it needs")
+  -- shift-click without the auction house: the item goes to chat
+  MOCK.shift = true
+  click(win(), "Item Swiftness Potion")
+  MOCK.shift = false
+  if type(ChatEdit_InsertLink) == "function" then
+    check(MOCK.insertedLinks and #MOCK.insertedLinks == 1, "shift-click links the item in chat")
+  end
+  if type(MOCK.openAuction) == "function" and _G.AuctionHouseFrame then
+    MOCK.openAuction()
+    MOCK.advance(0.5)
+    MOCK.shift = true
+    click(win(), "Item Swiftness Potion")
+    MOCK.shift = false
+    check(MOCK.ahSearched and MOCK.ahSearched[#MOCK.ahSearched] == "Swiftness Potion",
+      "shift-click with the auction house open searches it for the item")
+    click(win(), "Search auction for Swiftness Potion")
+    check(#MOCK.ahSearched == 2, "the card's button searches too")
+    MOCK.closeAuction()
+  end
+  -- level filter and paging
+  box:SetText("potion")
+  MOCK.advance(0.5)
+  check(findButton(win(), function(l) return l == "Next items" end), "many results come in pages")
+  click(win(), "Next items")
+  check(questText(win(), "Page 2 of"), "Next shows the next page")
+  click(win(), "Only what I can use at my level")
+  check(not questText(win(), "Major Healing Potion"), "the level filter hides items above your level")
+  slash("items")
+  check(win():IsShown() and box:GetText() == "potion", "/codex items alone keeps the last search")
+end
+
 -- One-click equip: a card offers a conclusive upgrade sitting in your bags; Equip puts it on, Not now remembers.
 function S.lootEquipCard()
   MOCK.bagItems = { { id = 900002, name = "Better Vest" } }

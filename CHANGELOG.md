@@ -9,6 +9,10 @@
     - **Ranked list.** Rows are numbered, with a bar against the best farm and your own runs' gold an hour. Sort by gold, by closest level or by your runs.
     - **New figures** along the top: the run you're timing, your best timed run and how fresh the prices are.
 
+## v0.38.8
+
+- **Item Book.** A new tab next to Loot (or type `/codex items`) lists every potion, elixir, flask, food, bandage, scroll, poison, device, mount, pet and piece of gear with a Use: effect in the game, over 2,200 items. Search by name or by what it does: "water walking", "run speed", "fire resistance" or "invisibility" lists every item that does it, with the game's own effect text and the level it needs. Filter by category or to what you can use at your level. Shift-click an item to fill the auction house search and search for it (or to link it in chat when the auction house is closed); click it for its card with its auction price and a Search the auction house button.
+
 ## v0.38.7
 
 - **Chapters chain into each other.** When you finish the last step of a chapter, the guide moves straight on to the route's next chapter (for example from the Riverglades' Farholde Keep chapter to Sunnyglade) and says so in chat, with no click. It follows the route's order, not your level, so playing a chapter you've outleveled from the start still leads into the next one. At level 60 the end of the guide still shows.
