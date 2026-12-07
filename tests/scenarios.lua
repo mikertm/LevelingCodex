@@ -18496,7 +18496,8 @@ function S.journeyTales()
   click(win(), "Fellowship")
   check(questText(win(), "Dawn Watch"), "the Fellowship filter")
   click(win(), "Overview")
-  check(questText(win(), "Someone brought you back from the dead"), "today's entry tells the MMO moments")
+  check(questText(win(), "TODAY'S ENTRY") and table.concat(MOCK.ns.journey.tales.todayLines(0), " "):find("Someone brought you back from the dead", 1, true),
+    "today's entry tells the MMO moments")
   for _, e in ipairs(j.events) do
     check(not e.s:find("[^\32-\126]") and not e.s:find("%%%a"), "moments are ASCII with no template left: " .. e.s)
   end
@@ -20380,7 +20381,7 @@ function S.journeyExplore()
   local le = journeyHas("learned", "Cleave and Hamstring")
   check(le and not le.s:find("Rend", 1, true), "one moment for the visit's new abilities, no later ranks: " .. tostring(le and le.s))
   local today = J.deeds.today()
-  check(today:find("Friendly with Stormwind", 1, true) and today:find("new places", 1, true), "today's entry tells them: " .. today)
+  check(today:find("Stormwind", 1, true), "today's entry tells them: " .. today)
   slash("")
   click(win(), "Journey")
   click(win(), "Trophies")
@@ -20868,7 +20869,7 @@ function S.journeyRoadside()
   check(big and big.n == 20000, "a new dearest bill after the gap is a moment")
   -- the chapter, today and trophies
   local today = J.deeds.today()
-  check(today:find("Fang", 1, true) and today:find("A first today", 1, true), "today's entry tells them: " .. today)
+  check(today:find("Fang", 1, true), "today's entry tells them: " .. today)
   local prose = J.voice.chapterProse(J.level(), j.events, nil, true)
   check(ascii(prose), "the chapter stays clean: " .. tostring(prose))
   slash("")
@@ -20930,7 +20931,7 @@ function S.journeyHolidays()
     if lv.s:find("Winter Veil", 1, true) then festive = lv end
   end
   check(festive and not festive.s:find("%%"), "some levels during Winter Veil get a festive line")
-  check(J.deeds.today():find("Feast of Winter Veil is on", 1, true), "today's entry says the holiday is on")
+  check(J.deeds.today():find("Winter Veil", 1, true), "today's entry says the holiday is on: " .. J.deeds.today())
   check(Mi.holiday() == "winter", "the funny moments follow the holiday")
   -- the game's calendar wins once it answers
   local had, hadDT = C_Calendar, C_DateAndTime
@@ -21070,6 +21071,152 @@ function S.journeyMirth()
     check(type(prose) == "string" and not prose:find("%%"), style .. " tells a chapter with funny moments")
     local today = J.deeds.today()
     check(not today:find("%%"), style .. " tells the day")
+  end
+end
+
+-- The Journey's summaries and the new moments (JourneyChronicle.lua, JourneyMoments.lua): Today's entry,
+-- the tale so far and the recap in every voice, chapter titles on the page and in the contents, letters,
+-- broken gear, a near drowning, talents, loot rolls, the journal's anniversaries, the Trophies card.
+function S.journeyChronicle()
+  MOCK.mapInfo = STATS_MAPS
+  MOCK.durability[5] = { 0, 100 }
+  S.login()
+  MOCK.advance(8)
+  local J = MOCK.ns.journey
+  local j = LevelingCodexCharDB.journey
+  local Mo, Ch = J.moments, J.chronicle
+  check(Mo and Ch, "the moments and chronicle modules load")
+  local function clean(s) return type(s) == "string" and s ~= "" and not s:find("[\128-\255]") and not s:find("%%") and not s:find("  ", 1, true) end
+  local function count(kind)
+    local n = 0
+    for _, e in ipairs(j.events) do if e.k == kind then n = n + 1 end end
+    return n
+  end
+  -- letters: the first read seeds, a new letter from a player is a moment, the auction house and GMs are not
+  MOCK.inbox = { { sender = "Annabel", subject = "Old news", canReply = true } }
+  MOCK.event("MAIL_SHOW")
+  check(count("letter") == 0, "letters already in the box when the journal first looks are old news")
+  table.insert(MOCK.inbox, { sender = "Stormwind Auction House", subject = "Auction successful" })
+  table.insert(MOCK.inbox, { sender = "Bo", subject = "For the road", money = 5000, canReply = true })
+  table.insert(MOCK.inbox, { sender = "Gamemaster", subject = "Hello", canReply = true, gm = true })
+  MOCK.event("MAIL_INBOX_UPDATE")
+  local le = journeyHas("letter")
+  check(count("letter") == 1 and le and le.who == "Bo" and clean(le.s) and le.s:find("Bo", 1, true), "a letter from a player is a moment: " .. tostring(le and le.s))
+  MOCK.event("MAIL_INBOX_UPDATE")
+  check(count("letter") == 1, "the same letter is told once")
+  -- broken gear: what is broken at login is old news; a new break is a moment, once a day
+  MOCK.event("UPDATE_INVENTORY_DURABILITY")
+  check(count("broken") == 0, "gear broken before the first look is old news")
+  MOCK.durability[7] = { 0, 80 }
+  MOCK.event("UPDATE_INVENTORY_DURABILITY")
+  check(count("broken") == 1 and clean(journeyHas("broken").s), "a new break is a moment: " .. tostring(journeyHas("broken") and journeyHas("broken").s))
+  MOCK.durability[8] = { 0, 80 }
+  MOCK.event("UPDATE_INVENTORY_DURABILITY")
+  check(count("broken") == 1, "one broken moment a day")
+  -- a near drowning, and a swim with breath to spare
+  MOCK.breath = 60000
+  MOCK.event("MIRROR_TIMER_START", "BREATH", 60000, 60000, -1, false, "Breath")
+  MOCK.breath = 30000
+  MOCK.advance(1)
+  MOCK.event("MIRROR_TIMER_STOP", "BREATH")
+  check(count("breath") == 0, "coming up with half your breath is nothing")
+  MOCK.breath = 60000
+  MOCK.event("MIRROR_TIMER_START", "BREATH", 60000, 60000, -1, false, "Breath")
+  MOCK.breath = 3000
+  MOCK.advance(1)
+  MOCK.event("MIRROR_TIMER_STOP", "BREATH")
+  check(count("breath") == 1 and clean(journeyHas("breath").s), "surfacing with the last of your breath is a moment")
+  -- talents: the first point, the deepest talent of a tree, a fresh start
+  MOCK.spells[61001], MOCK.spells[61002] = "Improved Heroic Strike", "Mortal Strike"
+  MOCK.traitNodes = { [901] = { posX = 100, posY = 0, spellID = 61001, rank = 0 } }
+  MOCK.event("CHARACTER_POINTS_CHANGED")
+  MOCK.advance(2)
+  if Mo.readTalents() then
+    check(type(j.talentSeen) == "table" and count("talent") == 0, "the first talent read only seeds")
+    MOCK.traitNodes[901].rank = 3
+    MOCK.event("CHARACTER_POINTS_CHANGED")
+    MOCK.advance(2)
+    local first = journeyHas("talent")
+    check(first and first.n == 1 and first.who == "Improved Heroic Strike" and clean(first.s), "the first talent point is a moment")
+    MOCK.traitNodes[902] = { posX = 200, posY = 0, spellID = 61002, rank = 1 }
+    MOCK.event("CHARACTER_POINTS_CHANGED")
+    MOCK.advance(2)
+    local cap = j.events[#j.events]
+    check(cap.k == "talent" and cap.n == 2 and cap.who == "Mortal Strike" and cap.d:find("Arms", 1, true), "the deepest talent of a tree is a moment")
+    MOCK.traitNodes[901].rank, MOCK.traitNodes[902].rank = 0, 0
+    MOCK.traitNodes[903] = { posX = 300, posY = 0, spellID = 61001, rank = 0 }
+    j.talentSeen.total = 8
+    MOCK.event("CHARACTER_POINTS_CHANGED")
+    MOCK.advance(2)
+    check(j.events[#j.events].k == "talent" and j.events[#j.events].n == 0, "unlearning the talents is a fresh start")
+  end
+  -- loot rolls: a lost Need, a natural 100, a win outside a dungeon
+  MOCK.event("CHAT_MSG_LOOT", "You have selected Need for: [Cruel Barb]")
+  MOCK.event("CHAT_MSG_LOOT", "Bo won: [Cruel Barb]")
+  local lost = journeyHas("roll")
+  check(lost and lost.who == "Cruel Barb" and tostring(lost.d):find("Bo", 1, true) and clean(lost.s), "a lost Need roll is a moment: " .. tostring(lost and lost.s) .. " / " .. tostring(lost and lost.who) .. " / " .. tostring(lost and lost.d))
+  MOCK.event("CHAT_MSG_LOOT", "Greed Roll - 100 for [Linen Cloth] by Tester")
+  check(j.events[#j.events].k == "roll" and j.events[#j.events].n == 100, "a perfect hundred is a moment")
+  MOCK.event("CHAT_MSG_LOOT", "Need Roll - 100 for [Wool Cloth] by Tester")
+  check(not (j.events[#j.events].n == 100 and j.events[#j.events].who == "Wool Cloth"), "one perfect hundred a day")
+  MOCK.event("CHAT_MSG_LOOT", "Ann won: [Smite's Mighty Hammer]")
+  check(count("roll") == 2, "someone else's win you didn't roll on is nothing")
+  MOCK.event("CHAT_MSG_LOOT", "You won: [Smite's Mighty Hammer]")
+  check(count("roll") == 3 and j.events[#j.events].who == "Smite's Mighty Hammer", "a roll won outside dungeons is a moment")
+  -- the journal's anniversaries: a month passed two days ago is told, a week long gone is not
+  local first
+  for _, e in ipairs(j.events) do if tonumber(e.t) then first = e; break end end
+  first.t = time() - 32 * 86400
+  j.jubilee = {}
+  Mo.checkJubilee()
+  local jub = journeyHas("jubilee")
+  check(jub and jub.n == 30 and clean(jub.s) and count("jubilee") == 1, "a month on the road is a moment: " .. tostring(jub and jub.s))
+  Mo.checkJubilee()
+  check(count("jubilee") == 1, "an anniversary is told once")
+  -- the summaries, in every voice
+  J.add("boss", "Brought down Hogger", nil, { who = "Hogger" })
+  J.add("dungeon", "Entered the Stockade", nil, { who = "The Stockade" })
+  J.add("death", "Fell to a Murloc", nil, { who = "Murloc Forager" })
+  J.add("death", "Fell to a Murloc again", nil, { who = "Murloc Forager" })
+  local seenToday, seenTale = {}, {}
+  for _, style in ipairs({ "chronicle", "fireside", "bard" }) do
+    J.voice.setStyle(style)
+    local t, tale = J.deeds.today(), J.overview.tale()
+    check(clean(t) and clean(tale), style .. " tells the day and the tale cleanly: " .. t .. " / " .. tale)
+    check(t:find("Hogger", 1, true) or t:find("Stockade", 1, true), style .. " names the day's deeds: " .. t .. " / " .. tostring(J.overview.lastError))
+    check(not t:find("%l The Stockade"), style .. " lower-cases The inside a sentence: " .. t)
+    check(tale:find("Murloc Forager", 1, true), style .. " names the nemesis in the tale: " .. tale)
+    seenToday[t], seenTale[tale] = true, true
+    local title = J.chapterTitle(J.level(), j.events, false)
+    check(clean(title) and #title < 70, style .. " titles a chapter: " .. tostring(title))
+    local r = J.recap.recap(j)
+    if r then check(clean(r.opening) and clean(r.sentence) and (not r.ending or clean(r.ending)), style .. " voices the recap: " .. r.sentence) end
+  end
+  local n = 0
+  for _ in pairs(seenTale) do n = n + 1 end
+  check(n == 3, "each voice tells the tale its own way")
+  check(Ch.lastError == nil and J.overview.lastError == nil, "the summaries draw without errors: " .. tostring(Ch.lastError or J.overview.lastError))
+  -- a chapter's title on its page and in the copied story
+  J.voice.setStyle("chronicle")
+  J.add("boss", "Brought down Hogger", nil, { who = "Hogger" })
+  local title = J.chapterTitle(J.level(), (function()
+    local l = {}
+    for _, e in ipairs(j.events) do if (e.l or 0) == J.level() then l[#l + 1] = e end end
+    return l
+  end)(), true)
+  slash("")
+  click(win(), "Journey")
+  J.openChapter(J.level())
+  check(questText(win(), title), "the chapter page shows its title: " .. tostring(title))
+  check(J.pageError == nil, "the chapter draws: " .. tostring(J.pageError))
+  click(win(), "Trophies")
+  check(questText(win(), "SMALL MERCIES AND MISFORTUNES"), "Trophies counts the small mercies and misfortunes")
+  check(J.pageError == nil, "Trophies draws: " .. tostring(J.pageError))
+  -- the chapter prose tells the new moments without leftovers
+  for _, style in ipairs({ "chronicle", "fireside", "bard" }) do
+    J.voice.setStyle(style)
+    local prose = J.voice.chapterProse(J.level(), j.events, nil, true)
+    check(clean(prose), style .. " tells the chapter cleanly: " .. tostring(prose))
   end
 end
 

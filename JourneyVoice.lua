@@ -200,6 +200,9 @@ function Vo.traits(j)
   j = j or J.data()
   local lvl = math.max(1, tonumber(J.level()) or 1)
   local deaths = tonumber(j.deaths) or 0
+  if deaths == 0 then
+    for _, e in ipairs(j.events or {}) do if e.k == "death" then deaths = deaths + 1 end end
+  end
   local lands = type(j.order) == "table" and #j.order or 0
   local palTime = 0
   for _, p in pairs(type(j.pals) == "table" and j.pals or {}) do

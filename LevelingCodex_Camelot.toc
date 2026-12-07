@@ -140,6 +140,8 @@ JourneyBattles.lua
 JourneyArmoury.lua
 JourneyLedger.lua
 JourneyVerse.lua
+JourneyMoments.lua
+JourneyChronicle.lua
 JourneyAPI.lua
 Minimap.lua
 Tracking.lua

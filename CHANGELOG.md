@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **The Journey tells its summaries with more variety.**
+    - **Today's entry** now gives every kind of moment its own sentence in your narrator's voice: the dungeon you went into and who with, the bosses you brought down by name, rare kills, new lands and places, battlegrounds and duels, who raised you, the workbench, the auction house, campfires, gathering, letters, loot rolls, new titles, gear, companions and holidays. The day's biggest moments are told in the order they happened, it sometimes opens with the day of the week, and it ends with a closing line or a memory from an older page ("Remember two weeks ago? Brought down Hogger, in Elwynn Forest").
+    - **The tale so far** draws from your whole journal: your best profession, auction house profit, battlegrounds and honorable kills, what you've gathered, campfires, miles walked, places found, your first mount, your home inn, the dungeons you've been through, rare hunting, your fellowship, your greatest moment and where the road runs now. It picks a different handful each day.
+    - **"Last time on your journey"** is told in your narrator's voice, names the bosses and the friends who were with you, and says where you left off ("You ended it by a campfire in Westfall").
+    - **Chapter titles.** Every chapter gets a title from its biggest moment: "In which Edwin VanCleef is brought down", "The one where you got your mount", "Snarlmane, seldom seen". It shows under the chapter number, in the contents' tooltip and in the copied story.
+- **New Journey moments.**
+    - **Letters** from other players in your mailbox, with what they tucked inside (your own characters get their own lines).
+    - **Broken gear**, when a piece of your armour wears down to nothing.
+    - **Near drownings**, when you surface with the last of your breath.
+    - **Talents**: your first talent point, the deepest talent of a tree, 31 points in one tree, and starting over after unlearning them.
+    - **Loot rolls**: a Need you lost to someone else, a perfect 100 or a lonely 1, and rolls you win outside dungeons.
+    - **The journal's anniversaries**: a week, a month, a hundred days, a year on the road.
+    - Chapters tell all of these, and the Trophies page has a new card, SMALL MERCIES AND MISFORTUNES.
+- **Journey fixes.** A character whose deaths the journal counted but the old death total missed was sometimes called "the Unbroken". Today's entry no longer says "the road has run a moment" right after you log in. "The Stockade" reads "the Stockade" inside a sentence.
 - **Farms tab overhaul.** The auction house's Farms tab reads like a trading desk now:
     - **Time your own runs.** Press **Start run** on a farm's sheet when you get there and **Stop run** when you leave. The Codex counts the money you make and the farm's drops in your bags at the same prices as the estimate, so you see what the farm really pays you an hour and how that compares with the estimate. Only time you're online counts. Runs of 2 minutes or more are kept per farm, with your best. `/codex farm` shows the run, `/codex farm stop` ends it.
     - **Where the gold comes from.** Each farm's gold an hour has a bar split into drops, coin and greys, and hides, and its drops are listed biggest first with an hour's worth of each.

@@ -71,7 +71,7 @@ for _, event in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "
   "AUCTION_HOUSE_PURCHASE_COMPLETED", "PLAYER_UPDATE_RESTING", "PLAYER_MOUNT_DISPLAY_CHANGED", "NAME_PLATE_UNIT_ADDED",
   "UPDATE_MOUSEOVER_UNIT", "CHAT_MSG_WHISPER", "CHAT_MSG_WHISPER_INFORM", "TRADE_ACCEPT_UPDATE", "TRADE_CLOSED",
   "PARTY_INVITE_REQUEST", "PLAYER_FLAGS_CHANGED", "EQUIP_BIND_CONFIRM", "UPDATE_FACTION", "PLAYER_SOFT_INTERACT_CHANGED",
-  "NAME_PLATE_UNIT_REMOVED" }) do
+  "NAME_PLATE_UNIT_REMOVED", "UPDATE_INVENTORY_DURABILITY", "MIRROR_TIMER_START", "MIRROR_TIMER_STOP" }) do
   MOCK.knownEvents[event] = true
   table.insert(MOCK.optionalEvents, event)
 end
@@ -1782,6 +1782,14 @@ function C_Item.GetItemCount(item, includeBank)
   return (MOCK.bags[item] or 0) + (includeBank and MOCK.bank[item] or 0)
 end
 function GetInventoryItemLink(unit,slot) return MOCK.equipped[slot] end
+-- MOCK.durability[slot] = { cur, max }; MOCK.breath = the breath timer's value (ms); both gone in the minimal client
+MOCK.durability = {}
+function GetInventoryItemDurability(slot)
+  local d = MOCK.durability[slot]
+  if not d then return nil end
+  return d[1], d[2]
+end
+function GetMirrorTimerProgress(timer) if timer == "BREATH" then return MOCK.breath or 0 end return 0 end
 function GetItemStats(ref,output)
   local it=lootItem(ref)
   if not it or it.loaded==false then return end
@@ -2154,7 +2162,7 @@ function GetInboxHeaderInfo(i)
   if not m then return end
   local n = 0
   for _ in pairs(m.items or {}) do n = n + 1 end
-  return nil, nil, m.sender, m.subject, m.money or 0, m.cod or 0, m.daysLeft or 30, n, false, false, false, false, m.gm or false
+  return nil, nil, m.sender, m.subject, m.money or 0, m.cod or 0, m.daysLeft or 30, n, false, false, false, m.canReply or false, m.gm or false
 end
 -- Mail with attachments: m.items = { { id, name, count } }, m.cod (Cash on Delivery copper), m.gm;
 -- MOCK.freeSlots = free bag slots (nil = plenty); MOCK.mailDelay = the server's answer (default 0.1 s);
@@ -2539,7 +2547,7 @@ local OPTIONAL = { "C_NamePlate", "SetUnitCursorTexture", "UnitIsGameObject", "U
   "C_AuctionHouse", "AuctionHouseFrame", "GetRealmName", "ItemLocation", "debugprofilestop",
   "GetInboxNumItems", "GetInboxHeaderInfo", "GetInboxInvoiceInfo", "GetInboxItem", "GetInboxItemLink", "TakeInboxMoney",
   "TakeInboxItem", "MailFrame", "Menu", "UnitExists", "UnitIsFriend", "UnitIsVisible", "UnitIsUnit", "GetNumBattlefieldScores",
-  "GetBattlefieldScore", "Screenshot", "ChatEdit_InsertLink" }
+  "GetBattlefieldScore", "Screenshot", "ChatEdit_InsertLink", "GetInventoryItemDurability", "GetMirrorTimerProgress" }
 
 function MOCK.setup(opts)
   MOCK.class = opts.class
