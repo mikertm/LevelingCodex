@@ -1478,6 +1478,10 @@ local function chapterSpread(V, y, l, events, leaf)
   ly = ly + 12
   LU.T("CHAPTER " .. roman(l), 0, ly, L.W, "title", LC.gold, "CENTER")
   ly = ly + 30
+  local ctitle = J.chapterTitle and select(2, pcall(J.chapterTitle, l, events, l == lvl))
+  if type(ctitle) == "string" and ctitle ~= "" then
+    ly = ly + LU.T(ctitle, 10, ly, L.W - 20, "body", LC.gold, "CENTER") + 6
+  end
   local days
   if l == lvl then days = "the page you are writing now"
   elseif first then
@@ -1625,7 +1629,9 @@ local function contentsSpread(V, y, list, byLevel)
     CV.U.T(roman(l), 10, cy + 4, 50, "label", CV.C.gold)
     CV.U.T("Level " .. l .. (zn and ("  -  " .. zn) or ""), 62, cy + 4, CV.W - 150, "body", CV.C.ink)
     CV.U.T(plural(#events, "moment"), CV.W - 90, cy + 5, 90, "small", CV.C.inkSoft, "RIGHT")
-    CV.U.hit(0, cy, CV.W, rowH - 2, chapterLabel(l) .. ": level " .. l, "Click to turn to this chapter.", function()
+    local ctitle = J.chapterTitle and select(2, pcall(J.chapterTitle, l, events, l == V.lvl))
+    CV.U.hit(0, cy, CV.W, rowH - 2, chapterLabel(l) .. ": level " .. l,
+      (type(ctitle) == "string" and (ctitle .. ". ") or "") .. "Click to turn to this chapter.", function()
       turnTo(CV.U, l)
     end, "Chapter level " .. l)
     if CV == R then ry = ry + rowH else ly = ly + rowH end

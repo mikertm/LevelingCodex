@@ -1149,22 +1149,39 @@ Q.ROLE_ORDER = { "tank", "heal", "dps" }
 Q.ROLE_LABELS = { tank = "Tank", heal = "Healer", dps = "Damage" }
 Q.GROUP_ROLES = { TANK = "tank", HEALER = "heal", DAMAGER = "dps" }
 
+Q.DAMAGE_CLASSES = { MAGE = true, ROGUE = true, HUNTER = true, WARLOCK = true }
+Q.ROLE_SOURCES = { setting = "your setting", group = "the group finder", class = "your class",
+  talents = "your talent path", guide = "your class guide's path" }
+-- -> role, source (a Q.ROLE_SOURCES key). A custom talent path counts as the path closest to it; a path
+-- you never chose ("default") still counts, but says so ("guide") so the player knows to correct it.
 function Q.dungeonRole()
   local saved = ns.db().dungeonRole
   if Q.ROLE_LABELS[saved] then return saved, "setting" end
   local assigned = Q.GROUP_ROLES[Q.try(UnitGroupRolesAssigned, "player") or ""]
   if assigned then return assigned, "group" end
-  local path = ns.talentPath and ns.talentPath()
+  local _, class = Q.try(UnitClass, "player")
+  if Q.DAMAGE_CLASSES[class] then return "dps", "class" end
+  local path = ns.macroPath and ns.macroPath() or (ns.talentPath and ns.talentPath())
   local role = type(path) == "table" and type(path.role) == "string" and path.role:lower() or ""
-  if role == "tank" then return "tank", "talents" end
-  if role == "healer" then return "heal", "talents" end
-  if role:find("damage") then return "dps", "talents" end
+  local how = ns.talentPathKey and select(2, ns.talentPathKey())
+  local source = how == "default" and "guide" or "talents"
+  if role == "tank" then return "tank", source end
+  if role == "healer" then return "heal", source end
+  if role:find("damage") then return "dps", source end
 end
+
+-- "Tank (from your talent path)" for Auto's pick, nil when none is known.
+function Q.dungeonRoleText()
+  local role, source = Q.dungeonRole()
+  if not role then return nil end
+  return Q.ROLE_LABELS[role] .. " (from " .. (Q.ROLE_SOURCES[source] or "your setting") .. ")"
+end
+ns.dungeonRoleText = Q.dungeonRoleText
 
 -- Settings > Group > My dungeon role: 1 = Auto, then Tank, Healer, Damage.
 ns.DUNGEON_ROLE_LABELS = { "Auto", "Tank", "Healer", "Damage" }
 ns.DUNGEON_ROLE_TIPS = {
-  "Your group finder role, else your talent path's role. Boss steps show every role until one is known.",
+  "Your group finder role, else your class (mages, rogues, hunters and warlocks deal damage), else your talent path's role.",
   "Boss steps show the tank's job first.", "Boss steps show the healer's job first.", "Boss steps show the damage dealer's job first.",
 }
 function ns.dungeonRoleIndex()
@@ -1219,6 +1236,10 @@ function Q.detailBlocks(step, requiredFor, withStickies, focus)
   if roleLines[1] then
     local onlyMine = withStickies and roleLines[1].mine
     add({ kind = "heading", text = onlyMine and "Your job" or "By role" })
+    local _, source = Q.dungeonRole()
+    if onlyMine and source ~= "setting" then
+      add({ kind = "note", tone = "dim", text = "Auto: " .. Q.dungeonRoleText() .. ". Change it in Settings > Group." })
+    end
     for i, r in ipairs(roleLines) do
       if i == 1 or not onlyMine then
         add({ kind = "tactic", name = r.label .. (r.mine and not onlyMine and " (you)" or ""), text = r.text,
@@ -3417,6 +3438,7 @@ local function bossEvent(event, a, b, e)
 end
 
 local function handle(event, a, b, c, d, e)
+  if event == "GROUP_ROLES_CHANGED" or event == "PLAYER_ROLES_ASSIGNED" then ns.questRefresh(); return end
   if event == "GOSSIP_SHOW" or event == "QUEST_GREETING" or event == "QUEST_DETAIL" or event == "MERCHANT_SHOW"
       or event == "TRAINER_SHOW" then
     errandDone() -- talking to the NPC the arrow led to ends the side trip
@@ -3562,7 +3584,7 @@ function ns.startQuestGuide()
     "GOSSIP_SHOW", "QUEST_GREETING", "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED",
     "PLAYER_XP_UPDATE", "CHAT_MSG_COMBAT_XP_GAIN", "QUEST_FINISHED", "ENCOUNTER_START", "ENCOUNTER_END", "BOSS_KILL",
     "PLAYER_REGEN_DISABLED", "MERCHANT_SHOW", "TRAINER_SHOW", "TRAINER_CLOSED", "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB",
-    "UPDATE_FACTION" }) do
+    "UPDATE_FACTION", "GROUP_ROLES_CHANGED", "PLAYER_ROLES_ASSIGNED" }) do
     pcall(events.RegisterEvent, events, ev)
   end
   events:SetScript("OnEvent", function(_, ...) handle(...) end)

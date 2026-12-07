@@ -171,12 +171,12 @@ local roles = {
   ["Kam Deepfury"] = {
     "Shield Slam stuns you; stay high on health.",
     "Top up the tank before each Shield Slam.",
-    "Melee attack from behind while his block chance is up.",
+    "Melee attack from behind while his block chance is up; spells can't be blocked.",
   },
   ["Hamhock"] = {
     "Hold him still in the hall. His Bloodlust speeds his swings: a defensive helps while it lasts.",
     "Spread out: his Chain Lightning jumps between players. Heal the tank harder during Bloodlust.",
-    "Interrupt Chain Lightning. Shaman or priest: purge Bloodlust from him.",
+    "Interrupt Chain Lightning and spread. Shaman: Purge his Bloodlust; priest: Dispel Magic on him.",
   },
   ["Bazil Thredd"] = {
     "Smoke Bomb stuns you; get him back as soon as it ends.",
@@ -412,7 +412,7 @@ local roles = {
   },
   ["Obsidian Sentinel"] = {
     "Hold the Sentinel; shards spawn around it.",
-    "Steady healing; the shards hit softly.",
+    "The shards hit softly: steady tank healing, and quick heals on anyone a shard reaches.",
     "Kill the shards quickly before they heal the Sentinel.",
   },
   ["Ancient Stone Keeper"] = {
@@ -538,13 +538,13 @@ local roles = {
   },
   ["Dreamscythe"] = {
     "Face the dragon away from the party; its breath sleeps or hurts in a cone.",
-    "Stay behind the dragon, out of the breath.",
-    "Stay behind the dragon and burn.",
+    "Stay behind the dragon, out of the breath; a slept tank needs heals while they wake.",
+    "Stay behind the dragon and burn. Clear the hall first so no pack joins.",
   },
   ["Weaver"] = {
-    "Face the dragon away from the party.",
-    "Stay behind the dragon, out of the breath.",
-    "Stay out of the breath and burn.",
+    "Face the dragon away from the party; its breath hits a cone in front.",
+    "Stay behind the dragon, out of the breath, and keep the tank topped up.",
+    "Stay behind the dragon and burn. Weaver dies first in the first pair.",
   },
   ["Morphaz"] = {
     "Face the dragon away from the party; he joins with Hazzas later.",
@@ -563,7 +563,7 @@ local roles = {
   },
   ["Shade of Eranikus"] = {
     "Hold him on the platform; War Stomp stuns everyone near.",
-    "Stay clear of War Stomp. If Deep Slumber hits you, others need backup heals.",
+    "Stay clear of War Stomp. If Deep Slumber sleeps you, the group uses potions and bandages until you wake.",
     "Ranged stay clear of War Stomp. Melee step out when low.",
   },
 
@@ -744,8 +744,8 @@ local roles = {
   },
   ["Jed Runewatcher (rare, may be absent)"] = {
     "Tank him with his back to a wall; he hits hard and fast.",
-    "Heavy melee: steady tank healing.",
-    "Burn him; a rare worth the stop.",
+    "He hits hard and fast: keep the tank topped up and be ready for a quick burst.",
+    "Burn him; he is a rare worth the stop. Melee stay behind him.",
   },
   ["Warchief Rend Blackhand and Gyth"] = {
     "Hold the arena waves near the gate. When Gyth lands, hold him facing away from the group.",
@@ -836,8 +836,8 @@ local roles = {
   },
   ["Guard Mol'dar"] = {
     "On a normal kill, face him away from the group.",
-    "Steady healing; on a Tribute run he stays alive.",
-    "Stay behind him if you kill him.",
+    "On a normal kill, keep heals on the tank through his cleave. On a Tribute run he stays alive.",
+    "Stay behind him, out of the cleave, if you kill him. Leave him alive on a Tribute run.",
   },
   ["Stomper Kreeg"] = {
     "Hold him; he whirlwinds and war stomps.",
@@ -846,7 +846,7 @@ local roles = {
   },
   ["Guard Fengus"] = {
     "Pull him into a cleared area; he hits hard with Strike.",
-    "Steady tank healing; a normal kill only.",
+    "On a normal kill he hits hard with Strike: keep heals on the tank. Tribute runs skip him.",
     "Burn him; leave him alive on a Tribute run.",
   },
   ["Guard Slip'kik"] = {
@@ -932,9 +932,9 @@ local roles = {
     "Stay behind him; melee watch Trample.",
   },
   ["Instructor Malicia"] = {
-    "Hold her away from the student packs.",
-    "Dispel her Renew and her Corruption.",
-    "Interrupt Heal; she heals often.",
+    "Pull her away from the student packs and face her away.",
+    "Dispel her Corruption and Slow from the group, and dispel Renew from her.",
+    "Interrupt her Heal every time; priest: Dispel Magic on her Renew.",
   },
   ["Darkmaster Gandling"] = {
     "When he ports you to a side room, kill its adds to get out. Hold him otherwise.",
@@ -945,7 +945,7 @@ local roles = {
   -- Stratholme
   ["The Unforgiven"] = {
     "Pick up the ghosts that come with him.",
-    "Steady healing; the ghosts swarm whoever they see.",
+    "The ghosts swarm whoever they see: heal the players they jump until they die.",
     "Kill the non-elite ghosts first, then the boss.",
   },
   ["Ezra Grimm"] = {
@@ -990,8 +990,8 @@ local roles = {
   },
   ["Crimson Hammersmith"] = {
     "Clicking the floor pattern calls him: only click between pulls, then pick him up.",
-    "He hits hard: steady tank healing.",
-    "Burn him; he's worth the plans for blacksmiths.",
+    "He hits hard for a summoned elite: keep heals on the tank and drink before the click.",
+    "Burn him; the plans he drops are for blacksmiths. Wait for the tank to have him first.",
   },
   ["Balnazzar"] = {
     "Hold him away from the group; Psychic Scream fears everyone near.",
@@ -1030,13 +1030,13 @@ local roles = {
   },
   ["Ramstein the Gorger"] = {
     "Knockout makes him turn to the second on threat: keep a taunt ready.",
-    "He hits very hard: steady tank healing.",
+    "He hits very hard: keep heals on the tank, and on the second on threat after Knockout.",
     "Burn him. Abominations follow in the square: wait for the tank.",
   },
   ["Black Guard Swordsmith"] = {
     "Clicking the floor pattern calls him: only click between pulls, then pick him up.",
-    "He hits hard: steady tank healing.",
-    "Burn him; he's worth the plans for blacksmiths.",
+    "He hits hard for a summoned elite: keep heals on the tank and drink before the click.",
+    "Burn him; the plans he drops are for blacksmiths. Wait for the tank to have him first.",
   },
   ["Baron Rivendare"] = {
     "Hold him; his skeletons come in waves. The gate closes when he pulls.",
@@ -1133,8 +1133,8 @@ local roles = {
   -- City of Dalaran (Forever)
   ["Atrexis the Grave Knight"] = {
     "He disarms you: hold threat with what you have until it ends.",
-    "Keep the tank topped up during Unholy Frenzy.",
-    "Kill the Kirin Tor Necromancers first. Shaman or priest: purge Unholy Frenzy.",
+    "Keep the tank topped up during Unholy Frenzy; he swings much faster while it lasts.",
+    "Kill the Kirin Tor Necromancers first. Shaman: Purge Unholy Frenzy; priest: Dispel Magic on him.",
   },
   ["Lyn the Ignored (optional, needs the Tome of Dalaran)"] = {
     "Hold Lyn and pick up the skeletons she raises.",
@@ -1194,9 +1194,9 @@ local roles = {
     "Clear nearby pirates before pulling.",
   },
   ["Gill"] = {
-    "Hold him out of the dynamite landing spots.",
+    "Hold him still so his dynamite lands in a predictable place, away from the group.",
     "Move out of the bomb landing area and heal anyone hit.",
-    "Move out of the bomb landing area.",
+    "Move out of the bomb landing area, then return to damage.",
   },
   ["Umbra"] = {
     "Several bleeds stack on you: use a defensive as they build.",
@@ -1228,7 +1228,7 @@ local roles = {
   ["Twilight Commander Zarmok"] = {
     "His bleed stacks on you: use a defensive as it builds.",
     "Keep the tank topped up through the bleed.",
-    "Burn him; his death opens the gate.",
+    "Burn him so the bleed stacks stay low; his death opens the gate.",
   },
   ["War Handler Ashka"] = {
     "Pick up both wolves; help the player they fixate on.",
@@ -1246,9 +1246,9 @@ local roles = {
     "Focus the shamans and control the brutes from the bridge.",
   },
   ["Kroog"] = {
-    "Face him away from the group; he cleaves.",
-    "Steady tank healing.",
-    "Melee stay behind him.",
+    "Face him away from the group; his cleave hits everyone in front of him.",
+    "His cleave only hits the front, so steady healing on the tank is all he needs.",
+    "Melee stay behind him, out of the cleave. Ranged can open as soon as the tank has him.",
   },
   ["Overlord Mugg"] = {
     "Expect harder hits after his weapon swaps.",
@@ -1295,19 +1295,19 @@ local roles = {
     "Kill the four Legashi Ritualists first. Ranged stay out of melee.",
   },
   ["Moontouched Wanderer"] = {
-    "Hold it; stun it when it enrages.",
-    "Dispel Moonfire.",
-    "Stun it when it enrages.",
+    "Hold it facing away; call out the enrage so someone stuns it.",
+    "Dispel Moonfire from whoever it hits; heal the tank harder during its enrage.",
+    "Stun it when it enrages. Hunter: Tranquilizing Shot works too.",
   },
   ["Withermaw"] = {
-    "Use a defensive for Maul.",
-    "Protect yourself from Intimidating Roar or break it fast.",
-    "Fight in a cleared part of the grotto.",
+    "Pull it into a cleared part of the grotto. Use a defensive when Maul lands.",
+    "Intimidating Roar can fear you: Fear Ward, Will of the Forsaken or a Tremor Totem keeps you healing.",
+    "Fight in a cleared part of the grotto. Tremor Totem or Fear Ward on the healer keeps the heals coming.",
   },
   ["Tunnelweb Matriarch"] = {
-    "Pick it up as it leaves stealth.",
+    "Pick it up the moment it leaves stealth, before it reaches a caster.",
     "Cleanse poisoned players and dispel roots.",
-    "Watch for it while clearing; it hides in stealth.",
+    "Watch for it while clearing; it hides in stealth. Wait for the tank once it shows.",
   },
   ["Elder Shaman Bloodmane"] = {
     "Pick up both Feral Spirits before area damage starts.",
@@ -1330,14 +1330,14 @@ local roles = {
     "If targeted, run away from the group. Rotate interrupts on fear and Shadow Bolt Volley.",
   },
   ["Gortek the Apprentice"] = {
-    "Expect Earth Shock on you.",
-    "Steady tank healing.",
-    "Interrupt Lightning Bolt.",
+    "Clear nearby packs first. His Earth Shock hits you and can stop a cast: keep a defensive for low health.",
+    "He is a caster: heal the tank through Earth Shock and any Lightning Bolt that gets through.",
+    "Interrupt every Lightning Bolt and burn him; casters die fast.",
   },
   ["Mopes"] = {
-    "Hold the imp rare away from other packs.",
-    "Steady healing; its Shadow Bolt hurts.",
-    "Interrupt Shadow Bolt.",
+    "Pull the imp away from other packs; it casts, so line of sight pulls it to you.",
+    "Its Shadow Bolt hurts whoever it targets: watch the whole party, not just the tank.",
+    "Interrupt Shadow Bolt and burn it; imps have little health.",
   },
 
   -- The Shaper's Terrace (Forever)
@@ -1352,9 +1352,9 @@ local roles = {
     "Control one raptor with Hibernate, Freezing Trap or roots; keep area damage off it.",
   },
   ["Thunderhoof"] = {
-    "Keep the party away from patrols.",
-    "Stay out of Thunderclap range.",
-    "Interrupt the lightning cast; ranged out of melee.",
+    "Pull it away from the patrols so no extra pack joins.",
+    "Stay out of Thunderclap range; heal melee caught in it.",
+    "Interrupt the lightning cast. Ranged stay out of melee range for Thunderclap.",
   },
   ["Venomridge"] = {
     "Hold it near the tar pools but out of them.",
@@ -1367,9 +1367,9 @@ local roles = {
     "Fight to the side, clear of her tail and charge.",
   },
   ["King Op"] = {
-    "Clear the packs around him and establish threat first.",
-    "Steady healing.",
-    "Wait for the tank before attacking.",
+    "Clear the packs around him first, then build a solid lead on threat before anyone opens.",
+    "A plain melee rare: keep heals on the tank and drink before the pull.",
+    "Wait for the tank to build threat before attacking; he turns on anyone who pulls him early.",
   },
   ["Cinder"] = {
     "Face the boss away from the group.",
@@ -1382,19 +1382,19 @@ local roles = {
     "Ranged stay back from Frost Nova and Howling Blast.",
   },
   ["Bolt"] = {
-    "Hold it in the open.",
-    "Spread out against Chain Lightning.",
-    "Spread; switch from nature spells if they do nothing.",
+    "Hold it in the open, well away from the other panels.",
+    "Chain Lightning jumps: spread out and top up everyone after each jump.",
+    "Spread out. Nature spells may do nothing: switch to another school if your numbers stop.",
   },
   ["Vitrix"] = {
-    "Hold it still.",
-    "Stay beyond the Poison Shock pulse.",
-    "Stun Vitrix when possible.",
+    "Hold it still where you pulled it so ranged can stay out of its Poison Shock pulse.",
+    "Stay beyond the Poison Shock pulse and heal melee who take it.",
+    "Stun Vitrix when you can to cut its damage. Ranged stay outside the pulse.",
   },
   ["Nanaya"] = {
     "Expect a new element each quarter of her health; save mitigation.",
-    "Save healing cooldowns for later phases.",
-    "Save damage cooldowns for the later phases.",
+    "Save healing cooldowns for the later phases; each new element hits harder.",
+    "Save damage cooldowns for the later phases, after each element shift.",
   },
 }
 

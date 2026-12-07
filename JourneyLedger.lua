@@ -256,6 +256,8 @@ function Ld.storyText(only)
       for _, e in ipairs(events) do if e ~= opening then list[#list + 1] = e end end
       local land = landOf(events, opening)
       add("CHAPTER " .. roman(l) .. "  -  Level " .. l .. (land and ("  -  " .. land) or ""))
+      local ctitle = J.chapterTitle and select(2, pcall(J.chapterTitle, l, events, l == lvl))
+      if type(ctitle) == "string" and ctitle ~= "" then add(ctitle) end
       if D and D.dayOf and events[1] then
         local d1, d2 = D.dayOf(j, events[1].t), D.dayOf(j, events[#events].t)
         add(l == lvl and "The page being written now" or (d1 == d2 and ("Day " .. d1) or ("Days " .. d1 .. " to " .. d2)))

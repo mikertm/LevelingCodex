@@ -292,6 +292,7 @@ function ns.setTalentPath(key, customPoints)
       "/codex macros|r sets up any new ones" .. (#retired > 0 and (", " .. ns.WHITE .. "/codex macros tidy|r deletes the " ..
       #retired .. " this path doesn't use.") or "."))
   end
+  if ns.questRefresh then ns.questRefresh() end -- Auto's dungeon role follows the path
   return true
 end
 

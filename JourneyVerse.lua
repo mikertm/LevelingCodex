@@ -963,7 +963,7 @@ if Vo and Vo.M then
     grudge = {
       chronicle = { "%who% slew %name% once more, as in chapter %r%.", "Again %who%, as in chapter %r%." },
       fireside = { "%who% again. They've got your number since chapter %r%.", "Chapter %r%, and now this. %who% has a habit." },
-      bard = { "%who% again, as in the %r% verse.", "The old foe %who% struck again, as in chapter %r%." } },
+      bard = { "%who% again, as in verse %r%.", "The old foe %who% struck again, as in chapter %r%." } },
     revenge = {
       chronicle = { "%who%, victor of chapter %r%, was defeated.", "The fall of chapter %r% was repaid in kind: %who% fell." },
       fireside = { "%who% had it coming since chapter %r%.", "Remember chapter %r%? %who% does now." },

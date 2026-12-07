@@ -1420,6 +1420,7 @@ def main():
             runs.append(("WARRIOR/full/journey-story-pages", "WARRIOR", False, ["journeyStoryPages"]))
             runs.append(("WARRIOR/full/journey-recap", "WARRIOR", False, ["journeyRecap"]))
             runs.append(("WARRIOR/full/journey-quest-lines", "WARRIOR", False, ["journeyQuestLines"]))
+            runs.append(("WARRIOR/full/journey-chronicle", "WARRIOR", False, ["journeyChronicle"]))
         if not minimal:
             runs.append(("WARRIOR/full/stats-lost", "WARRIOR", False, LOST + ["statsTabLost"]))
         runs.append(("WARRIOR/%s/pace" % variant, "WARRIOR", minimal, ["paceCard"]))

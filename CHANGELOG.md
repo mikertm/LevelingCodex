@@ -3,6 +3,20 @@
 ## Unreleased
 
 - **Quick route picker.** Left-click the step window's Quests button for a list of the leveling routes that fit your level: the one you're on first, then routes in the zone you're in, then the rest. Click one to start it, or to pick it up where you left it. Right-click the button still opens the Quests tab.
+- **The Journey tells its summaries with more variety.**
+    - **Today's entry** now gives every kind of moment its own sentence in your narrator's voice: the dungeon you went into and who with, the bosses you brought down by name, rare kills, new lands and places, battlegrounds and duels, who raised you, the workbench, the auction house, campfires, gathering, letters, loot rolls, new titles, gear, companions and holidays. The day's biggest moments are told in the order they happened, it sometimes opens with the day of the week, and it ends with a closing line or a memory from an older page ("Remember two weeks ago? Brought down Hogger, in Elwynn Forest").
+    - **The tale so far** draws from your whole journal: your best profession, auction house profit, battlegrounds and honorable kills, what you've gathered, campfires, miles walked, places found, your first mount, your home inn, the dungeons you've been through, rare hunting, your fellowship, your greatest moment and where the road runs now. It picks a different handful each day.
+    - **"Last time on your journey"** is told in your narrator's voice, names the bosses and the friends who were with you, and says where you left off ("You ended it by a campfire in Westfall").
+    - **Chapter titles.** Every chapter gets a title from its biggest moment: "In which Edwin VanCleef is brought down", "The one where you got your mount", "Snarlmane, seldom seen". It shows under the chapter number, in the contents' tooltip and in the copied story.
+- **New Journey moments.**
+    - **Letters** from other players in your mailbox, with what they tucked inside (your own characters get their own lines).
+    - **Broken gear**, when a piece of your armour wears down to nothing.
+    - **Near drownings**, when you surface with the last of your breath.
+    - **Talents**: your first talent point, the deepest talent of a tree, 31 points in one tree, and starting over after unlearning them.
+    - **Loot rolls**: a Need you lost to someone else, a perfect 100 or a lonely 1, and rolls you win outside dungeons.
+    - **The journal's anniversaries**: a week, a month, a hundred days, a year on the road.
+    - Chapters tell all of these, and the Trophies page has a new card, SMALL MERCIES AND MISFORTUNES.
+- **Journey fixes.** A character whose deaths the journal counted but the old death total missed was sometimes called "the Unbroken". Today's entry no longer says "the road has run a moment" right after you log in. "The Stockade" reads "the Stockade" inside a sentence.
 - **Farms tab overhaul.** The auction house's Farms tab reads like a trading desk now:
     - **Time your own runs.** Press **Start run** on a farm's sheet when you get there and **Stop run** when you leave. The Codex counts the money you make and the farm's drops in your bags at the same prices as the estimate, so you see what the farm really pays you an hour and how that compares with the estimate. Only time you're online counts. Runs of 2 minutes or more are kept per farm, with your best. `/codex farm` shows the run, `/codex farm stop` ends it.
     - **Where the gold comes from.** Each farm's gold an hour has a bar split into drops, coin and greys, and hides, and its drops are listed biggest first with an hour's worth of each.
@@ -23,8 +37,9 @@
     - **Fixes:** Houndmaster Grebmar no longer claims to carry a Vault key; Warder Stilgiss's notes say to avoid frost damage; the Heart of the Mountain step explains the Relic Coffers and the Secret Safe; Baron Rivendare's notes cover Forever's gates (they close when he pulls and open when he dies or resets) and the 45 minute timer.
 - **Boss plans for every role.** Every dungeon boss (267 fights, both factions) now has a job for the tank, the healer and the damage dealers: where to stand and face it, what to interrupt, dispel or cleanse, which adds die first, when to save a cooldown, and class tips like decursing, Fear Ward, Tremor Totem or Tranquilizing Shot.
     - **Your job on the boss step.** The step window shows your own job right under the boss's plan, before the mechanics, so it's quick to read mid-fight. The Quests tab's boss page lists all three roles with yours marked.
-    - **Pick your role** in Settings > Group > My dungeon role (Auto, Tank, Healer, Damage). Auto uses your group finder role, else your talent path's role; until it knows, the step window shows all three.
+    - **Pick your role** in Settings > Group > My dungeon role (Auto, Tank, Healer, Damage). Auto uses your group finder role, else your class (mages, rogues, hunters and warlocks always deal damage), else your talent path's role, and follows a role or path change at once. The step window and Settings say what Auto picked and why (for example "Auto: Tank (from your talent path)"); until it knows, the step window shows all three.
     - **Post tactics** now sends each role's job to your group after the mechanics.
+    - Sharper role tips on about 30 fights: purges and offensive dispels (Hamhock's Bloodlust, Atrexis's Unholy Frenzy), fear protection for the healer on Withermaw, and fuller lines where a role only said "steady healing".
 
 ## v0.38.8
 
