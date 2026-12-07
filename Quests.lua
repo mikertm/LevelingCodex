@@ -1599,23 +1599,40 @@ local function followSection(section)
   calculate()
 end
 
--- The chapter after one that just ended: its first `suggest` you can still play (not past its levels
--- + 3, not over two levels early, with work left), else the first main-route chapter after it that
--- fits your level (never back to an earlier one). Picked by the route, not by level alone: Michael plays a zone's chapters from the start even
--- when outleveled (Riverglades' Farholde chapter at 43 goes on to Sunnyglade, 40-46).
+-- The chapter after one that just ended, by the route rather than by level alone (Michael plays a
+-- zone's chapters from the start even when outleveled: the Riverglades' Farholde chapter at 43 goes
+-- on to Sunnyglade, 40-46). Chapters you have outleveled by more than 3 or with no work left drop out.
+-- 1. The first `suggest` not yet done, when you're no more than two levels under it (Farholde ->
+--    Sunnyglade). A done one is passed over; one still too high for you stops the list.
+-- 2. Else the main route where it is at your level: an alternate rejoins it wherever it fits (an
+--    alternate sits at the end of the chapter list, not at its place in the route); a main chapter
+--    only goes forward. A first suggestion still too high for you never slides to a later one on
+--    another continent (Loch Modan at 17 goes to Westfall, not Ashenvale).
+-- 3. Else the first later suggestion you're no more than two levels under.
 local function nextChapter(section)
-  local function playable(s)
-    return s and s ~= section and not s.side and level <= s.levels[2] + 3 and level + 2 >= s.levels[1]
-      and hasSectionWork(s)
+  local function open(s)
+    return s and s ~= section and not s.side and level <= s.levels[2] + 3 and hasSectionWork(s)
   end
+  local candidates = {}
   for _, id in ipairs(section.suggest or {}) do
     local s = sectionsById[id]
-    if playable(s) then return s end
+    if s and s ~= section and not s.side and level <= s.levels[2] + 3 then
+      local near = level + 2 >= s.levels[1]
+      if hasSectionWork(s) then
+        if near and #candidates == 0 then return s end
+        candidates[#candidates + 1] = s
+      elseif not near then
+        candidates[#candidates + 1] = s -- still above you (its quests not open yet): the main route first
+      end
+    end
   end
-  local after
+  local after = section.alternate
   for _, s in ipairs(sections) do
-    if after and not s.alternate and not s.manual and levelFits(s) and playable(s) then return s end
+    if after and not s.alternate and not s.manual and levelFits(s) and open(s) then return s end
     if s == section then after = true end
+  end
+  for _, s in ipairs(candidates) do
+    if level + 2 >= s.levels[1] and open(s) then return s end
   end
 end
 Q.nextChapter = nextChapter
@@ -1666,7 +1683,8 @@ local function restorePlace()
     end
   end
   local section = type(saved.section) == "string" and sectionsById[saved.section]
-  if section and not section.side and not sideHidden(section) then selected = section end
+  -- (a chapter you finished just before a /reload still goes on to the next one)
+  if section and not section.side and not sideHidden(section) then selected, lastMain = section, section end
   local r = findRow(saved.resume, shapes)
   if r and not steps[r].section.side then resumeAt = r end
   local side = type(saved.side) == "table" and type(saved.side.id) == "string" and sectionsById[saved.side.id]
