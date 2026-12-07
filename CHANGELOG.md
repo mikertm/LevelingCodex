@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.38.7
+
+- **Chapters chain into each other.** When you finish the last step of a chapter, the guide moves straight on to the route's next chapter (for example from the Riverglades' Farholde Keep chapter to Sunnyglade) and says so in chat, with no click. It follows the route's order, not your level, so playing a chapter you've outleveled from the start still leads into the next one. At level 60 the end of the guide still shows.
+
 ## v0.38.6
 
 - **Codex auction tabs cover the game's Auctions page.** After you opened the game's Auctions tab, its Auctions / Bids tabs and its Cancel Auction button showed through every Codex tab. The Codex tabs now draw over everything in the auction house.
