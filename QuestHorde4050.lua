@@ -863,6 +863,7 @@ do
   need(1171, "The Brood of Onyxia", 43, 38, 1170)
   need(1172, "The Brood of Onyxia", 45, 38, 1171)
   need(1173, "Challenge Overlord Mok'Morokk", 45, 38, 1172)
+  B.elite(1173, "Overlord Mok'Morokk")
   need(626, "Cortello's Riddle", 51, 35, 625)
 
   local others = { "WARRIOR", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK" }
@@ -1026,9 +1027,13 @@ do
   need(7861, "Wanted: Vile Priestess Hexx and Her Minions", 51, 46)
   B.elite(7861, "Vile Priestess Hexx")
   need(7862, "Job Opening: Guard Captain of Revantusk Village", 51, 46)
+  B.elite(7862, "the Vilebranch trolls of Jintha'Alor")
   need(7849, "Separation Anxiety", 50, 46)
+  B.elite(7849, "the Vilebranch trolls of Jintha'Alor")
   need(7850, "Dark Vessels", 50, 46)
+  B.elite(7850, "the Vilebranch trolls of Jintha'Alor")
   need(7845, "Kidnapped Elder Torntusk!", 51, 46)
+  B.elite(7845, "the Vilebranch trolls of Jintha'Alor")
   need(7846, "Recover the Key!", 51, 46, 7845)
   B.elite(7846, "Hitah'ya the Keeper")
   need(7847, "Return to Primal Torntusk", 51, 46, 7846)
@@ -1038,6 +1043,7 @@ do
   need(836, "Rescue OOX-09/HL!", 48, 43, 485)
   -- Gammerita needs Snapjaws turned in (quest database), so it is a side trip from the second visit.
   need(7816, "Gammerita, Mon!", 48, 44, 7815)
+  B.elite(7816, "Gammerita")
   B.quest[7816].optional = true
   -- Lydon's next step in the Spider God chain (Zul'Farrak's dungeon guide carries it on).
   need(2935, "Consult Master Gadrin", 45, 40, 2934)
@@ -1174,11 +1180,13 @@ do
 
   need(3063, "Vengeance on the Northspring", 50, 45)
   need(3062, "Dark Heart", 50, 45)
+  B.elite(3062, "Edana Hatetalon")
   need(7734, "Improved Quality", 48, 40, 2822)
   need(3124, "Hippogryph Muisek", 47, 40, 3123)
   need(3125, "Faerie Dragon Muisek", 45, 40, 3124)
   need(3126, "Treant Muisek", 50, 40, 3125)
   need(3127, "Mountain Giant Muisek", 50, 40, 3126)
+  B.elite(3127, "the Land Walkers and Cliff Giants")
   need(3128, "Natural Materials", 50, 40)
   need(3129, "Weapons of Spirit", 50, 40, { 3127, 3128 })
   need(7003, "Zapped Giants", 48, 45)

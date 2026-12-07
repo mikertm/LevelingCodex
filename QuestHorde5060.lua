@@ -720,7 +720,9 @@ do
   need(4084, "Silver Heart", 55, 47, 3942)
   need(3783, "Are We There, Yeti?", 56, 52)
   need(5054, "Ursius of the Shardtooth", 56, 53)
+  B.elite(5054, "Ursius")
   need(5055, "Brumeran of the Chillwind", 58, 53, 5054)
+  B.elite(5055, "Brumeran")
   need(6029, "The Everlook Report", 52, 50)
   need(6030, "Duke Nicholas Zverenhoff", 52, 50)
   need(5601, "Sister Pamela", 55, 50)
@@ -1075,6 +1077,7 @@ do
   local ws, ug = on.winterspring, on.ungoro
   need(4809, "Chillwind Horns", 54, 50, 4808)
   need(5056, "Shy-Rotam", 60, 53, 5055)
+  B.elite(5056, "Shy-Rotam")
   need(977, "Are We There, Yeti?", 58, 52, 3783)
   need(5163, "Are We There, Yeti?", 58, 52, 977)
   need(4882, "Guarding Secrets", 59, 52)

@@ -532,6 +532,7 @@ q(150, "Murloc Poachers", 20, 20)
 q(169, "Wanted: Gath'Ilzogg", 26, 15)
 B.elite(169, "Gath'Ilzogg")
 q(95999, "WANTED: Incinerator Gar'im", 25, 20, nil, true)
+B.elite(95999, "Incinerator Gar'im")
 -- The game also wants Blackrock Menace (20) for Marris's two and A Baying of Gnolls (124) for
 -- Verner's: both are in the main Lakeshire route, so this chapter keeps no chain and says so.
 q(19, "Tharil'zun", 25, 18)
@@ -543,6 +544,7 @@ q(126, "Howling in the Hills", 25, 15)
 -- Theocritus is on the Elwynn road: an optional pickup for players who ride in from Stormwind.
 q(94, "A Watchful Eye", 21, 20)
 q(248, "Looking Further", 22, 20, 94)
+B.elite(248, "the Blackrock orcs in Stonewatch Tower")
 B.quest[94].optional, B.quest[248].optional = true, true
 
 local guardHowe = rr("Guard Howe", 26.45, 57.86)

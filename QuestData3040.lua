@@ -1309,6 +1309,7 @@ do
   q(1448, "In Search of The Temple", 43, 38)
   q(1449, "To The Hinterlands", 43, 38, 1448)
   q(543, "The Perenolde Tiara", 40, 30)
+  B.elite(543, "Grel'borg the Miser")
   q(1396, "Encroaching Wildlife", 37, 30)
   q(1421, "The Lost Caravan", 35, 30, 1396)
   q(1392, "Noboru the Cudgel", 39, 29)
@@ -1420,6 +1421,7 @@ do
   q(537, "Dark Council", 40, 30, 525)
   q(512, "Noble Deaths", 36, 26, 510)
   q(540, "Preserving Knowledge", 38, 20, 538)
+  B.elite(540, "the ogre guarding the Worn Leather Book")
   q(542, "Return to Milton", 38, 20, 540)
   q(551, "The Ensorcelled Parchment", 40, 30)
   quest[551].startItem = 3706

@@ -27,9 +27,30 @@ Already flagged: 94679, 95986, 95562, 95991, 95120. Added:
 96261 Broodmother Valraxx, 97985 Stormheart, 95885 the Offering Stone spirit, 97250 Encroaching Soldiers, 99156 Riptear.
 Side-guide quests (95284, 86814) are left: side sections ignore `elite`.
 
-## Classic quests Wowhead calls Elite that the route doesn't flag
-About 65 (e.g. 540, 543, 611, 1166, 1173, 3181, 5054-5056, 6182-6185, 8304). Many are talk/delivery links of elite chains,
-so each needs a look before flagging; not done here.
+## Classic quests (second pass, same day)
+Michael asked for the classic quests Wowhead types as Elite to be audited. Sources: Wowhead Classic quest pages
+(objective summary and player comments) for the first 32, ForeverDB quest pages for the rest, then a zone-by-zone
+sweep of Wowhead Forever's quest lists (all Eastern Kingdoms and Kalimdor zones) for elite quests the capped lists missed.
+A quest is flagged only when its own objective means fighting an elite.
+
+Flagged (35): 248 Stonewatch Tower orcs, 540 the ogre by the Worn Leather Book (level 40 elite), 541 and 547 Dun Garok
+(30+ elites), 543 Grel'borg the Miser, 611 Gazban and the elite murlocs, 631 the Dark Iron saboteurs (elite),
+639 Syndicate in Stromgarde, 679 Boulderfist ogres in Stromgarde, 969 Frostmaul giants (shards between their patrols),
+1151 Rok'Alim the Pounder, 1173 Overlord Mok'Morokk, 3062 Edana Hatetalon, 3127 Land Walkers and Cliff Giants (48-50 elite),
+3181 Margol the Rager (48 elite), 3452 Twilight cultists of Firewatch Ridge, 3463 Dark Iron guards at the towers,
+3566 Lathoric the Black and Obsidion, 5054 Ursius, 5055 Brumeran, 5056 Shy-Rotam, 5088 Arikara, 5156 Entropic Beasts and
+Horrors, 6025 Hearthglen, 6283 Bloodfury Ripper, 7845/7849/7850/7862 Jintha'Alor, 8554 Negolash, 5151 the Enraged Panther,
+6284 Besseleth, 7816 Gammerita, 91752 Shinyfinder Narf, 95999 Incinerator Gar'im.
+
+Left unflagged (typed Elite, but no elite to fight, per comments/objectives): 629 The Vile Reef and 705 Pearl Diving
+(shards/pearls taken without a fight), 695 (talk), 1090 (waves of normal mobs), 1100, 1448, 2935, 4787, 6182-6185, 8308
+(read/talk/deliver), 1166 and 1172 (comments: no elites), 1424 (mobs labelled elite are soloable fish), 1488 (Jugkar
+isn't elite), 2944 (a photo, no kill), 3182/3201/7847 (hand-ins after the elite kill), 3372, 5098, 5153, 5168, 8304
+(no elite objective), 96876 (starts from an item; nothing to fight). Quests only in dungeon/side guides are left: side
+sections ignore `elite`.
+
+Note: q() rebuilds a quest table, so a flag must follow the LAST q() of that quest in load order (543 is defined again
+in QuestData4050.lua, 6284 in QuestHorde22to30.lua).
 
 ## To check in game
 - The ring fights: are they solo fights? If so, drop their flags.

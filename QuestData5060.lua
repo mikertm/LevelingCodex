@@ -166,6 +166,7 @@ do
   B.elite(630, "King Mukla")
   q(8553, "The Captain's Cutlass", 50, 40, 8552)
   q(8554, "Facing Negolash", 50, 40, 8553)
+  B.elite(8554, "Negolash")
   local negolash = accept(8554, sprogger, "Sprogger sends you to the ruined lifeboat. Bring a group to fight Negolash once you have the bait.")
   negolash.elite = "Negolash"
   q(4449, "Caught!", 45, 43)
@@ -253,16 +254,19 @@ do
   q(3442, "The Flawless Flame", 48, 40, 3441)
   q(3443, "Forging the Shaft", 48, 40, 3442)
   q(3452, "The Flame's Casing", 50, 40, 3443)
+  B.elite(3452, "the Twilight cultists of Firewatch Ridge")
   q(3453, "The Torch of Retribution", 50, 40, 3452)
   q(3454, "The Torch of Retribution", 50, 40, 3453)
   q(3462, "Squire Maltrake", 50, 40, 3454)
   q(3463, "Set Them Ablaze!", 52, 40, 3462)
+  B.elite(3463, "the Dark Iron guards at the towers")
   q(3481, "Trinkets...", 50, 40, 3463)
   q(4451, "The Key to Freedom", 47, 43)
   quest[4451].startItem = 11818
   q(3367, "Suntara Stones", 48, 40)
   q(3368, "Suntara Stones", 48, 40, 3367)
   q(3181, "The Horn of the Beast", 48, 40)
+  B.elite(3181, "Margol the Rager")
   quest[3181].startItem = 10000
   q(3182, "Proof of Deed", 48, 40, 3181)
 
@@ -499,6 +503,7 @@ do
   q(8465, "Speak to Salfa", 55, 45, 8461)
   q(5155, "Forces of Jaedenar", 51, 48)
   q(5156, "Verifying the Corruption", 54, 48)
+  B.elite(5156, "the Entropic Beasts and Horrors")
   q(4421, "The Corruption of the Jadefire", 54, 49)
   q(5157, "Collection of the Corrupt Water", 52, 48, 5155)
   q(4906, "Further Corruption", 54, 49, 4421)
@@ -983,6 +988,7 @@ do
   q(977, "Are We There, Yeti?", 58, 52, 3783)
   q(5163, "Are We There, Yeti?", 58, 52, 977)
   q(969, "Luck Be With You", 60, 55)
+  B.elite(969, "the Frostmaul giants")
   q(975, "Cache of Mau'ari", 60, 55, 969)
   q(92859, "Shroud of the Winter Wilds", 60, 55, nil, true)
   quest[92859].optional = true
@@ -1065,6 +1071,7 @@ do
   q(3371, "Dwarven Justice", 55, 40, 3368)
   q(3372, "Release Them", 52, 40, 3371)
   q(3566, "Rise, Obsidion!", 52, 45, 3372)
+  B.elite(3566, "Lathoric the Black and Obsidion")
   q(3377, "Prayer to Elune", 50, 40)
   q(3824, "Gor'tesh the Brute Lord", 53, 48, 3823)
   q(3825, "Ogre Head On A Stick = Party", 53, 48, 3824)
@@ -1332,6 +1339,7 @@ do
   q(6004, "Unfinished Business", 56, 50)
   q(6023, "Unfinished Business", 57, 50, 6004)
   q(6025, "Unfinished Business", 58, 50, 6023)
+  B.elite(6025, "the Scarlet guards of Hearthglen")
   q(4986, "Glyphed Oaken Branch", 56, 51, 4985)
 
   chapter("plaguelands-58", "Plaguelands: Darrowshire's Heroes and Hearthglen", M.epl, 58, 59, {

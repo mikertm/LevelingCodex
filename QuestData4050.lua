@@ -266,6 +266,7 @@ do
   local bootyBay = { bind = "Booty Bay" }
 
   q(543, "The Perenolde Tiara", 40, 30)
+  B.elite(543, "Grel'borg the Miser")
   q(542, "Return to Milton", 38, 20, 540)
   q(3636, "Bring the Light", 42, 39)
   q(1477, "Vital Supplies", 45, 40)
@@ -275,6 +276,7 @@ do
   q(603, "Ansirem's Key", 37, 32, 602)
   q(610, "\"Pretty Boy\" Duncan", 39, 32, 603)
   q(611, "The Curse of the Tides", 40, 32, 610)
+  B.elite(611, "Gazban and the Altar of the Tides murlocs")
   q(600, "Venture Company Mining", 41, 30, 605)
   q(621, "Zanzil's Secret", 44, 35)
   q(617, "Akiris by the Bundle", 43, 38)
