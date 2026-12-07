@@ -21401,6 +21401,30 @@ function S.auctionFarms()
   local owl2 = GF.rate(GF.find("owlbeasts-hinterlands"))
   check(owl2.skin.have, "Skinning 230 skins level 42 owlbeasts")
   MOCK.ns.profSkill = real
+  -- a timed run: the money made and the farm's drops in your bags, only time online
+  check(GF.fitText(dune.f, 46) == "Right for your level" and GF.fitText(dune.f, 60):find("^Grey"), "how a farm fits your level")
+  MOCK.setMoney(10000)
+  MOCK.bags[4338] = 5
+  check(GF.startRun("dunemaul") and GF.run(), "a run starts")
+  MOCK.advance(600)
+  MOCK.bags[4338] = 25
+  MOCK.setMoney(30000)
+  local fig = GF.runFigures()
+  check(fig and fig.seconds >= 590 and (MOCK.minimal or (fig.coin == 20000 and fig.items[1] and fig.items[1].n == 20)),
+    "the run counts the new drops and the money (" .. tostring(fig and fig.seconds) .. ", " .. tostring(fig and fig.coin) .. ")")
+  check(MOCK.minimal or (fig.itemValue == 20 * math.floor(200 * 0.95 + 0.5) and fig.perHour and fig.perHour > 0), "drops at the estimate's price")
+  slash("farm")
+  GF.stopRun()
+  local rec = GF.record("dunemaul")
+  check(not GF.run() and rec and rec.runs == 1 and math.abs(rec.perHour - (fig.perHour or 0)) <= math.max(1, (fig.perHour or 0) / 50),
+    "a stopped run is kept in the farm's record (" .. tostring(rec and rec.perHour) .. ")")
+  check(GF.bestRecord() == "dunemaul", "your best timed farm")
+  check(#GF.rows({ scope = "level", kind = "all", sort = "mine" }) > 0 and GF.rows({ scope = "level", kind = "all", sort = "mine" })[1].key == "dunemaul",
+    "Your runs puts the timed farm first")
+  GF.startRun("dunemaul")
+  MOCK.advance(30)
+  GF.stopRun()
+  check(GF.record("dunemaul").runs == 1, "a run under 2 minutes isn't kept")
   if MOCK.minimal then return end
   MOCK.openAuction()
   MOCK.advance(2)
@@ -21409,7 +21433,16 @@ function S.auctionFarms()
   check(questText(panel, "WHERE TO FARM") and questText(panel, "Dunemaul ogres") and not MOCK.ns.auctionPanel.lastError,
     "the Farms tab (" .. tostring(MOCK.ns.auctionPanel.lastError) .. ")")
   click(panel, "Farm Dunemaul ogres")
-  check(questText(panel, "GOLD AN HOUR") and questText(panel, "Mageweave Cloth"), "a farm's breakdown")
+  check(questText(panel, "GOLD AN HOUR") and questText(panel, "Mageweave Cloth") and questText(panel, "YOUR RUNS")
+    and questText(panel, "YOUR BEST RUN"), "a farm's breakdown and your runs")
+  click(panel, "Start farm run")
+  check(GF.run() and GF.run().key == "dunemaul" and questText(panel, "TIMING"), "Start run from the sheet")
+  MOCK.advance(130)
+  click(panel, "Stop farm run")
+  check(not GF.run() and GF.record("dunemaul").runs == 2 and not MOCK.ns.auctionPanel.lastError, "Stop run from the sheet")
+  click(panel, "Sort Level")
+  click(panel, "Sort Your runs")
+  check(not MOCK.ns.auctionPanel.lastError, "the sort choices")
   click(panel, "Kind Gathering")
   check(not MOCK.ns.auctionPanel.lastError, "the gathering view")
   click(panel, "Farms All levels")

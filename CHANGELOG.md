@@ -1,5 +1,14 @@
 # Leveling Codex
 
+## Unreleased
+
+- **Farms tab overhaul.** The auction house's Farms tab reads like a trading desk now:
+    - **Time your own runs.** Press **Start run** on a farm's sheet when you get there and **Stop run** when you leave. The Codex counts the money you make and the farm's drops in your bags at the same prices as the estimate, so you see what the farm really pays you an hour and how that compares with the estimate. Only time you're online counts. Runs of 2 minutes or more are kept per farm, with your best. `/codex farm` shows the run, `/codex farm stop` ends it.
+    - **Where the gold comes from.** Each farm's gold an hour has a bar split into drops, coin and greys, and hides, and its drops are listed biggest first with an hour's worth of each.
+    - **Fit and freshness.** Each farm says how it fits your level (right for your level, easy, mobs above you), and how old the prices behind it are.
+    - **Ranked list.** Rows are numbered, with a bar against the best farm and your own runs' gold an hour. Sort by gold, by closest level or by your runs.
+    - **New figures** along the top: the run you're timing, your best timed run and how fresh the prices are.
+
 ## v0.38.7
 
 - **Chapters chain into each other.** When you finish the last step of a chapter, the guide moves straight on to the route's next chapter (for example from the Riverglades' Farholde Keep chapter to Sunnyglade) and says so in chat, with no click. It follows the route's order, not your level, so playing a chapter you've outleveled from the start still leads into the next one. At level 60 the end of the guide still shows.

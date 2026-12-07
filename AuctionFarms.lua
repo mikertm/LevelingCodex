@@ -21,6 +21,11 @@ GF.SCOPES = {
   { "Your level", "level", "Farms whose mobs suit your level, and gathering loops for your skill." },
   { "All levels", "all", "Every farm, best gold an hour first." },
 }
+GF.SORTS = {
+  { "Gold", "gold", "Best gold an hour first, by your scans' prices." },
+  { "Level", "level", "The farms whose mobs are closest to your level first." },
+  { "Your runs", "mine", "Farms you've timed first, by your real gold an hour." },
+}
 GF.LEVEL_BELOW = 1   -- a farm opens at its lowest mob level - 1
 GF.LEVEL_ABOVE = 8   -- and stays on your list until its highest mob level + 8
 GF.CUT = 0.05
@@ -129,15 +134,190 @@ function GF.fits(f, L)
   return true
 end
 
+-- How a farm sits against level L: text, colour key ("good"/"easy"/"hard"/"grey"/"gather").
+function GF.fitText(f, L)
+  L = L or myLevel()
+  if f.kind ~= "mobs" then
+    local P = ns.P and f.prof and ns.P[f.prof]
+    return (P and P.name or "Gathering") .. " " .. (tonumber(f.skill) or 1) .. "+", "gather"
+  end
+  local lo, hi = tonumber(f.lo) or 1, tonumber(f.hi) or 60
+  if L < lo - GF.LEVEL_BELOW then return "Mobs " .. (lo - L) .. " levels above you", "hard" end
+  if L < lo then return "Mobs a level above you", "hard" end
+  if L <= hi + 2 then return "Right for your level", "good" end
+  if L <= hi + GF.LEVEL_ABOVE then return "Easy: mobs " .. (L - hi) .. " levels below you", "easy" end
+  return "Grey to you: drops still count, coin less", "grey"
+end
+
+-- Where the gold an hour comes from: { { label, copper, key } } (drops, coin, skin), biggest first.
+function GF.sources(r)
+  local out, drops = {}, 0
+  for _, d in ipairs(r.drops) do drops = drops + (d.total or 0) end
+  if drops > 0 then out[#out + 1] = { "Drops", drops, "drops" } end
+  if (r.coin or 0) > 0 then out[#out + 1] = { "Coin", r.coin, "coin" } end
+  if r.skin and r.skin.have and (r.skin.total or 0) > 0 then out[#out + 1] = { "Skin", r.skin.total, "skin" } end
+  table.sort(out, function(a, b) return a[2] > b[2] end)
+  return out
+end
+
+-- The age in seconds of the oldest price a farm's figure uses, or nil when none is priced.
+function GF.priceAge(r)
+  local a = A()
+  if not a or not a.price then return nil end
+  local now, oldest = tonumber((try(time))) or 0, nil
+  local function look(id)
+    if not id then return end
+    local p = a.price(id)
+    local at = p and tonumber(p.at)
+    if at and at > 0 then oldest = math.max(oldest or 0, now - at) end
+  end
+  for _, d in ipairs(r.drops) do if d.total then look(d.id) end end
+  if r.skin and r.skin.have and r.skin.total then look(r.skin.id) end
+  return oldest
+end
+
+----------------------------------------------------------------------------
+-- Farm runs: time a farm yourself. A run keeps your money and the bag counts of the farm's drops
+-- (and its leather) when it starts; while it runs, what you gained is the new drops at the same
+-- prices as the estimate plus the money you made (coin looted, greys sold, minus repairs). Only time
+-- you're online counts (a 1 s tick), so logging off pauses it. Runs of 2 minutes or more are kept
+-- per farm in LevelingCodexDB.farmLog (runs, time, value, best, last); the run in progress in the
+-- character's saved variables, so a /reload carries on.
+----------------------------------------------------------------------------
+GF.MIN_RUN = 120
+local function charDB() return ns.charDB() end
+local function itemsOf(f)
+  local out = {}
+  for _, d in ipairs(f.drops or {}) do
+    local id = GF.idOf(d[1], d[3])
+    if id then out[#out + 1] = { id = id, name = d[1] } end
+  end
+  if f.skin then
+    local id = GF.idOf(f.skin, GF.SKIN_IDS[f.skin])
+    if id then out[#out + 1] = { id = id, name = f.skin } end
+  end
+  return out
+end
+local function count(id) return tonumber((ns.itemCount and ns.itemCount(id))) or 0 end
+local function money() return tonumber((try(GetMoney))) or 0 end
+
+function GF.run()
+  local r = charDB().farmRun
+  if type(r) ~= "table" or not r.key or not GF.find(r.key) then return nil end
+  return r
+end
+
+-- The live figures of the run: { farm, seconds, items = { { name, id, n, each, total } }, itemValue,
+-- coin, value, perHour (after a minute) }
+function GF.runFigures()
+  local r = GF.run()
+  if not r then return nil end
+  local f = GF.find(r.key)
+  local out = { farm = f, key = r.key, seconds = tonumber(r.secs) or 0, items = {}, itemValue = 0 }
+  for _, it in ipairs(itemsOf(f)) do
+    local n = math.max(0, count(it.id) - (tonumber(r.bags and r.bags[it.id]) or 0))
+    local each = n > 0 and GF.each(it.name, it.id) or nil
+    local total = each and math.floor(n * each + 0.5) or 0
+    out.items[#out.items + 1] = { name = it.name, id = it.id, n = n, each = each, total = total }
+    out.itemValue = out.itemValue + total
+  end
+  out.coin = money() - (tonumber(r.money) or money())
+  out.value = out.itemValue + out.coin
+  if out.seconds >= 60 then out.perHour = math.floor(out.value * 3600 / out.seconds + 0.5) end
+  return out
+end
+
+function GF.startRun(key)
+  local f = GF.find(key)
+  if not f then return false end
+  if GF.run() then GF.stopRun() end
+  local bags = {}
+  for _, it in ipairs(itemsOf(f)) do bags[it.id] = count(it.id) end
+  charDB().farmRun = { key = key, at = tonumber((try(time))) or 0, secs = 0, money = money(), bags = bags }
+  ns.sayAs("auction", "Timing a run at " .. f.name .. ". Farm as usual; Stop run in Auction Codex > Farms (or /codex farm stop) gives your real gold an hour.")
+  return true
+end
+
+-- Ends the run: kept in the farm's record when it ran 2 minutes or more. Returns the figures.
+function GF.stopRun()
+  local fig = GF.runFigures()
+  charDB().farmRun = nil
+  if not fig then return nil end
+  if fig.seconds >= GF.MIN_RUN then
+    local db = ns.db()
+    db.farmLog = type(db.farmLog) == "table" and db.farmLog or {}
+    local rec = type(db.farmLog[fig.key]) == "table" and db.farmLog[fig.key] or {}
+    rec.runs = (tonumber(rec.runs) or 0) + 1
+    rec.seconds = (tonumber(rec.seconds) or 0) + fig.seconds
+    rec.value = (tonumber(rec.value) or 0) + fig.value
+    local ph = math.floor(fig.value * 3600 / fig.seconds + 0.5)
+    rec.best = math.max(tonumber(rec.best) or ph, ph)
+    rec.last = { at = tonumber((try(time))) or 0, seconds = fig.seconds, value = fig.value, perHour = ph }
+    db.farmLog[fig.key] = rec
+    ns.sayAs("auction", fig.farm.name .. ": " .. ns.money(math.max(0, fig.value)) .. " in " .. math.floor(fig.seconds / 60 + 0.5)
+      .. " min, about " .. ns.money(math.max(0, ph)) .. " an hour.")
+  else
+    ns.sayAs("auction", "Run stopped. Runs under " .. (GF.MIN_RUN / 60) .. " minutes aren't kept.")
+  end
+  return fig
+end
+
+-- Your record at a farm: { runs, seconds, value, best, last, perHour } or nil.
+function GF.record(key)
+  local db = ns.db()
+  local rec = type(db.farmLog) == "table" and db.farmLog[key]
+  if type(rec) ~= "table" or not tonumber(rec.seconds) or rec.seconds <= 0 then return nil end
+  rec.perHour = math.floor((tonumber(rec.value) or 0) * 3600 / rec.seconds + 0.5)
+  return rec
+end
+
+-- The best of your own records: key, record (by gold an hour).
+function GF.bestRecord()
+  local db = ns.db()
+  local bk, br
+  for key in pairs(type(db.farmLog) == "table" and db.farmLog or {}) do
+    local rec = GF.find(key) and GF.record(key)
+    if rec and (not br or rec.perHour > br.perHour) then bk, br = key, rec end
+  end
+  return bk, br
+end
+
+function GF.tick(dt)
+  local r = GF.run()
+  if not r then return end
+  if try(UnitIsDeadOrGhost, "player") then return end
+  r.secs = (tonumber(r.secs) or 0) + math.min(5, dt or 1)
+  if math.floor(r.secs) % 5 == 0 then
+    local P = ns.auctionPanel
+    if P and P.shown and P.shown() and P.page() == "farms" then P.refresh() end
+    if ns.refreshTab then ns.refreshTab("gold") end
+  end
+end
+
+function GF.slash(rest)
+  rest = (rest or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+  if rest == "stop" then
+    if not GF.stopRun() then ns.sayAs("auction", "No farm run is being timed.") end
+    return
+  end
+  local fig = GF.runFigures()
+  if fig then
+    ns.sayAs("auction", "Timing " .. fig.farm.name .. ": " .. math.floor(fig.seconds / 60) .. " min, " .. ns.money(math.max(0, fig.value))
+      .. (fig.perHour and (", about " .. ns.money(math.max(0, fig.perHour)) .. " an hour") or "") .. ". /codex farm stop ends it.")
+  else
+    ns.sayAs("auction", "No farm run is being timed: pick a farm in Auction Codex > Farms and press Start run.")
+  end
+end
+
 -- The farms for a choice, best gold an hour first: rows { f, r, fits, why }, info { shown, unpriced,
 -- best, mine }. opts = { scope = "level"/"all", kind = "all"/"mobs"/"gather" }.
 local cache = { key = nil, at = 0 }
 function GF.rows(opts)
   opts = opts or {}
-  local scope, kind = opts.scope or "level", opts.kind or "all"
+  local scope, kind, sort = opts.scope or "level", opts.kind or "all", opts.sort or "gold"
   local L, fac = myLevel(), myFaction()
   local a = A()
-  local key = scope .. "/" .. kind .. "/" .. L .. "/" .. fac .. "/" .. tostring(a and a.version or 0)
+  local key = scope .. "/" .. kind .. "/" .. sort .. "/" .. L .. "/" .. fac .. "/" .. tostring(a and a.version or 0)
   local t = GetTime and GetTime() or 0
   if cache.key == key and t - cache.at < 5 then return cache.rows, cache.info end
   local rows, info = {}, { shown = 0, unpriced = 0, level = L }
@@ -155,6 +335,15 @@ function GF.rows(opts)
   table.sort(rows, function(x, y)
     local xa, ya = (x.r.needs == nil) and x.fits, (y.r.needs == nil) and y.fits
     if xa ~= ya then return xa end
+    if sort == "level" then
+      local dx = math.abs(L - ((tonumber(x.f.lo) or 1) + (tonumber(x.f.hi) or 1)) / 2)
+      local dy = math.abs(L - ((tonumber(y.f.lo) or 1) + (tonumber(y.f.hi) or 1)) / 2)
+      if dx ~= dy then return dx < dy end
+    elseif sort == "mine" then
+      local rx, ry = GF.record(x.f.key), GF.record(y.f.key)
+      if (rx ~= nil) ~= (ry ~= nil) then return rx ~= nil end
+      if rx and ry and rx.perHour ~= ry.perHour then return rx.perHour > ry.perHour end
+    end
     if x.r.perHour ~= y.r.perHour then return x.r.perHour > y.r.perHour end
     return x.f.key < y.f.key
   end)
@@ -213,6 +402,12 @@ function GF.renderGoldSection(y)
   local title = "GOLD FARMS FOR LEVEL " .. myLevel()
   if K then K.label(U, title, 14, y, W - 28) else U.T(title, 14, y, W - 28, "label", C.gold) end
   y = y + 20
+  local fig = GF.runFigures()
+  if fig then
+    U.T("Timing " .. fig.farm.name .. ": " .. math.floor(fig.seconds / 60) .. " min, " .. ns.money(math.max(0, fig.value))
+      .. (fig.perHour and (", about " .. ns.money(math.max(0, fig.perHour)) .. " an hour") or ""), 14, y, W - 28, "body", C.gold)
+    y = y + 18
+  end
   local rows = GF.rows({ scope = "level", kind = "all" })
   local shown = 0
   for _, row in ipairs(rows) do
@@ -221,12 +416,14 @@ function GF.renderGoldSection(y)
       shown = shown + 1
       local f, r = row.f, row.r
       U.T(f.name .. "  -  " .. f.zone, 14, y, W - 28 - 120, "body", C.light)
+      local rec = GF.record(f.key)
       U.T((r.perHour > 0 and ("about " .. ns.money(r.perHour) .. " an hour") or "no prices yet"), W - 14 - 160, y, 160, "small",
         C.gold, "RIGHT")
       y = y + 16
       local items = {}
       for _, d in ipairs(r.drops) do items[#items + 1] = d.name end
-      y = y + U.T("Levels " .. f.lo .. "-" .. f.hi .. ", " .. f.where .. ". " .. table.concat(items, ", ") .. ".", 14, y, W - 28, "small", C.dim) + 6
+      y = y + U.T("Levels " .. f.lo .. "-" .. f.hi .. ", " .. f.where .. ". " .. table.concat(items, ", ") .. "."
+        .. (rec and (" Your runs: " .. ns.money(math.max(0, rec.perHour)) .. " an hour.") or ""), 14, y, W - 28, "small", C.dim) + 6
     end
   end
   if shown == 0 then
@@ -243,11 +440,17 @@ function ns.startAuctionFarms()
     GF.added = true
     ns.gold.addSection(5, GF.renderGoldSection)
   end
+  if not GF.ticking and ns.every then
+    GF.ticking = true
+    ns.every(1, function() GF.tick(1) end)
+  end
 end
 
 function ns.auctionFarmsDebugLines()
   local rows, info = GF.rows({ scope = "level", kind = "all" })
   local b = info.best
+  local fig = GF.runFigures()
   return { "gold farms: " .. #(ns.GOLD_FARMS or {}) .. " in the data, " .. info.shown .. " for level " .. info.level
-    .. (b and (", best " .. b.f.key .. " " .. ns.money(b.r.perHour) .. "/h") or "") .. ", " .. info.unpriced .. " with unpriced items" }
+    .. (b and (", best " .. b.f.key .. " " .. ns.money(b.r.perHour) .. "/h") or "") .. ", " .. info.unpriced .. " with unpriced items"
+    .. (fig and (", timing " .. fig.key .. " " .. math.floor(fig.seconds) .. " s, " .. fig.value .. "c") or "") }
 end

@@ -236,6 +236,8 @@ SlashCmdList.LEVELINGCODEX = function(msg)
     if ns.bagSort then ns.bagSort.slash() end
   elseif cmd == "shop" then
     if ns.auctionShop then ns.auctionShop.slash(rawRest) end
+  elseif cmd == "farm" then
+    if ns.auctionFarms then ns.auctionFarms.slash(rawRest) end
   elseif cmd == "add" then
     local S = ns.journey.social
     if rawRest ~= "" then
@@ -285,7 +287,7 @@ SlashCmdList.LEVELINGCODEX = function(msg)
       "/codex equip - equip the gear upgrade the Codex suggests from your bags; /codex equip reset - show skipped upgrades again.",
       "/codex find [repair, vendor, innkeeper, mailbox, trainer...] - the arrow leads to the nearest one; /codex find back - back to your step.",
       "/codex holidays - which holidays with a guide are on today (Quests > Guides > Holidays).",
-      "/codex way - point the arrow at the trainer or vendor a profession card named. /codex shop [add <name> [count] | clear] - your auction shopping list.",
+      "/codex way - point the arrow at the trainer or vendor a profession card named. /codex shop [add <name> [count] | clear] - your auction shopping list. /codex farm [stop] - the farm run you're timing.",
       "/codex mail - take all at a mailbox. /codex sort - clean up your bags. /codex add [name], /codex sign, /codex camp - your journey.",
       "/codex minimap, /codex banner, /codex quiet - the minimap button, the level-up banner and chat lines on or off. /codex reset - put the window and banner back.",
       "/codex packs, /codex tabs - guide packs and other addons' tabs. /codex test - a test banner. /codex debug - a report for bug reports.",

@@ -3471,71 +3471,179 @@ function pages.crafting(W, top, H)
   craftDetail(sel, rx, y, rw, bottom - y)
 end
 
--- Farms: where to farm gold at your level (AuctionFarms.lua).
+-- Farms: where to farm gold at your level (AuctionFarms.lua). A trading-desk look: a strip of
+-- figures (your run, the best farms, your best timed run, how fresh the prices are), the ranked list
+-- with a bar against the top farm, and the farm's sheet: the estimate split by source, the drops
+-- with their share, and YOUR RUNS (Start run / Stop run times a farm with your real loot).
 local KIND_COLOR = { mobs = RED, ore = ORANGE, herbs = GREEN, fish = CYAN }
 local KIND_TAG = { mobs = "MOBS", ore = "MINING", herbs = "HERBS", fish = "FISHING" }
-local function farmOpts() return { scope = view.farmScope or "level", kind = view.farmKind or "all" } end
+local FIT_COLOR = { good = GREEN, easy = MINT, hard = ORANGE, grey = { 0.6, 0.6, 0.6 }, gather = CYAN }
+local SOURCE_COLOR = { drops = GREEN, coin = { 1, 0.82, 0.2 }, skin = ORANGE }
+local function farmOpts() return { scope = view.farmScope or "level", kind = view.farmKind or "all", sort = view.farmSort or "gold" } end
+local function hexOf(c) return string.format("|cff%02x%02x%02x", math.floor(c[1] * 255), math.floor(c[2] * 255), math.floor(c[3] * 255)) end
+local function spanText(s)
+  s = math.floor(tonumber(s) or 0)
+  if s < 60 then return s .. " s" end
+  local h, m = math.floor(s / 3600), math.floor(s / 60) % 60
+  if h > 0 then return h .. " h" .. (m > 0 and (" " .. m .. " min") or "") end
+  return m .. " min"
+end
+local function ageText(s)
+  if not s then return "no prices" end
+  if s < 3600 then return "fresh" end
+  if s < 86400 then return math.floor(s / 3600) .. " h old" end
+  return math.floor(s / 86400) .. (s < 172800 and " day old" or " days old")
+end
+local function perUnit(each)
+  if each >= 1 then return string.format("%.1f", each) end
+  return math.floor(each * 100 + 0.5) .. "%"
+end
+
+-- YOUR RUNS at the foot of the sheet: the live run, or your record and Start run.
+local function farmRuns(f, r, x, y, w)
+  local GF = ns.auctionFarms
+  rect(x + 14, y, w - 28, 1, { ns.C.gold[1], ns.C.gold[2], ns.C.gold[3], 0.25 }, "ARTWORK")
+  text("YOUR RUNS", x + 14, y + 8, 140, "dim", ns.C.gold)
+  local mine = GF.yours(f)
+  local zoneLine
+  if mine and mine.perHour then
+    zoneLine = "Coin you looted in " .. Q.plain(mine.zone) .. ": " .. ns.money(mine.perHour) .. " an hour over " .. spanText(mine.seconds) .. " (coin only)."
+  elseif mine and mine.total > 0 then
+    zoneLine = "You've spent " .. spanText(mine.total) .. " in " .. Q.plain(mine.zone) .. "; the coin you loot there counts from now on."
+  end
+  hit(x + 14, y + 6, 120, 14, "Your runs",
+    "Start run when you reach the farm and Stop run when you leave: the Codex counts the money you make and the farm's drops in your bags, at the same prices as the estimate. Only time online counts."
+      .. (zoneLine and ("\n\n" .. zoneLine) or ""))
+  local fig = GF.runFigures()
+  local bw = 110
+  local tx, tw = x + 14, w - 28 - bw - 10
+  if fig and fig.key == f.key then
+    local ph = fig.perHour
+    text((ph and (ns.money(math.max(0, ph)) .. " an hour") or "Timing...") , tx, y + 24, tw, "head", ph and (ph >= r.perHour and GREEN or ORANGE) or CYAN)
+    text(spanText(fig.seconds) .. "  -  " .. ns.money(math.max(0, fig.value)) .. " so far (" .. ns.money(math.max(0, fig.itemValue)) .. " in drops, "
+      .. signed(fig.coin) .. " money)", tx, y + 42, tw, "dim", ns.C.light)
+    local vs = ph and r.perHour > 0 and math.floor((ph - r.perHour) * 100 / r.perHour + 0.5)
+    text(vs and ((vs >= 0 and "+" or "") .. vs .. "% against the estimate") or "Figures show after a minute.", tx, y + 56, tw, "dim",
+      vs and (vs >= 0 and GREEN or ORANGE) or ns.C.dim)
+    button("Stop run", x + w - 14 - bw, y + 26, bw, function() GF.stopRun() end,
+      { style = "danger", label = "Stop farm run", tip = "Stop run", tipText = "Ends the run and keeps it in this farm's record (runs of 2 minutes or more)." })
+    return
+  end
+  local rec = GF.record(f.key)
+  if rec then
+    text(ns.money(math.max(0, rec.perHour)) .. " an hour", tx, y + 24, tw, "head", rec.perHour >= r.perHour and GREEN or ORANGE)
+    text(rec.runs .. (rec.runs == 1 and " run, " or " runs, ") .. spanText(rec.seconds) .. "  -  best " .. ns.money(math.max(0, tonumber(rec.best) or 0))
+      .. " an hour", tx, y + 42, tw, "dim", ns.C.light)
+    local vs = r.perHour > 0 and math.floor((rec.perHour - r.perHour) * 100 / r.perHour + 0.5)
+    text(vs and ((vs >= 0 and "+" or "") .. vs .. "% against the estimate") or (zoneLine or ""), tx, y + 56, tw, "dim",
+      vs and (vs >= 0 and GREEN or ORANGE) or ns.C.dim)
+  else
+    text("Not timed yet", tx, y + 24, tw, "head", ns.C.dim)
+    text("Start run when you get there to see what it really pays you.",
+      tx, y + 42, tw, "dim", ns.C.dim, nil, true)
+  end
+  local other = fig and fig.farm
+  button(other and "Time this one" or "Start run", x + w - 14 - bw, y + 26, bw, function() GF.startRun(f.key) end,
+    { style = "emerald", label = "Start farm run", tip = "Start run",
+      tipText = (other and ("Stops the run at " .. Q.plain(other.name) .. " first. ") or "") .. "Times a run here from now: your money and the farm's drops in your bags." })
+end
+
 local function farmDetail(row, x, y, w, h)
   card(x, y, w, h, "THE FARM", row and row.f.zone or nil)
   if not row then
-    text("Pick a farm on the left to see its drops, what each is worth and how your own time there compares.", x + 14, y + 38, w - 28, "small", ns.C.dim, nil, true)
+    text("Pick a farm on the left to see where its gold comes from, what each drop is worth and what your own runs there made.", x + 14, y + 38, w - 28, "small", ns.C.dim, nil, true)
     return
   end
+  local GF = ns.auctionFarms
   local f, r = row.f, row.r
+  local bottom = y + h
   text(Q.plain(f.name), x + 14, y + 36, w - 28 - 74, "head", ns.C.light)
   pill(KIND_TAG[f.kind] or "FARM", x + w - 14 - 66, y + 36, 66, KIND_COLOR[f.kind] or ns.C.gold)
-  local cy = y + 56
-  cy = cy + text("Levels " .. f.lo .. "-" .. f.hi .. ". " .. Q.plain(f.where) .. ".", x + 14, cy, w - 28, "small", ns.C.dim, nil, true) + 6
+  local fit, fk = GF.fitText(f)
+  text(fit .. "|cff9a9a9a  -  levels " .. f.lo .. "-" .. f.hi .. "|r", x + 14, y + 54, w - 28, "small", FIT_COLOR[fk] or ns.C.light)
+  local cy = y + 70
+  if r.needs then cy = cy + text(r.needs .. ": the estimate counts it once you have it.", x + 14, cy, w - 28, "dim", ORANGE, nil, true) + 2 end
+  cy = cy + text(Q.plain(f.where) .. "." .. (f.note and (" " .. Q.plain(f.note)) or ""), x + 14, cy, w - 28, "dim", ns.C.dim, nil, true) + 6
+  -- the figure: gold an hour, and a bar split by where it comes from
+  rect(x + 14, cy, w - 28, 44, { 0.02, 0.03, 0.05, 0.9 }, "BORDER")
+  rect(x + 14, cy, 2, 44, GREEN, "ARTWORK")
+  text("GOLD AN HOUR (ESTIMATE)", x + 22, cy + 5, w - 40, "dim", ns.C.dim)
+  text(r.perHour > 0 and ns.money(r.perHour) or "no prices yet", x + 22, cy + 3, w - 44, "head", r.perHour > 0 and GREEN or ns.C.dim, "RIGHT")
+  local src = GF.sources(r)
+  local bx, bwid = x + 22, w - 44
+  rect(bx, cy + 22, bwid, 6, { 0, 0, 0, 0.5 })
+  local total, off = 0, 0
+  for _, e in ipairs(src) do total = total + e[2] end
+  local legend = {}
+  for i, e in ipairs(src) do
+    local pw = i == #src and (bwid - off) or math.floor(bwid * e[2] / total)
+    if pw > 0 then rect(bx + off, cy + 22, pw, 6, SOURCE_COLOR[e[3]] or ns.C.accent, "BORDER") end
+    off = off + pw
+    legend[#legend + 1] = hexOf(SOURCE_COLOR[e[3]] or ns.C.accent) .. e[1] .. "|r " .. shortMoney(e[2])
+  end
+  text(#legend > 0 and table.concat(legend, "   ") or "Nothing priced yet: Check prices (top right).", bx, cy + 31, bwid, "dim", ns.C.light)
+  local split = {}
+  for _, e in ipairs(src) do split[#split + 1] = e[1] .. ": " .. ns.money(e[2]) .. " (" .. math.floor(e[2] * 100 / math.max(1, total) + 0.5) .. "%)" end
+  hit(x + 14, cy, w - 28, 44, "Gold an hour",
+    (#split > 0 and (table.concat(split, "\n") .. "\n\n") or "") .. "Drops at your scans' prices after the 5% cut (or a vendor's, when more), coin and greys estimated by mob level, hides with Skinning.")
+  cy = cy + 52
+  -- the drops: what one kill (node, cast) gives, an hour of them, and what that's worth
   local unit = f.kind == "mobs" and "kills" or (f.kind == "fish" and "casts" or "nodes")
-  local per = f.kind == "mobs" and "DROPS A KILL" or (f.kind == "fish" and "A CAST" or "A NODE")
-  text(per, x + 14, cy, w - 28, "dim", ns.C.gold)
-  text("AN HOUR (" .. f.kills .. " " .. unit .. ")", x + w - 14 - 160, cy, 160, "dim", ns.C.gold, "RIGHT")
-  cy = cy + 16
-  for i, d in ipairs(r.drops) do
-    if cy + 16 > y + h - 110 then break end
-    local each = f.drops[i] and f.drops[i][2] or 0
-    framedIcon(d.id, d.id and itemIcon(d.id) or "INV_Misc_QuestionMark", x + 14, cy - 1, 14)
-    text(Q.plain(d.name) .. "  |cff9a9a9a" .. (each >= 1 and string.format("%.1f", each) or (math.floor(each * 100 + 0.5) .. "%")) .. "|r",
-      x + 32, cy, w - 28 - 178, "small", ns.C.light)
-    text(d.total and (math.floor(d.units + 0.5) .. " = " .. ns.money(d.total)) or (math.floor(d.units + 0.5) .. ", no price"),
-      x + w - 14 - 160, cy, 160, "small", d.total and ns.C.light or ORANGE, "RIGHT")
-    if d.id then hit(x + 14, cy - 2, w - 28, 16, Q.plain(d.name),
+  local per = f.kind == "mobs" and "A KILL" or (f.kind == "fish" and "A CAST" or "A NODE")
+  local runTop = bottom - 82
+  text("DROP", x + 14, cy, 120, "dim", ns.C.gold)
+  text(per, x + w - 14 - 168, cy, 46, "dim", ns.C.gold, "RIGHT")
+  text("AN HOUR", x + w - 14 - 118, cy, 46, "dim", ns.C.gold, "RIGHT")
+  text("WORTH", x + w - 14 - 68, cy, 68, "dim", ns.C.gold, "RIGHT")
+  hit(x + w - 14 - 118, cy - 2, 118, 14, "An hour", "About " .. f.kills .. " " .. unit .. " an hour; worth = after the 5% auction cut, or what a vendor pays when that's more.")
+  cy = cy + 15
+  local drops = {}
+  for i, d in ipairs(r.drops) do drops[#drops + 1] = { d = d, each = f.drops[i] and f.drops[i][2] or 0 } end
+  table.sort(drops, function(a2, b2) return (a2.d.total or -1) > (b2.d.total or -1) end)
+  local dropSum = 0
+  for _, e in ipairs(drops) do dropSum = dropSum + (e.d.total or 0) end
+  local extra = (r.coin > 0 and 1 or 0) + (r.skin and 1 or 0)
+  for i, e in ipairs(drops) do
+    if cy + 18 + extra * 15 + 16 > runTop then
+      text("+ " .. (#drops - i + 1) .. " more (the list on the left counts them)", x + 14, cy, w - 28, "dim", ns.C.dim)
+      cy = cy + 15
+      break
+    end
+    local d = e.d
+    if d.total and dropSum > 0 then rect(x + 14, cy - 1, math.max(1, math.floor((w - 28) * d.total / dropSum)), 17, { GREEN[1], GREEN[2], GREEN[3], 0.08 }, "BORDER") end
+    framedIcon(d.id, d.id and itemIcon(d.id) or "INV_Misc_QuestionMark", x + 16, cy, 14)
+    text(Q.plain(d.name), x + 36, cy + 1, w - 14 - 172 - 36, "small", ns.C.light)
+    text(perUnit(e.each), x + w - 14 - 168, cy + 1, 46, "small", ns.C.dim, "RIGHT")
+    text(tostring(math.floor(d.units + 0.5)), x + w - 14 - 118, cy + 1, 46, "small", ns.C.light, "RIGHT")
+    text(d.total and shortMoney(d.total) or "no price", x + w - 14 - 68, cy + 1, 68, "small", d.total and ns.C.light or ORANGE, "RIGHT")
+    if d.id then hit(x + 14, cy - 1, w - 28, 17, Q.plain(d.name),
       (d.each and ((d.how == "vendor" and "A vendor pays " or "Sells for about ") .. ns.money(d.each) .. " each"
         .. (d.how == "vendor" and "" or " after the 5% cut")) or "No price yet: Check prices (top right) searches it.") .. "\nClick to chart it.",
       function() chartItem(d.id, "movers") end, "Chart " .. Q.plain(d.name)) end
-    cy = cy + 16
+    cy = cy + 18
   end
-  rect(x + 14, cy + 2, w - 28, 1, { ns.C.gold[1], ns.C.gold[2], ns.C.gold[3], 0.25 }, "ARTWORK")
-  cy = cy + 8
-  local function line(l, v, col)
-    text(l, x + 14, cy, w - 28 - 160, "small", ns.C.dim)
-    text(v, x + w - 14 - 160, cy, 160, "small", col or ns.C.light, "RIGHT")
+  if r.coin > 0 then
+    text(f.humanoid and (f.greys and "Coin (estimate)" or "Coin and greys (estimate)") or "Grey items (estimate)", x + 36, cy, w - 28 - 120, "small", ns.C.dim)
+    text(shortMoney(r.coin), x + w - 14 - 68, cy, 68, "small", ns.C.light, "RIGHT")
+    hit(x + 14, cy - 1, w - 28, 15, "Coin and greys", "Estimated from the mobs' level: money humanoids drop and grey items a vendor buys.")
     cy = cy + 15
   end
-  if f.kind == "mobs" and r.coin > 0 then
-    line(f.humanoid and (f.greys and "Coin (estimate)" or "Coin and greys (estimate)") or "Grey items (estimate)", ns.money(r.coin))
-  end
   if r.skin then
-    line("With Skinning " .. r.skin.skill .. ": " .. Q.plain(r.skin.name), r.skin.total and ((r.skin.have and "" or "+") .. ns.money(r.skin.total)) or "no price",
-      r.skin.have and ns.C.light or ns.C.dim)
+    local sk = r.skin
+    text("Skinning " .. sk.skill .. ": " .. Q.plain(sk.name) .. (sk.have and "" or (sk.rank and ("  (you have " .. sk.rank .. ")") or "  (not learned)")),
+      x + 36, cy, w - 28 - 120, "small", sk.have and ns.C.dim or ORANGE)
+    text(sk.total and ((sk.have and "" or "+") .. shortMoney(sk.total)) or "no price", x + w - 14 - 68, cy, 68, "small", sk.have and ns.C.light or ns.C.dim, "RIGHT")
+    hit(x + 14, cy - 1, w - 28, 15, "Skinning", sk.have and "One hide a kill, counted in the estimate."
+      or ("Not counted: one hide a kill needs Skinning " .. sk.skill .. ". With it the farm pays this much more an hour."))
+    cy = cy + 15
   end
-  text("GOLD AN HOUR", x + 14, cy + 4, 140, "dim", ns.C.dim)
-  text(r.perHour > 0 and ("about " .. ns.money(r.perHour)) or "no prices yet", x + 14 + 110, cy, w - 28 - 110, "head",
-    r.perHour > 0 and GREEN or ns.C.dim, "RIGHT")
-  cy = cy + 22
-  local mine = ns.auctionFarms.yours(f)
-  local check
-  if mine and mine.perHour then
-    check = "Your own time in " .. Q.plain(mine.zone) .. ": " .. ns.money(mine.perHour) .. " coin looted an hour over "
-      .. math.floor(mine.seconds / 60 + 0.5) .. " min (coin only; items not counted)."
-  elseif mine and mine.total > 0 then
-    check = "You've spent " .. math.floor(mine.total / 60 + 0.5) .. " min in " .. Q.plain(mine.zone) .. ": the coin you loot there is counted from now on."
-  else
-    check = "Farm here a while and your own coin an hour shows here, to check the estimate."
+  local age = GF.priceAge(r)
+  local stale = r.unpriced > 0 or not age or age >= 86400
+  if cy + 14 <= runTop then
+    text("Prices: your scans, " .. ageText(age) .. (r.unpriced > 0 and (", " .. r.unpriced .. " drop" .. (r.unpriced == 1 and "" or "s") .. " unpriced") or "")
+      .. (stale and ". Check prices (top right) refreshes them." or "."), x + 14, cy + 2, w - 28, "dim", stale and ORANGE or ns.C.dim)
   end
-  if r.needs then check = r.needs .. ". " .. check end
-  if f.note then check = Q.plain(f.note) .. " " .. check end
-  text(check, x + 14, cy, w - 28, "small", r.needs and ORANGE or ns.C.dim, nil, true)
+  farmRuns(f, r, x, runTop, w)
 end
 
 function pages.farms(W, top, H)
@@ -3552,48 +3660,80 @@ function pages.farms(W, top, H)
   local y = top + 30
   local rows, info = GF.rows(opts)
   local b, bm, bg = info.best, info.bestMobs, info.bestGather
+  local fig = GF.runFigures()
+  local first
+  if fig then
+    first = { "TIMING", fig.perHour and (shortMoney(math.max(0, fig.perHour)) .. "/h") or spanText(fig.seconds), Q.plain(fig.farm.name), CYAN,
+      "Your farm run: " .. spanText(fig.seconds) .. ", " .. ns.money(math.max(0, fig.value)) .. " so far. Click to open it.",
+      function() view.farmSel = fig.key end }
+  else
+    first = { "YOUR LEVEL", tostring(info.level), info.shown .. (info.shown == 1 and " farm" or " farms") .. " listed", ns.C.gold,
+      "Farms open from one level under their mobs and stay listed until eight levels over them." }
+  end
+  local rk, rrec = GF.bestRecord()
+  local rf = rk and GF.find(rk)
+  local bAge = b and GF.priceAge(b.r)
   statStrip(16, y, W - 32, 40, {
-    { "YOUR LEVEL", tostring(info.level), info.shown .. (info.shown == 1 and " farm" or " farms") .. " listed", ns.C.gold,
-      "Farms open from one level under their mobs and stay listed until eight levels over them." },
+    first,
     { "BEST FARM", b and shortMoney(b.r.perHour) .. "/h" or "--", b and Q.plain(b.f.name) or nil, b and GREEN or ns.C.dim,
       "The most gold an hour you can farm now, by your scans' prices.", b and function() view.farmSel = b.key end },
     { "BEST MOBS", bm and shortMoney(bm.r.perHour) .. "/h" or "--", bm and Q.plain(bm.f.zone) or nil, bm and RED or ns.C.dim,
       "The best killing farm for your level.", bm and function() view.farmSel = bm.key end },
-    { "BEST GATHERING", bg and shortMoney(bg.r.perHour) .. "/h" or "--", bg and Q.plain(bg.f.name) or "needs a gathering skill", bg and GREEN or ns.C.dim,
+    { "BEST GATHERING", bg and shortMoney(bg.r.perHour) .. "/h" or "--", bg and Q.plain(bg.f.name) or "needs a skill", bg and GREEN or ns.C.dim,
       "The best mining, herb or fishing loop your skills allow.", bg and function() view.farmSel = bg.key end },
-    { "UNPRICED", tostring(info.unpriced), info.unpriced > 0 and "Check prices (top right)" or "all priced", info.unpriced > 0 and ORANGE or MINT,
-      "Farms with drops your scans haven't priced yet: their gold an hour leaves those out." },
+    { "YOUR BEST RUN", rrec and (shortMoney(math.max(0, rrec.perHour)) .. "/h") or "--", rf and Q.plain(rf.name) or "none timed", rrec and MINT or ns.C.dim,
+      "Your best timed farm, by the gold an hour your runs there made. Start run on a farm's sheet times one.",
+      rk and function() view.farmSel = rk; view.farmScope = "all" end },
+    { "PRICES", info.unpriced > 0 and (info.unpriced .. " unpriced") or ageText(bAge), info.unpriced > 0 and "Check prices" or "best farm",
+      (info.unpriced > 0 or not bAge or bAge >= 86400) and ORANGE or MINT,
+      "How fresh the prices behind the estimates are. Farms with unpriced drops leave those out of their gold an hour: Check prices (top right) searches them." },
   })
   y = y + 48
-  local lw = math.floor((W - 48) * 0.55)
+  local lw = math.floor((W - 48) * 0.52)
   local rw = W - 48 - lw
   local rx = 16 + lw + 16
   card(16, y, lw, bottom - y, "WHERE TO FARM", nil)
+  local slabels, slit, stips = {}, nil, {}
+  for i, e in ipairs(GF.SORTS) do slabels[i] = e[1]; stips[i] = e[3]; if e[2] == opts.sort then slit = i end end
+  proPills(16 + lw - 12 - 186, y + 6, 186, 18, slabels, slit, function(i) view.farmSort = GF.SORTS[i][2]; offsets.farms = 0 end, "Sort ", stips)
   local sel
   for _, row in ipairs(rows) do if row.key == view.farmSel then sel = row end end
   sel = sel or rows[1]
+  local topPH = 0
+  for _, row in ipairs(rows) do if not row.r.needs and row.fits then topPH = math.max(topPH, row.r.perHour) end end
+  if topPH == 0 then for _, row in ipairs(rows) do topPH = math.max(topPH, row.r.perHour) end end
   if #rows == 0 then
     text(opts.scope == "level" and "No farm on the list suits your level yet: killing farms start at level 11, gathering loops sooner with the profession. Pick All levels to see them all." or "No farms for this choice.",
       30, y + 40, lw - 28, "small", ns.C.dim, nil, true)
   else
-    list("farms", rows, 22, y + 32, lw - 12, 30, bottom - y - 38, function(row, ix, iy, iw)
+    list("farms", rows, 22, y + 34, lw - 12, 32, bottom - y - 40, function(row, ix, iy, iw, n)
       local f, r = row.f, row.r
       local on = sel and row.key == sel.key
       local dim = r.needs or not row.fits
-      if on then rect(ix, iy, iw, 28, { ns.C.gold[1], ns.C.gold[2], ns.C.gold[3], 0.13 }) end
-      rect(ix, iy + 2, 3, 24, KIND_COLOR[f.kind] or ns.C.gold, "ARTWORK")
+      local timing = fig and fig.key == f.key
+      if on then rect(ix, iy, iw, 30, { ns.C.gold[1], ns.C.gold[2], ns.C.gold[3], 0.13 }) end
+      rect(ix, iy + 2, 3, 26, KIND_COLOR[f.kind] or ns.C.gold, "ARTWORK")
+      text(tostring(n), ix + 5, iy + 9, 18, "dim", n <= 3 and ns.C.gold or ns.C.dim, "CENTER")
       local first = f.drops[1] and r.drops[1]
-      framedIcon(first and first.id, first and first.id and itemIcon(first.id) or "INV_Misc_QuestionMark", ix + 8, iy + 4, 20)
-      local nameW = iw - 36 - 170
-      text(Q.plain(f.name), ix + 36, iy + 2, nameW, "small", dim and ns.C.dim or ns.C.light)
-      text(Q.plain(f.zone) .. "  " .. f.lo .. "-" .. f.hi .. (r.needs and ("  - " .. r.needs) or ""), ix + 36, iy + 15, nameW, "dim",
-        r.needs and ORANGE or ns.C.dim)
-      pill(KIND_TAG[f.kind] or "FARM", ix + iw - 166, iy + 6, 58, KIND_COLOR[f.kind] or ns.C.gold)
-      text(r.perHour > 0 and (shortMoney(r.perHour) .. "/h") or "--", ix + iw - 104, iy + 7, 100, "small",
+      framedIcon(first and first.id, first and first.id and itemIcon(first.id) or "INV_Misc_QuestionMark", ix + 26, iy + 5, 20)
+      local nameW = iw - 54 - 172
+      text(Q.plain(f.name), ix + 54, iy + 3, nameW, "small", dim and ns.C.dim or ns.C.light)
+      local rec = GF.record(f.key)
+      local sub = Q.plain(f.zone) .. "  " .. f.lo .. "-" .. f.hi
+      if r.needs then sub = sub .. "  |cffff9933" .. r.needs .. "|r"
+      elseif rec then sub = sub .. "  " .. hexOf(MINT) .. "you " .. shortMoney(math.max(0, rec.perHour)) .. "/h|r" end
+      text(sub, ix + 54, iy + 16, nameW, "dim", ns.C.dim)
+      if timing then pill("TIMING", ix + iw - 168, iy + 7, 58, CYAN)
+      else pill(KIND_TAG[f.kind] or "FARM", ix + iw - 168, iy + 7, 58, KIND_COLOR[f.kind] or ns.C.gold) end
+      text(r.perHour > 0 and (shortMoney(r.perHour) .. "/h") or "--", ix + iw - 104, iy + 3, 100, "small",
         r.perHour > 0 and (dim and ns.C.dim or GREEN) or ns.C.dim, "RIGHT")
-      hit(ix, iy, iw, 28, Q.plain(f.name),
-        Q.plain(f.zone) .. ", levels " .. f.lo .. "-" .. f.hi .. ". About " .. ns.money(r.perHour) .. " an hour"
-          .. (r.unpriced > 0 and (" (" .. r.unpriced .. " drop" .. (r.unpriced == 1 and "" or "s") .. " not priced yet)") or "") .. ". Click for the breakdown.",
+      if r.perHour > 0 and topPH > 0 then bar(ix + iw - 104, iy + 20, 100, 4, r.perHour / topPH, dim and { 0.45, 0.45, 0.45 } or GREEN) end
+      local fit = GF.fitText(f)
+      hit(ix, iy, iw, 30, Q.plain(f.name),
+        Q.plain(f.zone) .. ", levels " .. f.lo .. "-" .. f.hi .. ". " .. fit .. ".\nAbout " .. ns.money(r.perHour) .. " an hour"
+          .. (r.unpriced > 0 and (" (" .. r.unpriced .. " drop" .. (r.unpriced == 1 and "" or "s") .. " not priced yet)") or "") .. "."
+          .. (rec and ("\nYour runs: " .. ns.money(math.max(0, rec.perHour)) .. " an hour over " .. spanText(rec.seconds) .. ".") or "")
+          .. "\nClick for the breakdown.",
         function() view.farmSel = row.key end, "Farm " .. Q.plain(f.name))
     end)
   end
