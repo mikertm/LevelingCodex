@@ -3520,11 +3520,17 @@ local function farmRuns(f, r, x, y, w)
   if fig and fig.key == f.key then
     local ph = fig.perHour
     text((ph and (ns.money(math.max(0, ph)) .. " an hour") or "Timing...") , tx, y + 24, tw, "head", ph and (ph >= r.perHour and GREEN or ORANGE) or CYAN)
-    text(spanText(fig.seconds) .. "  -  " .. ns.money(math.max(0, fig.value)) .. " so far (" .. ns.money(math.max(0, fig.itemValue)) .. " in drops, "
-      .. signed(fig.coin) .. " money)", tx, y + 42, tw, "dim", ns.C.light)
+    text(spanText(fig.seconds) .. ": " .. shortMoney(math.max(0, fig.value)) .. " so far (drops " .. shortMoney(math.max(0, fig.itemValue))
+      .. ", money " .. signed(fig.coin) .. ")", tx, y + 42, tw, "dim", ns.C.light)
     local vs = ph and r.perHour > 0 and math.floor((ph - r.perHour) * 100 / r.perHour + 0.5)
     text(vs and ((vs >= 0 and "+" or "") .. vs .. "% against the estimate") or "Figures show after a minute.", tx, y + 56, tw, "dim",
       vs and (vs >= 0 and GREEN or ORANGE) or ns.C.dim)
+    if (fig.away or 0) >= 60 then
+      text("Away from the farm " .. spanText(fig.away) .. ": the run stops itself after " .. math.floor(GF.AWAY_STOP / 60) .. " min away.",
+        tx, y + 72, w - 28, "dim", ORANGE)
+    elseif (fig.lost or 0) > 0 then
+      text(spanText(fig.lost) .. " away from the farm isn't counted.", tx, y + 72, w - 28, "dim", ns.C.dim)
+    end
     button("Stop run", x + w - 14 - bw, y + 26, bw, function() GF.stopRun() end,
       { style = "danger", label = "Stop farm run", tip = "Stop run", tipText = "Ends the run and keeps it in this farm's record (runs of 2 minutes or more)." })
     return
@@ -3537,6 +3543,27 @@ local function farmRuns(f, r, x, y, w)
     local vs = r.perHour > 0 and math.floor((rec.perHour - r.perHour) * 100 / r.perHour + 0.5)
     text(vs and ((vs >= 0 and "+" or "") .. vs .. "% against the estimate") or (zoneLine or ""), tx, y + 56, tw, "dim",
       vs and (vs >= 0 and GREEN or ORANGE) or ns.C.dim)
+    -- the last runs, newest first, each coloured against the estimate
+    local recent = GF.recent(f.key)
+    if #recent > 0 then
+      local parts, rows = {}, {}
+      for _, run in ipairs(recent) do
+        local ph2 = tonumber(run.perHour) or 0
+        parts[#parts + 1] = hexOf(ph2 >= r.perHour and GREEN or ORANGE) .. shortMoney(math.max(0, ph2)) .. "|r"
+        local when = type(date) == "function" and tonumber(run.at) and run.at > 0 and date("%b %d", run.at) or nil
+        rows[#rows + 1] = (when and (when .. ": ") or "") .. ns.money(math.max(0, tonumber(run.value) or 0)) .. " in " .. spanText(run.seconds)
+          .. ", " .. ns.money(math.max(0, ph2)) .. " an hour"
+      end
+      text("Last runs (an hour): " .. table.concat(parts, "  "), tx, y + 72, w - 28, "dim", ns.C.dim)
+      hit(tx, y + 70, w - 28, 14, "Your last runs", table.concat(rows, "\n") .. "\n\nThe newest first; green beat the estimate.")
+    end
+    local tnow = tonumber(GetTime and GetTime()) or 0
+    local armed = view.farmForget == f.key and tnow - (view.farmForgetAt or 0) < 5
+    button(armed and "Click again" or "Forget runs", x + w - 14 - 110, y + 4, 110, function()
+      if armed then GF.forget(f.key); view.farmForget = nil
+      else view.farmForget, view.farmForgetAt = f.key, tnow end
+    end, { style = armed and "danger" or "pill", h = 18, label = "Forget farm runs", tip = "Forget runs",
+      tipText = "Clears your timed runs at this farm. Click twice within 5 seconds." })
   else
     text("Not timed yet", tx, y + 24, tw, "head", ns.C.dim)
     text("Start run when you get there to see what it really pays you.",
@@ -3590,7 +3617,7 @@ local function farmDetail(row, x, y, w, h)
   -- the drops: what one kill (node, cast) gives, an hour of them, and what that's worth
   local unit = f.kind == "mobs" and "kills" or (f.kind == "fish" and "casts" or "nodes")
   local per = f.kind == "mobs" and "A KILL" or (f.kind == "fish" and "A CAST" or "A NODE")
-  local runTop = bottom - 82
+  local runTop = bottom - 96
   text("DROP", x + 14, cy, 120, "dim", ns.C.gold)
   text(per, x + w - 14 - 168, cy, 46, "dim", ns.C.gold, "RIGHT")
   text("AN HOUR", x + w - 14 - 118, cy, 46, "dim", ns.C.gold, "RIGHT")
@@ -3616,7 +3643,7 @@ local function farmDetail(row, x, y, w, h)
     text(perUnit(e.each), x + w - 14 - 168, cy + 1, 46, "small", ns.C.dim, "RIGHT")
     text(tostring(math.floor(d.units + 0.5)), x + w - 14 - 118, cy + 1, 46, "small", ns.C.light, "RIGHT")
     text(d.total and shortMoney(d.total) or "no price", x + w - 14 - 68, cy + 1, 68, "small", d.total and ns.C.light or ORANGE, "RIGHT")
-    if d.id then hit(x + 14, cy - 1, w - 28, 17, Q.plain(d.name),
+    if d.id then itemHit(x + 14, cy - 1, w - 28, 17, { id = d.id, name = Q.plain(d.name) },
       (d.each and ((d.how == "vendor" and "A vendor pays " or "Sells for about ") .. ns.money(d.each) .. " each"
         .. (d.how == "vendor" and "" or " after the 5% cut")) or "No price yet: Check prices (top right) searches it.") .. "\nClick to chart it.",
       function() chartItem(d.id, "movers") end, "Chart " .. Q.plain(d.name)) end
@@ -3640,8 +3667,9 @@ local function farmDetail(row, x, y, w, h)
   local age = GF.priceAge(r)
   local stale = r.unpriced > 0 or not age or age >= 86400
   if cy + 14 <= runTop then
-    text("Prices: your scans, " .. ageText(age) .. (r.unpriced > 0 and (", " .. r.unpriced .. " drop" .. (r.unpriced == 1 and "" or "s") .. " unpriced") or "")
-      .. (stale and ". Check prices (top right) refreshes them." or "."), x + 14, cy + 2, w - 28, "dim", stale and ORANGE or ns.C.dim)
+    text("Prices: " .. ageText(age) .. (r.unpriced > 0 and (", " .. r.unpriced .. " unpriced") or "")
+      .. (stale and "  -  Check prices (top right)" or ""), x + 14, cy + 2, w - 28, "dim", stale and ORANGE or ns.C.dim)
+    hit(x + 14, cy, w - 28, 14, "Prices", "From your own scans, priced after the 5% cut. Check prices (top right) searches every drop of the farms in the list.")
   end
   farmRuns(f, r, x, runTop, w)
 end

@@ -8,6 +8,9 @@
     - **Fit and freshness.** Each farm says how it fits your level (right for your level, easy, mobs above you), and how old the prices behind it are.
     - **Ranked list.** Rows are numbered, with a bar against the best farm and your own runs' gold an hour. Sort by gold, by closest level or by your runs.
     - **New figures** along the top: the run you're timing, your best timed run and how fresh the prices are.
+    - **Your last runs.** A farm's sheet lists your last five runs there, green when they beat the estimate (hover for the dates and times). **Forget runs** clears a farm's record (click twice).
+    - **A forgotten run stops itself.** Time away from the farm's zone isn't counted once it passes 5 minutes, and a run left 30 minutes outside the zone stops on its own.
+    - **Item tooltips on drops.** Hovering a drop shows the game's own item tooltip with its price; click to chart it.
 
 ## v0.38.8
 

@@ -223,6 +223,7 @@ function GetBindLocation() return MOCK.bind end
 function IsMounted() return MOCK.mounted == true end
 function IsResting() return MOCK.resting == true end
 function GetSubZoneText() return MOCK.subZone or "" end
+function GetRealZoneText() return MOCK.zoneText end
 function GetInstanceInfo()
   return MOCK.instanceName, MOCK.instanceName and (MOCK.instanceType or "party") or "none", nil, nil, nil, nil, nil, MOCK.instanceID
 end

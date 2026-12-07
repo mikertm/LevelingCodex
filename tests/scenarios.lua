@@ -21476,6 +21476,21 @@ function S.auctionFarms()
   MOCK.advance(30)
   GF.stopRun()
   check(GF.record("dunemaul").runs == 1, "a run under 2 minutes isn't kept")
+  check(#GF.recent("dunemaul") == 1, "the last runs are kept")
+  -- a run left behind: 30 minutes outside the farm's zone stops it, the time away not counted
+  MOCK.zoneText = "Tanaris"
+  check(GF.inZone(dune.f) == true, "in the farm's zone")
+  MOCK.zoneText = "Stormwind City"
+  check(GF.inZone(dune.f) == false, "outside the farm's zone")
+  MOCK.zoneText = "Tanaris"
+  GF.startRun("dunemaul")
+  MOCK.advance(200)
+  MOCK.zoneText = "Stormwind City"
+  MOCK.advance(GF.AWAY_STOP + 120)
+  local auto = GF.record("dunemaul")
+  check(not GF.run() and auto.runs == 2 and #GF.recent("dunemaul") == 2 and GF.recent("dunemaul")[1].seconds < 400,
+    "a forgotten run stops itself without the time away (" .. tostring(GF.recent("dunemaul")[1] and GF.recent("dunemaul")[1].seconds) .. ", " .. tostring(GF.run() and GF.run().away) .. ", " .. tostring(auto.runs) .. ", " .. tostring(GF.inZone(dune.f)) .. ")")
+  MOCK.zoneText = nil
   if MOCK.minimal then return end
   MOCK.openAuction()
   MOCK.advance(2)
@@ -21488,9 +21503,16 @@ function S.auctionFarms()
     and questText(panel, "YOUR BEST RUN"), "a farm's breakdown and your runs")
   click(panel, "Start farm run")
   check(GF.run() and GF.run().key == "dunemaul" and questText(panel, "TIMING"), "Start run from the sheet")
+
   MOCK.advance(130)
   click(panel, "Stop farm run")
-  check(not GF.run() and GF.record("dunemaul").runs == 2 and not MOCK.ns.auctionPanel.lastError, "Stop run from the sheet")
+  check(not GF.run() and GF.record("dunemaul").runs == 3 and not MOCK.ns.auctionPanel.lastError, "Stop run from the sheet")
+  check(questText(panel, "Last runs"), "the last runs on the sheet")
+
+  click(panel, "Forget farm runs")
+  check(GF.record("dunemaul"), "one click doesn't forget")
+  click(panel, "Forget farm runs")
+  check(not GF.record("dunemaul") and not MOCK.ns.auctionPanel.lastError, "Forget runs")
   click(panel, "Sort Level")
   click(panel, "Sort Your runs")
   check(not MOCK.ns.auctionPanel.lastError, "the sort choices")

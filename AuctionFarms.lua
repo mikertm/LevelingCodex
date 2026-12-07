@@ -185,6 +185,9 @@ end
 -- character's saved variables, so a /reload carries on.
 ----------------------------------------------------------------------------
 GF.MIN_RUN = 120
+GF.RECENT = 5        -- runs kept per farm for YOUR RUNS
+GF.AWAY_STOP = 1800  -- a run left outside the farm's zone this long stops itself
+GF.AWAY_GRACE = 300  -- time away under this still counts (a trip to a vendor)
 local function charDB() return ns.charDB() end
 local function itemsOf(f)
   local out = {}
@@ -201,6 +204,29 @@ end
 local function count(id) return tonumber((ns.itemCount and ns.itemCount(id))) or 0 end
 local function money() return tonumber((try(GetMoney))) or 0 end
 
+-- The farm's zone names, lower case without a leading "the": "Arathi Highlands, Hillsbrad or the
+-- Wetlands" -> { "arathi highlands", "hillsbrad", "wetlands" }.
+local function zoneParts(f)
+  local out = {}
+  local text = (f.zone or ""):lower():gsub(" or ", ",")
+  for part in text:gmatch("[^,]+") do
+    part = part:gsub("^%s+", ""):gsub("%s+$", ""):gsub("^the ", "")
+    if part ~= "" then out[#out + 1] = part end
+  end
+  return out
+end
+
+-- true = you're in one of the farm's zones, false = elsewhere, nil = the game didn't say.
+function GF.inZone(f)
+  local here = try(GetRealZoneText) or try(GetZoneText)
+  if type(here) ~= "string" or here == "" then return nil end
+  here = here:lower():gsub("^the ", "")
+  for _, part in ipairs(zoneParts(f)) do
+    if here:find(part, 1, true) or part:find(here, 1, true) then return true end
+  end
+  return false
+end
+
 function GF.run()
   local r = charDB().farmRun
   if type(r) ~= "table" or not r.key or not GF.find(r.key) then return nil end
@@ -213,7 +239,11 @@ function GF.runFigures()
   local r = GF.run()
   if not r then return nil end
   local f = GF.find(r.key)
-  local out = { farm = f, key = r.key, seconds = tonumber(r.secs) or 0, items = {}, itemValue = 0 }
+  local away = tonumber(r.away) or 0
+  local secs = tonumber(r.secs) or 0
+  local lost = (tonumber(r.lost) or 0) + (away >= GF.AWAY_GRACE and away or 0)
+  secs = math.max(0, secs - lost)
+  local out = { farm = f, key = r.key, seconds = secs, away = away, lost = lost, items = {}, itemValue = 0 }
   for _, it in ipairs(itemsOf(f)) do
     local n = math.max(0, count(it.id) - (tonumber(r.bags and r.bags[it.id]) or 0))
     local each = n > 0 and GF.each(it.name, it.id) or nil
@@ -239,7 +269,7 @@ function GF.startRun(key)
 end
 
 -- Ends the run: kept in the farm's record when it ran 2 minutes or more. Returns the figures.
-function GF.stopRun()
+function GF.stopRun(why)
   local fig = GF.runFigures()
   charDB().farmRun = nil
   if not fig then return nil end
@@ -253,11 +283,15 @@ function GF.stopRun()
     local ph = math.floor(fig.value * 3600 / fig.seconds + 0.5)
     rec.best = math.max(tonumber(rec.best) or ph, ph)
     rec.last = { at = tonumber((try(time))) or 0, seconds = fig.seconds, value = fig.value, perHour = ph }
+    local recent = type(rec.recent) == "table" and rec.recent or {}
+    table.insert(recent, 1, rec.last)
+    while #recent > GF.RECENT do table.remove(recent) end
+    rec.recent = recent
     db.farmLog[fig.key] = rec
-    ns.sayAs("auction", fig.farm.name .. ": " .. ns.money(math.max(0, fig.value)) .. " in " .. math.floor(fig.seconds / 60 + 0.5)
+    ns.sayAs("auction", (why and (why .. " ") or "") .. fig.farm.name .. ": " .. ns.money(math.max(0, fig.value)) .. " in " .. math.floor(fig.seconds / 60 + 0.5)
       .. " min, about " .. ns.money(math.max(0, ph)) .. " an hour.")
   else
-    ns.sayAs("auction", "Run stopped. Runs under " .. (GF.MIN_RUN / 60) .. " minutes aren't kept.")
+    ns.sayAs("auction", (why and (why .. " ") or "") .. "Run stopped. Runs under " .. (GF.MIN_RUN / 60) .. " minutes aren't kept.")
   end
   return fig
 end
@@ -269,6 +303,27 @@ function GF.record(key)
   if type(rec) ~= "table" or not tonumber(rec.seconds) or rec.seconds <= 0 then return nil end
   rec.perHour = math.floor((tonumber(rec.value) or 0) * 3600 / rec.seconds + 0.5)
   return rec
+end
+
+-- Your runs at a farm, newest first: { { at, seconds, value, perHour } } (the last run alone for a
+-- record kept before the list existed).
+function GF.recent(key)
+  local rec = GF.record(key)
+  if not rec then return {} end
+  if type(rec.recent) == "table" and #rec.recent > 0 then return rec.recent end
+  return type(rec.last) == "table" and { rec.last } or {}
+end
+
+-- Forgets your runs at one farm.
+function GF.forget(key)
+  local db = ns.db()
+  if type(db.farmLog) == "table" and db.farmLog[key] then
+    db.farmLog[key] = nil
+    local f = GF.find(key)
+    ns.sayAs("auction", "Forgot your runs at " .. (f and f.name or key) .. ".")
+    return true
+  end
+  return false
 end
 
 -- The best of your own records: key, record (by gold an hour).
@@ -286,7 +341,22 @@ function GF.tick(dt)
   local r = GF.run()
   if not r then return end
   if try(UnitIsDeadOrGhost, "player") then return end
-  r.secs = (tonumber(r.secs) or 0) + math.min(5, dt or 1)
+  local step = math.min(5, dt or 1)
+  r.secs = (tonumber(r.secs) or 0) + step
+  local inside = GF.inZone(GF.find(r.key))
+  if inside == false then
+    r.away = (tonumber(r.away) or 0) + step
+    if r.away >= GF.AWAY_STOP then
+      GF.stopRun("You left the farm " .. math.floor(GF.AWAY_STOP / 60) .. " minutes ago, so the run stopped itself (time away not counted).")
+      local P = ns.auctionPanel
+      if P and P.shown and P.shown() and P.page() == "farms" then P.refresh() end
+      return
+    end
+  elseif inside then
+    local away = tonumber(r.away) or 0
+    if away >= GF.AWAY_GRACE then r.lost = (tonumber(r.lost) or 0) + away end
+    r.away = 0
+  end
   if math.floor(r.secs) % 5 == 0 then
     local P = ns.auctionPanel
     if P and P.shown and P.shown() and P.page() == "farms" then P.refresh() end
