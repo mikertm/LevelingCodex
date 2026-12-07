@@ -17034,8 +17034,11 @@ function S.itemBook()
   MOCK.advance(0.5)
   check(questText(win(), "Swiftness Potion") and not questText(win(), "Surfer Shoes"), "typing searches again")
   click(win(), "Category Elixirs")
-  check(questText(win(), "Nothing matches"), "a category narrows the list")
-  click(win(), "Category All")
+  check(questText(win(), "Nothing in Elixirs") and questText(win(), "in other categories"),
+    "a category narrows the list and says where the matches are")
+  click(win(), "Show every category")
+  check(questText(win(), "Swiftness Potion"), "Show every category brings them back")
+  check(findButton(win(), function(l) return l == "Category Potions" end), "category toggles keep their names")
   click(win(), "Item Swiftness Potion")
   check(questText(win(), "Use: Increases run speed"), "a click opens the item's card")
   check(questText(win(), "requires level 5"), "the card says the level it needs")
@@ -17068,6 +17071,24 @@ function S.itemBook()
   check(not questText(win(), "Major Healing Potion"), "the level filter hides items above your level")
   slash("items")
   check(win():IsShown() and box:GetText() == "potion", "/codex items alone keeps the last search")
+  check(findButton(win(), function(l) return l == "Next items (bottom)" end), "paging also sits under the list")
+  -- sorting
+  click(win(), "Only what I can use at my level")
+  click(win(), "Name")
+  check(questText(win(), "Page 1 of"), "a new sort starts on the first page")
+  click(win(), "Best match")
+  -- an empty box offers searches to start from, and remembers recent ones
+  click(win(), "Clear item search")
+  check(findButton(win(), function(l) return l == "Try water walking" end), "an empty search offers ideas")
+  check(findButton(win(), function(l) return l == "Recent swiftness potion" end), "recent searches are offered again")
+  click(win(), "Try water walking")
+  check(box:GetText() == "water walking" and questText(win(), "Draught of Water Walking"), "an idea runs its search")
+  -- camp items read their by-level values and have a category
+  box:SetText("lodestone")
+  MOCK.advance(0.5)
+  click(win(), "Category Camp")
+  check(questText(win(), "Lodestone") and questText(win(), "12-90"), "Camp lists the camp objects with readable numbers")
+  click(win(), "Category All")
 end
 
 -- One-click equip: a card offers a conclusive upgrade sitting in your bags; Equip puts it on, Not now remembers.

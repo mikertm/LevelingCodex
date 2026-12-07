@@ -13,7 +13,7 @@ local try = ns.try
 B.CATS = {
   { "all", "All" }, { "potion", "Potions" }, { "elixir", "Elixirs" }, { "flask", "Flasks" },
   { "food", "Food & drink" }, { "bandage", "Bandages" }, { "scroll", "Scrolls" },
-  { "enhance", "Weapon & armor" }, { "poison", "Poisons" }, { "device", "Devices" },
+  { "enhance", "Weapon & armor" }, { "poison", "Poisons" }, { "device", "Devices" }, { "camp", "Camp" },
   { "gear", "Gear with Use" }, { "mount", "Mounts" }, { "pet", "Pets" }, { "holiday", "Holiday" },
   { "other", "Other" },
 }
@@ -21,8 +21,13 @@ local CAT_NAME = {}
 for _, c in ipairs(B.CATS) do CAT_NAME[c[1]] = c[2] end
 B.PAGE = 12
 B.MAX_QUERY = 60
+-- Searches to start from while the box is empty: the things people come here to find.
+B.IDEAS = { "water walking", "run speed", "invisibility", "underwater breathing", "fire resistance",
+  "free action", "slow fall", "restores mana", "attack power", "spell damage", "detect", "fishing" }
+B.SORTS = { { "match", "Best match" }, { "level", "Level" }, { "name", "Name" }, { "price", "Price" } }
+B.RECENT = 6
 
-local state = { query = "", cat = "all", usable = false, page = 0, selected = nil, msg = nil }
+local state = { query = "", cat = "all", usable = false, page = 0, selected = nil, msg = nil, sort = "match", recent = {} }
 B.state = state
 
 ----------------------------------------------------------------------------
@@ -69,14 +74,25 @@ end
 -- Every row that holds every word of the query (name, effect, description or category), in the
 -- category, usable at your level when asked. Name hits first, then by level, then by name.
 -- A number finds that item ID. -> { rows }, total
-function B.search(query, cat, usable)
+-- The lowest price the Codex's auction data knows for an item (nil without one).
+function B.price(e)
+  local A = ns.auction
+  if not A or type(A.price) ~= "function" then return end
+  local ok, p = pcall(A.price, e.id)
+  if not ok or type(p) ~= "table" then return end
+  if p.low and p.low > 0 then return p.low, p end
+  if p.usual and p.usual > 0 then return p.usual, p end
+end
+
+-- counts (optional table) gets each category's matches for the query, whatever cat is chosen.
+function B.search(query, cat, usable, sort, counts)
   local all = rows()
   local ws = words(query)
   local id = tonumber(query or "")
   local cap = usable and playerLevel() or nil
   local out = {}
   for i, e in ipairs(all) do
-    local ok = (not cat or cat == "all" or e.cat == cat) and (not cap or (e.level or 0) <= cap)
+    local ok = not cap or (e.level or 0) <= cap
     if ok then
       if id then
         ok = e.id == id
@@ -87,16 +103,33 @@ function B.search(query, cat, usable)
         end
       end
     end
+    if ok and counts then
+      counts[e.cat] = (counts[e.cat] or 0) + 1
+      counts.all = (counts.all or 0) + 1
+    end
+    if ok and cat and cat ~= "all" and e.cat ~= cat then ok = false end
     if ok then
       local nameHit = #ws > 0 and true or false
       if nameHit then
         local n = string.lower(e.name)
         for _, w in ipairs(ws) do if not n:find(w, 1, true) then nameHit = false; break end end
       end
-      out[#out + 1] = { e = e, rank = nameHit and 0 or 1 }
+      local x = { e = e, rank = nameHit and 0 or 1 }
+      if sort == "price" then x.price = B.price(e) end
+      out[#out + 1] = x
     end
   end
   table.sort(out, function(a, b)
+    if sort == "name" then
+      if a.e.name ~= b.e.name then return a.e.name < b.e.name end
+      return a.e.id < b.e.id
+    elseif sort == "price" then
+      -- priced items first, cheapest first; the rest as a best match
+      if (a.price ~= nil) ~= (b.price ~= nil) then return a.price ~= nil end
+      if a.price and a.price ~= b.price then return a.price < b.price end
+    elseif sort == "level" then
+      if (a.e.level or 0) ~= (b.e.level or 0) then return (a.e.level or 0) > (b.e.level or 0) end
+    end
     if a.rank ~= b.rank then return a.rank < b.rank end
     if (a.e.level or 0) ~= (b.e.level or 0) then return (a.e.level or 0) < (b.e.level or 0) end
     if a.e.name ~= b.e.name then return a.e.name < b.e.name end
@@ -184,6 +217,39 @@ local function qColor(q, C)
 end
 
 local function refresh() if ns.refreshTab then ns.refreshTab("items") end end
+
+-- The data's icon, or the game's own when the data has only the question mark.
+local QMARK = "inv_misc_questionmark"
+local iconCache = {}
+function B.icon(e)
+  if e.icon and e.icon ~= QMARK then return e.icon end
+  if iconCache[e.id] == nil then
+    local f = (type(C_Item) == "table" and C_Item.GetItemIconByID) or _G.GetItemIconByID
+    local icon
+    if type(f) == "function" then
+      local ok, v = pcall(f, e.id)
+      if ok and v then icon = v end
+    end
+    iconCache[e.id] = icon or false
+  end
+  return iconCache[e.id] or QMARK
+end
+
+-- How many you carry (bags only), nil when the client can't say.
+function B.bagCount(e)
+  local n = ns.itemCount and ns.itemCount(e.id)
+  return tonumber(n)
+end
+
+-- Remember a finished search for the RECENT row.
+function B.remember(q)
+  q = tostring(q or ""):gsub("^%s+", ""):gsub("%s+$", "")
+  if #q < 3 or tonumber(q) then return end
+  local r = state.recent
+  for i = #r, 1, -1 do if string.lower(r[i]) == string.lower(q) then table.remove(r, i) end end
+  table.insert(r, 1, q)
+  while #r > B.RECENT do table.remove(r) end
+end
 B.refresh = refresh
 
 local pending = 0
@@ -191,7 +257,16 @@ local function searchSoon()
   pending = pending + 1
   local mine = pending
   ns.after(0.3, function() if mine == pending then refresh() end end)
+  -- a search left alone for a few seconds counts as one you made
+  ns.after(3, function() if mine == pending then B.remember(state.query) end end)
 end
+
+local function setQuery(q)
+  state.query, state.page, state.selected, state.msg = q, 0, nil, nil
+  B.remember(q)
+  refresh()
+end
+B.setQuery = setQuery
 
 local function oneLine(U, s, x, y, w, kind, color, justify)
   local _, fs = U.T(s, x, y, w, kind, color, justify)
@@ -225,10 +300,8 @@ local function hideTip(owner)
 end
 
 local function priceLine(e)
-  local A = ns.auction
-  if not A or type(A.price) ~= "function" then return end
-  local ok, p = pcall(A.price, e.id)
-  if not ok or type(p) ~= "table" then return end
+  local _, p = B.price(e)
+  if not p then return end
   local parts = {}
   if p.low and p.low > 0 then parts[#parts + 1] = "lowest " .. ns.money(p.low) end
   if p.usual and p.usual > 0 then parts[#parts + 1] = "usual " .. ns.money(p.usual) end
@@ -238,9 +311,11 @@ end
 
 local function detailCard(U, C, W, y, e)
   local top = y
-  U.icon(e.icon, 24, y + 12, 40, ns.plain(e.name), nil)
+  U.icon(B.icon(e), 24, y + 12, 40, ns.plain(e.name), nil)
   oneLine(U, ns.plain(e.name), 74, y + 12, W - 110, "head", qColor(e.quality, C))
   local sub = (CAT_NAME[e.cat] or "Item") .. ((e.level or 0) > 1 and ("  -  requires level " .. e.level) or "")
+  local have = B.bagCount(e)
+  if have and have > 0 then sub = sub .. "  -  " .. have .. " in your bags" end
   U.T(sub, 74, y + 34, W - 110, "small", C.dim)
   y = y + 62
   if e.use and e.use ~= "" then
@@ -286,9 +361,9 @@ local function render()
   local box = U.entry("ItemBookSearch", 14, y, W - 220, state.query, function(v)
     v = tostring(v or ""):sub(1, B.MAX_QUERY)
     if v ~= state.query then state.query = v; state.page = 0; searchSoon() end
-  end, function() state.page = 0; refresh() end, B.MAX_QUERY)
+  end, function() state.page = 0; B.remember(state.query); refresh() end, B.MAX_QUERY)
   box.tipTitle = "Search"
-  U.btn("Search", W - 196, y, 86, function() state.page = 0; refresh() end).codexLabel = "Search items"
+  U.btn("Search", W - 196, y, 86, function() state.page = 0; B.remember(state.query); refresh() end).codexLabel = "Search items"
   U.btn("Clear", W - 104, y, 90, function()
     state.query, state.page, state.selected, state.msg = "", 0, nil, nil
     if box.SetText then box:SetText("") end
@@ -296,13 +371,38 @@ local function render()
   end).codexLabel = "Clear item search"
   y = y + 30
 
-  -- the categories, as small toggles, as many to a row as fit
-  local x, bw = 14, 104
+  -- start points while the box is empty: your recent searches, then ideas
+  if state.query == "" then
+    local function chips(label, list, prefix)
+      if #list == 0 then return end
+      U.T(label, 14, y + 4, 60, "small", C.dim)
+      local x = 76
+      for _, q in ipairs(list) do
+        local w = math.max(60, math.min(170, #q * 7 + 18))
+        if x + w > W - 12 then x = 76; y = y + 24 end
+        U.btn(q, x, y, w, function() setQuery(q) end, false, 'Search for "' .. q .. '".').codexLabel = prefix .. q
+        x = x + w + 4
+      end
+      y = y + 26
+    end
+    chips("Recent:", state.recent, "Recent ")
+    chips("Try:", B.IDEAS, "Try ")
+    y = y + 2
+  end
+
+  local counts = {}
+  local found, total = B.search(state.query, state.cat, state.usable, state.sort, counts)
+
+  -- the categories, as small toggles with how many match, as many to a row as fit
+  local x, bw = 14, 118
   local per = math.max(1, math.floor((W - 24) / (bw + 4)))
   for i, c in ipairs(B.CATS) do
     if i > 1 and (i - 1) % per == 0 then x = 14; y = y + 26 end
     local on = state.cat == c[1]
-    local b = U.btn(c[2], x, y, bw, function() state.cat = c[1]; state.page = 0; refresh() end, on)
+    local n = counts[c[1]] or 0
+    local label = c[2] .. "  " .. (n > 999 and ns.thousands(n) or tostring(n))
+    local b = U.btn(label, x, y, bw, function() state.cat = c[1]; state.page = 0; refresh() end, on,
+      n == 0 and "Nothing in this category matches." or nil)
     b.codexLabel = "Category " .. c[2]
     b.codexOn = on
     x = x + bw + 4
@@ -310,14 +410,23 @@ local function render()
   y = y + 30
   U.check("Only what I can use at my level", 14, y, state.usable, function()
     state.usable = not state.usable; state.page = 0; refresh()
-  end, "Hide items that need a higher level than yours.", nil, 300)
-  y = y + 28
+  end, "Hide items that need a higher level than yours.", nil, 260)
+  local labels, lit, keys = {}, 1, {}
+  for i, so in ipairs(B.SORTS) do
+    labels[i], keys[i] = so[2], so[1]
+    if so[1] == state.sort then lit = i end
+  end
+  U.T("Sort", W - 384, y + 5, 40, "small", C.dim)
+  U.segments(W - 344, y, 330, labels, lit, function(i) state.sort = keys[i]; state.page = 0; refresh() end,
+    { "Name matches first, then by level.", "Highest required level first.", "A to Z.",
+      "Cheapest first, from the Codex's auction prices (items without a price last)." })
+  y = y + 30
 
-  local found, total = B.search(state.query, state.cat, state.usable)
   local pages = math.max(1, math.ceil(total / B.PAGE))
   if state.page >= pages then state.page = pages - 1 end
   local head = total == 1 and "1 item" or (ns.thousands(total) .. " items")
   if state.query ~= "" then head = head .. ' for "' .. ns.plain(state.query) .. '"' end
+  if state.cat ~= "all" then head = head .. " in " .. (CAT_NAME[state.cat] or state.cat) end
   oneLine(U, head, 14, y + 3, W - 230, "body", C.light)
   if pages > 1 then
     U.T("Page " .. (state.page + 1) .. " of " .. pages, W - 214, y + 4, 90, "small", C.dim, "CENTER")
@@ -333,7 +442,14 @@ local function render()
   if sel then y = detailCard(U, C, W, y, sel) end
 
   if total == 0 then
-    U.surface(12, y, W - 24, 60, C.panel or C.bg, C.edgeSoft)
+    local elsewhere = state.cat ~= "all" and (counts.all or 0) or 0
+    U.surface(12, y, W - 24, elsewhere > 0 and 84 or 60, C.panel or C.bg, C.edgeSoft)
+    if elsewhere > 0 then
+      U.T("Nothing in " .. (CAT_NAME[state.cat] or state.cat) .. ", but " .. ns.thousands(elsewhere)
+        .. (elsewhere == 1 and " item matches" or " items match") .. " in other categories.", 24, y + 12, W - 48, "body", C.light)
+      U.btn("Show every category", 24, y + 46, 180, function() state.cat = "all"; state.page = 0; refresh() end, true).codexLabel = "Show every category"
+      return y + 94
+    end
     U.T("Nothing matches. Try fewer words, another category, or a word from the effect (\"speed\", \"water\", \"stealth\").",
       24, y + 14, W - 48, "body", C.dim)
     return y + 70
@@ -343,11 +459,15 @@ local function render()
     local e = found[i]
     local on = sel == e
     U.surface(12, y, W - 24, 42, on and (C.btnOn or C.panel) or (C.panel or C.bg), on and (C.edge or C.edgeSoft) or C.edgeSoft)
-    local ic = U.icon(e.icon, 18, y + 5, 32, nil, nil)
+    local ic = U.icon(B.icon(e), 18, y + 5, 32, nil, nil)
     ic:EnableMouse(false)
-    oneLine(U, ns.plain(e.name), 58, y + 4, W - 200, "body", qColor(e.quality, C))
+    oneLine(U, ns.plain(e.name), 58, y + 4, W - 290, "body", qColor(e.quality, C))
     local tag = (CAT_NAME[e.cat] or "") .. ((e.level or 0) > 1 and ("  -  Lv " .. e.level) or "")
+    local have = B.bagCount(e)
+    if have and have > 0 then tag = have .. " in bags  -  " .. tag end
     oneLine(U, tag, W - 160, y + 5, 140, "small", C.dim, "RIGHT")
+    local price = B.price(e)
+    if price then oneLine(U, ns.money(price), W - 250, y + 5, 86, "small", C.gold, "RIGHT") end
     local use = e.use ~= "" and e.use or e.desc or ""
     oneLine(U, ns.plain(use), 58, y + 23, W - 84, "small", C.dim)
     local hb = U.hit(12, y, W - 24, 42, nil, nil, function()
@@ -357,11 +477,18 @@ local function render()
         state.selected = (state.selected ~= e.id) and e.id or nil
         state.msg = nil
       end
+      B.remember(state.query)
       refresh()
     end, "Item " .. ns.plain(e.name))
     hb:SetScript("OnEnter", function(self) itemTooltip(self, e) end)
     hb:SetScript("OnLeave", function(self) hideTip(self) end)
     y = y + 46
+  end
+  if pages > 1 then
+    U.btn("< Previous", 14, y, 110, function() state.page = math.max(0, state.page - 1); refresh() end, false).codexLabel = "Previous items (bottom)"
+    U.T("Page " .. (state.page + 1) .. " of " .. pages, W / 2 - 60, y + 4, 120, "small", C.dim, "CENTER")
+    U.btn("Next >", W - 124, y, 110, function() state.page = math.min(pages - 1, state.page + 1); refresh() end, false).codexLabel = "Next items (bottom)"
+    y = y + 30
   end
   return y + 6
 end
