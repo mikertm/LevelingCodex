@@ -34,13 +34,14 @@ B.state = state
 -- The list and the search
 ----------------------------------------------------------------------------
 
-local list, hay -- rows as tables, and each row's lower-case search text
+local list, hay, byID -- rows as tables, each row's lower-case search text, rows by item ID
 local function rows()
   if list then return list end
-  list, hay = {}, {}
+  list, hay, byID = {}, {}, {}
   for i, r in ipairs(B.items or {}) do
     local e = { id = r[1], name = r[2], icon = r[3], quality = r[4], level = r[5], cat = r[6], use = r[7], desc = r[8] }
     list[i] = e
+    byID[e.id] = byID[e.id] or e
     hay[i] = string.lower(e.name .. " | " .. (e.use or "") .. " | " .. (e.desc or "") .. " | " .. (CAT_NAME[e.cat] or ""))
   end
   return list
@@ -48,15 +49,16 @@ end
 B.rows = rows
 
 function B.byID(id)
-  id = tonumber(id)
-  for _, e in ipairs(rows()) do if e.id == id then return e end end
+  rows()
+  return byID[tonumber(id)]
 end
 
 -- Each word of the query, cut to its stem so "walking" finds "walk on water" and "potions" finds "Potion".
+-- Short words keep their ending ("mining" isn't "min", "speed" isn't "spe", "bleed" isn't "ble").
 local function stem(w)
-  if #w > 5 and w:sub(-3) == "ing" then return w:sub(1, -4) end
-  if #w > 4 and w:sub(-2) == "ed" then return w:sub(1, -3) end
-  if #w > 3 and w:sub(-1) == "s" and w:sub(-2) ~= "ss" then return w:sub(1, -2) end
+  if #w > 6 and w:sub(-3) == "ing" then return w:sub(1, -4) end
+  if #w > 5 and w:sub(-2) == "ed" and w:sub(-3) ~= "eed" then return w:sub(1, -3) end
+  if #w > 3 and w:sub(-1) == "s" and w:sub(-2) ~= "ss" and w:sub(-2) ~= "us" and w:sub(-2) ~= "is" then return w:sub(1, -2) end
   return w
 end
 B.stem = stem
@@ -71,24 +73,34 @@ local function playerLevel()
   return ok and tonumber(l) or 60
 end
 
--- Every row that holds every word of the query (name, effect, description or category), in the
--- category, usable at your level when asked. Name hits first, then by level, then by name.
--- A number finds that item ID. -> { rows }, total
--- The lowest price the Codex's auction data knows for an item (nil without one).
+-- The lowest price the Codex's auction data knows for an item (nil without one), else its usual.
+-- Kept until the auction data changes (A.version), so sorting 2,000 items by price stays cheap.
+local priceCache, priceVersion = {}, nil
 function B.price(e)
   local A = ns.auction
   if not A or type(A.price) ~= "function" then return end
-  local ok, p = pcall(A.price, e.id)
-  if not ok or type(p) ~= "table" then return end
-  if p.low and p.low > 0 then return p.low, p end
-  if p.usual and p.usual > 0 then return p.usual, p end
+  if A.version ~= priceVersion then priceCache, priceVersion = {}, A.version end
+  local c = priceCache[e.id]
+  if c == nil then
+    local ok, p = pcall(A.price, e.id)
+    c = false
+    if ok and type(p) == "table" then
+      if p.low and p.low > 0 then c = { p.low, p }
+      elseif p.usual and p.usual > 0 then c = { p.usual, p } end
+    end
+    priceCache[e.id] = c
+  end
+  if c then return c[1], c[2] end
 end
 
--- counts (optional table) gets each category's matches for the query, whatever cat is chosen.
+-- Every row that holds every word of the query (name, effect, description or category), in the
+-- category, usable at your level when asked. Name hits first, then by level, then by name.
+-- Digits alone find that item ID. counts (optional table) gets each category's matches for the
+-- query, whatever cat is chosen. -> { rows }, total
 function B.search(query, cat, usable, sort, counts)
   local all = rows()
   local ws = words(query)
-  local id = tonumber(query or "")
+  local id = tonumber(tostring(query or ""):match("^%s*(%d+)%s*$") or "")
   local cap = usable and playerLevel() or nil
   local out = {}
   for i, e in ipairs(all) do
@@ -243,7 +255,7 @@ end
 
 -- Remember a finished search for the RECENT row.
 function B.remember(q)
-  q = tostring(q or ""):gsub("^%s+", ""):gsub("%s+$", "")
+  q = tostring(q or ""):gsub("^%s+", ""):gsub("%s+$", ""):gsub("%s+", " ")
   if #q < 3 or tonumber(q) then return end
   local r = state.recent
   for i = #r, 1, -1 do if string.lower(r[i]) == string.lower(q) then table.remove(r, i) end end
@@ -438,8 +450,12 @@ local function render()
     y = y + U.T(state.msg, 14, y, W - 28, "small", C.gold) + 6
   end
 
+  -- the chosen item's card opens under its row; one not on this page shows above the list
   local sel = state.selected and B.byID(state.selected)
-  if sel then y = detailCard(U, C, W, y, sel) end
+  local first, last = state.page * B.PAGE + 1, math.min(total, (state.page + 1) * B.PAGE)
+  local onPage = false
+  for i = first, last do if found[i] == sel then onPage = true end end
+  if sel and not onPage then y = detailCard(U, C, W, y, sel) end
 
   if total == 0 then
     local elsewhere = state.cat ~= "all" and (counts.all or 0) or 0
@@ -455,7 +471,7 @@ local function render()
     return y + 70
   end
 
-  for i = state.page * B.PAGE + 1, math.min(total, (state.page + 1) * B.PAGE) do
+  for i = first, last do
     local e = found[i]
     local on = sel == e
     U.surface(12, y, W - 24, 42, on and (C.btnOn or C.panel) or (C.panel or C.bg), on and (C.edge or C.edgeSoft) or C.edgeSoft)
@@ -480,9 +496,11 @@ local function render()
       B.remember(state.query)
       refresh()
     end, "Item " .. ns.plain(e.name))
+    hb.tipTitle, hb.tipText = ns.plain(e.name), ns.plain(use) -- when the game's item tooltip can't show
     hb:SetScript("OnEnter", function(self) itemTooltip(self, e) end)
     hb:SetScript("OnLeave", function(self) hideTip(self) end)
     y = y + 46
+    if on then y = detailCard(U, C, W, y, e) end
   end
   if pages > 1 then
     U.btn("< Previous", 14, y, 110, function() state.page = math.max(0, state.page - 1); refresh() end, false).codexLabel = "Previous items (bottom)"

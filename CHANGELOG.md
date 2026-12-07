@@ -33,6 +33,9 @@
     - Sort by best match, level, name or price (from the Codex's auction prices); rows show the price and how many you have in your bags.
     - Camp objects (Lodestone, Camp Tent, Fish Bowl and the rest) have their own category, with their bonuses shown as a range by level ("12-90 Attack Power").
     - Healthstones and mana gems sit with potions, raw fish with food, fireworks with holiday items and arcanums with weapon and armor enhancements; mounts and companions that were listed as Other are now where they belong. Collection pieces, appearance sets and empty tokens are gone.
+    - Clicking an item opens its card right under it, so you no longer scroll up to read it.
+    - Drinks show the mana the game shows (Sweet Nectar restores 1,344 mana, not a seven-digit number), and armor kits and enchants read without leftover code.
+    - Short search words aren't cut down any more: "speed" no longer finds everything with "spell" and "mining" no longer finds "mind".
 
 ## v0.38.7
 

@@ -274,6 +274,8 @@ class Spells:
             v = self.token(s, key, idx, over if s == sid else None)
             if v is None:
                 return m.group(0)
+            if as_number and key == "d":
+                v = v / 1000.0  # inside ${...} a duration counts in seconds: ${($s1/5)*$d} on drinks
             if m.group("op") == "/":
                 v = v / float(m.group("k"))
             elif m.group("op") == "*":
@@ -287,7 +289,8 @@ class Spells:
             fmt = m.group(2)
             try:
                 v = eval(inner, {"__builtins__": {}}, {})  # digits and + - * / only after substitution
-                return ("%." + fmt[1:] + "f") % v if fmt else num(v)
+                # without a .N format the client drops the fraction (Sweet Nectar: 1344.6 -> 1344)
+                return ("%." + fmt[1:] + "f") % v if fmt else num(int(v + 1e-9) if v >= 0 else v)
             except Exception:
                 return "{" + inner + "}"
         text = re.sub(r"\$\{([^}]*)\}(\.\d)?", expr, text)

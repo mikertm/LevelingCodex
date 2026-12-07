@@ -17179,6 +17179,24 @@ function S.itemBook()
   click(win(), "Category Camp")
   check(questText(win(), "Lodestone") and questText(win(), "12-90"), "Camp lists the camp objects with readable numbers")
   click(win(), "Category All")
+  -- the effects read like the game's: drinks in whole mana, enchant kits without raw tokens
+  box:SetText("conjured water")
+  MOCK.advance(0.5)
+  check(questText(win(), "Restores 151 mana over 18 sec"), "a drink's mana is the game's number")
+  box:SetText("heavy armor kit")
+  MOCK.advance(0.5)
+  check(questText(win(), "Permanently increase the Stamina value and armor value")
+    and not questText(win(), "0c2") and not questText(win(), "0cim"), "an armor kit's effect has no raw tokens")
+  -- short words aren't cut to a stem that matches everything
+  box:SetText("speed")
+  MOCK.advance(0.5)
+  click(win(), "Category Potions")
+  check(questText(win(), "Swiftness Potion"), "'speed' finds speed items")
+  click(win(), "Category Elixirs")
+  check(not questText(win(), "Greater Arcane Elixir"), "'speed' isn't cut to 'spe' (spell damage)")
+  click(win(), "Category All")
+  box:SetText("")
+  MOCK.advance(0.5)
 end
 
 -- One-click equip: a card offers a conclusive upgrade sitting in your bags; Equip puts it on, Not now remembers.
