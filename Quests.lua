@@ -1188,6 +1188,8 @@ local function errandReadiness()
   end
 end
 
+local chainChapter -- set after followSection: a chapter that just ended moves on to the route's next one
+local lastMain -- the chapter of the last main step shown (only a chapter that was being played chains on)
 local function calculate()
   errandReadiness()
   if review and sideHidden(steps[review].section) then review = nil end
@@ -1390,7 +1392,8 @@ local function calculate()
     end
   end
   index = sideIndex or mainIndex
-  if mainIndex then selected = steps[mainIndex].section end
+  if mainIndex then selected = steps[mainIndex].section; lastMain = selected end
+  if not mainIndex and chainChapter and chainChapter() then return end
   savePlace()
 end
 
@@ -1594,6 +1597,49 @@ end
 local function followSection(section)
   selected, resumeAt, review, history = section, nil, nil, {}
   calculate()
+end
+
+-- The chapter after one that just ended: its first `suggest` you can still play (not past its levels
+-- + 3, not over two levels early, with work left), else the first main-route chapter after it that
+-- fits your level (never back to an earlier one). Picked by the route, not by level alone: Michael plays a zone's chapters from the start even
+-- when outleveled (Riverglades' Farholde chapter at 43 goes on to Sunnyglade, 40-46).
+local function nextChapter(section)
+  local function playable(s)
+    return s and s ~= section and not s.side and level <= s.levels[2] + 3 and level + 2 >= s.levels[1]
+      and hasSectionWork(s)
+  end
+  for _, id in ipairs(section.suggest or {}) do
+    local s = sectionsById[id]
+    if playable(s) then return s end
+  end
+  local after
+  for _, s in ipairs(sections) do
+    if after and not s.alternate and not s.manual and levelFits(s) and playable(s) then return s end
+    if s == section then after = true end
+  end
+end
+Q.nextChapter = nextChapter
+
+-- The chapter you were playing has no step left (an alternate such as Farholde ends there; the main
+-- route walks on by itself): follow the next one at once, no click. Not while you look back at a
+-- step, outside normal guidance, at 60, or while a step of the chapter waits (a start item, a skill).
+local chaining
+chainChapter = function()
+  local ended = selected
+  -- (At 60 the leveling route is over: its end card stays.)
+  if chaining or review or not ended or ended.side or lastMain ~= ended or level >= 60
+      or Q.guidanceMode() ~= "normal" then return end
+  for _, row in ipairs(steps) do
+    if row.section == ended and row.state == "blocked" then return end
+  end
+  local nextSection = nextChapter(ended)
+  if not nextSection then return end
+  chaining, lastMain = true, nil
+  local i = activeStep(nextSection)
+  if i then followFrom(i) else followSection(nextSection) end
+  chaining = nil
+  ns.sayAs("quests", Q.plain(ended.title .. " is done: on to " .. nextSection.title .. "."))
+  return true
 end
 
 -- Back to the last step played (see savePlace). A step the game has since finished passes as usual,

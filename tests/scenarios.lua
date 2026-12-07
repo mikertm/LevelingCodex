@@ -8342,6 +8342,41 @@ function S.questRivergladesBothChapters()
   stayOnFarholde("riding to Farholde Keep, where the other chapter's turn-ins are, keeps it too")
 end
 
+-- Reported from the game (2026-12-06): Michael finished the Riverglades' Farholde chapter (an alternate,
+-- 36-41) and had to click to start the Sunnyglade chapter (40-46). A chapter that ends goes straight on
+-- to the route's next one.
+function S.questChapterChains()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 43, 2548, 39.2, 61.7
+  MOCK.questLog = { { questID = 96009, objectives = { { text = "Bundle of Wood: 9/10" } } } }
+  LevelingCodexCharDB = LevelingCodexCharDB or {}
+  LevelingCodexCharDB.questPlace = { v = 1, section = "riverglades-farholde",
+    step = { key = "riverglades-farholde:complete:96009:1", section = "riverglades-farholde", quest = 96009, type = "complete", pos = 999 } }
+  S.login()
+  MOCK.advance(1)
+  local Q = MOCK.ns.quests
+  for _, row in ipairs(Q.rows()) do
+    local q = row.step.quest
+    if row.section.id == "riverglades-farholde" and q and q ~= 96009 then MOCK.questDone[q] = true end
+  end
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  local row = Q.current()
+  check(row and row.section.id == "riverglades-farholde" and row.step.quest == 96009,
+    "the Farholde chapter's last step is shown: " .. tostring(row and row.key))
+  MOCK.chat = {}
+  MOCK.questLog = { { questID = 96009, isComplete = true, objectives = { { text = "Bundle of Wood: 10/10", finished = true } } } }
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  row = Q.current()
+  check(row and row.section.id == "riverglades-shroud",
+    "finishing it moves straight on to the Sunnyglade chapter: " .. tostring(row and row.key))
+  check(chatHas("on to Riverglades: Sunnyglade"), "chat says the guide moved on")
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.advance(2)
+  row = Q.current()
+  check(row and row.section.id == "riverglades-shroud", "and it stays there: " .. tostring(row and row.key))
+end
+
 -- Reported from the game (2026-12-06): Michael (44) took Keeping the Light On from Sister Rowland and
 -- the guide went straight to its hand-in. He had done later Farholde steps before (Benjy's horses),
 -- so the Holy Candle errand counted as behind him although the quest still needed the five candles.
@@ -9157,9 +9192,8 @@ function S.questDetour()
   MOCK.questDone[999101], MOCK.questDone[999102], MOCK.questDone[999103] = true, true, true
   MOCK.level = 16
   MOCK.event("QUEST_LOG_UPDATE")
-  check(questText(frame, "End of the alternate route"), "an alternate ends at its own boundary")
-  click(frame, "Try Test outbound")
-  check(questText(frame, "Continue along the shared route"), "the finished detour returns to the shared route")
+  check(questText(frame, "Continue along the shared route"), "the finished detour goes straight back to the shared route")
+  check(chatHas("Test detour is done: on to Test outbound"), "chat says where the guide went on to")
   click(frame, "Next")
   check(frame:IsShown() and questText(frame, "End of the leveling guide"),
     "the shared route ends without continuing into a detour")
