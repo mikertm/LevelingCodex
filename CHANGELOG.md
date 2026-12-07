@@ -14,6 +14,11 @@
 - **Farm guides in the Quests tab.** A new **Farms** page in Quests lists the gold farms for your level (or every level, mobs or gathering), each with its gold an hour and its best drops after the 5% auction cut. A farm's page shows every drop with what it's worth an hour, where the mobs, nodes or fish schools spawn, and your own runs.
     - **Guide me there** loads a farm as navigation: the arrow, the minimap and the map pin lead you to its spawn spots, then round them in a loop until you press Stop guiding. A farm spread over several zones lets you pick the zone.
     - The auction house's Farms tab has **Show the way** on each farm too, and `/codex farm way [name]` leads to a farm (the best for your level without a name; again to stop).
+- **Endgame dungeon guides checked against Forever.** Every level 50-60 dungeon's boss list now matches the game's own encounters, and the tactics were rewritten where they were wrong or thin:
+    - **New boss steps:** the Black Vault (Watchman Doomgrip) and Princess Moira in Blackrock Depths; Halycon and Gizrul as separate fights in Lower Blackrock Spire; Jed Runewatcher (rare) in Upper Blackrock Spire; Lord Hel'nurath for the warlock Dreadsteed ritual in Dire Maul.
+    - **Dungeon Set 2 summons:** Mor Grayhoof (Lower Spire), Lord Valthalak (Upper Spire), Isalien (Dire Maul East), Kormok (Scholomance) and Jarien and Sothos (Stratholme), each with where to summon it and how to fight it. All are optional and skip in one click.
+    - **Better tactics** for Scholomance, Stratholme and Lower Blackrock Spire bosses (Rattlegore's threat drop, Ras's Freeze, Anastari's Possess, Ramstein's Knockout, Malown's postmen, Wyrmthalak's adds at half health and more), Pyroguard Emberseer's altar start, Drakkisath's Conflagration and King Gordok's tribute order.
+    - **Fixes:** Houndmaster Grebmar no longer claims to carry a Vault key; Warder Stilgiss's notes say to avoid frost damage; the Heart of the Mountain step explains the Relic Coffers and the Secret Safe; Baron Rivendare's notes cover Forever's gates (they close when he pulls and open when he dies or resets) and the 45 minute timer.
 
 ## v0.38.8
 

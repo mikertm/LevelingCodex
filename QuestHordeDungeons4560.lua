@@ -365,7 +365,7 @@ do
     objective(4063, nil, "Kill Golem Lord Argelmach, and loot Intact Elemental Cores from his Ragereaver Golems and Warbringer Constructs.",
       "Head of Argelmach", "10 Intact Elemental Cores"),
     objective(7201, nil, "Golems and fire elementals drop Essence of the Elements. Finish the count as you go.", "10 Essence of the Elements"),
-    uncertain(objective(4123, nil, "After the Ring of Law, find the Vault. Open the safe in its wall for the Heart of the Mountain.", "The Heart of the Mountain"),
+    uncertain(objective(4123, nil, "In the Black Vault off the Hall of Crafting, open all twelve Relic Coffers. Kill Watchman Doomgrip and his constructs, then open the Secret Safe for the Heart of the Mountain.", "The Heart of the Mountain"),
       "How the Vault opens in Forever: check in game."),
     objective(4134, nil, "In the Grim Guzzler, break the ale kegs to bring out Hurley Blackbreath. Kill him for the recipe.", "Lost Thunderbrew Recipe"),
     carried(objective(4136, nil, "If you took Ribbly Screwspigot: talk to Ribbly in the Grim Guzzler and choose the dialogue demanding his head. Kill him and his friends, then loot his head.",
@@ -418,7 +418,7 @@ do
     instance = "Blackrock Spire", links = { "dungeon-upper-blackrock-spire", "dungeon-blackrock-depths", "ubrs-seal-horde" },
     bosses = bosses("dungeon-lower-blackrock-spire", { ["Highlord Omokk"] = 267, ["Shadow Hunter Vosh'gajin"] = 268,
       ["War Master Voone"] = 269, ["Mother Smolderweb"] = 270, ["Urok Doomhowl (event)"] = 271,
-      ["Quartermaster Zigris"] = 272, ["Halycon and Gizrul the Slavener"] = 273, ["Overlord Wyrmthalak"] = 275 }),
+      ["Quartermaster Zigris"] = 272, ["Halycon"] = 274, ["Gizrul the Slavener"] = 273, ["Overlord Wyrmthalak"] = 275 }),
     sources = { "https://www.wowhead.com/forever/zone=1583", "https://questing.wiki/wow-forever/dungeons/lower-blackrock-spire/quests/" } }, {
     taxi("fly", kargathFlights, "Kargath, Badlands", "Fly to Kargath."),
     uncertain(withItem(12563, accept(4903, goretooth, "Talk through Warlord Goretooth's dialogue in Kargath to receive Warlord Goretooth's Command. Use the command from your bags to start the quest for the Spire's three generals and battle plans.")),
