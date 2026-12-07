@@ -5268,14 +5268,37 @@ function S.dungeonBossRoles()
   MOCK.event("QUEST_LOG_UPDATE")
   check(questText(frame, "YOUR JOB") and questText(frame, "Pull him into the open room")
     and not questText(frame, "Heal the tank through each Slam stun"), "Auto follows the group finder's role")
+  -- a role change in the group finder redraws at once
+  _G.UnitGroupRolesAssigned = function() return "HEALER" end
+  MOCK.event("GROUP_ROLES_CHANGED")
+  check(questText(frame, "Heal the tank through each Slam stun") and questText(frame, "Auto: Healer (from the group finder)"),
+    "a group role change redraws the job and says where Auto got it")
+  _G.UnitGroupRolesAssigned = function() return "NONE" end
+  -- no group role: a warrior's unchosen guide path (Protection) tanks, and says so
+  MOCK.event("GROUP_ROLES_CHANGED")
+  check(questText(frame, "Pull him into the open room") and questText(frame, "Auto: Tank (from your class guide's path)"),
+    "Auto falls back to the guide path's role and names it")
+  -- choosing a damage path moves the job with it
+  slash("talents")
+  click(win(), "Path: Arms")
+  check(questText(frame, "Wait a few seconds for threat") and questText(frame, "Auto: Damage (from your talent path)"),
+    "picking a talent path updates Auto's role")
+  -- damage-only classes always deal damage
+  local class = MOCK.class
+  MOCK.class = "MAGE"
+  MOCK.event("GROUP_ROLES_CHANGED")
+  check(questText(frame, "Auto: Damage (from your class)"), "a mage's Auto role is damage")
+  MOCK.class = class
   _G.UnitGroupRolesAssigned = nil
   -- the setting
   slash("settings")
   click(win(), "Damage")
   check(LevelingCodexDB.dungeonRole == "dps" and questText(frame, "Wait a few seconds for threat"),
     "Settings > Group picks the role")
+  check(not questText(frame, "Auto: "), "a saved role needs no Auto note")
   click(win(), "Auto")
-  check(LevelingCodexDB.dungeonRole == nil, "Auto clears the saved role")
+  check(LevelingCodexDB.dungeonRole == nil and questText(win(), "Auto picks Damage (from your talent path)."),
+    "Auto clears the saved role and Settings says what it picks")
   -- every boss of both routes has all three roles
   for _, faction in ipairs({ "ALLIANCE", "HORDE" }) do
     for _, section in ipairs(LevelingCodexQuests[faction].sections) do

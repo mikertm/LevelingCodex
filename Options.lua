@@ -369,6 +369,12 @@ local function sections()
       tips = ns.DUNGEON_ROLE_TIPS,
       get = function() return ns.dungeonRoleIndex and ns.dungeonRoleIndex() or 1 end,
       set = function(i) if ns.setDungeonRole then ns.setDungeonRole(i) end end },
+    { kind = "note", text = function()
+        if ns.dungeonRoleIndex and ns.dungeonRoleIndex() == 1 and ns.dungeonRoleText then
+          local auto = ns.dungeonRoleText()
+          return auto and ("Auto picks " .. auto .. ".") or "Auto has no role yet: boss steps show every role."
+        end
+      end },
     { kind = "buttons", { label = "Preview quest announcements", width = 240, run = function() ns.previewQuestAnnouncements() end,
       tip = "Show sample icons, links and progress privately. Nothing is sent to the party." } },
     { kind = "note", text = function()

@@ -1811,6 +1811,11 @@ renderers.settings = function()
         ns.setDungeonRole(i)
         refresh()
       end, ns.DUNGEON_ROLE_TIPS) + 8
+      if ns.dungeonRoleIndex() == 1 then
+        local auto = ns.dungeonRoleText and ns.dungeonRoleText()
+        y = y - 4 + T(auto and ("Auto picks " .. auto .. ".") or "Auto has no role yet: boss steps show every role.",
+          116, y - 4, width - 116, "small", C.dim) + 6
+      end
     end
     if ns.questSupport.announces("objectives") or ns.questSupport.announces("items") then
       y = y - 4 + T("Your quest tracker already announces finished objectives and quest-starting items, so the Codex avoids repeating them.",
