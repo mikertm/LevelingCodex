@@ -164,6 +164,8 @@ function SendChatMessage(text, channel)
   table.insert(MOCK.said, { text = text, channel = channel })
 end
 function GetQuestLink(id) return MOCK.questLinks and MOCK.questLinks[id] end
+-- The game's link handling (the Item Book's shift-click): MOCK.insertedLinks; gone in the minimal client.
+function ChatEdit_InsertLink(text) MOCK.insertedLinks = MOCK.insertedLinks or {}; table.insert(MOCK.insertedLinks, text); return true end
 function ChatFrameAddMessageEventFilter(event, filter)
   MOCK.chatFilters = MOCK.chatFilters or {}
   MOCK.chatFilters[event] = filter
@@ -1910,6 +1912,13 @@ do
   sf.PriceInput = { SetAmount = function(_, copper) MOCK.auctionPrice = copper end }
   function sf:GetItem() return MOCK.sellItem and { mockItemID = MOCK.sellItem } or nil end
 end
+-- The Buy page's search bar: StartSearch records the box's text in MOCK.ahSearched (the Item Book).
+do
+  local bar = CreateFrame("Frame", nil, AuctionHouseFrame)
+  bar.SearchBox = CreateFrame("EditBox", nil, bar)
+  function bar:StartSearch() MOCK.ahSearched = MOCK.ahSearched or {}; table.insert(MOCK.ahSearched, self.SearchBox:GetText()) end
+  AuctionHouseFrame.SearchBar = bar
+end
 C_Item.GetItemID = function(loc) return type(loc) == "table" and loc.mockItemID or nil end
 local function auctionLater(fn) C_Timer.After(MOCK.auctionDelay or 0.5, fn) end
 local function auctionLink(a) return "|cffffffff|Hitem:" .. a.id .. "::::::::|h[" .. a.name .. "]|h|r" end
@@ -2529,7 +2538,7 @@ local OPTIONAL = { "C_NamePlate", "SetUnitCursorTexture", "UnitIsGameObject", "U
   "C_AuctionHouse", "AuctionHouseFrame", "GetRealmName", "ItemLocation", "debugprofilestop",
   "GetInboxNumItems", "GetInboxHeaderInfo", "GetInboxInvoiceInfo", "GetInboxItem", "GetInboxItemLink", "TakeInboxMoney",
   "TakeInboxItem", "MailFrame", "Menu", "UnitExists", "UnitIsFriend", "UnitIsVisible", "UnitIsUnit", "GetNumBattlefieldScores",
-  "GetBattlefieldScore", "Screenshot" }
+  "GetBattlefieldScore", "Screenshot", "ChatEdit_InsertLink" }
 
 function MOCK.setup(opts)
   MOCK.class = opts.class

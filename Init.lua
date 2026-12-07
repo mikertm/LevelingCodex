@@ -176,7 +176,7 @@ SlashCmdList.LEVELINGCODEX = function(msg)
   local feature = ({
     macros = "Leveling", test = "Leveling", banner = "Leveling", quiet = "Leveling",
     quests = "QuestGuide", record = "QuestGuide", resync = "QuestGuide", tactics = "QuestGuide", sync = "QuestGuide",
-    loot = "Loot", mail = "Utilities", sort = "Utilities", add = "Journey", camp = "Journey", sign = "Journey",
+    loot = "Loot", items = "Loot", mail = "Utilities", sort = "Utilities", add = "Journey", camp = "Journey", sign = "Journey",
     way = "Professions", prep = "Prep", shop = "Auction",
     talents = "Leveling", trainer = "Leveling", tips = "Leveling", level = "Leveling",
     journey = "Journey", professions = "Professions", profs = "Professions", stats = "Stats", gold = "Stats",
@@ -261,6 +261,8 @@ SlashCmdList.LEVELINGCODEX = function(msg)
     if ns.services then ns.services.slash(rawRest) else ns.say("the quest guide isn't loaded.") end
   elseif cmd == "holidays" or cmd == "holiday" then
     if ns.holidayNote then ns.holidayNote(true) else ns.say("the quest guide isn't loaded.") end
+  elseif cmd == "items" or cmd == "item" then
+    if ns.itemBook and ns.itemBook.slash then ns.itemBook.slash(rawRest) else ns.say("the loot module isn't loaded.") end
   elseif cmd == "equip" then
     if ns.loot and ns.loot.equip then ns.loot.equip.slash(rest) else ns.say("the loot module isn't loaded.") end
   elseif cmd == "talents" and rest == "learn" then
@@ -282,6 +284,7 @@ SlashCmdList.LEVELINGCODEX = function(msg)
       "/codex talents learn - spend your unspent talent points on your path.",
       "/codex macros - set up your macros; /codex macros tidy - delete old Codex macros your path no longer uses.",
       "/codex resync - find your guide step again from your quest log. /codex tactics [name] - post the boss tactics to your group, or whisper them.",
+      "/codex items [water walking] - the Item Book: search every usable item by name or effect; shift-click one to search the auction house.",
       "/codex equip - equip the gear upgrade the Codex suggests from your bags; /codex equip reset - show skipped upgrades again.",
       "/codex find [repair, vendor, innkeeper, mailbox, trainer...] - the arrow leads to the nearest one; /codex find back - back to your step.",
       "/codex holidays - which holidays with a guide are on today (Quests > Guides > Holidays).",

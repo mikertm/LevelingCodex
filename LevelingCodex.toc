@@ -88,6 +88,8 @@ LootMap.lua
 LootHints.lua
 LootTracker.lua
 LootEquip.lua
+ItemBookData.lua
+ItemBook.lua
 QuestPortrait.lua
 QuestParty.lua
 ServiceFinder.lua

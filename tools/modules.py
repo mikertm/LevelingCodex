@@ -21,7 +21,7 @@ FEATURES = {
         Quests QuestSupport QuestTravel QuestGuide QuestMap QuestPortrait QuestParty ServiceFinder QuestTab
     """),
     "Prep": ("Endgame Codex", "PrepGear PrepDungeon MaxLevelPrep"),
-    "Loot": ("Loot Codex", "LootData Loot LootProfiles LootItems LootCompare LootCatalog LootTargets LootTab LootMap LootHints LootTracker LootEquip"),
+    "Loot": ("Loot Codex", "LootData Loot LootProfiles LootItems LootCompare LootCatalog LootTargets LootTab LootMap LootHints LootTracker LootEquip ItemBookData ItemBook"),
     "Professions": ("Profession Codex", "ProfessionData ProfessionPlaces Professions Disenchant ProfessionTab ProfessionGuide"),
     "Journey": ("Journey Codex", """
         Journey JourneyBook JourneyDeeds JourneyTales JourneyQuestLog JourneyLore JourneyVoice JourneyStory
@@ -38,7 +38,7 @@ NOTES = {
     "Leveling": "Talent paths, macros and trainer visits for every class, 10-60.",
     "QuestGuide": "Alliance and Horde 1-60 quest route: step window, arrow, map pins, party sync.",
     "Prep": "Getting ready for level 60: dungeon sets, prep quests and dungeon runs.",
-    "Loot": "Gear upgrades, drop tables and where to find them.",
+    "Loot": "Gear upgrades, drop tables, where to find them, and the Item Book: every usable item, searchable by effect.",
     "Professions": "Profession guides 1-300, the crafting window and trainer cards.",
     "Journey": "A storybook of your adventure in Azeroth.",
     "Stats": "Your leveling pace, level splits and gold.",
