@@ -321,194 +321,315 @@ local function priceLine(e)
   return "Auction house: " .. table.concat(parts, ", ")
 end
 
-local function detailCard(U, C, W, y, e)
+-- The book's layout: a rail of categories in groups down the left (like the Professions and Quests
+-- tabs), then the page: the search, the list and the chosen item's page beside it.
+local K = ns.art.book.kit
+local RAIL_W = 150
+local PAGE_X = RAIL_W + 14
+B.GROUPS = {
+  { nil, { "all" } },
+  { "CONSUMABLES", { "potion", "elixir", "flask", "food", "bandage", "scroll" } },
+  { "ENHANCEMENTS", { "enhance", "poison" } },
+  { "UTILITY", { "device", "camp", "gear", "other" } },
+  { "COLLECTIONS", { "mount", "pet", "holiday" } },
+}
+B.CAT_ICON = {
+  all = "inv_misc_book_09", potion = "inv_potion_51", elixir = "inv_potion_32", flask = "inv_potion_97",
+  food = "inv_misc_food_14", bandage = "inv_misc_bandage_15", scroll = "inv_scroll_03",
+  enhance = "inv_stone_sharpeningstone_01", poison = "ability_poisons", device = "inv_gizmo_02",
+  camp = "spell_fire_fire", gear = "inv_jewelry_talisman_07", other = "inv_misc_bag_10",
+  mount = "ability_mount_ridinghorse", pet = "inv_box_petcarrier_01", holiday = "inv_misc_gift_01",
+}
+B.CAT_TIP = {
+  all = "Every item in the book.", potion = "Healing, mana and other potions.", elixir = "Elixirs: buffs that last an hour or so.",
+  flask = "Flasks: long buffs that last through death.", food = "Food and drink, buff food included.",
+  bandage = "Bandages for First Aid.", scroll = "Scrolls that raise a stat for a while.",
+  enhance = "Sharpening stones, weapon oils, armor kits and other enhancements.", poison = "Rogue poisons.",
+  device = "Engineering devices, explosives and gadgets.", camp = "Campfire objects for your camp.",
+  gear = "Weapons, armor and trinkets with a Use: effect.", other = "Everything else with a Use: effect.",
+  mount = "Mounts.", pet = "Companion pets.", holiday = "Holiday items and fireworks.",
+}
+
+-- The rail's entries under the spine's title. Returns the y under the last one.
+local function railEntries(root, C, counts)
+  local gold = C.gold
+  local y = 40
+  local lw = RAIL_W - 30 - 44
+  for _, g in ipairs(B.GROUPS) do
+    if g[1] then
+      y = y + 6
+      K.label(root, g[1], 10, y, RAIL_W - 20)
+      y = y + 18
+    end
+    for _, code in ipairs(g[2]) do
+      local on = state.cat == code
+      local n = counts[code] or 0
+      if on then
+        root.rect(4, y, RAIL_W - 8, 22, { C.accent[1], C.accent[2], C.accent[3], 0.22 }, "border")
+        root.rect(4, y, 3, 22, C.accent, "border", 1)
+      end
+      local glyph = K.glyph(root, B.CAT_ICON[code], 12, y + 3, 16)
+      if glyph and n == 0 and not on and glyph.SetDesaturated then glyph:SetDesaturated(true) end
+      oneLine(root, CAT_NAME[code], 34, y + 5, lw, "small", on and gold or (n == 0 and C.dim or C.light))
+      oneLine(root, n > 9999 and ns.thousands(n) or tostring(n), RAIL_W - 50, y + 5, 40, "small",
+        on and gold or C.dim, "RIGHT")
+      local tip = B.CAT_TIP[code] or ""
+      if n == 0 then tip = tip .. " Nothing here matches." end
+      root.hit(4, y, RAIL_W - 8, 22, CAT_NAME[code], tip, function()
+        state.cat = code; state.page = 0; refresh()
+      end, "Category " .. CAT_NAME[code])
+      y = y + 24
+    end
+  end
+  return y
+end
+
+-- The chosen item's page (or how to use the book) at (0, y) of view D, D.W wide. -> bottom
+local function detailPane(D, C, y, e)
+  local W = D.W
   local top = y
-  U.icon(B.icon(e), 24, y + 12, 40, ns.plain(e.name), nil)
-  oneLine(U, ns.plain(e.name), 74, y + 12, W - 110, "head", qColor(e.quality, C))
-  local sub = (CAT_NAME[e.cat] or "Item") .. ((e.level or 0) > 1 and ("  -  requires level " .. e.level) or "")
+  if not e then
+    y = y + 12
+    y = y + K.label(D, "HOW TO USE THE BOOK", 14, y, W - 28) + 4
+    local tips = {
+      "Click an item to read it here.",
+      "Shift-click an item: with the auction house open it searches there for it, otherwise it links the item in chat.",
+      "Search by what it does as well as by name: \"water walking\", \"run speed\", \"fire resistance\".",
+      "Pick a kind of item on the left to narrow the list.",
+    }
+    for _, t in ipairs(tips) do
+      local gem = D.rect(16, y + 4, 4, 4, { C.gold[1], C.gold[2], C.gold[3], 0.7 }, "border", 1, "gem")
+      if gem.SetRotation then gem:SetRotation(math.rad(45)) end
+      y = y + D.T(t, 28, y, W - 42, "small", C.light) + 6
+    end
+    y = y + 8
+    D.box(0, top, W, y - top)
+    return y
+  end
+  y = y + 14
+  K.seal(D, B.icon(e), 16, y, 36)
+  local h = D.T(ns.plain(e.name), 62, y, W - 74, "head", qColor(e.quality, C))
+  y = y + math.max(40, h + 4)
+  K.pill(D, CAT_NAME[e.cat] or "Item", 14, y, math.min(W - 28, 120), C.accent)
+  y = y + 24
+  local facts = {}
+  if (e.level or 0) > 1 then facts[#facts + 1] = "requires level " .. e.level end
   local have = B.bagCount(e)
-  if have and have > 0 then sub = sub .. "  -  " .. have .. " in your bags" end
-  U.T(sub, 74, y + 34, W - 110, "small", C.dim)
-  y = y + 62
+  if have and have > 0 then facts[#facts + 1] = have .. " in your bags" end
+  if #facts > 0 then
+    local s = table.concat(facts, "  -  ")
+    y = y + D.T(s:sub(1, 1):upper() .. s:sub(2), 14, y, W - 28, "small", C.dim) + 8
+  end
   if e.use and e.use ~= "" then
-    y = y + U.T("Use: " .. ns.plain(e.use), 24, y, W - 48, "body", C.green or C.light) + 6
+    y = y + K.label(D, "WHEN USED", 14, y, W - 28) + 2
+    y = y + D.T("Use: " .. ns.plain(e.use), 14, y, W - 28, "body", C.green or C.light) + 8
   end
   if e.desc and e.desc ~= "" then
-    y = y + U.T('"' .. ns.plain(e.desc) .. '"', 24, y, W - 48, "small", C.gold) + 6
+    y = y + D.T('"' .. ns.plain(e.desc) .. '"', 14, y, W - 28, "small", C.gold) + 8
   end
   local price = priceLine(e)
-  if price then y = y + U.T(price, 24, y, W - 48, "small", C.light) + 6 end
+  if price then
+    y = y + K.label(D, "PRICES", 14, y, W - 28) + 2
+    y = y + D.T(price, 14, y, W - 28, "small", C.light) + 8
+  end
   y = y + 4
   local open = B.auctionOpen()
-  local b1 = U.btn("Search the auction house", 24, y, 200, function()
+  local b1 = D.btn("Search the auction house", 14, y, W - 28, function()
     if B.searchAuction(e) then state.msg = "Searching the auction house for " .. ns.plain(e.name) .. "."
     else state.msg = "Open the auction house first, then click again." end
     refresh()
   end, open, open and "Fills the auction house's search with this item and searches."
     or "Open the auction house first. Shift-clicking an item does the same.")
   b1.codexLabel = "Search auction for " .. ns.plain(e.name)
-  local b2 = U.btn("Link in chat", 232, y, 120, function() B.linkInChat(e) end, false, "Puts the item's link in your chat box.")
+  y = y + 28
+  local half = math.floor((W - 34) / 2)
+  local b2 = D.btn("Link in chat", 14, y, half, function() B.linkInChat(e) end, false, "Puts the item's link in your chat box.")
   b2.codexLabel = "Link " .. ns.plain(e.name)
-  local b3 = U.btn("Close", W - 104, y, 80, function() state.selected = nil; refresh() end)
+  local b3 = D.btn("Close", 20 + half, y, W - 34 - half, function() state.selected = nil; refresh() end)
   b3.codexLabel = "Close item"
-  y = y + 32
-  -- the card's frame, now that its height is known
-  local hgt = y - top
-  U.surface(12, top, W - 24, hgt, C.panel or C.bg, C.edge or C.edgeSoft)
-  U.rect(12, top, 3, hgt, C.accent or C.gold, "border", 1)
-  return y + 8
+  y = y + 40
+  D.box(0, top, W, y - top)
+  D.rect(0, top, 3, y - top, C.accent or C.gold, "border", 1)
+  return y
 end
 
-local function render()
-  local U, C = ns.ui, ns.C
-  local W = U.W
-  local y = 10
-  U.icon("inv_misc_book_09", 14, y, 36, "Item Book", "Every consumable and every item with a Use: effect.")
-  U.T("ITEM BOOK", 60, y, W - 200, "head", C.gold)
-  U.T("Search by name or by what it does. Shift-click an item to search the auction house for it (or link it in chat).",
-    60, y + 22, W - 74, "small", C.dim)
-  y = y + 50
+-- Small search chips for an empty box: a soft tag you click.
+local function chips(V, C, y, label, list, prefix, color)
+  if #list == 0 then return y end
+  V.T(label, 0, y + 4, 60, "small", C.dim)
+  local x = 62
+  for _, q in ipairs(list) do
+    local w = math.max(50, math.min(180, #q * 6 + 18))
+    if x + w > V.W then x = 62; y = y + 24 end
+    K.pill(V, q, x, y, w, color, 20)
+    V.hit(x, y, w, 20, q, 'Search for "' .. q .. '".', function() setQuery(q) end, prefix .. q)
+    x = x + w + 6
+  end
+  return y + 26
+end
+
+local ROW_H = 40
+
+local function listRow(V, C, x, y, w, e, on)
+  if on then
+    V.rect(x + 4, y + 1, w - 8, ROW_H - 2, { C.accent[1], C.accent[2], C.accent[3], 0.2 }, "border")
+    V.rect(x + 4, y + 1, 3, ROW_H - 2, C.accent, "border", 1)
+  end
+  K.seal(V, B.icon(e), x + 14, y + 7, 26)
+  local price = B.price(e)
+  local right = price and 92 or 12
+  oneLine(V, ns.plain(e.name), x + 50, y + 5, w - 50 - right, "body", qColor(e.quality, C))
+  if price then oneLine(V, ns.money(price), x + w - 90, y + 6, 80, "small", C.gold, "RIGHT") end
+  local tag = (e.level or 0) > 1 and ("Lv " .. e.level) or ""
+  local have = B.bagCount(e)
+  if have and have > 0 then tag = (tag ~= "" and (tag .. "  ") or "") .. have .. " owned" end
+  local use = e.use ~= "" and e.use or e.desc or ""
+  local tagW = tag ~= "" and 80 or 0
+  oneLine(V, ns.plain(use), x + 50, y + 22, w - 60 - tagW, "small", C.dim)
+  if tag ~= "" then oneLine(V, tag, x + w - 90, y + 22, 80, "small", C.dim, "RIGHT") end
+  local gold = C.gold
+  V.rect(x + 12, y + ROW_H - 1, w - 24, 1, { gold[1], gold[2], gold[3], 0.12 }, "border")
+  local hb = V.hit(x + 4, y, w - 8, ROW_H, nil, nil, function()
+    if IsShiftKeyDown and IsShiftKeyDown() then
+      B.shiftClick(e)
+    else
+      state.selected = e.id
+      state.msg = nil
+    end
+    B.remember(state.query)
+    refresh()
+  end, "Item " .. ns.plain(e.name))
+  hb.tipTitle, hb.tipText = ns.plain(e.name), ns.plain(use) -- when the game's item tooltip can't show
+  hb:SetScript("OnEnter", function(self) itemTooltip(self, e) end)
+  hb:SetScript("OnLeave", function(self) hideTip(self) end)
+end
+
+local function page(V, C, found, total, counts)
+  local W = V.W
+  local catName = CAT_NAME[state.cat] or state.cat
+  local catTotal = counts[state.cat] or 0
+  local title = state.cat == "all" and "Every usable item" or catName
+  local y = K.header(V, W, "ITEM BOOK", title, nil, nil,
+    (catTotal == 1 and "1 item" or (ns.thousands(catTotal) .. " items")))
+  y = y + V.T("Search by name or by what it does. Shift-click an item to search the auction house for it (or link it in chat).",
+    0, y, W, "small", C.dim) + 8
 
   -- the search box
-  local box = U.entry("ItemBookSearch", 14, y, W - 220, state.query, function(v)
+  local box = V.entry("ItemBookSearch", 0, y, W - 196, state.query, function(v)
     v = tostring(v or ""):sub(1, B.MAX_QUERY)
     if v ~= state.query then state.query = v; state.page = 0; searchSoon() end
   end, function() state.page = 0; B.remember(state.query); refresh() end, B.MAX_QUERY)
   box.tipTitle = "Search"
-  U.btn("Search", W - 196, y, 86, function() state.page = 0; B.remember(state.query); refresh() end).codexLabel = "Search items"
-  U.btn("Clear", W - 104, y, 90, function()
+  V.btn("Search", W - 188, y, 86, function() state.page = 0; B.remember(state.query); refresh() end).codexLabel = "Search items"
+  V.btn("Clear", W - 94, y, 94, function()
     state.query, state.page, state.selected, state.msg = "", 0, nil, nil
     if box.SetText then box:SetText("") end
     refresh()
   end).codexLabel = "Clear item search"
-  y = y + 30
+  y = y + 32
 
-  -- start points while the box is empty: your recent searches, then ideas
-  if state.query == "" then
-    local function chips(label, list, prefix)
-      if #list == 0 then return end
-      U.T(label, 14, y + 4, 60, "small", C.dim)
-      local x = 76
-      for _, q in ipairs(list) do
-        local w = math.max(60, math.min(170, #q * 7 + 18))
-        if x + w > W - 12 then x = 76; y = y + 24 end
-        U.btn(q, x, y, w, function() setQuery(q) end, false, 'Search for "' .. q .. '".').codexLabel = prefix .. q
-        x = x + w + 4
-      end
-      y = y + 26
-    end
-    chips("Recent:", state.recent, "Recent ")
-    chips("Try:", B.IDEAS, "Try ")
-    y = y + 2
-  end
-
-  local counts = {}
-  local found, total = B.search(state.query, state.cat, state.usable, state.sort, counts)
-
-  -- the categories, as small toggles with how many match, as many to a row as fit
-  local x, bw = 14, 118
-  local per = math.max(1, math.floor((W - 24) / (bw + 4)))
-  for i, c in ipairs(B.CATS) do
-    if i > 1 and (i - 1) % per == 0 then x = 14; y = y + 26 end
-    local on = state.cat == c[1]
-    local n = counts[c[1]] or 0
-    local label = c[2] .. "  " .. (n > 999 and ns.thousands(n) or tostring(n))
-    local b = U.btn(label, x, y, bw, function() state.cat = c[1]; state.page = 0; refresh() end, on,
-      n == 0 and "Nothing in this category matches." or nil)
-    b.codexLabel = "Category " .. c[2]
-    b.codexOn = on
-    x = x + bw + 4
-  end
-  y = y + 30
-  U.check("Only what I can use at my level", 14, y, state.usable, function()
+  V.check("Only what I can use at my level", 0, y, state.usable, function()
     state.usable = not state.usable; state.page = 0; refresh()
-  end, "Hide items that need a higher level than yours.", nil, 260)
+  end, "Hide items that need a higher level than yours.", nil, 240)
   local labels, lit, keys = {}, 1, {}
   for i, so in ipairs(B.SORTS) do
     labels[i], keys[i] = so[2], so[1]
     if so[1] == state.sort then lit = i end
   end
-  U.T("Sort", W - 384, y + 5, 40, "small", C.dim)
-  U.segments(W - 344, y, 330, labels, lit, function(i) state.sort = keys[i]; state.page = 0; refresh() end,
+  local sw = math.min(320, W - 300)
+  V.T("Sort", W - sw - 40, y + 5, 36, "small", C.dim, "RIGHT")
+  V.segments(W - sw, y, sw, labels, lit, function(i) state.sort = keys[i]; state.page = 0; refresh() end,
     { "Name matches first, then by level.", "Highest required level first.", "A to Z.",
       "Cheapest first, from the Codex's auction prices (items without a price last)." })
-  y = y + 30
+  y = y + 32
+
+  -- start points while the box is empty: your recent searches, then ideas
+  if state.query == "" then
+    y = chips(V, C, y, "Recent", state.recent, "Recent ", C.accent)
+    y = chips(V, C, y, "Try", B.IDEAS, "Try ", C.gold)
+  end
 
   local pages = math.max(1, math.ceil(total / B.PAGE))
   if state.page >= pages then state.page = pages - 1 end
   local head = total == 1 and "1 item" or (ns.thousands(total) .. " items")
   if state.query ~= "" then head = head .. ' for "' .. ns.plain(state.query) .. '"' end
-  if state.cat ~= "all" then head = head .. " in " .. (CAT_NAME[state.cat] or state.cat) end
-  oneLine(U, head, 14, y + 3, W - 230, "body", C.light)
+  if state.cat ~= "all" then head = head .. " in " .. catName end
+  oneLine(V, head, 0, y + 4, W - 240, "body", C.light)
   if pages > 1 then
-    U.T("Page " .. (state.page + 1) .. " of " .. pages, W - 214, y + 4, 90, "small", C.dim, "CENTER")
-    U.btn("<", W - 120, y, 50, function() state.page = math.max(0, state.page - 1); refresh() end, false).codexLabel = "Previous items"
-    U.btn(">", W - 64, y, 50, function() state.page = math.min(pages - 1, state.page + 1); refresh() end, false).codexLabel = "Next items"
+    V.T("Page " .. (state.page + 1) .. " of " .. pages, W - 214, y + 5, 100, "small", C.dim, "CENTER")
+    V.btn("<", W - 106, y, 50, function() state.page = math.max(0, state.page - 1); refresh() end, false).codexLabel = "Previous items"
+    V.btn(">", W - 50, y, 50, function() state.page = math.min(pages - 1, state.page + 1); refresh() end, false).codexLabel = "Next items"
   end
   y = y + 28
   if state.msg then
-    y = y + U.T(state.msg, 14, y, W - 28, "small", C.gold) + 6
+    y = y + V.T(state.msg, 0, y, W, "small", C.gold) + 6
   end
 
-  -- the chosen item's card opens under its row; one not on this page shows above the list
+  -- two columns: the list, and the chosen item's page beside it
+  local DW = math.max(220, math.floor(W * 0.38))
+  local LW = W - DW - 12
   local sel = state.selected and B.byID(state.selected)
-  local first, last = state.page * B.PAGE + 1, math.min(total, (state.page + 1) * B.PAGE)
-  local onPage = false
-  for i = first, last do if found[i] == sel then onPage = true end end
-  if sel and not onPage then y = detailCard(U, C, W, y, sel) end
+  local D = K.view(V, LW + 12, 0, DW)
+  local rightBottom = detailPane(D, C, y, sel)
 
+  local leftBottom
   if total == 0 then
     local elsewhere = state.cat ~= "all" and (counts.all or 0) or 0
-    U.surface(12, y, W - 24, elsewhere > 0 and 84 or 60, C.panel or C.bg, C.edgeSoft)
+    local top = y
     if elsewhere > 0 then
-      U.T("Nothing in " .. (CAT_NAME[state.cat] or state.cat) .. ", but " .. ns.thousands(elsewhere)
-        .. (elsewhere == 1 and " item matches" or " items match") .. " in other categories.", 24, y + 12, W - 48, "body", C.light)
-      U.btn("Show every category", 24, y + 46, 180, function() state.cat = "all"; state.page = 0; refresh() end, true).codexLabel = "Show every category"
-      return y + 94
+      local h = V.T("Nothing in " .. catName .. ", but " .. ns.thousands(elsewhere)
+        .. (elsewhere == 1 and " item matches" or " items match") .. " in other categories.", 14, y + 14, LW - 28, "body", C.light)
+      V.btn("Show every category", 14, y + 22 + h, 180, function() state.cat = "all"; state.page = 0; refresh() end, true).codexLabel = "Show every category"
+      leftBottom = y + 22 + h + 40
+    else
+      local h = V.T("Nothing matches. Try fewer words, another category, or a word from the effect (\"speed\", \"water\", \"stealth\").",
+        14, y + 14, LW - 28, "body", C.dim)
+      leftBottom = y + 28 + h
     end
-    U.T("Nothing matches. Try fewer words, another category, or a word from the effect (\"speed\", \"water\", \"stealth\").",
-      24, y + 14, W - 48, "body", C.dim)
-    return y + 70
+    V.box(0, top, LW, leftBottom - top)
+  else
+    local first, last = state.page * B.PAGE + 1, math.min(total, (state.page + 1) * B.PAGE)
+    local top = y
+    y = y + 6
+    for i = first, last do
+      listRow(V, C, 0, y, LW, found[i], sel == found[i])
+      y = y + ROW_H
+    end
+    y = y + 6
+    V.box(0, top, LW, y - top)
+    y = y + 8
+    if pages > 1 then
+      V.btn("< Previous", 0, y, 110, function() state.page = math.max(0, state.page - 1); refresh() end, false).codexLabel = "Previous items (bottom)"
+      V.T("Page " .. (state.page + 1) .. " of " .. pages, LW / 2 - 60, y + 4, 120, "small", C.dim, "CENTER")
+      V.btn("Next >", LW - 110, y, 110, function() state.page = math.min(pages - 1, state.page + 1); refresh() end, false).codexLabel = "Next items (bottom)"
+      y = y + 30
+    end
+    leftBottom = y
+  end
+  return math.max(leftBottom, rightBottom) + 6
+end
+
+local function render()
+  local root, C = ns.ui, ns.C
+  local canvasWidth, viewport = root.canvasSize()
+  local V = K.view(root, PAGE_X, 0, canvasWidth - PAGE_X)
+
+  local counts = {}
+  local found, total = B.search(state.query, state.cat, state.usable, state.sort, counts)
+  -- a chosen item that the search or category no longer lists is let go (it read as part of the list)
+  if state.selected then
+    local keep = false
+    for _, e in ipairs(found) do if e.id == state.selected then keep = true; break end end
+    if not keep then state.selected = nil end
   end
 
-  for i = first, last do
-    local e = found[i]
-    local on = sel == e
-    U.surface(12, y, W - 24, 42, on and (C.btnOn or C.panel) or (C.panel or C.bg), on and (C.edge or C.edgeSoft) or C.edgeSoft)
-    local ic = U.icon(B.icon(e), 18, y + 5, 32, nil, nil)
-    ic:EnableMouse(false)
-    oneLine(U, ns.plain(e.name), 58, y + 4, W - 290, "body", qColor(e.quality, C))
-    local tag = (CAT_NAME[e.cat] or "") .. ((e.level or 0) > 1 and ("  -  Lv " .. e.level) or "")
-    local have = B.bagCount(e)
-    if have and have > 0 then tag = have .. " in bags  -  " .. tag end
-    oneLine(U, tag, W - 160, y + 5, 140, "small", C.dim, "RIGHT")
-    local price = B.price(e)
-    if price then oneLine(U, ns.money(price), W - 250, y + 5, 86, "small", C.gold, "RIGHT") end
-    local use = e.use ~= "" and e.use or e.desc or ""
-    oneLine(U, ns.plain(use), 58, y + 23, W - 84, "small", C.dim)
-    local hb = U.hit(12, y, W - 24, 42, nil, nil, function()
-      if IsShiftKeyDown and IsShiftKeyDown() then
-        B.shiftClick(e)
-      else
-        state.selected = (state.selected ~= e.id) and e.id or nil
-        state.msg = nil
-      end
-      B.remember(state.query)
-      refresh()
-    end, "Item " .. ns.plain(e.name))
-    hb.tipTitle, hb.tipText = ns.plain(e.name), ns.plain(use) -- when the game's item tooltip can't show
-    hb:SetScript("OnEnter", function(self) itemTooltip(self, e) end)
-    hb:SetScript("OnLeave", function(self) hideTip(self) end)
-    y = y + 46
-    if on then y = detailCard(U, C, W, y, e) end
-  end
-  if pages > 1 then
-    U.btn("< Previous", 14, y, 110, function() state.page = math.max(0, state.page - 1); refresh() end, false).codexLabel = "Previous items (bottom)"
-    U.T("Page " .. (state.page + 1) .. " of " .. pages, W / 2 - 60, y + 4, 120, "small", C.dim, "CENTER")
-    U.btn("Next >", W - 124, y, 110, function() state.page = math.min(pages - 1, state.page + 1); refresh() end, false).codexLabel = "Next items (bottom)"
-    y = y + 30
-  end
-  return y + 6
+  local height = page(V, C, found, total, counts)
+  local railH = ns.windowFitsPage and ns.windowFitsPage() and 470 or math.max(470, viewport or 0)
+  K.spine(root, math.max(railH, height + 8, 40 + 5 * 24 + 16 * 24 + 16), "ITEM BOOK", {}, nil, function() end, RAIL_W)
+  local railBottom = railEntries(root, C, counts)
+  height = math.max(470, height + 8, railBottom + 12)
+  if K.on() then ns.art.book.leather(root, C, 0, 0, canvasWidth, math.max(height, viewport or 0)) end
+  return height
 end
 B.render = render
 

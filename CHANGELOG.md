@@ -1,5 +1,11 @@
 # Leveling Codex
 
+## Unreleased
+
+- **Item Book, reorganised.** The Item Book now reads like the Professions and Quests tabs: the kinds of item sit in a rail down the left, grouped as Consumables, Enhancements, Utility and Collections, each with how many items match your search. The list and the chosen item's page sit side by side, so clicking an item no longer pushes the list down, and the page also explains how to search and shift-click when nothing is chosen.
+    - The search ideas and recent searches are small tags instead of a wall of buttons.
+    - An item's page closes when you switch to a category or search that doesn't list it, so it can't read as part of another list.
+
 ## v0.38.8
 
 - **Item Book.** A new tab next to Loot (or type `/codex items`) lists every potion, elixir, flask, food, bandage, scroll, poison, device, camp object, mount, pet and piece of gear with a Use: effect in the game, over 2,000 items. Search by name or by what it does: "water walking", "run speed", "fire resistance" or "invisibility" lists every item that does it, with the game's own effect text and the level it needs. Shift-click an item to fill the auction house search and search for it (or to link it in chat when the auction house is closed); click it for its card with its auction price, how many you carry and a Search the auction house button.
