@@ -92,6 +92,21 @@ def level_values(text):
     return SOME_ANY.sub(lambda m: m.group(2), text)
 
 
+def enchant_text(text):
+    """An enchant's numbers ($ec1) live in a table the cache doesn't have: say it without them."""
+    text = re.sub(r"\s*Only usable on items level \$ec\w+ and above\.", "", text)
+    text = re.sub(r" by \+?\$ec\d", "", text)
+    text = re.sub(r"to give \+?\$ec\d (additional )?", "to give more ", text)
+    return re.sub(r"\+?\$ec\d\s*", "", text)
+
+
+def zero_words(text):
+    """Values the client's data leaves at 0 (a missing effect or period) read as words."""
+    text = re.sub(r" by 0\.", ".", text)
+    text = re.sub(r"\bgain 0 ", "gain ", text)
+    return re.sub(r"\bper 0 sec\b", "every few seconds", text)
+
+
 def clean_effect(text):
     text = re.sub(r"\$@spell(tooltip|icon|aura)\d+", " ", text)
     text = level_values(text)
@@ -99,7 +114,7 @@ def clean_effect(text):
     text = re.sub(r"\bin a 0 yards? radius", "nearby", text)
     text = level_values(G.tip_text(text))
     text = re.sub(r"\|c\w+:|\|c[0-9a-fA-F]{8}|\|r", "", text)
-    return ascii_text(duration_words(text))
+    return ascii_text(duration_words(zero_words(text)))
 
 
 def build(build_id):
@@ -129,7 +144,8 @@ def build(build_id):
             continue
         texts = []
         for sid in spells:
-            t = clean_effect(S.render(sid))
+            raw = (S.spell.get(sid) or {}).get("Description_lang") or ""
+            t = clean_effect(S.render(sid, None, enchant_text(raw)))
             if not t:
                 t = ascii_text(S.name.get(sid) or "")
             if t == "Learning":
