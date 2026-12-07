@@ -11,7 +11,12 @@
 
 ## v0.38.8
 
-- **Item Book.** A new tab next to Loot (or type `/codex items`) lists every potion, elixir, flask, food, bandage, scroll, poison, device, mount, pet and piece of gear with a Use: effect in the game, over 2,200 items. Search by name or by what it does: "water walking", "run speed", "fire resistance" or "invisibility" lists every item that does it, with the game's own effect text and the level it needs. Filter by category or to what you can use at your level. Shift-click an item to fill the auction house search and search for it (or to link it in chat when the auction house is closed); click it for its card with its auction price and a Search the auction house button.
+- **Item Book.** A new tab next to Loot (or type `/codex items`) lists every potion, elixir, flask, food, bandage, scroll, poison, device, camp object, mount, pet and piece of gear with a Use: effect in the game, over 2,000 items. Search by name or by what it does: "water walking", "run speed", "fire resistance" or "invisibility" lists every item that does it, with the game's own effect text and the level it needs. Shift-click an item to fill the auction house search and search for it (or to link it in chat when the auction house is closed); click it for its card with its auction price, how many you carry and a Search the auction house button.
+    - Each category shows how many items match your search, and a category with none says where the matches are.
+    - An empty search offers ideas to start from and your recent searches.
+    - Sort by best match, level, name or price (from the Codex's auction prices); rows show the price and how many you have in your bags.
+    - Camp objects (Lodestone, Camp Tent, Fish Bowl and the rest) have their own category, with their bonuses shown as a range by level ("12-90 Attack Power").
+    - Healthstones and mana gems sit with potions, raw fish with food, fireworks with holiday items and arcanums with weapon and armor enhancements; mounts and companions that were listed as Other are now where they belong. Collection pieces, appearance sets and empty tokens are gone.
 
 ## v0.38.7
 
