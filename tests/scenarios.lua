@@ -8421,6 +8421,52 @@ function S.questChapterChains()
   check(row and row.section.id == "riverglades-shroud", "and it stays there: " .. tostring(row and row.key))
 end
 
+-- A chapter finished just before a /reload still goes on to the next one.
+function S.questChapterChainsReload()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 43, 2548, 39.2, 61.7
+  MOCK.questLog = {}
+  LevelingCodexCharDB = LevelingCodexCharDB or {}
+  LevelingCodexCharDB.questPlace = { v = 1, section = "riverglades-farholde",
+    step = { key = "riverglades-farholde:complete:96009:1", section = "riverglades-farholde", quest = 96009, type = "complete", pos = 999 } }
+  local B = LevelingCodexQuests.ALLIANCE
+  for _, section in ipairs(B.sections) do
+    if section.id == "riverglades-farholde" then
+      for _, st in ipairs(section.steps) do if st.quest then MOCK.questDone[st.quest] = true end end
+    end
+  end
+  S.login()
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  local row = MOCK.ns.quests.current()
+  check(row and row.section.id == "riverglades-shroud", "after a /reload the finished chapter goes on: " .. tostring(row and row.key))
+end
+
+-- The next chapter follows the route: the first suggestion when you're near its levels, else the main
+-- route at your level (Loch Modan finished at 17 goes to Westfall, not to Ashenvale over the sea).
+function S.questChapterChainsPick()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Dwarf", 17, 1432, 35, 47
+  local B = LevelingCodexQuests.ALLIANCE
+  for _, section in ipairs(B.sections) do
+    if section.id == "loch-modan" then
+      for _, st in ipairs(section.steps) do if st.quest then MOCK.questDone[st.quest] = true end end
+    end
+  end
+  S.login()
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  local Q = MOCK.ns.quests
+  local _, sections = Q.rows()
+  local byId = {}
+  for _, section in ipairs(sections) do byId[section.id] = section end
+  local nextOne = Q.nextChapter(byId["loch-modan"])
+  check(nextOne and nextOne.id == "westfall", "Loch Modan at 17 rejoins the main route: " .. tostring(nextOne and nextOne.id))
+  MOCK.level = 18
+  MOCK.event("PLAYER_LEVEL_UP", 18)
+  MOCK.advance(1)
+  nextOne = Q.nextChapter(byId["loch-modan"])
+  check(nextOne and nextOne.id == "wetlands-early", "at 18 its first suggestion: " .. tostring(nextOne and nextOne.id))
+end
+
 -- Reported from the game (2026-12-06): Michael (44) took Keeping the Light On from Sister Rowland and
 -- the guide went straight to its hand-in. He had done later Farholde steps before (Benjy's horses),
 -- so the Holy Candle errand counted as behind him although the quest still needed the five candles.
