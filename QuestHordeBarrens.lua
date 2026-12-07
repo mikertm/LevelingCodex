@@ -153,6 +153,7 @@ q(878, "Tribes at War", 21, 14)
 q(5052, "Blood Shards of Agamaggan", 21, 14, 878)
 q(868, "Egg Hunt", 22, 17)
 q(92706, "WANTED: Bruuz", 20, nil, nil, true)
+B.elite(92706, "Bruuz")
 quest[92706].optional = true
 q(1061, "The Spirits of Stonetalon", 17, 13)
 q(1062, "Goblin Invaders", 19, 13)
@@ -192,6 +193,7 @@ for _, id in ipairs({ 6361, 6362, 6363, 6364 }) do quest[id].race = "TAUREN" end
 -- Dungeon pickups (shown when the run is planned).
 q(5761, "Slaying the Beast", 16, 9)
 q(97003, "Chol'aruk the Ravener", 21, nil, nil, true)
+B.elite(97003, "Chol'aruk")
 -- Chol'aruk is an outdoor group quest on Thorn Hill: optional in the route, like Bruuz.
 quest[97003].optional = true
 q(959, "Trouble at the Docks", 18, 14)

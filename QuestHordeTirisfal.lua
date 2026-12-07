@@ -71,6 +71,7 @@ do
   q(360, "Return to the Magistrate", 9, 6, 359)
   q(356, "Rear Guard Patrol", 11, 6)
   q(99156, "Rear Guard Patrol", 13, 10, 356, true)
+  B.elite(99156, "Riptear")
   q(354, "Deaths in the Family", 11, 7)
   q(362, "The Haunted Mills", 10, 7)
   q(355, "Speak with Sevren", 10, 7, 354)

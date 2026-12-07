@@ -3254,6 +3254,10 @@ function Q.text(step)
     if not bind then return instructions .. " Use your hearthstone if you're bound there and it's ready." end
     return instructions .. " Your hearthstone is set to " .. bind .. "."
   end
+  if (step.type == "accept" or step.type == "complete") and type(step.elite) == "string"
+    and not tostring(step.text or ""):lower():find("elite", 1, true) then
+    return (step.text or "") .. " Elite: " .. step.elite .. ". Bring a group or a strong partner."
+  end
   if step.type ~= "train" then return step.text end
   local visit = Q.trainVisit(step)
   if not visit then return step.text .. " " .. tostring(step.level or level) .. "." end

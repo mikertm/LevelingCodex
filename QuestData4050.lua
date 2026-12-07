@@ -935,6 +935,7 @@ do
   q(93394, "Meeting the Magister", 43, 35, 93016, true)
   q(99257, "A Heart of Crystal", 43, 35, nil, true)
   q(99258, "Mana Mania", 43, 35, 99257, true)
+  B.elite(99258, "the Nascent Pylon Protector")
   q(93568, "Partially Digested Collar", 45, 35, nil, true)
   quest[93568].startItem = 259461
   q(93574, "Corpsefeeder's Carapace", 45, 35, nil, true)

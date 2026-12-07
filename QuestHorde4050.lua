@@ -482,6 +482,7 @@ do
   need(2862, "War on the Woodpaw", 42, 39)
   need(2822, "The Mark of Quality", 46, 40)
   need(92878, "Lost for Words", 43, nil, nil, true)
+  B.elite(92878, "Namida Grimtotem")
   need(2978, "The Gordunni Scroll", 43, 38)
   B.quest[2978].startItem = B.quest[2978].startItem or 9370
   need(2863, "Alpha Strike", 43, 39, 2862)

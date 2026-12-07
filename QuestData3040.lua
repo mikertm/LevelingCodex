@@ -729,6 +729,7 @@ do
   rq(94889, "Carving a Path", 44, 38, 94886)
   rq(96015, "A Miner Problem", 43, 38, 94886)
   rq(94890, "Bring Me His Head", 46, 38, { 94888, 94889 })
+  B.elite(94890, "Overlord Kilgar")
   rq(94891, "News to Farholde", 46, 38, 94890)
   rq(94907, "A Small Favor", 44, 36, 94881)
   rq(94983, "Twilight Mementos", 42, 38, 94890)
@@ -741,6 +742,7 @@ do
   rq(94926, "Drop the Hammer", 45, 38)
   quest[94926].startItem = 266889
   rq(95912, "WANTED: Blademaster Kaijo", 42, 38)
+  B.elite(95912, "Blademaster Kaijo")
   rq(95991, "WANTED: Ghostmaw", 42, 38)
   rq(95119, "Unfriendly Competition", 43, 38)
   rq(95122, "Unchecked Expansion", 44, 38, 95119)
@@ -820,7 +822,7 @@ do
     finish(94963, rg("Fuzzle's Treasure", 41.7, 47.7)),
     objective(95912, rg("Blademaster Kaijo", 57.4, 36.6), "Blademaster Kaijo trains warriors north of Sunnyglade. Kill him for the bounty.", "Kaijo's Blade"),
     B.optional(action("collect", rg("Komuk", 68.6, 34.5),
-      "With a group, look for Komuk patrolling the hills between Rog'mar and Bolder'ok and loot his warmaul. Use Next to skip.",
+      "Komuk is elite. With a group, look for him patrolling the hills between Rog'mar and Bolder'ok and loot his warmaul. Use Next to skip.",
       { item = 266889, count = 1, name = "Komuk's Warmaul", unlessDone = 94926 })),
     withItem(266889, accept(94926, nil, "Read Komuk's Warmaul to start the quest.")),
     action("goto", rg(nil, 66.0, 22.0), "Ride north to the ogre camp at Bolder'ok."),

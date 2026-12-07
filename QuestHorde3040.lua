@@ -297,6 +297,7 @@ do
   need(97539, "Silky Sutures", 36, nil, nil, true)
   need(95663, "Dragonmaw Rumors", 31, nil, nil, true)
   need(97985, "Thundering Hearts", 33, nil, nil, true)
+  B.elite(97985, "Stormheart")
   need(92707, "The Giant in the Den", 33, nil, nil, true)
   quest[92707].startItem = 253711
   -- Dungeon errands the route passes (the Gnomeregan and Excavation Site guides list them too).
@@ -540,6 +541,7 @@ do
   need(96241, "Talkin' bout Toxins, Mon", 30, nil, nil, true)
   need(96260, "Stronger than Steel", 30, nil, nil, true)
   need(96261, "The Broodmother", 31, nil, 96259, true)
+  B.elite(96261, "Broodmother Valraxx")
   need(96294, "A Darker Truth", 30, nil, nil, true)
   quest[96294].startItem = 273658
   need(1480, "The Corrupter", 33, 25)

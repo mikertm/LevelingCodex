@@ -120,7 +120,10 @@ local TRAVEL_WORD = { fly = "Fly", getfp = "Flight path", boat = "Boat", hearth 
 
 function ns.questStepKind(step)
   if type(step) ~= "table" then return "other" end
-  if step.type == "complete" then return kills(step) and "kill" or "collect" end
+  if step.type == "complete" then
+    if type(step.elite) == "string" then return "kill" end -- an elite to beat, whatever it drops
+    return kills(step) and "kill" or "collect"
+  end
   return KIND_OF[step.type] or "other"
 end
 
@@ -134,7 +137,7 @@ function ns.questKindStyle(kind, step)
       if step.optionalBoss == "rare" then return { label = "Rare", color = KIND_STYLE.collect[2] } end
       label = "Boss"
     end
-    if kind == "kill" and step and step.type == "elite" then label = "Elite" end
+    if kind == "kill" and step and (step.type == "elite" or type(step.elite) == "string") then label = "Elite" end
     if kind == "travel" and step and TRAVEL_WORD[step.type] then label = TRAVEL_WORD[step.type] end
     return { label = label, color = style[2] }
   end
