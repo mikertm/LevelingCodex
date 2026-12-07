@@ -1,7 +1,16 @@
 # Leveling Codex
 
-## Unreleased
+## v0.38.8
 
+- **Item Book.** A new tab next to Loot (or type `/codex items`) lists every potion, elixir, flask, food, bandage, scroll, poison, device, camp object, mount, pet and piece of gear with a Use: effect in the game, over 2,000 items. Search by name or by what it does: "water walking", "run speed", "fire resistance" or "invisibility" lists every item that does it, with the game's own effect text and the level it needs. Shift-click an item to fill the auction house search and search for it (or to link it in chat when the auction house is closed); click it for its card with its auction price, how many you carry and a Search the auction house button.
+    - Each category shows how many items match your search, and a category with none says where the matches are.
+    - An empty search offers ideas to start from and your recent searches.
+    - Sort by best match, level, name or price (from the Codex's auction prices); rows show the price and how many you have in your bags.
+    - Camp objects (Lodestone, Camp Tent, Fish Bowl and the rest) have their own category, with their bonuses shown as a range by level ("12-90 Attack Power").
+    - Healthstones and mana gems sit with potions, raw fish with food, fireworks with holiday items and arcanums with weapon and armor enhancements; mounts and companions that were listed as Other are now where they belong. Collection pieces, appearance sets and empty tokens are gone.
+    - Clicking an item opens its card right under it, so you no longer scroll up to read it.
+    - Drinks show the mana the game shows (Sweet Nectar restores 1,344 mana, not a seven-digit number), and armor kits and enchants read without leftover code.
+    - Short search words aren't cut down any more: "speed" no longer finds everything with "spell" and "mining" no longer finds "mind".
 - **Elite quests are labelled.** 30 more quests that need an elite killed now ask before the pickup (Settings > Elite quests), most of them in the Riverglades: King of the Wild Plains, Snargl's Snout, the Bloodmaster's Ring fights, WANTED: Ghostmaw and Scoutmaster Vargas, Twilight No More!, Death to the Executioner and Bring Me His Head for the Horde; Bring Me His Head and WANTED: Blademaster Kaijo for the Alliance. Elsewhere: Book Return and Rare Books, Twisted Hatred, Forced Disarmament, Understanding Our Present, Mana Mania, Flags of Our Forebears, WANTED: Bruuz, Chol'aruk the Ravener, Lost for Words, The Broodmother, Thundering Hearts, The Offering of Blood, Wrongly Blamed, Justly Corrected and Rear Guard Patrol.
     - 35 classic quests too, checked one by one: Battle of Hillsbrad and Humbert's Sword (Dun Garok), the Stromgarde quests, Challenge Overlord Mok'Morokk, Rise, Obsidion!, the Winterspring hunts (Ursius, Brumeran, Shy-Rotam), the Jintha'Alor quests, Facing Negolash, Gammerita, Mon!, Arachnophobia and more. Quests that are listed as elite but only ask you to talk, deliver or pick something up (The Vile Reef, Pearl Diving, In Search of the Temple...) stay unflagged.
 - **The step window says when a fight is elite.** An elite quest's kill step now carries a red Elite tag (King of the Wild Plains used to say Collect), and its pickup and kill steps end with "Elite: <name>. Bring a group or a strong partner."
@@ -43,18 +52,7 @@
     - **Pick your role** in Settings > Group > My dungeon role (Auto, Tank, Healer, Damage). Auto uses your group finder role, else your class (mages, rogues, hunters and warlocks always deal damage), else your talent path's role, and follows a role or path change at once. The step window and Settings say what Auto picked and why (for example "Auto: Tank (from your talent path)"); until it knows, the step window shows all three.
     - **Post tactics** now sends each role's job to your group after the mechanics.
     - Sharper role tips on about 30 fights: purges and offensive dispels (Hamhock's Bloodlust, Atrexis's Unholy Frenzy), fear protection for the healer on Withermaw, and fuller lines where a role only said "steady healing".
-
-## v0.38.8
-
-- **Item Book.** A new tab next to Loot (or type `/codex items`) lists every potion, elixir, flask, food, bandage, scroll, poison, device, camp object, mount, pet and piece of gear with a Use: effect in the game, over 2,000 items. Search by name or by what it does: "water walking", "run speed", "fire resistance" or "invisibility" lists every item that does it, with the game's own effect text and the level it needs. Shift-click an item to fill the auction house search and search for it (or to link it in chat when the auction house is closed); click it for its card with its auction price, how many you carry and a Search the auction house button.
-    - Each category shows how many items match your search, and a category with none says where the matches are.
-    - An empty search offers ideas to start from and your recent searches.
-    - Sort by best match, level, name or price (from the Codex's auction prices); rows show the price and how many you have in your bags.
-    - Camp objects (Lodestone, Camp Tent, Fish Bowl and the rest) have their own category, with their bonuses shown as a range by level ("12-90 Attack Power").
-    - Healthstones and mana gems sit with potions, raw fish with food, fireworks with holiday items and arcanums with weapon and armor enhancements; mounts and companions that were listed as Other are now where they belong. Collection pieces, appearance sets and empty tokens are gone.
-    - Clicking an item opens its card right under it, so you no longer scroll up to read it.
-    - Drinks show the mana the game shows (Sweet Nectar restores 1,344 mana, not a seven-digit number), and armor kits and enchants read without leftover code.
-    - Short search words aren't cut down any more: "speed" no longer finds everything with "spell" and "mining" no longer finds "mind".
+- **Chapters chain more reliably.** When you finish a side route (the Riverglades, Loch Modan, Darkshore and the other alternates), the guide now rejoins the main route at your level. A next chapter that is still too high for you sends you to the main route instead of one across the sea, and a chapter finished just before a /reload moves on after the reload too.
 
 ## v0.38.7
 
