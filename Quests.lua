@@ -2572,6 +2572,44 @@ function Q.suggestions(browse)
   return choices
 end
 
+-- The leveling chapters that suit you now, for the step window's route list (QuestRouteMenu.lua):
+-- the chapter you follow first, then chapters on the map you stand on, then by level. A chapter fits
+-- from one level under it to its top, one you have started up to 3 over its top (as login keeps
+-- them), and only while it has quest work left. Side guides (dungeons, class, special) stay out.
+-- Each entry: { section, current, started, here, done, total }.
+function Q.levelRoutes(limit)
+  local lvl = level or UnitLevel("player") or 1
+  local map = not Q.inFlight() and Q.position()
+  local list, seen = {}, {}
+  local function add(s, current)
+    if not s or seen[s] or s.side or s.prepAlias or sideHidden(s) then return end
+    if not current and not (lvl + 1 >= s.levels[1] and lvl <= s.levels[2] + 3) then return end
+    local done, total = Q.stepProgress(s)
+    local started = done > 0
+    if not current then
+      local fits = lvl + 1 >= s.levels[1] and lvl <= s.levels[2] + (started and 3 or 0)
+      if not (fits and hasSectionWork(s)) then return end
+    end
+    seen[s] = true
+    list[#list + 1] = { section = s, current = current or nil, started = started, done = done, total = total,
+      here = (map and s.zone == map) or nil, order = #list }
+  end
+  add(selected, true)
+  for _, s in ipairs(sections) do add(s) end
+  table.sort(list, function(a, b)
+    if (a.current and 1 or 0) ~= (b.current and 1 or 0) then return a.current ~= nil end
+    if (a.here and 1 or 0) ~= (b.here and 1 or 0) then return a.here ~= nil end
+    if a.section.levels[1] ~= b.section.levels[1] then return a.section.levels[1] < b.section.levels[1] end
+    return a.order < b.order
+  end)
+  local more = 0
+  if limit and #list > limit then
+    more = #list - limit
+    for i = #list, limit + 1, -1 do list[i] = nil end
+  end
+  return list, more
+end
+
 -- A step with `points` ({ {x, y}, ... } on its map) leads through them in turn and loops, or
 -- with `nearest = true` to whichever is closest. A loop starts at the point closest to you; reaching
 -- a point moves on to the next one.

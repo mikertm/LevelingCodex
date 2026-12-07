@@ -378,8 +378,20 @@ local function makeViewer()
   -- Keep controller focus in the Quests tab so the overlay can stay up during gameplay.
   viewer.buttons = {
     icon("Back", 12, A.FILES.prevUp, "<", function() ns.moveQuestStep(true) end),
-    icon("Quests", 302, A.FILES.questBook, "Q", function() ns.openQuestStep() end),
+    icon("Quests", 302, A.FILES.questBook, "Q", function(self, mouse)
+      -- left: the routes for your level (QuestRouteMenu.lua); right: the Quests tab
+      if mouse == "RightButton" or not ns.routeMenu or Q.guidanceMode() ~= "normal"
+          or not ns.routeMenu.toggle(self) then
+        if ns.routeMenu then ns.routeMenu.hide() end
+        ns.openQuestStep()
+      end
+    end),
   }
+  viewer.questsButton = viewer.buttons[2]
+  viewer.questsButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  viewer.questsButton.tipTitle = "Quests"
+  viewer.questsButton.tipText = "Click: pick a route for your level. It starts the route, or picks it up where you left it.\nRight-click: open the Quests tab."
+  viewer:HookScript("OnHide", function() if ns.routeMenu then ns.routeMenu.hide() end end)
   -- Hide sits in the top-right corner beside Compact (the close art: minus is compact's).
   viewer.hideButton = icon("Hide", 0, A.FILES.closeUp, "x", ns.hideQuestViewer)
   viewer.hideButton:SetSize(18, 18)

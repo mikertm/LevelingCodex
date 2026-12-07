@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Quick route picker.** Left-click the step window's Quests button for a list of the leveling routes that fit your level: the one you're on first, then routes in the zone you're in, then the rest. Click one to start it, or to pick it up where you left it. Right-click the button still opens the Quests tab.
 - **Farms tab overhaul.** The auction house's Farms tab reads like a trading desk now:
     - **Time your own runs.** Press **Start run** on a farm's sheet when you get there and **Stop run** when you leave. The Codex counts the money you make and the farm's drops in your bags at the same prices as the estimate, so you see what the farm really pays you an hour and how that compares with the estimate. Only time you're online counts. Runs of 2 minutes or more are kept per farm, with your best. `/codex farm` shows the run, `/codex farm stop` ends it.
     - **Where the gold comes from.** Each farm's gold an hour has a bar split into drops, coin and greys, and hides, and its drops are listed biggest first with an hour's worth of each.

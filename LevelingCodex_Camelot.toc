@@ -94,6 +94,7 @@ ItemBook.lua
 QuestPortrait.lua
 QuestParty.lua
 ServiceFinder.lua
+QuestRouteMenu.lua
 Pace.lua
 PrepGear.lua
 PrepDungeon.lua

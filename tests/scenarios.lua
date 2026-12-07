@@ -281,7 +281,7 @@ function S.questStart()
   check(questText(frame, "Accept - Nibbled-On Book"), "skipping the first quest skips its dependent steps")
   click(frame, "Back")
   check(questText(frame, "A Threat Within"), "back returns to initial step")
-  click(frame, "Quests")
+  click(frame, "Quests", "RightButton")
   check(not questText(win(), "Unverified") and not questText(frame, "Unverified"), "no Unverified labels for players")
   check(questText(frame, "Levels 1-5") and not findButton(frame, function(l) return l == "Pin" end),
     "the step window shows the level range and has no Pin button")
@@ -7165,7 +7165,7 @@ function S.questStepChecklist()
   check(doneRow and doneRow.bar:IsShown() and math.abs(doneRow.bar:GetWidth() - doneRow.track:GetWidth()) < 1
     and math.abs(doneRow.bar._color[2] - 0.85) < 0.01, "with a full green bar")
   check(shownTexture(frame, TICK), "a finished goal is ticked")
-  click(frame, "Quests")
+  click(frame, "Quests", "RightButton")
   check(questText(win(), "Kobold Vermin slain: 10/10") and questText(win(), "Kobold Worker slain: 2/10"),
     "the Quests tab's step card keeps the log's own words, one goal per line")
   MOCK.questLog[1].objectives[1] = { text = "Kobold Vermin slain: 9/10" }
@@ -20064,6 +20064,55 @@ function S.questLoginSameChapter()
   local row = MOCK.ns.quests.current()
   check(row and row.key == BROCK.key,
     "logging in at Thelsamar keeps the steps before the jar quest: " .. tostring(row and row.key))
+end
+
+-- The step window's Quests button: a left click lists the routes for your level, picking one loads
+-- it (or resumes it), a right click opens the Quests tab.
+function S.questRouteMenu()
+  lochLog()
+  S.login()
+  MOCK.event("QUEST_LOG_UPDATE")
+  local Q = MOCK.ns.quests
+  local frame = questViewer()
+  local quests = findButton(frame, function(l) return l == "Quests" end)
+  MOCK.fire(quests, "OnEnter")
+  local tip = table.concat(GameTooltip._lines, " ")
+  check(tip:find("Click: pick a route") and tip:find("Right%-click: open the Quests tab"),
+    "the tooltip says what each click does: " .. tip)
+  MOCK.fire(quests, "OnLeave")
+  quests:Click()
+  local menu = _G.LevelingCodexRouteMenu
+  check(menu and menu:IsShown(), "a left click opens the route list")
+  check(not (win() and win():IsShown()), "and not the Quests tab")
+  check(questText(menu, "ROUTES FOR LEVEL 12"), "the list names your level")
+  local list = Q.levelRoutes(10)
+  check(#list >= 2 and list[1].current and list[1].section.id == "loch-modan",
+    "the route you follow comes first, with others for your level: " .. #list)
+  check(findButton(menu, function(l) return l == "Route " .. Q.plain(list[1].section.title) end) and questText(menu, "Current"), "each route is a row")
+  for _, e in ipairs(list) do
+    check(e.section.levels[1] <= 13 and not e.section.side, "fits level 12: " .. e.section.id)
+  end
+  local other = list[2]
+  click(menu, "Route " .. Q.plain(other.section.title))
+  check(not menu:IsShown(), "picking a route closes the list")
+  check(Q.current() and Q.current().section == other.section, "and loads it: " .. tostring(Q.current() and Q.current().section.id))
+  check(chatHas("Now following") or chatHas("Back on"), "chat says so")
+  quests:Click()
+  check(menu:IsShown(), "the list opens again")
+  local back
+  for _, e in ipairs(Q.levelRoutes(10)) do if e.section.id == "loch-modan" then back = e end end
+  check(back and not back.current, "Loch Modan is still listed")
+  click(menu, "Route " .. Q.plain(back.section.title))
+  check(Q.current() and Q.current().section.id == "loch-modan", "picking Loch Modan again resumes it: " .. tostring(Q.current() and Q.current().key))
+  quests:Click()
+  check(menu:IsShown(), "open")
+  MOCK.pressEscape()
+  check(not menu:IsShown(), "Esc closes the list")
+  quests:Click("RightButton")
+  check(win() and win():IsShown() and not menu:IsShown(), "a right click opens the Quests tab")
+  quests:Click()
+  click(menu, "All routes")
+  check(not menu:IsShown(), "All routes opens Quests > Route")
 end
 
 -- With a saved place: the step you left off on, through the log arriving and the zone event.
