@@ -1,6 +1,6 @@
 # Leveling Codex
 
-## Unreleased
+## v0.38.9
 
 - **Item Book, reorganised.** The Item Book now reads like the Professions and Quests tabs: the kinds of item sit in a rail down the left, grouped as Consumables, Enhancements, Utility and Collections, each with how many items match your search. The list and the chosen item's page sit side by side, so clicking an item no longer pushes the list down, and the page also explains how to search and shift-click when nothing is chosen.
     - The search ideas and recent searches are small tags instead of a wall of buttons.
