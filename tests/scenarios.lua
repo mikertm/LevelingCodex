@@ -20003,6 +20003,35 @@ function S.repGuides()
     and text:find("You have 12; about 2,078 more to go.", 1, true), "the step says where you stand and how many beads: " .. text)
   MOCK.bags[21383] = nil
 end
+-- A kill that changes six reputations fires six UPDATE_FACTION: on a leveling step none of them
+-- may recalculate the route (that was a micro-freeze on every such kill); on a reputation guide's
+-- step the burst recalculates once.
+function S.repKillBurst()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 59, 1452, 49.9, 9.9
+  MOCK.questLog = {}
+  MOCK.factions[589] = { name = "Wintersaber Trainers", standing = 4, value = 200 }
+  S.login()
+  MOCK.advance(2)
+  local Q = MOCK.ns.quests
+  local real, runs = Q.update, 0
+  Q.update = function(...) runs = runs + 1; return real(...) end
+  for i = 1, 6 do MOCK.setStanding(20 + i, "Faction " .. i, 5, 100 * i) end
+  MOCK.advance(1)
+  check(runs == 0, "six reputation changes on a leveling step recalculate nothing: " .. runs)
+  Q.update = real
+  if type(GetFactionInfoByID) ~= "function" then return end
+  slash("quests")
+  guidesView("Reputation")
+  click(win(), "Wintersaber Trainers")
+  click(win(), "Follow this guide")
+  MOCK.advance(1)
+  runs = 0
+  Q.update = function(...) runs = runs + 1; return real(...) end
+  for i = 1, 6 do MOCK.setStanding(589, "Wintersaber Trainers", 4, 100 + i) end
+  MOCK.advance(1)
+  Q.update = real
+  check(runs == 1, "on a reputation guide the burst recalculates once: " .. runs)
+end
 function S.holidayGuides()
   local had, hadDT = C_Calendar, C_DateAndTime
   local title = "Lunar Festival"

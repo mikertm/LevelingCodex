@@ -3438,6 +3438,24 @@ local function bossEvent(event, a, b, e)
 end
 
 local function handle(event, a, b, c, d, e)
+  -- A kill can change several reputations at once, each with its own UPDATE_FACTION: read them once,
+  -- half a second after the last, and recalculate only while you're on a reputation guide's step.
+  if event == "UPDATE_FACTION" then
+    Q.factionsChanged()
+    if Q.factionPending then return end
+    Q.factionPending = true
+    ns.after(0.5, function()
+      Q.factionPending = false
+      Q.factionsChanged()
+      if Q.repWatching() then
+        Q.update(event)
+        ns.questRefresh()
+      elseif ns.refreshTab then
+        ns.refreshTab("quests")
+      end
+    end)
+    return
+  end
   if event == "GROUP_ROLES_CHANGED" or event == "PLAYER_ROLES_ASSIGNED" then ns.questRefresh(); return end
   if event == "GOSSIP_SHOW" or event == "QUEST_GREETING" or event == "QUEST_DETAIL" or event == "MERCHANT_SHOW"
       or event == "TRAINER_SHOW" then

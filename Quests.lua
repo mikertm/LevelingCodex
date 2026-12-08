@@ -556,7 +556,33 @@ end
 
 -- Your standing with a faction (its ID, else its name in the reputation list): { name, standing,
 -- label, total (from Neutral), value (into the standing), size }, or nil when the client can't say.
+-- Read once per faction until the next UPDATE_FACTION (Q.factionsChanged): calculate() asks for every
+-- reputation step, and the name fallback walks the whole reputation list each time.
+local standingCache = {}
+function Q.factionsChanged() standingCache = {} end
+local readStanding
 function Q.standing(faction, factionName)
+  local key = faction or factionName
+  if key == nil then return nil end
+  local hit = standingCache[key]
+  if hit then return hit end
+  hit = readStanding(faction, factionName)
+  if hit then standingCache[key] = hit end
+  return hit
+end
+
+-- Does the step you're on follow your reputation (a reputation guide's step)? Only then does a
+-- reputation change recalculate the route: a kill can change six factions at once.
+function Q.repWatching()
+  local row = Q.current()
+  local section = row and row.section
+  if not section then return false end
+  if section.rep then return true end
+  local s = row.step
+  return s and (s.faction or s.untilStanding) and true or false
+end
+
+function readStanding(faction, factionName)
   if faction and C_Reputation and type(C_Reputation.GetFactionDataByID) == "function" then
     local d = try(C_Reputation.GetFactionDataByID, faction)
     if type(d) == "table" and d.reaction and d.name then
