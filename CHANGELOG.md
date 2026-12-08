@@ -3,6 +3,7 @@
 ## v0.38.11
 
 - **No more blocked-action popup while mining or looting with a controller.** The loot tracker no longer takes the controller's buttons, so pressing A at a vein, herb or corpse is left to the game and the "blocked from an action" popup is gone.
+- **Item Book: Link in chat no longer opens chat by itself**, which caused a blocked-action popup with a controller. Click into a chat box first and the link goes there. With the controller UI on, searching the auction house uses the Codex's own look-up, and Quests > Show on map leaves opening the map to you.
 - **Clearer problem reports.** When the game blocks an action, `/codex debug` now shows only the lines that matter and names which part of the Codex was involved, so a report is easier to read and share.
 - **Riverglades route tidied.** Sister Rowland's sample is now handed in before the keep, and the extra ride back to Farholde Keep is gone.
 - **Scaldaron's step says he respawns about every 2 hours**, so you know whether to wait or move on.
