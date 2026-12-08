@@ -222,12 +222,12 @@ local function pickerPage(V, y, learned, others, hidden, unavailable)
   y = K.header(V, W, #learned > 0 and "OTHER PROFESSION GUIDES" or "PROFESSION GUIDES",
     "Pick a guide to read its route, trainers and shopping list")
   if #learned == 0 and not (hidden or unavailable) then
-    y = y + V.T("No supported professions learned yet. Open any guide to see where to learn it and what it takes to 300.",
+    y = y + V.T("You haven't learned a profession the Codex has a guide for yet. Open any guide to see where to learn it and what it takes to reach 300.",
       0, y, W, "body", C.dim) + 10
   end
   local per = W >= 600 and 3 or 2
   local cw = math.floor((W - 10 * (per - 1)) / per)
-  local ch = 62
+  local ch = 70
   for i, k in ipairs(others) do
     local P = ns.P[k]
     local x, top = ((i - 1) % per) * (cw + 10), y + math.floor((i - 1) / per) * (ch + 10)
@@ -236,8 +236,8 @@ local function pickerPage(V, y, learned, others, hidden, unavailable)
     local _, fs = V.T(P.name, x + 58, top + 12, cw - 78, "head", C.light)
     if fs and fs.SetWordWrap then fs:SetWordWrap(false) end
     local kind = P.steps[1].name and "Crafting" or "Gathering"
-    local _, ws = V.T(kind .. "  |  " .. plain(P.tiers[1].short or P.tiers[1].where or ""), x + 58, top + 36, cw - 78, "small", C.dim)
-    if ws and ws.SetWordWrap then ws:SetWordWrap(false) end
+    -- the trainer line may take two lines: a long one was cut off on a single line
+    V.T(kind .. "  |  " .. plain(P.tiers[1].short or P.tiers[1].where or ""), x + 58, top + 34, cw - 78, "small", C.dim)
     V.T(">", x + cw - 20, top + 22, 12, "body", C.gold, "CENTER")
     V.hit(x, top, cw, ch, P.name, "Open the " .. P.name .. " guide from skill 1.", function()
       browse, grid = k, false

@@ -496,7 +496,7 @@ function GF.renderGoldSection(y)
       y = y + 16
       local items = {}
       for _, d in ipairs(r.drops) do items[#items + 1] = d.name end
-      y = y + U.T("Levels " .. f.lo .. "-" .. f.hi .. ", " .. f.where .. ". " .. table.concat(items, ", ") .. "."
+      y = y + U.T("Levels " .. f.lo .. "-" .. f.hi .. ". " .. f.where .. ". " .. table.concat(items, ", ") .. "."
         .. (rec and (" Your runs: " .. ns.money(math.max(0, rec.perHour)) .. " an hour.") or ""), 14, y, W - 28, "small", C.dim) + 6
     end
   end

@@ -3,6 +3,15 @@
 ## v0.38.13
 
 - **One look across the Codex.** The Loot tab is now bound like the Journey: leather under the page, tooled cards, the same red buttons and the same row of page ribbons (Upgrades, Compare, Tracked, Profiles) as the Journey's pages, in your theme's colours.
+- **Clearer wording across the Codex.**
+    - Quests: the rail reads Your route and All routes, and the back buttons say Back to route, so nothing on the Quests tab is confused with the Journey tab. The area cards under the route say Earlier, Next and Later instead of Area 2, Area 3.
+    - Talent tooltips no longer say "reduces the cooldown by -2 sec" or "within 0 yds": reductions read as plain numbers and an unknown range reads as "nearby".
+    - Loot settings say what they do: Upgrade advice on gear tooltips, Show the tracked items panel and Say when I get a tracked item or an upgrade, without the word "conclusive". The chat line now reads "Tracked item in your bags".
+    - Item Book: the effect tags explain what they keep (Water = breathing underwater, walking on water or swimming), and Gear with Use is now Usable gear.
+    - Professions: the trainer line on each guide card may take two lines instead of being cut off, and the empty page says you haven't learned a profession the Codex has a guide for yet.
+    - Settings: the page rail reads Window and theme and Vendors and mail, which fit.
+    - Journey: "one land have heard the hero's step" is fixed, and Then and Now no longer says "it began at level 4 and stands at 4" on a brand new journal.
+    - Auction house: the sniper modes (Watch, Newest, Pages) are explained in plain words, the deal filter line reads Min profit, and gold farm lines read "Levels 12-17. The fields around...".
 
 ## v0.38.12
 

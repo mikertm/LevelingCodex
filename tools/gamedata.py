@@ -924,6 +924,17 @@ def tip_text(s):
     return re.sub(r"\s+\.", ".", re.sub(r"\s{2,}", " ", s)).strip()
 
 
+def talent_tip(s):
+    """tip_text plus two readability fixes for the talent tooltips: the client stores a reduction as a
+    negative number ("reduces the cooldown by -2 sec") and a radius it fills at runtime as 0 ("within 0 yds")."""
+    s = tip_text(s)
+    s = re.sub(r"\b(by|of) -(\d)", r"\1 \2", s)
+    s = re.sub(r"within 0 (yds|yards) of (?!the |your )", "near the ", s)
+    s = re.sub(r"within 0 (yds|yards) of", "near", s)
+    s = re.sub(r"within 0 (yds|yards)", "nearby", s)
+    return s
+
+
 def talentdata_text(ref):
     """TalentTreeData.lua: every class's full talent tree for the Talents tab and the custom path editor.
     Talents sorted by tab, row, column; hidden talents left out; prereq = the game's prerequisites (any one
@@ -960,7 +971,7 @@ def talentdata_text(ref):
             out.append("    { name = %s, tab = %d, row = %d, col = %d, max = %d, req = %d, icon = %s, prereq = %s, spell = %s,\n      tip = %s }," % (
                 _lua_str(name), tab, row, col, t["max"], t["req"], _lua_str(t.get("icon") or "inv_misc_questionmark"),
                 lst([_lua_str(x) for x in pre]), lst(["{ %d, %d }" % r for r in ranks]),
-                _lua_str(tip_text((t.get("ranks") or [""])[-1]))))
+                _lua_str(talent_tip((t.get("ranks") or [""])[-1]))))
         out.append("  } },")
     out.append("}")
     return "\n".join(out) + "\n"

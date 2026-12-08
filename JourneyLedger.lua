@@ -313,6 +313,13 @@ local THEN_NOW = {
     "The song began at level %l0%. It stands now at %l1%, and it is not finished." },
 }
 Ld.THEN_NOW = THEN_NOW
+-- the journal opened on this level: nothing to compare yet
+local THEN_NOW_FRESH = {
+  chronicle = { "The journal opened at level %l1%. The comparison begins with your next level." },
+  fireside = { "This book's only just started at level %l1%. Gain a level and you'll see how far you've come." },
+  bard = { "The song began at level %l1%; its second verse waits for the next level." },
+}
+Ld.THEN_NOW_FRESH = THEN_NOW_FRESH
 
 local ROWS = {
   { "Level", function(s) return tostring(n0(s.l)) end },
@@ -374,7 +381,7 @@ function Ld.page(V, y)
     local vars = { l0 = tostring(n0(first.l)), l1 = tostring(n0(cur.l)), g0 = money(first.g), g1 = money(cur.g),
       k = tostring(math.max(0, n0(cur.k) - n0(first.k))), q = tostring(math.max(0, n0(cur.q) - n0(first.q))),
       mi = miles(math.max(0, n0(cur.yd) - n0(first.yd))), lands = tostring(n0(cur.lands)) }
-    local text = Vo.voiced(THEN_NOW, "thennow" .. n0(cur.l), vars)
+    local text = Vo.voiced(n0(first.l) == n0(cur.l) and THEN_NOW_FRESH or THEN_NOW, "thennow" .. n0(cur.l), vars)
     text = text:gsub("^%l", string.upper)
     local init = J.draw and J.draw.initialed
     if init then ly = ly + init(LU, LC, text, 0, ly, LW, "body", LC.ink) + 10

@@ -966,14 +966,14 @@ end
 local function areaCards(rows, section, y, preview)
   if section.category == "special" then
     if not preview then
-      U.pinListAction("Back to journey", function() board.expanded = false; U.refreshTop() end)
+      U.pinListAction("Back to route", function() board.expanded = false; U.refreshTop() end)
     end
     return specialSteps(rows, section, y, preview)
   end
   local legs, selected = prepareBoard(rows, section)
   local leg = legs[selected]
   if not preview then
-    y = header("AREA STEPS", leg and leg.name or "Area steps", "Back to journey", function() board.expanded = false; U.refreshTop() end)
+    y = header("AREA STEPS", leg and leg.name or "Area steps", "Back to route", function() board.expanded = false; U.refreshTop() end)
     U.btn(allSteps and "Hide finished" or "Show finished", W - BACK_W, y, BACK_W, function()
       allSteps, board.stepPage = not allSteps, 1; U.refreshTop()
     end, allSteps).codexLabel = allSteps and "Hide finished" or "Show all steps"
@@ -1044,7 +1044,8 @@ local function journey(rows, selected, current)
       local cx = 14 + (slot - 0.5) * cell
       areaThumbnail(area.map, cx - 39, top + 68, 78, 48, index == chosen)
       lineText(area.name, cx - cell / 2 + 4, top + 120, cell - 8, "small", index == chosen and C.gold or C.light, "CENTER")
-      U.T(index == activeLeg and "You are here" or index == chosen and "Preview" or "Area " .. index,
+      U.T(index == activeLeg and "You are here" or index == chosen and "Previewing"
+        or activeLeg and index < activeLeg and "Earlier" or activeLeg and index == activeLeg + 1 and "Next" or "Later",
         cx - cell / 2, top + 137, cell, "small", C.dim, "CENTER")
       U.hit(cx - 46, top + 68, 92, 86, area.name, "Preview this area's quests without changing your followed step.", function()
         board.leg, board.stepPage = index, 1; U.refresh()
@@ -1863,7 +1864,7 @@ local function navigation(selected, counts)
   U.T("QUESTS", 8, 10, 78, "label", C.gold, "CENTER")
   local gem = U.rect(44, 25, 6, 6, { gold[1], gold[2], gold[3], 0.8 }, "border", 1, "gem")
   if gem.SetRotation then gem:SetRotation(math.rad(45)) end
-  local nav = { { "route", "Journey", "Route", "INV_Misc_Map_01" }, { "guides", "Routes", "Guides", "INV_Misc_Book_09" },
+  local nav = { { "route", "Your route", "Route", "INV_Misc_Map_01" }, { "guides", "All routes", "Guides", "INV_Misc_Book_09" },
     { "dungeons", "Dungeons", "Dungeons", "INV_Misc_Head_Dragon_01" }, { "prep", "60 Prep", "60 Prep", "Achievement_Level_60" },
     { "log", "Quest log", "Quest log", "INV_Misc_Note_01" },
     { "party", "Party", "Party", "INV_Misc_GroupLooking" }, { "options", "Options", "Setup", "INV_Misc_Gear_01" } }
@@ -2125,7 +2126,7 @@ local function render()
     if sub == "options" then return optionsBoard() end
     if sub == "log" then return logBoard(missed, ready) end
     if sub == "party" then return partyBoard() end
-    local y = header("STEP TOOLS", selected and Q.plain(selected.title) or "Your step", "Back to journey",
+    local y = header("STEP TOOLS", selected and Q.plain(selected.title) or "Your step", "Back to route",
       function() sub = "route"; U.refreshTop() end)
     y = Q.current() and stepCard(Q.current(), y) or (y + stepButtons(nil, 0, y, W) + 14)
     return renderStepView(Q.current(), selected, y)

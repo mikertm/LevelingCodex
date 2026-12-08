@@ -303,7 +303,7 @@ Ov.TALE = {
     "You're level %l% with %lands% behind you." },
     bard = { "Level %l% now, and %lands% sung through.", "Through %lands% the hero has come, to level %l%.",
     "Across %lands% the road has wound, to level %l%.",
-    "Level %l%, and %lands% have heard the hero's step." } },
+    "Level %l%, and the hero's step has rung through %lands%." } },
   summit = {
     chronicle = { "%name% stands at level 60, the summit of the road.", "The road to 60 is walked; what remains is the wider world.",
     "The climb is complete: %name% has reached level 60." },

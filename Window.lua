@@ -1478,11 +1478,11 @@ end
 -- Group, Helpers), the page right of it, each section in its own tooled card with a gold label.
 local SETTINGS_RAIL = 124
 local SETTINGS_SPINE = {
-  General = { "INV_Misc_Gear_01", "Window, theme, banner", "The window, its look, the level-up banner, messages and journey cards." },
+  General = { "INV_Misc_Gear_01", "Window and theme", "The window, its look, the level-up banner, messages and journey cards." },
   Questing = { "INV_Misc_Book_08", "Route and helpers", "How the quest guide plans your route, and what it does for you at NPCs." },
   ["Map and arrow"] = { "INV_Misc_Map_01", "Arrow, map, step", "The arrow, map pins and lines, and the step window." },
   Group = { "Ability_Warrior_BattleShout", "Party play", "Party steps, quest sharing and party chat lines." },
-  Helpers = { "INV_Misc_Bag_08", "Vendors, mail, more", "Trainers, professions, vendors, the mailbox, loot and price sharing." },
+  Helpers = { "INV_Misc_Bag_08", "Vendors and mail", "Trainers, professions, vendors, the mailbox, loot and price sharing." },
 }
 
 renderers.settings = function()
@@ -1897,18 +1897,18 @@ renderers.settings = function()
     y = y + 12
   end }
   sections[#sections + 1] = { "LOOT", "Helpers", function()
-    tick("Loot tooltip advice",not db.noLootHints,function() db.noLootHints=not db.noLootHints end,
-      "Compare equipment against your current gear with your selected loot profile.")
+    tick("Upgrade advice on gear tooltips",not db.noLootHints,function() db.noLootHints=not db.noLootHints end,
+      "Gear tooltips say whether an item beats what you wear, scored by your loot profile (Loot > Profiles).")
     tick("Mark gear upgrade rewards",not db.noLootRewards,function() db.noLootRewards=not db.noLootRewards end,
-      "A plus marks the strongest conclusive gear upgrade. Vendor value keeps its separate coin mark.")
-    tick("Show loot target tracker",not db.noLootTracker,function() db.noLootTracker=not db.noLootTracker;if ns.loot then ns.loot.refreshTracker() end end,
+      "When a quest offers a choice, a plus marks the clearest gear upgrade. The coin still marks the one that sells for the most.")
+    tick("Show the tracked items panel",not db.noLootTracker,function() db.noLootTracker=not db.noLootTracker;if ns.loot then ns.loot.refreshTracker() end end,
       "A small panel lists your tracked items. Drag it to move it.")
-    tick("Loot notifications",db.lootNotifications,function() db.lootNotifications=not db.lootNotifications end,
-      "Off by default. Announce obtained targets and conclusively new bag upgrades once.")
+    tick("Say when I get a tracked item or an upgrade",db.lootNotifications,function() db.lootNotifications=not db.lootNotifications end,
+      "Off by default. One chat line when a tracked item reaches your bags, or a clear upgrade lands in them.")
     tick("Offer gear upgrades from your bags",not db.noEquipCard,function() db.noEquipCard=not db.noEquipCard;if ns.loot and ns.loot.equip then ns.loot.equip.refresh() end end,
-      "A card offers each conclusive gear upgrade in your bags with an Equip button (/codex equip).")
+      "A card offers each clear gear upgrade in your bags with an Equip button (/codex equip).")
     tick("Equip upgrades by themselves",db.equipAuto,function() db.equipAuto=not db.equipAuto;if ns.loot and ns.loot.equip then ns.loot.equip.refresh() end end,
-      "Off by default. A conclusive upgrade is put on as soon as it lands in your bags, out of combat. Gear that binds when equipped still waits on the card for you.")
+      "Off by default. A clear upgrade is put on as soon as it lands in your bags, out of combat. Gear that binds when equipped still waits on the card for you.")
   end }
   sections[#sections + 1] = { "MINIMAP BUTTON", "General", function()
     tick("Minimap button", not db.noMinimap, function() db.noMinimap = not db.noMinimap; ns.updateMini() end,
