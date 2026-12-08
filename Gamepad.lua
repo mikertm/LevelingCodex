@@ -189,7 +189,9 @@ local function focusOn(st, item)
   if old and old ~= item.frame then tooltip(old, false) end
   st.focus = item
   highlight = highlight or makeHighlight()
-  scrollTo(st, item)
+  -- only while the controller is in use: with the mouse, a redraw (a click on a row) jumped the
+  -- page back to the first piece at the top (Item Book, 2026-12-07)
+  if G.visible() then scrollTo(st, item) end
   if highlight:GetParent() ~= item.frame then highlight:SetParent(item.frame) end
   highlight:SetFrameStrata(item.frame:GetFrameStrata())
   highlight:SetFrameLevel(item.frame:GetFrameLevel() + 1)
@@ -363,6 +365,7 @@ local function onButton(self, button)
   if active then padLive = true end
   if hidden and (dir or isPress) then
     local was = highlight and highlight:IsShown()
+    if st.focus then scrollTo(st, st.focus) end
     paintHighlight(st)
     if not was and highlight and highlight:IsShown() then tooltip(highlight.target, true) end
     return

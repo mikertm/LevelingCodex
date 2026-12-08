@@ -17230,6 +17230,93 @@ function S.itemBook()
   MOCK.advance(0.5)
 end
 
+-- Item Book tools: price sorts both ways (unpriced last), filters, effect tags, page size, the
+-- item's page; a click with Forever's controller UI on (mouse in use) keeps the scroll (2026-12-07).
+local function scrollFrameOf(f)
+  for _, k in ipairs(f._children or {}) do
+    if k._type == "ScrollFrame" then return k end
+    local v = scrollFrameOf(k)
+    if v then return v end
+  end
+end
+function S.itemBookTools()
+  MOCK.level = 30
+  MOCK.event("PLAYER_LOGIN")
+  local B, A = MOCK.ns.itemBook, MOCK.ns.auction
+  local priced = A and type(A.record) == "function" and type(GetRealmName) == "function"
+  if priced then
+    A.record(2459, "Swiftness Potion", 50, 3)
+    A.record(13446, "Major Healing Potion", 50000, 2)
+    local up = B.search("potion", "all", false, "pricehigh")
+    check(up[1].name == "Major Healing Potion" and up[2].name == "Swiftness Potion" and not B.price(up[3]),
+      "Dearest: the dearest first, unpriced items last")
+    local down = B.search("potion", "all", false, "price")
+    check(down[1].name == "Swiftness Potion" and down[2].name == "Major Healing Potion" and not B.price(down[3]),
+      "Cheapest: the cheapest first, unpriced items last")
+  end
+  slash("items potion")
+  click(win(), "Dearest")
+  if priced then
+    check(questText(win(), "no price") and questText(win(), "2 of "), "a price sort marks unpriced rows and says how many have one")
+    click(win(), "Has a price")
+    check(questText(win(), "2 items for") and not questText(win(), "Superior Healing Potion"), "Has a price keeps only priced items")
+    click(win(), "Has a price")
+  else
+    check(questText(win(), "None of these have an auction price yet"), "without prices the page says how to get them")
+  end
+  -- effect tags narrow the list
+  check(findButton(win(), function(l) return l == "Kind Health" end), "effect tags show for this list")
+  click(win(), "Kind Health")
+  check(questText(win(), ", health") and not questText(win(), "Swiftness Potion"), "an effect tag narrows the list")
+  click(win(), "Kind Health")
+  check(not questText(win(), ", health") and B.state.kind == nil, "clicking it again shows every effect")
+  -- what you carry
+  MOCK.bags["Swiftness Potion"] = 3
+  MOCK.itemIDs["Swiftness Potion"] = 2459
+  if not (MOCK.ns.itemCountAPI and MOCK.ns.itemCountAPI()) then
+    check(not findButton(win(), function(l) return l == "In my bags" end), "no bag filter without an item count")
+    click(win(), "Dearest")
+  else
+  click(win(), "In my bags")
+  check(questText(win(), "1 item for") and questText(win(), "Swiftness Potion"), "In my bags lists only what you carry")
+  check(findButton(win(), function(l) return l == "Reset filters" end), "Reset filters shows while a filter is on")
+  click(win(), "Reset filters")
+  check(not findButton(win(), function(l) return l == "Reset filters" end) and B.state.sort == "match" and not B.state.bags,
+    "Reset filters shows everything again")
+  end
+  -- page size
+  click(win(), "48")
+  check(B.state.per == 48, "the page size can be chosen")
+  -- the item's page: level, bags, similar items
+  click(win(), "Item Swiftness Potion")
+  check(questText(win(), "you can use it") and (questText(win(), "In your bags") or not MOCK.ns.itemCount(2459)), "the item's page has its facts")
+  local similar
+  findButton(win(), function(l) if type(l) == "string" and l:find("^Similar ") then similar = l end end)
+  if similar then
+    click(win(), similar)
+    check(findButton(win(), function(l) return l == "Close item" end), "a similar item opens its page")
+  end
+  click(win(), "Close item")
+  -- Forever's controller UI on, the mouse in use: a click keeps the page where it was
+  if GamepadMode then
+    win():Hide()
+    MOCK.gamepadUI, MOCK.gamepad = true, nil
+    MOCK.cursor = { 100, 100 }
+    slash("items")
+    MOCK.advance(0.2)
+    click(win(), "Category Potions")
+    local sf = scrollFrameOf(win())
+    sf:SetVerticalScroll(400)
+    local rows = {}
+    findButton(win(), function(l) if type(l) == "string" and l:find("^Item ") then rows[#rows + 1] = l end end)
+    click(win(), rows[#rows])
+    check((MOCK.scrollOf(win()) or 0) > 0, "clicking an item doesn't scroll the page back to the top")
+    MOCK.gamepadUI = nil
+  end
+  click(win(), "48")
+  click(win(), "12")
+end
+
 -- One-click equip: a card offers a conclusive upgrade sitting in your bags; Equip puts it on, Not now remembers.
 function S.lootEquipCard()
   MOCK.bagItems = { { id = 900002, name = "Better Vest" } }

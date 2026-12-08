@@ -24,10 +24,29 @@ B.MAX_QUERY = 60
 -- Searches to start from while the box is empty: the things people come here to find.
 B.IDEAS = { "water walking", "run speed", "invisibility", "underwater breathing", "fire resistance",
   "free action", "slow fall", "restores mana", "attack power", "spell damage", "detect", "fishing" }
-B.SORTS = { { "match", "Best match" }, { "level", "Level" }, { "name", "Name" }, { "price", "Price" } }
+B.SORTS = { { "match", "Best match" }, { "level", "Level" }, { "name", "Name" }, { "price", "Cheapest" },
+  { "pricehigh", "Dearest" } }
+B.PER = { 12, 24, 48 }
+-- Kinds of effect to narrow any list by: { key, label, words (any one matches the name, effect or description) }
+B.KINDS = {
+  { "health", "Health", { "health", "heal" } },
+  { "mana", "Mana", { "mana" } },
+  { "stats", "Stats", { "strength", "agility", "stamina", "intellect", "spirit", "attack power", "spell damage", "critical" } },
+  { "armor", "Armor", { "armor", "defense", "block" } },
+  { "resist", "Resistance", { "resistance", "resist " } },
+  { "speed", "Speed", { "speed", "slow fall", "movement" } },
+  { "water", "Water", { "water", "underwater", "breath", "swim" } },
+  { "stealth", "Stealth", { "stealth", "invisib", "detect", "less detectable" } },
+  { "damage", "Damage", { "damage", "explo", "bomb" } },
+  { "cure", "Cures", { "cure", "remove", "poison", "disease", "curse" } },
+  { "fish", "Fishing", { "fishing", "fish" } },
+}
+local KIND = {}
+for _, k in ipairs(B.KINDS) do KIND[k[1]] = k end
 B.RECENT = 6
 
-local state = { query = "", cat = "all", usable = false, page = 0, selected = nil, msg = nil, sort = "match", recent = {} }
+local state = { query = "", cat = "all", usable = false, page = 0, selected = nil, msg = nil, sort = "match", recent = {},
+  kind = nil, bags = false, priced = false, per = 12 }
 B.state = state
 
 ----------------------------------------------------------------------------
@@ -93,11 +112,35 @@ function B.price(e)
   if c then return c[1], c[2] end
 end
 
+-- Whether row i (of rows()) is of a kind (B.KINDS), cached per row.
+local kindHit = {}
+local function isKind(i, key)
+  local k = KIND[key]
+  if not k then return true end
+  local c = kindHit[i]
+  if not c then c = {}; kindHit[i] = c end
+  if c[key] == nil then
+    local h = hay[i]
+    local hit = false
+    for _, w in ipairs(k[3]) do if h:find(w, 1, true) then hit = true; break end end
+    c[key] = hit
+  end
+  return c[key]
+end
+B.isKind = function(e, key)
+  rows()
+  for i, r in ipairs(list) do if r == e then return isKind(i, key) end end
+  return false
+end
+
 -- Every row that holds every word of the query (name, effect, description or category), in the
 -- category, usable at your level when asked. Name hits first, then by level, then by name.
 -- Digits alone find that item ID. counts (optional table) gets each category's matches for the
--- query, whatever cat is chosen. -> { rows }, total
-function B.search(query, cat, usable, sort, counts)
+-- query, whatever cat is chosen. opts (optional): kind (B.KINDS key), bags (only what you carry),
+-- priced (only items with an auction price), kinds (a table that gets each kind's matches in the
+-- category, whatever kind is chosen). -> { rows }, total
+function B.search(query, cat, usable, sort, counts, opts)
+  opts = opts or {}
   local all = rows()
   local ws = words(query)
   local id = tonumber(tostring(query or ""):match("^%s*(%d+)%s*$") or "")
@@ -115,11 +158,20 @@ function B.search(query, cat, usable, sort, counts)
         end
       end
     end
+    if ok and opts.priced and not B.price(e) then ok = false end
+    if ok and opts.bags and not ((B.bagCount(e) or 0) > 0) then ok = false end
+    local inCat = not cat or cat == "all" or e.cat == cat
+    if ok and inCat and opts.kinds then
+      for _, k in ipairs(B.KINDS) do
+        if isKind(i, k[1]) then opts.kinds[k[1]] = (opts.kinds[k[1]] or 0) + 1 end
+      end
+    end
+    if ok and opts.kind and not isKind(i, opts.kind) then ok = false end
     if ok and counts then
       counts[e.cat] = (counts[e.cat] or 0) + 1
       counts.all = (counts.all or 0) + 1
     end
-    if ok and cat and cat ~= "all" and e.cat ~= cat then ok = false end
+    if ok and not inCat then ok = false end
     if ok then
       local nameHit = #ws > 0 and true or false
       if nameHit then
@@ -127,7 +179,7 @@ function B.search(query, cat, usable, sort, counts)
         for _, w in ipairs(ws) do if not n:find(w, 1, true) then nameHit = false; break end end
       end
       local x = { e = e, rank = nameHit and 0 or 1 }
-      if sort == "price" then x.price = B.price(e) end
+      if sort == "price" or sort == "pricehigh" then x.price = B.price(e) end
       out[#out + 1] = x
     end
   end
@@ -135,10 +187,13 @@ function B.search(query, cat, usable, sort, counts)
     if sort == "name" then
       if a.e.name ~= b.e.name then return a.e.name < b.e.name end
       return a.e.id < b.e.id
-    elseif sort == "price" then
-      -- priced items first, cheapest first; the rest as a best match
+    elseif sort == "price" or sort == "pricehigh" then
+      -- priced items first (cheapest or dearest first); the rest as a best match
       if (a.price ~= nil) ~= (b.price ~= nil) then return a.price ~= nil end
-      if a.price and a.price ~= b.price then return a.price < b.price end
+      if a.price and a.price ~= b.price then
+        if sort == "pricehigh" then return a.price > b.price end
+        return a.price < b.price
+      end
     elseif sort == "level" then
       if (a.e.level or 0) ~= (b.e.level or 0) then return (a.e.level or 0) > (b.e.level or 0) end
     end
@@ -149,6 +204,34 @@ function B.search(query, cat, usable, sort, counts)
   end)
   for i, x in ipairs(out) do out[i] = x.e end
   return out, #out
+end
+
+-- Items like e: the same category, sharing the most words of their effect. -> { rows } (up to n)
+function B.similar(e, n)
+  local all = rows()
+  local mine, size = {}, 0
+  for w in string.lower(e.use or ""):gmatch("%a%a%a%a+") do
+    if not mine[w] then mine[w] = true; size = size + 1 end
+  end
+  if size == 0 then return {} end
+  local scored = {}
+  for _, r in ipairs(all) do
+    if r ~= e and r.cat == e.cat and r.name ~= e.name then
+      local seen, shared = {}, 0
+      for w in string.lower(r.use or ""):gmatch("%a%a%a%a+") do
+        if mine[w] and not seen[w] then seen[w] = true; shared = shared + 1 end
+      end
+      if shared >= math.min(2, size) then scored[#scored + 1] = { r = r, s = shared } end
+    end
+  end
+  table.sort(scored, function(a, b)
+    if a.s ~= b.s then return a.s > b.s end
+    if (a.r.level or 0) ~= (b.r.level or 0) then return (a.r.level or 0) < (b.r.level or 0) end
+    return a.r.name < b.r.name
+  end)
+  local out = {}
+  for i = 1, math.min(n or 5, #scored) do out[i] = scored[i].r end
+  return out
 end
 
 ----------------------------------------------------------------------------
@@ -311,16 +394,6 @@ local function hideTip(owner)
   if GameTooltip and GameTooltip.IsOwned and GameTooltip:IsOwned(owner) then GameTooltip:Hide() end
 end
 
-local function priceLine(e)
-  local _, p = B.price(e)
-  if not p then return end
-  local parts = {}
-  if p.low and p.low > 0 then parts[#parts + 1] = "lowest " .. ns.money(p.low) end
-  if p.usual and p.usual > 0 then parts[#parts + 1] = "usual " .. ns.money(p.usual) end
-  if #parts == 0 then return end
-  return "Auction house: " .. table.concat(parts, ", ")
-end
-
 -- The book's layout: a rail of categories in groups down the left (like the Professions and Quests
 -- tabs), then the page: the search, the list and the chosen item's page beside it.
 local K = ns.art.book.kit
@@ -384,6 +457,47 @@ local function railEntries(root, C, counts)
   return y
 end
 
+-- Small search chips: a soft tag you click. Lines wrap inside w from x. -> y under them
+local function chips(V, C, x, y, w, label, list, prefix, color)
+  if #list == 0 then return y end
+  y = y + K.label(V, label, x, y, w) + 2
+  local cx = x
+  for _, q in ipairs(list) do
+    local cw = math.max(50, math.min(w, #q * 6 + 18))
+    if cx + cw > x + w and cx > x then cx = x; y = y + 24 end
+    K.pill(V, q, cx, y, cw, color, 20)
+    V.hit(cx, y, cw, 20, q, 'Search for "' .. q .. '".', function() setQuery(q) end, prefix .. q)
+    cx = cx + cw + 6
+  end
+  return y + 28
+end
+
+local QUALITY_NAME = { [0] = "Poor", [1] = "Common", [2] = "Uncommon", [3] = "Rare", [4] = "Epic", [5] = "Legendary" }
+
+-- What a vendor pays for one (nil when the game doesn't say).
+local function vendorPrice(e)
+  if not ns.itemInfo then return end
+  local ok, v = pcall(function() return select(11, ns.itemInfo(e.id)) end)
+  v = ok and tonumber(v) or nil
+  if v and v > 0 then return v end
+end
+
+-- The filters that decide what the list shows (a chosen item outside them is let go when they change).
+local function filterKey()
+  return table.concat({ state.query, state.cat, tostring(state.usable), tostring(state.kind), tostring(state.bags),
+    tostring(state.priced) }, "|")
+end
+
+local function choose(e)
+  state.selected, state.selKey, state.msg = e and e.id or nil, filterKey(), nil
+end
+
+-- One fact row on the item's page: a dim label and its value. -> height
+local function fact(D, C, y, label, value, color)
+  D.T(label, 14, y, 96, "small", C.dim)
+  return math.max(14, (D.T(value, 112, y, D.W - 126, "small", color or C.light))) + 4
+end
+
 -- The chosen item's page (or how to use the book) at (0, y) of view D, D.W wide. -> bottom
 local function detailPane(D, C, y, e)
   local W = D.W
@@ -394,15 +508,18 @@ local function detailPane(D, C, y, e)
     local tips = {
       "Click an item to read it here.",
       "Shift-click an item: with the auction house open it searches there for it, otherwise it links the item in chat.",
-      "Search by what it does as well as by name: \"water walking\", \"run speed\", \"fire resistance\".",
-      "Pick a kind of item on the left to narrow the list.",
+      "Search by what it does as well as by name, or pick an effect under the search.",
+      "Sort by Cheapest or Dearest to see what the Codex's auction prices say.",
     }
     for _, t in ipairs(tips) do
       local gem = D.rect(16, y + 4, 4, 4, { C.gold[1], C.gold[2], C.gold[3], 0.7 }, "border", 1, "gem")
       if gem.SetRotation then gem:SetRotation(math.rad(45)) end
       y = y + D.T(t, 28, y, W - 42, "small", C.light) + 6
     end
-    y = y + 8
+    y = y + 6
+    -- start points: your recent searches, then ideas
+    y = chips(D, C, 14, y, W - 28, "YOUR RECENT SEARCHES", state.recent, "Recent ", C.accent)
+    y = chips(D, C, 14, y, W - 28, "TRY A SEARCH", B.IDEAS, "Try ", C.gold)
     D.box(0, top, W, y - top)
     return y
   end
@@ -411,26 +528,42 @@ local function detailPane(D, C, y, e)
   local h = D.T(ns.plain(e.name), 62, y, W - 74, "head", qColor(e.quality, C))
   y = y + math.max(40, h + 4)
   K.pill(D, CAT_NAME[e.cat] or "Item", 14, y, math.min(W - 28, 120), C.accent)
-  y = y + 24
-  local facts = {}
-  if (e.level or 0) > 1 then facts[#facts + 1] = "requires level " .. e.level end
-  local have = B.bagCount(e)
-  if have and have > 0 then facts[#facts + 1] = have .. " in your bags" end
-  if #facts > 0 then
-    local s = table.concat(facts, "  -  ")
-    y = y + D.T(s:sub(1, 1):upper() .. s:sub(2), 14, y, W - 28, "small", C.dim) + 8
+  local q = QUALITY_NAME[e.quality or 1]
+  if q then K.pill(D, q, 140, y, math.min(W - 154, 90), qColor(e.quality, C)) end
+  y = y + 26
+
+  -- the facts: level, bags, prices, vendor, ID
+  local lvl, mine = e.level or 0, playerLevel()
+  if lvl > 1 then
+    local s = "Requires level " .. lvl
+    if lvl <= mine then y = y + fact(D, C, y, "Level", s .. " (you can use it)", C.green or C.light)
+    else y = y + fact(D, C, y, "Level", s .. " (" .. (lvl - mine) .. " more " .. (lvl - mine == 1 and "level" or "levels") .. ")", C.red or C.gold) end
+  else
+    y = y + fact(D, C, y, "Level", "Any level")
   end
+  local have = B.bagCount(e)
+  if have then y = y + fact(D, C, y, "In your bags", have > 0 and tostring(have) or "None", have > 0 and C.green or C.dim) end
+  local _, p = B.price(e)
+  if p then
+    local parts = {}
+    if p.low and p.low > 0 then parts[#parts + 1] = "lowest " .. ns.money(p.low) end
+    if p.usual and p.usual > 0 and p.usual ~= p.low then parts[#parts + 1] = "usual " .. ns.money(p.usual) end
+    local s = table.concat(parts, ", ")
+    if p.at and ns.auction and ns.auction.age then s = s .. " (" .. ns.auction.age(p.at) .. ")" end
+    y = y + fact(D, C, y, "Auction house", s, C.gold)
+  else
+    y = y + fact(D, C, y, "Auction house", "No price yet: scan at the auction house to price it.", C.dim)
+  end
+  local vend = vendorPrice(e)
+  if vend then y = y + fact(D, C, y, "Vendor pays", ns.money(vend)) end
+  y = y + fact(D, C, y, "Item ID", tostring(e.id), C.dim) + 6
+
   if e.use and e.use ~= "" then
     y = y + K.label(D, "WHEN USED", 14, y, W - 28) + 2
     y = y + D.T("Use: " .. ns.plain(e.use), 14, y, W - 28, "body", C.green or C.light) + 8
   end
   if e.desc and e.desc ~= "" then
     y = y + D.T('"' .. ns.plain(e.desc) .. '"', 14, y, W - 28, "small", C.gold) + 8
-  end
-  local price = priceLine(e)
-  if price then
-    y = y + K.label(D, "PRICES", 14, y, W - 28) + 2
-    y = y + D.T(price, 14, y, W - 28, "small", C.light) + 8
   end
   y = y + 4
   local open = B.auctionOpen()
@@ -447,39 +580,45 @@ local function detailPane(D, C, y, e)
   b2.codexLabel = "Link " .. ns.plain(e.name)
   local b3 = D.btn("Close", 20 + half, y, W - 34 - half, function() state.selected = nil; refresh() end)
   b3.codexLabel = "Close item"
-  y = y + 40
+  y = y + 36
+
+  -- items like it, a click away
+  local like = B.similar(e, 5)
+  if #like > 0 then
+    y = y + K.label(D, "SIMILAR ITEMS", 14, y, W - 28) + 4
+    for _, r in ipairs(like) do
+      K.glyph(D, B.icon(r), 16, y + 2, 18)
+      local pr = B.price(r)
+      oneLine(D, ns.plain(r.name), 40, y + 4, W - 54 - (pr and 70 or 0), "small", qColor(r.quality, C))
+      if pr then oneLine(D, ns.money(pr), W - 84, y + 4, 70, "small", C.gold, "RIGHT") end
+      local hb = D.hit(12, y, W - 24, 22, nil, nil, function()
+        if IsShiftKeyDown and IsShiftKeyDown() then B.shiftClick(r) else choose(r) end
+        refresh()
+      end, "Similar " .. ns.plain(r.name))
+      hb:SetScript("OnEnter", function(self) itemTooltip(self, r) end)
+      hb:SetScript("OnLeave", function(self) hideTip(self) end)
+      y = y + 24
+    end
+    y = y + 6
+  end
   D.box(0, top, W, y - top)
   D.rect(0, top, 3, y - top, C.accent or C.gold, "border", 1)
   return y
 end
 
--- Small search chips for an empty box: a soft tag you click.
-local function chips(V, C, y, label, list, prefix, color)
-  if #list == 0 then return y end
-  V.T(label, 0, y + 4, 60, "small", C.dim)
-  local x = 62
-  for _, q in ipairs(list) do
-    local w = math.max(50, math.min(180, #q * 6 + 18))
-    if x + w > V.W then x = 62; y = y + 24 end
-    K.pill(V, q, x, y, w, color, 20)
-    V.hit(x, y, w, 20, q, 'Search for "' .. q .. '".', function() setQuery(q) end, prefix .. q)
-    x = x + w + 6
-  end
-  return y + 26
-end
-
 local ROW_H = 40
 
-local function listRow(V, C, x, y, w, e, on)
+local function listRow(V, C, x, y, w, e, on, showNone)
   if on then
     V.rect(x + 4, y + 1, w - 8, ROW_H - 2, { C.accent[1], C.accent[2], C.accent[3], 0.2 }, "border")
     V.rect(x + 4, y + 1, 3, ROW_H - 2, C.accent, "border", 1)
   end
   K.seal(V, B.icon(e), x + 14, y + 7, 26)
   local price = B.price(e)
-  local right = price and 92 or 12
+  local right = (price or showNone) and 92 or 12
   oneLine(V, ns.plain(e.name), x + 50, y + 5, w - 50 - right, "body", qColor(e.quality, C))
-  if price then oneLine(V, ns.money(price), x + w - 90, y + 6, 80, "small", C.gold, "RIGHT") end
+  if price then oneLine(V, ns.money(price), x + w - 90, y + 6, 80, "small", C.gold, "RIGHT")
+  elseif showNone then oneLine(V, "no price", x + w - 90, y + 6, 80, "small", C.dim, "RIGHT") end
   local tag = (e.level or 0) > 1 and ("Lv " .. e.level) or ""
   local have = B.bagCount(e)
   if have and have > 0 then tag = (tag ~= "" and (tag .. "  ") or "") .. have .. " owned" end
@@ -493,8 +632,7 @@ local function listRow(V, C, x, y, w, e, on)
     if IsShiftKeyDown and IsShiftKeyDown() then
       B.shiftClick(e)
     else
-      state.selected = e.id
-      state.msg = nil
+      choose(e)
     end
     B.remember(state.query)
     refresh()
@@ -504,7 +642,18 @@ local function listRow(V, C, x, y, w, e, on)
   hb:SetScript("OnLeave", function(self) hideTip(self) end)
 end
 
-local function page(V, C, found, total, counts)
+local function filtered()
+  return state.usable or state.bags or state.priced or state.kind ~= nil or state.cat ~= "all" or state.sort ~= "match"
+end
+function B.resetFilters()
+  state.usable, state.bags, state.priced, state.kind, state.cat, state.sort, state.page = false, false, false, nil, "all", "match", 0
+end
+
+local SORT_TIPS = { "Name matches first, then by level.", "Highest required level first.", "A to Z.",
+  "Cheapest first, from the Codex's auction prices. Items without a price come last.",
+  "Dearest first, from the Codex's auction prices. Items without a price come last." }
+
+local function page(V, C, found, total, counts, kinds)
   local W = V.W
   local catName = CAT_NAME[state.cat] or state.cat
   local catTotal = counts[state.cat] or 0
@@ -528,49 +677,99 @@ local function page(V, C, found, total, counts)
   end).codexLabel = "Clear item search"
   y = y + 32
 
+  -- the filters
   V.check("Only what I can use at my level", 0, y, state.usable, function()
     state.usable = not state.usable; state.page = 0; refresh()
-  end, "Hide items that need a higher level than yours.", nil, 240)
+  end, "Hide items that need a higher level than yours.", nil, 210)
+  if state.bags or (ns.itemCountAPI and ns.itemCountAPI()) then
+    V.check("In my bags", 250, y, state.bags, function()
+      state.bags = not state.bags; state.page = 0; refresh()
+    end, "Only items you carry.", nil, 80)
+  end
+  V.check("Has a price", 370, y, state.priced, function()
+    state.priced = not state.priced; state.page = 0; refresh()
+  end, "Only items the Codex has an auction price for.", nil, 90)
+  if filtered() then
+    V.btn("Reset filters", W - 120, y, 120, function() B.resetFilters(); refresh() end, false,
+      "Back to every category, every effect, any level, best match.").codexLabel = "Reset filters"
+  end
+  y = y + 30
+
   local labels, lit, keys = {}, 1, {}
   for i, so in ipairs(B.SORTS) do
     labels[i], keys[i] = so[2], so[1]
     if so[1] == state.sort then lit = i end
   end
-  local sw = math.min(320, W - 300)
-  V.T("Sort", W - sw - 40, y + 5, 36, "small", C.dim, "RIGHT")
-  V.segments(W - sw, y, sw, labels, lit, function(i) state.sort = keys[i]; state.page = 0; refresh() end,
-    { "Name matches first, then by level.", "Highest required level first.", "A to Z.",
-      "Cheapest first, from the Codex's auction prices (items without a price last)." })
+  V.T("Sort", 0, y + 5, 40, "small", C.dim)
+  V.segments(44, y, W - 44, labels, lit, function(i) state.sort = keys[i]; state.page = 0; refresh() end, SORT_TIPS)
   y = y + 32
 
-  -- start points while the box is empty: your recent searches, then ideas
-  if state.query == "" then
-    y = chips(V, C, y, "Recent", state.recent, "Recent ", C.accent)
-    y = chips(V, C, y, "Try", B.IDEAS, "Try ", C.gold)
+  -- effects: one tag per kind that has items here, with its count
+  local tags = {}
+  for _, k in ipairs(B.KINDS) do
+    local n = kinds[k[1]] or 0
+    if n > 0 or state.kind == k[1] then tags[#tags + 1] = { k, n } end
+  end
+  if #tags > 0 then
+    V.T("Effect", 0, y + 4, 40, "small", C.dim)
+    local x = 44
+    for _, t in ipairs(tags) do
+      local k, n = t[1], t[2]
+      local text = k[2] .. " " .. (n > 999 and ns.thousands(n) or tostring(n))
+      local tw = #text * 6 + 20
+      if x + tw > W and x > 44 then x = 44; y = y + 24 end
+      local on = state.kind == k[1]
+      K.pill(V, text, x, y, tw, on and C.gold or C.dim, 20)
+      if on then V.rect(x, y + 18, tw, 2, C.gold, "border", 1) end
+      V.hit(x, y, tw, 20, k[2], on and "Click again to show every effect." or ("Only items for " .. string.lower(k[2]) .. "."),
+        function()
+          state.kind = (state.kind ~= k[1]) and k[1] or nil; state.page = 0; refresh()
+        end, "Kind " .. k[2])
+      x = x + tw + 6
+    end
+    y = y + 28
   end
 
-  local pages = math.max(1, math.ceil(total / B.PAGE))
+  local per = state.per or B.PAGE
+  local pages = math.max(1, math.ceil(total / per))
   if state.page >= pages then state.page = pages - 1 end
   local head = total == 1 and "1 item" or (ns.thousands(total) .. " items")
   if state.query ~= "" then head = head .. ' for "' .. ns.plain(state.query) .. '"' end
   if state.cat ~= "all" then head = head .. " in " .. catName end
-  oneLine(V, head, 0, y + 4, W - 240, "body", C.light)
+  if state.kind and KIND[state.kind] then head = head .. ", " .. string.lower(KIND[state.kind][2]) end
+  oneLine(V, head, 0, y + 4, W - 400, "body", C.light)
+  local pl, plit = {}, 1
+  for i, n in ipairs(B.PER) do pl[i] = tostring(n); if n == per then plit = i end end
+  V.T("Show", W - 380, y + 5, 36, "small", C.dim, "RIGHT")
+  V.segments(W - 340, y, 120, pl, plit, function(i) state.per = B.PER[i]; state.page = 0; refresh() end,
+    { "12 items a page.", "24 items a page.", "48 items a page." })
   if pages > 1 then
     V.T("Page " .. (state.page + 1) .. " of " .. pages, W - 214, y + 5, 100, "small", C.dim, "CENTER")
     V.btn("<", W - 106, y, 50, function() state.page = math.max(0, state.page - 1); refresh() end, false).codexLabel = "Previous items"
     V.btn(">", W - 50, y, 50, function() state.page = math.min(pages - 1, state.page + 1); refresh() end, false).codexLabel = "Next items"
   end
   y = y + 28
+  local priceSort = state.sort == "price" or state.sort == "pricehigh"
+  if priceSort and total > 0 then
+    local priced = 0
+    for _, e in ipairs(found) do if B.price(e) then priced = priced + 1 end end
+    local s
+    if priced == 0 then
+      s = "None of these have an auction price yet. Open the auction house and scan (Codex > Scan) to price them."
+    elseif priced < total then
+      s = ns.thousands(priced) .. " of " .. ns.thousands(total) .. " have an auction price; the rest come last."
+    end
+    if s then y = y + V.T(s, 0, y, W, "small", C.dim) + 6 end
+  end
   if state.msg then
     y = y + V.T(state.msg, 0, y, W, "small", C.gold) + 6
   end
 
   -- two columns: the list, and the chosen item's page beside it
-  local DW = math.max(220, math.floor(W * 0.38))
+  local DW = math.max(240, math.floor(W * 0.4))
   local LW = W - DW - 12
   local sel = state.selected and B.byID(state.selected)
-  local D = K.view(V, LW + 12, 0, DW)
-  local rightBottom = detailPane(D, C, y, sel)
+  local listTop = y
 
   local leftBottom
   if total == 0 then
@@ -582,17 +781,18 @@ local function page(V, C, found, total, counts)
       V.btn("Show every category", 14, y + 22 + h, 180, function() state.cat = "all"; state.page = 0; refresh() end, true).codexLabel = "Show every category"
       leftBottom = y + 22 + h + 40
     else
-      local h = V.T("Nothing matches. Try fewer words, another category, or a word from the effect (\"speed\", \"water\", \"stealth\").",
+      local h = V.T(filtered() and "Nothing matches with these filters. Reset filters shows everything again."
+        or "Nothing matches. Try fewer words, another category, or a word from the effect (\"speed\", \"water\", \"stealth\").",
         14, y + 14, LW - 28, "body", C.dim)
       leftBottom = y + 28 + h
     end
     V.box(0, top, LW, leftBottom - top)
   else
-    local first, last = state.page * B.PAGE + 1, math.min(total, (state.page + 1) * B.PAGE)
+    local first, last = state.page * per + 1, math.min(total, (state.page + 1) * per)
     local top = y
     y = y + 6
     for i = first, last do
-      listRow(V, C, 0, y, LW, found[i], sel == found[i])
+      listRow(V, C, 0, y, LW, found[i], sel == found[i], priceSort)
       y = y + ROW_H
     end
     y = y + 6
@@ -606,6 +806,16 @@ local function page(V, C, found, total, counts)
     end
     leftBottom = y
   end
+
+  -- the item's page stays in view: it starts beside the list, or level with the top of the
+  -- window once you've scrolled down a long list (but never runs past the list's end)
+  local D = K.view(V, LW + 12, 0, DW)
+  local paneY = listTop
+  local off = ns.ui.scrollOffset and tonumber((select(2, pcall(ns.ui.scrollOffset)))) or 0
+  if sel and off and off > listTop then
+    paneY = math.max(listTop, math.min(off + 8, leftBottom - 420))
+  end
+  local rightBottom = detailPane(D, C, paneY, sel)
   return math.max(leftBottom, rightBottom) + 6
 end
 
@@ -614,16 +824,20 @@ local function render()
   local canvasWidth, viewport = root.canvasSize()
   local V = K.view(root, PAGE_X, 0, canvasWidth - PAGE_X)
 
-  local counts = {}
-  local found, total = B.search(state.query, state.cat, state.usable, state.sort, counts)
-  -- a chosen item that the search or category no longer lists is let go (it read as part of the list)
+  local counts, kinds = {}, {}
+  local found, total = B.search(state.query, state.cat, state.usable, state.sort, counts,
+    { kind = state.kind, bags = state.bags, priced = state.priced, kinds = kinds })
+  -- a chosen item the list no longer shows is let go once the filters change (it read as part of
+  -- the list); one picked from SIMILAR ITEMS stays while the filters are the same
   if state.selected then
-    local keep = false
-    for _, e in ipairs(found) do if e.id == state.selected then keep = true; break end end
+    local keep = state.selKey == filterKey()
+    if not keep then
+      for _, e in ipairs(found) do if e.id == state.selected then keep = true; break end end
+    end
     if not keep then state.selected = nil end
   end
 
-  local height = page(V, C, found, total, counts)
+  local height = page(V, C, found, total, counts, kinds)
   local railH = ns.windowFitsPage and ns.windowFitsPage() and 470 or math.max(470, viewport or 0)
   K.spine(root, math.max(railH, height + 8, 40 + 5 * 24 + 16 * 24 + 16), "ITEM BOOK", {}, nil, function() end, RAIL_W)
   local railBottom = railEntries(root, C, counts)

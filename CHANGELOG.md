@@ -5,6 +5,10 @@
 - **Item Book, reorganised.** The Item Book now reads like the Professions and Quests tabs: the kinds of item sit in a rail down the left, grouped as Consumables, Enhancements, Utility and Collections, each with how many items match your search. The list and the chosen item's page sit side by side, so clicking an item no longer pushes the list down, and the page also explains how to search and shift-click when nothing is chosen.
     - The search ideas and recent searches are small tags instead of a wall of buttons.
     - An item's page closes when you switch to a category or search that doesn't list it, so it can't read as part of another list.
+- **Item Book, more ways to find things.** Sort by Cheapest or Dearest from the Codex's auction prices, with items that have no price yet at the end (marked "no price", and the page says how many have one). Under the search: In my bags, Has a price, effect tags (Health, Mana, Stats, Armor, Resistance, Speed, Water, Stealth, Damage, Cures, Fishing) with how many items each has, 12, 24 or 48 items a page and Reset filters.
+    - An item's page shows the level it needs and whether you can use it, how many you carry, its auction prices and their age, what a vendor pays, its item ID, and up to five similar items you can open with a click.
+    - The item's page stays in view when you pick an item far down a long list.
+    - Clicking an item no longer jumps the page back to the top when the game's controller support is on and you use the mouse.
 
 ## v0.38.8
 
