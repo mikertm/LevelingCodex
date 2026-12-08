@@ -1,7 +1,8 @@
 # Leveling Codex
 
-## v0.38.9
+## v0.38.10
 
+- **No more stutter on reputation kills.** A kill that raises several reputations at once used to make the game hitch for a moment while the quest guide recalculated once per reputation. It now waits for the kill's reputation changes to finish and only recalculates when you are following a reputation guide.
 - **Item Book, reorganised.** The Item Book now reads like the Professions and Quests tabs: the kinds of item sit in a rail down the left, grouped as Consumables, Enhancements, Utility and Collections, each with how many items match your search. The list and the chosen item's page sit side by side, so clicking an item no longer pushes the list down, and the page also explains how to search and shift-click when nothing is chosen.
     - The search ideas and recent searches are small tags instead of a wall of buttons.
     - An item's page closes when you switch to a category or search that doesn't list it, so it can't read as part of another list.
