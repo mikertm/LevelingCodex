@@ -17192,6 +17192,33 @@ function S.lootTab()
   local relic=MOCK.class=="PALADIN" or MOCK.class=="SHAMAN" or MOCK.class=="DRUID"
   check(questText(win(),relic and "Relic upgrades" or "Ranged upgrades"),"paper doll chooses the class's ranged or relic category")
 end
+-- The Item Book with Forever's controller UI on (2026-12-08: Link in chat opened a whisper box from
+-- add-on code and the game blocked LevelingCodex_Loot): nothing opens chat or drives Blizzard's
+-- auction search bar; the auction search goes to the Codex's own look-up.
+function S.itemBookPad()
+  MOCK.gamepadUI = true
+  MOCK.gamepad = true
+  MOCK.level = 30
+  MOCK.event("PLAYER_LOGIN")
+  slash("items swiftness potion")
+  click(win(), "Item Swiftness Potion")
+  click(win(), "Link Swiftness Potion")
+  check(not MOCK.forbidden, "Link in chat never opens chat from add-on code")
+  check(questText(win(), "Open your chat box first"), "it says to open chat first")
+  if type(MOCK.openAuction) == "function" and _G.AuctionHouseFrame then
+    MOCK.openAuction()
+    MOCK.advance(0.5)
+    local before = MOCK.ahSearched and #MOCK.ahSearched or 0
+    click(win(), "Search auction for Swiftness Potion")
+    check((MOCK.ahSearched and #MOCK.ahSearched or 0) == before, "the game's own search bar is left alone")
+    local panel = _G.LevelingCodexAHPanel
+    check(panel and panel:IsShown() and questText(panel, "Swiftness Potion"),
+      "the Codex's look-up shows the item")
+    MOCK.advance(2)
+    check(not MOCK.forbidden, "nothing Blizzard-only was called")
+    MOCK.closeAuction()
+  end
+end
 -- The Item Book: search every usable item by name or effect; shift-click searches the auction house.
 function S.itemBook()
   MOCK.level = 30
@@ -17215,12 +17242,23 @@ function S.itemBook()
   click(win(), "Item Swiftness Potion")
   check(questText(win(), "Use: Increases run speed"), "a click opens the item's card")
   check(questText(win(), "Requires level 5"), "the card says the level it needs")
-  -- shift-click without the auction house: the item goes to chat
+  -- shift-click without the auction house: the item goes to a chat box you opened; the Codex
+  -- never opens chat itself (that tainted the controller's focus code, 2026-12-08)
   MOCK.shift = true
   click(win(), "Item Swiftness Potion")
   MOCK.shift = false
+  check(not MOCK.forbidden, "shift-click never opens chat from add-on code")
   if type(ChatEdit_InsertLink) == "function" then
-    check(MOCK.insertedLinks and #MOCK.insertedLinks == 1, "shift-click links the item in chat")
+    check(not MOCK.insertedLinks, "no link while chat is closed")
+    check(questText(win(), "Open your chat box first"), "it says to open chat first")
+    MOCK.chatOpen = true
+    MOCK.shift = true
+    click(win(), "Item Swiftness Potion")
+    MOCK.shift = false
+    check(MOCK.insertedLinks and #MOCK.insertedLinks == 1, "shift-click links the item in an open chat box")
+    click(win(), "Link Swiftness Potion")
+    check(#MOCK.insertedLinks == 2, "the card's Link in chat does the same")
+    MOCK.chatOpen = nil
   end
   if type(MOCK.openAuction) == "function" and _G.AuctionHouseFrame then
     MOCK.openAuction()

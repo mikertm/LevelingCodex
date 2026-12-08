@@ -256,7 +256,14 @@ function B.searchAuction(e)
   if not e then return false end
   local name = e.name
   local ah = _G.AuctionHouseFrame
-  if shown(ah) then
+  -- With Forever's controller UI on, never drive Blizzard's search bar from add-on code: it runs
+  -- the auction house's own code tainted, and the game then blocks the controller's interact
+  -- target. The Codex's own look-up searches with its own query instead.
+  local pad = ns.gamepad and ns.gamepad.inUse and ns.gamepad.inUse()
+  if pad and shown(ah) and ns.auctionPanel and ns.auctionPanel.lookUp then
+    return ns.auctionPanel.lookUp(name) and true or false
+  end
+  if shown(ah) and not pad then
     if ns.auctionPanel and ns.auctionPanel.shown and ns.auctionPanel.shown() and ns.auctionPanel.close then
       pcall(ns.auctionPanel.close)
     end
@@ -268,7 +275,7 @@ function B.searchAuction(e)
       return true
     end
   end
-  if shown(_G.AuctionFrame) and type(_G.BrowseName) == "table" and type(_G.BrowseName.SetText) == "function" then
+  if not pad and shown(_G.AuctionFrame) and type(_G.BrowseName) == "table" and type(_G.BrowseName.SetText) == "function" then
     pcall(_G.BrowseName.SetText, _G.BrowseName, name)
     if type(_G.AuctionFrameBrowse_Search) == "function" then pcall(_G.AuctionFrameBrowse_Search) end
     return true
@@ -276,16 +283,18 @@ function B.searchAuction(e)
   return false
 end
 
--- The game's own link handling: into an open chat box, else a new one.
+-- The game's own link handling, into a chat box you already opened. Never opens chat itself:
+-- ChatFrame_OpenChat from add-on code focused the chat box through the controller's focus code
+-- tainted, and the game blocked SetPreferredGamepadInteractTarget ("LevelingCodex_Loot has been
+-- blocked", 2026-12-08; it also opened a whisper to the last person who wrote).
 function B.linkInChat(e)
   if not e then return false end
   local text = B.link(e) or e.name
+  local active = type(ChatEdit_GetActiveWindow) == "function" and ChatEdit_GetActiveWindow()
+  if type(ChatEdit_GetActiveWindow) == "function" and not active then return false end
   if type(ChatEdit_InsertLink) == "function" then
     local ok, done = pcall(ChatEdit_InsertLink, text)
     if ok and done then return true end
-  end
-  if type(ChatFrame_OpenChat) == "function" then
-    return (pcall(ChatFrame_OpenChat, text))
   end
   return false
 end
@@ -297,7 +306,7 @@ function B.shiftClick(e)
     return "auction"
   end
   if B.linkInChat(e) then return "chat" end
-  state.msg = "Couldn't link " .. ns.plain(e.name) .. ": open the chat box and try again."
+  state.msg = "Open your chat box first, then link " .. ns.plain(e.name) .. " again."
 end
 
 ----------------------------------------------------------------------------
@@ -576,7 +585,10 @@ local function detailPane(D, C, y, e)
   b1.codexLabel = "Search auction for " .. ns.plain(e.name)
   y = y + 28
   local half = math.floor((W - 34) / 2)
-  local b2 = D.btn("Link in chat", 14, y, half, function() B.linkInChat(e) end, false, "Puts the item's link in your chat box.")
+  local b2 = D.btn("Link in chat", 14, y, half, function()
+    if not B.linkInChat(e) then state.msg = "Open your chat box first, then link " .. ns.plain(e.name) .. " again." end
+    refresh()
+  end, false, "Open your chat box first: this puts the item's link in it.")
   b2.codexLabel = "Link " .. ns.plain(e.name)
   local b3 = D.btn("Close", 20 + half, y, W - 34 - half, function() state.selected = nil; refresh() end)
   b3.codexLabel = "Close item"

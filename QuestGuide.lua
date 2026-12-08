@@ -1869,6 +1869,12 @@ function ns.showQuestStepOnMap()
   local spot = row and Q.waypoint(row.step)
   local map = spot and spot.map
   if not map then ns.sayAs("quests", "this step has no place on the map."); return end
+  -- With Forever's controller UI on, opening a Blizzard panel from add-on code runs the
+  -- controller's focus code tainted (the game then blocks its interact target): leave it to you.
+  if ns.gamepad and ns.gamepad.inUse and ns.gamepad.inUse() then
+    ns.sayAs("quests", "open your world map: the step is pinned there.")
+    return
+  end
   if type(OpenWorldMap) == "function" then
     try(OpenWorldMap, map)
   elseif type(WorldMapFrame) == "table" then

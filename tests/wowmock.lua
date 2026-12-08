@@ -165,7 +165,13 @@ function SendChatMessage(text, channel)
 end
 function GetQuestLink(id) return MOCK.questLinks and MOCK.questLinks[id] end
 -- The game's link handling (the Item Book's shift-click): MOCK.insertedLinks; gone in the minimal client.
-function ChatEdit_InsertLink(text) MOCK.insertedLinks = MOCK.insertedLinks or {}; table.insert(MOCK.insertedLinks, text); return true end
+-- Like the client it inserts only into a chat box the player opened (MOCK.chatOpen) and says false
+-- otherwise; ChatEdit_GetActiveWindow returns that box.
+function ChatEdit_GetActiveWindow() return MOCK.chatOpen and { Insert = function() end } or nil end
+function ChatEdit_InsertLink(text)
+  if not MOCK.chatOpen then return false end
+  MOCK.insertedLinks = MOCK.insertedLinks or {}; table.insert(MOCK.insertedLinks, text); return true
+end
 function ChatFrameAddMessageEventFilter(event, filter)
   MOCK.chatFilters = MOCK.chatFilters or {}
   MOCK.chatFilters[event] = filter
@@ -258,6 +264,11 @@ local function blizzardOnly(name)
     problem("forbidden", name .. "(" .. tostring(which) .. ") from addon code: only the Blizzard UI may call it")
   end
 end
+-- Opening or focusing a chat box from add-on code runs the controller's focus code tainted
+-- (SetGamepadFocus -> SetFallThroughCatcherActive): Forever then blocks
+-- SetPreferredGamepadInteractTarget and blames the add-on (the Item Book's Link in chat, 2026-12-08).
+ChatFrame_OpenChat = blizzardOnly("ChatFrame_OpenChat")
+ChatEdit_ActivateChat = blizzardOnly("ChatEdit_ActivateChat")
 -- Secret values (Forever hides some numbers from addon code, e.g. your speed in flight): MOCK.SECRET
 -- stands for one. Arithmetic on it fails like the client's "numeric conversion on a secret value".
 MOCK.SECRET = setmetatable({}, { __tostring = function() return "<secret>" end })
@@ -2547,7 +2558,7 @@ local OPTIONAL = { "C_NamePlate", "SetUnitCursorTexture", "UnitIsGameObject", "U
   "C_AuctionHouse", "AuctionHouseFrame", "GetRealmName", "ItemLocation", "debugprofilestop",
   "GetInboxNumItems", "GetInboxHeaderInfo", "GetInboxInvoiceInfo", "GetInboxItem", "GetInboxItemLink", "TakeInboxMoney",
   "TakeInboxItem", "MailFrame", "Menu", "UnitExists", "UnitIsFriend", "UnitIsVisible", "UnitIsUnit", "GetNumBattlefieldScores",
-  "GetBattlefieldScore", "Screenshot", "ChatEdit_InsertLink", "GetInventoryItemDurability", "GetMirrorTimerProgress" }
+  "GetBattlefieldScore", "Screenshot", "ChatEdit_InsertLink", "ChatEdit_GetActiveWindow", "GetInventoryItemDurability", "GetMirrorTimerProgress" }
 
 function MOCK.setup(opts)
   MOCK.class = opts.class

@@ -4159,6 +4159,19 @@ function P.open(name)
   P.refresh()
 end
 
+-- Open Scan > LOOK UP AN ITEM on an item and search it with the Codex's own query (the Item
+-- Book with the controller UI on: Blizzard's search bar run from add-on code taints the
+-- controller path). -> true when the panel opened.
+function P.lookUp(name)
+  if not root or not P.enabled() or type(name) ~= "string" or name == "" then return false end
+  lookup(name)
+  P.open("scan")
+  if not P.shown() then return false end
+  if A().searchNow then A().searchNow((view.lookup and view.lookup.name) or name) end
+  P.refresh()
+  return true
+end
+
 function P.close(clicked)
   if panel and panel:IsShown() then panel:Hide() end
   if T().sellCheckActive() then T().stopSellChecks() end
