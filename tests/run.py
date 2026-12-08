@@ -35,7 +35,7 @@ MAIN = ["makeTalentWindow:name", "talentBeforeLogin", "login", "talentBeforeLogi
         "bannerMouse", "bannerTest", "browse", "everyButton", "settings", "minimap", "compartment", "slash", "macros",
         "macroAutoUpdate", "combatLevelUp", "ownMacroSameName", "talentByName", "talentGuideOff", "talentFinderCost",
         "talentPooledButtons", "talentCloseDirect", "talentPoints", "talentShape", "copyMacro", "scrollMemory",
-        "gamepadClose", "binding", "debugReport", "artUsed", "talentTree", "talentTreeLayout", "talentPathPick", "pathMacros", "oldMacroBodies", "smartMacros", "macroMockups",
+        "gamepadClose", "binding", "debugReport", "artUsed", "talentTree", "talentTreeLayout", "talentPathPick", "pathMacros", "oldMacroBodies", "smartMacros", "smartMacrosForever", "macroMockups",
         "tabGlow", "keycapsLight", "bannerBuiltIn", "talentHintOnScreen", "talentTraceThemed", "controllerSides", "bannerFindsDisplay", "noFalseLostNote"]
 ICON = ["makeTalentWindow:icon:ClassTalentFrame", "login", "talentByIcon", "talentFinderCost", "talentCloseDirect",
         "talentPoints", "talentShape", "lateTalentUI"]

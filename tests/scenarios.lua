@@ -11942,6 +11942,36 @@ end
 -- best consumables in your bags for your level, follow the bags out of combat only, stay the Codex's without saved
 -- variables, and never touch a macro of yours under the same name. /codex macros tidy deletes Codex macros your
 -- path no longer uses, and only those.
+-- Forever's well-fed fish casts "Nutritious Food" and its potions have IDs of their own: the Eat macro said
+-- Silfer had nothing to eat with 20 Spotted Yellowtail in his bags (2026-12-08).
+function S.smartMacrosForever()
+  if not D() or MOCK.minimal then return end
+  local mana = MOCK.class ~= "WARRIOR" and MOCK.class ~= "ROGUE"
+  local eat = mana and "Eat & drink" or "Eat"
+  MOCK.macros, MOCK.chat = {}, {}
+  LevelingCodexCharDB.made = {}
+  MOCK.level = 46
+  MOCK.bagItems = {
+    { id = 6887, name = "Spotted Yellowtail", level = 35, count = 20, spell = "Nutritious Food" },
+    { id = 2287, name = "Haunch of Meat", level = 15, count = 5, spell = "Food" },
+    { id = 1645, name = "Moonberry Juice", level = 35, count = 5, spell = "Nutritious Drink" },
+    { id = 247242, name = "Superior Discolored Healing Potion", level = 35, count = 3 },
+    { id = 929, name = "Healing Potion", level = 12, count = 2 },
+    { id = 17352, name = "Superior Mana Draught", level = 35, count = 2 },
+  }
+  slash("macros")
+  check(installedMacroBody("Potion") == "#showtooltip\n/use item:247242",
+    "Potion: Forever's Discolored potion beats a Healing Potion (" .. tostring(installedMacroBody("Potion")) .. ")")
+  local body = installedMacroBody(eat) or ""
+  check(body:find("/use [nocombat] item:6887", 1, true), eat .. ": the Nutritious Food fish (" .. body .. ")")
+  check(not body:find("item:4540", 1, true), eat .. ": no stand-in bread while food is in the bags")
+  if mana then
+    check(body:find("/use [nocombat] item:1645", 1, true), eat .. ": the Nutritious Drink")
+    check(body:find("/use [combat] item:17352", 1, true), eat .. ": the Mana Draught in combat")
+  end
+  MOCK.bagItems, MOCK.macros = {}, {}
+end
+
 function S.smartMacros()
   if not D() then return end
   local ns = MOCK.ns

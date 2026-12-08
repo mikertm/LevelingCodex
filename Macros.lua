@@ -83,8 +83,12 @@ end
 
 -- Worst first; the best one you carry wins. Item IDs, so any client language works.
 local HEALTHSTONES = { 5512, 19004, 19005, 5511, 19006, 19007, 5509, 19008, 19009, 5510, 19010, 19011, 9421, 19012, 19013 }
-local HEAL_POTIONS = { 118, 858, 4596, 929, 1710, 3928, 18839, 13446 }
-local MANA_POTIONS = { 2455, 3385, 3827, 6149, 13443, 18841, 13444 }
+-- Forever's own copies count too (the game reference, 2026-12-08): Perishable and level-1 restocked potions,
+-- the Discolored ones, Healing and Mana Draughts, the Rejuvenation Potions (health and mana).
+local HEAL_POTIONS = { 118, 268881, 287966, 2456, 4596, 282011, 858, 268882, 287967, 247239, 929, 268883, 247240,
+  1710, 223914, 287977, 247241, 3928, 288896, 17349, 18839, 247242, 13446, 223913, 17348, 241650, 18253 }
+local MANA_POTIONS = { 2455, 287968, 2456, 3385, 287969, 282013, 3827, 6149, 13443, 288897, 17352, 18841, 13444,
+  17351, 18253 }
 local FALLBACK = { potion = 118, food = 4540, drink = 159, feed = 117 }
 -- Bandages, worst first, with the First Aid skill each needs.
 local BANDAGES = { { 1251, 1 }, { 2581, 40 }, { 3530, 80 }, { 3531, 115 }, { 6450, 150 }, { 6451, 180 },
@@ -134,13 +138,23 @@ local function bagCounts()
   return counts
 end
 
--- The spell an item casts when used ("Food", "Drink", "Refreshment"), or nil.
+-- The spell an item casts when used ("Food", "Nutritious Food", "Drink", "Refreshment"), or nil.
 local function itemSpell(id)
   local f = (type(C_Item) == "table" and C_Item.GetItemSpell) or GetItemSpell
   if type(f) ~= "function" then return end
   local ok, name = pcall(f, id)
   if ok and type(name) == "string" then return name end
 end
+
+-- Whether an item's use spell is eating, drinking or both. Forever's well-fed food and drink cast
+-- "Nutritious Food" / "Nutritious Drink" (Spotted Yellowtail, 2026-12-08: the Eat macro found nothing).
+local function mealKind(spell)
+  if type(spell) ~= "string" then return false, false end
+  local s = spell:lower()
+  if s:find("refreshment", 1, true) then return true, true end
+  return s:find("food", 1, true) ~= nil, s:find("drink", 1, true) ~= nil
+end
+ns.mealKind = mealKind
 
 -- name, required level, item level (nil while the client hasn't loaded the item)
 local function itemFacts(id)
@@ -165,9 +179,7 @@ local function bestMeal(counts, level)
   local food, drink, fs, ds
   for id in pairs(counts) do
     if not POTIONS[id] then
-      local spell = itemSpell(id)
-      local isFood = spell == "Food" or spell == "Refreshment"
-      local isDrink = spell == "Drink" or spell == "Refreshment"
+      local isFood, isDrink = mealKind(itemSpell(id))
       if isFood or isDrink then
         local name, minLevel, ilvl = itemFacts(id)
         if name and minLevel <= level then
@@ -225,7 +237,7 @@ local function bestPetFood(counts, level)
   local diet = petDiet()
   local best, bs
   for id in pairs(counts) do
-    if not POTIONS[id] and itemSpell(id) ~= "Drink" then
+    if not POTIONS[id] and not select(2, mealKind(itemSpell(id))) then
       local name, minLevel, ilvl = itemFacts(id)
       local kind = name and petFoodKind(name)
       if kind and (not diet or diet[kind]) and minLevel <= level then

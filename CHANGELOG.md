@@ -1,5 +1,10 @@
 # Leveling Codex
 
+## Unreleased
+
+- **The Eat and Eat & drink buttons find your food again.** Forever's well-fed food and drink (Spotted Yellowtail and friends) weren't recognised, so the button fell back to bread you didn't have and showed 0. Every food and drink in your bags now counts.
+- **The Potion button knows Forever's potions.** The Discolored, Perishable and restocked healing and mana potions, the Healing and Mana Draughts and the Rejuvenation Potions are now picked when they are your best.
+
 ## v0.38.11
 
 - **No more blocked-action popup while mining or looting with a controller.** The loot tracker no longer takes the controller's buttons, so pressing A at a vein, herb or corpse is left to the game and the "blocked from an action" popup is gone.
