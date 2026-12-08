@@ -934,16 +934,15 @@ do
       "Ride south and use Argo's bait in the water by the wreckage, then kill the Monstrous Threshadon.", "Monstrous Threshadon")),
     finish(95267, argo, "Ride back to Argo with the sea monster's head."),
     withItem(281229, objective(96084, rg(nil, 62.0, 56.5), "On the ride back, use Rowland's vial at the stream north of Terral's Watch.", "Water Sample")),
-    action("goto", brant, "Ride southwest to Farholde Keep, then continue west past Southern Watch."),
-    finish(96084, rowland),
-    accept(95792, gelinda, "Gelinda Coppergleam, south-west of Southern Watch, wants the dragon whelps cleared."),
+    finish(96084, rowland, "Ride southwest to Farholde Keep and give Sister Rowland the water sample."),
+    accept(95792, gelinda, "Ride west past Southern Watch. Gelinda Coppergleam, south-west of it, wants the dragon whelps cleared."),
     accept(95934, gelinda, "She also wants a piece of Cubic Draconia from the same hills."),
     along(B.with({ path = { { 30.29, 69.49 } } }, objective(95792, rg(nil, 29.6, 71.4), "Kill Cinderscale Whelps and Warriors in the cave "
       .. "whose mouth is right beside her camp.", "8 Cinderscale Whelps", "4 Cinderscale Warriors")), 95934),
     along(B.with({ path = { { 30.29, 69.49 }, { 29.36, 73.01 } } }, objective(95934, rg(nil, 30.12, 73.33), "Follow the cave path up "
       .. "to its upper level and take the piece of Cubic Draconia there.", "Cubic Draconia")), 95792),
     B.optional(note(B.with({ path = { { 30.29, 69.49 } } }, action("collect", rg("Scaldaron", 31.5, 73.2), "Scaldaron, an elite dragon, waits in the cave just east of the whelps. "
-      .. "With a group, kill him for his head. Use Next to skip him.", { item = 271612, name = "Head of Scaldaron" }),
+      .. "With a group, kill him for his head. He respawns only about every 2 hours: if he isn't up, use Next to skip him unless you want to wait.", { item = 271612, name = "Head of Scaldaron" }),
       "Elite from the Horde route's published data; spot from the published guides' routes."))),
     withItem(271612, accept(95935, nil, "If you took the Head of Scaldaron, read it. Captain Dalton at Southern Watch wants it.")),
     finish(95792, gelinda), finish(95934, gelinda),

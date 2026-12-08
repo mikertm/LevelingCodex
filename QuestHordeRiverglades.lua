@@ -329,7 +329,7 @@ do
     B.with({ path = { { 30.29, 69.49 }, { 29.33, 73.01 } } }, objective(95934, rg(nil, 30.14, 73.33), "Follow the cave path up to its "
       .. "upper level and take the piece of Cubic Draconia there.", "Cubic Draconia")),
     B.optional(note(B.with({ path = { { 30.29, 69.49 } } }, action("collect", rg("Scaldaron", 31.5, 73.3), "Scaldaron, an elite dragon, waits in the cave just east of the whelps. "
-      .. "With a group, kill him for his head. Use Next to skip him.", { item = 271613, name = "Head of Scaldaron" }),
+      .. "With a group, kill him for his head. He respawns only about every 2 hours: if he isn't up, use Next to skip him unless you want to wait.", { item = 271613, name = "Head of Scaldaron" }),
       "Elite (level 43) in the earlier notes; spot from a published Forever guide's route."))),
     withItem(271613, accept(95936, nil, "If you took the Head of Scaldaron, read it. Krom'rosh at Rog'mar wants it.")),
     finish(95792, gelinda), finish(95934, gelinda),

@@ -120,3 +120,14 @@ Now, while the chapter you follow is in this zone and `hasSectionWork(selected, 
 never moves you to another chapter of the zone. Scenarios `questRivergladesBothChapters`,
 `questRivergladesBothChaptersStarted`, `questRivergladesBothChaptersTurnin` (his log and done list from
 the SavedVariables journal).
+
+## 2026-12-08: Sister Rowland before the keep
+
+Reported from the game: back at Farholde Keep with Rowland's water sample (Something's in the Water,
+96084), the step was "Ride southwest to Farholde Keep, then continue west past Southern Watch", a goto
+aimed at Demar Brant in the keep's hall (66.6, 81.0), while Sister Rowland (61.8, 83.2) stood 68 yd away
+and only came after it. Nothing in the chapter needs Brant there. The goto is gone: its text moved to the
+hand-in ("Ride southwest to Farholde Keep and give Sister Rowland the water sample.") and to Gelinda's
+pickup ("Ride west past Southern Watch. ..."). A scan of every route for a goto aimed at an NPC that is
+followed by an accept or hand-in at another NPC found no other such step in the Riverglades (the rest are
+town or zone arrivals). Scenario `questRivergladesWaterSample`.

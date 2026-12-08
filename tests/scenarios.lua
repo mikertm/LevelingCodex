@@ -8673,6 +8673,58 @@ function S.questReadyTurninHere()
     "beside Fimbo with the pincer, the hand-in comes first: " .. tostring(row and row.key))
 end
 
+-- Reported from the game (2026-12-08): back at Farholde Keep with Rowland's water sample, the step
+-- was "Ride southwest to Farholde Keep, then continue west past Southern Watch" pointing at Demar
+-- Brant 212 yd away, while the hand-in to Sister Rowland stood 68 yd away under UP NEXT.
+function S.questRivergladesWaterSample()
+  farholdeLog()
+  MOCK.level = 46
+  MOCK.questLog = { { questID = 96084, isComplete = true, objectives = { { text = "Water Sample: 1/1", finished = true } } } }
+  MOCK.questX, MOCK.questY = 62.0, 56.5 -- at the stream, sample just taken
+  LevelingCodexCharDB = LevelingCodexCharDB or {}
+  LevelingCodexCharDB.questPlace = { v = 1, section = "riverglades-shroud",
+    step = { key = "riverglades-shroud:complete:96084:1", section = "riverglades-shroud", quest = 96084, type = "complete" } }
+  S.login()
+  MOCK.advance(1)
+  local Q = MOCK.ns.quests
+  for _, r in ipairs((Q.rows())) do
+    if r.section.id == "riverglades-shroud" then
+      if r.step.quest == 96084 and r.step.type == "turnin" then break end
+      if r.step.quest and r.step.quest ~= 96084 then MOCK.questDone[r.step.quest] = true end
+    end
+  end
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(2)
+  for _, spot in ipairs({ { 62.2, 65 }, { 62.5, 75 }, { 62.8, 82 }, { 62.9, 84.5 } }) do
+    walkTo(2548, spot[1], spot[2])
+    MOCK.advance(1)
+  end
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(2)
+  local row = Q.current()
+  check(row and row.step.type == "turnin" and row.step.quest == 96084,
+    "at Farholde Keep with the sample, Sister Rowland's hand-in is the step: " .. tostring(row and row.key))
+  check(not questText(questViewer(), "continue west past Southern Watch"), "no ride past Southern Watch before the hand-in")
+  local before
+  for _, r in ipairs((Q.rows())) do
+    if r.section.id == "riverglades-shroud" then
+      if r.step.quest == 96084 and r.step.type == "turnin" then break end
+      before = r
+    end
+  end
+  check(before and before.step.type ~= "goto", "no ride to the keep's hall stands before Sister Rowland: " .. tostring(before and before.key))
+  -- Then hand it in, standing in the keep's square: the route goes on to Gelinda, not back to the keep.
+  MOCK.questLog = {}
+  MOCK.questDone[96084] = true
+  walkTo(2548, 63.2, 83.9)
+  MOCK.event("QUEST_TURNED_IN", 96084, 0, 0)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(2)
+  row = Q.current()
+  check(row and row.step.type == "accept" and row.step.quest == 95792,
+    "after the hand-in Gelinda's Clear 'em Out is next: " .. tostring(row and row.key))
+end
+
 function S.questRivergladesHolyCandles()
   farholdeLog()
   MOCK.level, MOCK.questX, MOCK.questY = 44, 61.8, 83.4
