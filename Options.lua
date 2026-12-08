@@ -444,14 +444,14 @@ local function sections()
       "Runs the game's Clean Up Bags when you close your bags, a few seconds after you stop looting, and when you leave a vendor or a mailbox. Never in combat (it waits until the fight ends) and never while a vendor, mailbox, bank, trade or auction window is open. /codex sort cleans up now."),
   })
   add("Helpers", "LOOT", {
-    offKey("Loot tooltip advice", "noLootHints", "Compare equipment against your current gear with your selected loot profile."),
-    offKey("Mark gear upgrade rewards", "noLootRewards", "A plus marks the strongest conclusive gear upgrade. Vendor value keeps its separate coin mark."),
-    offKey("Show loot target tracker", "noLootTracker", "A small panel lists your tracked items. Drag it to move it.",
+    offKey("Upgrade advice on gear tooltips", "noLootHints", "Gear tooltips say whether an item beats what you wear, scored by your loot profile (Loot > Profiles)."),
+    offKey("Mark gear upgrade rewards", "noLootRewards", "When a quest offers a choice, a plus marks the clearest gear upgrade. The coin still marks the one that sells for the most."),
+    offKey("Show the tracked items panel", "noLootTracker", "A small panel lists your tracked items. Drag it to move it.",
       function() if ns.loot then ns.loot.refreshTracker() end end),
-    onKey("Loot notifications", "lootNotifications", "Off by default. Announce obtained targets and conclusively new bag upgrades once."),
-    offKey("Offer gear upgrades from your bags", "noEquipCard", "A card offers each conclusive gear upgrade in your bags with an Equip button (/codex equip).",
+    onKey("Say when I get a tracked item or an upgrade", "lootNotifications", "Off by default. One chat line when a tracked item reaches your bags, or a clear upgrade lands in them."),
+    offKey("Offer gear upgrades from your bags", "noEquipCard", "A card offers each clear gear upgrade in your bags with an Equip button (/codex equip).",
       function() if ns.loot and ns.loot.equip then ns.loot.equip.refresh() end end),
-    onKey("Equip upgrades by themselves", "equipAuto", "Off by default. A conclusive upgrade is put on as soon as it lands in your bags, out of combat. Gear that binds when equipped still waits on the card for you.",
+    onKey("Equip upgrades by themselves", "equipAuto", "Off by default. A clear upgrade is put on as soon as it lands in your bags, out of combat. Gear that binds when equipped still waits on the card for you.",
       function() if ns.loot and ns.loot.equip then ns.loot.equip.refresh() end end),
   })
   add("Helpers", "AUCTION HOUSE", {

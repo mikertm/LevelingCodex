@@ -1679,9 +1679,9 @@ end
 -- no "All deals": it showed flips by default and new players lost money on them (Michael, 2026-11-26)
 local KINDS = { { "Under vendor", "vendor", 100 }, { "Flips", "flip", 58 } }
 local SNIPE_MODES = {
-  { "Watch", "watch", "Watch list", "Smart Watch List: checks your pinned (*) items first, then active deals, proven past winners, and items trading near vendor/flip floor." },
-  { "Newest", "newest", "Newest", "Multi-page fresh sweep: walks pages 1-4 of newest and lowest-priced server listings to catch 12h, 24h and 48h snipes fast." },
-  { "Pages", "sweep", "Pages", "Continuous page scanner: walks page by page across the entire auction house on its own, finding sniping deals and updating price histories." },
+  { "Watch", "watch", "Watch list", "Searches your pinned (*) items first, then the deals already listed, items that were good buys before, and items selling close to a vendor or flip price." },
+  { "Newest", "newest", "Newest", "Reads the first four pages of the newest and cheapest listings again and again, to catch a cheap listing soon after it is posted." },
+  { "Pages", "sweep", "Pages", "Reads the whole auction house one page at a time, over and over: it finds deals anywhere and keeps every price fresh." },
 }
 
 local function dealTip(d)
@@ -1803,7 +1803,7 @@ function pages.deals(W, top, H)
   if not filtersOpen then
     -- one line: what the filters are set to, the deal count, and Filters to open them
     local maxB, bud = T().maxBuy(), T().budget()
-    local parts = { "Min " .. (curMin > 0 and ns.money(curMin) or "any") }
+    local parts = { "Min profit " .. (curMin > 0 and ns.money(curMin) or "any") }
     if view.deals == "flip" then parts[#parts + 1] = "Flip " .. T().flipPct() .. "%" end
     parts[#parts + 1] = "Max pay " .. (maxB > 0 and ns.money(maxB) or "no cap")
     local left = T().budgetLeft()
@@ -1811,7 +1811,7 @@ function pages.deals(W, top, H)
     local spent = T().visit.spent or 0
     if spent > 0 then parts[#parts + 1] = "spent " .. ns.money(spent) .. ", est. " .. signed(T().visit.est or 0) end
     if view.deals == "flip" then parts[#parts + 1] = T().skipRisky() and "risky hidden" or "risky shown" end
-    for _, so in ipairs(T().SORTS) do if so[2] == T().dealSort() then parts[#parts + 1] = "sorted by " .. so[1] end end
+    for _, so in ipairs(T().SORTS) do if so[2] == T().dealSort() then parts[#parts + 1] = "by " .. so[1]:lower() end end
     local sumX = kx + 8
     local badgeW = 86
     local sumW = x + w - 8 - 92 - badgeW - 6 - sumX
@@ -2023,7 +2023,7 @@ function pages.deals(W, top, H)
     end
   else
     local potText = #rows > 0 and ("Potential haul: +" .. ns.money(profit) .. " across " .. #rows .. (#rows == 1 and " deal" or " deals"))
-      or "Not sniping. Snipe deals searches for you; buying stays your click."
+      or "Sniper off. Snipe deals searches for you; you still click to buy."
     text(potText, cx, y + 5, cw, "small", #rows > 0 and MINT or ns.C.dim)
   end
 

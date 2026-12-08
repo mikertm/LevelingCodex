@@ -183,7 +183,7 @@ end
 local function notifications()
   local changes=L.targetChanges()
   if ns.db().lootNotifications then
-    for _,c in ipairs(changes) do ns.sayAs("loot", "Loot target obtained: "..ns.plain(c.name)) end
+    for _,c in ipairs(changes) do ns.sayAs("loot", "Tracked item in your bags: "..ns.plain(c.name)) end
   end
   local s=L.snapshot()
   if not s.bagsKnown or not s.equipmentKnown then return end

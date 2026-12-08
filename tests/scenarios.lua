@@ -226,7 +226,7 @@ local function walkRoute(visit)
         if result then return result end
         if not press("Next steps page") then break end
       end
-      press("Back to journey")
+      press("Back to route")
     end
     if not press("Next areas page") then break end
   end
@@ -7526,7 +7526,7 @@ function S.questBoardJourney()
   check(MOCK.textUnder(questViewer()) == before, "area browsing leaves the followed quest and arrow alone")
   click(win(), "Area steps")
   check(questText(win(), "Coastal stop") and not questText(win(), "Loch stop 36"), "area steps contain only the selected leg")
-  click(win(), "Back to journey")
+  click(win(), "Back to route")
   click(win(), "Area 1: Loch Modan")
   click(win(), "Area steps")
   check(not questText(win(), "Loch stop 36"), "long areas are paged")
@@ -12342,7 +12342,7 @@ function S.profNone()
   check(chatHas("profession: Herbalism not learned"), "Herbalism not learned in debug")
   openAt(9, "Professions")
   local content = profText()
-  check(content:find("No supported professions learned", 1, true) and content:find("PROFESSION GUIDES", 1, true),
+  check(content:find("learned a profession the Codex has a guide for", 1, true) and content:find("PROFESSION GUIDES", 1, true),
     "nothing learned: the guide picker shows")
   for _, k in ipairs({ "Blacksmithing", "Mining", "Tailoring", "Enchanting", "Herbalism", "Skinning", "Leatherworking",
       "Alchemy", "Engineering", "First Aid", "Cooking", "Fishing" }) do
@@ -12390,7 +12390,7 @@ function S.profLearnedSwitch()
   MOCK.removeSkill("Mining")
   MOCK.removeSkill("Blacksmithing")
   MOCK.advance(1.2)
-  check(profText():find("No supported professions learned", 1, true), "switch updates to empty while open")
+  check(profText():find("learned a profession the Codex has a guide for", 1, true), "switch updates to empty while open")
 end
 
 function S.profReaderRecovery()
@@ -12447,7 +12447,7 @@ function S.profOpenHeadingWithClosedWeapons()
   check(profButton("Mining"), "Mining confirmed with the Professions heading open")
   MOCK.removeSkill("Mining")
   MOCK.advance(1.2)
-  check(not profText():find("Mining 30 / 75", 1, true) and profText():find("No supported professions learned", 1, true),
+  check(not profText():find("Mining 30 / 75", 1, true) and profText():find("learned a profession the Codex has a guide for", 1, true),
     "an unrelated closed heading cannot hide an unlearned profession")
 end
 
@@ -12657,7 +12657,7 @@ function S.profTabCases()
   MOCK.removeSkill("Blacksmithing")
   MOCK.removeSkill("Mining")
   MOCK.advance(1.2)
-  check(profText():find("No supported professions learned", 1, true), "unlearned skills removed")
+  check(profText():find("learned a profession the Codex has a guide for", 1, true), "unlearned skills removed")
   MOCK.setSkill("Mining", 30, 75)
   MOCK.advance(1.2)
   MOCK.faction, MOCK.race = "Alliance", "Human"
@@ -15043,7 +15043,7 @@ function S.auctionTrade()
   click(card, "Unhide Tigerseye")
   click(card, "Hide hidden")
   check(not T.isHidden(818), "Unhide")
-  check(questText(card, "Min any") and not questText(card, "At least 10s"), "the filters start folded into one summary line")
+  check(questText(card, "Min profit any") and not questText(card, "At least 10s"), "the filters start folded into one summary line")
   check(not (_G.LevelingCodexAHMinBox and _G.LevelingCodexAHMinBox:IsShown()), "the folded filters hide the min profit box")
   click(card, "Deal filters")
   check(MOCK.ns.db().auctionDealFilters, "Filters opens them and remembers it")

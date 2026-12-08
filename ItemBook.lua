@@ -14,7 +14,7 @@ B.CATS = {
   { "all", "All" }, { "potion", "Potions" }, { "elixir", "Elixirs" }, { "flask", "Flasks" },
   { "food", "Food & drink" }, { "bandage", "Bandages" }, { "scroll", "Scrolls" },
   { "enhance", "Weapon & armor" }, { "poison", "Poisons" }, { "device", "Devices" }, { "camp", "Camp" },
-  { "gear", "Gear with Use" }, { "mount", "Mounts" }, { "pet", "Pets" }, { "holiday", "Holiday" },
+  { "gear", "Usable gear" }, { "mount", "Mounts" }, { "pet", "Pets" }, { "holiday", "Holiday" },
   { "other", "Other" },
 }
 local CAT_NAME = {}
@@ -43,6 +43,13 @@ B.KINDS = {
 }
 local KIND = {}
 for _, k in ipairs(B.KINDS) do KIND[k[1]] = k end
+-- what each effect tag keeps, for its tooltip
+B.KIND_TIPS = { health = "Items that heal you or restore health.", mana = "Items that restore or add mana.",
+  stats = "Items that raise a stat, attack power, spell damage or crit.", armor = "Items that add armor, defense or block.",
+  resist = "Items that raise a resistance.", speed = "Items that make you run faster or fall slowly.",
+  water = "Items for breathing underwater, walking on water or swimming.", stealth = "Items for stealth, invisibility or seeing hidden things.",
+  damage = "Items that deal damage: bombs, explosives and more.", cure = "Items that cure poison, disease or curses.",
+  fish = "Items that help you fish." }
 B.RECENT = 6
 
 local state = { query = "", cat = "all", usable = false, page = 0, selected = nil, msg = nil, sort = "match", recent = {},
@@ -733,7 +740,7 @@ local function page(V, C, found, total, counts, kinds)
       local on = state.kind == k[1]
       K.pill(V, text, x, y, tw, on and C.gold or C.dim, 20)
       if on then V.rect(x, y + 18, tw, 2, C.gold, "border", 1) end
-      V.hit(x, y, tw, 20, k[2], on and "Click again to show every effect." or ("Only items for " .. string.lower(k[2]) .. "."),
+      V.hit(x, y, tw, 20, k[2], on and "Click again to show every effect." or ("Only " .. (B.KIND_TIPS[k[1]] or ("items for " .. string.lower(k[2]) .. ".")):gsub("^Items", "items")),
         function()
           state.kind = (state.kind ~= k[1]) and k[1] or nil; state.page = 0; refresh()
         end, "Kind " .. k[2])
