@@ -46,8 +46,12 @@ local function usingPad()
 end
 function G.visible() return padLive or usingPad() end
 
+-- Only when it changes: every press of every pad button reaches a shown Codex window, and the game's
+-- own input handling runs right after.
+local propagating = setmetatable({}, { __mode = "k" })
 local function propagate(f, on)
-  if f.SetPropagateGamePadInput and not inCombat() then pcall(f.SetPropagateGamePadInput, f, on) end
+  if propagating[f] == on or not f.SetPropagateGamePadInput or inCombat() then return end
+  if pcall(f.SetPropagateGamePadInput, f, on) then propagating[f] = on end
 end
 
 local function shown(f)
@@ -359,7 +363,7 @@ local function onButton(self, button)
   local tab = active and st.opts.onTab and (button == "PADLSHOULDER" or button == "PADRSHOULDER")
   local dir = active and DIRS[button]
   local isPress = active and button == "PAD1"
-  pcall(self.SetPropagateGamePadInput, self, not (close or tab or dir or isPress))
+  propagate(self, not (close or tab or dir or isPress))
   -- the first D-pad or A press while the outline is hidden only shows it where focus is
   local hidden = active and not G.visible()
   if active then padLive = true end
@@ -395,6 +399,7 @@ function G.attach(f, opts)
   if f.EnableGamePadButton and f.SetPropagateGamePadInput and f.HasScript
       and pcall(f.HasScript, f, "OnGamePadButtonDown")
       and pcall(f.EnableGamePadButton, f, true) and pcall(f.SetPropagateGamePadInput, f, true) then
+    propagating[f] = true
     f:SetScript("OnGamePadButtonDown", onButton)
   end
   f:HookScript("OnShow", function(self)

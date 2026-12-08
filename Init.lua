@@ -94,24 +94,32 @@ end)
 local blockedSaid = {}
 local blockedThisSession = setmetatable({}, { __mode = "k" })
 
--- The events are synchronous: the call stack still holds the blocked call. Below the first [C]
--- frame (the blocked function itself) are the Codex lines that made it.
+-- The events are synchronous: the call stack still holds the blocked call. The lines above the
+-- first [C] frame are this recorder itself (try, blockedStack, noteBlocked, the event handler) and are
+-- left out; below it come the Codex lines that made the call, or the game's own lines when tainted data
+-- led the game's code there. The deepest lines say what started it (a key press, an event), so a long
+-- stack keeps its first 14 lines and its last 6.
 local function blockedStack()
-  local ok, stack = ns.try(debugstack, 2, 30, 0)
+  local ok, stack = ns.try(debugstack, 2, 40, 12)
   if not ok or type(stack) ~= "string" then return nil, nil end
-  local lines, below, sawC = {}, {}, false
+  local all, below, sawC = {}, {}, false
   for line in stack:gmatch("[^\n]+") do
     line = ns.plain(line)
-    if #lines < 16 then lines[#lines + 1] = line end
+    if not sawC and line:find("^%s*%[C%]") then sawC = true end
     if sawC then
+      all[#all + 1] = line
       local file, num = line:match("LevelingCodex[_%w]*[/\\]([%w_]+%.lua)[^:]*:(%d+)")
       if not file and not line:find("[/\\]tests[/\\]") then
         file, num = line:match("LevelingCodex[_%w]*[/\\][^/\\]+[/\\]([%w_]+%.lua)[^:]*:(%d+)")
       end
       if file and #below < 6 then below[#below + 1] = file .. ":" .. num end
-    elseif line:find("^%s*%[C%]") then
-      sawC = true
     end
+  end
+  if #all == 0 then return nil, nil end
+  local lines = {}
+  for i, line in ipairs(all) do
+    if i <= 14 or i > #all - 6 then lines[#lines + 1] = line
+    elseif i == 15 then lines[#lines + 1] = "..." end
   end
   return table.concat(lines, "\n"), #below > 0 and table.concat(below, " < ") or nil
 end
@@ -126,7 +134,7 @@ local function noteBlocked(event, addon, func)
   end
   local okTime, stamp = ns.try(date, "%H:%M:%S")
   local track = ns.trackingDebugLines and ns.trackingDebugLines()[1] or ""
-  local entry = { event = event, func = func, at = okTime and stamp or "?",
+  local entry = { event = event, func = func, addon = ns.plain(tostring(addon)), at = okTime and stamp or "?",
     taxi = yes(UnitOnTaxi, "player"), ghost = yes(UnitIsDeadOrGhost, "player"), combat = yes(InCombatLockdown),
     tracking = ns.plain(track:match("last: (.*)$") or ""), where = where, stack = stack }
   local db = ns.db()
@@ -138,7 +146,8 @@ local function noteBlocked(event, addon, func)
   local key = func .. (where or "")
   if not blockedSaid[key] then
     blockedSaid[key] = true
-    ns.say("the game blocked the Codex from " .. func .. (where and (" at " .. where) or "") ..
+    ns.say("the game blocked the Codex" .. (addon ~= "LevelingCodex" and (" (" .. entry.addon .. ")") or "") ..
+      " from " .. func .. (where and (" at " .. where) or "") ..
       ". Please report it (/codex debug lists it).")
   end
 end
@@ -367,7 +376,7 @@ function ns.debugLines()
   for _, line in ipairs(ns.lootEquipDebugLines and ns.lootEquipDebugLines() or {}) do out[#out + 1] = line end
   for _, b in ipairs(type(ns.db().blocked) == "table" and ns.db().blocked or {}) do
     local label = blockedThisSession[b] and "blocked by the game: " or "blocked by the game (previous session): "
-    out[#out + 1] = label .. tostring(b.func) .. " (" .. tostring(b.event) .. ") at " .. tostring(b.at) ..
+    out[#out + 1] = label .. tostring(b.func) .. " (" .. tostring(b.event) .. (b.addon and (", " .. tostring(b.addon)) or "") .. ") at " .. tostring(b.at) ..
       (b.taxi and ", in flight" or "") .. (b.ghost and ", dead or ghost" or "") .. (b.combat and ", in combat" or "") ..
       ", tracking: " .. tostring(b.tracking) .. (b.where and (", from " .. b.where) or "")
   end
@@ -377,7 +386,7 @@ function ns.debugLines()
     local n = 0
     for line in newest.stack:gmatch("[^\n]+") do
       n = n + 1
-      if n > 10 then break end
+      if n > 22 then break end
       out[#out + 1] = "  stack: " .. line:gsub("Interface[/\\]AddOns[/\\]", ""):gsub("^%s+", "")
     end
   end

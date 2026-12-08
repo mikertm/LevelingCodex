@@ -109,19 +109,10 @@ local function make()
   if type(p)=="table" and type(p[1])=="string" and type(p[2])=="string" and type(p[3])=="number" and type(p[4])=="number" then
     frame:ClearAllPoints();frame:SetPoint(p[1],UIParent,p[2],p[3],p[4])
   end
-  if ns.gamepad then
-    ns.gamepad.attach(frame,{focusables=function()
-      local out={{frame=clear,x=WIDTH-50,y=20},{frame=more,x=WIDTH/2,y=frame:GetHeight()-16}}
-      for _,row in ipairs(rows) do
-        if row.frame:IsShown() then
-          out[#out+1]={frame=row.open,x=116,y=row.y+24}
-          out[#out+1]={frame=row.map,x=WIDTH-70,y=row.y+44}
-          out[#out+1]={frame=row.remove,x=WIDTH-36,y=row.y+29}
-        end
-      end
-      return out
-    end})
-  end
+  -- No controller navigation here: this card stays on screen while you play, and a Codex frame taking
+  -- pad buttons there caught A (interact) at a herb or vein, and the game then forbade
+  -- SetPreferredGamepadInteractTarget ("LevelingCodex_Loot has been blocked", 2026-12-08). The Loot
+  -- tab has the same targets with controller navigation.
 end
 
 function L.hideTracker()
@@ -187,7 +178,6 @@ function L.refreshTracker()
     end
   end
   frame:Show()
-  if ns.gamepad then ns.gamepad.refresh(frame) end
 end
 
 local function notifications()

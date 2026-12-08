@@ -809,7 +809,15 @@ function S.blockedReport()
   check(#LevelingCodexDB.blocked == 10 and LevelingCodexDB.blocked[1].func == "TakeTaxiNode()", "the last 10 are kept")
   MOCK.chat = {}
   slash("debug")
-  check(chatHas("blocked by the game: TakeTaxiNode%(%) %(ADDON_ACTION_BLOCKED%)"), "/codex debug lists the blocks")
+  check(chatHas("blocked by the game: TakeTaxiNode%(%) %(ADDON_ACTION_BLOCKED, LevelingCodex%)"),
+    "/codex debug lists the blocks and the Codex folder the game named")
+  MOCK.event("ADDON_ACTION_FORBIDDEN", "LevelingCodex_Loot", "SetPreferredGamepadInteractTarget()")
+  check(chatHas("blocked the Codex %(LevelingCodex_Loot%) from SetPreferredGamepadInteractTarget"),
+    "chat names a feature folder the game blamed")
+  local top = LevelingCodexDB.blocked[1].stack or ""
+  check(not top:find("Init%.lua") and not top:find("Theme%.lua"), "the stack leaves out the recorder's own lines: " .. top)
+  MOCK.chat = {}
+  slash("debug")
   LevelingCodexDB.blocked[1].stack = "[C]: in function 'SetPreferredGamepadInteractTarget'\n"
     .. "Interface/AddOns/Blizzard_UIParent/UIParent.lua:120: in function 'CloseSpecialWindows'"
   MOCK.chat = {}
@@ -18007,6 +18015,23 @@ function S.lootPad()
   MOCK.combat=true;MOCK.event("PLAYER_REGEN_DISABLED");MOCK.combat=false;MOCK.event("PLAYER_REGEN_ENABLED")
   MOCK.advance(0.6)
   check(not MOCK.forbidden,"loot controller recovery is safe")
+end
+-- Reported from the game (2026-12-08): mining with the controller, "LevelingCodex_Loot has been
+-- blocked" (SetPreferredGamepadInteractTarget). The floating loot tracker stays on screen while you
+-- play; as a Codex controller window it took the pad's buttons, A (interact) included, and its
+-- right stick. It must leave every pad button and stick to the game.
+function S.lootTrackerPad()
+  if not GamepadMode then return end
+  MOCK.gamepadUI, MOCK.gamepad = true, true
+  S.lootCompareVerdicts(); MOCK.advance(0.5)
+  win():Hide(); MOCK.advance(0.6)
+  local t = _G.LevelingCodexLootTracker
+  check(t and t:IsShown(), "the tracker shows while you play")
+  check(not t._gamepad and not t._padStick, "the tracker takes no pad buttons or stick")
+  check(not t:GetScript("OnGamePadButtonDown"), "the tracker has no pad button handler")
+  MOCK.event("BAG_UPDATE_DELAYED"); MOCK.advance(0.6)
+  check(not (LevelingCodexPadFocus and LevelingCodexPadFocus:IsShown()), "no Codex controller focus on the tracker")
+  check(not MOCK.forbidden, "nothing the game forbids")
 end
 function S.lootCacheLate()
   lootSetup();click(win(),"Compare")
