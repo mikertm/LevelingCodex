@@ -1,7 +1,11 @@
 # Leveling Codex
 
-## v0.38.10
+## v0.38.11
 
+- **No more blocked-action popup while mining or looting with a controller.** The loot tracker no longer takes the controller's buttons, so pressing A at a vein, herb or corpse is left to the game and the "blocked from an action" popup is gone.
+- **Clearer problem reports.** When the game blocks an action, `/codex debug` now shows only the lines that matter and names which part of the Codex was involved, so a report is easier to read and share.
+- **Riverglades route tidied.** Sister Rowland's sample is now handed in before the keep, and the extra ride back to Farholde Keep is gone.
+- **Scaldaron's step says he respawns about every 2 hours**, so you know whether to wait or move on.
 - **No more stutter on reputation kills.** A kill that raises several reputations at once used to make the game hitch for a moment while the quest guide recalculated once per reputation. It now waits for the kill's reputation changes to finish and only recalculates when you are following a reputation guide.
 - **Item Book, reorganised.** The Item Book now reads like the Professions and Quests tabs: the kinds of item sit in a rail down the left, grouped as Consumables, Enhancements, Utility and Collections, each with how many items match your search. The list and the chosen item's page sit side by side, so clicking an item no longer pushes the list down, and the page also explains how to search and shift-click when nothing is chosen.
     - The search ideas and recent searches are small tags instead of a wall of buttons.
