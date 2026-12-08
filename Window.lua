@@ -768,7 +768,7 @@ end
 local renderers = {}
 -- The tabs drawn as bound pages (see box): the Leveling group, Stats and Gold, Settings.
 local BOOK_TABS = { level = true, talents = true, trainer = true, macros = true, tips = true, settings = true,
-  stats = true, gold = true }
+  stats = true, gold = true, loot = true }
 function ns.isBookTab(key) return BOOK_TABS[key] and A.book.kit.on() or false end
 
 -- The pace card's pieces: durations, counts and the colours of the XP bar and the XP sources.

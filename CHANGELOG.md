@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.38.13
+
+- **One look across the Codex.** The Loot tab is now bound like the Journey: leather under the page, tooled cards, the same red buttons and the same row of page ribbons (Upgrades, Compare, Tracked, Profiles) as the Journey's pages, in your theme's colours.
+
 ## v0.38.12
 
 - **The Eat and Eat & drink buttons find your food again.** Forever's well-fed food and drink (Spotted Yellowtail and friends) weren't recognised, so the button fell back to bread you didn't have and showed 0. Every food and drink in your bags now counts.

@@ -2,27 +2,22 @@
 local _, ns = ...
 local L,U,Theme=ns.loot,ns.ui,ns.C
 local C={}
+-- The Loot tab is bound like the Journey: the theme's own colours on leather, tooled cards, the
+-- red panel buttons and segment rows. external UI keeps its own flat look.
+local Book=ns.art.book
+local function bound() return Book.kit.on() end
 local function palette()
+  for k in pairs(C) do C[k]=nil end
+  for k,v in pairs(Theme) do C[k]=v end
   if Theme.eui then
-    for k,v in pairs(Theme) do C[k]=v end
     C.background={Theme.bg[1],Theme.bg[2],Theme.bg[3],1}
     C.loss={1,0.55,0.49}
     return
   end
-  C.background={0.055,0.078,0.099,1}
-  C.panel={0.085,0.125,0.151,1}
-  C.btnOff={0.112,0.16,0.192,1}
-  C.btnOn={0.13,0.28,0.32,1}
-  C.light={0.91,0.94,0.95}
-  C.btnOnInk=C.light
-  C.dim={0.66,0.74,0.77}
-  C.gold={0.93,0.83,0.63}
-  C.green={0.60,0.86,0.48}
+  -- an inset well inside a tooled card: darker than the card, the leather faintly through it
+  C.background={0.02,0.03,0.04,0.72}
   C.loss={1,0.61,0.53}
-  C.edge={0.45,0.53,0.54,0.72}
-  C.edgeSoft={0.47,0.61,0.65,0.27}
-  C.accent=Theme.accent
-  C.ribbon={0.11,0.21,0.23,1}
+  C.ribbon=Theme.panel
 end
 local ART="Interface\\AddOns\\LevelingCodex\\media\\"
 local section,view="Upgrades","character"
@@ -105,11 +100,31 @@ end
 
 -- Quiet themed controls: results, slots and actions share one visual language.
 local function button(label,x,y,w,fn,on,tip)
+  if bound() then
+    local full=ns.plain(label)
+    local b=U.btn(full,x,y,w,fn,on,tip)
+    b.codexLabel=full
+    b.codexOn=on
+    -- a long label is cut to the button instead of running past its ends
+    local fs=b.GetFontString and b:GetFontString()
+    if fs and fs.GetStringWidth then
+      local shown=full
+      while #shown>3 and (tonumber(fs:GetStringWidth()) or 0)>w-14 do
+        shown=shown:sub(1,-2);b:SetText(shown.."...")
+      end
+    end
+    return b
+  end
   U.surface(x,y,w,22,on and C.btnOn or C.btnOff,on and C.edge or C.edgeSoft)
   line(label,x+6,y+3,w-12,"small",on and C.btnOnInk or C.light,"CENTER")
   local b=action(x,y,w,22,ns.plain(label),tip,fn,ns.plain(label))
   b.codexOn=on
   return b
+end
+-- A card: the book's tooled panel, or the flat surface in external UI.
+local function panel(x,y,w,h,edge)
+  if bound() then return Book.kit.box(U,x,y,w,h,C.panel,edge) end
+  U.surface(x,y,w,h,C.panel,edge or C.edgeSoft)
 end
 local function quality(q)
   if Theme.eui then return C.light end
@@ -123,11 +138,19 @@ local function itemIcon(it,x,y,size,title,tip,fallback)
   return f
 end
 local function ornament(y,x,w)
+  if bound() then Book.ornament(U,C,x or 12,y,w or U.W-24);return end
   U.picture(ART.."loot-ornament.tga",x or 12,y,w or U.W-24,22)
 end
 local function sectionTitle(label,y)
   local h=U.T(ns.plain(label),12,y,U.W-24,"head",C.gold)
-  U.rect(12,y+h+6,U.W-24,1,C.edgeSoft,"border")
+  if bound() then
+    local g=C.gold
+    U.rect(24,y+h+6,U.W-36,1,{g[1],g[2],g[3],0.3},"border")
+    local gem=U.rect(13,y+h+3,6,6,{g[1],g[2],g[3],0.8},"border",1,"gem")
+    if gem.SetRotation then gem:SetRotation(math.rad(45)) end
+  else
+    U.rect(12,y+h+6,U.W-24,1,C.edgeSoft,"border")
+  end
   return h+16
 end
 local function itemTip(b,it,description)
@@ -196,8 +219,8 @@ local function character(y,ctx)
   local height=330+9*extra
   local sideWidth=(WIDTH-286)/2
   local left,center,right=12,24+sideWidth,274+sideWidth
-  U.surface(left,top,sideWidth,height,C.panel,C.edgeSoft)
-  U.surface(right,top,sideWidth,height,C.panel,C.edgeSoft)
+  panel(left,top,sideWidth,height)
+  panel(right,top,sideWidth,height)
   line("Armor",left+12,top+10,sideWidth-24,"body",C.gold)
   line("Accessories",right+12,top+10,sideWidth-24,"body",C.gold)
   line("Weapons",right+12,top+198+5*extra,sideWidth-24,"body",C.gold)
@@ -205,7 +228,7 @@ local function character(y,ctx)
   for i,n in ipairs(ACCESSORY_SLOTS) do paperSlot(n,right+12,top+32+(i-1)*pitch,sideWidth-24,rowHeight,ctx) end
   for i,n in ipairs(WEAPON_SLOTS) do paperSlot(n,right+12,top+224+5*extra+(i-1)*pitch,sideWidth-24,rowHeight,ctx) end
 
-  U.surface(center,top,238,height,C.panel,C.edgeSoft)
+  panel(center,top,238,height)
   top=top+math.floor((height-330)/2)
   if not Theme.eui then U.picture(ART.."loot-stage.tga",center+1,top+1,236,249) end
   U.surface(center+47,top+30,144,144,C.background,C.edge)
@@ -280,7 +303,7 @@ local function weaponFilterPage(y,ctx)
   button("Show results",WIDTH-152,y,140,returnToList,true)
   y=y+35
   if filters.slot=="INVTYPE_WEAPON" then
-    U.surface(12,y,WIDTH-24,86,C.panel,C.edgeSoft)
+    panel(12,y,WIDTH-24,86)
     line("Handedness",26,y+12,360,"body",C.gold)
     button("Use profile default",WIDTH-204,y+8,176,function()
       filters.weaponStyle=nil;resetResults()
@@ -307,7 +330,7 @@ local function weaponFilterPage(y,ctx)
     Guns="inv_weapon_rifle_07",Crossbows="inv_weapon_crossbow_02",Thrown="inv_throwingknife_02",Wands="inv_wand_02",
     Shields="inv_shield_05",["Held items"]="inv_misc_book_09"}
   local h=math.ceil(#choices/4)*44+54
-  U.surface(12,y,WIDTH-24,h,C.panel,C.edgeSoft)
+  panel(12,y,WIDTH-24,h)
   line("Weapon type",26,y+12,360,"body",C.gold)
   for i,label in ipairs(choices) do
     local x=26+(i-1)%4*207
@@ -334,7 +357,7 @@ local function slotPicker(y)
   local w=math.floor((WIDTH-48)/3)
   for g,group in ipairs(groups) do
     local x=12+(g-1)*(w+12)
-    U.surface(x,y,w,#group.indices*28+49,C.panel,C.edgeSoft)
+    panel(x,y,w,#group.indices*28+49)
     line(group.label,x+12,y+12,w-24,"body",C.gold)
     for i,index in ipairs(group.indices) do
       local n,label,key=unpack(SLOTS[index])
@@ -382,7 +405,7 @@ local function filterPage(y,ctx)
   end,true)
   y=y+34
 
-  U.surface(left,y,leftWidth,252,C.panel,C.edgeSoft)
+  panel(left,y,leftWidth,252)
   line("Acquisition sources",left+14,y+5,255,"body",C.gold)
   line("Toggle each source on or off",left+14,y+22,255,"small",C.dim)
   choice("All sources",left+leftWidth-246,y+8,108,not filters.sources,function()
@@ -427,7 +450,7 @@ local function filterPage(y,ctx)
 
   local inner=right+14
   local half=math.floor((rightWidth-36)/2)
-  U.surface(right,y,rightWidth,252,C.panel,C.edgeSoft)
+  panel(right,y,rightWidth,252)
   line("Play style",inner,y+12,180,"body",C.gold)
   for i,key in ipairs({"all","solo","group","buy"}) do
     local x=inner+(i-1)%2*(half+8)
@@ -472,7 +495,7 @@ local function filterPage(y,ctx)
   end,"Prioritize sources in your area and quests already in your log.")
 
   y=y+264
-  U.surface(left,y,WIDTH-24,75,C.panel,C.edgeSoft)
+  panel(left,y,WIDTH-24,75)
   line("Narrow by location or profession",left+14,y+9,400,"body",C.gold)
   local fieldWidth=math.floor((WIDTH-84)/3)
   for i,e in ipairs({
@@ -666,7 +689,7 @@ local function previewItem(y,row,ctx)
     y=text(item.tradable and "Tradable. Source unverified." or "Source unverified",y+31,"body",C.dim,x+25,w-50)
   end
   U.surface(x+14,sourceTop,w-28,y+10-sourceTop,C.background,C.edgeSoft)
-  U.surface(x,top,w,y+20-top,C.panel,C.edgeSoft)
+  panel(x,top,w,y+20-top)
   return y+20
 end
 
@@ -677,7 +700,7 @@ local function browse(y,ctx)
   line(slotTitle().." upgrades",132,y+1,272,"head",C.gold)
   button("Change slot",418,y,138,function() view="slots";refresh(true) end)
   y=y+30
-  U.surface(12,y,544,42,C.panel,C.edgeSoft)
+  panel(12,y,544,42)
   baseline(y,ctx)
   if hasWeaponFilters() then
     local style=L.weaponStyle(filters,ctx)
@@ -720,7 +743,7 @@ local function browse(y,ctx)
   end
   y=y+27
   if page.total==0 then
-    U.surface(12,y,544,90,C.panel,C.edgeSoft)
+    panel(12,y,544,90)
     text("No matching items",y+14,"body",C.gold,24,512)
     if filters.sources and next(filters.sources)==nil then
       text("No acquisition sources selected.",y+41,"small",C.dim,24,512)
@@ -729,7 +752,7 @@ local function browse(y,ctx)
       text("No matching gear with these filters at this level.",y+41,"small",C.dim,24,512)
       button("Clear search and filters",312,y+56,220,resetFilters)
     end
-    U.surface(SIDE,top,WIDTH-SIDE-12,124,C.panel,C.edgeSoft)
+    panel(SIDE,top,WIDTH-SIDE-12,124)
     text("Item preview",top+16,"head",C.gold,SIDE+14,246)
     text("Choose a result to see how it compares and where to get it.",top+49,"body",C.dim,SIDE+14,246)
     return math.max(y+102,top+124)
@@ -746,7 +769,7 @@ local function browse(y,ctx)
   for _,row in ipairs(page.rows) do
     local it,r=row.item,row.result
     local on=current==row
-    U.surface(12,y,544,35,C.panel,on and C.edge or C.edgeSoft)
+    panel(12,y,544,35,on and C.edge or C.edgeSoft)
     if on then
       U.rect(13,y+1,349,33,C.btnOn)
       U.rect(12,y,3,35,C.accent,"border",1)
@@ -805,7 +828,7 @@ local function statOverview(it,r,y,ctx)
       y,"small",C.gold)
   end
   local known=statsReadable(it,r,ctx)
-  U.surface(4,y,U.W-8,78,C.panel,C.edgeSoft)
+  panel(4,y,U.W-8,78)
   line("Replacing",16,y+10,246,"small",C.dim)
   if #r.baseline>0 then
     for i,old in ipairs(r.baseline) do
@@ -908,7 +931,7 @@ local function questRoutePanel(source,y,ctx,detail)
     end,"Loot quest "..quest.id).codexOn=on
     y=y+34
   end
-  U.surface(x,top,w,y+8-top,C.panel,C.edgeSoft)
+  panel(x,top,w,y+8-top)
   return y+8
 end
 
@@ -925,7 +948,7 @@ local function acquisition(it,y,ctx,detail,routeTop)
     end
   end
   if #sources==0 then
-    U.surface(4,y,U.W-8,112,C.panel,C.edgeSoft)
+    panel(4,y,U.W-8,112)
     U.icon("inv_misc_map_01",22,y+24,48,"Acquisition source","Verified source information is not available.")
     local bottom=text("Source not verified",y+19,"head",C.gold,86,U.W-110)
     y=text("No verified acquisition source in this catalog. Check the item in game.",bottom,"body",C.dim,86,U.W-110)+20
@@ -1015,7 +1038,7 @@ local function enchantOptions(it,y,ctx)
     if a.enchant.plan then y=text("Formula: "..a.enchant.plan.item.." (Enchanting "..tostring(a.enchant.plan.skill or "unknown")..")",y,"small",C.dim) end
     local mats={};for name,n in pairs(a.enchant.materials or {}) do mats[#mats+1]=n.." "..name end;table.sort(mats)
     if #mats>0 then y=text("Materials: "..table.concat(mats,", "),y,"small",C.dim) end
-    U.surface(0,top,U.W,y-top+6,C.panel,C.edgeSoft);y=y+18
+    panel(0,top,U.W,y-top+6);y=y+18
   end
   button("Enchanting guide",12,y,220,function() if ns.profTabShow then ns.profTabShow("ENCHANTING") end;ns.openTab("professions") end)
   return y+32
@@ -1047,7 +1070,7 @@ local function details(detail,y,ctx)
       input=it.key;section="Compare";compareDetail.open=false;choose(it.key)
     end)
   end
-  U.surface(4,top,U.W-8,76,C.panel,C.edgeSoft);y=y+88
+  panel(4,top,U.W-8,76);y=y+88
   for i,label in ipairs({"Overview","Sources","Enchants"}) do
     local b=button(label=="Sources" and "Where to get it" or label,4+(i-1)*188,y,180,function() detail.page=label;refresh(true) end,detail.page==label)
     b.codexLabel=label
@@ -1141,12 +1164,12 @@ local function comparisonResult(y,ctx)
     end)
     y=y+61
   end
-  U.surface(x,top,w,y+4-top,C.panel,C.edgeSoft)
+  panel(x,top,w,y+4-top)
   y=y+14
   if planning then
     local bottom=planningFields(y,ctx,x,w)
     button("Use live character",inset,bottom+3,w-28,function() preview=nil;planning=false;refresh() end)
-    U.surface(x,y,w,bottom+37-y,C.panel,C.edgeSoft)
+    panel(x,y,w,bottom+37-y)
     y=bottom+37
   end
   return y
@@ -1159,7 +1182,7 @@ local function compare(y,ctx)
   end
   local full=compareDetail.open and compareDetail.ref
   local sideBottom=not full and comparisonResult(y,ctx)
-  U.surface(4,y,U.W-8,74,C.panel,C.edgeSoft)
+  panel(4,y,U.W-8,74)
   U.icon("inv_misc_gem_opal_01",17,y+15,30,"Compare gear",nil):EnableMouse(false)
   line("Compare gear",59,y+7,214,"head",C.gold)
   line("Item link or ID",288,y+14,U.W-307,"small",C.dim,"RIGHT")
@@ -1200,7 +1223,7 @@ local function compare(y,ctx)
   end
   if inventoryPage*6>=#items then inventoryPage=math.max(0,math.ceil(#items/6)-1) end
   if #items==0 then
-    U.surface(12,y,U.W-24,116,C.panel,C.edgeSoft)
+    panel(12,y,U.W-24,116)
     U.icon("inv_misc_bag_10",38,y+27,52,"Equipment",nil)
     local title=query~="" and "No matching equipment"
       or inventoryMode=="Bags" and (snapshot.bagsKnown and "No bag equipment" or "Bag items unavailable") or "No equipped items"
@@ -1242,7 +1265,7 @@ local function tracked(y)
   y=y+34
   local all=L.targets()
   if #all==0 then
-    U.surface(12,y,WIDTH-24,118,C.panel,C.edgeSoft)
+    panel(12,y,WIDTH-24,118)
     U.rect(12,y,3,118,C.accent,"border",1)
     U.icon("inv_misc_bag_10",31,y+28,58,"Loot targets",nil):EnableMouse(false)
     line("No saved upgrades",109,y+24,462,"head",C.gold)
@@ -1266,7 +1289,7 @@ local function tracked(y)
   local list=targetFilter=="all" and all or L.targets(targetFilter)
   if targetPage*3>=#list then targetPage=math.max(0,math.ceil(#list/3)-1) end
   if #list==0 then
-    U.surface(12,y,WIDTH-24,66,C.panel,C.edgeSoft)
+    panel(12,y,WIDTH-24,66)
     return text("No targets in this group. Choose All to see your other targets.",y+22,"body",C.dim,27,WIDTH-54)+22
   end
   local live=L.context()
@@ -1276,7 +1299,7 @@ local function tracked(y)
     local t=list[i];local it=L.item(t.ref)
     local name=it and it.name or t.name
     local color=stateColor[t.state]
-    U.surface(12,y,WIDTH-24,80,C.panel,C.edgeSoft)
+    panel(12,y,WIDTH-24,80)
     U.rect(12,y,3,80,color,"border",1)
     itemIcon(it,28,y+19,42,name,t.state)
     local nameBottom=text(name,y+13,"body",it and quality(it.quality) or C.light,83,211)
@@ -1368,7 +1391,7 @@ local function profiles(y,ctx)
   line("Scoring profiles",16,y+1,335,"head",C.gold)
   line("Sets the priorities used for gear comparisons",WIDTH-357,y+7,341,"small",C.dim,"RIGHT")
   y=y+34
-  U.surface(12,y,WIDTH-24,64,C.panel,C.edgeSoft)
+  panel(12,y,WIDTH-24,64)
   U.rect(12,y,3,64,C.accent,"border",1)
   U.icon("inv_misc_book_11",28,y+14,36,"Scoring profile",p.label):EnableMouse(false)
   local automatic=not ns.charDB().lootProfile and not ns.charDB().lootProfileKey and not (preview and preview.profileKey)
@@ -1403,7 +1426,7 @@ local function profiles(y,ctx)
     end,p0.spec);b.codexOn=on
   end
   y=y+116
-  U.surface(12,y,417,106,C.panel,C.edgeSoft)
+  panel(12,y,417,106)
   U.icon("inv_misc_letter_15",26,y+13,28,"Profile tools",nil):EnableMouse(false)
   line("Profile tools",66,y+11,340,"body",C.gold)
   line("Share a profile code or set your own stat weights.",66,y+31,340,"small",C.dim)
@@ -1414,7 +1437,7 @@ local function profiles(y,ctx)
     for k,v in pairs(p.weights) do editor.weights[k]=v end;for k,v in pairs(p.weapon) do editor.weapon[k]=v end
     refresh(true)
   end)
-  U.surface(441,y,417,106,C.panel,C.edgeSoft)
+  panel(441,y,417,106)
   U.icon("inv_misc_gem_opal_01",455,y+13,28,"Item tooltips",nil):EnableMouse(false)
   line("Item tooltips",495,y+11,348,"body",C.gold)
   line("Show rank and estimated score change on gear.",495,y+31,348,"small",C.dim)
@@ -1491,7 +1514,7 @@ local function detailSidebar(y,ctx)
   y=y+36
   line("Scoring profile",x+14,y+6,w-28,"small",C.dim)
   y=text(ctx.profile.label,y+24,"body",C.gold,x+14,w-28)
-  U.surface(x,top,w,y+10-top,C.panel,C.edgeSoft)
+  panel(x,top,w,y+10-top)
   return y+10
 end
 
@@ -1501,10 +1524,16 @@ local function render()
   local ctx=context();local p=ctx.profile
   local mapPin=L.mapTarget and L.mapTarget()
   local browseStatus=message and section=="Upgrades" and view=="list" and message
-  U.surface(4,6,WIDTH-8,52,Theme.eui and C.panel or C.ribbon,C.edgeSoft)
-  if not Theme.eui then U.picture(ART.."loot-ribbon.tga",7,7,WIDTH-12,50) end
-  U.rect(4,6,3,52,C.accent,"border")
-  U.icon("inv_chest_plate04",16,14,36,"Loot journal",nil)
+  if bound() then
+    -- the page's banner: a tooled card like the Journey's cover band, the icon in a gold seal
+    Book.kit.box(U,4,6,WIDTH-8,52,C.panel,C.edge)
+    U.rect(4,6,3,52,C.accent,"border",1)
+    Book.kit.seal(U,"inv_chest_plate04",18,16,32)
+  else
+    U.surface(4,6,WIDTH-8,52,C.panel,C.edgeSoft)
+    U.rect(4,6,3,52,C.accent,"border")
+    U.icon("inv_chest_plate04",16,14,36,"Loot journal",nil)
+  end
   line("Loot journal",65,10,200,"head",C.gold)
   local class=ctx.class and ctx.class:sub(1,1)..ctx.class:sub(2):lower() or "Character"
   line((ctx.preview and "Planning / " or "").."Level "..ctx.level.." "..class,65,35,200,"small",C.dim)
@@ -1537,7 +1566,14 @@ local function render()
   end
   local tabArt={"inv_chest_plate04","inv_misc_gem_opal_01","inv_misc_bag_10","inv_misc_book_11"}
   local tabWidth=math.floor((WIDTH-8-3*6)/4)
-  for i,label in ipairs({"Upgrades","Compare","Tracked","Profiles"}) do
+  local pages={"Upgrades","Compare","Tracked","Profiles"}
+  if bound() then
+    -- the page ribbons, the same segment row as the Journey's
+    local lit
+    for i,label in ipairs(pages) do if section==label then lit=i end end
+    U.segments(4,68,WIDTH-8,pages,lit,function(i) section=pages[i];message=nil;refresh(true) end)
+  end
+  for i,label in ipairs(bound() and {} or pages) do
     local x=4+(i-1)*(tabWidth+6);local on=section==label
     U.surface(x,66,tabWidth,28,on and C.btnOn or C.panel,on and C.accent or C.edgeSoft)
     if on then U.rect(x+5,91,tabWidth-10,2,C.accent,"border",1) end
@@ -1566,7 +1602,7 @@ local function render()
     local _, viewport=U.canvasSize()
     height=math.max(height,viewport)
   end
-  U.folio(height,C.background,WIDTH)
+  if not bound() then U.folio(height,C.background,WIDTH) end
   return height
 end
 ns.addTab("loot","Loot",render)

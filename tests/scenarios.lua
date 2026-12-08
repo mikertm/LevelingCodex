@@ -109,6 +109,9 @@ local function questText(root, value)
   if #texts == 2 and (texts[1] .. " " .. texts[2]):find(value, 1, true) then return true end
   for _, child in ipairs({ root:GetChildren() }) do
     if child:IsShown() and questText(child, value) then return true end
+    -- a panel button's label is the button's own text (Button:SetText)
+    if child:IsShown() and child.GetObjectType and child:GetObjectType() == "Button" and type(child._text) == "string"
+        and child._text:find(value, 1, true) then return true end
   end
   return false
 end
@@ -17629,7 +17632,9 @@ function S.lootGraphics()
         if r:GetObjectType()=="Texture" and color then
           local _,anchor=r:GetPoint(1)
           local _,opposite=r:GetPoint(2)
-          if anchor==frame and opposite==frame and frame:GetWidth()>=500 and frame:GetHeight()>=420 then
+          -- the flat page (external UI) is anchored to its frame; the book's leather is one big rect
+          if (anchor==frame and opposite==frame and frame:GetWidth()>=500 and frame:GetHeight()>=420)
+              or ((r._w or 0)>=500 and (r._h or 0)>=420) then
             darkBackground=darkBackground or (color[1]<0.22 and color[2]<0.22 and color[3]<0.22 and color[4]==1)
           end
         end
