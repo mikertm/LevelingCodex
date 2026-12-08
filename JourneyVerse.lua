@@ -123,7 +123,7 @@ if Vo and Vo.M then
     campSleep = {
       chronicle = { "The sleeping bag was put to use %n%, to good effect." },
       fireside = { "You unrolled that bag %n%. It's seen better days, and so have you." },
-      bard = { "Beneath the open sky the old bag was spread %n%." } },
+      bard = { "Out in the wild the old bag was spread %n%." } },
     campDeep = {
       chronicle = { "On one night the rest of %name% was as deep as rest can be." },
       fireside = { "Once you slept so long the bag gave up counting." },
@@ -760,7 +760,7 @@ if Vo and Vo.PREFACE then
       bard = { "%D% times fallen, and as many times risen.", "%D% times the grey road, and back each time." } },
     family = {
       chronicle = { "The name %last% is set down here for the first time, but not the last." },
-      fireside = { "Somewhere, a %last% grandmother would be proud." },
+      fireside = { "Somewhere, a grandmother of the %last% line would be proud." },
       bard = { "Sing out the name of %last%.", "Let %last% ring in every hall." } },
     known = {
       chronicle = { "%first% is known abroad as %epithet%." },

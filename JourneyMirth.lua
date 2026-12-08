@@ -716,7 +716,7 @@ if QL and QL.LINES then
       "Collected on %target%. %giver% counted the coins slowly, as if hoping you'd leave" },
     slay = { "Met %target% in %zone% and settled it the old-fashioned way", "%target% had a bad day in %zone%, and you were it" },
     kill = { "Took %giver%'s list of %foes% in %zone% and went down it, thoroughly", "Explained to the %foes% of %zone% that they had to go. Firmly",
-      "Spent the afternoon making the %foes% of %zone% reconsider their life choices", "Did a bit of pest control in %zone%: the %foes%, %n% of them",
+      "Gave the %foes% of %zone% cause to reconsider their life choices", "Did a bit of pest control in %zone%: the %foes%, %n% of them",
       "Counted the %foes% of %zone% down from %n%, and checked your sums twice" },
     loot = { "Wondered why only some of the %foes% in %zone% carried %items%, then stopped wondering and kept going",
       "Ninety per cent of the %foes% in %zone% had none. The rest had %items%. You found them all",
@@ -727,7 +727,7 @@ if QL and QL.LINES then
     cook = { "Brought %giver% %count%. The kitchen smelled wonderful; you were not offered any", "Fetched %items% for %giver%'s pot and kept a respectful distance from the stew" },
     find = { "Found %count% in %zone%, exactly where nobody said it would be", "Brought %count% back to %giver%, who looked surprised you'd found it at all" },
     buy = { "Bought %count% for %giver%. Receipts are available on request", "Went shopping for %count%; the merchant saw you coming" },
-    escort = { "Walked %ward% across %zone% at a pace best described as stately", "Escorted %ward% through %zone%. They stopped to chat with every ambush" },
+    escort = { "Matched %ward%'s stately pace step for step across %zone%", "Escorted %ward% through %zone%. They stopped to chat with every ambush" },
     scout = { "Peeked at %place% in %zone%, made a note, and left before anyone noticed", "Went to %place% for %giver%, looked around, and wished you hadn't" },
     deliver = { "Delivered %title% to %giver%. You did not read the letter. You thought about it", "Ran the post for %giver%; the seal is only a little bent" },
     errand = { "Did %giver% a favour in %zone%. %giver% will owe you one, in theory", "Helped %giver% out in %zone%; the thanks were heartfelt and the reward was copper",
@@ -743,7 +743,7 @@ if QL and QL.LINES then
       grey = { "Did %title% long after it mattered. %giver% appreciated the gesture" },
       hard = { "%title% was rated for stronger folk. Nobody told the quest" },
       party = { "%title%, with the party. Many hands, one quest, a lot of arguing about the way" },
-      night = { "Handed in %title% in the middle of the night; %giver% was not thrilled to be woken" },
+      night = { "Handed in %title% in the middle of the night; %giver% answered in a nightcap" },
     }
     for sit, lines in pairs(sits) do if QL.SITUATIONS[sit] then append(QL.SITUATIONS[sit], lines) end end
   end
@@ -803,7 +803,7 @@ end
 ----------------------------------------------------------------------------
 Mi.BAND_DEEDS = {
   { field = "quests", marks = { 10, 25, 50, 100, 200 }, label = "quests",
-    lines = { "%name% handed in quest number %n% together. %giver% has started recognising the lot of you",
+    lines = { "%name% handed in quest number %n% together. %Giver% has started recognising the lot of you",
       "%n% quests done as %name%. The notice boards of Azeroth tremble", "%name% reached %n% quests together, and argued about the route for every one" } },
   { field = "bosses", marks = { 5, 10, 25, 50 }, label = "bosses",
     lines = { "%name% has now put %n% bosses on the floor together", "%n% bosses down for %name%. The dungeons have started locking their doors",
@@ -811,7 +811,7 @@ Mi.BAND_DEEDS = {
   { field = "runs", marks = { 3, 10, 25 }, label = "runs",
     lines = { "%name% finished their %nth% dungeon run together", "%n% runs as %name%. Nobody can remember who pulled first on any of them" } },
   { field = "deaths", marks = { 5, 10, 25 }, label = "falls",
-    lines = { "%name% have fallen %n% times together. The spirit healer has a special bench for you", "%n% falls as %name%. Teamwork, of a kind",
+    lines = { "%name% has fallen %n% times together. The spirit healer has a special bench for you", "%n% falls as %name%. Teamwork, of a kind",
       "%name% reached %n% deaths together. Nobody is blaming the tank. Out loud" } },
   { field = "wipes", marks = { 3, 10, 25 }, label = "wipes",
     lines = { "%name% wiped together for the %nth% time. Ready check, anyone?", "%n% wipes as %name%. The repair bills are framed on the wall",

@@ -143,6 +143,7 @@ JourneyLedger.lua
 JourneyVerse.lua
 JourneyMoments.lua
 JourneyChronicle.lua
+JourneyAlmanac.lua
 JourneyAPI.lua
 Minimap.lua
 Tracking.lua

@@ -21542,6 +21542,37 @@ function S.journeyChronicle()
   for _ in pairs(seenTale) do n = n + 1 end
   check(n == 3, "each voice tells the tale its own way")
   check(Ch.lastError == nil and J.overview.lastError == nil, "the summaries draw without errors: " .. tostring(Ch.lastError or J.overview.lastError))
+  -- every summary pool has a few lines a voice (JourneyAlmanac.lua), and every chapter slot is voiced
+  for name, pool in pairs({ today = Ch.TODAY, tale = Ch.TALE, titles = Ch.TITLES }) do
+    for slot, v in pairs(pool) do
+      for _, voice in ipairs({ "chronicle", "fireside", "bard" }) do
+        check(type(v[voice]) == "table" and #v[voice] >= 3, name .. "." .. slot .. " has three lines or more for the " .. voice)
+      end
+    end
+  end
+  for slot, v in pairs(J.voice.M) do
+    check(type(v) == "table" and (v.chronicle or v.fireside or v.bard) ~= nil, "chapter slot " .. slot .. " is voiced (a plain list is never told)")
+  end
+  -- quiet neighbouring chapters in one land get different titles
+  do
+    local prev
+    for l = 20, 26 do
+      local t = J.chapterTitle(l, { { t = 1, k = "quest", l = l, m = 1436, s = "Finished a task" } }, false)
+      check(t ~= prev, "neighbouring chapters " .. (l - 1) .. " and " .. l .. " have different titles: " .. tostring(t))
+      prev = t
+    end
+  end
+  -- the new Today and Tale pieces read cleanly
+  j.mtally = j.mtally or {}
+  j.mtally.letters = 5
+  j.standing = { Stormwind = 7 }
+  J.add("quest", "Finished a task", "Quest: The Lost Ring")
+  J.add("quest", "Finished another task", "Quest: Wolves at the Door")
+  for _, style in ipairs({ "chronicle", "fireside", "bard" }) do
+    J.voice.setStyle(style)
+    local t, tale = J.deeds.today(), J.overview.tale()
+    check(clean(t) and clean(tale) and not t:find("  ", 1, true) and not tale:find("  ", 1, true), style .. " reads cleanly with quest names, letters and standing: " .. t .. " / " .. tale)
+  end
   -- a chapter's title on its page and in the copied story
   J.voice.setStyle("chronicle")
   J.add("boss", "Brought down Hogger", nil, { who = "Hogger" })

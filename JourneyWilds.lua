@@ -167,13 +167,13 @@ local LINES = {
     mining = { "Late into the night in %zone%, still swinging the pick: %count% %verb%, %haul%",
     "Mined %zone% by lantern light: %count% %verb%, %haul%",
     "The pick rang out across %zone% in the dark: %haul%" },
-    herbalism = { "By moonlight in %zone%, picking herbs: %count% %verb%, %haul%",
+    herbalism = { "Late at night in %zone%, picking herbs: %count% %verb%, %haul%",
     "Night herbs in %zone%, picked while the world slept: %haul%",
     "Gathered herbs in %zone% by starlight, when the night blooms open: %haul%" },
     skinning = { "Skinning in %zone% long after dark: %count% %verb%, %haul%",
-    "Skinned your way through %zone% under the stars: %haul%",
-    "Worked through %zone% after dark, knife glinting in the moonlight: %haul%" },
-    fishing = { "Fished %place% deep into the night: %count% %verb%, %haul%", "Under the stars at %place%, line in the water: %haul%",
+    "Skinned your way through %zone% in the small hours: %haul%",
+    "Worked through %zone% after dark, knife glinting in the dark: %haul%" },
+    fishing = { "Fished %place% deep into the night: %count% %verb%, %haul%", "Deep in the night at %place%, line in the water: %haul%",
     "Night fishing at %place%, the lantern bobbing on the water: %haul%" } },
 }
 

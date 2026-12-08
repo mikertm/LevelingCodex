@@ -109,7 +109,7 @@ Ov.TODAY = {
     "Not once did the hero kneel to the grave today.",
     "The spirit healers waited in vain." } },
   fell = {
-    chronicle = { "%name% fell %times% today, and rose again each time.", "%name% stood before the spirit healer %times% today.",
+    chronicle = { "%name% fell %times% today, and rose again.", "%name% stood before the spirit healer %times% today.",
     "The day records %times% at the spirit healer." },
     fireside = { "You fell %times%, but you got back up. That's what counts.", "Down %times%, up %times%. The day goes on.",
     "%Times% down today. The graveyard knows your footsteps." },

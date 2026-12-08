@@ -573,17 +573,17 @@ do
   }
   T.CAMP_OBJECTS = OBJ
   local CAMP = {
-    night = { "Sat by a campfire in %zone% under the night sky", "Fed sticks to a campfire in %zone% while the owls called",
-      "Sat by a fire in %zone% with the stars for a roof", "Warmed your hands at a campfire in %zone% while the night went on",
+    night = { "Sat by a campfire in %zone% deep into the night", "Fed sticks to a campfire in %zone% while the owls called",
+      "Sat by a fire in %zone% with the dark for a blanket", "Warmed your hands at a campfire in %zone% while the night went on",
       "Kept a fire company in %zone% long after dark", "Found a campfire in the dark of %zone% and sat down by it",
-      "Watched the sparks climb into the night sky over %zone%", "Sat out the small hours by a fire in %zone%" },
-    dawn = { "Sat by a campfire in %zone% as the sky went grey", "Coaxed a fire back to life in %zone% at first light",
-      "Watched the sun come up over %zone% from beside a campfire", "Took a morning sit at a campfire in %zone%" },
+      "Watched the sparks climb into the dark over %zone%", "Sat out the small hours by a fire in %zone%" },
+    dawn = { "Sat by a campfire in %zone% as the night gave way to morning", "Coaxed a fire back to life in %zone% at first light",
+      "Saw the morning in over %zone% from beside a campfire", "Took a morning sit at a campfire in %zone%" },
     day = { "Sat a while by a campfire in %zone%", "Stopped at a campfire in %zone% to rest your feet",
       "Took a breather by a campfire in %zone%", "Pulled up a log by a campfire in %zone%",
       "Rested by a crackling fire in %zone%", "Let the world wait while you sat by a fire in %zone%",
       "Took the weight off by a campfire in %zone%", "Stopped for a sit and a snack by a fire in %zone%" },
-    dusk = { "Made camp in %zone% as the sun went down", "Sat by a campfire in %zone% while the evening drew in",
+    dusk = { "Made camp in %zone% as the evening came on", "Sat by a campfire in %zone% while the evening drew in",
       "Settled by a fire in %zone% as the light faded", "Ended the day by a campfire in %zone%" },
     with = { "Sat around a campfire in %zone% with %with%", "Shared a campfire in %zone% with %with%",
       "Swapped stories with %with% by a fire in %zone%", "Made camp in %zone% with %with%, and someone burnt the bread",
@@ -606,7 +606,7 @@ do
       "Thawed your fingers at a campfire in %zone%", "Kept the cold of %zone% at arm's length with a good fire",
       "Huddled by a fire in %zone% while your breath smoked in the air" },
     hot = { "Sat by a fire in %zone% for the company more than the heat", "Made camp in the dry heat of %zone% and watched the flames shimmer",
-      "Rested by a small fire in %zone%, the ground still warm from the sun", "Found shade and a fire in %zone% and stayed a while" },
+      "Rested by a small fire in %zone%, the ground still warm from the day", "Found shade and a fire in %zone% and stayed a while" },
     wet = { "Coaxed a fire to burn in the damp of %zone% and sat by its smoke", "Dried your boots by a campfire in %zone%",
       "Kept a fire going in %zone% while the mosquitoes kept you company", "Sat by a sputtering campfire in %zone%, steam rising from your cloak" },
     gloom = { "Kept a fire bright against the gloom of %zone%", "Sat with your back to the fire in %zone%, watching the dark trees",
@@ -620,7 +620,7 @@ do
       "A new level and a warm fire in %zone%: a good evening's work", "Toasted your own new level at a campfire in %zone%" },
     shaken = { "Hands still shaking from a near thing, you sat by a fire in %zone%", "Sat by a campfire in %zone% until the close call stopped replaying",
       "Found a fire in %zone% and checked you still had all your limbs", "Nursed your wounds by a campfire in %zone% after that close one" },
-    newLand = { "Your first fire in %zone%: new stars overhead, the same old flames", "Made camp in %zone% for the first time and listened to its night noises",
+    newLand = { "Your first fire in %zone%: new ground around you, the same old flames", "Made camp in %zone% for the first time and listened to its night noises",
       "Sat by a fire in %zone% and got to know the place: you had only just arrived", "A new land, %zone%, and a fire to make it feel like home" },
     angler = { "Cooked the day's catch over a campfire in %zone%", "Sat by a fire in %zone% with a line still drying beside you",
       "Fresh fish and a campfire in %zone%: the angler's reward", "Warmed up by a fire in %zone% after hours with your feet in the water" },
@@ -632,7 +632,7 @@ do
   local SLEEP = {
     alone = { "Unrolled the old sleeping bag in %zone% and slept a while", "Crawled into the Cozy Sleeping Bag in %zone% for a nap",
       "Bedded down in %zone% in the sleeping bag, old but still good", "Took a nap in %zone%, wrapped in the sleeping bag" },
-    night = { "Slept under the stars in %zone%, in the old sleeping bag", "Rolled out the bag in %zone% and slept through the dark hours" },
+    night = { "Slept rough in %zone%, in the old sleeping bag", "Rolled out the bag in %zone% and slept through the dark hours" },
   }
   local BAG = { -- added to a camp line: the bag after the fire
     "then unrolled the sleeping bag and dozed off", "then crawled into the sleeping bag for a nap",

@@ -302,14 +302,14 @@ end
 -- Then and Now
 ----------------------------------------------------------------------------
 local THEN_NOW = {
-  chronicle = { "%name% began this record at level %l0% with %g0% to their name. It now stands at level %l1%, with %g1%, %k% foes felled and %q% quests done along the way.",
-    "When the journal opened, %name% was level %l0% and carried %g0%. Today: level %l1%, %g1%, and %mi% miles walked between the two.",
-    "From level %l0% to level %l1%: the record shows %q% quests, %k% foes and %mi% miles of road." },
-  fireside = { "Remember when you were level %l0% with %g0% in your pocket? Look at you now: level %l1%, %g1%, and %k% fewer monsters in the world.",
-    "You started this book at level %l0%. Level %l1% now, %q% quests later. Not bad at all.",
-    "Level %l0% then, level %l1% now. Somewhere in between you walked %mi% miles and saw %lands% lands. Put the kettle on." },
-  bard = { "Once a traveller of level %l0% with %g0% to their name; now level %l1%, %g1% in the purse and %k% foes behind.",
-    "Sing of the road from level %l0% to %l1%: %q% quests, %mi% miles, %lands% lands.",
+  chronicle = { "%name% began this record at level %l0% with %g0% to their name. It now stands at level %l1%, with %g1%, %k% felled and %q% done along the way.",
+    "When the journal opened, %name% was level %l0% and carried %g0%. Today: level %l1%, %g1%, and %mi% walked between the two.",
+    "From level %l0% to level %l1%: the record shows %q%, %k% felled and %mi% of road." },
+  fireside = { "Remember when you were level %l0% with %g0% in your pocket? Look at you now: level %l1%, %g1%, and %k% fewer in the world.",
+    "You started this book at level %l0%. Level %l1% now, %q% later. Not bad at all.",
+    "Level %l0% then, level %l1% now. Somewhere in between you walked %mi% and saw %lands%. Put the kettle on." },
+  bard = { "Once a traveller of level %l0% with %g0% to their name; now level %l1%, %g1% in the purse and %k% behind.",
+    "Sing of the road from level %l0% to %l1%: %q%, %mi%, %lands%.",
     "The song began at level %l0%. It stands now at %l1%, and it is not finished." },
 }
 Ld.THEN_NOW = THEN_NOW
@@ -371,9 +371,11 @@ function Ld.page(V, y)
   ly = ly + 10
   local Vo = J.voice
   if Vo and Vo.voiced then
-    local vars = { l0 = tostring(n0(first.l)), l1 = tostring(n0(cur.l)), g0 = money(first.g), g1 = money(cur.g),
-      k = tostring(math.max(0, n0(cur.k) - n0(first.k))), q = tostring(math.max(0, n0(cur.q) - n0(first.q))),
-      mi = miles(math.max(0, n0(cur.yd) - n0(first.yd))), lands = tostring(n0(cur.lands)) }
+    local mi = miles(math.max(0, n0(cur.yd) - n0(first.yd)))
+    local vars = { name = (Vo.names and Vo.names()) or "The hero", l0 = tostring(n0(first.l)), l1 = tostring(n0(cur.l)),
+      g0 = money(first.g), g1 = money(cur.g),
+      k = plural(math.max(0, n0(cur.k) - n0(first.k)), "foe"), q = plural(math.max(0, n0(cur.q) - n0(first.q)), "quest"),
+      mi = mi .. (mi == "1" and " mile" or " miles"), lands = plural(n0(cur.lands), "land") }
     local text = Vo.voiced(THEN_NOW, "thennow" .. n0(cur.l), vars)
     text = text:gsub("^%l", string.upper)
     local init = J.draw and J.draw.initialed

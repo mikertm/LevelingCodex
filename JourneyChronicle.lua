@@ -104,7 +104,7 @@ Ch.TODAY = {
     fireside = { "First time in %land% today. How was it?", "You wandered into %land%. New smells, new trouble.", "%Land%! Never been before. Now you have." },
     bard = { "A new land rose to meet the hero: %land%.", "%Land% heard the hero's step for the first time.", "The map unrolled into %land%." } },
   places = {
-    chronicle = { "%n% new places went on the map, %p% among them.", "The map gained %p%%more%." },
+    chronicle = { "New places went on the map: %p%%more%.", "The map gained %p%%more%." },
     fireside = { "You found %p%%more%. The map's getting crowded.", "New spots on the map: %p%%more%." },
     bard = { "The map grew: %p%%more%.", "To %p% the road wound%more%." } },
   pvp = {
@@ -206,7 +206,7 @@ Ch.TODAY = {
   closeNight = {
     chronicle = { "It is late; the record advises sleep.", "The candle burns low over this entry." },
     fireside = { "Get some sleep, will you?", "It's very late. The innkeeper is giving you a look." },
-    bard = { "Night deepens; even heroes dream.", "The stars wheel on, and the hero should rest." } },
+    bard = { "Night deepens; even heroes dream.", "The hour is late, and the hero should rest." } },
   oldPage = {
     chronicle = { "From an older page, %ago%: %what%.", "The record recalls %ago%: %what%." },
     fireside = { "Remember %ago%? %What%.", "Funny to think, %ago%: %what%." },
@@ -324,6 +324,30 @@ function Ch.today()
       local b = list(names)
       if #by.boss > #names then b = b .. " and " .. count(#by.boss - #names, "other") end
       cand(9, last("boss").t, voiced(X.bosses, seed .. "boss", { bosses = b, Bosses = capital(b) }))
+    end
+  end
+  do
+    -- a quest or two by name: chain ends and elites first, else the latest
+    local names, seen = {}, {}
+    for _, k in ipairs({ "chain", "elite", "quest" }) do
+      for i = #(by[k] or {}), 1, -1 do
+        local e = by[k][i]
+        local qn = type(e.d) == "string" and e.d:match("^Quest: (.+)$")
+        if qn and not seen[qn] and #names < 2 then seen[qn] = true; names[#names + 1] = plain(qn) end
+      end
+    end
+    if #names > 0 and quests >= 2 then
+      local qn = list(names)
+      local tq = 0
+      for _, k in ipairs({ "chain", "elite", "quest" }) do if by[k] then tq = math.max(tq, n0(by[k][#by[k]].t)) end end
+      cand((by.chain or by.elite) and 5 or 3, tq, voiced(#names > 1 and X.questNames or X.questName, seed .. "qn", { q = qn, Q = capital(qn) }))
+    end
+  end
+  if by.death then
+    local e = last("death")
+    if type(e.who) == "string" and e.who ~= "" and not e.pvp then
+      local w = mid(e.who)
+      cand(3, e.t, voiced(X.killer, seed .. "kill", { who = w, Who = capital(w) }))
     end
   end
   if by.wipe then cand(5, last("wipe").t, voiced(X.wipes, seed .. "wipe", { w = times(#by.wipe), W = capital(times(#by.wipe)) })) end
@@ -528,7 +552,7 @@ Ov.today = Ch.today
 ----------------------------------------------------------------------------
 Ch.TALE = {
   craft = {
-    chronicle = { "At the workbench %name% has become a %rank% of %prof%, at %n%.", "In %prof% the record shows a skill of %n%." },
+    chronicle = { "At the workbench %name% has become %arank% of %prof%, at %n%.", "In %prof% the record shows a skill of %n%." },
     fireside = { "And your %prof% is up to %n%. Not bad at all.", "You've got %n% in %prof%. Those hands know a thing or two." },
     bard = { "Of %prof% the hero has mastered %n% measures.", "In %prof% the hero's craft has climbed to %n%." } },
   merchant = {
@@ -703,7 +727,8 @@ function Ch.tale(j)
   if type(ep) == "string" and ep ~= "" and lvl >= 10 then known = capital(voiced(T.known, seed .. "k", { ep = ep, Ep = capital(ep) })) end
   local tal = j.tally or {}
   local prof, skill, rank = bestProfession()
-  if prof then cand(3 + skill / 100, 6, voiced(X.craft, seed .. "craft", { prof = prof, Prof = capital(prof), n = skill, rank = rank })) end
+  if prof then cand(3 + skill / 100, 6, voiced(X.craft, seed .. "craft", { prof = prof, Prof = capital(prof), n = skill, rank = rank,
+    arank = (rank:match("^[aeiou]") and "an " or "a ") .. rank })) end
   if ns.auctionMarket and ns.auctionMarket.record then
     local ok, r = pcall(ns.auctionMarket.record)
     local p = ok and type(r) == "table" and n0(r.profit) or 0
@@ -721,6 +746,27 @@ function Ch.tale(j)
       if n >= 10 then parts[#parts + 1] = count(n, k[2], k[3]) end
     end
     if #parts > 0 then cand(3, 6, voiced(X.wilds, seed .. "wild", { what = list(parts) })) end
+  end
+  if J.honours and J.honours.earned then
+    local ok, list0 = pcall(J.honours.earned, j)
+    local nt = ok and type(list0) == "table" and #list0 or 0
+    if nt >= 3 then cand(2.5 + nt / 10, 9, voiced(X.titles, seed .. "titles", { n = say(nt), N = capital(say(nt)) })) end
+  end
+  local letters = type(j.mtally) == "table" and n0(j.mtally.letters) or 0
+  if letters >= 3 then cand(2.5, 7, voiced(X.letters, seed .. "letters", { n = say(letters), N = capital(say(letters)) })) end
+  if type(j.standing) == "table" and J.explore and J.explore.TIERS then
+    local bestF, bestT
+    for f, tier in pairs(j.standing) do
+      tier = n0(tier)
+      if tier >= 6 and (not bestT or tier > bestT or (tier == bestT and tostring(f) < tostring(bestF))) then bestF, bestT = f, tier end
+    end
+    if bestF then cand(2.5 + bestT / 4, 7, voiced(X.standing, seed .. "stand", { f = plain(bestF), tier = J.explore.TIERS[bestT] })) end
+  end
+  if lvl >= 20 and ns.talentPath then
+    local ok, p = pcall(ns.talentPath)
+    if ok and type(p) == "table" and p.key ~= "custom" and type(p.spec) == "string" and p.spec ~= "" then
+      cand(2, 3, voiced(X.path, seed .. "path", { spec = plain(p.spec) }))
+    end
   end
   local camps = n0(tal.camps)
   if camps >= 3 then cand(3, 6, voiced(X.camps, seed .. "camp", { camps = say(camps), Camps = capital(say(camps)) })) end
@@ -967,9 +1013,15 @@ function J.chapterTitle(l, events, current)
   events = type(events) == "table" and events or {}
   local T = Ch.TITLES
   local seed = "ctitle" .. tostring(l)
+  -- each kind turns one line per level (Vo.tell), so two neighbouring "In Westfall" chapters read differently
   local function t(kind, who)
     who = who and mid(who) or nil
-    return voiced(T[kind], seed .. kind, { who = who or "", Who = capital(who or "") })
+    local vars = { who = who or "", Who = capital(who or "") }
+    if J.voice and J.voice.tell then
+      local text = J.voice.tell(T[kind], "ctitle" .. kind, l, vars)
+      if text then return text end
+    end
+    return voiced(T[kind], seed .. kind, vars)
   end
   local by, n = {}, 0
   for _, e in ipairs(events) do

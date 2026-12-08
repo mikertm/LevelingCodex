@@ -4,6 +4,18 @@
 
 - **One look across the Codex.** The Loot tab is now bound like the Journey: leather under the page, tooled cards, the same red buttons and the same row of page ribbons (Upgrades, Compare, Tracked, Profiles) as the Journey's pages, in your theme's colours.
 
+- **More variety in the Journey's summaries.** Today's entry, The Tale So Far, the "Last time on your journey" recap and the chapter titles have roughly three times as many lines in each narrator's voice, so they repeat far less.
+    - Today's entry can now name a quest or two you finished and who killed you.
+    - The Tale So Far can mention the titles you've earned, the letters you've received, your best reputation and your talent path.
+    - Neighbouring chapters set in the same land no longer share a title.
+    - More chapter lines for milestone levels, each kind of land, near-drownings, talents, loot rolls and the journal's anniversaries.
+- **Journey fixes.** Chapters now mention your preparation for the raids, which they never did before. A chapter's closing mood line no longer starts with "After that". Fixed a few awkward lines ("rose again each time" after a single death, and a night-time line about the sky).
+- **Every Journey line checked.** All 7,000+ lines of the Journey were read through for wording.
+    - The Then and Now page no longer drops your name from its summary, and says "1 foe" rather than "1 foes".
+    - "a artisan", "a owl" and "a Arcane sort" now read "an artisan", "an owl" and "Arcane through and through".
+    - No more stars, moonlight, rain or sunrise in camp, gathering and inn lines, since the journal can't see your sky.
+    - About thirty near-identical lines in quest, title and summary pools were rewritten so they don't feel like repeats.
+
 ## v0.38.12
 
 - **The Eat and Eat & drink buttons find your food again.** Forever's well-fed food and drink (Spotted Yellowtail and friends) weren't recognised, so the button fell back to bread you didn't have and showed 0. Every food and drink in your bags now counts.

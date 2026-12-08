@@ -375,8 +375,8 @@ local NEW = {
       "The woods of %a% whispered as you passed." } },
   climDark = {
     chronicle = { "Gloom hung over %a% throughout this chapter.", "%a% is a dark land, and this is a dark chapter." },
-    fireside = { "%a%, where the sun never quite gets up.", "Creepy %a%. Every shadow had teeth.",
-      "%a%: grey skies, grey trees, and things howling.", "You kept looking over your shoulder in %a%." },
+    fireside = { "%a%, where every tree seemed to be listening.", "Creepy %a%. Every shadow had teeth.",
+      "%a%: grey trees, old graves, and things howling.", "You kept looking over your shoulder in %a%." },
     bard = { "In %a% the light grows thin, and the shadows long.", "Mist and moaning, %a%, and no light worth the name.",
       "Dark is %a%, and darker what walks there." } },
   climPlains = {
@@ -385,10 +385,10 @@ local NEW = {
       "%a%, fields and fences and far horizons." },
     bard = { "Wide are the fields of %a%, and wide the sky.", "The grass of %a% bowed in the wind as you went." } },
   climDesert = {
-    chronicle = { "The heat of %a% weighed on this chapter.", "Sand and sun defined %a% in this chapter." },
+    chronicle = { "The heat of %a% weighed on this chapter.", "Sand and dry stone defined %a% in this chapter." },
     fireside = { "%a%: hot, dry, and sand in places sand shouldn't be.", "You drank a lot of water in %a%.",
       "Sun-baked %a%. Even the vultures looked tired.", "Dust, heat and shimmering air: %a%." },
-    bard = { "Under the hammer of the sun lay %a%.", "The dunes of %a% shifted, and the heat sang.",
+    bard = { "Dry as an anvil and twice as hard lay %a%.", "The dunes of %a% shifted, and the heat sang.",
       "Gold and red the dust of %a% rose." } },
   climSwamp = {
     chronicle = { "Mire and mist covered %a% in this chapter.", "The marshes of %a% are the setting of this chapter." },
@@ -490,7 +490,7 @@ local NEW = {
       "Same old %who%, same old result. Chapter %r% all over again.",
     "%who% again. What is it with you two? Ever since chapter %r%." },
     bard = { "%who%, old foe from chapter %r%, laid you low once more.", "Again %who% struck you down, as in chapter %r%.",
-    "The old enemy of chapter %r%, %who%, came back for more, and got it." } },
+    "The old enemy of chapter %r%, %who%, came back and won again." } },
   revenge = {
     chronicle = { "%who%, who had slain %name% in chapter %r%, was defeated at last.",
     "The death of chapter %r% was answered: %who% fell." },
@@ -647,7 +647,7 @@ local NEW = {
     "%who% bested %name% in a duel." },
     fireside = { "%who% beat you in a duel. Rematch pending.", "You lost a duel to %who%. Good sport about it, mostly.",
     "%who% beat you in a duel. You're calling it a warm-up.",
-    "You lost a duel to %who%. There will be a rematch." },
+    "You lost a duel to %who%. Best of three, you said afterwards." },
     bard = { "Blades crossed with %who%, and theirs stood.",
     "In sport %who% won the day, and the hero bowed." } },
   -- the social side
@@ -985,7 +985,8 @@ local LOWER = { You = true, The = true, A = true, An = true, There = true, Your 
 -- no chapter had hurt this much" read wrong.
 local function joinable(order)
   order = tonumber(order)
-  return not order or (order >= 4 and order < 5) or order >= 7
+  -- order 9 is the chapter's mood ("A gentle one, this"), which sums up the whole chapter: no "After that"
+  return not order or (order >= 4 and order < 5) or (order >= 7 and order < 9)
 end
 function Vo.joined(text, seed, i, order)
   if type(text) ~= "string" or i < 2 or not joinable(order) or hashOf(seed .. "join" .. i) % (Vo.temper and Vo.temper().join or 3) ~= 0 then return text end
@@ -1019,16 +1020,21 @@ local function dayOf(t)
   return ok and type(d) == "table" and tonumber(d.wday) or nil
 end
 
+-- voiced like every other slot: Vo.tell reads lines[voice], so a plain list was never told
 Vo.M.endgamePrep = {
-  "One milestone stood out on the road to the raids. %moment%",
-  "The next expedition was a little closer. %moment%",
+  chronicle = { "One milestone stood out on the road to the raids: %moment%.", "The next expedition drew a little closer: %moment%.",
+    "In preparation for greater battles, the record notes: %moment%." },
+  fireside = { "And for the big fights ahead: %moment%. Getting ready, then.", "Raid prep, too: %moment%.",
+    "Somebody's planning ahead: %moment%." },
+  bard = { "The great halls call, and the hero answers: %moment%.", "Toward the raids the song turns: %moment%.",
+    "A verse for the battles still to come: %moment%." },
 }
 Vo.noticers[#Vo.noticers + 1] = function(c)
   local latest
   for _, e in ipairs(c.events) do
     if e.prep and type(e.s) == "string" and (not latest or (tonumber(e.t) or 0) >= (tonumber(latest.t) or 0)) then latest = e end
   end
-  if latest then c.add(9, 7, "endgamePrep", { moment = latest.s:gsub("%.$", "") }) end
+  if latest then c.add(9, 7, "endgamePrep", { moment = (latest.s:gsub("[%.!]+$", "")) }) end
 end
 
 -- The weather and the milestone levels: openers.

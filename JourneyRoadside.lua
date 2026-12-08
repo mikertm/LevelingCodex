@@ -185,12 +185,12 @@ end
 ----------------------------------------------------------------------------
 -- Taming
 ----------------------------------------------------------------------------
-local TAME_FIRST = { "Tamed your first beast in %zone%: %pet%, a %fam% who decided you'd do",
+local TAME_FIRST = { "Tamed your first beast in %zone%: %pet%, %afam% who decided you'd do",
   "Your first companion beast, %pet% the %fam%, followed you out of %zone%",
   "Held out a hand to a wild %fam% in %zone%, and %pet% took it. Your first pet" }
-local TAME = { "Tamed %pet%, a %fam% of %zone%", "A new friend from %zone%: %pet% the %fam%",
+local TAME = { "Tamed %pet%, %afam% of %zone%", "A new friend from %zone%: %pet% the %fam%",
   "Won over a wild %fam% in %zone%. You called it %pet%", "%pet% the %fam% joined you in %zone% after a long, patient stare",
-  "Calmed a %fam% in %zone% and named it %pet%" }
+  "Calmed %afam% in %zone% and named it %pet%" }
 local TAME_KIND = {
   Cat = { "Tamed %pet%, a %fam% of %zone%, all claws and purring", "%pet% the %fam% padded out of %zone% at your heel" },
   Wolf = { "%pet% the %fam% joined your pack in %zone%", "Tamed a wolf in %zone%; %pet% howled about it" },
@@ -214,7 +214,8 @@ function Rs.tamed(pet, fam)
   local z = zone()
   local first = #j.tames == 0 and type(j.learned) == "table" and j.learned["Tame Beast"] ~= nil
   local pool = first and TAME_FIRST or TAME_KIND[fam] and (n0(#j.tames) % 2 == 0) and TAME_KIND[fam] or TAME
-  local text = pick(pool, "tame" .. pet .. now(), "tame", { pet = pet, fam = fam:lower(), zone = z })
+  local text = pick(pool, "tame" .. pet .. now(), "tame", { pet = pet, fam = fam:lower(), zone = z,
+    afam = (fam:lower():match("^[aeiou]") and "an " or "a ") .. fam:lower() })
   table.insert(j.tames, { t = now(), l = J.level and J.level() or nil, name = pet, fam = fam, z = z })
   while #j.tames > Rs.TAMES_KEPT do table.remove(j.tames, 1) end
   j.tameN = n0(j.tameN) + 1
@@ -303,7 +304,7 @@ if Vo and Vo.M and Vo.noticers then
     rsTame = {
       chronicle = { "A beast was tamed: %pet% the %fam%.", "%Pet% the %fam% joined %name% in this chapter.",
         "The company grew by one %fam%, %pet% by name." },
-      fireside = { "And you tamed %pet%, a %fam%. Feed them well.", "%Pet% the %fam% came along this time. Good choice.",
+      fireside = { "And you tamed %pet%, %afam%. Feed them well.", "%Pet% the %fam% came along this time. Good choice.",
         "You made a friend with fur, or scales: %pet% the %fam%." },
       bard = { "A wild %fam% bent its head to the hero: %pet%.", "%Pet% the %fam% joined the song, tamed by a patient hand.",
         "From the wild came %pet%, and stayed." } },
@@ -334,7 +335,7 @@ if Vo and Vo.M and Vo.noticers then
     if knack then c.add(4, 4, "rsKnack", { art = knack, Art = capital(knack) }) end
     if tame then
       local fam = type(tame.d) == "string" and tame.d:match(" the (.+)$") or "beast"
-      c.add(5, 5, "rsTame", { pet = tame.who, Pet = capital(tame.who), fam = fam:lower() })
+      c.add(5, 5, "rsTame", { pet = tame.who, Pet = capital(tame.who), fam = fam:lower(), afam = (fam:lower():match("^[aeiou]") and "an " or "a ") .. fam:lower() })
     end
     if bill then
       local b = money(bill)
