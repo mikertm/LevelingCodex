@@ -940,3 +940,14 @@ function ns.vendorDebugLines()
     .. ns.money(seen.total) .. (V.selling and ", selling now" or ""), visitLine(),
     "snipes kept from the vendor: " .. (#(V.snipeSkipped or {}) > 0 and table.concat(V.snipeSkipped, "; ") or "none") }
 end
+
+-- The key binding's button (CLICK LevelingCodexShopBuy:LeftButton): the shopping card's Buy, for the
+-- controller (the card never takes the pad: it took the vendor window's focus once).
+do
+  local b = CreateFrame("Button", "LevelingCodexShopBuy", UIParent)
+  b:Hide()
+  b:SetScript("OnClick", function()
+    local card = _G.LevelingCodexShopCard
+    if card and card:IsShown() and card.buy and card.buy:IsShown() then card.buy:Click() end
+  end)
+end

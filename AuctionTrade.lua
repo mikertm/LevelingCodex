@@ -2616,3 +2616,20 @@ function T.renderGoldSection(y)
   U.box(0, top, W, y - top, C.panel, C.edge)
   return y + 12
 end
+
+-- Key bindings for the snipe pop-up (CLICK LevelingCodexSnipeBuy / LevelingCodexSnipeSkip :LeftButton):
+-- the pop-up never takes the controller, so these are its pad buttons. A binding press is a
+-- hardware event, like a click.
+do
+  local function clicker(name, key)
+    local b = CreateFrame("Button", name, UIParent)
+    b:Hide()
+    b:SetScript("OnClick", function()
+      local h = _G.LevelingCodexSnipeAlert
+      local btn = h and h:IsShown() and h[key]
+      if btn and btn:IsShown() then btn:Click() end
+    end)
+  end
+  clicker("LevelingCodexSnipeBuy", "buy")
+  clicker("LevelingCodexSnipeSkip", "skip")
+end

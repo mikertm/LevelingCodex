@@ -430,6 +430,10 @@ local function build()
     if self.elapsed >= 1 then SF.refreshMenu() end -- distances follow you
   end)
   if ns.closeWithEsc then ns.closeWithEsc(menu) end
+  -- the controller: D-pad between the rows, A picks, B closes (it's opened on purpose and closes after a pick)
+  if ns.gamepad and ns.gamepad.attach then
+    ns.gamepad.attach(menu, { focusables = ns.gamepad.autoFocusables(menu) })
+  end
   SF.menu = menu
   return menu
 end
@@ -504,6 +508,7 @@ function SF.toggleMenu(anchor)
   end
   menu:Show()
   SF.refreshMenu()
+  if ns.gamepad then ns.gamepad.refresh(menu) end
   return true
 end
 

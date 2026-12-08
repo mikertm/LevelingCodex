@@ -169,12 +169,14 @@ local function refreshRewards(token,attempt)
   local index=advice.bestChoice;local b=index and rewardButton(index)
   if not b then return end
   if not mark then
-    mark=CreateFrame("Frame","LevelingCodexLootRewardMark",b)
+    -- on UIParent, anchored to the reward (never inside the quest window: its controller code walks its children)
+    mark=CreateFrame("Frame","LevelingCodexLootRewardMark",UIParent)
     mark:SetSize(20,20);mark:EnableMouse(false)
+    mark:SetScript("OnUpdate",function(self) local a=self.anchor; if not (a and a.IsVisible and a:IsVisible()) then self:Hide() end end)
     mark.label=mark:CreateFontString(nil,"OVERLAY","GameFontNormal")
     mark.label:SetAllPoints();mark.label:SetText("+")
   end
-  mark:SetParent(b);mark:ClearAllPoints();mark:SetPoint("TOPRIGHT",b,"TOPRIGHT",4,4)
+  mark.anchor=b;local okS,strata=pcall(b.GetFrameStrata,b);if okS and strata then mark:SetFrameStrata(strata) end;mark:ClearAllPoints();mark:SetPoint("TOPRIGHT",b,"TOPRIGHT",4,4)
   mark:SetFrameLevel((call(b.GetFrameLevel,b) or 1)+6);mark:Show()
 end
 local hooked={}

@@ -155,9 +155,31 @@ local function sideStyle(tab, i, side, on)
   tab.label:SetPoint("LEFT", tab, "LEFT", 32, 0)
   if on then tab.label:SetTextColor(1, 1, 1) else tab.label:SetTextColor(1, 0.82, 0) end
 end
+-- The Codex's tabs, rail and panel sit on UIParent, anchored to the auction house in its strata and
+-- scale, never inside it: Forever's controller UI walks the auction house's own children, and Codex
+-- frames among them ran its code tainted (blocked actions when B closed the window). Hidden when the
+-- auction house closes (P.onClose, and a watch in case that event never comes).
+local function follow(f)
+  if not (f and root) then return end
+  local ok, strata = pcall(root.GetFrameStrata, root)
+  if ok and strata and has(f, "SetFrameStrata") then pcall(f.SetFrameStrata, f, strata) end
+  local rs, us = tonumber((try(root.GetEffectiveScale, root))), tonumber((try(UIParent.GetEffectiveScale, UIParent)))
+  if rs and us and us > 0 and has(f, "SetScale") then pcall(f.SetScale, f, rs / us) end
+end
+P.follow = follow
+-- The Codex's own frames at the auction house (tabs, rail, panel): what the harness reaches.
+function P.frames()
+  local out = {}
+  for _, t in ipairs(tabs) do out[#out + 1] = t end
+  if rail then out[#out + 1] = rail end
+  if panel then out[#out + 1] = panel end
+  return out
+end
+
 local function makeRail()
   if rail then return rail end
-  rail = ns.art.frame("Frame", "LevelingCodexAHTabRail", root)
+  rail = ns.art.frame("Frame", "LevelingCodexAHTabRail", UIParent)
+  follow(rail)
   rail.fill = rail:CreateTexture(nil, "BACKGROUND")
   rail.fill:SetPoint("TOPLEFT", rail, "TOPLEFT", 4, -4)
   rail.fill:SetPoint("BOTTOMRIGHT", rail, "BOTTOMRIGHT", -4, 4)
@@ -248,8 +270,13 @@ local function place()
 end
 
 local function hookTabs()
+  local blizzard = {}
+  if type(root.Tabs) == "table" then for _, b in ipairs(root.Tabs) do blizzard[b] = true end end
   for _, b in ipairs(tabsOf(root)) do
-    if not hooked[b] and has(b, "HookScript") then
+    -- Blizzard's own tabs are left alone: their clicks call SetDisplayMode (hooked below), and a hook
+    -- of ours inside their click ran tainted in the controller's path. Other add-ons' tabs (Auctionator)
+    -- don't call it, so they keep a hook.
+    if not hooked[b] and not blizzard[b] and has(b, "HookScript") then
       hooked[b] = true
       pcall(b.HookScript, b, "OnClick", function(self) picked = true; P.close(self) end)
     end
@@ -262,7 +289,8 @@ end
 
 local function makeTabs()
   for i, pg in ipairs(P.PAGES) do
-    local tab = ns.art.tab(root, pg[2])
+    local tab = ns.art.tab(UIParent, pg[2])
+    follow(tab)
     tab.codexLabel = pg[2]
     tab.tipTitle = i == 1 and ns.moduleName("auction") or ("Codex: " .. pg[2])
     tab.tipText = pg[3]
@@ -865,7 +893,8 @@ end
 local drawTicker
 
 local function makePanel()
-  panel = CreateFrame("Frame", "LevelingCodexAHPanel", root)
+  panel = CreateFrame("Frame", "LevelingCodexAHPanel", UIParent)
+  follow(panel)
   panel:SetPoint("TOPLEFT", root, "TOPLEFT", 4, -24)
   panel:SetPoint("BOTTOMRIGHT", root, "BOTTOMRIGHT", -4, 26)
   panel:SetFrameLevel((tonumber((try(root.GetFrameLevel, root))) or 1) + 100)
@@ -4074,6 +4103,7 @@ function P.refresh()
     P.lastError = tostring(err)
     text("The Codex couldn't draw this page: " .. Q.plain(tostring(err)), 16, top, W - 32, "small", RED, nil, true)
   end
+  if ns.gamepad then ns.gamepad.refresh(panel) end
 end
 
 -- Blizzard's own frames inside the auction house (the Auctions page's Auctions / Bids tabs and its
@@ -4141,19 +4171,33 @@ function P.coverRoot()
   P.cover.raised = P.cover.raised + 1
 end
 
+-- With the controller UI on, the Codex never writes to the auction house's own tabs (Select/Deselect
+-- set state on Blizzard's frames, which its controller code reads later: blocked actions).
+local function padOn() return ns.gamepad and ns.gamepad.inUse and ns.gamepad.inUse() end
+
 function P.open(name)
   if not root or not P.enabled() then return end
   if name then page = name end
   -- Quick Sell's live checks run only while you look at Quick Sell (and the sniper waits for them)
   if page ~= "selling" and T().sellCheckActive() then T().stopSellChecks() end
-  if not panel then makePanel() end
+  if not panel then
+    makePanel()
+    -- the controller: D-pad between the page's buttons, A presses, LB/RB turn the Codex pages, the
+    -- right stick pages the list, B goes back to the auction house's own pages. The ticker keeps
+    -- moving, so it's left out.
+    if ticker then ticker.padSkipAll = true end
+    if ns.gamepad and ns.gamepad.attach then
+      ns.gamepad.attach(panel, { focusables = ns.gamepad.autoFocusables(panel), wheel = wheel,
+        onClose = function() P.close() end, onTab = function(d) P.turnPage(d) end })
+    end
+  end
   panel:Show()
   P.coverRoot()
   -- the auction house may raise a page's frames a moment after a tab switch
   ns.after(0.2, function() if P.shown() then P.coverRoot() end end)
   lightTabs(true)
   local deselect = PanelTemplates_DeselectTab
-  if type(deselect) == "function" and type(root.Tabs) == "table" then
+  if type(deselect) == "function" and type(root.Tabs) == "table" and not padOn() then
     for _, b in ipairs(root.Tabs) do pcall(deselect, b) end
   end
   P.refresh()
@@ -4172,12 +4216,35 @@ function P.lookUp(name)
   return true
 end
 
+-- LB/RB on the controller: the next or previous Codex page.
+function P.turnPage(d)
+  local at = 1
+  for i, pg in ipairs(P.PAGES) do if pg[1] == page then at = i end end
+  local n = #P.PAGES
+  P.open(P.PAGES[((at - 1 + (d or 1)) % n) + 1][1])
+end
+
+-- The key binding (CLICK LevelingCodexAHToggle:LeftButton): open or close the Codex pages while the
+-- auction house is open (the controller can't always reach the Codex tabs).
+function P.toggle()
+  if not (root and root.IsShown and root:IsShown()) then
+    ns.sayAs("auction", "open the auction house first.")
+    return
+  end
+  if P.shown() then P.close() else picked = true; P.open() end
+end
+do
+  local b = CreateFrame("Button", "LevelingCodexAHToggle", UIParent)
+  b:Hide()
+  b:SetScript("OnClick", function() P.toggle() end)
+end
+
 function P.close(clicked)
   if panel and panel:IsShown() then panel:Hide() end
   if T().sellCheckActive() then T().stopSellChecks() end
   lightTabs(false)
   local selectTab = PanelTemplates_SelectTab
-  if clicked and type(selectTab) == "function" and type(root) == "table" and type(root.Tabs) == "table" then
+  if clicked and type(selectTab) == "function" and type(root) == "table" and type(root.Tabs) == "table" and not padOn() then
     for _, b in ipairs(root.Tabs) do if b == clicked then pcall(selectTab, b) end end
   end
 end
@@ -4193,7 +4260,10 @@ function P.onShow(r)
     return
   end
   if #tabs == 0 then makeTabs() end
-  for _, tab in ipairs(tabs) do tab:Show() end
+  for _, tab in ipairs(tabs) do follow(tab); tab:Show() end
+  follow(rail)
+  follow(panel)
+  P.watchRoot()
   hookTabs()
   place()
   -- Auctionator and other add-ons add their tabs a moment later
@@ -4215,6 +4285,26 @@ end
 function P.onClose()
   reopen = panel ~= nil and panel:IsShown() and P.enabled()
   P.close()
+  -- they sit on UIParent: they don't hide with the auction house by themselves
+  for _, tab in ipairs(tabs) do tab:Hide() end
+  if rail then rail:Hide() end
+end
+
+-- While the auction house is open, check it's still shown (a missed AUCTION_HOUSE_CLOSED would leave
+-- the Codex tabs on screen). Our own frame's OnUpdate: no hook on Blizzard's frame.
+local watcher
+function P.watchRoot()
+  watcher = watcher or CreateFrame("Frame")
+  local since = 0
+  watcher:SetScript("OnUpdate", function(self, elapsed)
+    since = since + (tonumber(elapsed) or 0)
+    if since < 0.25 then return end
+    since = 0
+    if not (root and root.IsShown and root:IsShown()) then
+      self:SetScript("OnUpdate", nil)
+      P.onClose()
+    end
+  end)
 end
 
 function ns.auctionPanelDebugLines()

@@ -1,5 +1,14 @@
 # Leveling Codex
 
+## v0.38.14
+
+- **Controller support.**
+    - The quest step window works with the controller: bind "Controller: move into the quest step window" (Options > Keybindings > AddOns), press it, move between the buttons with the D-pad and press A. B hands the controller back to the game. The route and Find menus it opens work the same way.
+    - New bindings for Next quest step and Previous quest step, so you can step through the guide without opening anything.
+    - The Codex auction pages work with the controller: bind "Open or close the Codex auction pages", then use the D-pad and A on the page, LB and RB to turn the pages, the right stick to page through long lists, and B to go back to the auction house.
+    - New bindings for Buy on the vendor shopping card, Buy and Skip on the auction snipe pop-up, and Learn the planned talents.
+- **Fewer blocked-action pop-ups with the controller.** The Codex no longer places its frames inside Blizzard's windows (the auction house, the quest reward list), no longer changes the auction house's own tabs while the controller is on, and no longer opens or closes the game's Options from its own buttons while the controller is on (it tells you where to find the page instead).
+
 ## v0.38.13
 
 - **One look across the Codex.** The Loot tab is now bound like the Journey: leather under the page, tooled cards, the same red buttons and the same row of page ribbons (Upgrades, Compare, Tracked, Profiles) as the Journey's pages, in your theme's colours.

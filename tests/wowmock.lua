@@ -2255,6 +2255,11 @@ function GetInboxInvoiceInfo(i)
 end
 -- A millisecond clock, like the client's (the full scan reads rows within a time budget).
 function debugprofilestop() return os.clock() * 1000 end
+-- Blizzard's tab helpers: they write state onto the tab (the Codex must leave the auction house's
+-- own tabs alone with the controller UI on).
+function PanelTemplates_SelectTab(tab) tab._selectedState = "selected" end
+function PanelTemplates_DeselectTab(tab) tab._selectedState = "deselected" end
+
 function MOCK.openAuction()
   AuctionHouseFrame:Show()
   MOCK.event("AUCTION_HOUSE_SHOW")
@@ -2605,6 +2610,14 @@ local ALLOWED_GLOBALS = {
   ["BINDING_NAME_CLICK LevelingCodexStepToggle:LeftButton"] = true,
   ["BINDING_NAME_CLICK LevelingCodexJourneyAdd:LeftButton"] = true,
   ["BINDING_NAME_CLICK LevelingCodexEquipNow:LeftButton"] = true,
+  ["BINDING_NAME_CLICK LevelingCodexStepFocus:LeftButton"] = true,
+  ["BINDING_NAME_CLICK LevelingCodexStepNext:LeftButton"] = true,
+  ["BINDING_NAME_CLICK LevelingCodexStepBack:LeftButton"] = true,
+  ["BINDING_NAME_CLICK LevelingCodexAHToggle:LeftButton"] = true,
+  ["BINDING_NAME_CLICK LevelingCodexShopBuy:LeftButton"] = true,
+  ["BINDING_NAME_CLICK LevelingCodexSnipeBuy:LeftButton"] = true,
+  ["BINDING_NAME_CLICK LevelingCodexSnipeSkip:LeftButton"] = true,
+  ["BINDING_NAME_CLICK LevelingCodexTalentLearn:LeftButton"] = true,
   LevelingCodexQuests = true, LevelingCodexQuestViewer = true, LevelingCodexQuestArrow = true,
   -- made by the test scenarios, not the addon
   PlayerSpellsFrame = true, ClassTalentFrame = true, ToggleTalentFrame_Mock = true,

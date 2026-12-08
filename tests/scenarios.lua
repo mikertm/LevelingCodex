@@ -31,6 +31,22 @@ local function findButton(root, pred)
     local l = labelOf(b)
     if l and pred(l, b) then return b end
   end
+  -- the Codex's auction tabs and panel sit on UIParent beside the auction house (never inside it)
+  local P = root ~= nil and root == rawget(_G, "AuctionHouseFrame") and MOCK.ns and MOCK.ns.auctionPanel
+  if P and P.frames then
+    for _, f in ipairs(P.frames()) do
+      if f._shown then
+        if f._type == "Button" then
+          local l = labelOf(f)
+          if l and pred(l, f) then return f end
+        end
+        for _, b in ipairs(MOCK.buttons(f)) do
+          local l = labelOf(b)
+          if l and pred(l, b) then return b end
+        end
+      end
+    end
+  end
 end
 
 -- Tabs that sit in a group's strip (the tab under the window opens the group).
@@ -911,7 +927,7 @@ function S.questReward()
   MOCK.rewardChoices[2][3] = 1300
   MOCK.advance(0.6)
   local mark = _G.LevelingCodexRewardMark
-  check(mark and mark:IsShown() and mark:GetParent() == buttons[2], "a coin marks the best-selling choice")
+  check(mark and mark:IsShown() and mark.anchor == buttons[2] and mark:GetParent() == UIParent, "a coin marks the best-selling choice (on UIParent, anchored to it)")
   check(chatHas("Cloth Gloves sells for the most %(13s%)"), "chat names it with its price")
   check(not MOCK.questRewarded, "the Codex never picks the reward")
   MOCK.event("QUEST_FINISHED")
@@ -971,7 +987,7 @@ function S.questRewardSlowPrice()
   MOCK.rewardChoices[2][3] = 1300
   MOCK.advance(0.6)
   check(chatHas("Cloth Gloves sells for the most %(13s%)%.$"), "then names the best reward")
-  check(_G.LevelingCodexRewardMark:GetParent() == buttons[2], "and marks it")
+  check(_G.LevelingCodexRewardMark.anchor == buttons[2], "and marks it")
   MOCK.event("QUEST_FINISHED")
   MOCK.chat = {}
   MOCK.rewardChoices[2][3] = nil
@@ -979,7 +995,7 @@ function S.questRewardSlowPrice()
   MOCK.advance(5)
   check(chatHas("Mail Vest sells for the most %(4s 50c%), but the price of Cloth Gloves didn't load%."),
     "a price that never loads is named")
-  check(_G.LevelingCodexRewardMark:GetParent() == buttons[1], "the best known reward is marked")
+  check(_G.LevelingCodexRewardMark.anchor == buttons[1], "the best known reward is marked")
   check(rewardLines() == 1, "said once")
   MOCK.event("QUEST_FINISHED")
   MOCK.chat = {}
@@ -1004,7 +1020,7 @@ function S.questRewardButtons()
   MOCK.questChoices = 2
   MOCK.rewardChoices = { { "Mail Vest", 1, 450 }, { "Cloth Gloves", 1, 1300 } }
   MOCK.event("QUEST_COMPLETE")
-  check(_G.LevelingCodexRewardMark:GetParent() == frame.RewardButtons[3], "the second choice's own button is marked")
+  check(_G.LevelingCodexRewardMark.anchor == frame.RewardButtons[3], "the second choice's own button is marked")
 end
 
 function S.questMobTarget()
@@ -10085,6 +10101,63 @@ function S.padNavigation()
   MOCK.gamepadUI, MOCK.gamepad = nil, nil
 end
 
+-- The step window with the controller (Michael, 2026-12-08: "navigate to it like the other Blizzard
+-- windows, then use the D-pad to select the buttons"). It leaves the pad alone until you call it up
+-- with the binding (a window that kept the pad froze Forever's controller), then D-pad + A, and B
+-- (or the binding again) gives the pad back.
+function S.padStepWindow()
+  if not D() or not GamepadMode or not _G.LevelingCodexStepFocus then return end
+  MOCK.gamepadUI, MOCK.gamepad = true, true
+  local frame = _G.LevelingCodexQuestViewer
+  if frame then
+    check(not frame._gamepad, "the step window doesn't take the pad's buttons by itself")
+    check(not frame._padStick, "nor the sticks")
+  end
+  LevelingCodexStepFocus:Click()
+  frame = _G.LevelingCodexQuestViewer
+  if not (frame and frame:IsShown()) then MOCK.gamepadUI, MOCK.gamepad = nil, nil return end
+  check(frame._gamepad == true, "the binding hands the step window the pad")
+  check(not frame._padStick, "it never takes the sticks (the camera stays yours)")
+  check(LevelingCodexPadFocus and LevelingCodexPadFocus:IsShown(), "a button is highlighted")
+  local seen, labels = {}, {}
+  for _ = 1, 12 do
+    local t = LevelingCodexPadFocus.target
+    if t and not seen[t] then seen[t] = true; labels[#labels + 1] = t.codexLabel or "?" end
+    pad(frame, "PADDRIGHT")
+  end
+  for _ = 1, 6 do pad(frame, "PADDLEFT") end
+  local hasNext = false
+  local function isNext()
+    local t = LevelingCodexPadFocus.target
+    return t and (t.codexLabel == "Next" or t.codexLabel == "Skip")
+  end
+  for _ = 1, 8 do
+    if isNext() then hasNext = true break end
+    pad(frame, "PADDDOWN")
+    if isNext() then hasNext = true break end
+    pad(frame, "PADDLEFT")
+  end
+  check(hasNext, "the D-pad reaches Next step (" .. table.concat(labels, ", ") .. ")")
+  check(frame._padPropagate == false, "the D-pad stays in the window")
+  local before = MOCK.ns.quests and MOCK.ns.quests.current and MOCK.ns.quests.current()
+  pad(frame, "PAD1")
+  MOCK.advance(0.3)
+  local after = MOCK.ns.quests and MOCK.ns.quests.current and MOCK.ns.quests.current()
+  check(before == nil or after ~= before or frame:IsShown(), "A presses Next step")
+  MOCK.chat = {}; slash("debug")
+  check(chatHas("Codex navigation in LevelingCodexQuestViewer"), "debug names the step window")
+  pad(frame, "PAD2")
+  check(frame:IsShown(), "B leaves the window open")
+  check(not frame._gamepad and not LevelingCodexPadFocus:IsShown(), "and gives the pad back")
+  -- combat gives it back too
+  LevelingCodexStepFocus:Click()
+  check(frame._gamepad == true, "called up again")
+  MOCK.event("PLAYER_REGEN_DISABLED")
+  MOCK.event("PLAYER_REGEN_ENABLED")
+  check(not frame._gamepad, "combat gives the pad back for good")
+  MOCK.gamepadUI, MOCK.gamepad = nil, nil
+end
+
 -- Forever's controller UI on, but playing with the mouse: no outline until a pad button is pressed,
 -- and moving the mouse hides it again (Michael, 2026-12-03: a hard yellow box sat on Journey rows).
 function S.padMouseUser()
@@ -14478,6 +14551,51 @@ function S.auctionCoverBlizzard()
   MOCK.closeAuction()
 end
 
+-- The Codex auction pages with the controller: the binding opens them, the D-pad moves between
+-- their buttons, A presses, LB/RB turn the pages and B goes back to the auction house. The Codex's
+-- frames sit on UIParent (never inside the auction house) and never touch Blizzard's tabs.
+function S.auctionPad()
+  if MOCK.minimal or not GamepadMode then return end
+  S.login()
+  MOCK.gamepadUI, MOCK.gamepad = true, true
+  MOCK.openAuction()
+  MOCK.advance(2)
+  local panel = _G.LevelingCodexAHPanel
+  check(not (panel and panel:IsShown()), "the Codex pages wait to be called up")
+  for _, f in ipairs(MOCK.ns.auctionPanel.frames()) do
+    check(f:GetParent() == UIParent, "Codex frames sit on UIParent, not inside the auction house")
+  end
+  local selected = {}
+  for i, b in ipairs(AuctionHouseFrame.Tabs) do selected[i] = b._selectedState end
+  LevelingCodexAHToggle:Click()
+  panel = _G.LevelingCodexAHPanel
+  check(panel and panel:IsShown(), "the binding opens the Codex pages")
+  check(panel:GetParent() == UIParent, "the panel sits on UIParent")
+  check(panel._gamepad == true and panel._padPropagate ~= nil, "the pages take the pad")
+  check(LevelingCodexPadFocus and LevelingCodexPadFocus:IsShown(), "a button is highlighted")
+  local first = LevelingCodexPadFocus.target
+  pad(panel, "PADDDOWN")
+  check(LevelingCodexPadFocus.target ~= first, "the D-pad moves between buttons")
+  check(questText(panel, "AUCTION CODEX"), "the overview first")
+  pad(panel, "PADRSHOULDER")
+  check(questText(panel, "CODEX MARKET"), "RB turns to Market")
+  pad(panel, "PADLSHOULDER")
+  pad(panel, "PADLSHOULDER")
+  check(questText(panel, "CODEX SCAN"), "LB turns back past the first page to Scan")
+  check(LevelingCodexPadFocus:IsShown() and LevelingCodexPadFocus.target:IsShown(), "focus stays on a shown button after the page turns")
+  pad(panel, "PAD2")
+  check(not panel:IsShown(), "B closes the Codex pages")
+  for i, b in ipairs(AuctionHouseFrame.Tabs) do
+    check(b._selectedState == selected[i], "the auction house's own tabs were never touched")
+  end
+  MOCK.closeAuction()
+  MOCK.advance(0.5)
+  for _, f in ipairs(MOCK.ns.auctionPanel.frames()) do
+    check(not f:IsShown(), "the Codex tabs go with the auction house")
+  end
+  MOCK.gamepadUI, MOCK.gamepad = nil, nil
+end
+
 function S.auctionTools()
   local day = math.floor((1700000000 + math.floor(MOCK.time)) / 86400)
   LevelingCodexDB = LevelingCodexDB or {}
@@ -14554,7 +14672,7 @@ function S.auctionTools()
   local shopping = findButton(AuctionHouseFrame, function(l) return l == "Shopping" end)
   local crafting = findButton(AuctionHouseFrame, function(l) return l == "Crafting" end)
   local farms = findButton(AuctionHouseFrame, function(l) return l == "Farms" end)
-  check(market and deals and sell and scan and shopping and crafting and farms and deals:GetParent() == AuctionHouseFrame and market._points[1][2] == tabButton
+  check(market and deals and sell and scan and shopping and crafting and farms and deals:GetParent() == UIParent and market._points[1][2] == tabButton
     and deals._points[1][2] == market and shopping._points[1][2] == deals and crafting._points[1][2] == shopping
     and farms._points[1][2] == crafting and sell._points[1][2] == farms and scan._points[1][2] == sell,
     "Market, Deals, Shopping, Crafting, Farms, Quick Sell and Scan are tabs of their own after Codex")

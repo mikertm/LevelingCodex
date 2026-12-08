@@ -725,7 +725,12 @@ local function newPage(name, cat, main)
   return page
 end
 
+local function padOn() return ns.gamepad and ns.gamepad.inUse and ns.gamepad.inUse() end
+
+-- With Forever's controller UI on, the Codex never opens or closes Blizzard's panels from its own
+-- code (that ran the controller's focus code tainted: blocked actions).
 function O.closePanel()
+  if padOn() then return end
   for _, name in ipairs({ "SettingsPanel", "InterfaceOptionsFrame" }) do
     local f = _G[name]
     if f and f.IsShown and f:IsShown() and HideUIPanel then pcall(HideUIPanel, f) end
@@ -782,6 +787,10 @@ end
 function O.open(name)
   if InCombatLockdown and InCombatLockdown() then
     ns.say("the game's Options open after combat.")
+    return false
+  end
+  if padOn() then
+    ns.say("open the game's Options yourself (Esc > Options > AddOns > Leveling Codex): with the controller on, the Codex doesn't open Blizzard's panels.")
     return false
   end
   local page = O.pages[1]

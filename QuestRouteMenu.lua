@@ -72,6 +72,10 @@ local function build()
   menu.foot:SetWidth(WIDTH - 2 * PAD)
   menu.foot:SetJustifyH("LEFT")
   if ns.closeWithEsc then ns.closeWithEsc(menu) end
+  -- the controller: D-pad between the rows, A picks, B closes (it's opened on purpose and closes after a pick)
+  if ns.gamepad and ns.gamepad.attach then
+    ns.gamepad.attach(menu, { focusables = ns.gamepad.autoFocusables(menu) })
+  end
   RM.menu = menu
   return menu
 end
@@ -172,6 +176,7 @@ function RM.toggle(anchor)
   end
   menu:Show()
   RM.refresh()
+  if ns.gamepad then ns.gamepad.refresh(menu) end
   return true
 end
 

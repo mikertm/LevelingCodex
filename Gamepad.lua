@@ -285,9 +285,20 @@ end
 
 -- The right stick scrolls while it's tilted.
 local driver = CreateFrame("Frame")
+local WHEEL_GAP = 0.15 -- seconds between wheel steps while the stick is held (paged lists)
 local function stickUpdate(_, elapsed)
   local st = active and states[active]
-  local sc = st and st.stickY and math.abs(st.stickY) > 0.2 and st.opts.scroll
+  local tilted = st and st.stickY and math.abs(st.stickY) > 0.2
+  if tilted and not st.opts.scroll and st.opts.wheel and not inCombat() then
+    st.wheelWait = (st.wheelWait or 0) - (elapsed or 0)
+    if st.wheelWait <= 0 then
+      st.wheelWait = WHEEL_GAP
+      pcall(st.opts.wheel, st.stickY > 0 and 1 or -1)
+      G.refresh(active)
+    end
+    return
+  end
+  local sc = tilted and st.opts.scroll
   if not sc or inCombat() then driver:SetScript("OnUpdate", nil); return end
   local ok, off = pcall(sc.GetVerticalScroll, sc)
   local okR, range = pcall(sc.GetVerticalScrollRange, sc)
@@ -307,10 +318,20 @@ local function onStick(self, stick, _, y)
   end
 end
 
+local function wantsStick(st) return st.opts.scroll or st.opts.wheel end
+
 local function enter(f, st)
   active, st.used = f, true
-  if f.EnableGamePadStick then pcall(f.EnableGamePadStick, f, true) end
-  if f.HasScript and select(2, pcall(f.HasScript, f, "OnGamePadStick")) then f:SetScript("OnGamePadStick", onStick) end
+  -- a frame you call up yourself (the step window) takes the pad's buttons only while you're in it:
+  -- one that kept them while you played froze Forever's controller
+  if st.opts.manual and f.EnableGamePadButton then
+    pcall(f.EnableGamePadButton, f, true)
+    propagate(f, true)
+  end
+  if wantsStick(st) then
+    if f.EnableGamePadStick then pcall(f.EnableGamePadStick, f, true) end
+    if f.HasScript and select(2, pcall(f.HasScript, f, "OnGamePadStick")) then f:SetScript("OnGamePadStick", onStick) end
+  end
   local keep = st.keep
   st.keep = nil
   if keep then refocus(f, st, keep.x, keep.y) else refocus(f, st) end
@@ -321,8 +342,12 @@ local function leave(f, st)
   if not inCombat() then padLive = false end
   hideHighlight(f)
   st.focus, st.stickY = nil, nil
-  if f.EnableGamePadStick and not inCombat() then pcall(f.EnableGamePadStick, f, false) end
+  if wantsStick(st) and f.EnableGamePadStick and not inCombat() then pcall(f.EnableGamePadStick, f, false) end
   propagate(f, true)
+  if st.opts.manual then
+    st.engaged = nil
+    if f.EnableGamePadButton and not inCombat() then pcall(f.EnableGamePadButton, f, false) end
+  end
 end
 
 -- Re-read the frame's pieces after a redraw.
@@ -343,10 +368,10 @@ end
 local function pick()
   if inCombat() then return end
   local nextFrame, order
-  if G.inUse() then
-    for f, st in pairs(states) do
-      if st.order and (not order or st.order > order) then nextFrame, order = f, st.order end
-    end
+  local pad = G.inUse()
+  for f, st in pairs(states) do
+    local can = st.order and (st.opts.manual and st.engaged or (pad and not st.opts.manual))
+    if can and (not order or st.order > order) then nextFrame, order = f, st.order end
   end
   if nextFrame == active then return end
   pause()
@@ -375,7 +400,9 @@ local function onButton(self, button)
     return
   end
   if close then
-    self:Hide()
+    if st.opts.onClose then pcall(st.opts.onClose, self)
+    elseif st.opts.manual then leave(self, st); pick()
+    else self:Hide() end
   elseif tab then
     st.opts.onTab(button == "PADLSHOULDER" and -1 or 1)
   elseif dir then
@@ -398,7 +425,7 @@ function G.attach(f, opts)
   end
   if f.EnableGamePadButton and f.SetPropagateGamePadInput and f.HasScript
       and pcall(f.HasScript, f, "OnGamePadButtonDown")
-      and pcall(f.EnableGamePadButton, f, true) and pcall(f.SetPropagateGamePadInput, f, true) then
+      and pcall(f.EnableGamePadButton, f, not st.opts.manual) and pcall(f.SetPropagateGamePadInput, f, true) then
     propagating[f] = true
     f:SetScript("OnGamePadButtonDown", onButton)
   end
@@ -409,7 +436,7 @@ function G.attach(f, opts)
   end)
   f:HookScript("OnHide", function(self)
     local st = states[self]
-    st.order, st.keep = nil, nil
+    st.order, st.keep, st.engaged = nil, nil, nil
     if self == active then
       leave(self, st)
       pick()
@@ -419,9 +446,133 @@ function G.attach(f, opts)
   end)
 end
 
+-- A manual frame (the step window): call it up with a key binding, leave it with B, the binding
+-- again or combat. -> true when it took the controller.
+function G.engage(f)
+  local st = states[f]
+  if not st or inCombat() or not shown(f) then return false end
+  st.engaged = true
+  showOrder = showOrder + 1
+  st.order = showOrder
+  padLive = true
+  pick()
+  return active == f
+end
+
+function G.release(f)
+  local st = states[f]
+  if not st or active ~= f then
+    if st then st.engaged = nil end
+    return
+  end
+  leave(f, st)
+  pick()
+end
+
+function G.toggle(f)
+  if active == f then G.release(f); return false end
+  return G.engage(f)
+end
+
+function G.isActive(f) return f ~= nil and active == f end
+
+-- Every shown, clickable piece under f (buttons, check boxes, edit boxes), at its place in f, for a
+-- frame without a scroll frame. skip(piece) or piece.padSkip leaves one out; a frame with padSkipAll
+-- leaves out everything under it (a ticker that keeps moving).
+function G.autoFocusables(f, skip)
+  return function()
+    local out = {}
+    local fl, ft = f:GetLeft(), f:GetTop()
+    local fs = f.GetEffectiveScale and f:GetEffectiveScale() or 1
+    if not (fl and ft) or not fs or fs <= 0 then return out end
+    local seen = 0
+    local function walk(parent, depth)
+      local ok, kids = pcall(function() return { parent:GetChildren() } end)
+      if not ok then return end
+      for _, k in ipairs(kids) do
+        seen = seen + 1
+        if seen > 3000 then return end
+        if shown(k) and not k.padSkipAll and not (skip and skip(k)) then
+          local kind = k.GetObjectType and k:GetObjectType()
+          local clickable = (kind == "Button" or kind == "CheckButton") and k.GetScript
+            and (k:GetScript("OnClick") ~= nil) and not k.padSkip
+          local edit = kind == "EditBox" and not k.padSkip
+          if clickable or edit then
+            local mouseOk = true
+            if k.IsMouseEnabled then
+              local okM, on = pcall(k.IsMouseEnabled, k)
+              mouseOk = not okM or on
+            end
+            local l, b, r, t = k:GetLeft(), k:GetBottom(), k:GetRight(), k:GetTop()
+            if mouseOk and l and b and r and t and r > l and t > b then
+              local ks = k.GetEffectiveScale and k:GetEffectiveScale() or fs
+              local x = ((l + r) / 2 * ks - fl * fs) / fs
+              local y = (ft * fs - (t + b) / 2 * ks) / fs
+              out[#out + 1] = { frame = k, x = x, y = y, fixed = true }
+            end
+          end
+          if depth < 8 then walk(k, depth + 1) end
+        end
+      end
+    end
+    walk(f, 1)
+    -- No usable layout (every piece at one spot: a client that hasn't laid the frame out yet): place
+    -- them from their anchors instead (a piece's own padX/padY wins).
+    local sameX, sameY = #out > 1, #out > 1
+    for i = 2, #out do
+      if out[i].x ~= out[1].x then sameX = false end
+      if out[i].y ~= out[1].y then sameY = false end
+    end
+    local same = sameX or sameY
+    for _, it in ipairs(out) do
+      if it.frame.padX and it.frame.padY then it.x, it.y = it.frame.padX, it.frame.padY
+      elseif same then
+        local x, y = G.anchorSpot(it.frame, f)
+        if x then it.x, it.y = x, y end
+      end
+    end
+    return out
+  end
+end
+
+-- Where a piece sits in f from its anchor chain (its centre, y down), or nil.
+local FX = { LEFT = 0, TOPLEFT = 0, BOTTOMLEFT = 0, RIGHT = 1, TOPRIGHT = 1, BOTTOMRIGHT = 1 }
+local FY = { TOP = 0, TOPLEFT = 0, TOPRIGHT = 0, BOTTOM = 1, BOTTOMLEFT = 1, BOTTOMRIGHT = 1 }
+local function size(fr)
+  local okW, w = pcall(fr.GetWidth, fr)
+  local okH, h = pcall(fr.GetHeight, fr)
+  return okW and tonumber(w) or 0, okH and tonumber(h) or 0
+end
+function G.anchorSpot(k, f)
+  local function topLeft(fr, hops)
+    if fr == f then return 0, 0 end
+    if hops > 8 or not fr.GetPoint then return end
+    local ok, point, rel, relPoint, x, y = pcall(fr.GetPoint, fr, 1)
+    if not ok or not point then return end
+    if type(rel) == "string" then rel = _G[rel] end
+    rel = rel or (fr.GetParent and fr:GetParent())
+    if not rel then return end
+    local rl, rt = topLeft(rel, hops + 1)
+    if not rl then return end
+    local rw, rh = size(rel)
+    local w, h = size(fr)
+    relPoint = relPoint or point
+    local ax = rl + (FX[relPoint] or 0.5) * rw + (tonumber(x) or 0)
+    local ay = rt + (FY[relPoint] or 0.5) * rh - (tonumber(y) or 0)
+    return ax - (FX[point] or 0.5) * w, ay - (FY[point] or 0.5) * h
+  end
+  local l, t = topLeft(k, 0)
+  if not l then return end
+  local w, h = size(k)
+  return l + w / 2, t + h / 2
+end
+
 function G.debugLines()
   local st = main and states[main]
-  if active then return { "controller: Codex navigation" } end
+  if active then
+    local name = active.GetName and active:GetName()
+    return { "controller: Codex navigation" .. (name and active ~= main and (" in " .. name) or "") }
+  end
   if st and st.used and not shown(main) then
     return { "controller: Codex navigation (when the Codex was last open)" }
   end

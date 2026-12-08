@@ -928,3 +928,10 @@ function ns.startTalentGuide()
     end
   end)
 end
+
+-- The key binding's button (CLICK LevelingCodexTalentLearn:LeftButton): Learn talents from a pad.
+do
+  local b = CreateFrame("Button", "LevelingCodexTalentLearn", UIParent)
+  b:Hide()
+  b:SetScript("OnClick", function() ns.talentLearn() end)
+end

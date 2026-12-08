@@ -19,4 +19,18 @@
   <Binding name="CLICK LevelingCodexJourneyAdd:LeftButton" category="ADDONS"/>
   <!-- Equips the gear upgrade the Codex suggests from your bags (Equip on the upgrade card). -->
   <Binding name="CLICK LevelingCodexEquipNow:LeftButton" category="ADDONS"/>
+  <!-- Controller: moves the D-pad focus into the quest step window (A presses a button, B leaves). -->
+  <Binding name="CLICK LevelingCodexStepFocus:LeftButton" category="ADDONS"/>
+  <!-- Next step / previous step on the quest step window. -->
+  <Binding name="CLICK LevelingCodexStepNext:LeftButton" category="ADDONS"/>
+  <Binding name="CLICK LevelingCodexStepBack:LeftButton" category="ADDONS"/>
+  <!-- Opens or closes the Codex pages while the auction house is open. -->
+  <Binding name="CLICK LevelingCodexAHToggle:LeftButton" category="ADDONS"/>
+  <!-- Buy on the vendor's shopping card. -->
+  <Binding name="CLICK LevelingCodexShopBuy:LeftButton" category="ADDONS"/>
+  <!-- Buy or Skip on the snipe pop-up at the auction house. -->
+  <Binding name="CLICK LevelingCodexSnipeBuy:LeftButton" category="ADDONS"/>
+  <Binding name="CLICK LevelingCodexSnipeSkip:LeftButton" category="ADDONS"/>
+  <!-- Learn talents on the talent hint card. -->
+  <Binding name="CLICK LevelingCodexTalentLearn:LeftButton" category="ADDONS"/>
 </Bindings>

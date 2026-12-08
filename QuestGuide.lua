@@ -251,6 +251,12 @@ local function makeViewer()
     if not painting and not dismissed then ns.questRefresh() end
   end)
   viewer:Hide()
+  -- The controller: the window takes the pad only after you call it up (Focus the step window, a key
+  -- binding), and gives it back with B, the binding again or combat. Never on its own: a window that
+  -- kept the pad's buttons while you played froze Forever's controller (Gamepad.lua's manual mode).
+  if ns.gamepad and ns.gamepad.attach then
+    ns.gamepad.attach(viewer, { manual = true, focusables = ns.gamepad.autoFocusables(viewer) })
+  end
   place()
   flatBackground = viewer:CreateTexture(nil, "BACKGROUND")
   flatBackground:SetAllPoints()
@@ -2792,6 +2798,7 @@ function ns.questRefresh()
     ns.skinSupport.fonts(viewer) -- the theme's fonts, for rows made this time too (each string once)
     viewer:Show()
     painting = false
+    if ns.gamepad then ns.gamepad.refresh(viewer) end
   elseif viewer and viewer:IsShown() then
     painting = true
     viewer:Hide()
@@ -2933,6 +2940,34 @@ do
   local b = CreateFrame("Button", "LevelingCodexStepToggle", UIParent)
   b:Hide()
   b:SetScript("OnClick", function() ns.toggleQuestViewer() end)
+end
+
+-- The key binding's button (CLICK LevelingCodexStepFocus:LeftButton): move the controller into the
+-- step window (D-pad between its buttons, A presses, B leaves), showing it first when it's hidden.
+function ns.focusQuestViewer()
+  if InCombatLockdown and InCombatLockdown() then
+    ns.sayAs("quests", "the step window takes the controller after combat.")
+    return false
+  end
+  if not (viewer and viewer:IsShown()) then ns.showQuestViewer() end
+  if not (viewer and viewer:IsShown()) then ns.openQuestRoute(); return false end
+  if not ns.gamepad then return false end
+  return ns.gamepad.toggle(viewer)
+end
+do
+  local b = CreateFrame("Button", "LevelingCodexStepFocus", UIParent)
+  b:Hide()
+  b:SetScript("OnClick", function() ns.focusQuestViewer() end)
+  -- Next step and Back without the window's focus
+  local nb = CreateFrame("Button", "LevelingCodexStepNext", UIParent)
+  nb:Hide()
+  nb:SetScript("OnClick", function()
+    local row = Q.current()
+    if row then ns.moveQuestStep(false, row.step.optionalBoss) end
+  end)
+  local bb = CreateFrame("Button", "LevelingCodexStepBack", UIParent)
+  bb:Hide()
+  bb:SetScript("OnClick", function() ns.moveQuestStep(true) end)
 end
 
 -- /codex resync and Quests > Step > Find my place.
@@ -3180,13 +3215,23 @@ local function markReward(run, reads)
   end
   seen.result = "marked " .. row.name .. " on " .. Q.plain(try(button.GetName, button) or "an unnamed button")
   if not rewardMark then
-    rewardMark = CreateFrame("Frame", "LevelingCodexRewardMark", button)
+    -- on UIParent, anchored to the reward: Forever's controller UI walks the quest window's own
+    -- children, and a Codex frame among them could run its code tainted
+    rewardMark = CreateFrame("Frame", "LevelingCodexRewardMark", UIParent)
     rewardMark:SetSize(18, 18)
+    try(rewardMark.EnableMouse, rewardMark, false)
+    -- gone with the reward button (QUEST_FINISHED hides it too)
+    rewardMark:SetScript("OnUpdate", function(self)
+      local b = self.anchor
+      if not (b and b.IsVisible and b:IsVisible()) then self:Hide() end
+    end)
     rewardMark.icon = rewardMark:CreateTexture(nil, "OVERLAY")
     rewardMark.icon:SetAllPoints()
     ns.setIcon(rewardMark.icon, "INV_Misc_Coin_02")
   end
-  rewardMark:SetParent(button)
+  rewardMark.anchor = button
+  local okS, strata = pcall(button.GetFrameStrata, button)
+  if okS and strata then rewardMark:SetFrameStrata(strata) end
   rewardMark:ClearAllPoints()
   rewardMark:SetPoint("TOPLEFT", button, "TOPLEFT", -4, 4)
   rewardMark:SetFrameLevel((tonumber(try(button.GetFrameLevel, button)) or 1) + 5)
