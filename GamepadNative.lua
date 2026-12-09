@@ -32,7 +32,8 @@ ns.padNative = N
 
 local recs, order = {}, {} -- frame -> { frame, kind, onClose, registered, focused, dirty, focusNext, leaveNext, left }
 local fight = false        -- between PLAYER_REGEN_DISABLED and PLAYER_REGEN_ENABLED
-local lastFocus            -- the window Blizzard's focus was on at the last tick (nil = the game)
+local lastFocus            -- the window Blizzard's focus was on last frame (nil = the game)
+local busy = 0             -- our own manager calls under way (their focus moves are ours)
 N.stats = { joins = 0, leaves = 0, refused = 0, last = nil }
 
 local function mgr()
@@ -85,7 +86,9 @@ end
 local function call(what, f, ...)
   local m = mgr()
   if not m or restricted() then return false end
+  busy = busy + 1
   local ok, err = pcall(m[what], m, f, ...)
+  busy = busy - 1
   if not ok then
     N.stats.refused = N.stats.refused + 1
     N.stats.last = what .. " refused: " .. tostring(err)
@@ -119,12 +122,12 @@ end
 
 local function leave(rec)
   if not rec.registered then return true end
+  -- going back to the side window it was opened from is wanted (see the focus guard)
+  if rec.from then lastFocus = rec.from end
   if not call("FrameHidden", rec.frame) then return false end
   rec.registered, rec.focused = false, false
   N.stats.leaves = N.stats.leaves + 1
   forgetPanel(rec.frame)
-  -- going back to the side window it was opened from is wanted (see the focus guard in tick)
-  if rec.from then lastFocus = rec.from end
   -- Blizzard focuses the first window left: when only our side windows are left (a Codex window
   -- closed over the step window), they leave too, so the controller goes back to the game as it
   -- would without them
@@ -138,6 +141,10 @@ local function leave(rec)
       for _, f in ipairs({ unpack(list) }) do leave(recs[f]) end
     end
   end
+  -- Blizzard moved the focus while our own call ran (the guard waits for that): check it now
+  local cur = m and m.isUIFocused == true and m.focusedFrame
+  local crec = cur and recs[cur]
+  if crec and crec ~= rec and N.unwanted and N.unwanted(crec) then leave(crec) end
   rec.from = nil
   return true
 end
@@ -145,6 +152,42 @@ end
 -- Every window out of the list (combat coming, the setting turned off).
 function N.leaveAll()
   for _, rec in ipairs(order) do leave(rec) end
+end
+
+-- Focus guard (Michael, 2026-12-09): closing a window hands Blizzard's focus to the first one left
+-- in the list, which was often the step window. A side window only keeps the focus when you moved
+-- into it (L2/R2, the binding, back from a menu it opened): when the window that had the focus is
+-- gone from the list, the side window steps out at once (the game gets the controller back when
+-- nothing else is open) and rejoins quietly while another window is focused.
+local function unwanted(rec)
+  local m = mgr()
+  if busy > 0 or not m or rec.kind ~= "side" or not rec.registered then return false end
+  if not lastFocus or lastFocus == rec.frame then return false end
+  for _, f in ipairs(type(m.shownFrames) == "table" and m.shownFrames or {}) do
+    if f == lastFocus then return false end
+  end
+  return true
+end
+N.unwanted = unwanted
+
+-- Blizzard calls a window's FocusGamepad as it moves the focus there, before anything is drawn:
+-- an unwanted focus leaves from inside that call, so the cursor never shows on the step window.
+local function focused(rec)
+  rec.focused = true
+  if N.on() and not restricted() and unwanted(rec) then
+    N.stats.guarded = (N.stats.guarded or 0) + 1
+    leave(rec)
+  end
+end
+
+-- Every frame: the guard again (in case the callback came too early), then the focus as it is now.
+local function watch()
+  local m = mgr()
+  if not m then return end
+  local cur = m.isUIFocused == true and m.focusedFrame or nil
+  local rec = cur and recs[cur]
+  if rec and not restricted() and unwanted(rec) then leave(rec) end
+  lastFocus = m.isUIFocused == true and m.focusedFrame or nil
 end
 
 local driver = CreateFrame("Frame")
@@ -161,21 +204,6 @@ local function tick()
   end
   if restricted() then return end
   local m = mgr()
-  -- focus guard (Michael, 2026-12-09): closing a window hands Blizzard's focus to the first one
-  -- left in the list, which was often the step window. A side window only keeps the focus when
-  -- you moved into it (L2/R2, the binding, back from a menu it opened): when the window that had
-  -- the focus is gone from the list, the side window steps out (the game gets the controller back
-  -- when nothing else is open) and rejoins quietly below while another window is focused.
-  local cur = m and m.isUIFocused == true and m.focusedFrame or nil
-  local crec = cur and recs[cur]
-  if crec and crec.kind == "side" and crec.registered and lastFocus and lastFocus ~= cur then
-    local still = false
-    for _, f in ipairs(type(m.shownFrames) == "table" and m.shownFrames or {}) do
-      if f == lastFocus then still = true end
-    end
-    if not still then leave(crec) end
-  end
-  lastFocus = m and m.isUIFocused == true and m.focusedFrame or nil
   for _, rec in ipairs(order) do
     local f = rec.frame
     local open = shown(f)
@@ -207,6 +235,7 @@ local function tick()
   end
 end
 driver:SetScript("OnUpdate", function(_, elapsed)
+  if #order > 0 and N.on() then watch() end
   since = since + (tonumber(elapsed) or 0)
   if since < 0.1 or #order == 0 then return end
   since = 0
@@ -225,7 +254,7 @@ function N.add(f, kind, onClose)
     if rec.kind == "side" then rec.leaveNext = true else rec.closeNext = true end
     return true
   end
-  f.FocusGamepad = function() rec.focused = true end
+  f.FocusGamepad = function() focused(rec) end
   f.UnfocusGamepad = function() rec.focused = false end
   if rec.kind == "window" and f.HookScript then
     f:HookScript("OnShow", function() if N.on() then rec.focusNext = true end end)
@@ -276,7 +305,7 @@ function N.debugLines()
     end
   end
   local out = { head, "  in the cycle: " .. (#names > 0 and table.concat(names, ", ") or "none")
-    .. "; joined " .. N.stats.joins .. ", left " .. N.stats.leaves .. ", refused " .. N.stats.refused }
+    .. "; joined " .. N.stats.joins .. ", left " .. N.stats.leaves .. ", refused " .. N.stats.refused .. ", focus handed on " .. (N.stats.guarded or 0) }
   if N.stats.last then out[#out + 1] = "  last refusal: " .. N.stats.last end
   return out
 end
