@@ -843,9 +843,21 @@ local function render()
   local canvasWidth, viewport = root.canvasSize()
   local V = K.view(root, PAGE_X, 0, canvasWidth - PAGE_X)
 
-  local counts, kinds = {}, {}
-  local found, total = B.search(state.query, state.cat, state.usable, state.sort, counts,
-    { kind = state.kind, bags = state.bags, priced = state.priced, kinds = kinds })
+  -- the same filters give the same list: a redraw (a click on a row, the scroll) doesn't search the
+  -- 2,000 items again (14 ms); the bag filter always does, bags change without a search
+  local A = ns.auction
+  local memoKey = not state.bags and table.concat({ tostring(state.query), tostring(state.cat), tostring(state.usable),
+    tostring(state.sort), tostring(state.kind), tostring(state.priced), tostring(A and A.version), tostring(playerLevel()) }, "\31")
+  local memo = B.searchMemo
+  local counts, kinds, found, total
+  if memoKey and memo and memo.key == memoKey then
+    counts, kinds, found, total = memo.counts, memo.kinds, memo.found, memo.total
+  else
+    counts, kinds = {}, {}
+    found, total = B.search(state.query, state.cat, state.usable, state.sort, counts,
+      { kind = state.kind, bags = state.bags, priced = state.priced, kinds = kinds })
+    B.searchMemo = memoKey and { key = memoKey, counts = counts, kinds = kinds, found = found, total = total } or nil
+  end
   -- a chosen item the list no longer shows is let go once the filters change (it read as part of
   -- the list); one picked from SIMILAR ITEMS stays while the filters are the same
   if state.selected then

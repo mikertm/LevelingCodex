@@ -2568,6 +2568,7 @@ local function paintBar(row)
 end
 
 function ns.questRefresh()
+  if Q.busy() then return end -- the route is being planned in slices: its end redraws
   local row, i, suggestion, sec
   if Q.guideEnabled() then
     row, i = Q.current()

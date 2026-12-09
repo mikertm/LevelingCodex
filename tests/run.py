@@ -188,6 +188,9 @@ def new_state(cls, minimal, files, pre=None, noart=False):
         err = lua.eval(b"function(p) return MOCK.try(MOCK.loadFile, p) end")(lua_path(f).encode())
         if err:
             return lua, "load %s: %s" % (os.path.basename(f), err.decode("utf-8", "replace"))
+    # the route plan runs whole in one slice, so a scenario sees it right after the event
+    # (scenario questSlicedPlan sets its own slice)
+    lua.execute(b"if MOCK.ns.quests then MOCK.ns.quests.SLICE_MS = 1e9 end")
     return lua, None
 
 
@@ -1260,7 +1263,7 @@ def main():
                              "questCarriedTurninNotTaken", "questCarriedTurninCarried",
                              "questStepTypes", "questTrainStep", "questTrainVisit", "questTrainPassed", "questPrereqPassed", "questBuyItems", "questBuyUsedUp", "questBuyNotSkipped", "questUiHidden", "questFreshProgress", "arrowMove", "arrowArrival", "arrowColor", "minimapPins", "minimapRoute", "minimapPath", "guideRowsLong", "guideRowsFade", "worldMapPins", "worldMapLine", "guideRewards", "questDuskwoodFlanks", "stepProgress", "stepPolish", "questTabViews", "questWaypoints", "questWindowExtras",
                              "questArrowTimes", "questTracker", "questSetup", "questPreviewAhead", "questDanger", "questParty", "questPartySync", "questPartyGoal", "questPartyChat", "questPartyChatSteps", "questPartyHeartbeat", "questPartyTab", "questPartyShare", "questPartyCatchUp", "questPartyTogether", "questPartySurnames",
-                             "questFlightPlan", "questTravelHearth", "serviceFinder", "questFlightLearn", "questFlightGap", "questFlightZone", "questBoatNotNeeded", "questTeleportArrival", "questFlightHub", "questFlightBack", "questFlightMorbent", "questNearOtherMap", "questKodoRoundupAccept", "questFavorForKrazek", "repGuides", "repKillBurst", "questTurninBurst", "questKillNoRecalc", "questTurninOnce", "holidayGuides", "questStayInDesolace", "questStayInDesolaceLogin", "questLoginSameChapter", "questRouteMenu", "questPlaceRestore", "questPlaceShifted", "questPlaceResync", "questArrowInsideZone", "questRoadPassed",
+                             "questFlightPlan", "questTravelHearth", "serviceFinder", "questFlightLearn", "questFlightGap", "questFlightZone", "questBoatNotNeeded", "questTeleportArrival", "questFlightHub", "questFlightBack", "questFlightMorbent", "questNearOtherMap", "questKodoRoundupAccept", "questFavorForKrazek", "repGuides", "repKillBurst", "questTurninBurst", "questKillNoRecalc", "questTurninOnce", "questSlicedPlan", "holidayGuides", "questStayInDesolace", "questStayInDesolaceLogin", "questLoginSameChapter", "questRouteMenu", "questPlaceRestore", "questPlaceShifted", "questPlaceResync", "questArrowInsideZone", "questRoadPassed",
                              "questDarkshireStranglethornHandoff", "questDarkshirePantherSuggestion", "questDarkshireSouthshorePreview", "questDungeonChoice",
                              "questBossSteps", "dungeonFocusShare", "dungeonBossRoles", "questStockadeBossGuide", "questDungeonEncounterGuides",
                              "questEntrancePath", "questPathIndoors", "questEliteAsk", "questEliteInLog", "questEliteModes",

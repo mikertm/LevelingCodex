@@ -22640,6 +22640,60 @@ function S.questTurninOnce()
   check(Q.log(627) ~= nil, "taken again, it is in the log")
 end
 
+-- The route plan after a quest event runs over several frames (no hitch): the step window keeps the
+-- last plan until it ends, a newer event starts it over, and the result is the plan run whole.
+function S.questSlicedPlan()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 37, 1434, 27.0, 77.3
+  MOCK.questLog = { { questID = 627, isComplete = true, objectives = {} } }
+  S.login()
+  MOCK.advance(5)
+  local Q = MOCK.ns.quests
+  local function key() local row = Q.current(); return row and row.key end
+  local before = key()
+  Q.SLICE_MS = 0
+  local slices = Q.slices or 0
+  MOCK.questDone[627] = true
+  MOCK.event("QUEST_TURNED_IN", 627, 3900, 0)
+  check(Q.busy(), "the plan goes on in later frames")
+  check(key() == before, "the step stays on the last plan meanwhile")
+  MOCK.questLog = {}
+  MOCK.event("QUEST_REMOVED", 627)
+  MOCK.event("QUEST_LOG_UPDATE")
+  local frames = 0
+  while Q.busy() and frames < 3000 do frames = frames + 1; MOCK.advance(0.01, 0.01) end
+  check(not Q.busy(), "the plan ends, a slice a frame: " .. frames)
+  check((Q.slices or 0) > slices + 3, "in several slices: " .. ((Q.slices or 0) - slices))
+  local sliced = key()
+  local function lists() local _, _, m, _, _, r = Q.rows(); return #m, #r end
+  local missed, ready = lists()
+  Q.SLICE_MS = 1e9
+  Q.update()
+  check(key() == sliced, "the sliced plan's step is the whole plan's: " .. tostring(sliced) .. " / " .. tostring(key()))
+  local m2, r2 = lists()
+  check(m2 == missed and r2 == ready, "and its missed and ready lists")
+  -- a click while a plan runs finishes it first
+  Q.SLICE_MS = 0
+  MOCK.questLog = { { questID = 628, objectives = { { text = "x 0/5", numFulfilled = 0, numRequired = 5 } } } }
+  MOCK.event("QUEST_ACCEPTED", 1, 628)
+  check(Q.busy(), "an accept is planned in slices too")
+  Q.SLICE_MS = 1e9
+  local ok = pcall(Q.next)
+  check(ok and not Q.busy(), "Next finishes the plan at once")
+  MOCK.advance(1)
+  -- Next and Back are planned in slices too, and Back still returns to the step Next left
+  local function settle() local n = 0; while Q.busy() and n < 3000 do n = n + 1; MOCK.advance(0.01, 0.01) end end
+  Q.SLICE_MS = 0
+  local at = key()
+  Q.next()
+  check(Q.busy(), "Next plans in slices")
+  settle()
+  check(key() ~= at, "Next moved on: " .. tostring(at))
+  Q.back()
+  settle()
+  check(key() == at, "Back returns to the step: " .. tostring(at) .. " / " .. tostring(key()))
+  Q.SLICE_MS = 1e9
+end
+
 function S.questTurninBurst()
   MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 37, 1434, 27.0, 77.3
   MOCK.questLog = { { questID = 627, isComplete = true, objectives = {} } }

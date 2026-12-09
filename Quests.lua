@@ -1016,6 +1016,21 @@ local function catchup(skips)
   return needed, deferred, cut
 end
 
+-- Route planning in slices (2026-12-09: no hitch on quest events). After a quest event the route plan
+-- runs as a coroutine (`job`) that hands the frame back once it has used Q.SLICE_MS of it, and goes on
+-- next frame: the plan's ~6,400 rows took 25-30 ms in one go. Until it ends the step window keeps the
+-- last plan (index, missed and ready change only at its end) and doesn't redraw; a newer update
+-- replaces it, a plain calculate() finishes it at once. Without debugprofilestop it runs whole.
+Q.SLICE_MS = 3
+Q.SLICE_WAIT = 0.5 -- an update replaced again and again runs whole once it has waited this long
+local job, jobTail, jobAt
+local function slice(i)
+  if job and i % 64 == 0 and coroutine.running() == job and debugprofilestop() - jobAt > Q.SLICE_MS then
+    Q.slices = (Q.slices or 0) + 1
+    coroutine.yield()
+  end
+end
+
 -- Catch-up without a saved position: a quest you never picked up counts as
 -- passed (Missed quests) once you have turned in a quest the route picks up after it in the
 -- same section, unless a quest still ahead of you needs it. Walking the route backwards sees
@@ -1039,6 +1054,7 @@ local function markPassed()
   end
   local owner = Q.questOwner
   for i = #steps, 1, -1 do
+    slice(i)
     local row = steps[i]
     local s, sec = row.step, row.section
     if not sec.side and row.state == "pending" and progress[sec] then
@@ -1087,6 +1103,7 @@ local function markGrey(grey)
     end
   end
   for i = #steps, 1, -1 do
+    slice(i)
     local row = steps[i]
     local s = row.step
     if not row.section.side and s.quest and (row.state == "pending" or row.state == "deferred") then
@@ -1248,7 +1265,7 @@ end
 
 local chainChapter -- set after followSection: a chapter that just ended moves on to the route's next one
 local lastMain -- the chapter of the last main step shown (only a chapter that was being played chains on)
-local function calculate()
+local function plan()
   errandReadiness()
   if review and sideHidden(steps[review].section) then review = nil end
   if sideSection and sideHidden(sideSection) then leaveSide() end
@@ -1256,6 +1273,7 @@ local function calculate()
   if Q.inFlight() then x, y = nil, nil end
   local later, laterSeen = {}, {}
   for i = #steps, 1, -1 do
+    slice(i)
     local row = steps[i]
     later[i] = laterSeen[row.section]
     local done = gameDone(row.step) -- kept for state() below (the log doesn't change in between)
@@ -1266,9 +1284,10 @@ local function calculate()
   local needed, deferred, cut = catchup(skips)
   local fromSection = resumeAt and steps[resumeAt].section or selected
   local grey = greyRange()
-  index, missed, ready = nil, {}, {}
+  local newMissed, newReady = {}, {} -- index, missed and ready change together at the plan's end
   local pickupState = {} -- quest -> the state of its first leveling pickup this pass
   for i, row in ipairs(steps) do
+    slice(i)
     if row.section == fromSection then reached = true end
     local blocked = blockedQuests
     if row.section.side or row.section.alternate then
@@ -1357,6 +1376,7 @@ local function calculate()
     end
   end
   for i, row in ipairs(steps) do
+    slice(i)
     if row.section == fromSection then reached = true end
     local s = row.step
     local entry = s.quest and log[s.quest]
@@ -1384,7 +1404,7 @@ local function calculate()
     end
     if s.type == "turnin" and entry and entry.ready and not turnedIn[s.quest] and row.state ~= "filtered"
         and not readySeen[s.quest] then
-      ready[#ready + 1] = row
+      newReady[#newReady + 1] = row
       readySeen[s.quest] = true
     end
     local side = row.section.side
@@ -1394,7 +1414,7 @@ local function calculate()
         and not entry and row.state ~= "filtered" and not seen[s.quest] and level >= (s.min or 1)
         and (not side or (not row.section.category and row.state == "pending" and not seen[row.section] and prerequisitesMet(s)))
         and (side or not s.level or s.level > level - grey) then
-      missed[#missed + 1], seen[s.quest] = row, true
+      newMissed[#newMissed + 1], seen[s.quest] = row, true
       if side then seen[row.section] = true end
     end
   end
@@ -1405,7 +1425,7 @@ local function calculate()
     if Q.guidanceMode() == "normal" and not sideHidden(waiting) and Q.hasPending(waiting) then
       Q.startSide(waiting)
       ns.sayAs("quests", "starting the next guide: " .. Q.plain(waiting.title) .. ".")
-      return calculate()
+      return plan()
     end
   end
   if sideSection and not sideIndex then
@@ -1424,12 +1444,12 @@ local function calculate()
         Q.startSide(nextGuide, wasPrep)
         ns.sayAs("quests", "starting the next guide: " .. Q.plain(nextGuide.title) .. ".")
         Q.chainDepth = depth + 1
-        calculate()
+        plan()
         Q.chainDepth = depth
         return
       end
     end
-    return calculate() -- restore temporarily skipped rows to the browser and pickup queue
+    return plan() -- restore temporarily skipped rows to the browser and pickup queue
   end
   mainIndex = nearbyPickup or mainIndex
   -- A ready hand-in of this chapter whose NPC you stand beside comes first: hand it in now rather
@@ -1451,10 +1471,24 @@ local function calculate()
       end
     end
   end
-  index = sideIndex or mainIndex
+  index, missed, ready = sideIndex or mainIndex, newMissed, newReady
   if mainIndex then selected = steps[mainIndex].section; lastMain = selected end
   if not mainIndex and chainChapter and chainChapter() then return end
   savePlace()
+end
+
+-- calculate(): the plan now. An update still being planned in slices is dropped (this plan reads the
+-- same game state) and its follow-up work runs after this one.
+local function calculate()
+  if job and coroutine.running() ~= job then
+    local tail = jobTail
+    job, jobTail = nil, nil
+    plan()
+    Q.finishUpdate(tail)
+    ns.after(0, function() if ns.questRefresh then ns.questRefresh() end end)
+    return
+  end
+  plan()
 end
 
 -- Sticky goals (`sticky = true`) the route has passed in the current step's section and that
@@ -2069,24 +2103,106 @@ function Q.update(event, id, newLevel)
     Q.logSkips = (Q.logSkips or 0) + 1
     return
   end
+  -- A newer update replaces one still being planned: the game state it read is out of date, and
+  -- its follow-up work (resumeLocal, the review moves, the dungeon check) joins this one's.
+  local tail = jobTail or { turned = {}, since = GetTime() }
+  job, jobTail = nil, nil
   Q.fullSig = sig
   readCompleted()
   readStartItems()
   restorePlace()
   if Q.guidanceMode() ~= "prep" or not selected then chooseSection() end
-  local previous = index and steps[index].step
-  calculate()
-  if Q.guidanceMode() == "normal" and (not event or event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA"
-      or event == "QUEST_LOG_UPDATE" or event == "QUEST_QUERY_COMPLETE" or event == "PLAYER_CONTROL_GAINED") then
-    resumeLocal(event, previous)
+  tail.previous = tail.previous or (index and steps[index].step) or nil
+  tail.openLook = tail.openLook or openLook or nil
+  if not event or event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" or event == "QUEST_LOG_UPDATE"
+      or event == "QUEST_QUERY_COMPLETE" or event == "PLAYER_CONTROL_GAINED" then
+    tail.resume = tail.resume or event or "none"
   end
-  if event == "QUEST_TURNED_IN" and review and steps[review].step.quest == id then review = nil end
-  if openLook and review and steps[review].key == openLook and steps[review].state == "done" then
+  if event == "QUEST_TURNED_IN" and id then tail.turned[id] = true end
+  if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then tail.dungeon = true end
+  Q.replan(tail, Q.SLICED[event])
+end
+
+-- What an update does after its plan: catch up to where you stand, move a look the game finished on.
+function Q.finishUpdate(tail)
+  if not tail then return end
+  if tail.resume and Q.guidanceMode() == "normal" then
+    resumeLocal(tail.resume ~= "none" and tail.resume or nil, tail.previous)
+  end
+  if review then
+    local row = steps[review]
+    if row.step.quest and tail.turned[row.step.quest] then review = nil end
+  end
+  if tail.openLook and review and steps[review].key == tail.openLook and steps[review].state == "done" then
     local row, i = steps[review], review + 1
     while steps[i] and steps[i].section == row.section and steps[i].state ~= "pending" do i = i + 1 end
     review = steps[i] and steps[i].section == row.section and i ~= index and i or nil
   end
-  if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then Q.enteredDungeon() end
+  if tail.dungeon then Q.enteredDungeon() end
+  for _, fn in ipairs(tail.after or EMPTY) do fn() end
+end
+
+-- Events whose plan runs in slices (the step window waits a few frames for it).
+Q.SLICED = { QUEST_ACCEPTED = true, QUEST_TURNED_IN = true, QUEST_LOG_UPDATE = true, QUEST_REMOVED = true,
+  PLAYER_LEVEL_UP = true, QUEST_QUERY_COMPLETE = true, ZONE_CHANGED_NEW_AREA = true }
+
+function Q.busy() return job ~= nil end
+
+-- Plan the route, then the tail: in slices when `sliced` and the client has a frame clock, else now.
+function Q.replan(tail, sliced)
+  tail = tail or { turned = {}, since = GetTime() }
+  if job then -- an arrival during a sliced update: that one's tail comes along
+    local old = jobTail or {}
+    for k, v in pairs(old) do if tail[k] == nil then tail[k] = v end end
+    tail.turned = tail.turned or {}
+    for qid in pairs(old.turned or EMPTY) do tail.turned[qid] = true end
+    tail.since = math.min(tail.since or GetTime(), old.since or GetTime())
+    if old.after then
+      local list = {}
+      for _, fn in ipairs(old.after) do list[#list + 1] = fn end
+      for _, fn in ipairs(tail.after or EMPTY) do list[#list + 1] = fn end
+      tail.after = list
+    end
+    job, jobTail = nil, nil
+  end
+  if not sliced or type(debugprofilestop) ~= "function" or not coroutine or not coroutine.create
+      or (GetTime() - (tail.since or GetTime())) > Q.SLICE_WAIT then
+    plan()
+    Q.finishUpdate(tail)
+    return
+  end
+  job, jobTail = coroutine.create(function() plan(); Q.finishUpdate(tail) end), tail
+  Q.stepJob()
+end
+
+-- Finish a plan still running in slices, now.
+function Q.settle()
+  if not job then return end
+  local keep = Q.SLICE_MS
+  Q.SLICE_MS = math.huge
+  local ok, err = pcall(Q.stepJob)
+  Q.SLICE_MS = keep
+  if not ok then error(err, 0) end
+end
+
+-- One slice of the plan; the next frame gets the next. At the end the step window redraws.
+function Q.stepJob()
+  local co = job
+  if not co then return end
+  jobAt = debugprofilestop()
+  local ok, err = coroutine.resume(co)
+  if job ~= co then return end
+  if not ok then
+    job, jobTail = nil, nil
+    error(debug and debug.traceback and debug.traceback(co, tostring(err)) or err, 0)
+  end
+  if coroutine.status(co) == "dead" then
+    job, jobTail = nil, nil
+    Q.plans = (Q.plans or 0) + 1
+    if ns.questRefresh then ns.questRefresh() end
+  else
+    ns.after(0, Q.stepJob)
+  end
 end
 
 local function followDungeon(section)
@@ -3076,6 +3192,7 @@ local function hasMoreObjectives(row, i)
 end
 
 function Q.next(skipBoss)
+  Q.settle() -- a second press acts on the step the first one led to
   local row, i = Q.current()
   if not row then return end
   local manual = not review
@@ -3102,14 +3219,18 @@ function Q.next(skipBoss)
   else
     visited[row.key] = true
   end
-  calculate()
-  if manual and (not row.section.side or sideSection) then
-    local trail = sideSection and sideHistory or history
-    trail[#trail + 1] = { from = i, to = index }
-  end
+  -- planned in slices like a quest event (Next is pressed a lot: no hitch); the step window
+  -- shows the new step when the plan ends
+  Q.replan({ turned = {}, after = { function()
+    if manual and (not row.section.side or sideSection) then
+      local trail = sideSection and sideHistory or history
+      trail[#trail + 1] = { from = i, to = index }
+    end
+  end } }, true)
 end
 
 function Q.back()
+  Q.settle()
   if review and (sideSection or steps[review].section.side) and steps[review].section ~= sideSection then
     review = nil
     return
@@ -3136,8 +3257,7 @@ function Q.back()
     if row.step.type == "elite" and Q.eliteMode() == "ask" then Q.clearElite(row.step.eliteQuest) end
     if not sideSection then selected = row.section end
     review = i
-    calculate()
-    if review == index then review = nil end
+    Q.replan({ turned = {}, after = { function() if review == index then review = nil end end } }, true)
   end
 end
 
@@ -3281,7 +3401,7 @@ function Q.inTown(s, map, x, y, dist)
 end
 
 function Q.checkPosition()
-  if not Q.guideEnabled() then return end
+  if not Q.guideEnabled() or job then return end
   if Q.inFlight() then
     if guidedFlight then guidedFlight.started = true end
     return
@@ -3300,7 +3420,7 @@ function Q.checkPosition()
           and not r.step.sticky and not r.sticky then
         local _, dist = Q.vector(r.step, map, x, y)
         if dist and dist <= READY_HERE then
-          calculate()
+          Q.replan(nil, true)
           return true
         end
       end
@@ -3312,7 +3432,7 @@ function Q.checkPosition()
     local reach = row.step.type == "goto" and Q.ARRIVAL.goto or RADIUS
     if ((dist and dist <= reach) or Q.inTown(row.step, map, x, y, dist)) and not waiting then
       visited[row.key] = true
-      calculate()
+      Q.replan(nil, true)
       return true
     end
   end

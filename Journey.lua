@@ -833,6 +833,8 @@ function ns.startJourney()
     j.walkFix = 2
   end
   events = CreateFrame("Frame")
+  -- the turn-in NPCs (6,400 route rows, 3 ms) are read while you play, not at the first turn-in
+  ns.after(20, function() pcall(finisher, 0) end)
   for event in pairs(HANDLERS) do pcall(events.RegisterEvent, events, event) end
   events:SetScript("OnEvent", function(_, event, ...)
     local ok, err = pcall(HANDLERS[event], ...)
