@@ -7,7 +7,7 @@
     - New bindings for Next quest step and Previous quest step, so you can step through the guide without opening anything.
     - The Codex auction pages work with the controller: bind "Open or close the Codex auction pages", then use the D-pad and A on the page, LB and RB to turn the pages, the right stick to page through long lists, and B to go back to the auction house.
     - New bindings for Buy on the vendor shopping card, Buy and Skip on the auction snipe pop-up, and Learn the planned talents.
-    - New, to try: Settings > Helpers > Controller > "Join the controller's window cycle (L2/R2)". With it on, the step window, the Codex window and the auction pages join the windows Previous and Next Frame cycle through, like the spellbook: the D-pad moves between their buttons, A presses and B leaves. Off by default for now.
+    - New, to try: Settings > Helpers > Controller > "Join the controller's window cycle (L2/R2)". With it on, the step window, the Codex window and the auction pages join the windows Previous and Next Frame cycle through, like the spellbook: the D-pad moves between their buttons, A presses and B leaves. Off by default for now. Closing another window no longer drops you into the step window: the controller goes back to the game, or to the next window still open.
 - **Fewer blocked-action pop-ups with the controller.** The Codex no longer places its frames inside Blizzard's windows (the auction house, the quest reward list), no longer changes the auction house's own tabs while the controller is on, and no longer opens or closes the game's Options from its own buttons while the controller is on (it tells you where to find the page instead).
 
 ## v0.38.13

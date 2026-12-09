@@ -10149,6 +10149,23 @@ function S.padCycle()
   MOCK.advance(0.5)
   check(#m.shown == 0 and not m.isUIFocused, "closing the last window gives the controller back to the game")
 
+  -- closing a window never leaves the focus on the step window (Michael, 2026-12-09)
+  m:FrameShown(book)
+  MOCK.advance(0.3)
+  local bag = CreateFrame("Frame", nil, UIParent)
+  m:FrameShown(bag, false, false)
+  m.focusedFrame = book
+  MOCK.advance(0.3)
+  m:FrameHidden(book) -- Blizzard focuses the first window left: the step window
+  MOCK.advance(0.3)
+  check(m.focusedFrame == bag and m.isUIFocused, "closing a window moves the focus on past the step window")
+  listed = false
+  for _, f in ipairs(m.shown) do if f == viewer then listed = true end end
+  check(listed, "and the step window stays reachable with L2/R2")
+  m:FrameHidden(bag)
+  MOCK.advance(0.3)
+  check(#m.shown == 0 and not m.isUIFocused, "closing the last window still hands the controller to the game, not the step window")
+
   -- the binding goes straight in; B comes out to the game
   LevelingCodexStepFocus:Click()
   check(m.focusedFrame == viewer and m.isUIFocused, "the binding focuses the step window in Blizzard's cycle")

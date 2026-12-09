@@ -32,6 +32,7 @@ ns.padNative = N
 
 local recs, order = {}, {} -- frame -> { frame, kind, onClose, registered, focused, dirty, focusNext, leaveNext, left }
 local fight = false        -- between PLAYER_REGEN_DISABLED and PLAYER_REGEN_ENABLED
+local lastFocus            -- the window Blizzard's focus was on at the last tick (nil = the game)
 N.stats = { joins = 0, leaves = 0, refused = 0, last = nil }
 
 local function mgr()
@@ -122,6 +123,8 @@ local function leave(rec)
   rec.registered, rec.focused = false, false
   N.stats.leaves = N.stats.leaves + 1
   forgetPanel(rec.frame)
+  -- going back to the side window it was opened from is wanted (see the focus guard in tick)
+  if rec.from then lastFocus = rec.from end
   -- Blizzard focuses the first window left: when only our side windows are left (a Codex window
   -- closed over the step window), they leave too, so the controller goes back to the game as it
   -- would without them
@@ -158,6 +161,21 @@ local function tick()
   end
   if restricted() then return end
   local m = mgr()
+  -- focus guard (Michael, 2026-12-09): closing a window hands Blizzard's focus to the first one
+  -- left in the list, which was often the step window. A side window only keeps the focus when
+  -- you moved into it (L2/R2, the binding, back from a menu it opened): when the window that had
+  -- the focus is gone from the list, the side window steps out (the game gets the controller back
+  -- when nothing else is open) and rejoins quietly below while another window is focused.
+  local cur = m and m.isUIFocused == true and m.focusedFrame or nil
+  local crec = cur and recs[cur]
+  if crec and crec.kind == "side" and crec.registered and lastFocus and lastFocus ~= cur then
+    local still = false
+    for _, f in ipairs(type(m.shownFrames) == "table" and m.shownFrames or {}) do
+      if f == lastFocus then still = true end
+    end
+    if not still then leave(crec) end
+  end
+  lastFocus = m and m.isUIFocused == true and m.focusedFrame or nil
   for _, rec in ipairs(order) do
     local f = rec.frame
     local open = shown(f)
@@ -233,7 +251,9 @@ function N.enter(f)
   end
   rec.left = nil
   if rec.registered then leave(rec) end
-  return join(rec, true)
+  local ok = join(rec, true)
+  if ok then lastFocus = f end
+  return ok
 end
 
 -- Settings: turn it on or off.
