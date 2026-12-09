@@ -176,8 +176,8 @@ local function refreshRewards(token,attempt)
     mark.label=mark:CreateFontString(nil,"OVERLAY","GameFontNormal")
     mark.label:SetAllPoints();mark.label:SetText("+")
   end
-  mark.anchor=b;local okS,strata=pcall(b.GetFrameStrata,b);if okS and strata then mark:SetFrameStrata(strata) end;mark:ClearAllPoints();mark:SetPoint("TOPRIGHT",b,"TOPRIGHT",4,4)
-  mark:SetFrameLevel((call(b.GetFrameLevel,b) or 1)+6);mark:Show()
+  mark.anchor=b;ns.stackAbove(mark,b);mark:ClearAllPoints();mark:SetPoint("TOPRIGHT",b,"TOPRIGHT",4,4)
+  mark:Show()
 end
 local hooked={}
 local function itemTip(tip,ref)

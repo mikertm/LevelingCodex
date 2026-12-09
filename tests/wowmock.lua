@@ -2276,27 +2276,58 @@ MOCK.padHidden, MOCK.padRefreshed = {}, {}
 InputUtil = { IsGamepadUIEnabled = function() return MOCK.gamepadUI == true end }
 function IsUsingGamepad() return MOCK.gamepad == true end
 GamepadMode = { FrameControlsManager = { shown = {} } }
-function GamepadMode.FrameControlsManager:FrameShown(f, popup)
+GamepadMode.FrameControlsManager.shownFrames = GamepadMode.FrameControlsManager.shown -- Blizzard's name
+-- Like Blizzard's: a window that isn't a popup focuses the interface when the interface isn't focused;
+-- shouldFocus false adds it without moving the focus; hiding the focused window focuses the first one
+-- left, and the last one leaving unfocuses the interface. MOCK.padFocusUI() = the Focus Interface button.
+function GamepadMode.FrameControlsManager:FrameShown(f, popup, shouldFocus)
   if MOCK.combat then problem("gamepad", "FrameShown in combat") end
   if MOCK.padRefuse then error("refused", 2) end
   if not InputUtil.IsGamepadUIEnabled() then return false end
   for _, x in ipairs(self.shown) do if x == f then return false end end
   table.insert(self.shown, f)
   f._padPopup = popup
+  MOCK.padJoins = (MOCK.padJoins or 0) + 1
   -- were the tooltip-only pieces already out of the focus when the window joined?
   local marked = true
   for _, b in ipairs(MOCK.buttons(f)) do
     if b:IsShown() and b.padSkip and not b._padIgnored then marked = false end
   end
   MOCK.padMarksAtJoin = marked
+  if shouldFocus == nil then shouldFocus = true end
+  if not self.isUIFocused and not popup then self.isUIFocused = true end
+  if self.isUIFocused and shouldFocus then
+    self.focusedFrame = f
+    if f.FocusGamepad then f.FocusGamepad(f) end
+  end
+  if not self.focusedFrame then self.focusedFrame = f end
   SmartNavigation:SelectTopLeftButton()
   return true
 end
-function GamepadMode.FrameControlsManager:GetActiveFrame() return self.shown[#self.shown] end
+function GamepadMode.FrameControlsManager:GetActiveFrame() return self.focusedFrame end
 function GamepadMode.FrameControlsManager:FrameHidden(f)
   if MOCK.combat then problem("gamepad", "FrameHidden in combat") end
   for i = #self.shown, 1, -1 do if self.shown[i] == f then table.remove(self.shown, i) end end
   MOCK.padHidden[f] = true
+  if self.focusedFrame == f then
+    self.focusedFrame = self.shown[1]
+    if self.focusedFrame and self.isUIFocused and self.focusedFrame.FocusGamepad then self.focusedFrame.FocusGamepad(self.focusedFrame) end
+  end
+  if #self.shown == 0 then self.isUIFocused, self.focusedFrame = false, nil end
+  SmartNavigation:SelectTopLeftButton()
+end
+function MOCK.padFocusUI()
+  local m = GamepadMode.FrameControlsManager
+  if #m.shown == 0 then return false end
+  m.isUIFocused = true
+  m.focusedFrame = m.focusedFrame or m.shown[1]
+  SmartNavigation:SelectTopLeftButton()
+  return true
+end
+-- B on the focused window: its SmartNavigationCloseHandler, else its CloseButton.
+function MOCK.padBack()
+  local f = GamepadMode.FrameControlsManager.focusedFrame
+  if f and f.SmartNavigationCloseHandler then return f.SmartNavigationCloseHandler(f) end
 end
 SmartNavigation = CreateFrame("Frame", "SmartNavigation", UIParent)
 SmartNavigation:Hide()
@@ -2305,11 +2336,16 @@ function SmartNavigation:RefreshButtonGroups(p)
   table.insert(MOCK.padRefreshed, p)
 end
 function SmartNavigation:SetScrollFrameForFrame(p, s) p._padScroll = s end
+function SmartNavigation:RemovePanelInfo(p)
+  if MOCK.combat then problem("gamepad", "RemovePanelInfo in combat") end
+  p._padPanelRemoved = true
+end
 -- The focused piece: picked when a window joins, or by SelectTopLeftButton (the first shown,
 -- not ignored Button of the active window); a redraw can leave it on a hidden or reused widget.
 function SmartNavigation:SelectTopLeftButton()
-  local shown = GamepadMode and GamepadMode.FrameControlsManager.shown or {}
-  local panel = shown[#shown]
+  local m = GamepadMode and GamepadMode.FrameControlsManager
+  local shown = m and m.shown or {}
+  local panel = m and m.focusedFrame or shown[#shown]
   local function first(f)
     for _, k in ipairs(f._children or {}) do
       if k:IsShown() and not k._padIgnored then

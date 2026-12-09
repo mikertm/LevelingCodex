@@ -439,6 +439,11 @@ local function sections()
     onKey("Take all as the mailbox opens", "mailAutoTake",
       "Empties your inbox by itself every time you open a mailbox (Cash on Delivery mail is left alone). Click Stop on the card to stop it."),
   })
+  add("Helpers", "CONTROLLER", {
+    onKey("Join the controller's window cycle (L2/R2)", "padCycle",
+      "Off by default, while it's being tried. With the game's controller interface, the step window, the Codex window and the auction pages join the windows Previous / Next Frame (L2/R2) cycle through. If the game says a Codex folder was blocked, turn this off.",
+      function() if ns.padNative then ns.padNative.set(ns.db().padCycle) end end),
+  })
   add("Helpers", "BAGS", {
     offKey("Clean up my bags by themselves", "noBagSort",
       "Runs the game's Clean Up Bags when you close your bags, a few seconds after you stop looting, and when you leave a vendor or a mailbox. Never in combat (it waits until the fight ends) and never while a vendor, mailbox, bank, trade or auction window is open. /codex sort cleans up now."),

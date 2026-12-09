@@ -82,6 +82,7 @@ AddonAPI.lua
 TalentTab.lua
 ProfessionTab.lua
 Gamepad.lua
+GamepadNative.lua
 QuestGuide.lua
 QuestMap.lua
 LootTab.lua

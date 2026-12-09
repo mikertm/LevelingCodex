@@ -393,6 +393,19 @@ end
 -- Put card h above the window when there's room, else below it, else inside its top edge,
 -- clear of any bar hanging off the window. state: the caller's table for this window (set
 -- state.edgeRoot = nil when the window closes, so the next open looks again).
+-- A mark on UIParent drawn over a Blizzard window's button (the reward coins): one strata above the
+-- button's, so the window raising itself (the controller UI does on focus) never covers it.
+local STRATA = { "BACKGROUND", "LOW", "MEDIUM", "HIGH", "DIALOG", "FULLSCREEN", "FULLSCREEN_DIALOG", "TOOLTIP" }
+function ns.stackAbove(f, button)
+  local ok, strata = pcall(button.GetFrameStrata, button)
+  local want = "DIALOG"
+  for i, name in ipairs(STRATA) do
+    if ok and name == strata then want = STRATA[math.min(i + 1, #STRATA - 1)] end
+  end
+  if f:GetFrameStrata() ~= want then f:SetFrameStrata(want) end
+  f:SetFrameLevel(50)
+end
+
 function ns.placeByWindow(h, root, state)
   local now = GetTime and GetTime() or 0
   if state.edgeRoot ~= root then state.edgeRoot, state.edgeScans, state.edgeNext = root, 0, 0 end

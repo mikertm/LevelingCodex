@@ -3230,11 +3230,9 @@ local function markReward(run, reads)
     ns.setIcon(rewardMark.icon, "INV_Misc_Coin_02")
   end
   rewardMark.anchor = button
-  local okS, strata = pcall(button.GetFrameStrata, button)
-  if okS and strata then rewardMark:SetFrameStrata(strata) end
+  ns.stackAbove(rewardMark, button)
   rewardMark:ClearAllPoints()
   rewardMark:SetPoint("TOPLEFT", button, "TOPLEFT", -4, 4)
-  rewardMark:SetFrameLevel((tonumber(try(button.GetFrameLevel, button)) or 1) + 5)
   rewardMark:Show()
 end
 

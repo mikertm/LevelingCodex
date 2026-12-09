@@ -32,7 +32,7 @@ FEATURES = {
     "Auction": ("Auction Codex", "Auction AuctionTrade AuctionMarket AuctionShare RecipeData AuctionShop CraftProfit AuctionWorth AuctionCraft GoldFarmData GoldFarmSpots AuctionFarms FarmGuide AuctionPanel"),
     "Utilities": ("Helper Codex", "Tracking Vendor Mailbox BagSort"),
 }
-SHARED = set("Theme Art SkinSupport QuestClient GuidePacks QuestFlightData Banner Window AddonAPI Gamepad Minimap TrainerGuide Options Init".split())
+SHARED = set("Theme Art SkinSupport QuestClient GuidePacks QuestFlightData Banner Window AddonAPI Gamepad GamepadNative Minimap TrainerGuide Options Init".split())
 # What each feature folder's notes say in the AddOns list (ASCII).
 NOTES = {
     "Leveling": "Talent paths, macros and trainer visits for every class, 10-60.",

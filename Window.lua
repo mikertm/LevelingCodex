@@ -1671,6 +1671,12 @@ renderers.settings = function()
       "Empties your inbox by itself every time you open a mailbox (Cash on Delivery mail is left alone). Click Stop on the card to stop it.")
     y = y + 12
   end }
+  sections[#sections + 1] = { "CONTROLLER", "Helpers", function()
+    tick("Join the controller's window cycle (L2/R2)", db.padCycle == true, function()
+      if ns.padNative then ns.padNative.set(not db.padCycle) else db.padCycle = not db.padCycle or nil end
+    end, "Off by default, while it's being tried. With the game's controller interface, the step window, the Codex window and the auction pages join the windows Previous / Next Frame (L2/R2) cycle through: the D-pad moves between their buttons, A presses, B leaves. The step window joins once a window has the controller (or press the binding Controller: move into the quest step window). If the game says a Codex folder was blocked, turn this off.")
+    y = y + 12
+  end }
   sections[#sections + 1] = { "BAGS", "Helpers", function()
     tick("Clean up my bags by themselves", not db.noBagSort, function() db.noBagSort = not db.noBagSort end,
       "Runs the game's Clean Up Bags when you close your bags, a few seconds after you stop looting, and when you leave a vendor or a mailbox. Never in combat (it waits until the fight ends) and never while a vendor, mailbox, bank, trade or auction window is open. /codex sort cleans up now.")

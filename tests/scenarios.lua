@@ -928,6 +928,7 @@ function S.questReward()
   MOCK.advance(0.6)
   local mark = _G.LevelingCodexRewardMark
   check(mark and mark:IsShown() and mark.anchor == buttons[2] and mark:GetParent() == UIParent, "a coin marks the best-selling choice (on UIParent, anchored to it)")
+  check(mark:GetFrameStrata() == "HIGH" and buttons[2]:GetFrameStrata() == "MEDIUM", "it sits a strata above the reward, so the quest window can't cover it")
   check(chatHas("Cloth Gloves sells for the most %(13s%)"), "chat names it with its price")
   check(not MOCK.questRewarded, "the Codex never picks the reward")
   MOCK.event("QUEST_FINISHED")
@@ -10108,6 +10109,88 @@ end
 -- windows, then use the D-pad to select the buttons"). It leaves the pad alone until you call it up
 -- with the binding (a window that kept the pad froze Forever's controller), then D-pad + A, and B
 -- (or the binding again) gives the pad back.
+-- Settings > Helpers > CONTROLLER "Join the controller's window cycle": Blizzard's L2/R2 cycle runs
+-- the Codex windows (GamepadNative.lua). Off by default: nothing reaches Blizzard's window list.
+function S.padCycle()
+  if not D() or not GamepadMode or not _G.LevelingCodexStepFocus then return end
+  local m = nav()
+  local N = MOCK.ns.padNative
+  MOCK.gamepadUI, MOCK.gamepad = true, true
+  MOCK.padJoins = 0
+  LevelingCodexStepFocus:Click()
+  local viewer = _G.LevelingCodexQuestViewer
+  if not (viewer and viewer:IsShown()) then MOCK.gamepadUI, MOCK.gamepad = nil, nil return end
+  pad(viewer, "PAD2")
+  MOCK.advance(0.5)
+  check(MOCK.padJoins == 0 and #m.shown == 0, "off by default: no Codex window joins Blizzard's list")
+
+  openAt(30, "Settings")
+  click(win(), "Join the controller's window cycle (L2/R2)")
+  check(LevelingCodexDB.padCycle == true, "the Settings tick turns it on")
+  win():Hide()
+  MOCK.advance(0.5)
+  check(#m.shown == 0 and not m.isUIFocused, "closing the Codex hands the controller back to the game")
+  check(not viewer._gamepad, "the step window leaves the pad's buttons alone")
+
+  -- a Blizzard window opens: the step window joins quietly, L2/R2 can reach it
+  local book = CreateFrame("Frame", nil, UIParent)
+  m:FrameShown(book)
+  MOCK.advance(0.3)
+  local listed = false
+  for _, f in ipairs(m.shown) do if f == viewer then listed = true end end
+  check(listed and m.focusedFrame == book, "with a window open, the step window joins without taking the focus")
+  m.focusedFrame = viewer -- R2
+  SmartNavigation:SelectTopLeftButton()
+  local b = SmartNavigation:GetCurrentButton()
+  local inside = false
+  while b do if b == viewer then inside = true end b = b:GetParent() end
+  check(inside, "R2 puts Blizzard's cursor on a step window button")
+  MOCK.padBack()
+  MOCK.advance(0.3)
+  check(m.focusedFrame == book and m.isUIFocused, "B leaves the step window for the open window")
+  m:FrameHidden(book)
+  MOCK.advance(0.5)
+  check(#m.shown == 0 and not m.isUIFocused, "closing the last window gives the controller back to the game")
+
+  -- the binding goes straight in; B comes out to the game
+  LevelingCodexStepFocus:Click()
+  check(m.focusedFrame == viewer and m.isUIFocused, "the binding focuses the step window in Blizzard's cycle")
+  MOCK.chat = {}; slash("debug")
+  check(chatHas("in the cycle: LevelingCodexQuestViewer %(focused%)"), "debug lists it")
+  MOCK.padBack()
+  MOCK.advance(0.3)
+  check(#m.shown == 0 and not m.isUIFocused, "B hands the controller back to the game")
+
+  -- the Codex window joins and takes the focus as it opens; B closes it
+  slash("quests")
+  MOCK.advance(0.3)
+  check(m.focusedFrame == win(), "the Codex window takes Blizzard's focus as it opens")
+  check(not (LevelingCodexPadFocus and LevelingCodexPadFocus:IsShown()), "the Codex's own highlight stays off")
+  MOCK.padBack()
+  MOCK.advance(0.3)
+  check(not win():IsShown(), "B closes it (" .. #m.shown .. " listed, " .. tostring(m.shown[1] and m.shown[1]:GetName()) .. ")")
+  check(#m.shown == 0, "and it leaves the list (" .. #m.shown .. " listed, " .. tostring(m.shown[1] and m.shown[1]:GetName()) .. ")")
+
+  -- combat: out of the list before the lockdown, nothing called during it, no rejoin by itself
+  LevelingCodexStepFocus:Click()
+  MOCK.event("PLAYER_REGEN_DISABLED")
+  check(#m.shown == 0, "combat takes the step window out of the list first")
+  MOCK.combat = true
+  MOCK.advance(1)
+  MOCK.combat = false
+  MOCK.event("PLAYER_REGEN_ENABLED")
+  MOCK.advance(0.5)
+  check(#m.shown == 0 and not m.isUIFocused, "after combat the controller stays with the game")
+
+  LevelingCodexStepFocus:Click()
+  openAt(30, "Settings")
+  click(win(), "Join the controller's window cycle (L2/R2)")
+  win():Hide()
+  MOCK.advance(0.5)
+  check(not LevelingCodexDB.padCycle and #m.shown == 0, "turning it off takes every Codex window out")
+  MOCK.gamepadUI, MOCK.gamepad = nil, nil
+end
+
 function S.padStepWindow()
   if not D() or not GamepadMode or not _G.LevelingCodexStepFocus then return end
   MOCK.gamepadUI, MOCK.gamepad = true, true
@@ -14566,7 +14649,10 @@ function S.auctionPad()
   local panel = _G.LevelingCodexAHPanel
   check(not (panel and panel:IsShown()), "the Codex pages wait to be called up")
   for _, f in ipairs(MOCK.ns.auctionPanel.frames()) do
-    check(f:GetParent() == UIParent, "Codex frames sit on UIParent, not inside the auction house")
+    local up, inAH = f:GetParent(), false
+    while up do if up == AuctionHouseFrame then inAH = true end up = up:GetParent() end
+    check(not inAH and (f:GetParent() == UIParent or f:GetParent() == _G.LevelingCodexAHTabStrip),
+      "Codex frames sit on UIParent (the tabs on their strip), not inside the auction house")
   end
   local selected = {}
   for i, b in ipairs(AuctionHouseFrame.Tabs) do selected[i] = b._selectedState end
@@ -14675,7 +14761,7 @@ function S.auctionTools()
   local shopping = findButton(AuctionHouseFrame, function(l) return l == "Shopping" end)
   local crafting = findButton(AuctionHouseFrame, function(l) return l == "Crafting" end)
   local farms = findButton(AuctionHouseFrame, function(l) return l == "Farms" end)
-  check(market and deals and sell and scan and shopping and crafting and farms and deals:GetParent() == UIParent and market._points[1][2] == tabButton
+  check(market and deals and sell and scan and shopping and crafting and farms and deals:GetParent() == _G.LevelingCodexAHTabStrip and market._points[1][2] == tabButton
     and deals._points[1][2] == market and shopping._points[1][2] == deals and crafting._points[1][2] == shopping
     and farms._points[1][2] == crafting and sell._points[1][2] == farms and scan._points[1][2] == sell,
     "Market, Deals, Shopping, Crafting, Farms, Quick Sell and Scan are tabs of their own after Codex")
