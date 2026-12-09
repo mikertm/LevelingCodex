@@ -17,8 +17,13 @@ function L.subscribe(fn)
   return function() listeners[fn]=nil end
 end
 local pending
+-- Refreshes that change what you carry or wear, not what an item is: a loaded item read before
+-- one of these is kept (L.dataVersion stays), any other refresh reads items again.
+L.dataVersion=0
+local KEEPS_ITEMS={BAG_UPDATE_DELAYED=true,PLAYER_REGEN_ENABLED=true,PLAYER_EQUIPMENT_CHANGED=true}
 function L.refresh(reason)
   L.version=L.version+1
+  if not KEEPS_ITEMS[reason] then L.dataVersion=L.dataVersion+1 end
   L.dirty=true
   L.lastReason=reason
   if pending then return end

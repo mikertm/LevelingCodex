@@ -4,6 +4,8 @@
 
 - **The talent window points at a talent you still need.** If you put points into a talent earlier than your path does, the Codex no longer outlines it again once it's full: it reads the talents you've spent and traces the next point your path is missing.
 - **Arcane mage path.** Arcane Impact now takes all three ranks at 29-31 instead of spreading them out to 41; Presence of Mind moves to 32 and Arcane Mind to 33-36 (last rank at 41). Arcane Instability is 37-39 and Arcane Power stays at 40.
+- **Less stutter while questing.** Killing a mob that counts for a quest no longer makes the guide work out the whole route again (that was a small hitch on every kill); only a finished objective, a ready quest or a new quest does. The step window's progress bar, the dungeon button and the guide lists also redraw much faster.
+- **Less stutter when looting.** The loot upgrade check no longer re-reads every item in your bags after each loot and each fight.
 
 ## v0.38.14
 

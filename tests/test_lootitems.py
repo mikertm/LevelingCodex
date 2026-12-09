@@ -69,6 +69,18 @@ class LootItemTests(unittest.TestCase):
           assert(not ns.loot.item(99).complete.effects)
         ''')
 
+    def test_bag_refresh_keeps_loaded_items(self):
+        self.lua.execute('''
+          stats["item:98"]={ITEM_MOD_STRENGTH_SHORT=10}
+          local reads=0
+          C_TooltipInfo={GetHyperlink=function() reads=reads+1; return {lines={{leftText="+10 Strength"}}} end}
+          ns.loot.item(98); assert(reads==1)
+          ns.loot.refresh("BAG_UPDATE_DELAYED"); ns.loot.refresh("PLAYER_REGEN_ENABLED")
+          ns.loot.item(98); assert(reads==1, "a bag change or the end of combat reads no item again")
+          ns.loot.refresh("item data")
+          ns.loot.item(98); assert(reads==2)
+        ''')
+
     def test_link_context_does_not_change_ownership_identity(self):
         self.lua.execute('''
           local a=ns.loot.itemKey("item:123:0:0:0:0:0:42:0:20:0")

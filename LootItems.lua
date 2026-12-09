@@ -54,10 +54,13 @@ function L.item(ref)
   local id=tonumber(key:match("^item:(%d+)"))
   if not id or id<=0 then return end
   local hit=cache[key]
-  if hit and hit.readVersion==L.version then return hit end
+  -- A loaded item's data doesn't change: keep it across refreshes. Every bag change and every
+  -- end of combat refreshes the loot code, and reading each bag item's stats and tooltip again
+  -- each time was a hitch with full bags.
+  if hit and (hit.readVersion==L.version or (hit.stable and hit.dataVersion==L.dataVersion)) then return hit end
   local base=ns.lootData and ns.lootData.items[id]
   local item=copy(base)
-  item.id=id; item.key=key; item.link=key; item.readVersion=L.version
+  item.id=id; item.key=key; item.link=key; item.readVersion=L.version; item.dataVersion=L.dataVersion
   item.complete=copy(base and base.complete); item.restrictions=copy(base and base.restrictions)
   item.stats=copy(base and base.stats); item.warnings=copy(base and base.warnings); item.notes={}
   local name,link,quality,level,required,_,_,_,slot,icon,_,classID,subclassID=ns.itemInfo(key)
@@ -130,6 +133,7 @@ function L.item(ref)
   local canRead=not ns.itemInfoAPI or ns.itemInfoAPI()~=nil
   item.state=(name or base) and "ready" or ((not canRead or requests[key] and requests[key].n>=4) and "unavailable" or "loading")
   item.name=item.name or ("Item "..id)
+  item.stable=name~=nil and (raw~=nil or base~=nil) and not (item.random and not raw) and not (base and modified.suffix and not raw) or nil
   cache[key]=item
   if not name and not base and canRead then request(key,id) end
   return item

@@ -65,6 +65,7 @@ local function readCompleted()
   if #steps == 0 then return end
   local completed = {}
   local ids = try(C_QuestLog and C_QuestLog.GetAllCompletedQuestIDs)
+  Q.completedN = type(ids) == "table" and #ids or nil
   if type(ids) == "table" then
     for key, value in pairs(ids) do
       local id = (value == true or (value == 1 and type(key) == "number" and key > 1)) and tonumber(key)
@@ -83,13 +84,18 @@ local function readCompleted()
     turnedIn[id] = done == true or done == 1
     if turnedIn[id] then liveDone[id] = true end
   end
-  for _, row in ipairs(steps) do
-    check(row.step.quest)
-    check(row.step.breadcrumb)
-    check(row.step.ifDone)
-    check(row.step.unlessDone)
-    for _, id in ipairs(row.step.chain or {}) do check(id) end
+  -- every quest the route names, once (built with the route: 6,000 rows name far fewer quests)
+  if Q.namedFor ~= steps or Q.namedCount ~= #steps then
+    local seen, list = {}, {}
+    local function add(id) if id and not seen[id] then seen[id] = true; list[#list + 1] = id end end
+    for _, row in ipairs(steps) do
+      local s = row.step
+      add(s.quest); add(s.breadcrumb); add(s.ifDone); add(s.unlessDone)
+      for _, id in ipairs(s.chain or {}) do add(id) end
+    end
+    Q.namedQuests, Q.namedFor, Q.namedCount = list, steps, #steps
   end
+  for _, id in ipairs(Q.namedQuests) do check(id) end
 end
 
 local function matches(rule, token)
@@ -1954,6 +1960,37 @@ end
 -- frame, and every full update reads the log and recalculates the route: a hitch. Within
 -- Q.BURST of a turn-in's update, Q.burst keeps the event's bookkeeping and runs one update later.
 -- Other log updates still run at once (an objective that moves on shows straight away).
+-- What the route reads from the quest log: the quests held, ready, and each objective's finished flag
+-- (not its count), plus your level.
+function Q.logSignature(entries, lvl)
+  local ids = {}
+  for id in pairs(entries) do ids[#ids + 1] = id end
+  table.sort(ids)
+  local parts = { tostring(lvl) }
+  for _, id in ipairs(ids) do
+    local e = entries[id]
+    local flags = {}
+    for i, o in ipairs(e.objectives or {}) do flags[i] = (o.finished == true or o.finished == 1) and "1" or "0" end
+    parts[#parts + 1] = id .. (e.ready and "r" or "") .. (e.readyKnown and "k" or "") .. table.concat(flags)
+  end
+  return table.concat(parts, ",")
+end
+-- A quest log update can skip the route: the log reads as it did at the last full update, you're on the
+-- map that update saw, no catch-up waits for the log, and the step isn't one that bags or XP finish.
+local BAG_STEPS = { collect = true, buy = true, grind = true }
+function Q.canSkipLog(sig)
+  if not Q.fullSig or sig ~= Q.fullSig or checkLocalOnLog or not route then return false end
+  local map = Q.position()
+  if map ~= lastZone then return false end
+  local row = index and steps[index]
+  if row and BAG_STEPS[row.step.type] then return false end
+  -- the client's list of turned-in quests grew (it can arrive after the first log updates at login)
+  if Q.completedN then
+    local ids = try(C_QuestLog and C_QuestLog.GetAllCompletedQuestIDs)
+    if type(ids) == "table" and #ids ~= Q.completedN then return false end
+  end
+  return true
+end
 Q.BURST = 0.3
 local lastFull, trailing
 function Q.burst(event, id, run)
@@ -1991,6 +2028,17 @@ function Q.update(event, id, newLevel)
   local looking = review and steps[review]
   local openLook = looking and looking.state ~= "done" and looking.key
   log = Q.readLog(removed, questNames)
+  -- The game sends QUEST_LOG_UPDATE many times a minute (every kill that counts for a quest, loot,
+  -- party members' progress). A kill moving "Wolves slain: 4/8" to 5/8 changes nothing the route
+  -- reads (which quests you hold, which are ready, which objectives are finished), so recalculating
+  -- the whole route there was a 20-50 ms hitch on every kill. Only the step window's counts redraw.
+  local sig = Q.logSignature(log, level)
+  if event == "QUEST_LOG_UPDATE" and Q.canSkipLog(sig) then
+    errandReadiness()
+    Q.logSkips = (Q.logSkips or 0) + 1
+    return
+  end
+  Q.fullSig = sig
   readCompleted()
   readStartItems()
   restorePlace()
@@ -2159,9 +2207,33 @@ end
 -- A guide counts nothing until one of its quest steps is passed: steps the client can finish before
 -- you get there (a flight path Forever already lists as known, a lead-in ride skipped because you
 -- stand on that map) would otherwise give a fresh level 1 a few percent of guides it hasn't seen.
+-- Rows by section and accept rows by quest, rebuilt when the route is (the step window, the guide
+-- list and the dungeon button ask for a section's progress many times a refresh: walking every
+-- route row for each was most of a refresh).
+local function indexRows()
+  if Q.indexedSteps == steps and Q.indexedCount == #steps then return end
+  local bySection, accepts = {}, {}
+  for _, row in ipairs(steps) do
+    local list = bySection[row.section]
+    if not list then list = {}; bySection[row.section] = list end
+    list[#list + 1] = row
+    local q = row.step.type == "accept" and row.step.quest
+    if q then
+      accepts[q] = accepts[q] or {}
+      table.insert(accepts[q], row)
+    end
+  end
+  Q.rowsBySection, Q.acceptRowsByQuest = bySection, accepts
+  Q.indexedSteps, Q.indexedCount = steps, #steps
+end
+function Q.sectionRows(section)
+  indexRows()
+  return Q.rowsBySection[section] or {}
+end
+
 function Q.stepProgress(section, rows)
   local passed, total, started = 0, 0, false
-  for _, row in ipairs(rows or steps) do
+  for _, row in ipairs(rows or Q.sectionRows(section)) do
     if row.section == section and row.state ~= "filtered" and not row.grey and not row.cut then
       total = total + 1
       if row.state == "done" or row.state == "skipped" or (row.state == "deferred" and not row.deferredByOtherGuide) then
@@ -2245,13 +2317,17 @@ function Q.runReadiness(section)
   for id in pairs(quests) do
     if log[id] and not turnedIn[id] then inLog = inLog + 1 end
   end
-  local counted = {}
-  for _, row in ipairs(steps) do
-    local s = row.step
-    if s.type == "accept" and quests[s.quest] and not counted[s.quest] and not log[s.quest] and not turnedIn[s.quest]
-        and (s.phase == nil or s.phase == "prepare") and row.state ~= "filtered" and row.state ~= "skipped"
-        and not later[s.quest] and (s.phase == "prepare" or (not s.item and not s.startItem)) then
-      left, counted[s.quest] = left + 1, true
+  indexRows()
+  for id in pairs(quests) do
+    if not log[id] and not turnedIn[id] and not later[id] then
+      for _, row in ipairs(Q.acceptRowsByQuest[id] or {}) do
+        local s = row.step
+        if (s.phase == nil or s.phase == "prepare") and row.state ~= "filtered" and row.state ~= "skipped"
+            and (s.phase == "prepare" or (not s.item and not s.startItem)) then
+          left = left + 1
+          break
+        end
+      end
     end
   end
   return inLog, left

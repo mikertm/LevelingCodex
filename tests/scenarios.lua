@@ -8716,7 +8716,8 @@ function S.questRivergladesWaterSample()
       if r.step.quest and r.step.quest ~= 96084 then MOCK.questDone[r.step.quest] = true end
     end
   end
-  MOCK.event("QUEST_LOG_UPDATE")
+  -- the client's list of turned-in quests arriving (a count change in the log alone recalculates nothing)
+  MOCK.event("QUEST_QUERY_COMPLETE")
   MOCK.advance(2)
   for _, spot in ipairs({ { 62.2, 65 }, { 62.5, 75 }, { 62.8, 82 }, { 62.9, 84.5 } }) do
     walkTo(2548, spot[1], spot[2])
@@ -20453,6 +20454,34 @@ function S.repKillBurst()
   MOCK.advance(1)
   Q.update = real
   check(runs == 1, "on a reputation guide the burst recalculates once: " .. runs)
+end
+-- Every kill that counts for a quest sends QUEST_LOG_UPDATE: a count going up (4/12 to 5/12) changes
+-- nothing the route reads, so it doesn't recalculate the route (a 20-50 ms hitch per kill, 2026-12-09).
+-- A finished objective, a ready quest or a new quest still does.
+function S.questKillNoRecalc()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 24, 1431, 50, 50
+  local obj = { text = "Nightbane Dark Runner slain: 2/12", numFulfilled = 2, numRequired = 12, type = "monster", finished = false }
+  MOCK.questLog = { { questID = 173, objectives = { obj } } }
+  S.login()
+  MOCK.advance(5)
+  local Q = MOCK.ns.quests
+  MOCK.event("QUEST_LOG_UPDATE")
+  local before = Q.logSkips or 0
+  for k = 3, 6 do
+    obj.text, obj.numFulfilled = "Nightbane Dark Runner slain: " .. k .. "/12", k
+    MOCK.event("QUEST_LOG_UPDATE")
+  end
+  check((Q.logSkips or 0) - before == 4, "four kill counts skip the route: " .. ((Q.logSkips or 0) - before))
+  local entry = Q.log(173)
+  check(entry and entry.objectives[1].numFulfilled == 6, "the log still reads the new count")
+  before = Q.logSkips
+  obj.text, obj.numFulfilled, obj.finished = "Nightbane Dark Runner slain: 12/12", 12, true
+  MOCK.questLog[1].isComplete = true
+  MOCK.event("QUEST_LOG_UPDATE")
+  check(Q.logSkips == before, "a finished quest recalculates the route")
+  MOCK.questLog[2] = { questID = 56, objectives = {} }
+  MOCK.event("QUEST_LOG_UPDATE")
+  check(Q.logSkips == before, "a new quest in the log recalculates the route")
 end
 function S.holidayGuides()
   local had, hadDT = C_Calendar, C_DateAndTime
