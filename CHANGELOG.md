@@ -10,6 +10,9 @@
     - New, to try: Settings > Helpers > Controller > "Join the controller's window cycle (L2/R2)". With it on, the step window, the Codex window and the auction pages join the windows Previous and Next Frame cycle through, like the spellbook: the D-pad moves between their buttons, A presses and B leaves. Off by default for now. Closing another window no longer drops you into the step window: the controller goes back to the game, or to the next window still open.
 - **Fewer blocked-action pop-ups with the controller.** The Codex no longer places its frames inside Blizzard's windows (the auction house, the quest reward list), no longer changes the auction house's own tabs while the controller is on, and no longer opens or closes the game's Options from its own buttons while the controller is on (it tells you where to find the page instead).
 
+- **Less stutter on quest turn-ins.** Handing in a quest no longer works out the route several times in a row, so the game doesn't hitch on every turn-in.
+- **Reward coins stay visible.** The coin that marks the best-selling quest reward (and the loot upgrade mark) now sits above the reward button, so the quest window can't cover it.
+
 ## v0.38.13
 
 - **One look across the Codex.** The Loot tab is now bound like the Journey: leather under the page, tooled cards, the same red buttons and the same row of page ribbons (Upgrades, Compare, Tracked, Profiles) as the Journey's pages, in your theme's colours.
