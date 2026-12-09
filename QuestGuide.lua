@@ -3489,6 +3489,10 @@ local function bossEvent(event, a, b, e)
 end
 
 local function handle(event, a, b, c, d, e)
+  if (event == "QUEST_LOG_UPDATE" or event == "QUEST_REMOVED")
+      and Q.burst(event, tonumber(a), function() handle("QUEST_LOG_UPDATE") end) then
+    return
+  end
   -- A kill can change several reputations at once, each with its own UPDATE_FACTION: read them once,
   -- half a second after the last, and recalculate only while you're on a reputation guide's step.
   if event == "UPDATE_FACTION" then

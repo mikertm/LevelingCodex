@@ -1749,6 +1749,7 @@ function S.questPrepDungeon()
   MOCK.event("QUEST_TURNED_IN", 4224)
   MOCK.questLog = { { questID = 4241, title = "Marshal Windsor" }, { questID = 7848, title = "Attunement to the Core" } }
   MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(0.5) -- right after a turn-in the log update is folded into one a moment later
   check(questText(win(), "In log"), "accepted quests update pickups")
   click(win(), "Inside")
   check(questText(win(), "Core Fragment beside the Molten Core portal") and questText(win(), "Detention Block")
@@ -6171,6 +6172,7 @@ function S.questSouthshoreForebodingPlans()
 
   MOCK.questLog[#MOCK.questLog + 1] = { questID = 510, isComplete = true }
   MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(0.5) -- right after a turn-in the log update is folded into one a moment later
   check(questText(frame, "Turn in - Foreboding Plans"), "Maleb's hand-in returns once Foreboding Plans is in the log")
   table.remove(MOCK.questLog)
   MOCK.questDone[510] = true
@@ -7254,6 +7256,7 @@ function S.questWetlandsDig()
     "the rest of the fragments share the dig with the hunt, with a Sarltooth warning: " .. allText(frame))
   for _, entry in ipairs(MOCK.questLog) do entry.isComplete = true end
   MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(0.5) -- right after a turn-in the log update is folded into one a moment later
   check(questText(frame, "UP NEXT") and questTextStarts(frame, "Turn in - Uncovering the Past"),
     "Ormer, nearer the dig, comes before Whelgar: " .. allText(frame))
 end
@@ -22429,4 +22432,32 @@ function S.farmGuide()
     check(GF.guiding() == "dunemaul", "the auction house's Farms tab has Show the way")
     MOCK.closeAuction()
   end
+end
+-- A turn-in fires QUEST_TURNED_IN, QUEST_REMOVED and QUEST_LOG_UPDATEs in one frame: the route is
+-- recalculated once at once and once after the burst, not for every event (a hitch on every turn-in).
+function S.questTurninBurst()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 37, 1434, 27.0, 77.3
+  MOCK.questLog = { { questID = 627, isComplete = true, objectives = {} } }
+  S.login()
+  MOCK.advance(5)
+  local Q = MOCK.ns.quests
+  local real, runs = Q.update, 0
+  Q.update = function(...) runs = runs + 1; return real(...) end
+  MOCK.questLog = {}
+  MOCK.questDone[627] = true
+  MOCK.event("QUEST_TURNED_IN", 627, 3900, 0)
+  MOCK.event("QUEST_REMOVED", 627)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.event("QUEST_LOG_UPDATE")
+  check(runs == 1, "the burst recalculates once right away: " .. runs)
+  MOCK.advance(1)
+  Q.update = real
+  check(runs == 2, "and once more after it: " .. runs)
+  check(Q.turnedIn(627), "the hand-in counts as turned in")
+  -- a quest event well after the burst runs at once again
+  runs = 0
+  Q.update = function(...) runs = runs + 1; return real(...) end
+  MOCK.event("QUEST_LOG_UPDATE")
+  Q.update = real
+  check(runs == 1, "a later quest log update runs at once: " .. runs)
 end

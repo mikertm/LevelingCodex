@@ -1937,9 +1937,41 @@ end
 
 function Q.followingPrep(section) return prepDetour == true and sideSection == section end
 
+-- What a quest event changes besides the recalculation (cheap, so a deferred event keeps it).
+function Q.noteEvent(event, id)
+  -- A repeatable quest (a reputation guide's hand-in) can be taken again: it never counts as done.
+  if event == "QUEST_TURNED_IN" and id and not Q.repeatable[id] then liveDone[id] = true end
+  if event == "QUEST_REMOVED" and id then
+    removed[id] = true
+    for _, row in ipairs(steps) do
+      if row.step.quest == id then visited[row.key] = nil end
+    end
+  end
+  if event == "QUEST_ACCEPTED" and id then removed[id] = nil end
+end
+
+-- A turn-in fires QUEST_TURNED_IN, QUEST_REMOVED and two or three QUEST_LOG_UPDATEs in one
+-- frame, and every full update reads the log and recalculates the route: a hitch. Within
+-- Q.BURST of a turn-in's update, Q.burst keeps the event's bookkeeping and runs one update later.
+-- Other log updates still run at once (an objective that moves on shows straight away).
+Q.BURST = 0.3
+local lastFull, trailing
+function Q.burst(event, id, run)
+  local now = GetTime()
+  if not (lastFull and now - lastFull < Q.BURST) then return false end
+  if event ~= "QUEST_REMOVED" and event ~= "QUEST_LOG_UPDATE" then return false end
+  Q.noteEvent(event, id)
+  if not trailing then
+    trailing = true
+    ns.after(lastFull + Q.BURST - now + 0.01, function() trailing = false; run() end)
+  end
+  return true
+end
+
 function Q.update(event, id, newLevel)
   if event == "PLAYER_LEAVING_WORLD" then inWorld = false; return end
   if event == "PLAYER_ENTERING_WORLD" then inWorld = true end
+  if event == "QUEST_TURNED_IN" then lastFull = GetTime() end
   if not route then buildRoute() end
   if not probed or event == "NEW_TAXI_PATH" then probeFlights() end
   -- A flight path learned at the current Fly or flight path step's flight master: that one, even
@@ -1953,15 +1985,7 @@ function Q.update(event, id, newLevel)
     end
   end
   level = newLevel or UnitLevel("player") or 1
-  -- A repeatable quest (a reputation guide's hand-in) can be taken again: it never counts as done.
-  if event == "QUEST_TURNED_IN" and id and not Q.repeatable[id] then liveDone[id] = true end
-  if event == "QUEST_REMOVED" and id then
-    removed[id] = true
-    for _, row in ipairs(steps) do
-      if row.step.quest == id then visited[row.key] = nil end
-    end
-  end
-  if event == "QUEST_ACCEPTED" and id then removed[id] = nil end
+  Q.noteEvent(event, id)
   -- A step you're looking at (Back, or picked in the route list) that the game now finishes
   -- (Smeed hands you Kodo Roundup) moves the look on to the next thing to do in its guide.
   local looking = review and steps[review]
