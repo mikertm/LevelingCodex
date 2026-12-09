@@ -109,6 +109,7 @@ local SIDE_ICONS = { overview = ns.ADDON_ICON, market = "INV_Scroll_03", deals =
   crafting = "Trade_BlackSmithing", farms = "INV_Misc_Coin_02" }
 local SIDE_W, SIDE_H, SIDE_GAP, SIDE_PAD = 128, 28, 3, 13
 local rail
+local strip -- LevelingCodexAHTabStrip, the tabs' parent (makeTabs)
 local function sideParts(tab, i)
   if tab.side then return tab.side end
   local sd = {}
@@ -171,6 +172,7 @@ P.follow = follow
 function P.frames()
   local out = {}
   for _, t in ipairs(tabs) do out[#out + 1] = t end
+  if strip then out[#out + 1] = strip end
   if rail then out[#out + 1] = rail end
   if panel then out[#out + 1] = panel end
   return out
@@ -287,10 +289,16 @@ local function hookTabs()
   end
 end
 
+-- The tabs hang on one strip (on UIParent, following the auction house's strata and scale): with
+-- Settings > Helpers > CONTROLLER on, the strip is one window of the controller's L2/R2 cycle.
 local function makeTabs()
+  strip = strip or CreateFrame("Frame", "LevelingCodexAHTabStrip", UIParent)
+  strip:SetSize(1, 1)
+  follow(strip)
+  if root then strip:ClearAllPoints(); strip:SetPoint("TOP", root, "BOTTOM", 0, 0) end
+  if ns.padNative then ns.padNative.add(strip, "side") end
   for i, pg in ipairs(P.PAGES) do
-    local tab = ns.art.tab(UIParent, pg[2])
-    follow(tab)
+    local tab = ns.art.tab(strip, pg[2])
     tab.codexLabel = pg[2]
     tab.tipTitle = i == 1 and ns.moduleName("auction") or ("Codex: " .. pg[2])
     tab.tipText = pg[3]
@@ -4260,7 +4268,9 @@ function P.onShow(r)
     return
   end
   if #tabs == 0 then makeTabs() end
-  for _, tab in ipairs(tabs) do follow(tab); tab:Show() end
+  follow(strip)
+  if strip then strip:ClearAllPoints(); strip:SetPoint("TOP", root, "BOTTOM", 0, 0); strip:Show() end
+  for _, tab in ipairs(tabs) do tab:Show() end
   follow(rail)
   follow(panel)
   P.watchRoot()
@@ -4287,6 +4297,7 @@ function P.onClose()
   P.close()
   -- they sit on UIParent: they don't hide with the auction house by themselves
   for _, tab in ipairs(tabs) do tab:Hide() end
+  if strip then strip:Hide() end
   if rail then rail:Hide() end
 end
 

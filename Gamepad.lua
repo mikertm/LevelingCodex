@@ -1,5 +1,6 @@
--- Controller navigation for the Codex's own windows. Keep it local: joining
--- Forever's frame manager changes Blizzard's protected bindings and action bars.
+-- Controller navigation for the Codex's own windows. Local by default: an earlier Codex that joined
+-- Forever's frame manager got its actions blocked. Settings > Helpers > CONTROLLER (db.padCycle) hands
+-- the windows to Blizzard's L2/R2 cycle instead (GamepadNative.lua), and this navigation steps aside.
 -- D-pad moves the highlight, A presses, right stick scrolls, LB/RB switch tabs,
 -- and B closes. The controller is handed back to the game during combat.
 
@@ -20,6 +21,12 @@ local MOVED = 8             -- cursor pixels that count as using the mouse again
 local STICK_SPEED = 600     -- pixels a second at full tilt
 
 local function inCombat() return InCombatLockdown and InCombatLockdown() end
+-- With Settings > Helpers > CONTROLLER on, Blizzard's own window cycle runs the Codex's windows
+-- (GamepadNative.lua) and this file's navigation steps aside.
+local function native()
+  local N = ns.padNative
+  return N ~= nil and N.on()
+end
 
 function G.inUse()
   local ui = type(InputUtil) == "table" and InputUtil.IsGamepadUIEnabled
@@ -352,6 +359,7 @@ end
 
 -- Re-read the frame's pieces after a redraw.
 function G.refresh(f)
+  if ns.padNative then ns.padNative.refresh(f) end
   if active ~= f or inCombat() then return end
   local st = states[f]
   local at = st.focus
@@ -367,6 +375,7 @@ end
 
 local function pick()
   if inCombat() then return end
+  if native() then pause(); return end
   local nextFrame, order
   local pad = G.inUse()
   for f, st in pairs(states) do
@@ -382,6 +391,7 @@ end
 -- moves and A presses. Every other button goes to the game.
 local function onButton(self, button)
   if inCombat() then return end -- leave input alone in combat
+  if native() then propagate(self, true); return end
   if active and active ~= self then propagate(self, true); return end
   local st = states[self]
   local close = button == "PAD2" or button == "PADBACK"
@@ -425,10 +435,11 @@ function G.attach(f, opts)
   end
   if f.EnableGamePadButton and f.SetPropagateGamePadInput and f.HasScript
       and pcall(f.HasScript, f, "OnGamePadButtonDown")
-      and pcall(f.EnableGamePadButton, f, not st.opts.manual) and pcall(f.SetPropagateGamePadInput, f, true) then
+      and pcall(f.EnableGamePadButton, f, not st.opts.manual and not native()) and pcall(f.SetPropagateGamePadInput, f, true) then
     propagating[f] = true
     f:SetScript("OnGamePadButtonDown", onButton)
   end
+  if ns.padNative then ns.padNative.add(f, st.opts.manual and "side" or "window", st.opts.onClose) end
   f:HookScript("OnShow", function(self)
     showOrder = showOrder + 1
     states[self].order = showOrder
@@ -449,6 +460,7 @@ end
 -- A manual frame (the step window): call it up with a key binding, leave it with B, the binding
 -- again or combat. -> true when it took the controller.
 function G.engage(f)
+  if native() then return ns.padNative.enter(f) end
   local st = states[f]
   if not st or inCombat() or not shown(f) then return false end
   st.engaged = true
@@ -470,6 +482,7 @@ function G.release(f)
 end
 
 function G.toggle(f)
+  if native() then return ns.padNative.enter(f) end
   if active == f then G.release(f); return false end
   return G.engage(f)
 end
@@ -567,7 +580,19 @@ function G.anchorSpot(k, f)
   return l + w / 2, t + h / 2
 end
 
-function G.debugLines()
+-- The setting or the interface style changed: the pad's buttons go to whichever navigation runs.
+function G.nativeChanged()
+  if inCombat() then return end
+  local on = native()
+  if on then pause() end
+  for f, st in pairs(states) do
+    if f.EnableGamePadButton then pcall(f.EnableGamePadButton, f, not on and not st.opts.manual) end
+    propagate(f, true)
+  end
+  if not on then pick() end
+end
+
+local function debugLinesLocal()
   local st = main and states[main]
   if active then
     local name = active.GetName and active:GetName()
@@ -584,6 +609,15 @@ local events = CreateFrame("Frame")
 for _, ev in ipairs({ "GAME_PAD_ACTIVE_CHANGED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do
   pcall(events.RegisterEvent, events, ev)
 end
+function G.debugLines()
+  local out = debugLinesLocal()
+  if ns.padNative then
+    if native() then out = { "controller: Blizzard's window cycle runs the Codex windows" } end
+    for _, l in ipairs(ns.padNative.debugLines()) do out[#out + 1] = l end
+  end
+  return out
+end
+
 events:SetScript("OnEvent", function(_, event, a1)
   if event == "GAME_PAD_ACTIVE_CHANGED" then
     padLive = a1 == true
