@@ -76,13 +76,20 @@ local function readCompleted()
   local legacy = {}
   local value = try(GetQuestsCompleted, legacy)
   if type(value) == "table" then legacy = value end
+  -- Each quest's own flag is asked only while the client's list can't answer: a quest it doesn't list
+  -- reads "not done" until the list changes length (a turn-in, or the list filling in after login).
+  -- Asking two flag APIs for every unfinished route quest at every accept and turn-in was a tenth of it.
+  local listed = Q.completedN and Q.completedN > 0
+  if not listed or Q.flagNoFor ~= Q.completedN then Q.flagNo, Q.flagNoFor = {}, listed and Q.completedN or nil end
+  local flagNo = Q.flagNo
   local function check(id)
     if not id or turnedIn[id] ~= nil then return end
     if liveDone[id] or completed[id] or legacy[id] then turnedIn[id], liveDone[id] = true, true; return end
+    if flagNo[id] then turnedIn[id] = false; return end
     local done = try(C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted, id)
     if done ~= true and done ~= 1 then done = try(IsQuestFlaggedCompleted, id) end
     turnedIn[id] = done == true or done == 1
-    if turnedIn[id] then liveDone[id] = true end
+    if turnedIn[id] then liveDone[id] = true elseif listed then flagNo[id] = true end
   end
   -- every quest the route names, once (built with the route: 6,000 rows name far fewer quests)
   if Q.namedFor ~= steps or Q.namedCount ~= #steps then
@@ -97,6 +104,8 @@ local function readCompleted()
   end
   for _, id in ipairs(Q.namedQuests) do check(id) end
 end
+
+local EMPTY = {} -- `ipairs(list or EMPTY)` in the route's loops: `or {}` made a table per row
 
 local function matches(rule, token)
   if type(rule) == "table" then
@@ -494,7 +503,7 @@ local function gameDone(step)
 end
 
 local function prerequisitesMet(step)
-  for _, id in ipairs(step.chain or {}) do
+  for _, id in ipairs(step.chain or EMPTY) do
     if not turnedIn[id] then return false end
   end
   return true
@@ -729,7 +738,7 @@ end
 -- needs it, unless you have them anyway.
 local function eliteSkipped(s)
   if eliteQuests[s.quest] and not turnedIn[s.quest] and Q.eliteChoice(s.quest) == false then return true end
-  for _, id in ipairs(s.chain or {}) do
+  for _, id in ipairs(s.chain or EMPTY) do
     if eliteQuests[id] and not turnedIn[id] and not log[id] and Q.eliteChoice(id) == false then return true end
   end
   return false
@@ -873,7 +882,7 @@ local function state(row, skips, blockedQuests, later, map, x, y)
   if s.type == "dungeon" and later then return "done" end
   if s.quest then
     local entry = log[s.quest]
-    if gameDone(s) then return "done" end
+    if row.gameDone then return "done" end
     if awaitingObjectives(s, entry) then return "blocked" end
     if not entry and not row.section.side and eliteSkipped(s) then return "skipped" end
     local follow = s.breadcrumb
@@ -898,7 +907,7 @@ local function state(row, skips, blockedQuests, later, map, x, y)
     if blockedQuests[s.quest] then return blockedQuests[s.quest] end
     if not entry then
       if row.section.category and s.min and level < s.min then return "blocked" end
-      for _, id in ipairs(s.chain or {}) do
+      for _, id in ipairs(s.chain or EMPTY) do
         if blockedQuests[id] and not turnedIn[id] then
           blockedQuests[s.quest] = blockedQuests[id]
           return blockedQuests[id]
@@ -929,7 +938,8 @@ local function state(row, skips, blockedQuests, later, map, x, y)
   if s.type == "grind" and s.level and (level > s.level or (level == s.level and grindReached(s))) then
     return "done"
   end
-  if s.type == "goto" or s.type == "fly" or s.type == "hearth" then
+  -- (a step on another map is neither reached nor in its town: no distance to measure)
+  if (s.type == "goto" or s.type == "fly" or s.type == "hearth") and s.map == map then
     local _, dist = Q.vector(s, map, x, y)
     -- At a Fly step's flight master without its flight path: it waits until you've learned it.
     if dist and dist <= RADIUS and s.type == "fly" and Q.flightUnlearned and Q.flightUnlearned(s) then
@@ -946,8 +956,8 @@ local function state(row, skips, blockedQuests, later, map, x, y)
       visited[row.key] = true
       return "done"
     end
-    if later and s.type ~= "hearth" then return "done" end
   end
+  if (s.type == "goto" or s.type == "fly") and later then return "done" end
   return "pending"
 end
 
@@ -967,7 +977,7 @@ local function catchup(skips)
   local function takeable(id)
     local from = pickup[id]
     if not from then return false end
-    for _, pre in ipairs(from.step.chain or {}) do
+    for _, pre in ipairs(from.step.chain or EMPTY) do
       if not turnedIn[pre] and not log[pre] then return false end
     end
     return true
@@ -978,7 +988,7 @@ local function catchup(skips)
     if not row.section.side and step.type == "accept" and not gameDone(step) then
       if ((i >= resumeAt and follows(row.section, start)) or needed[step.quest]) and not skips[row.key]
           and included(step) then
-        for _, id in ipairs(step.chain or {}) do
+        for _, id in ipairs(step.chain or EMPTY) do
           if not turnedIn[id] then
             local from = pickup[id]
             if log[id] or (from and (from.section.zone == row.section.zone or takeable(id))) then
@@ -997,7 +1007,7 @@ local function catchup(skips)
   for _, row in ipairs(steps) do
     local s = row.step
     if not row.section.side and s.type == "accept" and not log[s.quest] and not turnedIn[s.quest] then
-      for _, id in ipairs(s.chain or {}) do
+      for _, id in ipairs(s.chain or EMPTY) do
         if cut[id] and not turnedIn[id] and not log[id] then cut[s.quest] = true end
       end
     end
@@ -1014,14 +1024,20 @@ end
 -- 20-25 Wetlands chapter turns in quests the 26-30 route also has, which says you walked the
 -- early chapter, not the 26-30 route's own earlier pickups.
 local function markPassed()
-  local progress, needs, passed, owner = {}, {}, {}, {}
-  for _, row in ipairs(steps) do
-    local s, sec = row.step, row.section
-    if not sec.side and s.type == "accept" and s.quest then
-      local had = owner[s.quest]
-      if not had or (sec.levels and had.levels and sec.levels[1] < had.levels[1]) then owner[s.quest] = sec end
+  local progress, needs, passed = {}, {}, {}
+  -- which section owns each pickup only changes with the route (kept per steps table)
+  if Q.ownerFor ~= steps or Q.ownerCount ~= #steps then
+    local map = {}
+    for _, row in ipairs(steps) do
+      local s, sec = row.step, row.section
+      if not sec.side and s.type == "accept" and s.quest then
+        local had = map[s.quest]
+        if not had or (sec.levels and had.levels and sec.levels[1] < had.levels[1]) then map[s.quest] = sec end
+      end
     end
+    Q.questOwner, Q.ownerFor, Q.ownerCount = map, steps, #steps
   end
+  local owner = Q.questOwner
   for i = #steps, 1, -1 do
     local row = steps[i]
     local s, sec = row.step, row.section
@@ -1035,12 +1051,13 @@ local function markPassed()
       end
     end
     if not sec.side and row.state == "pending" and s.quest then
-      for _, id in ipairs(s.chain or {}) do
+      for _, id in ipairs(s.chain or EMPTY) do
         if not turnedIn[id] then needs[id] = true end
       end
     end
     if s.type == "accept" and not s.optional and turnedIn[s.quest] and owner[s.quest] == sec then progress[sec] = true end
   end
+  if not next(passed) then return end
   for _, row in ipairs(steps) do
     local s = row.step
     local skippedHere = passed[row.section]
@@ -1056,7 +1073,11 @@ end
 -- quests in the route turns this off.
 local function markGrey(grey)
   greyRows = {}
-  if ns.db().questKeepGrey or not level then return end
+  if ns.db().questKeepGrey or not level then
+    for _, row in ipairs(Q.greyMarked or EMPTY) do row.grey = nil end
+    Q.greyMarked = nil
+    return
+  end
   local candidate, needs, dropped = {}, {}, {}
   for _, row in ipairs(steps) do
     local s = row.step
@@ -1072,21 +1093,26 @@ local function markGrey(grey)
       if candidate[s.quest] and not needs[s.quest] then
         dropped[s.quest] = true
       elseif row.state == "pending" then
-        for _, id in ipairs(s.chain or {}) do
+        for _, id in ipairs(s.chain or EMPTY) do
           if not turnedIn[id] then needs[id] = true end
         end
       end
     end
   end
-  for _, row in ipairs(steps) do
-    local s = row.step
-    if dropped[s.quest] and not row.section.side and (row.state == "pending" or row.state == "deferred") then
-      row.state, row.grey = "deferred", true
-      if s.type == "accept" then greyRows[#greyRows + 1] = row end
-    else
-      row.grey = nil
+  -- only rows of dropped quests turn grey: the rest just lose the mark they had
+  for _, row in ipairs(Q.greyMarked or EMPTY) do row.grey = nil end
+  local marked = {}
+  if next(dropped) then
+    for _, row in ipairs(steps) do
+      local s = row.step
+      if dropped[s.quest] and not row.section.side and (row.state == "pending" or row.state == "deferred") then
+        row.state, row.grey = "deferred", true
+        marked[#marked + 1] = row
+        if s.type == "accept" then greyRows[#greyRows + 1] = row end
+      end
     end
   end
+  Q.greyMarked = marked
 end
 
 local function leaveSide()
@@ -1185,7 +1211,7 @@ local UNAVAILABLE = { filtered = true, skipped = true }
 local function unavailablePickup(row, s, blocked, pickupState)
   if s.type == "accept" then
     if row.state == "pending" then
-      for _, id in ipairs(s.chain or {}) do
+      for _, id in ipairs(s.chain or EMPTY) do
         local p = pickupState[id]
         if not turnedIn[id] and not log[id] and (p == nil or UNAVAILABLE[p]) then
           row.state = "skipped"
@@ -1232,7 +1258,9 @@ local function calculate()
   for i = #steps, 1, -1 do
     local row = steps[i]
     later[i] = laterSeen[row.section]
-    if not row.step.optional and gameDone(row.step) then laterSeen[row.section] = true end
+    local done = gameDone(row.step) -- kept for state() below (the log doesn't change in between)
+    row.gameDone = done and true or nil
+    if done and not row.step.optional then laterSeen[row.section] = true end
   end
   local skips, blockedQuests, sectionBlocked, reached, seen = skipTable(), {}, {}, false, {}
   local needed, deferred, cut = catchup(skips)
@@ -1947,6 +1975,9 @@ function Q.followingPrep(section) return prepDetour == true and sideSection == s
 function Q.noteEvent(event, id)
   -- A repeatable quest (a reputation guide's hand-in) can be taken again: it never counts as done.
   if event == "QUEST_TURNED_IN" and id and not Q.repeatable[id] then liveDone[id] = true end
+  -- A handed-in quest has left the log, whatever the client still lists before QUEST_REMOVED: the
+  -- update after the turn-in's burst then reads the same log and needn't plan the route again.
+  if event == "QUEST_TURNED_IN" and id then removed[id] = true end
   if event == "QUEST_REMOVED" and id then
     removed[id] = true
     for _, row in ipairs(steps) do

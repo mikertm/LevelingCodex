@@ -386,11 +386,11 @@ local function finisher(id)
     for _, row in ipairs(type(steps) == "table" and steps or {}) do
       local s = row.step
       if s and s.quest and type(s.npc) == "string" and (s.type == "turnin" or not finishers[s.quest]) then
-        finishers[s.quest] = Q.plain(s.npc)
+        finishers[s.quest] = s.npc
       end
     end
   end
-  return finishers[id]
+  return finishers[id] and Q.plain(finishers[id])
 end
 
 J.finisher = finisher

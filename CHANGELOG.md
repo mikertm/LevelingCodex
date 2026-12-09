@@ -6,6 +6,7 @@
 - **Arcane mage path.** Arcane Impact now takes all three ranks at 29-31 instead of spreading them out to 41; Presence of Mind moves to 32 and Arcane Mind to 33-36 (last rank at 41). Arcane Instability is 37-39 and Arcane Power stays at 40.
 - **Less stutter while questing.** Killing a mob that counts for a quest no longer makes the guide work out the whole route again (that was a small hitch on every kill); only a finished objective, a ready quest or a new quest does. The step window's progress bar, the dungeon button and the guide lists also redraw much faster.
 - **Less stutter when looting.** The loot upgrade check no longer re-reads every item in your bags after each loot and each fight.
+- **Smaller hitch on quest turn-ins and accepts.** A turn-in now works out the route once instead of twice, the first turn-in of a session no longer builds a large table for the Journey, and the guide does less work each time it plans the route.
 
 ## v0.38.14
 

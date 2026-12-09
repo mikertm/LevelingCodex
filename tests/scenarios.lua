@@ -22615,6 +22615,31 @@ function S.farmGuide()
 end
 -- A turn-in fires QUEST_TURNED_IN, QUEST_REMOVED and QUEST_LOG_UPDATEs in one frame: the route is
 -- recalculated once at once and once after the burst, not for every event (a hitch on every turn-in).
+-- The client fires QUEST_TURNED_IN while the quest is still in its log and takes it out at
+-- QUEST_REMOVED: the update after the burst read a different log and planned the route a second
+-- time (two hitches per turn-in). The turned-in quest counts as gone from the first update on.
+function S.questTurninOnce()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 37, 1434, 27.0, 77.3
+  MOCK.questLog = { { questID = 627, isComplete = true, objectives = {} } }
+  S.login()
+  MOCK.advance(5)
+  local Q = MOCK.ns.quests
+  local skips = Q.logSkips or 0
+  MOCK.questDone[627] = true
+  MOCK.event("QUEST_TURNED_IN", 627, 3900, 0)
+  check(Q.log(627) == nil, "the handed-in quest is out of the route's log at once")
+  MOCK.questLog = {}
+  MOCK.event("QUEST_REMOVED", 627)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  check((Q.logSkips or 0) == skips + 1, "the update after the burst skips the route: " .. ((Q.logSkips or 0) - skips))
+  check(Q.turnedIn(627), "the hand-in counts as turned in")
+  -- taken again (a repeatable), it is back in the log
+  MOCK.questLog = { { questID = 627, objectives = {} } }
+  MOCK.event("QUEST_ACCEPTED", 1, 627)
+  check(Q.log(627) ~= nil, "taken again, it is in the log")
+end
+
 function S.questTurninBurst()
   MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 37, 1434, 27.0, 77.3
   MOCK.questLog = { { questID = 627, isComplete = true, objectives = {} } }

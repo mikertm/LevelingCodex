@@ -202,6 +202,9 @@ local SWAP = {
 
 function ns.plain(s)
   s = tostring(s or "")
+  -- plain ASCII without a "|" has nothing to swap (most text: route steps, names); the 17 swaps
+  -- below cost far more than this look, and the route reads thousands of strings at a time
+  if not s:find("[|\128-\255]") then return s end
   -- A spaced arrow reads "then" ("Nova → Ice Lance"), or "to" between numbers ("8 → 5.5 sec");
   -- only one inside a pad combo ("RT+→") is the d-pad's Right.
   s = s:gsub("(%d) → (%d)", "%1 to %2"):gsub(" → ", " > ")
