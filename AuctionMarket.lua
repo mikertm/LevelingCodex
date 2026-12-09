@@ -180,8 +180,29 @@ function M.rows()
     cache.at, cache.version, cache.stamp = clock(), version, cache.stamp + 1
     return rows
   end
+  -- a full pass: the warm-up (Auction.lua) builds it in slices; meanwhile pages keep the last rows
+  if A().warming and A().warming() then
+    if cache.rows and cache.storeRef == items and cache.key == key then return cache.rows end
+    A().settleWarm()
+    if cache.rows and cache.storeRef == items and cache.key == key and cache.version == version then return cache.rows end
+  end
   local out, byID = {}, {}
-  for id, it in pairs(items) do
+  -- prices filed while this runs in slices are redone at the next look
+  A().dirtyFull, A().dirtyIDs = false, {}
+  local ids = A().idList and A().idList(items)
+  local i, n = 0, ids and #ids
+  local id, it
+  while true do
+    if ids then
+      i = i + 1
+      if i > n then break end
+      id = ids[i]
+      it = items[id]
+      A().warmPoint(i)
+    else
+      id, it = next(items, id)
+      if id == nil then break end
+    end
     if type(it) == "table" and not notes.hidden[id] and (tonumber(it.n) or 0) > 0 and (tonumber(it.low) or 0) >= min then
       if it.q == nil and not askedQuality[id] then
         -- once a session per item: an uncached item asks the server, and 30,000 asks per rebuild
@@ -200,7 +221,6 @@ function M.rows()
       end
     end
   end
-  A().dirtyFull, A().dirtyIDs = false, {}
   cache.key, cache.rows, cache.byID, cache.storeRef, cache.at, cache.version = key, out, byID, items, clock(), version
   cache.stamp = cache.stamp + 1
   return out
@@ -249,10 +269,37 @@ local function memoized(key, build)
     M.memoStats.hits = M.memoStats.hits + 1
     return m.v
   end
+  -- out of date: the page gets the list it had while a new one is worked out in slices (each list
+  -- is a pass over every priced item: a page of them was 20-30 ms in one frame)
+  if m and A().canWarm and A().canWarm() and not A().inWarm() and t - (m.queued or t) < 10 then
+    if not m.queued then
+      m.queued = t
+      A().warm("market:" .. key, function() memoized(key, build) end)
+      -- a small market is done within the first slice
+      if memo[key] ~= m then return memo[key].v end
+    end
+    M.memoStats.hits = M.memoStats.hits + 1
+    return m.v
+  end
   local v = build()
   memo[key] = { stamp = cache.stamp, at = t, v = v }
   M.memoStats.builds = M.memoStats.builds + 1
   return v
+end
+-- The first n of a list worked out for up to M.TOP_CAP rows (one pass serves 3, 15 and 100).
+M.TOP_CAP = 100
+local cuts = setmetatable({}, { __mode = "k" })
+local function firstN(list, n)
+  n = tonumber(n)
+  if not n or n >= #list then return list end
+  local c = cuts[list]
+  if not c then c = {}; cuts[list] = c end
+  if not c[n] then
+    local out = {}
+    for i = 1, n do out[i] = list[i] end
+    c[n] = out
+  end
+  return c[n]
 end
 M.memoized = memoized
 
@@ -260,7 +307,7 @@ local function top(filter, score, n)
   local cap = tonumber(n)
   if not cap then
     local list = {}
-    for _, r in ipairs(M.rows()) do if filter(r) then list[#list + 1] = r end end
+    for i, r in ipairs(M.rows()) do A().warmPoint(i); if filter(r) then list[#list + 1] = r end end
     table.sort(list, function(a, b)
       local sa, sb = score(a), score(b)
       if sa ~= sb then return sa > sb end
@@ -270,7 +317,8 @@ local function top(filter, score, n)
   end
   local best = {}
   if cap < 1 then return best end
-  for _, r in ipairs(M.rows()) do
+  for i, r in ipairs(M.rows()) do
+    A().warmPoint(i)
     if filter(r) then
       local s = score(r)
       if s == s then keep(best, r, s, cap) end
@@ -286,36 +334,42 @@ local function isDown(r) return (r.change or 0) <= -3 end
 local function isHot(r) return r.hot >= 5 and r.signal ~= "steady" and r.signal ~= "new" and not isVanitySpike(r) end
 local function isSignal(r) return (r.signal == "buy" or r.signal == "sell") and not isVanitySpike(r) end
 function M.gainers(n)
-  return memoized("up:" .. tostring(n), function() return top(isUp, function(r) return r.change end, n) end)
+  if not n or n > M.TOP_CAP then return memoized("up:" .. tostring(n), function() return top(isUp, function(r) return r.change end, n) end) end
+  return firstN(memoized("up", function() return top(isUp, function(r) return r.change end, M.TOP_CAP) end), n)
 end
 function M.losers(n)
-  return memoized("down:" .. tostring(n), function() return top(isDown, function(r) return -r.change end, n) end)
+  if not n or n > M.TOP_CAP then return memoized("down:" .. tostring(n), function() return top(isDown, function(r) return -r.change end, n) end) end
+  return firstN(memoized("down", function() return top(isDown, function(r) return -r.change end, M.TOP_CAP) end), n)
 end
 function M.hot(n)
-  return memoized("hot:" .. tostring(n), function() return top(isHot, function(r) return r.hot end, n) end)
+  if not n or n > M.TOP_CAP then return memoized("hot:" .. tostring(n), function() return top(isHot, function(r) return r.hot end, n) end) end
+  return firstN(memoized("hot", function() return top(isHot, function(r) return r.hot end, M.TOP_CAP) end), n)
 end
+local function sigScore(r) return math.abs(pct(r.last, r.usual) or 0) * math.max(1, math.log10(r.last)) end
 function M.signals(n)
-  return memoized("sig:" .. tostring(n), function()
-    return top(isSignal, function(r) return math.abs(pct(r.last, r.usual) or 0) * math.max(1, math.log10(r.last)) end, n)
-  end)
+  if not n or n > M.TOP_CAP then return memoized("sig:" .. tostring(n), function() return top(isSignal, sigScore, n) end) end
+  return firstN(memoized("sig", function() return top(isSignal, sigScore, M.TOP_CAP) end), n)
 end
 -- Sales (estimated from vanished listings): the items selling the most gold a day, and those whose
 -- sales moved most against their earlier days (25% or more either way).
+local function isSeller(r) return r.soldGold ~= nil end
+local function sellerScore(r) return r.soldGold end
+local function isSalesMover(r) return r.soldTrend and math.abs(r.soldTrend) >= 25 end
+local function salesMoverScore(r) return math.abs(r.soldTrend) end
 function M.topSellers(n)
-  return memoized("sellers:" .. tostring(n), function()
-    return top(function(r) return r.soldGold ~= nil end, function(r) return r.soldGold end, n)
-  end)
+  if not n or n > M.TOP_CAP then return memoized("sellers:" .. tostring(n), function() return top(isSeller, sellerScore, n) end) end
+  return firstN(memoized("sellers", function() return top(isSeller, sellerScore, M.TOP_CAP) end), n)
 end
 function M.salesMovers(n)
-  return memoized("salesmove:" .. tostring(n), function()
-    return top(function(r) return r.soldTrend and math.abs(r.soldTrend) >= 25 end, function(r) return math.abs(r.soldTrend) end, n)
-  end)
+  if not n or n > M.TOP_CAP then return memoized("salesmove:" .. tostring(n), function() return top(isSalesMover, salesMoverScore, n) end) end
+  return firstN(memoized("salesmove", function() return top(isSalesMover, salesMoverScore, M.TOP_CAP) end), n)
 end
 -- How many rows rise, fall, run hot or signal: one pass, for the Market page's strip.
 function M.counts()
   return memoized("counts", function()
     local c = { rows = 0, up = 0, down = 0, hot = 0, sig = 0 }
-    for _, r in ipairs(M.rows()) do
+    for i, r in ipairs(M.rows()) do
+      A().warmPoint(i)
       c.rows = c.rows + 1
       if isUp(r) then c.up = c.up + 1 end
       if isDown(r) then c.down = c.down + 1 end
@@ -338,7 +392,8 @@ tickerRows = function(n)
   local tnow = now()
   local sniperOn = A().sniper and A().sniper.on
   local tier1, tier2, tier3, tier4 = {}, {}, {}, {}
-  for _, r in ipairs(M.rows()) do
+  for i, r in ipairs(M.rows()) do
+    A().warmPoint(i)
     local age = r.at and math.max(0, tnow - r.at) or 999999
     local absC = r.change and math.abs(r.change) or 0
     local capped = math.min(absC, 400)

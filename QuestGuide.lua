@@ -2984,7 +2984,7 @@ function ns.questResync()
 end
 
 function ns.updateQuestSettings()
-  Q.update()
+  Q.update(nil, nil, nil, true)
   ns.questRefresh()
 end
 
@@ -3524,14 +3524,14 @@ local function handle(event, a, b, c, d, e)
     if Q.classTrainerOpen then
       Q.classTrainerOpen = false
       Q.trainerVisited(tonumber(try(UnitLevel, "player")))
-      Q.update()
+      Q.update(nil, nil, nil, true)
       ns.questRefresh()
     end
     return
   end
   if event == "SPELLS_CHANGED" or event == "LEARNED_SPELL_IN_TAB" then
     local row = Q.current()
-    if row and row.step.type == "train" then Q.update(); ns.questRefresh() end
+    if row and row.step.type == "train" then Q.update(nil, nil, nil, true); ns.questRefresh() end
     return
   end
   if event == "ENCOUNTER_START" or event == "ENCOUNTER_END" or event == "BOSS_KILL" then

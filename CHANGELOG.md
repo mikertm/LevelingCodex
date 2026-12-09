@@ -7,7 +7,10 @@
 - **Less stutter while questing.** Killing a mob that counts for a quest no longer makes the guide work out the whole route again (that was a small hitch on every kill); only a finished objective, a ready quest or a new quest does. The step window's progress bar, the dungeon button and the guide lists also redraw much faster.
 - **Less stutter when looting.** The loot upgrade check no longer re-reads every item in your bags after each loot and each fight.
 - **No hitch on quest turn-ins and accepts.** Working out the route after you accept or hand in a quest, level up, change zone, reach a step or press Next or Back is now spread over a few frames instead of done all at once, so the game no longer stutters. The step window shows the new step a split second later. The first turn-in of a session no longer builds a large table for the Journey either.
-- **Smoother Item Book.** Clicking an item or scrolling no longer searches all 2,000 items again.
+- **No hitch on the flight map, at the innkeeper, at a trainer or when you pick a guide.** Opening the flight map, learning a flight path, binding your hearthstone, closing a class trainer, killing a dungeon boss, starting or leaving a guide, Return to leveling and the quest settings now work out the route over a few frames too.
+- **No hitch on the auction house pages.** The market, the deals and the movers lists are now worked out in the background a while after you log in and after each scan, so opening the Codex, Market and Deals pages is instant even with thousands of prices (it could freeze the game for a moment before). While new prices arrive the lists update in the background instead of on the page you're looking at.
+- **No hitch on gear tooltips.** The "Rank #" on an item's tooltip is worked out a little at a time instead of all at once the first time you hover an item for that slot.
+- **Smoother Item Book.** Clicking an item or scrolling no longer searches all 2,000 items again, and the first time you open it is instant: the book gets ready in the background after you log in.
 
 ## v0.38.14
 

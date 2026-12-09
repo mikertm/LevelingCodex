@@ -3102,23 +3102,44 @@ end
 -- The price store's health for the Scan page: items, with two days of history, fresh, with a vendor
 -- price; counted once per price change (A.version), not every redraw.
 local storeStats = { version = -1 }
+local healthRun
+local HEALTH_CHUNK = 400 -- items a frame: a recount walks 7,000+ records, a frame of its own was 10-15 ms
+local function recountHealth(now_)
+  if healthRun and not now_ then return end
+  local items, ids = A().store().items, {}
+  for id in pairs(items) do ids[#ids + 1] = id end
+  local run = { v = A().version or 0, t = now(), i = 0, n = 0, hist = 0, fresh = 0, vendor = 0, shared = 0 }
+  healthRun = run
+  local function step()
+    if healthRun ~= run then return end
+    local stop = now_ and #ids or math.min(#ids, run.i + HEALTH_CHUNK)
+    for k = run.i + 1, stop do
+      local it = items[ids[k]]
+      if type(it) == "table" then
+        run.n = run.n + 1
+        local d = 0
+        if type(it.days) == "table" then for _ in pairs(it.days) do d = d + 1 end end
+        if d >= 2 then run.hist = run.hist + 1 end
+        if tonumber(it.at) and run.t - it.at < 3600 then run.fresh = run.fresh + 1 end
+        if (tonumber(it.vendor) or 0) > 0 then run.vendor = run.vendor + 1 end
+        if it.shAt and it.shAt == it.at then run.shared = run.shared + 1 end
+      end
+    end
+    run.i = stop
+    if stop < #ids then ns.after(0, step); return end
+    healthRun = nil
+    storeStats = { version = run.v, at = run.t, n = run.n, hist = run.hist, fresh = run.fresh, vendor = run.vendor, shared = run.shared }
+  end
+  step()
+end
+P.recountHealth = function() recountHealth() end
 local function storeHealth()
   local v = A().version or 0
-  if storeStats.version == v and now() - (storeStats.at or 0) < 60 then return storeStats end
-  local n, hist, fresh, vendor, shared = 0, 0, 0, 0, 0
-  local t = now()
-  for _, it in pairs(A().store().items) do
-    if type(it) == "table" then
-      n = n + 1
-      local d = 0
-      if type(it.days) == "table" then for _ in pairs(it.days) do d = d + 1 end end
-      if d >= 2 then hist = hist + 1 end
-      if tonumber(it.at) and t - it.at < 3600 then fresh = fresh + 1 end
-      if (tonumber(it.vendor) or 0) > 0 then vendor = vendor + 1 end
-      if it.shAt and it.shAt == it.at then shared = shared + 1 end
-    end
-  end
-  storeStats = { version = v, at = t, n = n, hist = hist, fresh = fresh, vendor = vendor, shared = shared }
+  local age = now() - (storeStats.at or 0)
+  if storeStats.version == v and age < 60 then return storeStats end
+  if not storeStats.n then recountHealth(true); return storeStats end
+  -- the last count while a new one runs over a few frames (at most one every 5 s)
+  if age >= 5 then recountHealth() end
   return storeStats
 end
 

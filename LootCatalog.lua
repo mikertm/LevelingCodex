@@ -38,35 +38,64 @@ end
 RANK_CATEGORY.INVTYPE_SHIELD="INVTYPE_WEAPONOFFHAND"
 RANK_CATEGORY.INVTYPE_HOLDABLE="INVTYPE_WEAPONOFFHAND"
 
-local rankVersion,rankScores
+-- Rank among every catalog item of the slot: each slot's scores are built once per L.version
+-- (bags, gear, level). A build compares every peer (48 ms for a full slot), so it runs within a
+-- 3 ms budget and goes on next frame; meanwhile the tooltip uses the slot's last scores (or no rank).
+local rankScores,rankBuilds={},{}
+L.RANK_MS=3
+local function clock() return type(debugprofilestop)=="function" and debugprofilestop() or nil end
 local function availableForRank(item,ctx)
   if (item.requiredLevel or 0)>ctx.level then return false end
   return #L.sources(item.id,{accessLevel=ctx.level},ctx)>0
+end
+local function buildRank(key,category,ctx)
+  local b=rankBuilds[key]
+  if b and b.version==L.version then return b end
+  local data=ns.lootData
+  local ids={}
+  for _,kind in ipairs(CATEGORY_TYPES[category] or {category}) do
+    for _,id in ipairs(data.bySlot[kind] or {}) do ids[#ids+1]=id end
+  end
+  b={version=L.version,ids=ids,i=0,scores={},ctx=ctx}
+  rankBuilds[key]=b
+  local function step()
+    if rankBuilds[key]~=b then return end
+    local t0=clock()
+    while b.i<#b.ids do
+      b.i=b.i+1
+      local id=b.ids[b.i]
+      local peer=data.items[id]
+      if peer and availableForRank(peer,b.ctx) then
+        local comparison=L.compare(peer,b.ctx)
+        if comparison.confidence=="complete" then b.scores[id]=comparison.delta end
+      end
+      if t0 and b.i%8==0 and clock()-t0>L.RANK_MS and b.i<#b.ids then
+        L.rankSlices=(L.rankSlices or 0)+1
+        ns.after(0,step)
+        return
+      end
+    end
+    rankBuilds[key]=nil
+    rankScores[key]={version=b.version,scores=b.scores}
+  end
+  step()
+  return rankBuilds[key]
 end
 function L.catalogRank(item,ctx,result)
   local data=ns.lootData
   if not (data and data.items[item.id] and item.slot and ctx.profile
     and result.confidence=="complete" and type(result.delta)=="number") then return end
   if not availableForRank(data.items[item.id],ctx) then return end
-  if rankVersion~=L.version then rankVersion=L.version;rankScores={} end
   local category=RANK_CATEGORY[item.slot] or item.slot
-  local key=ctx.profile.key.."/"..category
-  local scores=rankScores[key]
-  if not scores then
-    scores={}
-    for _,kind in ipairs(CATEGORY_TYPES[category] or {category}) do
-      for _,id in ipairs(data.bySlot[kind] or {}) do
-        local peer=data.items[id]
-        if availableForRank(peer,ctx) then
-          local comparison=L.compare(peer,ctx)
-          if comparison.confidence=="complete" then scores[id]=comparison.delta end
-        end
-      end
-    end
-    rankScores[key]=scores
+  local key=ctx.profile.key.."/"..category.."/"..tostring(ctx.level)
+  local have=rankScores[key]
+  if not have or have.version~=L.version then
+    buildRank(key,category,ctx)
+    have=rankScores[key]
   end
+  if not have then return end
   local rank=1
-  for id,delta in pairs(scores) do
+  for id,delta in pairs(have.scores) do
     if id~=item.id and delta>result.delta+0.001 then rank=rank+1 end
   end
   return rank

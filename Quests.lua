@@ -1024,8 +1024,9 @@ end
 Q.SLICE_MS = 3
 Q.SLICE_WAIT = 0.5 -- an update replaced again and again runs whole once it has waited this long
 local job, jobTail, jobAt
+local sliceFrame, sliceSpent = nil, 0
 local function slice(i)
-  if job and i % 64 == 0 and coroutine.running() == job and debugprofilestop() - jobAt > Q.SLICE_MS then
+  if job and i % 16 == 0 and coroutine.running() == job and debugprofilestop() - jobAt > Q.SLICE_MS then
     Q.slices = (Q.slices or 0) + 1
     coroutine.yield()
   end
@@ -1479,16 +1480,30 @@ end
 
 -- calculate(): the plan now. An update still being planned in slices is dropped (this plan reads the
 -- same game state) and its follow-up work runs after this one.
+local syncDepth = 0 -- inside a plan run whole (calcSoon then plans whole too)
 local function calculate()
   if job and coroutine.running() ~= job then
     local tail = jobTail
     job, jobTail = nil, nil
+    syncDepth = syncDepth + 1
     plan()
     Q.finishUpdate(tail)
+    syncDepth = syncDepth - 1
     ns.after(0, function() if ns.questRefresh then ns.questRefresh() end end)
     return
   end
+  if job then plan(); return end
+  syncDepth = syncDepth + 1
   plan()
+  syncDepth = syncDepth - 1
+end
+
+-- calcSoon(): the plan after a click or a lone event (a guide picked, a boss down, the flight map,
+-- the hearthstone bound) in slices like the quest events, so it never costs one frame 25-60 ms.
+-- Inside a plan (a chapter chaining on, resumeLocal after an update) it plans there and then.
+local function calcSoon()
+  if syncDepth > 0 or (job and coroutine.running() == job) then calculate(); return end
+  Q.replan(nil, true)
 end
 
 -- Sticky goals (`sticky = true`) the route has passed in the current step's section and that
@@ -1685,12 +1700,12 @@ end
 
 local function followFrom(i)
   selected, resumeAt, review, history = steps[i].section, i, nil, {}
-  calculate()
+  calcSoon()
 end
 
 local function followSection(section)
   selected, resumeAt, review, history = section, nil, nil, {}
-  calculate()
+  calcSoon()
 end
 
 -- The chapter after one that just ended, by the route rather than by level alone (Michael plays a
@@ -1970,7 +1985,7 @@ end
 
 function Q.bagsChanged()
   if not readStartItems() then return false end
-  calculate()
+  calcSoon()
   return true
 end
 
@@ -2070,7 +2085,7 @@ function Q.burst(event, id, run)
   return true
 end
 
-function Q.update(event, id, newLevel)
+function Q.update(event, id, newLevel, soon)
   if event == "PLAYER_LEAVING_WORLD" then inWorld = false; return end
   if event == "PLAYER_ENTERING_WORLD" then inWorld = true end
   if event == "QUEST_TURNED_IN" then lastFull = GetTime() end
@@ -2120,7 +2135,7 @@ function Q.update(event, id, newLevel)
   end
   if event == "QUEST_TURNED_IN" and id then tail.turned[id] = true end
   if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then tail.dungeon = true end
-  Q.replan(tail, Q.SLICED[event])
+  Q.replan(tail, soon or Q.SLICED[event])
 end
 
 -- What an update does after its plan: catch up to where you stand, move a look the game finished on.
@@ -2144,7 +2159,9 @@ end
 
 -- Events whose plan runs in slices (the step window waits a few frames for it).
 Q.SLICED = { QUEST_ACCEPTED = true, QUEST_TURNED_IN = true, QUEST_LOG_UPDATE = true, QUEST_REMOVED = true,
-  PLAYER_LEVEL_UP = true, QUEST_QUERY_COMPLETE = true, ZONE_CHANGED_NEW_AREA = true }
+  PLAYER_LEVEL_UP = true, QUEST_QUERY_COMPLETE = true, ZONE_CHANGED_NEW_AREA = true, PLAYER_ENTERING_WORLD = true,
+  NEW_TAXI_PATH = true, TAXIMAP_OPENED = true, HEARTHSTONE_BOUND = true, PLAYER_BIND_CHANGED = true,
+  UPDATE_FACTION = true, PLAYER_CONTROL_GAINED = true }
 
 function Q.busy() return job ~= nil end
 
@@ -2167,8 +2184,10 @@ function Q.replan(tail, sliced)
   end
   if not sliced or type(debugprofilestop) ~= "function" or not coroutine or not coroutine.create
       or (GetTime() - (tail.since or GetTime())) > Q.SLICE_WAIT then
+    syncDepth = syncDepth + 1
     plan()
     Q.finishUpdate(tail)
+    syncDepth = syncDepth - 1
     return
   end
   job, jobTail = coroutine.create(function() plan(); Q.finishUpdate(tail) end), tail
@@ -2189,8 +2208,14 @@ end
 function Q.stepJob()
   local co = job
   if not co then return end
-  jobAt = debugprofilestop()
+  -- The budget is per frame: a plan replaced by another in the same frame (the flight map's update,
+  -- then the flight paths it lists) leaves the new one only what is left of it.
+  local now = GetTime()
+  if now ~= sliceFrame then sliceFrame, sliceSpent = now, 0 end
+  local start = debugprofilestop()
+  jobAt = start - sliceSpent
   local ok, err = coroutine.resume(co)
+  sliceSpent = sliceSpent + debugprofilestop() - start
   if job ~= co then return end
   if not ok then
     job, jobTail = nil, nil
@@ -2199,7 +2224,11 @@ function Q.stepJob()
   if coroutine.status(co) == "dead" then
     job, jobTail = nil, nil
     Q.plans = (Q.plans or 0) + 1
-    if ns.questRefresh then ns.questRefresh() end
+    -- the redraw next frame: this one has had its slice
+    ns.after(0, function()
+      if ns.questRefresh then ns.questRefresh() end
+      if ns.refreshTab then ns.refreshTab("quests") end
+    end)
   else
     ns.after(0, Q.stepJob)
   end
@@ -2280,7 +2309,7 @@ function Q.bossDown(encounter, name, npc)
   if not row or bossResults[row.key] == "defeated" then return false end
   bossResults[row.key] = "defeated"
   if review and steps[review] == row then review = nil end
-  if not followDungeon(row.section) then calculate() end
+  if not followDungeon(row.section) then calcSoon() end
   if ns.stats then ns.stats.count("bosses") end
   return true
 end
@@ -3317,7 +3346,7 @@ function Q.jump(section, row, phase, resumeRow, fromPrep)
         if candidate == resumeRow then sideResumeAt = i; break end
       end
     end
-    calculate()
+    calcSoon()
   elseif sideSection and section == selected then
     Q.returnToRoute()
   else
@@ -3330,13 +3359,13 @@ function Q.returnToRoute()
   if inInstance and sideSection and inDungeon(sideSection) then dungeonOptOut = true end
   leaveSide()
   review = nil
-  calculate()
+  calcSoon()
 end
 
 -- Leave a step you went Back to (the route's current step shows again).
 function Q.leaveReview()
   review = nil
-  calculate()
+  calcSoon()
 end
 
 function Q.resumeActive(section)
@@ -3379,7 +3408,7 @@ function Q.acknowledge(kind, matchesStep)
   local row = index and steps[index]
   if not review and row and row.step.type == kind and matchesStep(row.step) then
     visited[row.key] = true
-    calculate()
+    calcSoon()
   end
 end
 
@@ -3389,7 +3418,7 @@ function Q.learnFlights(nodes)
     if state == "CURRENT" then flightLinks[name] = nodes end
     if state == "CURRENT" or state == "REACHABLE" then rememberFlight(name, true) end
   end
-  calculate()
+  calcSoon()
 end
 
 -- Already in a Fly or Hearth step's town: near its flight master or inn, or anywhere in its city.

@@ -61,15 +61,22 @@ B.state = state
 ----------------------------------------------------------------------------
 
 local list, hay, byID -- rows as tables, each row's lower-case search text, rows by item ID
-local function rows()
-  if list then return list end
-  list, hay, byID = {}, {}, {}
-  for i, r in ipairs(B.items or {}) do
+local built = 0 -- rows made so far (B.prewarm makes them a few hundred a frame after login)
+local function buildTo(n)
+  if not list then list, hay, byID = {}, {}, {} end
+  local items = B.items or {}
+  n = math.min(n, #items)
+  for i = built + 1, n do
+    local r = items[i]
     local e = { id = r[1], name = r[2], icon = r[3], quality = r[4], level = r[5], cat = r[6], use = r[7], desc = r[8] }
     list[i] = e
     byID[e.id] = byID[e.id] or e
     hay[i] = string.lower(e.name .. " | " .. (e.use or "") .. " | " .. (e.desc or "") .. " | " .. (CAT_NAME[e.cat] or ""))
   end
+  if n > built then built = n end
+end
+local function rows()
+  if not list or built < #(B.items or {}) then buildTo(math.huge) end
   return list
 end
 B.rows = rows
@@ -153,7 +160,11 @@ function B.search(query, cat, usable, sort, counts, opts)
   local id = tonumber(tostring(query or ""):match("^%s*(%d+)%s*$") or "")
   local cap = usable and playerLevel() or nil
   local out = {}
-  for i, e in ipairs(all) do
+  -- an empty search in the usual order: walk B.order and skip the sort
+  local walk = #ws == 0 and not id and (sort == nil or sort == "match") and B.order and #B.order == #all and B.order or nil
+  for n = 1, #all do
+    local i = walk and walk[n] or n
+    local e = all[i]
     local ok = not cap or (e.level or 0) <= cap
     if ok then
       if id then
@@ -190,7 +201,7 @@ function B.search(query, cat, usable, sort, counts, opts)
       out[#out + 1] = x
     end
   end
-  table.sort(out, function(a, b)
+  if not walk then table.sort(out, function(a, b)
     if sort == "name" then
       if a.e.name ~= b.e.name then return a.e.name < b.e.name end
       return a.e.id < b.e.id
@@ -205,10 +216,11 @@ function B.search(query, cat, usable, sort, counts, opts)
       if (a.e.level or 0) ~= (b.e.level or 0) then return (a.e.level or 0) > (b.e.level or 0) end
     end
     if a.rank ~= b.rank then return a.rank < b.rank end
+    if a.e.ord and b.e.ord then return a.e.ord < b.e.ord end
     if (a.e.level or 0) ~= (b.e.level or 0) then return (a.e.level or 0) < (b.e.level or 0) end
     if a.e.name ~= b.e.name then return a.e.name < b.e.name end
     return a.e.id < b.e.id
-  end)
+  end) end
   for i, x in ipairs(out) do out[i] = x.e end
   return out, #out
 end
@@ -838,6 +850,20 @@ local function page(V, C, found, total, counts, kinds)
   return math.max(leftBottom, rightBottom) + 6
 end
 
+-- The search the page shows, kept while its choices, the prices and your level are the same.
+function B.stateSearch()
+  local A = ns.auction
+  local memoKey = not state.bags and table.concat({ tostring(state.query), tostring(state.cat), tostring(state.usable),
+    tostring(state.sort), tostring(state.kind), tostring(state.priced), tostring(A and A.version), tostring(playerLevel()) }, "\31")
+  local memo = B.searchMemo
+  if memoKey and memo and memo.key == memoKey then return memo.counts, memo.kinds, memo.found, memo.total end
+  local counts, kinds = {}, {}
+  local found, total = B.search(state.query, state.cat, state.usable, state.sort, counts,
+    { kind = state.kind, bags = state.bags, priced = state.priced, kinds = kinds })
+  B.searchMemo = memoKey and { key = memoKey, counts = counts, kinds = kinds, found = found, total = total } or nil
+  return counts, kinds, found, total
+end
+
 local function render()
   local root, C = ns.ui, ns.C
   local canvasWidth, viewport = root.canvasSize()
@@ -846,18 +872,7 @@ local function render()
   -- the same filters give the same list: a redraw (a click on a row, the scroll) doesn't search the
   -- 2,000 items again (14 ms); the bag filter always does, bags change without a search
   local A = ns.auction
-  local memoKey = not state.bags and table.concat({ tostring(state.query), tostring(state.cat), tostring(state.usable),
-    tostring(state.sort), tostring(state.kind), tostring(state.priced), tostring(A and A.version), tostring(playerLevel()) }, "\31")
-  local memo = B.searchMemo
-  local counts, kinds, found, total
-  if memoKey and memo and memo.key == memoKey then
-    counts, kinds, found, total = memo.counts, memo.kinds, memo.found, memo.total
-  else
-    counts, kinds = {}, {}
-    found, total = B.search(state.query, state.cat, state.usable, state.sort, counts,
-      { kind = state.kind, bags = state.bags, priced = state.priced, kinds = kinds })
-    B.searchMemo = memoKey and { key = memoKey, counts = counts, kinds = kinds, found = found, total = total } or nil
-  end
+  local counts, kinds, found, total = B.stateSearch()
   -- a chosen item the list no longer shows is let go once the filters change (it read as part of
   -- the list); one picked from SIMILAR ITEMS stays while the filters are the same
   if state.selected then
@@ -879,6 +894,67 @@ end
 B.render = render
 
 ns.addTab("items", "Item Book", render)
+
+-- The book's rows and their effect tags, made B.WARM_ROWS a frame a while after login: in one go
+-- they were the tab's first open (30-50 ms).
+B.WARM_ROWS = 150
+function B.prewarm()
+  local total = #(B.items or {})
+  local i = 0
+  local function step()
+    local stop = math.min(total, i + B.WARM_ROWS)
+    buildTo(stop)
+    for k = i + 1, stop do
+      for _, kind in ipairs(B.KINDS) do isKind(k, kind[1]) end
+    end
+    i = stop
+    if i < total then ns.after(0, step) else ns.after(0, function() pcall(B.sortOrder) end) end
+  end
+  step()
+end
+
+-- The book in its usual order (level, then name, then ID) as row numbers, made by a merge sort
+-- B.WARM_MOVES steps a frame (table.sort of 2,000 names in one go was the first open's 15 ms):
+-- an empty search walks it and needs no sort; every sort breaks ties by it (e.ord).
+B.WARM_MOVES = 1500
+local function before(x, y)
+  local a, b = list[x], list[y]
+  if (a.level or 0) ~= (b.level or 0) then return (a.level or 0) < (b.level or 0) end
+  if a.name ~= b.name then return a.name < b.name end
+  return a.id < b.id
+end
+function B.sortOrder()
+  rows()
+  local n = #list
+  local src, dst = {}, {}
+  for i = 1, n do src[i] = i end
+  local width, lo, i, j, k, mid, hi = 1, 1, nil, nil, nil, nil, nil
+  local function step()
+    local moves = 0
+    while width < n do
+      if not i then
+        mid, hi = math.min(lo + width, n + 1), math.min(lo + 2 * width, n + 1)
+        i, j, k = lo, mid, lo
+      end
+      while k < hi do
+        if i < mid and (j >= hi or not before(src[j], src[i])) then dst[k] = src[i]; i = i + 1
+        else dst[k] = src[j]; j = j + 1 end
+        k = k + 1
+        moves = moves + 1
+        if moves >= B.WARM_MOVES then ns.after(0, step); return end
+      end
+      i = nil
+      lo = hi
+      if lo > n then src, dst, width, lo = dst, src, width * 2, 1 end
+    end
+    for r, row in ipairs(src) do list[row].ord = r end
+    B.order = src
+    B.warmed = true
+    ns.after(0, function() pcall(B.stateSearch) end)
+  end
+  step()
+end
+ns.after(45, function() pcall(B.prewarm) end)
 
 -- /codex items [search]: open the tab, searching for the rest.
 function B.slash(text)

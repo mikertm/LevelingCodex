@@ -16560,6 +16560,60 @@ function S.auctionPerChar()
   MOCK.playerName = nil
 end
 
+-- The market rows, the deals and the lists are built a slice a frame after login (2026-12-09: a
+-- first Codex, Market or Deals page over 7,600 priced items was 100-400 ms in one frame).
+function S.auctionWarm()
+  local day = math.floor((1700000000 + math.floor(MOCK.time)) / 86400)
+  local t = time()
+  local items = {}
+  for i = 1, 400 do
+    local id = 20000 + i
+    local before = 100 + i
+    local low = (i % 50 == 0) and 10 or before
+    items[id] = { name = "Warm Item " .. i, low = low, med = low, n = 3, at = t, vendor = (i % 50 == 0) and 500 or 5,
+      days = { [day - 2] = { low = before, med = before }, [day - 1] = { low = before + 3, med = before + 3 } } }
+  end
+  LevelingCodexDB = LevelingCodexDB or {}
+  LevelingCodexDB.auction = { version = 1, realms = { Mockrealm = { items = items } } }
+  S.login()
+  local A, M, T = MOCK.ns.auction, MOCK.ns.auctionMarket, MOCK.ns.auctionTrade
+  if MOCK.minimal then
+    MOCK.advance(35)
+    check(not A.warmStats.error, "no warm-up error without the frame clock")
+    return
+  end
+  A.WARM_MS = 0
+  local slices = A.warmStats.slices
+  for _ = 1, 620 do MOCK.advance(0.05, 0.05) end
+  check(A.warming(), "30 s after login the warm-up runs")
+  local waited = 0
+  while A.warming() and waited < 5000 do waited = waited + 1; MOCK.advance(0.01, 0.01) end
+  check(A.warmStats.runs >= 1 and A.warmStats.slices > slices + 5, "the warm-up ran in slices after login: " .. (A.warmStats.slices - slices))
+  check(not A.warmStats.error, "without an error: " .. tostring(A.warmStats.error))
+  check(not A.warming(), "and has finished")
+  A.WARM_MS = 1e9
+  local want = 0
+  for _, it in pairs(items) do if it.low >= math.max(1, M.minPrice()) then want = want + 1 end end
+  check(#M.rows() == want, "every priced item has its market row: " .. #M.rows() .. " of " .. want)
+  check(#T.deals("vendor") == 8, "the deals under vendor price are there: " .. #T.deals("vendor"))
+  -- a scan's end builds them again in slices; a page meanwhile keeps the last lists
+  A.WARM_MS = 0
+  A.record(20001, "Warm Item 1", 101, 3)
+  A.markAllDirty()
+  MOCK.advance(0.6, 0.6)
+  check(A.warming(), "a scan's end starts a new warm-up")
+  check(#M.rows() == want, "the rows wait for it")
+  check(#M.rows() == want and #T.deals("vendor") == 8, "the pages keep the last lists meanwhile")
+  local n = 0
+  while A.warming() and n < 5000 do n = n + 1; MOCK.advance(0.01, 0.01) end
+  check(not A.warming(), "the warm-up ends: " .. n .. " frames")
+  A.WARM_MS = 1e9
+  MOCK.openAuction()
+  MOCK.advance(1)
+  for _, page in ipairs({ "overview", "market", "deals", "scan" }) do MOCK.ns.auctionPanel.open(page) end
+  check(MOCK.ns.auctionPanel.lastError == nil, "the pages draw: " .. tostring(MOCK.ns.auctionPanel.lastError))
+end
+
 function S.auctionMarket()
   local day = math.floor((1700000000 + math.floor(MOCK.time)) / 86400)
   local t = time()
@@ -22691,6 +22745,28 @@ function S.questSlicedPlan()
   Q.back()
   settle()
   check(key() == at, "Back returns to the step: " .. tostring(at) .. " / " .. tostring(key()))
+  -- a guide picked (and the way back), the flight map and the hearthstone bound: in slices too
+  local _, sections = Q.rows()
+  local side
+  for _, sec in ipairs(sections) do
+    if sec.side and sec.category == "dungeon" and not Q.guideMinimum(sec) then side = sec; break end
+  end
+  check(side ~= nil, "a dungeon guide to pick")
+  if side then
+    Q.jump(side)
+    check(Q.busy(), "a guide picked plans in slices")
+    settle()
+    local row = Q.current()
+    check(row and row.section == side, "and then follows it: " .. tostring(row and row.section.id))
+    Q.returnToRoute()
+    check(Q.busy(), "Return to leveling plans in slices")
+    settle()
+    check(key() == at, "and comes back to the route's step: " .. tostring(key()))
+  end
+  MOCK.event("HEARTHSTONE_BOUND")
+  check(Q.busy(), "the hearthstone bound plans in slices")
+  settle()
+  check(key() == at, "the step is the same after it")
   Q.SLICE_MS = 1e9
 end
 

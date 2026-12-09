@@ -61,7 +61,7 @@ function T.markNoVendor(id)
   noVendorDeals[id] = true
   T.notes().noVendor[id] = true
   T.clearLiveDeal(id)
-  dealCache.key, dealCache.filterKey = nil, nil
+  dealCache.filterKey = nil
 end
 
 -- nil = blocked (a vendor won't take it, or it can't be traded); 0 = no known vendor price, which
@@ -896,7 +896,10 @@ local function variantKey(id, suffix, ilvl)
   return { itemID = id, itemSuffix = suffix, itemLevel = tonumber(ilvl) or 0, battlePetSpeciesID = 0 }
 end
 
-local function buildDealForID(id, it, kind, hidden, maxBuy, notes)
+-- An item's deals: { vendor = deal under its vendor price, flip = deal under its usual, all = the
+-- one Every kind shows } (nil when it is none). One pass serves every kind: the overview, the Deals
+-- page and the sniper ask for different kinds, and a pass over 7,000+ items each was 100-200 ms.
+local function buildDealForID(id, it, hidden, maxBuy, notes)
   if type(it) ~= "table" or T.dealVendorBlocked(id) or (not hidden and notes.hidden[id]) then return end
   local n = tonumber(it.n) or 0
   local low = tonumber(it.low)
@@ -904,74 +907,111 @@ local function buildDealForID(id, it, kind, hidden, maxBuy, notes)
   local p = ns.auction.price(id)
   if not p then return end
   local base = variantView(id, p)
-  local d = dealAt(id, base, p.low, p.n, p.vendor, kind, maxBuy)
+  local d = dealAt(id, base, p.low, p.n, p.vendor, nil, maxBuy)
   if d then
     local vendor = dealVendorPrice(id, p)
-    if vendor ~= p.vendor then d = dealAt(id, base, p.low, p.n, vendor, kind, maxBuy) end
+    if vendor ~= p.vendor then d = dealAt(id, base, p.low, p.n, vendor, nil, maxBuy) end
   end
+  local v = d and d.kind == "vendor" and d or nil
+  local f = d and d.kind == "flip" and d or nil
   -- gear variants: a flip per suffix against that suffix's own usual price, searched exactly
-  if base ~= p and (not kind or kind == "flip") then
+  if base ~= p then
     local it2 = ns.auction.store().items[id]
+    local best
     for suffix in pairs(type(it2) == "table" and type(it2.vars) == "table" and it2.vars or {}) do
       local vp = ns.auction.variantPrice(id, suffix)
       if vp and vp.low and (vp.n or 0) > 0 then
         local vd = dealAt(id, variantView(id, p, suffix), vp.low, vp.n, dealVendorPrice(id, p), "flip", maxBuy)
-        if vd and (not d or vd.profit > d.profit) then
+        if vd and (not best or vd.profit > best.profit) then
           vd.suffix, vd.exactKey = suffix, variantKey(id, suffix, vp.ilvl)
-          d = vd
+          best = vd
         end
       end
     end
+    if best and (not f or best.profit > f.profit) then f = best end
+    if best and (not d or best.profit > d.profit) then d = best end
   end
-  return d
+  if not d then return end
+  return { vendor = v, flip = f, all = d }
 end
 
+-- Every item's deals, kept by the choices that decide them (not the kind: one pass serves all);
+-- items whose price changed since (A.dealDirtyIDs) are redone alone. The sorted list per kind and
+-- sort is kept until the deals change. While A.warming() (Auction.lua) builds them in slices after
+-- login or a scan, a page gets the last list rather than a pass of its own.
+local dealLists = {}
 function T.allDeals(kind, hidden, fresh)
   local A = ns.auction
   local store = A.store()
   local items = store.items
   local maxBuy, sortBy = T.maxBuy(), T.dealSort()
-  local filterKey = table.concat({ notesVersion, kind or "", hidden and 1 or 0, T.flipPct(), T.minProfit(), maxBuy, T.skipRisky() and 1 or 0,
+  local filterKey = table.concat({ notesVersion, hidden and 1 or 0, T.flipPct(), T.minProfit(), maxBuy, T.skipRisky() and 1 or 0,
     A.realmKey and A.realmKey() or "" }, ":")
-  local key = filterKey .. ":" .. sortBy
+  local key = filterKey .. ":" .. (kind or "") .. ":" .. sortBy
   local version, t = A.version or 0, tonumber(GetTime and GetTime()) or 0
+  local memo = dealLists[key]
   -- the same choices: new prices are looked at every 1 s at most (or immediately when fresh = true),
   -- and not at all while a full scan is filing thousands
-  if not fresh and dealCache.key == key and dealCache.storeRef == items
+  if not fresh and memo and dealCache.filterKey == filterKey and dealCache.storeRef == items
+    and memo.stamp == dealCache.stamp
     and (dealCache.version == version or A.scanning() or t - (dealCache.at or 0) < 1) then
-    return dealCache.list
+    return memo.list
+  end
+  local fullRebuild = not (dealCache.byID and dealCache.filterKey == filterKey and dealCache.storeRef == items)
+    or A.dealDirtyFull
+  if memo and not fresh and fullRebuild and A.warming and A.warming() then return memo.list end
+  if fullRebuild and not fresh and A.settleWarm and A.warming and A.warming() then
+    A.settleWarm()
+    return T.allDeals(kind, hidden, fresh)
   end
   local notes = T.notes()
   local byID = dealCache.byID
-  if not fresh and byID and dealCache.filterKey == filterKey and dealCache.storeRef == items
-    and not A.dealDirtyFull and A.recordVersion == version then
-    local dirty = A.dealDirtyIDs or {}
-    for id in pairs(dirty) do
-      byID[id] = buildDealForID(id, items[id], kind, hidden, maxBuy, notes)
-      dirty[id] = nil
+  if dealCache.version ~= version or fresh or fullRebuild then
+    if not fresh and not fullRebuild and A.recordVersion == version then
+      local dirty = A.dealDirtyIDs or {}
+      for id in pairs(dirty) do
+        byID[id] = buildDealForID(id, items[id], hidden, maxBuy, notes)
+        dirty[id] = nil
+      end
+    else
+      -- changes made while this runs (in slices) are redone at the next look
+      A.dealDirtyFull, A.dealDirtyIDs = false, {}
+      byID = {}
+      local ids = A.idList and A.idList(items)
+      if ids then
+        for i = 1, #ids do
+          local id = ids[i]
+          byID[id] = buildDealForID(id, items[id], hidden, maxBuy, notes)
+          A.warmPoint(i)
+        end
+      else
+        for id, it in pairs(items) do byID[id] = buildDealForID(id, it, hidden, maxBuy, notes) end
+      end
     end
-  else
-    byID = {}
-    for id, it in pairs(items) do
-      byID[id] = buildDealForID(id, it, kind, hidden, maxBuy, notes)
-    end
-    A.dealDirtyFull, A.dealDirtyIDs = false, {}
+    dealCache.filterKey, dealCache.byID, dealCache.storeRef = filterKey, byID, items
+    dealCache.version, dealCache.at, dealCache.stamp = version, t, (dealCache.stamp or 0) + 1
   end
+  local which = kind or "all"
   local kept = {}
-  for _, d in pairs(byID) do kept[#kept + 1] = d end
+  for _, e in pairs(byID) do
+    local d = e[which]
+    if d then kept[#kept + 1] = d end
+  end
+  local pot, live = {}, {}
+  for _, d in ipairs(kept) do pot[d], live[d] = T.potential(d), T.isLive(d.id) end
   table.sort(kept, function(a, b)
-    local la, lb = T.isLive(a.id), T.isLive(b.id)
+    local la, lb = live[a], live[b]
     if la ~= lb then return la end
     if sortBy == "roi" and a.pct ~= b.pct then return a.pct > b.pct end
     if sortBy == "low" and a.low ~= b.low then return a.low < b.low end
     if sortBy == "age" and (a.at or 0) ~= (b.at or 0) then return (a.at or 0) > (b.at or 0) end
-    local pa, pb = T.potential(a), T.potential(b)
+    local pa, pb = pot[a], pot[b]
     if pa ~= pb then return pa > pb end
     if a.profit ~= b.profit then return a.profit > b.profit end
     return a.id < b.id
   end)
-  dealCache.key, dealCache.filterKey, dealCache.byID, dealCache.storeRef = key, filterKey, byID, items
-  dealCache.list, dealCache.version, dealCache.at = kept, version, t
+  dealLists[key] = { list = kept, stamp = dealCache.stamp }
+  dealCache.list = kept
   return kept
 end
 
@@ -2496,7 +2536,7 @@ function ns.startAuctionTrade()
   end
   events:SetScript("OnEvent", function(_, event, a, b)
     if event == "AUCTION_HOUSE_SHOW" then
-      if readNoVendorItems() then dealCache.key = nil; T.refresh() end
+      if readNoVendorItems() then dealCache.filterKey = nil; T.refresh() end
       for k in pairs(buying) do buying[k] = nil end
       recheck.queue, recheck.active, recheck.done, recheck.total = {}, nil, 0, 0
       mine.list, mine.queue, mine.waiting, mine.checking = {}, {}, nil, nil
@@ -2526,7 +2566,7 @@ function ns.startAuctionTrade()
       T.resetSellChecks()
       T.relistRun = {}
     elseif event == "BAG_UPDATE_DELAYED" then
-      if readNoVendorItems() then dealCache.key = nil end
+      if readNoVendorItems() then dealCache.filterKey = nil end
       if ns.auction.isOpen() then T.refresh() end
     elseif not ns.auction.isOpen() then return
     elseif event == "COMMODITY_SEARCH_RESULTS_UPDATED" then readCommodity(tonumber(a))

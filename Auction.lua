@@ -283,6 +283,105 @@ function A.liveStats() return A.liveUpdates or 0, A.lastLiveAt end
 function A.markAllDirty()
   A.dirtyFull, A.dealDirtyFull = true, true
   A.dirtyIDs, A.dealDirtyIDs = {}, {}
+  if ns.after and not A.scanning() then ns.after(0.5, function() A.warm() end) end
+end
+
+-- Warming up (2026-12-09, no hitch): the market rows and the deals are a pass over every priced
+-- item (7,000+ on a busy realm, 100-400 ms in one go). They are built in slices of A.WARM_MS a
+-- frame 30 s after login, when the auction house opens and after a scan, so a page finds them
+-- ready. Until then a page shows the last ones it had; with none at all it finishes the warm-up.
+A.WARM_MS = 2
+local warmJob, warmAt
+A.warmStats = { runs = 0, slices = 0, settled = 0 }
+-- The item IDs of the store, read once: a pass that hands the frame back can't walk the table
+-- with next() while prices for new items arrive.
+function A.idList(items)
+  if not (warmJob and coroutine.running() == warmJob) then return nil end
+  local ids, n = {}, 0
+  for id in pairs(items) do n = n + 1; ids[n] = id end
+  return ids
+end
+function A.warmPoint(i)
+  if warmJob and i % 8 == 0 and coroutine.running() == warmJob and debugprofilestop() - warmAt > A.WARM_MS then
+    A.warmStats.slices = A.warmStats.slices + 1
+    coroutine.yield()
+  end
+end
+-- true while a warm-up runs (inside it: false, so its own passes run)
+function A.warming() return warmJob ~= nil and coroutine.running() ~= warmJob end
+function A.inWarm() return warmJob ~= nil and coroutine.running() == warmJob end
+function A.canWarm() return type(debugprofilestop) == "function" and type(coroutine) == "table" and coroutine.create ~= nil end
+local warmTasks, warmKeys = {}, {}
+local function warmStep()
+  local co = warmJob
+  if not co then return end
+  warmAt = debugprofilestop()
+  local ok, err = coroutine.resume(co)
+  if warmJob ~= co then return end
+  if not ok or coroutine.status(co) == "dead" then
+    warmJob = nil
+    if not ok then A.warmStats.error = tostring(err) end
+    if #warmTasks > 0 then ns.after(0, function() A.warm("next") end) end
+    return
+  end
+  ns.after(0, warmStep)
+end
+-- A.warm(): the market rows, the deals and the store's health. A.warm(key, fn): one more task (a
+-- market list gone out of date), run after the others; a key already waiting isn't added twice.
+function A.warm(key, fn)
+  if key and fn then
+    if not warmKeys[key] then
+      warmKeys[key] = true
+      warmTasks[#warmTasks + 1] = { key, fn }
+    end
+  elseif not key and not warmKeys.base then
+    warmKeys.base = true
+    table.insert(warmTasks, 1, { "base", function()
+      local M, T = ns.auctionMarket, ns.auctionTrade
+      if M and M.rows then
+        M.rows()
+        -- the lists the Codex, Market and ticker show (each a pass over the rows)
+        for _, f in ipairs({ "gainers", "losers", "hot", "signals", "topSellers", "salesMovers" }) do
+          if M[f] then M[f](15) end
+        end
+        if M.counts then M.counts() end
+        if M.ticker then M.ticker(16) end
+      end
+      if T and T.allDeals then T.allDeals(A.sniper and A.sniper.kind or "vendor") end
+      if ns.auctionPanel and ns.auctionPanel.recountHealth then ns.auctionPanel.recountHealth() end
+    end })
+  end
+  if warmJob or #warmTasks == 0 then return end
+  if type(debugprofilestop) ~= "function" or not coroutine or not coroutine.create then
+    -- no frame clock: run them now, as before
+    local list = warmTasks
+    warmTasks, warmKeys = {}, {}
+    for _, t in ipairs(list) do pcall(t[2]) end
+    return
+  end
+  if A.scanning() then ns.after(1, function() A.warm("next") end); return end
+  A.warmStats.runs = A.warmStats.runs + 1
+  warmJob = coroutine.create(function()
+    while #warmTasks > 0 do
+      local t = table.remove(warmTasks, 1)
+      warmKeys[t[1]] = nil
+      t[2]()
+    end
+  end)
+  warmStep()
+end
+-- Finish the warm-up now (a page needs the lists and has none to show).
+function A.settleWarm()
+  if not warmJob or coroutine.running() == warmJob then return end
+  A.warmStats.settled = A.warmStats.settled + 1
+  local keep = A.WARM_MS
+  A.WARM_MS = math.huge
+  while warmJob do
+    local co = warmJob
+    warmStep()
+    if warmJob == co and coroutine.status(co) == "dead" then warmJob = nil end
+  end
+  A.WARM_MS = keep
 end
 
 -- Gear variants ("of the Bear", "of the Monkey"): random-enchant items share one item ID, so their
@@ -450,6 +549,7 @@ function A.record(id, name, low, n, med, high)
     if type(k) ~= "number" or k <= d - A.DAYS then it.days[k] = nil
     elseif k ~= d and type(rec) == "table" then rec.last = nil end
   end
+  A.forgetUsual(it)
   if low and not A.recordShared and ns.auctionShare then ns.auctionShare.queue(id) end
 end
 
@@ -478,6 +578,7 @@ function A.absorb(id)
   local rec = it.days[d]
   if type(rec) ~= "table" then it.days[d] = { low = v, med = v, ator = true }
   elseif rec.ator then rec.low, rec.med = v, v end
+  A.forgetUsual(it)
   if it.ator then it.low, it.at = v, now() - age * 86400 end
   local _, _, q, _, _, _, _, _, _, _, vendor = ns.itemInfo(id)
   if q ~= nil then it.q = q end
@@ -547,7 +648,19 @@ end
 -- A.price runs for every tooltip, deal row, market row, sniper result and shared price, so it
 -- sorts one reused list.
 local scratch, scratchN = {}, 0
+-- Each record's answer is kept until its price changes (A.record sets `at`; A.absorb clears it):
+-- a page asks it of every item several times (market rows, deals, store health), 7,000+ items.
+local usualMemo = setmetatable({}, { __mode = "k" })
+local usualOfNow
 local function usualOf(it)
+  local m = usualMemo[it]
+  if m and m[1] == (it.at or false) and m[6] == it.days then return m[2], m[3], m[4], m[5] end
+  local usual, base, n, last = usualOfNow(it)
+  usualMemo[it] = { it.at or false, usual, base, n, last, it.days }
+  return usual, base, n, last
+end
+A.forgetUsual = function(it) usualMemo[it] = nil end
+usualOfNow = function(it)
   local days = type(it.days) == "table" and it.days or nil
   local n, lastDay, last = 0, nil, nil
   if days then
@@ -2492,6 +2605,7 @@ local function onShow()
   open = true
   queue, searched = {}, {}
   root = (type(AuctionHouseFrame) == "table" and AuctionHouseFrame) or (type(AuctionFrame) == "table" and AuctionFrame) or nil
+  A.warm()
   if ns.auctionPanel then ns.auctionPanel.onShow(root) end
   ns.after(1, function() if open then queueNeeds(); refreshCard() end end)
   ns.after(3, function() if open then A.fillVendors() end end)
@@ -2570,6 +2684,7 @@ function ns.startAuction()
   if ns.gold then ns.gold.addSection(10, A.renderGoldSection) end
   if events then return end
   ns.after(20, function() pcall(A.compactStore) end)
+  ns.after(30, function() A.warm() end)
   hookTip(GameTooltip)
   hookTip(ItemRefTooltip)
   if type(TooltipDataProcessor) == "table" and has(TooltipDataProcessor, "AddTooltipPostCall")
