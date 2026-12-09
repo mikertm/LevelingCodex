@@ -342,8 +342,8 @@ function ns.talentLearnList()
   local have = {}
   for k, v in pairs(ns.traitRanks() or {}) do have[k] = v end
   local nodes = traitNodes(configID)
-  local list, level = {}, math.min(UnitLevel("player") or 0, 60)
-  for l = 10, level do
+  local list = {}
+  for l = 10, 60 do
     if #list >= unspent then break end
     local hit, rank = ns.talentAt(l)
     if not hit then
@@ -441,6 +441,51 @@ local function nextPlanLevel(level, unspent)
   local earned = math.max(0, level - 9)
   local spent = math.max(0, earned - unspent)
   return math.max(10, math.min(level, 10 + spent))
+end
+
+-- The path's next points you don't have yet, in level order: { { level, hit, rank }, ... } (at most n).
+-- Read against your spent talents, so a talent you maxed early (or a point spent off the path) never
+-- shows as the next pick; without a readable tree it falls back to counting points (nextPlanLevel).
+-- Each plan point uses up one rank you already have in that talent. Cached for a second (the guide
+-- ticks four times a second).
+local pickCache = { at = -1 }
+function ns.talentNextPicks(level, unspent, n)
+  n = n or 3
+  local now = GetTime and GetTime() or 0
+  local key = tostring(level) .. ":" .. tostring(unspent) .. ":" .. tostring(n) .. ":" .. tostring(ns.talentVersion)
+  if pickCache.key == key and now - pickCache.at < 1 then return pickCache.list end
+  local list = {}
+  local ranks = ns.traitRanks and ns.traitRanks()
+  if ranks then
+    local have = {}
+    for k, v in pairs(ranks) do have[k] = v end
+    for l = 10, 60 do
+      if #list >= n then break end
+      local hit, rank = ns.talentAt(l)
+      if not hit then
+        if ns.talentUnplanned and ns.talentUnplanned(l) then list[#list + 1] = { level = l, unplanned = true } end
+        break
+      end
+      local k = lower(hit.name)
+      if (have[k] or 0) > 0 then
+        have[k] = have[k] - 1
+      else
+        list[#list + 1] = { level = l, hit = hit, rank = rank }
+      end
+    end
+  else
+    local first = nextPlanLevel(level, unspent)
+    for l = first, math.min(first + n - 1, 60) do
+      local hit, rank = ns.talentAt(l)
+      if not hit then
+        if ns.talentUnplanned and ns.talentUnplanned(l) then list[#list + 1] = { level = l, unplanned = true } end
+        break
+      end
+      list[#list + 1] = { level = l, hit = hit, rank = rank }
+    end
+  end
+  pickCache.key, pickCache.at, pickCache.list = key, now, list
+  return list
 end
 
 -- The talent button's own border art, so the trace takes its shape (circle, square, choice).
@@ -793,13 +838,14 @@ local function talentGuideTick()
     if guide.open then hideGuide() end
     return
   end
-  local planLevel = nextPlanLevel(level, unspent)
-  local hit, rank = ns.talentAt(planLevel)
-  if not hit then
-    if ns.talentUnplanned(planLevel) then return showUnplanned(root, planLevel) end
+  local picks = ns.talentNextPicks(level, unspent, 3)
+  local first = picks[1]
+  if not first or not first.hit then
+    if first and first.unplanned then return showUnplanned(root, first.level) end
     if guide.open then hideGuide() end
     return
   end
+  local planLevel, hit, rank = first.level, first.hit, first.rank
   local now = GetTime and GetTime() or 0
   local key = hit.name .. rank .. ":" .. tostring(unspent)
   local fileID = iconFileID(hit.icon)
@@ -847,9 +893,9 @@ local function talentGuideTick()
   h.label:SetText(ns.moduleName("talents"):upper() .. "  -  " .. points .. "  -  " .. string.upper(hit.tree))
   h.name:SetText(hit.name .. "  " .. rank .. "/" .. hit.max)
   local nexts = {}
-  for l = planLevel + 1, math.min(planLevel + 2, 60) do
-    local h2, r2 = ns.talentAt(l)
-    if h2 then nexts[#nexts + 1] = l .. ": " .. h2.name .. " " .. r2 .. "/" .. h2.max end
+  for i = 2, #picks do
+    local p = picks[i]
+    if p.hit then nexts[#nexts + 1] = p.level .. ": " .. p.hit.name .. " " .. p.rank .. "/" .. p.hit.max end
   end
   local nextText = #nexts > 0 and ("Then  " .. table.concat(nexts, "   ")) or ""
   paintLearn(h, true)

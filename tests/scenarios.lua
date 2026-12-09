@@ -11480,6 +11480,51 @@ local function listHas(list, value)
   return false
 end
 
+-- A talent you maxed ahead of your path is never traced again (Michael's arcane mage, 2026-12-09: "Codex
+-- pick 3/3" on an Arcane Impact he already had at 3/3, because the pick was counted from points spent).
+function S.talentMaxedEarly()
+  local ns = MOCK.ns
+  if not D() or not C_Traits then return end
+  ns.setTalentPath("arcane")
+  local plan = ns.talentPlan()
+  -- a level whose point is another talent than the next level's
+  local k
+  for l = 20, 58 do
+    local a, b = ns.talentAt(l), ns.talentAt(l + 1)
+    if a and b and a.name ~= b.name and (select(2, ns.talentAt(l + 1))) == 1 then k = l; break end
+  end
+  check(k, "a level where the path changes talent")
+  if not k then return end
+  -- spent: the path's points for 10..k-1, plus level k+1's point taken early instead of level k's
+  local ranks, order = {}, {}
+  local points = {}
+  for _, p in ipairs(plan) do for l = p.from, p.to do points[#points + 1] = { level = l, name = p.name } end end
+  for _, p in ipairs(points) do
+    if not ranks[p.name] then ranks[p.name] = 0; order[#order + 1] = p.name end
+    if p.level < k or p.level == k + 1 then ranks[p.name] = ranks[p.name] + 1 end
+  end
+  MOCK.traitNodes = {}
+  for i, name in ipairs(order) do
+    MOCK.spells[61000 + i] = name
+    MOCK.traitNodes[900 + i] = { posX = i * 100, posY = 0, spellID = 61000 + i, rank = ranks[name] }
+  end
+  MOCK.level = k + 1
+  MOCK.unspent = 1
+  local want, early = ns.talentAt(k), ns.talentAt(k + 1)
+  local picks = ns.talentNextPicks(k + 1, 1, 3)
+  check(picks[1] and picks[1].level == k and picks[1].hit.name == want.name,
+    "the next pick is level " .. k .. "'s " .. want.name .. ", not " .. early.name .. " (" ..
+    tostring(picks[1] and picks[1].hit and picks[1].hit.name) .. ")")
+  for _, p in ipairs(picks) do check(p.level ~= k + 1, "the point already taken isn't listed again") end
+  ToggleTalentFrame()
+  MOCK.advance(0.8)
+  local hint = _G.LevelingCodexTalentHint
+  local text = hint and MOCK.textUnder(hint) or ""
+  check(text:find(want.name, 1, true), "the card names " .. want.name .. ": " .. text)
+  ToggleTalentFrame()
+  MOCK.advance(0.5)
+end
+
 -- The Learn button (the Zygor gap "apply talent build", 2026-12-05): one click spends the unspent points on
 -- your path in level order, skipping ranks you have; a refused rank stops the run, a failed commit rolls back.
 function S.talentLearn()

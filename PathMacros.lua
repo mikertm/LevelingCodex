@@ -806,7 +806,7 @@ ns.PATH_MACROS = {
           "Six Explosions take 9 sec, so the Cone's 10 sec cooldown is over when the sequence comes back to it: mash it. Each fight starts on the Cone; if it is still cooling from the last fight, that first press waits a moment.",
           "Freeze the pack with Frost Nova (Get away, LT+A) first. Arcane Impact (29+) makes the Explosions crit more often; Arcane Power from Burst makes them hit harder but cost more.",
         } },
-      { name = "Burst", title = "Burst (Presence of Mind, Wrath)", icon = "spell_nature_enchantarmor", lo = 30, hi = 39,
+      { name = "Burst", title = "Burst (Presence of Mind, Wrath)", icon = "spell_nature_enchantarmor", lo = 32, hi = 39,
         body = "#showtooltip Arcane Wrath\n/cast [harm,nodead] Presence of Mind\n/cast [harm,nodead] Arcane Wrath\n/use [harm,nodead] 13\n/use [harm,nodead] 14",
         pad = "RT+Left", kb = "T",
         tips = {

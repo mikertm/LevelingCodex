@@ -1290,6 +1290,8 @@ def main():
                          ["makeTalentWindow:name:PlayerSpellsFrame:all", "login", "talentPathFollow", "talentPathMismatch"]))
         runs.append(("WARRIOR/%s/talent-learn" % variant, "WARRIOR", minimal,
                      (["login"] if minimal else ["makeTalentWindow:name:PlayerSpellsFrame:all", "login"]) + ["talentLearn"]))
+        runs.append(("MAGE/%s/talent-maxed-early" % variant, "MAGE", minimal,
+                     (["login"] if minimal else ["makeTalentWindow:name:PlayerSpellsFrame:all", "login"]) + ["talentMaxedEarly"]))
         runs.append(("WARRIOR/%s/talent-path-trainer" % variant, "WARRIOR", minimal, ["login", "talentTrainerPath"]))
         runs.append(("WARRIOR/%s/talent-custom" % variant, "WARRIOR", minimal, ["login", "talentCustom"]))
         runs.append(("WARRIOR/%s/quest-icon-art" % variant, "WARRIOR", minimal, ["questIconArt"]))

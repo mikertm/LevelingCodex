@@ -1,5 +1,10 @@
 # Leveling Codex
 
+## v0.38.15
+
+- **The talent window points at a talent you still need.** If you put points into a talent earlier than your path does, the Codex no longer outlines it again once it's full: it reads the talents you've spent and traces the next point your path is missing.
+- **Arcane mage path.** Arcane Impact now takes all three ranks at 29-31 instead of spreading them out to 41; Presence of Mind moves to 32 and Arcane Mind to 33-36 (last rank at 41). Arcane Instability is 37-39 and Arcane Power stays at 40.
+
 ## v0.38.14
 
 - **Controller support.**
