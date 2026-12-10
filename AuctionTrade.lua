@@ -832,8 +832,11 @@ T.CONFIDENCE = {
   fair = { "FAIR", { 1, 0.82, 0 }, "Fair flip" },
   risky = { "RISKY", { 1, 0.55, 0.2 }, "Risky flip" },
 }
+local VENDOR_WHY = { "a vendor pays a fixed price" } -- shared: read only
+local noDays = {}
+local confVals = {} -- the daily prices, filled again per call (a table per day per deal before)
 function T.confidence(id, kind, days, listed, pct)
-  if kind == "vendor" then return "safe", 9, { "a vendor pays a fixed price" } end
+  if kind == "vendor" then return "safe", 9, VENDOR_WHY end
   local score, why = 0, {}
   days = tonumber(days) or 0
   if days >= 5 then score = score + 2; why[#why + 1] = days .. " days of prices"
@@ -843,10 +846,16 @@ function T.confidence(id, kind, days, listed, pct)
   if listed >= 10 then score = score + 2; why[#why + 1] = listed .. " listed: it trades a lot"
   elseif listed >= 4 then score = score + 1; why[#why + 1] = listed .. " listed"
   elseif listed <= 1 then score = score - 1; why[#why + 1] = "a single listing" end
-  local vals = {}
+  local vals = confVals
+  for i = #vals, 1, -1 do vals[i] = nil end
   local today = math.floor((tonumber(time and time()) or 0) / 86400)
-  for _, h in ipairs(ns.auction.history and ns.auction.history(id) or {}) do
-    if h.day ~= today and tonumber(h.med or h.low) then vals[#vals + 1] = tonumber(h.med or h.low) end
+  -- the days before today, straight from the record (what A.history lists, without its tables)
+  local it = tonumber(id) and ns.auction.store().items[tonumber(id)]
+  for d, rec in pairs(type(it) == "table" and type(it.days) == "table" and it.days or noDays) do
+    if type(d) == "number" and d ~= today and type(rec) == "table" then
+      local v = tonumber(rec.med or rec.low)
+      if v then vals[#vals + 1] = v end
+    end
   end
   if #vals >= 2 then
     table.sort(vals)
@@ -903,12 +912,13 @@ end
 -- An item's deals: { vendor = deal under its vendor price, flip = deal under its usual, all = the
 -- one Every kind shows } (nil when it is none). One pass serves every kind: the overview, the Deals
 -- page and the sniper ask for different kinds, and a pass over 7,000+ items each was 100-200 ms.
+local dealPrice = {} -- buildDealForID's price: filled again per item; deals copy what they need
 local function buildDealForID(id, it, hidden, maxBuy, notes)
   if type(it) ~= "table" or T.dealVendorBlocked(id) or (not hidden and notes.hidden[id]) then return end
   local n = tonumber(it.n) or 0
   local low = tonumber(it.low)
   if not low or low <= 0 or n <= 0 or (maxBuy > 0 and low > maxBuy) then return end
-  local p = ns.auction.price(id)
+  local p = ns.auction.price(id, dealPrice)
   if not p then return end
   local base = variantView(id, p)
   local d = dealAt(id, base, p.low, p.n, p.vendor, nil, maxBuy)

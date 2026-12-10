@@ -73,8 +73,9 @@ end
 -- { id, name, last, n, usual, days, trend (% vs the days before), move (% since the reading before),
 --   moveAge (seconds), supply (% change in listed quantity), vol (spread of the daily prices, 0-1),
 --   change (trend, else move), basis ("days"/"scan"), hot (score), signal (key) }
+local rowPrice = {} -- M.row's price, filled again for every row (nothing keeps it)
 function M.row(id, bulk, reuse)
-  local p = A().price(id)
+  local p = A().price(id, rowPrice)
   if not p or p.source or not p.low or p.low <= 0 or (p.n or 0) <= 0 then return end
   local it = A().store().items[id]
   if isGreyItem(id, it) then return end
@@ -707,6 +708,15 @@ function M.record()
   out.flipRate = flips > 0 and math.floor(out.flipWins * 100 / flips + 0.5) or nil
   recordCache.logVer, recordCache.priceVer, recordCache.at, recordCache.value = logVer, priceVer, tnow, out
   return out
+end
+
+-- What you hold (record().openByID, holdings): the last record while the trade log is the same,
+-- whatever prices did since. Prices only move each holding's worth; the vendor card reads this on
+-- every sale (a rebuild with 250 holdings asked 250 prices: 2-6 ms a time, 2026-12-10).
+function M.held()
+  local logVer = T().logVersion or 0
+  if recordCache.value and recordCache.logVer == logVer then return recordCache.value end
+  return M.record()
 end
 
 function M.openCost(id, qty)

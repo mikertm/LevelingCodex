@@ -340,33 +340,36 @@ end
 local SNIPE_ROWS = 6
 local snipeWatch
 
-local function bagCountOf(targetID)
-  local total, vendor, foundName, foundIcon = 0, nil, nil, nil
+-- One pass over bags 0-4: id -> count, and for ids in `want` (nil = none) the first name and
+-- vendor price seen. Watching 250 Codex buys called a whole bag walk per item, on every coin a
+-- sale moved: a 35-98 ms frame per sale (2026-12-10).
+local function bagCounts(want)
+  local counts, vendorOf, nameOf = {}, {}, {}
   for bag = 0, 4 do
     for slot = 1, numSlots(bag) do
       local id, count, _, noValue, _, link = slotInfo(bag, slot)
-      if id == targetID then
-        total = total + (tonumber(count) or 1)
-        if not vendor or not foundName then
-          local name, _, _, _, _, _, _, _, _, icon, price = ns.itemInfo(link or id)
-          if name and not foundName then foundName = name end
-          if icon and not foundIcon then foundIcon = icon end
+      if id then
+        counts[id] = (counts[id] or 0) + (tonumber(count) or 1)
+        if want and want[id] and (vendorOf[id] == nil or nameOf[id] == nil) and vendorOf[id] ~= false then
+          local name, _, _, _, _, _, _, _, _, _, price = ns.itemInfo(link or id)
+          if name and not nameOf[id] then nameOf[id] = name end
           price = (noValue and 0) or tonumber(price)
-          if price and price > 0 and not vendor then vendor = price end
+          if price and price > 0 then vendorOf[id] = price elseif nameOf[id] then vendorOf[id] = false end
         end
       end
     end
   end
-  return total, vendor, foundName, foundIcon
+  for id, v in pairs(vendorOf) do if v == false then vendorOf[id] = nil end end
+  return counts, vendorOf, nameOf
 end
 
-local function equippedCountOf(targetID)
-  if type(GetInventoryItemLink) ~= "function" then return 0 end
-  local n = 0
+local function equippedCounts()
+  local n = {}
+  if type(GetInventoryItemLink) ~= "function" then return n end
   for s = 1, 19 do
     local link = try(GetInventoryItemLink, "player", s)
     local id = type(link) == "string" and tonumber(link:match("item:(%d+)"))
-    if id == targetID then n = n + 1 end
+    if id then n[id] = (n[id] or 0) + 1 end
   end
   return n
 end
@@ -375,22 +378,27 @@ end
 -- manually by right-clicking or with the Sell snipes button) logs a completed trade win/loss.
 local function snapshotSnipes()
   if not (ns.auctionTrade and ns.auctionMarket and ns.auctionMarket.record) then snipeWatch = nil; return end
-  local open = ns.auctionMarket.record().openByID or {}
+  local open = (ns.auctionMarket.held or ns.auctionMarket.record)().openByID or {}
   local paid = ns.auctionTrade.notes and ns.auctionTrade.notes().paid or {}
-  local watch, any = {}, false
   local ids = {}
   for id in pairs(open) do ids[id] = true end
   for id in pairs(paid) do if tonumber(id) then ids[tonumber(id)] = true end end
+  local counts, vendorOf, nameOf = bagCounts(ids)
+  local worn = equippedCounts()
+  local watch, any = {}, false
   for id in pairs(ids) do
     local h, p = open[id], paid[id]
-    local bagN, seenVendor, seenName = bagCountOf(id)
-    if bagN > 0 or h or p then
-      local v = seenVendor or (h and h.vendor) or (type(p) == "table" and p.vendor)
-        or (ns.auctionTrade.vendorPrice and ns.auctionTrade.vendorPrice(id, ns.auction and ns.auction.price(id)))
+    local bagN = counts[id] or 0
+    -- the vendor price is looked up for what you hold now; one arriving later takes the bag's price
+    do
+      local v = vendorOf[id] or (h and h.vendor) or (type(p) == "table" and p.vendor)
+      if not v and bagN > 0 and ns.auctionTrade.vendorPrice then
+        v = ns.auctionTrade.vendorPrice(id, ns.auction and ns.auction.price(id))
+      end
       watch[id] = {
         bag = bagN,
-        eq = equippedCountOf(id),
-        name = seenName or (h and h.name) or (type(p) == "table" and p.name),
+        eq = worn[id] or 0,
+        name = nameOf[id] or (h and h.name) or (type(p) == "table" and p.name),
         vendor = ns.auction.vendorValue(id, v),
       }
       any = true
@@ -406,9 +414,11 @@ local snipeQuietUntil = 0
 local function checkSnipeSales()
   if not snipeWatch or not (ns.auctionTrade and ns.auctionTrade.recordVendorSale) then return end
   local quiet = not ns.db().vendorSnipeLines and (snipeRun ~= nil or GetTime() < snipeQuietUntil)
+  local counts, vendorOf, nameOf = bagCounts(snipeWatch)
+  local worn = equippedCounts()
   for id, w in pairs(snipeWatch) do
-    local nowBag, seenVendor, seenName = bagCountOf(id)
-    local nowEq = equippedCountOf(id)
+    local nowBag, seenVendor, seenName = counts[id] or 0, vendorOf[id], nameOf[id]
+    local nowEq = worn[id] or 0
     if seenVendor and seenVendor > 0 and not w.vendor then w.vendor = seenVendor end
     if seenName and not w.name then w.name = seenName end
     if nowBag > w.bag then
@@ -461,7 +471,7 @@ local function snipeBagQueue()
   if not (ns.auctionTrade and ns.auctionMarket and ns.auctionMarket.record) then return {}, {}, 0, 0, 0 end
   local wanted = questWanted()
   V.snipeSkipped = {}
-  local open = ns.auctionMarket.record().openByID or {}
+  local open = (ns.auctionMarket.held or ns.auctionMarket.record)().openByID or {}
   local paid = ns.auctionTrade.notes and ns.auctionTrade.notes().paid or {}
   local rows, byID, slots = {}, {}, {}
   local leftByID = {}
@@ -771,7 +781,9 @@ function V.sellSnipes(onDone, auto)
     r.i = r.i + 1
     local sl = r.slots[r.i]
     if not sl then
-      -- what's still there (a sale the game dropped) gets another pass
+      -- what's still there (a sale the game dropped) gets another pass; the sales so far are filed
+      -- first (the money events that do it wait for the run), so what they used up isn't sold twice
+      checkSnipeSales()
       local _, again = snipeBagQueue()
       if #again > 0 and r.pass < SNIPE_PASSES then
         r.pass, r.slots, r.i = r.pass + 1, again, 0
@@ -892,6 +904,20 @@ local function onClose()
   hideCard()
 end
 
+-- Money and bag events come in pairs for every coin a sale moves (and a grey run sells one item
+-- every STEP): they are folded into one look at the snipes and one card redraw, REFRESH_GAP after
+-- the first, REFRESH_RUN while a selling run goes.
+V.REFRESH_GAP, V.REFRESH_RUN = 0.1, 0.6
+local refreshPending
+local function refreshSoon()
+  if refreshPending then return end
+  refreshPending = true
+  ns.after((run or snipeRun) and V.REFRESH_RUN or V.REFRESH_GAP, function()
+    refreshPending = nil
+    if merchantOpen then checkSnipeSales(); refreshCard() end
+  end)
+end
+
 function ns.startVendor()
   if events then return end
   events = CreateFrame("Frame")
@@ -908,14 +934,11 @@ function ns.startVendor()
     elseif event == "MERCHANT_CLOSED" then
       onClose()
     elseif event == "PLAYER_MONEY" then
-      if merchantOpen then checkSnipeSales(); refreshCard() end
+      if merchantOpen then refreshSoon() end
       moneyArrived()
     else
-      if event == "BAG_UPDATE_DELAYED" then
-        settle(false)
-        if merchantOpen then checkSnipeSales() end
-      end
-      if merchantOpen then refreshCard() end
+      if event == "BAG_UPDATE_DELAYED" then settle(false) end
+      if merchantOpen then refreshSoon() end
     end
   end)
 end

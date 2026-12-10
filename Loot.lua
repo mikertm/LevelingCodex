@@ -24,7 +24,12 @@ L.dataVersion=0
 -- loading are never stable and are read again anyway; re-reading every loaded item's stats and
 -- tooltip because some other item loaded was a 7-14 ms frame every 5 s while browsing the auction
 -- house (2026-12-10, the hitch report).
-local KEEPS_ITEMS={BAG_UPDATE_DELAYED=true,PLAYER_REGEN_ENABLED=true,PLAYER_EQUIPMENT_CHANGED=true,["item data"]=true}
+-- Skill, spell and talent changes and an item we asked for loading don't change what other items
+-- are either (2026-12-10: a weapon skill-up or a waited item read and compared every bag item again,
+-- the 15-17 ms Loot.lua:35 frames): your proficiencies and build are compared afresh, the items kept.
+local KEEPS_ITEMS={BAG_UPDATE_DELAYED=true,PLAYER_REGEN_ENABLED=true,PLAYER_EQUIPMENT_CHANGED=true,["item data"]=true,
+  SKILL_LINES_CHANGED=true,SPELLS_CHANGED=true,TRAIT_CONFIG_UPDATED=true,CHARACTER_POINTS_CHANGED=true,
+  GET_ITEM_INFO_RECEIVED=true,ITEM_DATA_LOAD_RESULT=true}
 function L.refresh(reason)
   L.version=L.version+1
   if not KEEPS_ITEMS[reason] then L.dataVersion=L.dataVersion+1 end

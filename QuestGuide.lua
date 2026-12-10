@@ -3575,12 +3575,16 @@ local function handle(event, a, b, c, d, e)
     if not (row and row.step.type == "grind") then return end
   end
   if event == "BAG_UPDATE_DELAYED" then
-    if Q.bagsChanged() then
-      quiet = true
-      ns.questRefresh()
-    else
-      updateItemButton()
-    end
+    -- the item button's count now; the route's items are counted over the next frames
+    if Q.BAG_DELAY and Q.BAG_DELAY > 0 then updateItemButton() end
+    Q.bagsChangedSoon(function(changed)
+      if changed then
+        quiet = true
+        ns.questRefresh()
+      elseif not (Q.BAG_DELAY and Q.BAG_DELAY > 0) then
+        updateItemButton()
+      end
+    end)
     return
   end
   if event == "PLAYER_REGEN_DISABLED" then inCombat = true; updateItemButton(); return end

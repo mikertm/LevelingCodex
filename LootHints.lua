@@ -73,6 +73,18 @@ function L.detailLine(r)
   if #parts==0 then return end
   return table.concat(parts," - ")
 end
+-- What a tooltip got, kept per item while nothing that decides it changes (2026-12-10: each
+-- hover built a context and compared the item again, ~19 KB of garbage a tooltip): the loot
+-- version (any refresh), your level, the build, the talent path and the alternate-builds switch,
+-- and at most L.TIP_KEEP seconds (the catalog rank can arrive later).
+L.TIP_KEEP=5
+local tipMemo,tipMemoVersion={},nil
+local function now() return type(GetTime)=="function" and GetTime() or 0 end
+local function memoFresh(m,db,cdb)
+  return m.level==L.call(UnitLevel,"player") and m.pk==cdb.lootProfileKey and m.lp==cdb.lootProfile
+    and m.tv==ns.talentVersion and m.tp==(db.lootTooltipProfiles and true or false)
+    and now()-m.at<L.TIP_KEEP
+end
 function L.annotate(tip,ref)
   local db=ns.db()
   if db.noLootHints or not tip or not ref then return end
@@ -82,6 +94,24 @@ function L.annotate(tip,ref)
   -- data events must not duplicate shared content; the client's clear/hide hooks reset it.
   local key=item.key
   if tip.codexLootKey==key then return end
+  if tipMemoVersion~=L.version then tipMemo,tipMemoVersion={},L.version end
+  local cdb=ns.charDB and ns.charDB() or {}
+  local m=key and tipMemo[key]
+  if m and m.state==item.state and memoFresh(m,db,cdb) then
+    tip.codexLootKey=key;tip.codexLootRef=ref
+    for _,l in ipairs(m.lines) do tip:AddLine(l[1],l[2],l[3],l[4],l[5]) end
+    L.tipMemoHits=(L.tipMemoHits or 0)+1
+    return
+  end
+  local lines={}
+  local function add(text,r,g,b,wrap)
+    lines[#lines+1]={text,r,g,b,wrap}
+    tip:AddLine(text,r,g,b,wrap)
+  end
+  if key then
+    tipMemo[key]={lines=lines,state=item.state,level=L.call(UnitLevel,"player"),pk=cdb.lootProfileKey,lp=cdb.lootProfile,
+      tv=ns.talentVersion,tp=db.lootTooltipProfiles and true or false,at=now()}
+  end
   local ctx=L.context()
   tip.codexLootKey=key;tip.codexLootRef=ref
   -- The item you're wearing: its standing, not a comparison with itself.
@@ -90,21 +120,23 @@ function L.annotate(tip,ref)
     local worn=snap[n]
     if worn and worn.key==key then
       local text=L.equippedLine(item,ctx)
-      tip:AddLine(SCORE_ICON.."Codex: "..ns.plain(text),0.88,0.86,0.70)
+      add(SCORE_ICON.."Codex: "..ns.plain(text),0.88,0.86,0.70)
       return
     end
   end
   local r=L.compare(item,ctx)
   local line,kind=scoreLine(item,ctx,r)
   local color=SCORE_COLORS[kind] or {0.74,0.80,0.84}
-  tip:AddLine(SCORE_ICON.."Codex: "..ns.plain(line),color[1],color[2],color[3])
+  add(SCORE_ICON.."Codex: "..ns.plain(line),color[1],color[2],color[3])
+  -- a score still loading is asked again at the next hover
+  if (kind=="loading" or kind=="needsReview") and key then tipMemo[key]=nil end
   local detail=L.detailLine(r)
   -- Name the build it was scored for, so a surprising verdict explains itself.
   if detail and ctx.profile and ctx.profile.label and detail:find("^vs ") then
     detail=detail:gsub("^(vs [^%-]-)( %- )","%1 for "..ctx.profile.label.."%2",1)
     if not detail:find(" for "..ctx.profile.label,1,true) then detail=detail.." for "..ctx.profile.label end
   end
-  if detail then tip:AddLine("   "..ns.plain(detail),0.62,0.66,0.70,true) end
+  if detail then add("   "..ns.plain(detail),0.62,0.66,0.70,true) end
   if db.lootTooltipProfiles and ctx.profile then
     for _,path in ipairs((ns.TALENT_PATHS or {})[ctx.class] or {}) do
       if path.key~=ctx.profile.key then
@@ -112,7 +144,7 @@ function L.annotate(tip,ref)
         local alternate=L.compare(item,other)
         local text,kind=scoreLine(item,other,alternate)
         local c=SCORE_COLORS[kind] or {0.74,0.80,0.84}
-        tip:AddLine("   "..ns.plain(other.profile.label)..": "..ns.plain(text),c[1],c[2],c[3])
+        add("   "..ns.plain(other.profile.label)..": "..ns.plain(text),c[1],c[2],c[3])
       end
     end
   end

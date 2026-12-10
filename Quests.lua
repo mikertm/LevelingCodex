@@ -2020,6 +2020,64 @@ function Q.bagsChanged()
   return true
 end
 
+-- The same check spread out (2026-12-10: 155 GetItemCount calls at every bag change, ~4 ms, and a
+-- vendor visit sends one per sale): Q.BAG_DELAY after the first of a burst, then Q.BAG_CHUNK items
+-- a frame. onDone(changed) once the walk ends; a bag change during the walk walks again after it.
+-- tests/run.py sets BAG_DELAY 0 (at once, as before).
+Q.BAG_DELAY, Q.BAG_CHUNK = 0.2, 40
+local bagWalk, bagKeys, bagKeysFor = nil, nil, nil
+local function bagItemKeys()
+  if bagKeysFor ~= collectItems or bagKeys.starts ~= startItems then
+    bagKeys, bagKeysFor = { starts = startItems }, collectItems
+    for item in pairs(startItems) do bagKeys[#bagKeys + 1] = item end
+    bagKeys.nStart = #bagKeys
+    for item in pairs(collectItems) do bagKeys[#bagKeys + 1] = item end
+  end
+  return bagKeys
+end
+function Q.bagsChangedSoon(onDone)
+  if (tonumber(Q.BAG_DELAY) or 0) <= 0 or not ns.after then onDone(Q.bagsChanged()); return end
+  if bagWalk then bagWalk.onDone = onDone; if bagWalk.started then bagWalk.again = true end; return end
+  local w = { onDone = onDone, i = 0, changed = false }
+  bagWalk = w
+  local step
+  step = function()
+    if bagWalk ~= w then return end
+    w.started = true
+    local keys = bagItemKeys()
+    if w.keys ~= keys then w.keys, w.i = keys, 0 end
+    local stop = math.min(#keys, w.i + (tonumber(Q.BAG_CHUNK) or 40))
+    for k = w.i + 1, stop do
+      local item = keys[k]
+      if k <= keys.nStart then
+        local had = startItems[item]
+        if had ~= nil then
+          local hasItem = Q.itemCount(item) > 0
+          if hasItem ~= had then startItems[item], w.changed = hasItem, true end
+        end
+      else
+        local had = collectItems[item]
+        if had ~= nil then
+          local count = Q.itemCount(item)
+          if count ~= had then collectItems[item], w.changed = count, true end
+        end
+      end
+    end
+    w.i = stop
+    if stop < #keys then ns.after(0, step); return end
+    if w.again then
+      -- the bags changed while it walked: once more from the start (what changed stays changed)
+      w.again, w.i = nil, 0
+      ns.after(0, step)
+      return
+    end
+    bagWalk = nil
+    if w.changed then calcSoon() end
+    w.onDone(w.changed)
+  end
+  ns.after(Q.BAG_DELAY, step)
+end
+
 function Q.guidanceMode()
   local db = ns.db()
   if db.noQuestGuide then return "off" end

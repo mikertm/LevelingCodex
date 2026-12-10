@@ -79,7 +79,9 @@ class LootItemTests(unittest.TestCase):
           ns.loot.item(98); assert(reads==1, "a bag change or the end of combat reads no item again")
           ns.loot.refresh("item data")
           ns.loot.item(98); assert(reads==1, "nor does other items' data arriving")
-          ns.loot.refresh("GET_ITEM_INFO_RECEIVED")
+          ns.loot.refresh("GET_ITEM_INFO_RECEIVED"); ns.loot.refresh("SKILL_LINES_CHANGED")
+          ns.loot.item(98); assert(reads==1, "nor an item we waited for, or a skill-up")
+          ns.loot.refresh("PLAYER_LEVEL_UP")
           ns.loot.item(98); assert(reads==2)
         ''')
 

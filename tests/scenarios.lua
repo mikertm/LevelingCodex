@@ -17234,6 +17234,30 @@ end
 -- count as part of the window.
 -- The look for bars around a window walks every frame in the game: it is spread over frames
 -- (ns.EDGE_MS a frame; one walk was a 15-35 ms frame in game), and the card moves once it ends.
+-- A burst of bag changes (a vendor visit sends one per sale) counts the route's items once, a few
+-- a frame, not every item at every change (2026-12-10: ~155 item counts per change, ~4 ms).
+function S.questBagWalk()
+  local Q = MOCK.ns.quests
+  local keepDelay, keepChunk = Q.BAG_DELAY, Q.BAG_CHUNK
+  Q.BAG_DELAY, Q.BAG_CHUNK = 0.2, 10
+  local calls, perFrame, worst = 0, 0, 0
+  local orig = Q.itemCount
+  Q.itemCount = function(...) calls, perFrame = calls + 1, perFrame + 1; return orig(...) end
+  for _ = 1, 5 do MOCK.event("BAG_UPDATE_DELAYED") end
+  local before = calls
+  for _ = 1, 60 do
+    perFrame = 0
+    MOCK.advance(0.05, 0.05)
+    if perFrame > worst then worst = perFrame end
+  end
+  Q.itemCount = orig
+  Q.BAG_DELAY, Q.BAG_CHUNK = keepDelay, keepChunk
+  local walked = calls - before
+  check(walked > 10, "the route's items were counted (" .. walked .. ")")
+  check(walked < 400, "one walk for the burst, not five (" .. walked .. " counts)")
+  check(worst <= 20, "a few items a frame (" .. worst .. " in the busiest)")
+end
+
 function S.edgeScanSliced()
   if not EnumerateFrames or MOCK.minimal then return end
   local root = CreateFrame("Frame", nil, UIParent); root:SetSize(600, 500)

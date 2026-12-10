@@ -734,10 +734,15 @@ local function usualOf(it)
   local m = usualMemo[it]
   if m and m[1] == (it.at or false) and m[6] == it.days then return m[2], m[3], m[4], m[5] end
   local usual, base, n, last = usualOfNow(it)
-  usualMemo[it] = { it.at or false, usual, base, n, last, it.days }
+  -- the item's memo is filled again in place (a new one per price change: 1 MB a pass)
+  if m then m[1], m[2], m[3], m[4], m[5], m[6] = it.at or false, usual, base, n, last, it.days
+  else usualMemo[it] = { it.at or false, usual, base, n, last, it.days } end
   return usual, base, n, last
 end
-A.forgetUsual = function(it) usualMemo[it] = nil end
+A.forgetUsual = function(it)
+  local m = usualMemo[it]
+  if m then m[1] = nil end -- stale: m[1] never equals a time or false
+end
 usualOfNow = function(it)
   local days = type(it.days) == "table" and it.days or nil
   local n, lastDay, last = 0, nil, nil
@@ -772,7 +777,10 @@ A.usualOf = usualOf
 -- usual = the median of the daily values (median, else lowest); trend = the last day against the
 -- usual of the days before it, in percent (two days or more).
 -- Without a record of your own, Auctionator's price stands in ({ source = "Auctionator" }).
-function A.price(id)
+-- into: a table to fill instead of a new one (a pass over every priced item made one table per
+-- item, ~0.7 KB each: 5 MB of garbage per pass, 2026-12-10). Only for a caller that copies what it
+-- needs and keeps nothing of it.
+function A.price(id, into)
   if tonumber(id) and A.auctionator() then A.absorb(id) end
   local it = tonumber(id) and A.store().items[tonumber(id)]
   if type(it) ~= "table" then
@@ -784,6 +792,14 @@ function A.price(id)
   local usual, base, days, last = usualOf(it)
   local current = ((tonumber(it.n) or 0) > 0 and tonumber(it.low)) or last
   local trend = base and base > 0 and current and math.floor((current - base) * 100 / base + 0.5) or nil
+  if into then
+    for k in pairs(into) do into[k] = nil end
+    into.name, into.low, into.med, into.high, into.n, into.at = it.name, it.low, it.med, it.high, tonumber(it.n) or 0, it.at
+    into.usual, into.trend, into.days, into.vendor = usual, trend, days, A.vendorValue(id, it.vendor)
+    into.source = it.ator and "Auctionator" or nil
+    into.shared = it.shAt ~= nil and it.shAt == it.at or nil
+    return into
+  end
   return { name = it.name, low = it.low, med = it.med, high = it.high, n = tonumber(it.n) or 0, at = it.at,
     usual = usual, trend = trend, days = days, vendor = A.vendorValue(id, it.vendor), source = it.ator and "Auctionator" or nil,
     shared = it.shAt ~= nil and it.shAt == it.at or nil }
