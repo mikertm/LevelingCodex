@@ -1367,7 +1367,7 @@ def main():
         runs.append(("WARRIOR/%s/stats-tab" % variant, "WARRIOR", minimal, ["statsTab", "tabRowFits"]))
         runs.append(("WARRIOR/%s/gold-mount" % variant, "WARRIOR", minimal, ["goldMountFund"]))
         runs.append(("WARRIOR/%s/auction" % variant, "WARRIOR", minimal, ["auctionTools"]))
-        runs.append(("WARRIOR/%s/auction-pad" % variant, "WARRIOR", minimal, ["auctionPad"]))
+        runs.append(("WARRIOR/%s/auction-pad" % variant, "WARRIOR", minimal, ["auctionPad", "auctionPadCycleClose"]))
         runs.append(("WARRIOR/%s/auction-cover" % variant, "WARRIOR", minimal, ["auctionCoverBlizzard"]))
         if not minimal:
             runs.append(("WARRIOR/full/auctionator", "WARRIOR", False, ["auctionAuctionator"]))

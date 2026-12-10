@@ -174,6 +174,17 @@ N.unwanted = unwanted
 -- an unwanted focus leaves from inside that call, so the cursor never shows on the step window.
 local function focused(rec)
   rec.focused = true
+  -- the auction tab strip waits for the next frame (watch): Blizzard hands it the focus while the
+  -- auction house closes, from inside its own navigation's hide, and a call back into the manager
+  -- from there left the controller's buttons stuck (Michael, 2026-12-10)
+  if rec.deferGuard then return end
+  -- only when every other window left in the list is still on screen: with a hidden one listed
+  -- (Blizzard's navigation moves the focus before the closing window leaves the list), leaving now
+  -- makes Blizzard try that hidden window and end focused on nothing, with the buttons held
+  local m = mgr()
+  for _, f in ipairs(m and type(m.shownFrames) == "table" and m.shownFrames or {}) do
+    if f ~= rec.frame and not shown(f) then return end
+  end
   if N.on() and not restricted() and unwanted(rec) then
     N.stats.guarded = (N.stats.guarded or 0) + 1
     leave(rec)
@@ -190,6 +201,69 @@ local function watch()
   lastFocus = m.isUIFocused == true and m.focusedFrame or nil
 end
 
+-- Safety net (Michael, 2026-12-10: after closing the auction house with B every button did nothing
+-- and only the sticks moved him until a reload): no window in Blizzard's list and the interface not
+-- focused, yet its navigation still holds the D-pad and buttons (SmartNavigation's binding on, or its
+-- cursor still shown). Left like that for half a second, a window of ours joins and leaves at once
+-- through the wrapped calls: the leaving of the last window is what turns that navigation off.
+local stuckSince
+local resetFrame
+local function popups()
+  local P = type(GamepadMode) == "table" and GamepadMode.PopupHandler
+  local list = type(P) == "table" and P.visiblePopups
+  return type(list) == "table" and #list or 0
+end
+-- The interface focused on nothing (or on a hidden window) with only our side windows listed:
+-- Blizzard's catcher keeps the D-pad and buttons, and no window takes them.
+local function focusLost(m)
+  if m.isUIFocused ~= true or type(m.shownFrames) ~= "table" or #m.shownFrames == 0 or popups() > 0 then return false end
+  local f = m.focusedFrame
+  if f and shown(f) then return false end
+  for _, x in ipairs(m.shownFrames) do
+    if not (recs[x] and recs[x].kind == "side") then return false end
+  end
+  return true
+end
+local function navStuck(m)
+  local S = SmartNavigation
+  if focusLost(m) then return true end
+  if type(S) ~= "table" or m.isUIFocused == true then return false end
+  if type(m.shownFrames) ~= "table" or #m.shownFrames > 0 or popups() > 0 then return false end
+  local ok, vis = pcall(S.IsShown, S)
+  return S.bindingActive == true or (ok and vis == true)
+end
+N.navStuck = function() local m = mgr(); return m ~= nil and navStuck(m) end
+local function recover()
+  resetFrame = resetFrame or CreateFrame("Frame", "LevelingCodexPadReset", UIParent)
+  resetFrame:SetSize(1, 1)
+  resetFrame:ClearAllPoints()
+  resetFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+  resetFrame:Show()
+  if call("FrameShown", resetFrame) then call("FrameHidden", resetFrame) end
+  forgetPanel(resetFrame)
+  resetFrame:Hide()
+  N.stats.recovered = (N.stats.recovered or 0) + 1
+end
+local function checkStuck()
+  local m = mgr()
+  if not m or not navStuck(m) then stuckSince = nil; return end
+  local now = GetTime()
+  if not stuckSince then stuckSince = now; return end
+  if now - stuckSince >= 0.5 then
+    stuckSince = nil
+    if focusLost(m) then
+      -- our side windows out: the last one leaving unfocuses the interface
+      for _, f in ipairs({ unpack(m.shownFrames) }) do
+        local rec = recs[f]
+        if rec and leave(rec) then rec.left = true end
+      end
+      N.stats.recovered = (N.stats.recovered or 0) + 1
+    else
+      recover()
+    end
+  end
+end
+
 local driver = CreateFrame("Frame")
 local since = 0
 local function tick()
@@ -203,6 +277,7 @@ local function tick()
     return
   end
   if restricted() then return end
+  checkStuck()
   local m = mgr()
   for _, rec in ipairs(order) do
     local f = rec.frame
@@ -244,9 +319,11 @@ end)
 N.tick = tick
 
 -- kind: "window" or "side"; onClose(f) is what B does on a window (else it hides).
-function N.add(f, kind, onClose)
+-- opts.deferGuard: the focus guard waits for the next frame (see focused).
+function N.add(f, kind, onClose, opts)
   if not f or recs[f] then return end
-  local rec = { frame = f, kind = kind == "side" and "side" or "window", onClose = onClose }
+  local rec = { frame = f, kind = kind == "side" and "side" or "window", onClose = onClose,
+    deferGuard = type(opts) == "table" and opts.deferGuard or nil }
   recs[f] = rec
   order[#order + 1] = rec
   -- what Blizzard calls on a window in its list, through SecureCallOptionalFunction
@@ -305,7 +382,8 @@ function N.debugLines()
     end
   end
   local out = { head, "  in the cycle: " .. (#names > 0 and table.concat(names, ", ") or "none")
-    .. "; joined " .. N.stats.joins .. ", left " .. N.stats.leaves .. ", refused " .. N.stats.refused .. ", focus handed on " .. (N.stats.guarded or 0) }
+    .. "; joined " .. N.stats.joins .. ", left " .. N.stats.leaves .. ", refused " .. N.stats.refused .. ", focus handed on " .. (N.stats.guarded or 0)
+    .. ", stuck buttons freed " .. (N.stats.recovered or 0) }
   if N.stats.last then out[#out + 1] = "  last refusal: " .. N.stats.last end
   return out
 end

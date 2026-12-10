@@ -2310,10 +2310,15 @@ function GamepadMode.FrameControlsManager:FrameShown(f, popup, shouldFocus)
   MOCK.padMarksAtJoin = marked
   if shouldFocus == nil then shouldFocus = true end
   if not self.isUIFocused and not popup then self.isUIFocused = true end
+  MOCK.padDepth = (MOCK.padDepth or 0) + 1
+  MOCK.padMaxDepth = math.max(MOCK.padMaxDepth or 0, MOCK.padDepth)
   if self.isUIFocused and shouldFocus then
     self.focusedFrame = f
+    SmartNavigation.bindingActive = true
+    SmartNavigation:Show()
     if f.FocusGamepad then f.FocusGamepad(f) end
   end
+  MOCK.padDepth = MOCK.padDepth - 1
   if not self.focusedFrame then self.focusedFrame = f end
   SmartNavigation:SelectTopLeftButton()
   return true
@@ -2323,11 +2328,19 @@ function GamepadMode.FrameControlsManager:FrameHidden(f)
   if MOCK.combat then problem("gamepad", "FrameHidden in combat") end
   for i = #self.shown, 1, -1 do if self.shown[i] == f then table.remove(self.shown, i) end end
   MOCK.padHidden[f] = true
+  MOCK.padDepth = (MOCK.padDepth or 0) + 1
+  MOCK.padMaxDepth = math.max(MOCK.padMaxDepth or 0, MOCK.padDepth)
   if self.focusedFrame == f then
     self.focusedFrame = self.shown[1]
     if self.focusedFrame and self.isUIFocused and self.focusedFrame.FocusGamepad then self.focusedFrame.FocusGamepad(self.focusedFrame) end
   end
-  if #self.shown == 0 then self.isUIFocused, self.focusedFrame = false, nil end
+  MOCK.padDepth = MOCK.padDepth - 1
+  if #self.shown == 0 then
+    self.isUIFocused, self.focusedFrame = false, nil
+    -- Blizzard's navigation turns its binding off as it hides (SmartNavigation:OnHide)
+    SmartNavigation:Hide()
+    SmartNavigation.bindingActive = false
+  end
   SmartNavigation:SelectTopLeftButton()
 end
 function MOCK.padFocusUI()

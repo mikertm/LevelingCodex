@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.38.16
+
+- **Closing the auction house with the controller no longer locks your buttons.** With "Join the controller's window cycle (L2/R2)" on, pressing B to close the auction house could leave every controller button doing nothing until a reload. The Codex tabs under the auction house now step aside a moment later instead of in the middle of the game's own focus change, and if the controller's menu navigation is ever left holding the buttons with no window open, the Codex frees them within half a second.
+
 ## v0.38.15
 
 - **The talent window points at a talent you still need.** If you put points into a talent earlier than your path does, the Codex no longer outlines it again once it's full: it reads the talents you've spent and traces the next point your path is missing.

@@ -14751,6 +14751,86 @@ function S.auctionPad()
   MOCK.gamepadUI, MOCK.gamepad = nil, nil
 end
 
+-- Michael, 2026-12-10: with the window cycle on, closing the auction house with B left every pad button
+-- dead (only the sticks moved him) until a reload. Blizzard hands the focus to the Codex tab strip as
+-- the auction house leaves its list; the strip must not call back into the manager from there, and a
+-- navigation left holding the buttons with no window listed is freed.
+function S.auctionPadCycleClose()
+  if MOCK.minimal or not GamepadMode then return end
+  S.login()
+  local m = nav()
+  local N = MOCK.ns.padNative
+  MOCK.gamepadUI, MOCK.gamepad = true, true
+  LevelingCodexDB.padCycle = true
+  MOCK.openAuction()
+  -- Blizzard lists its own window and focuses it
+  m:FrameShown(AuctionHouseFrame)
+  MOCK.advance(0.5)
+  local strip = _G.LevelingCodexAHTabStrip
+  check(strip and N.registered(strip), "the Codex tab strip joins the cycle quietly")
+  check(m.focusedFrame == AuctionHouseFrame, "the auction house keeps the focus")
+  -- B: the auction house hides and leaves Blizzard's list
+  -- Blizzard keeps its list in screen order: the strip under the auction house comes before the
+  -- step window on the right
+  table.sort(m.shown, function(a, b)
+    local function rank(f) return f == AuctionHouseFrame and 1 or f == strip and 2 or 3 end
+    return rank(a) < rank(b)
+  end)
+  MOCK.padMaxDepth = 0
+  AuctionHouseFrame:Hide()
+  m:FrameHidden(AuctionHouseFrame)
+  check((MOCK.padMaxDepth or 0) <= 1, "the strip makes no call into the manager while Blizzard moves the focus")
+  MOCK.closeAuction()
+  MOCK.advance(0.5)
+  check(#m.shown == 0 and not m.isUIFocused, "the controller goes back to the game")
+  check(not SmartNavigation.bindingActive and not SmartNavigation:IsShown(), "Blizzard's navigation lets the buttons go")
+
+  -- the stuck state itself: no window listed, the interface unfocused, the navigation still on
+  SmartNavigation.bindingActive = true
+  check(N.navStuck(), "the stuck buttons are noticed")
+  MOCK.advance(1)
+  check(not SmartNavigation.bindingActive and #m.shown == 0 and not m.isUIFocused, "a quick join and leave frees the buttons")
+  check((N.stats.recovered or 0) >= 1, "the debug line counts it")
+  MOCK.advance(1)
+  check((N.stats.recovered or 0) == 1, "once, not again and again")
+
+  -- Blizzard's navigation moves the focus before the closing window leaves its list: the step window
+  -- comes first while the hidden auction house is still listed. It stays put (no call back in).
+  MOCK.openAuction()
+  m:FrameShown(AuctionHouseFrame)
+  MOCK.advance(0.5)
+  local viewer = _G.LevelingCodexQuestViewer
+  if viewer and viewer:IsShown() and N.registered(viewer) then
+    AuctionHouseFrame:Hide()
+    MOCK.padMaxDepth = 0
+    m.focusedFrame = viewer
+    viewer.FocusGamepad(viewer)
+    check((MOCK.padMaxDepth or 0) == 0 and N.registered(viewer), "no eviction while a hidden window is still listed")
+    m:FrameHidden(AuctionHouseFrame)
+    MOCK.closeAuction()
+    MOCK.advance(1)
+    check(#m.shown == 0 and not m.isUIFocused, "the step window still steps out a frame later")
+  else
+    MOCK.closeAuction()
+    MOCK.advance(1)
+  end
+
+  -- focused on nothing with only our side windows listed: they step out
+  if viewer and viewer:IsShown() then
+    m:FrameShown(AuctionHouseFrame)
+    MOCK.padFocusUI()
+    MOCK.advance(0.5)
+    m.focusedFrame = nil
+    for i = #m.shown, 1, -1 do if m.shown[i] == AuctionHouseFrame then table.remove(m.shown, i) end end
+    local before = N.stats.recovered or 0
+    MOCK.advance(1)
+    check(#m.shown == 0 and not m.isUIFocused, "a focus left on nothing gives the controller back")
+    check((N.stats.recovered or 0) == before + 1, "counted once")
+  end
+  LevelingCodexDB.padCycle = nil
+  MOCK.gamepadUI, MOCK.gamepad = nil, nil
+end
+
 function S.auctionTools()
   local day = math.floor((1700000000 + math.floor(MOCK.time)) / 86400)
   LevelingCodexDB = LevelingCodexDB or {}

@@ -296,7 +296,7 @@ local function makeTabs()
   strip:SetSize(1, 1)
   follow(strip)
   if root then strip:ClearAllPoints(); strip:SetPoint("TOP", root, "BOTTOM", 0, 0) end
-  if ns.padNative then ns.padNative.add(strip, "side") end
+  if ns.padNative then ns.padNative.add(strip, "side", nil, { deferGuard = true }) end
   for i, pg in ipairs(P.PAGES) do
     local tab = ns.art.tab(strip, pg[2])
     tab.codexLabel = pg[2]
