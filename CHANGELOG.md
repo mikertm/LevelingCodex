@@ -29,6 +29,7 @@
 - **The loot catalog uses far less memory.** Its gear and source records stay packed until the Loot tab or a tooltip asks for them (about 55 MB down to 19 MB), so the game's memory clean-ups have much less to walk. Opening a gear slot in the Loot tab for the first time shows "Opening the catalog..." for a moment while it reads that slot.
 - **No hitch when an auction scan ends.** The market ticker and the Market and Deals pages used to redo every item in one frame right after a scan (up to 150 ms); they now keep their last lists while the new ones are worked out in the background. The sniper also files each page it reads in 2 ms pieces, the background price work hands the frame back sooner, and the loot catalog unpacks smaller pieces at a time (the first loot check after login was a 41 ms frame). The Deals page no longer says "Checking N deals" in chat on every recheck.
 - **Smoother sniping and quest accepts.** the deal list and market lists no longer redo every item while the sniper runs, and the arrow's nearest-spawn lookup no longer stalls the frame you take a quest.
+- **Quieter auction house while sniping.** while the sniper runs, the market lists and deals are only worked out again for the page you're looking at (at most every 10 seconds), and listings it sees unchanged no longer rewrite their price history.
 
 ## v0.38.14
 

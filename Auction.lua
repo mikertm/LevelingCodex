@@ -143,6 +143,8 @@ end
 A.b36 = b36
 -- a scan files thousands of readings within the same second: its time is encoded once
 local lastT36, lastT36s
+-- a sniper page re-reading a listing unchanged within this many seconds only moves its time
+A.SNIPE_SAME = 900
 local function tickEntry(t, low, n)
   if t ~= lastT36 then lastT36, lastT36s = t, b36(t) end
   return lastT36s .. "," .. b36(low) .. "," .. b36(n) .. ";"
@@ -167,8 +169,8 @@ local function entryStart(s, stop)
   return 1
 end
 local function readEntry(s, from, to)
-  local a, b, c = s:sub(from, to):match("^(%w+),(%w+),(%w+);$")
-  if not a then return end
+  local _, e, a, b, c = s:find("^(%w+),(%w+),(%w+);", from)
+  if not a or e ~= to then return end
   return tonumber(a, 36), tonumber(b, 36), tonumber(c, 36)
 end
 -- The newest two readings of an item without reading the rest: aT, aLow, aN, bT, bLow, bN (b the
@@ -197,9 +199,15 @@ local function tick(it, low, n)
   low, n = math.floor(low), math.floor(tonumber(n) or 0)
   local L = #tk
   local p = L > 0 and entryStart(tk, L) or nil
-  local lastT, lastLow
-  if p then lastT, lastLow = readEntry(tk, p, L) end
+  local lastT, lastLow, lastN
+  if p then lastT, lastLow, lastN = readEntry(tk, p, L) end
   if not lastT then p = nil end
+  -- the same price and count again within A.TICK_GAP: nothing to write (every rewrite is a new
+  -- string of the whole history: the sniper re-reads the same listings all the time)
+  if p and lastLow == low and lastN == n and t - lastT < A.TICK_GAP and not A.recordAt then
+    if type(it.tk) ~= "string" then it.tk = tk end
+    return
+  end
   local two = p and p > 1 -- an earlier reading before the newest
   local appended = false
   -- a price shared by another player (AuctionShare.lua) is placed at the time it was read, never
@@ -364,7 +372,31 @@ local function warmStep()
 end
 -- A.warm(): the market rows, the deals and the store's health. A.warm(key, fn): one more task (a
 -- market list gone out of date), run after the others; a key already waiting isn't added twice.
+-- Quiet (2026-12-10, round 8: the warm-up ran 5,830 times in six minutes of sniping): while the
+-- sniper runs, the market lists and deals aren't rebuilt in the background. A list is worked out
+-- again only while a page draws it (A.pageDraw, set by AuctionPanel.lua around the page), each at
+-- most every A.QUIET_GAP seconds; the ticker keeps its last moves. Price sharing's tasks still run.
+A.QUIET_GAP = 10
+A.warmStats.dropped = 0
+local quietRan = {}
+function A.quiet()
+  if A.sniper and A.sniper.on then return "snipe" end
+  return nil
+end
+-- -> false when the task was left out (quiet), true otherwise
 function A.warm(key, fn)
+  if key ~= "next" and type(debugprofilestop) == "function" and not (key and key:find("^share:")) then
+    local q = A.quiet()
+    if q then
+      local k = key or "base"
+      local t = tonumber(GetTime and GetTime()) or 0
+      if not A.pageDraw or (quietRan[k] and t - quietRan[k] < A.QUIET_GAP) then
+        A.warmStats.dropped = A.warmStats.dropped + 1
+        return false
+      end
+      quietRan[k] = t
+    end
+  end
   if key and fn then
     if not warmKeys[key] then
       warmKeys[key] = true
@@ -387,15 +419,15 @@ function A.warm(key, fn)
       if ns.auctionPanel and ns.auctionPanel.recountHealth then ns.auctionPanel.recountHealth() end
     end })
   end
-  if warmJob or #warmTasks == 0 then return end
+  if warmJob or #warmTasks == 0 then return true end
   if type(debugprofilestop) ~= "function" or not coroutine or not coroutine.create then
     -- no frame clock: run them now, as before
     local list = warmTasks
     warmTasks, warmKeys = {}, {}
     for _, t in ipairs(list) do pcall(t[2]) end
-    return
+    return true
   end
-  if A.scanning() then ns.after(1, function() A.warm("next") end); return end
+  if A.scanning() then ns.after(1, function() A.warm("next") end); return true end
   A.warmStats.runs = A.warmStats.runs + 1
   warmJob = coroutine.create(function()
     while #warmTasks > 0 do
@@ -405,6 +437,7 @@ function A.warm(key, fn)
     end
   end)
   warmStep()
+  return true
 end
 -- Finish the warm-up now (a page needs the lists and has none to show).
 function A.settleWarm()
@@ -514,6 +547,8 @@ function A.variantPrice(id, suffix)
   return { low = v.low, n = v.n, at = v.at, ilvl = v.ilvl, usual = usual, days = n, suffix = tonumber(suffix) }
 end
 
+local volPruned = setmetatable({}, { __mode = "k" })
+local daysPruned = setmetatable({}, { __mode = "k" })
 function A.record(id, name, low, n, med, high)
   id = tonumber(id)
   if not id then return end
@@ -561,7 +596,10 @@ function A.record(id, name, low, n, med, high)
       if type(rec) ~= "table" then rec = { g = 0, r = 0 }; vol[d0] = rec end
       rec.r = rec.r + 1
       if oldN and oldAt and newN < oldN and now() - oldAt <= 86400 then rec.g = rec.g + (oldN - newN) end
-      for k in pairs(vol) do if type(k) ~= "number" or k <= d0 - A.VOL_DAYS then vol[k] = nil end end
+      if volPruned[vol] ~= d0 then
+        volPruned[vol] = d0
+        for k in pairs(vol) do if type(k) ~= "number" or k <= d0 - A.VOL_DAYS then vol[k] = nil end end
+      end
     end
   end
   if low then
@@ -581,9 +619,13 @@ function A.record(id, name, low, n, med, high)
     if med then rec.med = med end
   end
   -- a day's "last" reading only matters today (the live point on charts); older days drop it
-  for k, rec in pairs(it.days) do
-    if type(k) ~= "number" or k <= d - A.DAYS then it.days[k] = nil
-    elseif k ~= d and type(rec) == "table" then rec.last = nil end
+  -- (once a day per record, not at every reading)
+  if daysPruned[it.days] ~= d then
+    daysPruned[it.days] = d
+    for k, rec in pairs(it.days) do
+      if type(k) ~= "number" or k <= d - A.DAYS then it.days[k] = nil
+      elseif k ~= d and type(rec) == "table" then rec.last = nil end
+    end
   end
   A.forgetUsual(it)
   if low and not A.recordShared and ns.auctionShare then ns.auctionShare.queue(id) end
@@ -1497,10 +1539,12 @@ function A.snipeHold()
   local t = clk()
   local h = snipe.holdRead
   if h and t - h.at < A.SNIPE_HOLD_CHECK then return h.reason, h.left, h.cheapest end
+  -- the cheapest deal the sniper has live (never the whole deal list: that rebuilt every 2 s)
   local cheapest
-  for _, d in ipairs(T.deals and T.deals(snipe.kind) or {}) do
-    local low = tonumber(d.low)
-    if low and low > 0 and (not cheapest or low < cheapest) then cheapest = low end
+  for id in pairs(T.live or {}) do
+    local b = T.buying and T.buying[id]
+    local low = b and b.deal and tonumber(b.deal.low)
+    if low and low > 0 and T.isLive(id) and (not cheapest or low < cheapest) then cheapest = low end
   end
   local need = cheapest or 1
   local reason, left
@@ -1552,6 +1596,8 @@ function A.toggleSnipe(on)
   if not on then
     setSnipeOn(false)
     snipe.pending, snipe.moreMode, snipe.verify = nil, nil, {}
+    -- the lists kept still while it ran catch up now
+    A.warm()
     refreshCard()
     return false
   end
@@ -1939,11 +1985,21 @@ local function readBrowse(added)
   local function fileFrom(i)
     local stop = math.min(#toFile, i + A.SWEEP_SLICE - 1)
     local t0 = clock()
+    local tNow = now()
     for k = i, stop do
       local id, agg = toFile[k][1], toFile[k][2]
-      A.recordFast = fast
-      A.record(id, agg.name, agg.low, agg.qty)
-      A.recordFast = nil
+      local st0 = storeItems[id]
+      if type(st0) == "table" and tonumber(st0.low) == agg.low and tonumber(st0.n) == agg.qty
+        and tNow - (tonumber(st0.at) or 0) < A.SNIPE_SAME then
+        -- the same listings as the last look: only the time moves (no new version, nothing for the
+        -- market lists or deals to redo, no history string rewritten)
+        st0.at = tNow
+        A.snipeSame = (A.snipeSame or 0) + 1
+      else
+        A.recordFast = fast
+        A.record(id, agg.name, agg.low, agg.qty)
+        A.recordFast = nil
+      end
       snipe.priced = (snipe.priced or 0) + 1
       local st = storeItems[id]
       if type(st) == "table" and st.vendor == nil then

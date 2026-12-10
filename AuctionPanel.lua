@@ -4134,7 +4134,11 @@ function P.refresh()
   drawTicker(40, W + 8)
   local top = 74
   local draw = pages[page] or pages.overview
+  -- only the page itself may have its lists worked out again while the sniper runs (Auction.lua
+  -- A.quiet): the header and ticker keep what they have
+  A().pageDraw = true
   local ok, err = pcall(draw, W, top, H - top - 4)
+  A().pageDraw = nil
   if not ok then
     P.lastError = tostring(err)
     text("The Codex couldn't draw this page: " .. Q.plain(tostring(err)), 16, top, W - 32, "small", RED, nil, true)

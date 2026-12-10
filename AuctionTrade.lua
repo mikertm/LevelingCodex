@@ -1166,8 +1166,11 @@ end
 -- The live deals the sniper found this session: count, potential profit in all, the best one.
 function T.sniperHaul()
   local n, total, best = 0, 0, nil
-  for _, d in ipairs(T.deals(ns.auction.sniper.kind)) do
-    if T.isLive(d.id) then
+  -- from the sniper's own live deals, never the whole deal list (each look could rebuild it)
+  for id in pairs(T.live) do
+    local b = T.buying and T.buying[id]
+    local d = b and b.deal
+    if d and T.isLive(id) then
       local amount = T.potential(d)
       n, total = n + 1, total + amount
       if not best or amount > best.amount then best = { name = d.name, amount = amount } end

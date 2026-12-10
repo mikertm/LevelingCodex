@@ -329,8 +329,12 @@ local function memoized(key, build)
   -- is a pass over every priced item: a page of them was 20-30 ms in one frame)
   if m and A().canWarm and A().canWarm() and not A().inWarm() and t - (m.queued or t) < 60 then
     if not m.queued then
+      -- left out while the sniper runs (no page drawing it): the list stays as it is
+      if A().warm("market:" .. key, function() memoized(key, build) end) == false then
+        M.memoStats.hits = M.memoStats.hits + 1
+        return m.v
+      end
       m.queued = t
-      A().warm("market:" .. key, function() memoized(key, build) end)
       -- a small market is done within the first slice
       if memo[key] ~= m then return memo[key].v end
     end

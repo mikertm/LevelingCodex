@@ -16692,6 +16692,29 @@ function S.auctionWarm()
   MOCK.advance(1)
   for _, page in ipairs({ "overview", "market", "deals", "scan" }) do MOCK.ns.auctionPanel.open(page) end
   check(MOCK.ns.auctionPanel.lastError == nil, "the pages draw: " .. tostring(MOCK.ns.auctionPanel.lastError))
+  -- while the sniper runs nothing is rebuilt in the background (2026-12-10: the warm-up ran 5,830
+  -- times in six minutes of sniping); only a page drawing its lists, at most every A.QUIET_GAP s
+  A.WARM_MS = 0
+  A.sniper.on = true
+  local runs, dropped = A.warmStats.runs, A.warmStats.dropped
+  for i = 1, 60 do A.record(20000 + i, "Warm Item " .. i, 90 + i, 3) end
+  MOCK.advance(M.ROWS_TTL + 1)
+  M.ticker(16); M.gainers(15); T.deals("vendor"); A.snipeHold(); T.sniperHaul()
+  MOCK.advance(1, 0.1)
+  check(A.warmStats.runs == runs and not A.warming() and A.warmStats.dropped > dropped,
+    "the sniper's own looks and the ticker queue no warm-up (" .. (A.warmStats.runs - runs) .. " runs)")
+  MOCK.ns.auctionPanel.open("market")
+  check(A.warmStats.runs > runs, "a page drawing its lists still gets them worked out")
+  local n = 0
+  while A.warming() and n < 5000 do n = n + 1; MOCK.advance(0.01, 0.01) end
+  runs = A.warmStats.runs
+  MOCK.ns.auctionPanel.open("market")
+  check(A.warmStats.runs == runs, "and not again within " .. A.QUIET_GAP .. " s")
+  A.toggleSnipe(false)
+  check(A.warmStats.runs > runs, "stopping the sniper lets the lists catch up")
+  while A.warming() and n < 10000 do n = n + 1; MOCK.advance(0.01, 0.01) end
+  A.WARM_MS = 1e9
+  check(MOCK.ns.auctionPanel.lastError == nil, "the pages draw while sniping: " .. tostring(MOCK.ns.auctionPanel.lastError))
 end
 
 function S.auctionMarket()
@@ -16735,7 +16758,11 @@ function S.auctionMarket()
     MOCK.advance(1.3)
     check(#M.gainers(15) == 3, "while the sniper runs the movers wait up to " .. M.LIVE_TTL .. " s")
     MOCK.advance(math.max(M.LIVE_TTL, M.ROWS_TTL))
-    check(#M.gainers(15) == 2, "and then follow the new price (" .. #M.gainers(15) .. ")")
+    local dropped = A.warmStats.dropped
+    check(#M.gainers(15) == 3 and A.warmStats.dropped > dropped, "with no page drawing them, the sniper leaves the lists alone")
+    A.pageDraw = true -- a page drawing them
+    check(#M.gainers(15) == 2, "a page drawing them follows the new price (" .. #M.gainers(15) .. ")")
+    A.pageDraw = nil
     A.sniper.on = false
     -- estimated sales: listings that vanish between your own readings, per day
     A.record(4338, "Mageweave Cloth", 200, 30)

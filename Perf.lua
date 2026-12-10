@@ -190,6 +190,14 @@ function P.timed(label, fn, ...)
 end
 function P.on() return rec ~= nil end
 
+-- The auction house's background work (Auction.lua): warm-up runs and slices, tasks left out while
+-- sniping, prices filed, sniper readings that only moved a time.
+function P.auctionCounts()
+  local A = ns.auction
+  local w = A and A.warmStats or {}
+  return { runs = w.runs or 0, slices = w.slices or 0, dropped = w.dropped or 0,
+    filed = A and A.version or 0, same = A and A.snipeSame or 0 }
+end
 function P.start()
   if rec then return end
   local addons = loadedAddons()
@@ -200,6 +208,7 @@ function P.start()
     addons = addons, codex = codex, ftBy = {}, heap = heapKB(), startHeap = heapKB(), base = {}, memStart = codexMemory(codex),
     appBase = { over50 = appMetric("over50"), over100 = appMetric("over100") }, wall = time and time() }
   for _, name in ipairs(addons) do rec.base[name] = counts(name) end
+  rec.auction = P.auctionCounts()
   P.timers = {}
   frame:SetScript("OnUpdate", onUpdate)
   frame:Show()
@@ -278,6 +287,11 @@ function P.report(r)
       out[#out + 1] = string.format("  %s: %.0f, %d, %.1f", timers[i][1], s.ms, s.n, s.max)
     end
   end
+  if r.auction then
+    local a0, a1 = r.auction, r.auctionEnd or P.auctionCounts()
+    out[#out + 1] = string.format("  Auction background: warm-up %d runs, %d slices, %d left out while sniping; %d prices filed, %d unchanged sniper readings.",
+      a1.runs - a0.runs, a1.slices - a0.slices, a1.dropped - a0.dropped, a1.filed - a0.filed, a1.same - a0.same)
+  end
   -- the hitches themselves, newest last
   out[#out + 1] = ""
   out[#out + 1] = "HITCHES (time into the recording, frame ms, add-on ms, who):"
@@ -305,6 +319,7 @@ function P.stop(auto)
   if not rec then return end
   frame:SetScript("OnUpdate", nil)
   frame:Hide()
+  rec.auctionEnd = P.auctionCounts()
   local lines = P.report(rec)
   P.last = rec
   rec = nil
