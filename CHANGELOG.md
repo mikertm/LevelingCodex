@@ -34,7 +34,7 @@
 - **Smoother questing.** the quest guide no longer asks the game about every quest on your route each time your quest log changes, gear variants the sniper finds are filed in small steps, and the Loot catalog lets go of the item records it unpacked once you have not looked at them for five minutes.
 - **Smoother vendors and looting.** cards placed beside a game window (the vendor, mailbox, trainer, crafting and talent cards) look for bars around the window in small steps instead of all at once, and the gear upgrade card no longer compares every item in your bags again each time you loot or sell.
 - **Selling at a vendor.** each sale no longer walks your bags once for every item the Codex ever bought you, and the vendor card redraws once per burst of sales: a sale was a 15-35 ms frame.
-- **Less garbage in the auction house.** the market and deal lists built in the background, and gear tooltips, reuse their tables instead of making new ones for every item.
+- **Less garbage in the auction house.** the market and deal lists built in the background, and gear tooltips, reuse their tables instead of making new ones for every item. Gear with random enchants ("of the Bear") no longer has its prices read again for every item on every deals pass, and the sniper's page sweep skips rewriting listings it already saw.
 - **Quests and loot.** a bag change counts the guide's items a few at a time, and a skill-up no longer makes the loot code read every bag item again.
 - **Hitch report.** `/codex perf` now names the Codex events and tooltips that ran in each slow frame and how much garbage each made.
 

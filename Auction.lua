@@ -515,14 +515,23 @@ function A.recordVariant(id, suffix, ilvl, low, qty)
   local it = A.store().items[id]
   if type(it) ~= "table" then return end
   it.vars = type(it.vars) == "table" and it.vars or {}
-  local v = readVariant(it.vars[suffix]) or {}
-  v.low, v.n, v.at = math.floor(low), math.floor(tonumber(qty) or v.n or 1), now()
+  local raw, t = it.vars[suffix], now()
+  -- the same listing as the last look today, within A.SNIPE_SAME: nothing to rewrite (a sweep
+  -- reads each variant every lap; parsing and writing it again was ~1.7 KB of garbage a row)
+  local lastAt = type(raw) == "string" and variantAt(raw)
+  if lastAt and t - lastAt < (A.SNIPE_SAME or 900) and today(lastAt) == today(t) then
+    local a, b = raw:match("^(%w+),(%w+),")
+    if tonumber(a, 36) == math.floor(low) and tonumber(b, 36) == math.floor(tonumber(qty) or 1) then return end
+  end
+  local v = readVariant(raw) or {}
+  v.low, v.n, v.at = math.floor(low), math.floor(tonumber(qty) or v.n or 1), t
   if tonumber(ilvl) and tonumber(ilvl) > 0 then v.ilvl = tonumber(ilvl) end
   v.days = type(v.days) == "table" and v.days or {}
   local d = today()
   v.days[d] = v.days[d] and math.min(v.days[d], v.low) or v.low
   it.vars[suffix] = writeVariant(v)
-  pruneVariants(it, v.at)
+  -- old variants go when one is new or first seen today (not at every reading of a sweep)
+  if not lastAt or today(lastAt) ~= d then pruneVariants(it, v.at) end
 end
 -- An item with gear variants on record (it.vars).
 function A.hasVariants(id)
@@ -530,21 +539,49 @@ function A.hasVariants(id)
   return type(it) == "table" and type(it.vars) == "table" and next(it.vars) ~= nil
 end
 -- One variant's price: { low, n, at, ilvl, usual (median of its days before today, else of all), days }.
+-- Kept per item and suffix until its saved string (or the day) changes (2026-12-10: every deals pass
+-- parsed every variant twice, ~4 KB of tables and strings each: 160 MB a pass with 19,000 variants).
+-- The table handed out is never changed afterwards: a new reading makes a new one.
+local varMemo = setmetatable({}, { __mode = "k" })
+local varLows = {}
+local function variantUsual(days, d0)
+  local n, all = 0, 0
+  for _ = 1, 2 do
+    n = 0
+    for day, low in pairs(days) do
+      low = tonumber(low)
+      if low and (all == 1 or day ~= d0) then n = n + 1; varLows[n] = low end
+    end
+    if n > 0 or all == 1 then break end
+    all = 1
+  end
+  for i = 2, n do -- insertion sort: a variant keeps at most A.VARIANT_DAYS days
+    local v, j = varLows[i], i - 1
+    while j >= 1 and varLows[j] > v do varLows[j + 1] = varLows[j]; j = j - 1 end
+    varLows[j + 1] = v
+  end
+  local usual = n > 0 and varLows[math.floor((n + 1) / 2)] or nil
+  for i = n, 1, -1 do varLows[i] = nil end
+  return usual
+end
 function A.variantPrice(id, suffix)
   local it = A.store().items[tonumber(id) or 0]
-  local v = type(it) == "table" and type(it.vars) == "table" and readVariant(it.vars[tonumber(suffix) or 0])
+  suffix = tonumber(suffix) or 0
+  local raw = type(it) == "table" and type(it.vars) == "table" and it.vars[suffix]
+  if not raw then return nil end
+  local d0 = today()
+  local m = varMemo[it]
+  local c = m and m[suffix]
+  if c and c.raw == raw and c.d0 == d0 then return c.out end
+  local v = readVariant(raw)
   if type(v) ~= "table" then return nil end
-  local vals, d0 = {}, today()
-  for day, low in pairs(type(v.days) == "table" and v.days or {}) do
-    if tonumber(low) then vals[#vals + 1] = { day = day, low = tonumber(low) } end
-  end
-  local n = #vals
-  local list = {}
-  for _, e in ipairs(vals) do if e.day ~= d0 then list[#list + 1] = e.low end end
-  if #list == 0 then for _, e in ipairs(vals) do list[#list + 1] = e.low end end
-  table.sort(list)
-  local usual = #list > 0 and list[math.floor((#list + 1) / 2)] or nil
-  return { low = v.low, n = v.n, at = v.at, ilvl = v.ilvl, usual = usual, days = n, suffix = tonumber(suffix) }
+  local days = type(v.days) == "table" and v.days or {}
+  local count = 0
+  for _, low in pairs(days) do if tonumber(low) then count = count + 1 end end
+  local out = { low = v.low, n = v.n, at = v.at, ilvl = v.ilvl, usual = variantUsual(days, d0), days = count, suffix = suffix }
+  if not m then m = {}; varMemo[it] = m end
+  if c then c.raw, c.d0, c.out = raw, d0, out else m[suffix] = { raw = raw, d0 = d0, out = out } end
+  return out
 end
 
 local volPruned = setmetatable({}, { __mode = "k" })
@@ -1863,9 +1900,16 @@ local function searchDone(results, exactMatch)
   end
 end
 
+-- A row's key on this sweep's pages: a number when the parts fit in one (no string per row), else
+-- a string (a battle pet, an odd suffix); the two never collide.
 local function variantRowKey(key, id)
-  if type(key) ~= "table" then return tostring(id) end
-  return id .. ":" .. (key.itemLevel or 0) .. ":" .. (key.itemSuffix or 0) .. ":" .. (key.battlePetSpeciesID or 0)
+  if type(key) ~= "table" then return id end
+  local ilvl, suffix, pet = tonumber(key.itemLevel) or 0, tonumber(key.itemSuffix) or 0, tonumber(key.battlePetSpeciesID) or 0
+  if pet == 0 and id >= 0 and id < 2097152 and ilvl >= 0 and ilvl < 1024 and suffix >= 0 and suffix < 65536
+    and ilvl % 1 == 0 and suffix % 1 == 0 and id % 1 == 0 then
+    return (suffix * 1024 + ilvl) * 2097152 + id
+  end
+  return id .. ":" .. ilvl .. ":" .. suffix .. ":" .. pet
 end
 
 -- A browse row that can't be a deal of the sniper's kind, told from the saved record alone (no item
@@ -1934,7 +1978,10 @@ local function readBrowse(added)
       local matches = want and type(name) == "string" and name:lower() == want
       if matches then exact = true end
       local suffix = type(key) == "table" and tonumber(key.itemSuffix) or 0
-      if low and low > 0 and qty > 0 and suffix ~= 0 then variantRows[#variantRows + 1] = { id, suffix, key.itemLevel, low, qty } end
+      if low and low > 0 and qty > 0 and suffix ~= 0 then
+        local v = #variantRows -- five values a row, no table each
+        variantRows[v + 1], variantRows[v + 2], variantRows[v + 3], variantRows[v + 4], variantRows[v + 5] = id, suffix, key.itemLevel or 0, low, qty
+      end
       if low and low > 0 and qty > 0 then
         local agg = byItem[id]
         if not agg then
@@ -1990,7 +2037,7 @@ local function readBrowse(added)
       local seenFalse = snipe.seen and snipe.seen[id]
       if not agg.candidate and not (seenFalse and agg.low <= seenFalse.low)
         and not (T and (T.isLive(id) or T.buying[id])) then
-        toFile[#toFile + 1] = { id, agg }
+        toFile[#toFile + 1] = id
       end
     else
       A.record(id, agg.name, agg.low, agg.qty)
@@ -2003,7 +2050,8 @@ local function readBrowse(added)
     local t0 = clock()
     local tNow = now()
     for k = i, stop do
-      local id, agg = toFile[k][1], toFile[k][2]
+      local id = toFile[k]
+      local agg = byItem[id]
       local st0 = storeItems[id]
       if type(st0) == "table" and tonumber(st0.low) == agg.low and tonumber(st0.n) == agg.qty
         and tNow - (tonumber(st0.at) or 0) < A.SNIPE_SAME then
@@ -2041,13 +2089,14 @@ local function readBrowse(added)
   end
   function variantsFrom(i)
     local t0 = clock()
-    local stop = #variantRows
-    for k = i, #variantRows do
-      local v = variantRows[k]
-      A.recordVariant(v[1], v[2], v[3], v[4], v[5])
-      if t0 and k < #variantRows and clock() - t0 >= A.SWEEP_MS then stop = k; break end
+    local rows = #variantRows / 5
+    local stop = rows
+    for k = i, rows do
+      local v = (k - 1) * 5
+      A.recordVariant(variantRows[v + 1], variantRows[v + 2], variantRows[v + 3], variantRows[v + 4], variantRows[v + 5])
+      if t0 and k < rows and clock() - t0 >= A.SWEEP_MS then stop = k; break end
     end
-    if stop < #variantRows then
+    if stop < rows then
       ns.after(0, function() variantsFrom(stop + 1) end)
     elseif refreshCard then
       refreshCard()

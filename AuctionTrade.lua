@@ -891,10 +891,14 @@ end
 -- An item's price seen through one gear variant (its own low and usual), or with the item's
 -- mixed usual taken out when it has variants but this listing names none: a flip on random-enchant
 -- gear is only judged against prices of the same suffix.
+-- The view is a scratch table (one for the item's own view, one per suffix): dealAt only copies
+-- numbers from it, and a deals pass made one copy of the price per variant (20 MB a pass).
+local viewBase, viewSuffix = {}, {}
 local function variantView(id, p, suffix)
   local A = ns.auction
   if not (A.hasVariants and (suffix or A.hasVariants(id))) then return p end
-  local q = {}
+  local q = suffix and viewSuffix or viewBase
+  for k in pairs(q) do q[k] = nil end
   for k, v in pairs(p) do q[k] = v end
   local vp = suffix and A.variantPrice(id, suffix)
   if vp and (vp.days or 0) >= 2 and vp.usual then
@@ -902,7 +906,6 @@ local function variantView(id, p, suffix)
   else
     q.usual, q.days = nil, 0
   end
-  q.variant = suffix and vp or nil
   return q
 end
 local function variantKey(id, suffix, ilvl)
@@ -1113,9 +1116,10 @@ end
 local alerted = {}
 T.live = {}
 
+local candPrice = {} -- sniperCandidate's price (one per browse row: deals copy what they need)
 function T.sniperCandidate(id, name, low, qty, vkey)
   if T.isHidden(id) then return end
-  local p = ns.auction.price(id) or { name = name }
+  local p = ns.auction.price(id, candPrice) or { name = name }
   local vendor = dealVendorPrice(id, p)
   if not vendor then return end
   local kind, maxBuy = ns.auction.sniper.kind, T.maxBuy()
