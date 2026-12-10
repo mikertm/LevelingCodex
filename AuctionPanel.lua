@@ -2015,7 +2015,8 @@ function pages.deals(W, top, H)
     proBtn("Recheck visible", x + w - actionW - 8, y + 6, actionW, 46, "ghost", function()
       local n = T().recheckDeals(rows)
       A().startBatch("deals", n)
-      ns.sayAs("auction", "Checking " .. n .. " deals.")
+      -- no chat line: the header's button counts the checks ("Working n / N"); a line per click
+      -- filled the chat while sniping (Michael, 2026-12-10)
     end, { label = "Next deal", enabled = #rows > 0 and A().isOpen() })
   end
 
@@ -4102,7 +4103,13 @@ function P.refresh()
     button(blabel, bx, 8, 140, function()
       local said, extra = r[3]()
       A().startBatch(page, extra)
-      ns.sayAs("auction", said)
+      -- said once a minute per page at most: the button itself shows the progress
+      P.saidAt = P.saidAt or {}
+      local t = now()
+      if said and t - (P.saidAt[page] or -1e9) >= 60 then
+        P.saidAt[page] = t
+        ns.sayAs("auction", said)
+      end
       P.refresh()
     end, { label = r[1], tip = r[1], tipText = r[2] })
     if bdone then
