@@ -1153,8 +1153,8 @@ function pages.overview(W, top, H)
     worthDay = NW.change(1)
   end
   local closed = rec.wins + rec.losses
-  local made = (rec.winAmount or 0) + (rec.income or 0)
-  local lost = rec.lossAmount or rec.lost or 0
+  local made = rec.made or rec.winAmount or 0
+  local lost = rec.lossAmount or 0
   local y = top
   statStrip(16, y, W - 32, 46, {
     { "NET WORTH", worthAll and shortMoney(worthAll) or ns.money(gold), worthDay and (shortSigned(worthDay) .. " today") or ("gold " .. shortMoney(gold)),
@@ -1172,7 +1172,8 @@ function pages.overview(W, top, H)
     { "DEALS", #deals > 0 and (#deals .. (#deals == 1 and " deal" or " deals")) or "none yet", #deals > 0 and ("+" .. ns.money(haul) .. " potential") or "Scan all to find some",
       #deals > 0 and GREEN or ns.C.dim, "Items listed under what a vendor pays for them. Click for Deals (flips are there too).", function() P.open("deals") end },
     { "NET PROFIT", shortSigned(rec.net), closed > 0 and (rec.wins .. " - " .. rec.losses .. " (" .. rec.winRate .. "%)") or "no trade closed yet",
-      rec.net >= 0 and GREEN or RED, "Made +" .. ns.money(made) .. ", lost -" .. ns.money(lost) .. ". Click for your trades.",
+      rec.net >= 0 and GREEN or RED, "Gold actually made from what the Codex bought: made +" .. ns.money(made) .. ", lost -" .. ns.money(lost)
+        .. ". Unsold buys and your own items sold here aren't counted. Click for your trades.",
       function() view.marketMode = "trades"; P.open("market") end },
   })
   y = y + 54
@@ -1435,20 +1436,20 @@ local function tradesView(W, y, bottom)
   local rec = M().record()
   local tw = math.floor((w - 24) / 4)
   local closed = rec.wins + rec.losses
-  local made = (rec.winAmount or 0) + (rec.income or 0)
-  local lost = rec.lossAmount or rec.lost or 0
+  local made = rec.made or rec.winAmount or 0
+  local lost = rec.lossAmount or 0
   tile(x, y, tw, 52, "NET PROFIT", signed(rec.net), (rec.pending or 0) > 0
     and (rec.pending .. (rec.pending == 1 and " sale waits" or " sales wait") .. " for its mail")
     or ("Made +" .. ns.money(made) .. " | Lost -" .. ns.money(lost)),
     rec.net >= 0 and GREEN or RED)
-  tile(x + (tw + 8), y, tw, 52, "FLIPS WON", rec.winRate and (rec.winRate .. "%") or "--",
-    closed > 0 and (rec.wins .. " won, " .. rec.losses .. " lost" .. ((rec.vendorSales or 0) > 0 and (" (" .. rec.vendorSales .. " vendor)") or ""))
-      or "no flip or snipe sold yet", rec.winRate and (rec.winRate >= 50 and GREEN or RED))
+  local snipes, flips = (rec.snipeWins or 0) + (rec.snipeLosses or 0), (rec.flipWins or 0) + (rec.flipLosses or 0)
+  tile(x + (tw + 8), y, tw, 52, "DEALS RESOLD", closed > 0 and (rec.wins .. " - " .. rec.losses) or "--",
+    closed > 0 and (snipes .. " to vendors, " .. flips .. (flips == 1 and " flip" or " flips"))
+      or "no snipe or flip sold yet", closed > 0 and (rec.wins >= rec.losses and GREEN or RED) or nil)
   tile(x + 2 * (tw + 8), y, tw, 52, "STILL HOLDING", #rec.holdings > 0 and signed(rec.unrealized) or "--",
     "Spent " .. ns.money(rec.spent or 0) .. " (" .. #rec.holdings .. " open)", rec.unrealized >= 0 and GREEN or RED)
-  tile(x + 3 * (tw + 8), y, tw, 52, "MONEY LOST / FEES", "-" .. ns.money(lost),
-    "Gross in " .. ns.money(rec.earned or 0) .. " (" .. rec.sales .. (rec.sales == 1 and " sale)" or " sales)"),
-    lost > 0 and ORANGE or ns.C.dim)
+  tile(x + 3 * (tw + 8), y, tw, 52, "YOUR OWN ITEMS", signed(rec.ownNet or 0),
+    "sold here, not in net profit", (rec.ownNet or 0) >= 0 and MINT or ORANGE)
   y = y + 62
   -- profit over time
   local pts, run = {}, 0
@@ -2068,8 +2069,8 @@ function pages.deals(W, top, H)
   -- 3-Tile Live P&L Scoreboard Strip (clickable -> opens Market > Your trades)
   local rec = M().record()
   local closed = rec.wins + rec.losses
-  local made = (rec.winAmount or 0) + (rec.income or 0)
-  local lost = rec.lossAmount or rec.lost or 0
+  local made = rec.made or rec.winAmount or 0
+  local lost = rec.lossAmount or 0
   local mw = math.floor((cw - 12) / 4)
   local function miniStat(i, titleS, valS, col)
     local sx = cx + (i - 1) * (mw + 4)
@@ -2080,13 +2081,11 @@ function pages.deals(W, top, H)
     text(valS, sx + 6, sy + 14, mw - 8, "small", col)
   end
   -- short figures: the tiles are a quarter of the console wide (the full ones are in the tooltip)
-  miniStat(1, closed > 0 and ("WON " .. rec.winRate .. "%") or "WON / LOST", closed > 0 and (rec.wins .. " - " .. rec.losses) or "none yet",
+  miniStat(1, "DEALS RESOLD", closed > 0 and (rec.wins .. " - " .. rec.losses) or "none yet",
     closed > 0 and (rec.wins >= rec.losses and GREEN or RED) or ns.C.light)
   miniStat(2, "MADE / LOST", (made == 0 and lost == 0) and "nothing yet" or (shortSigned(made) .. " / " .. shortSigned(-lost)),
     (made == 0 and lost == 0) and ns.C.light or (made >= lost and MINT or ORANGE))
-  miniStat(3, closed > 0 and "NET PROFIT" or (#rec.holdings > 0 and "HOLDING EST." or "NET PROFIT"),
-    (closed == 0 and #rec.holdings > 0 and rec.net == 0) and shortSigned(rec.unrealized) or shortSigned(rec.net),
-    ((closed == 0 and #rec.holdings > 0 and rec.net == 0) and rec.unrealized or rec.net) >= 0 and GREEN or RED)
+  miniStat(3, "NET PROFIT", shortSigned(rec.net), rec.net >= 0 and GREEN or RED)
   -- tooltips as label / value rows, money in coins, gains green and losses red
   local DIM = { 0.62, 0.62, 0.62 }
   local function money(c, sign)
@@ -2097,19 +2096,25 @@ function pages.deals(W, top, H)
   end
   local function gainColour(c) return (tonumber(c) or 0) >= 0 and GREEN or RED end
   local function note(t) return { t, nil, DIM } end
+  -- realized gold only (Michael, 2026-12-10): your own loot sold here and what you still hold
+  -- are shown under the line, never added to Made or Net profit
+  local snipes, flips = (rec.snipeWins or 0) + (rec.snipeLosses or 0), (rec.flipWins or 0) + (rec.flipLosses or 0)
   local scoreRows = {
-    { "Won / lost", rec.wins .. " / " .. rec.losses .. (rec.winRate and closed > 0 and ("  (" .. rec.winRate .. "%)") or "") },
+    { "Snipes sold to vendors", snipes .. "  (" .. money(rec.vendorProfit or 0, true) .. ")", nil, gainColour(rec.vendorProfit) },
+    { "Flips sold here", flips .. "  (" .. money(rec.flipProfit or 0, true) .. ")", nil, flips > 0 and gainColour(rec.flipProfit) or nil },
+    { "At a profit / loss", rec.wins .. " / " .. rec.losses },
     { "Made", money(made, true), nil, GREEN },
     { "Lost", "-" .. ns.coins(math.max(0, math.floor(lost))), nil, lost > 0 and RED or nil },
     { "Net profit", money(rec.net, true), nil, gainColour(rec.net) },
     { "Spent on deals", money(rec.spent or 0) },
   }
-  if (rec.vendorSales or 0) > 0 then
-    scoreRows[#scoreRows + 1] = { "Sold to vendors", rec.vendorSales .. "  (" .. money(rec.vendorProfit or 0, true) .. ")", nil, gainColour(rec.vendorProfit) }
-  end
   if #rec.holdings > 0 then
-    scoreRows[#scoreRows + 1] = { "Still holding", #rec.holdings .. "  (" .. money(rec.unrealized, true) .. ")", nil, gainColour(rec.unrealized) }
+    scoreRows[#scoreRows + 1] = { "Still holding (est.)", #rec.holdings .. "  (" .. money(rec.unrealized, true) .. ")", nil, gainColour(rec.unrealized) }
   end
+  if (rec.income or 0) > 0 or (rec.ownLost or 0) > 0 then
+    scoreRows[#scoreRows + 1] = { "Your own items sold", money(rec.ownNet or 0, true), nil, MINT }
+  end
+  scoreRows[#scoreRows + 1] = note("Net profit is only what Codex buys sold for, less what they cost. Holdings and your own items aren't in it.")
   scoreRows[#scoreRows + 1] = note("Click for your trade history.")
   local scoreHit = hit(cx, y + 23, 3 * (mw + 4) - 4, 29, "Flips and snipes", nil, function() view.marketMode = "trades"; P.open("market") end, "Scoreboard trades")
   scoreHit.tipRows = scoreRows
