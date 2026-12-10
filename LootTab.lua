@@ -735,13 +735,21 @@ local function browse(y,ctx)
   local available="Available by level "..(filters.maxLevel or ctx.level).." >"
   button(available,12,y,153,openFilters,filters.maxLevel and filters.maxLevel~=ctx.level,
     "Set the level at which you want to find gear.").codexLabel="Availability filters"
-  line(page.total..(page.total==1 and " matching item" or " matching items"),176,y+3,132,"small",C.dim)
+  line(page.loading and "Reading..." or page.total..(page.total==1 and " matching item" or " matching items"),176,y+3,132,"small",C.dim)
   if #tags>0 then
     local summary=table.concat(tags,"  /  ")
     line(summary,311,y+3,239,"small",C.dim,"RIGHT")
     action(306,y,250,22,"Active filters",ns.plain(summary),openFilters,"Active filters")
   end
   y=y+27
+  if page.loading then
+    -- the catalog unpacks this slot a slice a frame; the page draws again when it's in
+    L.onSlotReady=function() refresh() end
+    panel(12,y,544,60)
+    text("Opening the catalog...",y+14,"body",C.gold,24,512)
+    text("Reading every item for this slot.",y+36,"small",C.dim,24,512)
+    return y+72
+  end
   if page.total==0 then
     panel(12,y,544,90)
     text("No matching items",y+14,"body",C.gold,24,512)

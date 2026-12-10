@@ -22,6 +22,7 @@
     - Hovering players and nameplates in a busy town no longer reads each player again and again for the Journey; health changes in a fight do less work too.
     - The Deals list (and the Codex page's deal count) is sorted in the background when it's long, and while the deal sniper runs the auction pages redraw every 2-3 seconds instead of every second.
     - Answering another player's price catch-up request no longer sorts all your prices in one go.
+- **The loot catalog uses far less memory.** Its gear and source records stay packed until the Loot tab or a tooltip asks for them (about 55 MB down to 19 MB), so the game's memory clean-ups have much less to walk. Opening a gear slot in the Loot tab for the first time shows "Opening the catalog..." for a moment while it reads that slot.
 
 ## v0.38.14
 

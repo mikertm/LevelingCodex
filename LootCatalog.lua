@@ -69,7 +69,7 @@ local function buildRank(key,category,ctx)
         local comparison=L.compare(peer,b.ctx)
         if comparison.confidence=="complete" then b.scores[id]=comparison.delta end
       end
-      if t0 and b.i%8==0 and clock()-t0>L.RANK_MS and b.i<#b.ids then
+      if t0 and clock()-t0>L.RANK_MS and b.i<#b.ids then
         L.rankSlices=(L.rankSlices or 0)+1
         ns.after(0,step)
         return
@@ -80,6 +80,46 @@ local function buildRank(key,category,ctx)
   end
   step()
   return rankBuilds[key]
+end
+-- LootData.lua keeps its records packed until read: unpacking a slot's items and their sources
+-- is 30-100 ms, so the catalog page unpacks them within L.RANK_MS a frame first and draws them
+-- when they're in (L.onSlotReady). Returns true when the slot can be read now.
+local warmedSlots,warmingSlots={},{}
+function L.slotReady(slot,onReady)
+  local data=ns.lootData
+  local items,sources=data and data.items,data and data.sources
+  if not (items and items.packed and sources and sources.packed) then return true end
+  local function sig() return items.wipes..":"..sources.wipes end
+  if warmedSlots[slot]==sig() then return true end
+  local job=warmingSlots[slot]
+  if job then job.onReady=onReady or job.onReady;return false end
+  local ids={}
+  for _,kind in ipairs(CATEGORY_TYPES[slot] or {slot}) do
+    for _,id in ipairs(data.bySlot[kind] or {}) do ids[#ids+1]=id end
+  end
+  job={ids=ids,i=0,onReady=onReady}
+  warmingSlots[slot]=job
+  local function step()
+    if warmingSlots[slot]~=job then return end
+    local t0=clock()
+    while job.i<#job.ids do
+      job.i=job.i+1
+      local it=items[job.ids[job.i]]
+      for _,sid in ipairs(it and it.sourceIDs or {}) do
+        if sources.packed(sid) then local _=sources[sid] end
+      end
+      if t0 and clock()-t0>L.RANK_MS and job.i<#job.ids then
+        L.warmSlices=(L.warmSlices or 0)+1
+        ns.after(0,step)
+        return
+      end
+    end
+    warmingSlots[slot]=nil
+    warmedSlots[slot]=sig()
+    if t0 and job.onReady then job.onReady() end
+  end
+  step()
+  return warmingSlots[slot]==nil
 end
 function L.catalogRank(item,ctx,result)
   local data=ns.lootData
@@ -228,6 +268,7 @@ function L.candidates(filters,ctx,offset,limit)
   local sourceFilters={}
   for k,v in pairs(f) do sourceFilters[k]=v end
   sourceFilters.accessLevel=f.maxLevel or ctx.level
+  if f.slot and not L.slotReady(f.slot,L.onSlotReady) then return {rows={},total=0,loading=true} end
   local all={}
   if f.slot then
     local seen={}
@@ -236,6 +277,8 @@ function L.candidates(filters,ctx,offset,limit)
         if not seen[id] then all[#all+1]=data.items[id];seen[id]=true end
       end
     end
+  elseif data.itemIDs then
+    for _,id in ipairs(data.itemIDs) do all[#all+1]=data.items[id] end
   else for _,it in pairs(data.items or {}) do all[#all+1]=it end end
   local sourceFiltered=f.sources or (f.source and f.source~="all") or f.zone and f.zone~="" or f.dungeon and f.dungeon~="" or f.profession and f.profession~="" or f.style and f.style~="all"
   local style=L.weaponStyle(f,ctx)

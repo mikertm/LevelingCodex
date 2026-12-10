@@ -44,10 +44,24 @@ local function pct(a, b)
   return math.floor((a - b) * 100 / b + 0.5)
 end
 
+local greyIDs
 local function isGreyItem(id, it)
   local q = type(it) == "table" and it.q
   if q ~= nil then return q == 0 end
-  local base = ns.lootData and ns.lootData.items and ns.lootData.items[id]
+  local data = ns.lootData
+  if data and data.greyIDs and data.items and data.items.has then
+    -- the catalog's records stay packed (LootData.lua): its grey list answers without unpacking
+    if not greyIDs then
+      greyIDs = {}
+      for _, g in ipairs(data.greyIDs) do greyIDs[g] = true end
+    end
+    if greyIDs[id] then
+      if type(it) == "table" then it.q = 0 end
+      return true
+    end
+    if data.items.has(id) then return false end
+  end
+  local base = data and data.items and data.items[id]
   if base and base.quality ~= nil then
     if type(it) == "table" then it.q = base.quality end
     return base.quality == 0
