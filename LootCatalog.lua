@@ -121,6 +121,26 @@ function L.slotReady(slot,onReady)
   step()
   return warmingSlots[slot]==nil
 end
+-- Unpacked catalog chunks are let go once nothing has read a packed record for L.RELEASE_IDLE
+-- seconds and no slot is being ranked or opened: kept, they grew the Loot Codex by 13 MB in an
+-- evening (2026-12-10) and every garbage collection walked them. A later read unpacks again.
+L.RELEASE_IDLE=300
+function L.releaseIdle(force)
+  local data=ns.lootData
+  if not data or next(warmingSlots) or next(rankBuilds) then return false end
+  local now=GetTime and GetTime() or 0
+  local released=false
+  for _,k in ipairs({"items","sources","questFacts"}) do
+    local t=data[k]
+    if type(t)=="table" and t.release and t.stats then
+      local n=t.stats()
+      if n>0 and (force or now-(t.lastAt or 0)>=L.RELEASE_IDLE) then t.release();released=true end
+    end
+  end
+  if released then L.releases=(L.releases or 0)+1 end
+  return released
+end
+if ns.every then ns.every(60,function() L.releaseIdle() end) end
 function L.catalogRank(item,ctx,result)
   local data=ns.lootData
   if not (data and data.items[item.id] and item.slot and ctx.profile

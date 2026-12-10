@@ -211,6 +211,11 @@ do
       if n >= keep then kept, open, n = {}, {}, 0; t.wipes = t.wipes + 1 end
       for k, v in pairs(recs) do kept[k] = v end
       open[c] = true; n = n + 1; t.made = t.made + 1
+      t.lastAt = GetTime and GetTime() or 0
+    end
+    -- let every unpacked chunk go (the Loot Codex calls it a while after the catalog was last read)
+    function t.release()
+      if n > 0 then kept, open, n = {}, {}, 0; t.wipes = t.wipes + 1 end
     end
     -- true while k's record is still packed (reading it costs an unpacking)
     function t.packed(k)

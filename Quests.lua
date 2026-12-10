@@ -60,6 +60,9 @@ function Q.vector(step, map, x, y)
   return clientVector(step, map, x, y, route and route.extents and route.extents[map])
 end
 
+Q.FLAG_AGAIN = 600
+local freshFlags
+local EMPTY_LOG = {}
 local function readCompleted()
   turnedIn = {}
   if #steps == 0 then return end
@@ -79,17 +82,45 @@ local function readCompleted()
   -- Each quest's own flag is asked only while the client's list can't answer: a quest it doesn't list
   -- reads "not done" until the list changes length (a turn-in, or the list filling in after login).
   -- Asking two flag APIs for every unfinished route quest at every accept and turn-in was a tenth of it.
+  -- A "no" is kept until the game could have changed it: a quest is only ever turned in by you, and
+  -- QUEST_TURNED_IN marks it (liveDone), which every check reads first; the list counts it too.
+  -- The noes are asked again after entering the world, a completed-quest query, the list appearing
+  -- or shrinking, and at most every Q.FLAG_AGAIN seconds. (2026-12-10: forgetting them at every
+  -- turn-in, or at every update when Forever gives no list, asked ~3,300 flags in one go: a 15 ms
+  -- frame every few kills while questing.)
   local listed = Q.completedN and Q.completedN > 0
-  if not listed or Q.flagNoFor ~= Q.completedN then Q.flagNo, Q.flagNoFor = {}, listed and Q.completedN or nil end
+  local nowT = tonumber(GetTime and GetTime()) or 0
+  -- which quests the log holds: an accept, a turn-in or an abandon changes it (a kill never does)
+  local held, sum, sq = 0, 0, 0
+  for id in pairs(log or EMPTY_LOG) do held = held + 1; sum = sum + id; sq = (sq + id * id) % 1000003 end
+  local members = held .. ":" .. sum .. ":" .. sq
+  if members ~= Q.flagMembers then freshFlags = true; Q.flagMembers = members end
+  if not Q.flagNo or (listed and true or false) ~= Q.flagListed or (listed and Q.completedN < (Q.flagNoFor or 0))
+      or freshFlags or nowT - (Q.flagAt or 0) > Q.FLAG_AGAIN then
+    Q.flagNo, Q.flagAt, Q.flagListed = {}, nowT, listed and true or false
+  end
+  Q.flagNoFor = listed and Q.completedN or nil
+  freshFlags = nil
   local flagNo = Q.flagNo
+  local modernFlag = type(C_QuestLog) == "table" and type(C_QuestLog.IsQuestFlaggedCompleted) == "function" and C_QuestLog.IsQuestFlaggedCompleted or nil
+  local legacyFlag = type(IsQuestFlaggedCompleted) == "function" and IsQuestFlaggedCompleted or nil
   local function check(id)
     if not id or turnedIn[id] ~= nil then return end
     if liveDone[id] or completed[id] or legacy[id] then turnedIn[id], liveDone[id] = true, true; return end
     if flagNo[id] then turnedIn[id] = false; return end
-    local done = try(C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted, id)
-    if done ~= true and done ~= 1 then done = try(IsQuestFlaggedCompleted, id) end
+    Q.flagReads = (Q.flagReads or 0) + 1
+    -- the game's call straight under pcall (Q.try -> ns.try -> pcall cost three calls a quest)
+    local done
+    if modernFlag then
+      local ok, v = pcall(modernFlag, id)
+      if ok then done = v end
+    end
+    if done == nil and legacyFlag then
+      local ok, v = pcall(legacyFlag, id)
+      if ok then done = v end
+    end
     turnedIn[id] = done == true or done == 1
-    if turnedIn[id] then liveDone[id] = true elseif listed then flagNo[id] = true end
+    if turnedIn[id] then liveDone[id] = true else flagNo[id] = true end
   end
   -- every quest the route names, once (built with the route: 6,000 rows name far fewer quests)
   if Q.namedFor ~= steps or Q.namedCount ~= #steps then
@@ -2085,7 +2116,15 @@ function Q.burst(event, id, run)
   return true
 end
 
-function Q.update(event, id, newLevel, soon)
+local update
+-- While the hitch recorder runs (/codex perf) the update's own part (the log and completed reads,
+-- the first slice) is timed as "quest update" next to the timers.
+function Q.update(...)
+  local P = ns.perf
+  if P and P.on() then return P.timed("Quest update", update, ...) end
+  return update(...)
+end
+update = function(event, id, newLevel, soon)
   if event == "PLAYER_LEAVING_WORLD" then inWorld = false; return end
   if event == "PLAYER_ENTERING_WORLD" then inWorld = true end
   if event == "QUEST_TURNED_IN" then lastFull = GetTime() end
@@ -2123,6 +2162,7 @@ function Q.update(event, id, newLevel, soon)
   local tail = jobTail or { turned = {}, since = GetTime() }
   job, jobTail = nil, nil
   Q.fullSig = sig
+  if not event or event == "PLAYER_ENTERING_WORLD" or event == "QUEST_QUERY_COMPLETE" then freshFlags = true end
   readCompleted()
   readStartItems()
   restorePlace()

@@ -31,6 +31,7 @@
 - **No hitch when an auction scan ends.** The market ticker and the Market and Deals pages used to redo every item in one frame right after a scan (up to 150 ms); they now keep their last lists while the new ones are worked out in the background. The sniper also files each page it reads in 2 ms pieces, the background price work hands the frame back sooner, and the loot catalog unpacks smaller pieces at a time (the first loot check after login was a 41 ms frame). The Deals page no longer says "Checking N deals" in chat on every recheck.
 - **Smoother sniping and quest accepts.** the deal list and market lists no longer redo every item while the sniper runs, and the arrow's nearest-spawn lookup no longer stalls the frame you take a quest.
 - **Quieter auction house while sniping.** while the sniper runs, the market lists and deals are only worked out again for the page you're looking at (at most every 10 seconds), and listings it sees unchanged no longer rewrite their price history.
+- **Smoother questing.** the quest guide no longer asks the game about every quest on your route each time your quest log changes, gear variants the sniper finds are filed in small steps, and the Loot catalog lets go of the item records it unpacked once you have not looked at them for five minutes.
 
 ## v0.38.14
 

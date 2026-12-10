@@ -1981,7 +1981,7 @@ local function readBrowse(added)
     end
   end
   -- a sniper page is filed A.SWEEP_SLICE items a frame: a big page in one go hitched the game
-  local uncachedIDs
+  local uncachedIDs, variantsFrom
   local function fileFrom(i)
     local stop = math.min(#toFile, i + A.SWEEP_SLICE - 1)
     local t0 = clock()
@@ -2014,9 +2014,27 @@ local function readBrowse(added)
       ns.after(0, function() fileFrom(stop + 1) end)
     else
       if uncachedIDs then ns.after(0.4, function() A.fillVendors(0, uncachedIDs) end) end
-      -- each gear variant's own price, after the item is on record
-      for _, v in ipairs(variantRows) do A.recordVariant(v[1], v[2], v[3], v[4], v[5]) end
-      if refreshCard and #toFile > 0 then refreshCard() end
+      -- each gear variant's own price, after the item is on record, in its own frames (the same
+      -- clock budget): in the last filing slice they made it 8-12 ms (2026-12-10)
+      if #variantRows > 0 then
+        ns.after(0, function() variantsFrom(1) end)
+      elseif refreshCard and #toFile > 0 then
+        refreshCard()
+      end
+    end
+  end
+  function variantsFrom(i)
+    local t0 = clock()
+    local stop = #variantRows
+    for k = i, #variantRows do
+      local v = variantRows[k]
+      A.recordVariant(v[1], v[2], v[3], v[4], v[5])
+      if t0 and k < #variantRows and clock() - t0 >= A.SWEEP_MS then stop = k; break end
+    end
+    if stop < #variantRows then
+      ns.after(0, function() variantsFrom(stop + 1) end)
+    elseif refreshCard then
+      refreshCard()
     end
   end
   fileFrom(1)

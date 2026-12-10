@@ -1557,6 +1557,7 @@ function S.guidePackApi()
   check(done == 0 and total == 5, "the mage-only note is left out for a warrior: " .. tostring(done) .. "/" .. tostring(total))
   MOCK.chat = {}
   for _, q in ipairs({ 783, 7 }) do MOCK.questDone[q] = true end
+  MOCK.ns.quests.flagNo = nil -- marked done without their turn-ins: the guide asks the flags again
   MOCK.questLog = {}
   MOCK.event("QUEST_TURNED_IN", 7)
   check(chatHas("It starts by itself at level 2"), "a next guide above your level waits for it")
@@ -8456,6 +8457,7 @@ function S.questChapterChains()
     local q = row.step.quest
     if row.section.id == "riverglades-farholde" and q and q ~= 96009 then MOCK.questDone[q] = true end
   end
+  MOCK.ns.quests.flagNo = nil -- marked done without their turn-ins: the guide asks the flags again
   MOCK.event("QUEST_LOG_UPDATE")
   MOCK.advance(1)
   local row = Q.current()
@@ -9387,6 +9389,7 @@ function S.questDetour()
   click(frame, "Try Test detour")
   check(questText(frame, "Accept - Detour objective"), "suggestion switches to the optional route")
   MOCK.questDone[999101], MOCK.questDone[999102], MOCK.questDone[999103] = true, true, true
+  MOCK.ns.quests.flagNo = nil -- marked done without their turn-ins: the guide asks the flags again
   MOCK.level = 16
   MOCK.event("QUEST_LOG_UPDATE")
   check(questText(frame, "Continue along the shared route"), "the finished detour goes straight back to the shared route")
@@ -18324,6 +18327,18 @@ function S.lootBrowse()
   click(win(),"Back to character")
   click(win(),"Browse Off hand")
   check(questText(win(),"Off hand upgrades"),"off hand opens its own equipment category")
+  -- idle catalog chunks are let go, and a slot opens again from the packed text
+  local data=MOCK.ns.lootData
+  if data.items.stats then
+    MOCK.advance(1)
+    local L=MOCK.ns.loot
+    check(L.releaseIdle(true),"the unpacked catalog is let go when nothing ranks a slot")
+    check(data.items.stats()==0 and data.sources.stats()==0,"no unpacked chunks are kept after the release")
+    click(win(),"Back to character")
+    click(win(),"Browse Chest")
+    MOCK.advance(2)
+    check(questText(win(),"Chest upgrades"),"a slot opens again after the release: "..allText(win()))
+  end
 end
 function S.lootWeaponRoutes()
   MOCK.lootItems[15225]={name="Sequoia Hammer of the Whale",slot="INVTYPE_WEAPONMAINHAND",
@@ -20645,6 +20660,20 @@ function S.questKillNoRecalc()
   MOCK.questLog[1].isComplete = true
   MOCK.event("QUEST_LOG_UPDATE")
   check(Q.logSkips == before, "a finished quest recalculates the route")
+  -- the recalculation asks no "turned in?" flags again (2026-12-10: ~3,300 a time, a 15 ms frame)
+  local reads = Q.flagReads or 0
+  check(reads > 100, "the first plans asked the route's quest flags: " .. reads)
+  obj.finished = false; MOCK.questLog[1].isComplete = nil
+  MOCK.event("QUEST_LOG_UPDATE")
+  check((Q.flagReads or 0) - reads < 20, "an objective changing asks the flags no more: " .. ((Q.flagReads or 0) - reads))
+  reads = Q.flagReads
+  MOCK.questDone[173] = true
+  MOCK.questLog = {}
+  MOCK.event("QUEST_TURNED_IN", 173)
+  MOCK.advance(1)
+  check(Q.turnedIn(173), "a turn-in still counts")
+  obj.finished = true
+  MOCK.questLog = { { questID = 173, isComplete = true, objectives = { obj } } }
   MOCK.questLog[2] = { questID = 56, objectives = {} }
   MOCK.event("QUEST_LOG_UPDATE")
   check(Q.logSkips == before, "a new quest in the log recalculates the route")
