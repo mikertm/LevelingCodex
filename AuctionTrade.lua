@@ -385,9 +385,13 @@ function T.claimLegacy()
   local old = type(t.carry) == "table" and t.carry or nil
   if old then
     local mine = c.carry
+    if ns.auctionMarket and ns.auctionMarket.splitCarry then
+      ns.auctionMarket.splitCarry(old)
+      ns.auctionMarket.splitCarry(mine)
+    end
     if type(mine) == "table" then
       for k, v in pairs(mine) do
-        if type(v) == "number" and k ~= "best" and k ~= "worst" then old[k] = (tonumber(old[k]) or 0) + v end
+        if type(v) == "number" and k ~= "best" and k ~= "worst" and k ~= "split" then old[k] = (tonumber(old[k]) or 0) + v end
       end
       old.basis = type(old.basis) == "table" and old.basis or {}
       for id, b in pairs(type(mine.basis) == "table" and mine.basis or {}) do

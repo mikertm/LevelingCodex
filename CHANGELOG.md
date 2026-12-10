@@ -2,6 +2,7 @@
 
 ## v0.38.16
 
+- **Snipe and flip profit now counts only gold you actually made.** The auction house record used to add your own loot sold on the auction house to Made and Net profit, and called every sniped item resold to a vendor a "flip won". Net profit is now what the Codex's buys sold for, less what they cost (and any deposits lost on them). Snipes sold to vendors and flips sold on the auction house are counted apart; items you still hold are shown as an estimate, and your own items sold are shown on their own line, neither added to net profit. Your existing record is sorted out the same way.
 - **Closing the auction house with the controller no longer locks your buttons.** With "Join the controller's window cycle (L2/R2)" on, pressing B to close the auction house could leave every controller button doing nothing until a reload. The Codex tabs under the auction house now step aside a moment later instead of in the middle of the game's own focus change, and if the controller's menu navigation is ever left holding the buttons with no window open, the Codex frees them within half a second.
 
 ## v0.38.15

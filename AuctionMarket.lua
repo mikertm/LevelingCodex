@@ -506,7 +506,8 @@ end
 --   holdings = { { id, name, qty, each, worth, pnl, via } }, openByID, bought, sales, vendorSales }
 local recordCache = {}
 local TOTALS = { "profit", "vendorProfit", "income", "earned", "spent", "winAmount", "lossAmount", "lost",
-  "wins", "losses", "bought", "sales", "vendorSales", "pending", "otherVendor" }
+  "wins", "losses", "bought", "sales", "vendorSales", "pending", "otherVendor",
+  "snipeWins", "snipeLosses", "flipWins", "flipLosses", "flipProfit", "tradeLost", "ownLost" }
 
 -- One log entry into a running record { totals..., basis = { [id] = { qty, cost, name, kind, vendor } },
 -- flips (optional), best, worst }. M.record() runs every entry through it; entries the log trims
@@ -527,11 +528,14 @@ local function apply(st, e)
       local f = { t = e.t, id = id, name = e.name or b.name, qty = q, cost = cost, got = share, profit = share - cost, via = via }
       if st.flips then table.insert(st.flips, 1, f) end
       add("profit", f.profit)
-      if via == "vendor" then add("vendorProfit", f.profit) end
+      -- a snipe resold to an NPC vendor, or a flip resold here: kept apart, so "flips" never
+      -- counts vendor snipes (Michael, 2026-12-10: 311 vendor snipes read as 311 flips won)
+      if via == "vendor" then add("vendorProfit", f.profit) else add("flipProfit", f.profit) end
+      local pre = via == "vendor" and "snipe" or "flip"
       if f.profit >= 0 then
-        add("wins", 1); add("winAmount", f.profit)
+        add("wins", 1); add("winAmount", f.profit); add(pre .. "Wins", 1)
       else
-        add("losses", 1); add("lossAmount", -f.profit)
+        add("losses", 1); add("lossAmount", -f.profit); add(pre .. "Losses", 1)
       end
       if not st.best or f.profit > st.best.profit then st.best = { name = f.name, profit = f.profit, id = id } end
       if not st.worst or f.profit < st.worst.profit then st.worst = { name = f.name, profit = f.profit, id = id } end
@@ -573,8 +577,31 @@ local function apply(st, e)
     b.cost, b.qty = math.max(0, b.cost - cost), b.qty - q
     if b.qty <= 0 then basis[id] = nil end
   elseif (e.k == "expired" or e.k == "cancel") and e.dep then
-    add("lost", e.dep); add("lossAmount", e.dep)
+    -- a lost deposit is a trading loss only on something the Codex bought; on your own loot
+    -- it belongs with your own sales, outside the flips and snipes record
+    add("lost", e.dep)
+    if id and basis[id] and basis[id].qty > 0 then
+      add("tradeLost", e.dep); add("lossAmount", e.dep)
+    else
+      add("ownLost", e.dep)
+    end
   end
+end
+
+function M.splitCarry(c)
+  if type(c) ~= "table" or c.split then return end
+  -- a carry from before the snipe / flip / own-sale split (2026-12-10): vendor sales were
+  -- snipes, the other wins flips; every lost deposit is taken as one on your own items
+  local wins, losses = tonumber(c.wins) or 0, tonumber(c.losses) or 0
+  local vendorClosed = math.min(wins + losses, tonumber(c.vendorSales) or 0)
+  c.snipeWins = math.min(wins, vendorClosed)
+  c.snipeLosses = math.min(losses, vendorClosed - c.snipeWins)
+  c.flipWins, c.flipLosses = wins - c.snipeWins, losses - c.snipeLosses
+  c.flipProfit = (tonumber(c.profit) or 0) - (tonumber(c.vendorProfit) or 0)
+  local lost = tonumber(c.lost) or 0
+  c.ownLost, c.tradeLost = lost, 0
+  c.lossAmount = math.max(0, (tonumber(c.lossAmount) or 0) - lost)
+  c.split = 1
 end
 
 -- The carried record: what the log has trimmed (notes.carry, kept with the trade notes).
@@ -583,6 +610,7 @@ function M.carry()
   local c = notes.carry
   if type(c) ~= "table" then c = { basis = {} }; notes.carry = c end
   if type(c.basis) ~= "table" then c.basis = {} end
+  M.splitCarry(c)
   return c
 end
 -- An entry leaving the log (AuctionTrade.lua's T.logTrade) goes into the carried record.
@@ -607,7 +635,7 @@ function M.resetRecord()
       basis[id] = { qty = qty, cost = tonumber(pd.cost) or qty * (tonumber(pd.each) or 0), name = pd.name, kind = pd.kind, vendor = pd.vendor }
     end
   end
-  notes.log, notes.carry = {}, { basis = basis }
+  notes.log, notes.carry = {}, { basis = basis, split = 1 }
   T().logVersion = (T().logVersion or 0) + 1
   recordCache.value = nil
 end
@@ -664,9 +692,15 @@ function M.record()
   table.sort(out.holdings, function(a, b) return (a.pnl or 0) > (b.pnl or 0) end)
   out.unrealized = 0
   for _, h in ipairs(out.holdings) do out.unrealized = out.unrealized + (h.pnl or 0) end
-  out.net = out.profit + out.income - out.lost
+  -- realized gold only: what Codex buys sold for, less what they cost and the deposits lost on
+  -- them. Your own loot sold here (income) and what you still hold stay out of it.
+  out.net = out.profit - out.tradeLost
+  out.ownNet = out.income - out.ownLost
+  out.made = out.winAmount
   local closed = out.wins + out.losses
   out.winRate = closed > 0 and math.floor(out.wins * 100 / closed + 0.5) or nil
+  local flips = out.flipWins + out.flipLosses
+  out.flipRate = flips > 0 and math.floor(out.flipWins * 100 / flips + 0.5) or nil
   recordCache.logVer, recordCache.priceVer, recordCache.at, recordCache.value = logVer, priceVer, tnow, out
   return out
 end
@@ -814,6 +848,6 @@ function ns.auctionMarketDebugLines()
   local rows = M.rows()
   return { "auction market: " .. #rows .. " items moving at " .. ns.money(M.minPrice()) .. " or more, "
     .. #M.gainers() .. " up, " .. #M.losers() .. " down, " .. #M.hot() .. " hot; trades logged " .. #T().notes().log
-    .. ", flips " .. (r.wins + r.losses) .. " (" .. r.wins .. " won), net " .. ns.money(math.max(0, r.net))
+    .. ", snipes sold " .. (r.snipeWins + r.snipeLosses) .. ", flips sold " .. (r.flipWins + r.flipLosses) .. " (" .. r.flipWins .. " won), net " .. ns.money(math.max(0, r.net))
     .. (r.net < 0 and (" lost " .. ns.money(-r.net)) or "") }
 end

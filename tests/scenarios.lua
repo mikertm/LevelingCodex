@@ -16172,7 +16172,7 @@ function S.auctionQuickSell()
   check(sess:find("Running", 1, true) and sess:find("Searches", 1, true) and sess:find("Bought", 1, true)
     and not sess:find("listings checked", 1, true), "the sniper session tooltip is short rows (" .. sess .. ")")
   local score = tipLines("Scoreboard trades")
-  check(score:find("Won / lost", 1, true) and score:find("Net profit", 1, true) and score:find("Click for your trade history", 1, true),
+  check(score:find("At a profit / loss", 1, true) and score:find("Snipes sold to vendors", 1, true) and score:find("Net profit", 1, true) and score:find("Click for your trade history", 1, true),
     "the scoreboard tooltip is short rows (" .. score .. ")")
   -- Quick Sell: the wheel scrolls the list under the cursor, the bag list and YOUR AUCTIONS each
   local store = LevelingCodexDB.auction.realms.Mockrealm.items
@@ -16900,7 +16900,7 @@ function S.auctionMarket()
   check(rec.wins == 1 and rec.profit > 0 and rec.flips[1].name == "Mageweave Cloth", "the sale closes the post as a won flip")
   click(AuctionHouseFrame, "Market")
   click(panel, "Your trades")
-  check(questText(panel, "NET PROFIT") and questText(panel, "FLIPS WON") and questText(panel, "100%") and questText(panel, "SOLD")
+  check(questText(panel, "NET PROFIT") and questText(panel, "DEALS RESOLD") and questText(panel, "1 - 0") and questText(panel, "SOLD")
     and questText(panel, "BOUGHT") and questText(panel, "POSTED"), "Your trades shows the record and the log")
   for _, pg in ipairs({ "Codex", "Market", "Deals", "Quick Sell", "Scan" }) do click(AuctionHouseFrame, pg) end
   check(MOCK.ns.auctionPanel.lastError == nil, "every page draws (" .. tostring(MOCK.ns.auctionPanel.lastError) .. ")")
@@ -16928,6 +16928,9 @@ function S.auctionMarket()
     MOCK.advance(1)
     local rec = M.record()
     check(rec.income - before == 1900 and (rec.pending or 0) == 0, "the chat's sale takes its price from the mail (" .. (rec.income - before) .. ")")
+    -- your own loot sold here is not snipe or flip profit (Michael, 2026-12-10: 62g of loot sales read as +68g net profit)
+    check(rec.net == rec.profit - (rec.tradeLost or 0) and rec.ownNet >= 1900 and rec.flipWins == 1 and rec.snipeWins + rec.snipeLosses == 0,
+      "net profit counts only Codex buys sold (net " .. rec.net .. ", own " .. tostring(rec.ownNet) .. ")")
     MOCK.event("MAIL_INBOX_UPDATE")
     MOCK.advance(1)
     check(M.record().income - before == 1900, "the same mail counts once")
