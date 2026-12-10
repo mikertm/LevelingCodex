@@ -1012,7 +1012,7 @@ function ns.startQuestParty()
       accepted(a, b)
     elseif event == "GROUP_ROSTER_UPDATE" then
       rosterChanged()
-      ns.questRefresh()
+      ns.questRefreshSoon()
     end
   end)
   if type(TakeTaxiNode) == "function" then try(hooksecurefunc, "TakeTaxiNode", announceFlight) end

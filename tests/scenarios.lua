@@ -5298,14 +5298,24 @@ function S.dungeonBossRoles()
   MOCK.event("QUEST_LOG_UPDATE")
   check(questText(frame, "YOUR JOB") and questText(frame, "Pull him into the open room")
     and not questText(frame, "Heal the tank through each Slam stun"), "Auto follows the group finder's role")
-  -- a role change in the group finder redraws at once
+  -- a role change in the group finder redraws once the burst of group events ends
   _G.UnitGroupRolesAssigned = function() return "HEALER" end
-  MOCK.event("GROUP_ROLES_CHANGED")
+  -- a burst of group events redraws once, after it ends
+  local Q = MOCK.ns.quests
+  Q.REFRESH_SOON = 0.2
+  local redraws, real = 0, MOCK.ns.questRefresh
+  MOCK.ns.questRefresh = function(...) redraws = redraws + 1; return real(...) end
+  MOCK.event("GROUP_ROLES_CHANGED"); MOCK.event("PLAYER_ROLES_ASSIGNED"); MOCK.event("GROUP_ROLES_CHANGED")
+  check(redraws == 0, "group role events wait for the burst to end")
+  MOCK.advance(0.3)
+  check(redraws == 1, "a burst of group role events redraws once (" .. redraws .. ")")
+  MOCK.ns.questRefresh = real
+  Q.REFRESH_SOON = 0
   check(questText(frame, "Heal the tank through each Slam stun") and questText(frame, "Auto: Healer (from the group finder)"),
     "a group role change redraws the job and says where Auto got it")
   _G.UnitGroupRolesAssigned = function() return "NONE" end
   -- no group role: a warrior's unchosen guide path (Protection) tanks, and says so
-  MOCK.event("GROUP_ROLES_CHANGED")
+  MOCK.event("GROUP_ROLES_CHANGED"); MOCK.advance(0.3)
   check(questText(frame, "Pull him into the open room") and questText(frame, "Auto: Tank (from your class guide's path)"),
     "Auto falls back to the guide path's role and names it")
   -- choosing a damage path moves the job with it
@@ -5316,7 +5326,7 @@ function S.dungeonBossRoles()
   -- damage-only classes always deal damage
   local class = MOCK.class
   MOCK.class = "MAGE"
-  MOCK.event("GROUP_ROLES_CHANGED")
+  MOCK.event("GROUP_ROLES_CHANGED"); MOCK.advance(0.3)
   check(questText(frame, "Auto: Damage (from your class)"), "a mage's Auto role is damage")
   MOCK.class = class
   _G.UnitGroupRolesAssigned = nil

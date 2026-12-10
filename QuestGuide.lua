@@ -2580,6 +2580,20 @@ local function paintBar(row)
   return true
 end
 
+-- One redraw for a burst of group events (roster and role changes come together: each redraw
+-- was ~7 ms, 2026-12-10). tests/run.py sets 0 (at once).
+Q.REFRESH_SOON = 0.2
+local refreshQueued = false
+function ns.questRefreshSoon()
+  if (tonumber(Q.REFRESH_SOON) or 0) <= 0 then ns.questRefresh(); return end
+  if refreshQueued then return end
+  refreshQueued = true
+  ns.after(Q.REFRESH_SOON, function()
+    refreshQueued = false
+    ns.questRefresh()
+  end)
+end
+
 function ns.questRefresh()
   if Q.busy() then return end -- the route is being planned in slices: its end redraws
   local row, i, suggestion, sec
@@ -3523,7 +3537,7 @@ local function handle(event, a, b, c, d, e)
     end)
     return
   end
-  if event == "GROUP_ROLES_CHANGED" or event == "PLAYER_ROLES_ASSIGNED" then ns.questRefresh(); return end
+  if event == "GROUP_ROLES_CHANGED" or event == "PLAYER_ROLES_ASSIGNED" then ns.questRefreshSoon(); return end
   if event == "GOSSIP_SHOW" or event == "QUEST_GREETING" or event == "QUEST_DETAIL" or event == "MERCHANT_SHOW"
       or event == "TRAINER_SHOW" then
     errandDone() -- talking to the NPC the arrow led to ends the side trip
