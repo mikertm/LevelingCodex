@@ -1817,6 +1817,7 @@ local function cannotBeDeal(st, low, suffix, T)
 end
 
 A.SWEEP_SLICE = 150
+A.SWEEP_MS = 2
 local function readBrowse(added)
   if job and job.kind == "paged" then
     -- the first page arrives as UPDATED (the whole list), later pages as ADDED (only the new rows)
@@ -1927,6 +1928,7 @@ local function readBrowse(added)
   local uncachedIDs
   local function fileFrom(i)
     local stop = math.min(#toFile, i + A.SWEEP_SLICE - 1)
+    local t0 = clock()
     for k = i, stop do
       local id, agg = toFile[k][1], toFile[k][2]
       A.recordFast = fast
@@ -1938,6 +1940,8 @@ local function readBrowse(added)
         if not uncachedIDs then uncachedIDs = {} end
         uncachedIDs[#uncachedIDs + 1] = id
       end
+      -- and A.SWEEP_MS of the clock a frame (an item that loads data can take a millisecond)
+      if t0 and k < stop and clock() - t0 >= A.SWEEP_MS then stop = k; break end
     end
     if stop < #toFile then
       A.sweepSlices = (A.sweepSlices or 0) + 1

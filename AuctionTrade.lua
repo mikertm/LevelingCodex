@@ -962,6 +962,11 @@ function T.allDeals(kind, hidden, fresh)
   local fullRebuild = not (dealCache.byID and dealCache.filterKey == filterKey and dealCache.storeRef == items)
     or A.dealDirtyFull
   if memo and not fresh and fullRebuild and A.warming and A.warming() then return memo.list end
+  -- a full pass with a list to show: done in the warm-up's slices, the page keeps the list meanwhile
+  if memo and not fresh and fullRebuild and A.inWarm and not A.inWarm() and A.canWarm and A.canWarm() then
+    A.warm("deals:" .. key, function() T.allDeals(kind, hidden) end)
+    return memo.list
+  end
   if fullRebuild and not fresh and A.settleWarm and A.warming and A.warming() then
     A.settleWarm()
     return T.allDeals(kind, hidden, fresh)

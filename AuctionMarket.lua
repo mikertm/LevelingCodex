@@ -225,6 +225,17 @@ function M.rows()
     A().settleWarm()
     if cache.rows and cache.storeRef == items and cache.key == key and cache.version == version then return cache.rows end
   end
+  -- outside the warm-up with rows to show (a scan just ended and marked every item): the pass goes
+  -- to the warm-up's slices and the page keeps the last rows (the ticker's look in that gap was a
+  -- 150 ms frame)
+  do
+    local a = A()
+    if cache.rows and cache.storeRef == items and cache.key == key and a.inWarm and not a.inWarm()
+      and a.canWarm and a.canWarm() then
+      a.warm("market:rows", M.rows)
+      return cache.rows
+    end
+  end
   local out, byID = {}, {}
   local oldRows, oldByID = cache.storeRef == items and cache.rows, cache.storeRef == items and cache.byID
   -- prices filed while this runs in slices are redone at the next look
