@@ -24,7 +24,12 @@ function Q.inFlight()
   return taxi == true or taxi == 1
 end
 
-function Q.position()
+-- Read once a frame: the arrow, the minimap pins, the step window's tick and the trail all ask, and
+-- each read makes the client build a new position table (GetTime is the same all through a frame;
+-- tests/run.py turns this off, since scenarios move you without moving the clock).
+Q.POSITION_CACHE = true
+local posAt, posMap, posX, posY
+local function readPosition()
   local map = try(C_Map and C_Map.GetBestMapForUnit, "player")
   if type(map) ~= "number" or map <= 0 then return end
   local pos = try(C_Map.GetPlayerMapPosition, map, "player")
@@ -35,6 +40,13 @@ function Q.position()
     return map, x * 100, y * 100
   end
   return map
+end
+function Q.position()
+  local t = Q.POSITION_CACHE and type(GetTime) == "function" and GetTime() or nil
+  if t and t == posAt then return posMap, posX, posY end
+  posMap, posX, posY = readPosition()
+  posAt = t
+  return posMap, posX, posY
 end
 
 function Q.vector(step, map, x, y, size)

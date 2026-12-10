@@ -173,12 +173,28 @@ local function schedule(sec, fn, every)
   return job
 end
 
+-- While the hitch recorder runs (Perf.lua, /codex perf) each callback is timed under the file and
+-- line that set it up; otherwise it runs as it is.
+local function timed(fn, label)
+  local P = ns.perf
+  if not (P and P.on()) then return fn end
+  label = label or P.label(4)
+  return function(...) return P.timed(label, fn, ...) end
+end
+
 function ns.after(sec, fn)
+  fn = timed(fn)
   if C_Timer and C_Timer.After then C_Timer.After(sec, fn) else schedule(sec, fn) end
 end
 
 -- Repeating timer; returns a handle with :Cancel().
 function ns.every(sec, fn)
+  local inner, label = fn, ns.perf and ns.perf.label and ns.perf.label(3) or nil
+  fn = function(...)
+    local P = ns.perf
+    if P and P.on() then return P.timed(label or "timer", inner, ...) end
+    return inner(...)
+  end
   if C_Timer and C_Timer.NewTicker then return C_Timer.NewTicker(sec, fn) end
   local job = schedule(sec, fn, sec)
   job.Cancel = function(self) self.cancelled = true end

@@ -461,6 +461,7 @@ local function goalChain(goal)
   return chain
 end
 
+local keyParts = {}
 local function update()
   local map, x, y = Q.position()
   local half = (tonumber(Minimap:GetWidth()) or 0) / 2
@@ -475,11 +476,21 @@ local function update()
   -- a step's way in: from the tunnel point the arrow leads to, on through the rest to the step
   local chain = goalChain(goal)
   local pinSpot = ns.questMapPinSpot and ns.questMapPinSpot()
-  -- lay out again only when something that places the pins changed
-  local parts = { map, x, y, half, radius, turn, tostring(square), goal.kind, tostring(goal.key),
-    tostring(goal.caption), tostring(spot.map), tostring(spot.x), tostring(spot.y), nextsKey,
-    tostring(ns.db().noMinimapLine),
-    pinSpot and (pinSpot.map .. ":" .. pinSpot.x .. ":" .. pinSpot.y) or "-" }
+  -- lay out again only when something that places the pins changed. Your own spot counts by where
+  -- it puts the goal on the minimap, to the whole pixel (and the turn to a hundredth of a radian):
+  -- walking moved every pin and dot twenty times a second before (2026-12-09, the hitch audit), now
+  -- a couple of times a second, which still looks smooth on a 3 px dot.
+  local bearing, yards = Q.vector(spot, map, x, y)
+  if not bearing then bearing, yards = Q.worldVector(spot, map, x, y) end
+  local gx, gy = 0, 0
+  if bearing and yards then gx, gy = screenOffset(bearing + turn, yards * half / radius) end
+  local parts = keyParts
+  for i = #parts, 1, -1 do parts[i] = nil end
+  parts[1], parts[2], parts[3], parts[4] = map, math.floor(gx + 0.5), math.floor(gy + 0.5), math.floor((yards or 0) + 0.5)
+  parts[5], parts[6], parts[7], parts[8] = math.floor(turn * 100 + 0.5), half, radius, square and "s" or "r"
+  parts[9], parts[10], parts[11], parts[12] = goal.kind, tostring(goal.key), tostring(goal.caption), nextsKey
+  parts[13], parts[14] = ns.db().noMinimapLine and "n" or "l", pinSpot and (pinSpot.map .. ":" .. pinSpot.x .. ":" .. pinSpot.y) or "-"
+  parts[15] = tostring(spot.map) .. ":" .. tostring(spot.x) .. ":" .. tostring(spot.y)
   for i = 2, #chain do parts[#parts + 1] = tostring(chain[i].map) .. ":" .. tostring(chain[i].x) .. ":" .. tostring(chain[i].y) end
   local key = table.concat(parts, "|")
   if key ~= layoutKey then

@@ -293,6 +293,8 @@ SlashCmdList.LEVELINGCODEX = function(msg)
   elseif ns.hasTab and ns.hasTab(({ profs = "professions", settings = "settings" })[cmd] or cmd) then
     -- /codex talents, trainer, tips, level, journey, professions, stats, gold, settings: open that tab
     ns.openTab(({ profs = "professions" })[cmd] or cmd)
+  elseif cmd == "perf" then
+    ns.perf.slash(rest)
   elseif cmd == "debug" then
     for _, line in ipairs(ns.debugLines()) do ns.say(line) end
   else
@@ -310,6 +312,7 @@ SlashCmdList.LEVELINGCODEX = function(msg)
       "/codex way - point the arrow at the trainer or vendor a profession card named. /codex shop [add <name> [count] | clear] - your auction shopping list. /codex farm [stop] - the farm run you're timing.",
       "/codex mail - take all at a mailbox. /codex sort - clean up your bags. /codex add [name], /codex sign, /codex camp - your journey.",
       "/codex minimap, /codex banner, /codex quiet - the minimap button, the level-up banner and chat lines on or off. /codex reset - put the window and banner back.",
+      "/codex perf - record hitches while you play; /codex perf again stops it and shows which add-on took the time.",
       "/codex packs, /codex tabs - guide packs and other addons' tabs. /codex test - a test banner. /codex debug - a report for bug reports.",
     }) do ns.say(line) end
   end

@@ -1400,6 +1400,20 @@ function SetPortraitToTexture(tex, path)
 end
 function GetBuildInfo() return "1.60.1", "99999", "Nov 1 2026", 16001 end
 C_AddOns = { GetAddOnMetadata = function(addon, key) if key == "Version" then return "@project-version@" end end }
+-- Loaded add-ons (MOCK.addons) and the game's add-on profiler: MOCK.profiler[name][metric] = value
+-- (3 = the last frame's ms, 4 = the longest, 6-9 = frames over 5/10/50/100 ms); gone in the minimal client.
+MOCK.addons = { "LevelingCodex", "LevelingCodex_QuestGuide", "Questie" }
+MOCK.profiler = {}
+function C_AddOns.GetNumAddOns() return #MOCK.addons end
+function C_AddOns.GetAddOnInfo(i) local n = MOCK.addons[i]; return n, n end
+function C_AddOns.IsAddOnLoaded(i) return MOCK.addons[i] ~= nil end
+C_AddOnProfiler = {
+  GetAddOnMetric = function(name, metric) local m = MOCK.profiler[name]; return m and m[metric] or 0 end,
+  GetApplicationMetric = function(metric) local m = MOCK.profiler.app; return m and m[metric] or 0 end,
+}
+MOCK.addonMemory = {}
+function UpdateAddOnMemoryUsage() end
+function GetAddOnMemoryUsage(name) return MOCK.addonMemory[name] or 1024 end
 
 -- Talent points: Forever's trait system, and the classic call.
 local function unspentNow()
@@ -2582,7 +2596,7 @@ end
 -- Remove the APIs a careful addon must not rely on.
 local OPTIONAL = { "C_NamePlate", "SetUnitCursorTexture", "UnitIsGameObject", "UnitIsInInteractRange", "UnitPosition", "GetFactionInfoByID", "Settings", "JoinTemporaryChannel", "GetChannelName", "LeaveChannelByName", "C_Timer", "C_Spell", "GetSpellInfo", "GetNumSpellTabs", "GetSpellTabInfo", "GetSpellBookItemName", "BackdropTemplateMixin", "CLASS_ICON_TCOORDS", "C_Texture", "SetPortraitToTexture",
   "GetPhysicalScreenSize",
-  "C_ClassTalents", "C_Traits", "GetBuildInfo", "C_AddOns", "GetFileIDFromPath", "EnumerateFrames", "hooksecurefunc",
+  "C_ClassTalents", "C_Traits", "GetBuildInfo", "C_AddOns", "C_AddOnProfiler", "UpdateAddOnMemoryUsage", "GetAddOnMemoryUsage", "GetFileIDFromPath", "EnumerateFrames", "hooksecurefunc",
   "CreateColor", "GetMinimapShape", "PlaySound", "GetMacroInfo", "GetNumMacros", "C_Minimap", "UnitIsDeadOrGhost",
   "UnitHealth", "UnitHealthMax", "UnitClassification", "UnitIsTapDenied", "GetInventoryItemQuality",
   "UnitIsPlayer", "GetGuildInfo", "GetBattlefieldWinner", "IsMounted", "IsResting",

@@ -190,7 +190,7 @@ def new_state(cls, minimal, files, pre=None, noart=False):
             return lua, "load %s: %s" % (os.path.basename(f), err.decode("utf-8", "replace"))
     # the route plan runs whole in one slice, so a scenario sees it right after the event
     # (scenario questSlicedPlan sets its own slice)
-    lua.execute(b"if MOCK.ns.quests then MOCK.ns.quests.SLICE_MS = 1e9 end if MOCK.ns.auction then MOCK.ns.auction.WARM_MS = 1e9 end if MOCK.ns.loot then MOCK.ns.loot.RANK_MS = 1e9 end")
+    lua.execute(b"if MOCK.ns.quests then MOCK.ns.quests.SLICE_MS = 1e9; MOCK.ns.quests.POSITION_CACHE = false end if MOCK.ns.auction then MOCK.ns.auction.WARM_MS = 1e9 end if MOCK.ns.loot then MOCK.ns.loot.RANK_MS = 1e9 end")
     return lua, None
 
 
@@ -1274,6 +1274,8 @@ def main():
                              "questPartyAnnouncementPreview", "questPartyAnnouncementBudget", "questPartyProviderAnnounce"):
                 runs.append(("WARRIOR/full/quests-" + scenario, "WARRIOR", False, [scenario]))
             runs.append(("WARRIOR/full/blocked-report", "WARRIOR", False, ["blockedReport"]))
+            runs.append(("WARRIOR/full/perf", "WARRIOR", False, ["perfRecorder"]))
+            runs.append(("WARRIOR/minimal/perf", "WARRIOR", True, ["perfRecorder"]))
             for cls, scenario in (("HUNTER", "questHunterGuides"), ("SHAMAN", "questShamanGuides"),
                                   ("HUNTER", "questHordeHunter"), ("SHAMAN", "questHordeShaman"), ("MAGE", "questWarriorFangsOtherClass"), ("DRUID", "questClassAlongDruid"), ("DRUID", "questClassAlongDruidNotTaken"), ("SHAMAN", "questClassAlongShaman"), ("SHAMAN", "questClassAlongShamanNotTaken")):
                 runs.append((cls + "/full/quests-" + scenario, cls, False, [scenario]))

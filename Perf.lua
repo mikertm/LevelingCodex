@@ -1,0 +1,294 @@
+-- The hitch recorder: /codex perf starts it, /codex perf again stops it and shows a report in the
+-- copy box. It reads the game's own always-on add-on profiler (C_AddOnProfiler, Forever 1.60.1+:
+-- every add-on's time in the last frame and its count of frames over 5/10/50/100 ms), so a hitch
+-- is pinned on whichever add-on (or the game itself) took the time. Off, it costs nothing: its
+-- frame has no OnUpdate until you start it.
+local _, ns = ...
+local P = {}
+ns.perf = P
+
+P.HITCH_MS = 40       -- a frame at least this long is a hitch
+P.SETTLE = 2          -- seconds after starting before hitches count (starting reads every add-on's memory)
+P.MAX_SECONDS = 3600  -- stops by itself after an hour
+P.KEEP = 200          -- hitch rows kept
+P.TOP = 4             -- add-ons named per hitch
+
+local METRIC = { last = 3, peak = 4, over5 = 6, over10 = 7, over50 = 8, over100 = 9 }
+local function metric(key)
+  local E = type(Enum) == "table" and Enum.AddOnProfilerMetric
+  local names = { last = "LastTime", peak = "PeakTime", over5 = "CountTimeOver5Ms", over10 = "CountTimeOver10Ms",
+    over50 = "CountTimeOver50Ms", over100 = "CountTimeOver100Ms" }
+  return type(E) == "table" and E[names[key]] or METRIC[key]
+end
+
+local function num(v)
+  if type(issecretvalue) == "function" and issecretvalue(v) then return nil end
+  return type(v) == "number" and v or nil
+end
+
+-- The profiler, or nil on a client without it.
+local function profiler()
+  local C = C_AddOnProfiler
+  return type(C) == "table" and type(C.GetAddOnMetric) == "function" and C or nil
+end
+function P.available() return profiler() ~= nil end
+
+local function addonMetric(name, key)
+  local C = profiler()
+  if not C then return end
+  local ok, v = pcall(C.GetAddOnMetric, name, metric(key))
+  return ok and num(v) or nil
+end
+local function appMetric(key)
+  local C = profiler()
+  if not (C and type(C.GetApplicationMetric) == "function") then return end
+  local ok, v = pcall(C.GetApplicationMetric, metric(key))
+  return ok and num(v) or nil
+end
+
+-- Every loaded add-on's folder name.
+local function loadedAddons()
+  local A = type(C_AddOns) == "table" and C_AddOns or {}
+  local count = A.GetNumAddOns or GetNumAddOns
+  local info = A.GetAddOnInfo or GetAddOnInfo
+  local loaded = A.IsAddOnLoaded or IsAddOnLoaded
+  local list = {}
+  if type(count) ~= "function" or type(info) ~= "function" then return list end
+  local ok, n = pcall(count)
+  for i = 1, (ok and tonumber(n) or 0) do
+    local iok, name = pcall(info, i)
+    local lok, on = pcall(loaded, i)
+    if iok and type(name) == "string" and (type(loaded) ~= "function" or (lok and on)) then list[#list + 1] = name end
+  end
+  return list
+end
+
+local function heapKB()
+  local ok, kb = pcall(collectgarbage, "count")
+  return ok and tonumber(kb) or nil
+end
+
+-- Codex add-ons' memory (KB) by folder; reading it walks the heap, so only at start and stop.
+local function codexMemory(names)
+  local out = {}
+  if type(UpdateAddOnMemoryUsage) ~= "function" or type(GetAddOnMemoryUsage) ~= "function" then return out end
+  pcall(UpdateAddOnMemoryUsage)
+  for _, name in ipairs(names) do
+    local ok, kb = pcall(GetAddOnMemoryUsage, name)
+    if ok and num(kb) then out[name] = kb end
+  end
+  return out
+end
+
+local function isCodex(name) return name:find("^LevelingCodex") ~= nil end
+local function short(name)
+  local feature = name:match("^LevelingCodex_(.+)$")
+  return feature and ("Codex " .. feature) or (name == "LevelingCodex" and "Codex core" or name)
+end
+
+local rec
+local frame = CreateFrame("Frame", "LevelingCodexPerf", UIParent)
+frame:Hide()
+
+local function now() return tonumber(GetTime and GetTime()) or 0 end
+
+-- One hitch: which add-ons the profiler says took the time in that frame.
+local function noteHitch(ms, heapChange)
+  local top, addonsMs = {}, 0
+  for _, name in ipairs(rec.addons) do
+    local v = addonMetric(name, "last")
+    if v and v > 0 then
+      addonsMs = addonsMs + v
+      top[#top + 1] = { name, v }
+      local h = rec.hitchBy[name] or { ms = 0, n = 0 }
+      h.ms, h.n = h.ms + v, h.n + (v >= 5 and 1 or 0)
+      rec.hitchBy[name] = h
+    end
+  end
+  table.sort(top, function(a, b) return a[2] > b[2] end)
+  for i = P.TOP + 1, #top do top[i] = nil end
+  local row = { t = now() - rec.at, ms = ms, addons = addonsMs, top = top, heap = heapChange,
+    combat = InCombatLockdown and InCombatLockdown() and true or nil, app = appMetric("last") }
+  if #rec.hitches >= P.KEEP then table.remove(rec.hitches, 1) end
+  rec.hitches[#rec.hitches + 1] = row
+end
+
+local function onUpdate(_, elapsed)
+  local ms = (tonumber(elapsed) or 0) * 1000
+  rec.frames, rec.sum = rec.frames + 1, rec.sum + ms
+  local heap = heapKB()
+  local change = heap and rec.heap and heap - rec.heap
+  if change and change > 0 then rec.made = rec.made + change end
+  rec.heap = heap or rec.heap
+  local since = now() - rec.at
+  if since < P.SETTLE then return end
+  if ms > rec.worst then rec.worst = ms end
+  if ms >= P.HITCH_MS then
+    rec.hitchN = rec.hitchN + 1
+    noteHitch(ms, change)
+  end
+  if since > P.MAX_SECONDS then P.stop(true) end
+end
+
+local function counts(name)
+  local c = {}
+  for _, k in ipairs({ "over5", "over10", "over50", "over100" }) do c[k] = addonMetric(name, k) or 0 end
+  return c
+end
+
+-- Codex timers (ns.every / ns.after callbacks) while recording: Theme.lua's timers call P.timed.
+P.timers = {}
+-- depth: the stack level of the code that set the timer up, counted from this function.
+function P.label(depth)
+  if type(debugstack) ~= "function" then return "timer" end
+  local ok, stack = pcall(debugstack, (depth or 3) + 1, 1, 0) -- pcall is a level of its own
+  local file, line = tostring(ok and stack or ""):match("([%w_]+%.lua)[\"%]]*:(%d+)")
+  return file and (file .. ":" .. line) or "timer"
+end
+function P.timed(label, fn, ...)
+  local clock = debugprofilestop
+  if not (rec and type(clock) == "function") then return fn(...) end
+  local t0 = clock()
+  fn(...)
+  local dt = clock() - t0
+  local s = P.timers[label] or { ms = 0, n = 0, max = 0 }
+  s.ms, s.n = s.ms + dt, s.n + 1
+  if dt > s.max then s.max = dt end
+  P.timers[label] = s
+end
+function P.on() return rec ~= nil end
+
+function P.start()
+  if rec then return end
+  local addons = loadedAddons()
+  local codex = {}
+  for _, name in ipairs(addons) do if isCodex(name) then codex[#codex + 1] = name end end
+  if #codex == 0 then codex = { "LevelingCodex" } end
+  rec = { at = now(), frames = 0, sum = 0, worst = 0, hitchN = 0, hitches = {}, hitchBy = {}, made = 0,
+    addons = addons, codex = codex, heap = heapKB(), startHeap = heapKB(), base = {}, memStart = codexMemory(codex),
+    appBase = { over50 = appMetric("over50"), over100 = appMetric("over100") }, wall = time and time() }
+  for _, name in ipairs(addons) do rec.base[name] = counts(name) end
+  P.timers = {}
+  frame:SetScript("OnUpdate", onUpdate)
+  frame:Show()
+  ns.say("recording hitches. Play as usual where it hitches (10-15 minutes), then type /codex perf again for the report."
+    .. (P.available() and "" or " This client has no add-on profiler, so the report can only time frames."))
+end
+
+local function mm(seconds)
+  seconds = math.floor(seconds + 0.5)
+  return string.format("%d:%02d", math.floor(seconds / 60), seconds % 60)
+end
+
+function P.report(r)
+  r = r or rec
+  if not r then return { "no recording yet: type /codex perf to start one." } end
+  local out = {}
+  local secs = math.max(0.01, now() - r.at)
+  local fps = r.frames > 0 and r.frames / (r.sum / 1000) or 0
+  local version = ns.try and select(2, ns.try(C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata, "LevelingCodex", "Version"))
+  out[#out + 1] = "Leveling Codex hitch report (" .. tostring(version or "?") .. ")"
+  out[#out + 1] = string.format("Recorded %s, %d frames, %.0f fps on average, worst frame %.0f ms, %d hitches (frames of %d ms or more).",
+    mm(secs), r.frames, fps, r.worst, r.hitchN, P.HITCH_MS)
+  if not P.available() then out[#out + 1] = "No add-on profiler on this client: hitches below can't name an add-on." end
+  -- frames over 10/50/100 ms per add-on while recording, from the game's counters
+  local rows = {}
+  for _, name in ipairs(r.addons) do
+    local c, b = counts(name), r.base[name] or {}
+    local d = { name = name }
+    for k, v in pairs(c) do d[k] = v - (b[k] or 0) end
+    d.peak = addonMetric(name, "peak") or 0
+    if d.over10 > 0 or d.over5 > 0 or isCodex(name) then rows[#rows + 1] = d end
+  end
+  table.sort(rows, function(a, b)
+    if a.over50 ~= b.over50 then return a.over50 > b.over50 end
+    if a.over10 ~= b.over10 then return a.over10 > b.over10 end
+    return a.over5 > b.over5
+  end)
+  out[#out + 1] = ""
+  out[#out + 1] = "FRAMES EACH ADD-ON TOOK TOO LONG (over 5 / 10 / 50 / 100 ms while recording; longest since login):"
+  for i = 1, math.min(14, #rows) do
+    local d = rows[i]
+    out[#out + 1] = string.format("  %s: %d / %d / %d / %d; longest %.0f ms", short(d.name), d.over5, d.over10, d.over50, d.over100, d.peak)
+  end
+  if #rows == 0 then out[#out + 1] = "  none" end
+  -- add-on time inside the hitch frames
+  local by = {}
+  for name, h in pairs(r.hitchBy) do by[#by + 1] = { name, h.ms, h.n } end
+  table.sort(by, function(a, b) return a[2] > b[2] end)
+  out[#out + 1] = ""
+  out[#out + 1] = "TIME IN THE HITCH FRAMES BY ADD-ON (total ms, hitches it took 5 ms+ of):"
+  for i = 1, math.min(8, #by) do out[#out + 1] = string.format("  %s: %.0f ms, %d", short(by[i][1]), by[i][2], by[i][3]) end
+  if #by == 0 then out[#out + 1] = "  none" end
+  -- memory
+  local made = r.made / 1024
+  out[#out + 1] = ""
+  out[#out + 1] = string.format("ADD-ON MEMORY: all add-ons made about %.0f KB of garbage a second (%.1f MB in all); heap %.0f MB at start, %.0f MB now.",
+    r.made / secs, made, (r.startHeap or 0) / 1024, (heapKB() or 0) / 1024)
+  local mem = codexMemory(r.codex)
+  local bits = {}
+  for _, name in ipairs(r.codex) do
+    if mem[name] then
+      local grew = mem[name] - (r.memStart[name] or mem[name])
+      bits[#bits + 1] = string.format("%s %.1f MB (%+.0f KB)", short(name), mem[name] / 1024, grew)
+    end
+  end
+  if #bits > 0 then out[#out + 1] = "  Codex: " .. table.concat(bits, ", ") end
+  -- the Codex's own timers
+  local timers = {}
+  for label, s in pairs(P.timers) do timers[#timers + 1] = { label, s } end
+  table.sort(timers, function(a, b) return a[2].ms > b[2].ms end)
+  if #timers > 0 then
+    out[#out + 1] = ""
+    out[#out + 1] = "CODEX TIMERS (total ms, runs, longest ms):"
+    for i = 1, math.min(10, #timers) do
+      local s = timers[i][2]
+      out[#out + 1] = string.format("  %s: %.0f, %d, %.1f", timers[i][1], s.ms, s.n, s.max)
+    end
+  end
+  -- the hitches themselves, newest last
+  out[#out + 1] = ""
+  out[#out + 1] = "HITCHES (time into the recording, frame ms, add-on ms, who):"
+  local first = math.max(1, #r.hitches - 24)
+  for i = first, #r.hitches do
+    local h = r.hitches[i]
+    local who = {}
+    for _, t in ipairs(h.top) do who[#who + 1] = string.format("%s %.0f", short(t[1]), t[2]) end
+    out[#out + 1] = string.format("  +%s %.0f ms, add-ons %.0f ms%s%s%s", mm(h.t), h.ms, h.addons,
+      #who > 0 and (": " .. table.concat(who, ", ")) or ": none (the game itself)",
+      h.combat and ", in combat" or "",
+      (h.heap and h.heap < -1024) and string.format(", %.1f MB freed (garbage collection)", -h.heap / 1024) or "")
+  end
+  if #r.hitches == 0 then out[#out + 1] = "  none" end
+  return out
+end
+
+function P.stop(auto)
+  if not rec then return end
+  frame:SetScript("OnUpdate", nil)
+  frame:Hide()
+  local lines = P.report(rec)
+  P.last = rec
+  rec = nil
+  local text = table.concat(lines, "\n")
+  ns.say((auto and "the hitch recorder stopped after an hour. " or "") .. lines[2])
+  if ns.showMacroCopy then
+    ns.showMacroCopy({ name = "hitch report", body = text, recording = true, copyTitle = "Copy this hitch report" })
+  end
+  return lines
+end
+
+-- /codex perf [start|stop|report]
+function P.slash(rest)
+  rest = (rest or ""):lower()
+  if rest == "report" then
+    local lines = P.report(rec or P.last)
+    if ns.showMacroCopy then
+      ns.showMacroCopy({ name = "hitch report", body = table.concat(lines, "\n"), recording = true, copyTitle = "Copy this hitch report" })
+    end
+  elseif rest == "stop" or (rest == "" and rec) then
+    P.stop()
+  else
+    P.start()
+  end
+end

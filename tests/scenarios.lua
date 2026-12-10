@@ -22796,3 +22796,50 @@ function S.questTurninBurst()
   Q.update = real
   check(runs == 1, "a later quest log update runs at once: " .. runs)
 end
+
+-- /codex perf: the hitch recorder names the add-on the game's profiler blames for a long frame,
+-- counts each add-on's slow frames while it ran and times the Codex's own timers.
+function S.perfRecorder()
+  S.login()
+  MOCK.advance(5, 0.05)
+  slash("perf")
+  check(chatHas("recording hitches"), "it says it is recording")
+  MOCK.advance(3, 0.016)
+  if not MOCK.minimal then
+    MOCK.profiler.Questie = { [3] = 61, [4] = 80, [6] = 4, [7] = 3, [8] = 1 }
+    MOCK.profiler.LevelingCodex_QuestGuide = { [3] = 2, [4] = 6, [6] = 1 }
+  end
+  MOCK.advance(0.09, 0.09) -- one 90 ms frame
+  if not MOCK.minimal then MOCK.profiler.Questie[3], MOCK.profiler.LevelingCodex_QuestGuide[3] = 0, 0 end
+  MOCK.advance(10, 0.016)
+  slash("perf")
+  local copy = _G.LevelingCodexCopy
+  local report = copy and copy:IsShown() and copy.edit:GetText() or ""
+  check(report:find("1 hitches", 1, true), "the report counts the long frame: " .. report:sub(1, 300))
+  check(chatHas("worst frame 90 ms"), "chat gives the summary line")
+  check(MOCK.minimal or report:find("CODEX TIMERS", 1, true) and report:find("QuestGuide.lua:%d+"), "it times the Codex timers by file and line: " .. (report:match("CODEX TIMERS.-\n\n") or report))
+  if MOCK.minimal then
+    check(report:find("none (the game itself)", 1, true), "without the profiler a hitch names no add-on")
+  else
+    check(report:find("+0:03 90 ms, add-ons 63 ms: Questie 61, Codex QuestGuide 2", 1, true), "the hitch names who took the time")
+    check(report:find("Questie: 4 / 3 / 1 / 0; longest 80 ms", 1, true), "each add-on's slow frames while recording")
+  end
+  copy:Hide()
+  MOCK.chat = {}
+  slash("perf report")
+  check(copy:IsShown(), "/codex perf report shows the last report again")
+  check(not _G.LevelingCodexPerf:IsShown(), "the recorder stopped")
+  -- the player's position is read once a frame
+  local Q = MOCK.ns.quests
+  if Q and Q.position and not MOCK.minimal then
+    Q.POSITION_CACHE = true
+    MOCK.advance(0.05)
+    local _, x1 = Q.position()
+    MOCK.questX = (MOCK.questX or 50) + 5
+    local _, x2 = Q.position()
+    MOCK.advance(0.05)
+    local _, x3 = Q.position()
+    check(x1 == x2 and x3 ~= x1, "the position is read once a frame: " .. tostring(x1) .. " " .. tostring(x2) .. " " .. tostring(x3))
+    Q.POSITION_CACHE = false
+  end
+end
