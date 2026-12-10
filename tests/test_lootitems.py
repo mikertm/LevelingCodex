@@ -78,6 +78,8 @@ class LootItemTests(unittest.TestCase):
           ns.loot.refresh("BAG_UPDATE_DELAYED"); ns.loot.refresh("PLAYER_REGEN_ENABLED")
           ns.loot.item(98); assert(reads==1, "a bag change or the end of combat reads no item again")
           ns.loot.refresh("item data")
+          ns.loot.item(98); assert(reads==1, "nor does other items' data arriving")
+          ns.loot.refresh("GET_ITEM_INFO_RECEIVED")
           ns.loot.item(98); assert(reads==2)
         ''')
 

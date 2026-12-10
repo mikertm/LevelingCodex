@@ -1770,13 +1770,25 @@ end
 
 -- The waypoint the Codex set ({ map, x, y } in 0-1), while it's still the game's user waypoint and
 -- the game's arrow tracks it (where the client can say): the minimap leaves the rim to that arrow.
+-- read at most every 0.15 s (the minimap asks twenty times a second; the waypoint rarely moves)
+Q.pinSpotCache = { out = {} } -- (QuestGuide.lua's main chunk is at Lua's 200-local limit)
 function ns.questMapPinSpot()
   if not pinned then return end
+  local t, c = type(GetTime) == "function" and GetTime() or nil, Q.pinSpotCache
+  if t and c.at and c.pin == pinned and t - c.at < 0.15 and t >= c.at then
+    return c.hit and c.out or nil
+  end
+  c.at, c.pin, c.hit = t, pinned, false
   local ST = C_SuperTrack
   if type(ST) == "table" and type(ST.IsSuperTrackingUserWaypoint) == "function"
       and try(ST.IsSuperTrackingUserWaypoint) == false then return end
   local map, x, y = userWaypoint()
-  if map and samePoint(pinned, map, x, y) then return { map = pinned.map, x = pinned.x, y = pinned.y } end
+  if map and samePoint(pinned, map, x, y) then
+    local out = c.out
+    out.map, out.x, out.y = pinned.map, pinned.x, pinned.y
+    c.hit = true
+    return out
+  end
 end
 
 -- A waypoint on a spot of your route (a step, its way in or its points) is one the Codex set,

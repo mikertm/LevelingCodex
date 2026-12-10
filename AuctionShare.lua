@@ -226,7 +226,7 @@ end
 
 function Sh.setOn(on)
   ns.db().auctionNoShare = (not on) or nil
-  if on then joinTries = 0; Sh.join() else Sh.leave(); pending, order, orderHead = {}, {}, 1 end
+  if on then joinTries = 0; Sh.join() else Sh.leave(); pending, order, orderHead = {}, {}, 1; Sh.dropRefill() end
 end
 
 ----------------------------------------------------------------------------
@@ -245,35 +245,120 @@ local function value(it) return (tonumber(it.low) or 0) * math.min(20, math.max(
 -- The next batch: half the most valuable items, the other half those waiting longest, so every
 -- item gets its turn however many dear ones keep arriving (Michael, 2026-11-25: a sniper running
 -- for an hour should cover every item, not only the top of the list).
+-- A full scan queues 7,600 items: sorting them all twice (a table each) at every refill was a
+-- 100 ms frame every 25 s for the quarter hour after a scan. Now: the most valuable half kept by
+-- insertion into a short list, the longest waiting found by counting the waiting times.
+local vIds, vVal = {}, {}
+local function keepValuable(id, v, cap)
+  local n = #vIds
+  if n >= cap then
+    if v <= vVal[n] then return end
+    vIds[n], vVal[n] = nil, nil
+    n = n - 1
+  end
+  local i = n
+  while i >= 1 and v > vVal[i] do vIds[i + 1], vVal[i + 1] = vIds[i], vVal[i]; i = i - 1 end
+  vIds[i + 1], vVal[i + 1] = id, v
+end
+local function waited(since) return type(since) == "number" and since or 0 end
+-- ...and spread over the ticks: Sh.REFILL_MS of a frame each (on a slower PC one pass over a
+-- scan's 7,600 waiting items was still a 30 ms frame). Items queued meanwhile wait for the next one.
+Sh.REFILL_MS = 2
+local clockMs = type(debugprofilestop) == "function" and debugprofilestop or nil
+local job
+local function liveValue(it, t)
+  local at = type(it) == "table" and it.at
+  if not at then return end
+  local low, n = it.low, it.n
+  if type(low) ~= "number" then low = tonumber(low) end
+  if type(n) ~= "number" then n = tonumber(n) end
+  if low and n and n > 0 and it.shAt ~= at and not it.ator and t - at <= Sh.FRESH then
+    return low * (n > 20 and 20 or n)
+  end
+end
+function Sh.dropRefill() job = nil end
+-- true when the order is ready, false when it needs more ticks
 local function refill()
-  local s, list, t = A().store(), {}, now()
-  for id, since in pairs(pending) do
-    local it = s.items[id]
-    -- only what could still go out: a reading that aged past Sh.FRESH, or became someone else's,
-    -- leaves the queue here instead of being sorted with the rest (a full scan queues every item)
-    local at = type(it) == "table" and tonumber(it.at)
-    if at and tonumber(it.low) and (tonumber(it.n) or 0) > 0 and it.shAt ~= at and not it.ator and t - at <= Sh.FRESH then
-      list[#list + 1] = { id, value(it), type(since) == "number" and since or 0 }
-    else
-      pending[id] = nil
+  local s, t = A().store(), now()
+  local items = s.items
+  if not job then
+    order, orderHead = {}, 1
+    local ids, n = {}, 0
+    for id in pairs(pending) do n = n + 1; ids[n] = id end
+    if n <= Sh.ORDER_SIZE then
+      -- a few: all of them, most valuable first; what can't go out any more leaves the queue
+      local list, vals = {}, {}
+      for _, id in ipairs(ids) do
+        local v = liveValue(items[id], t)
+        if v then list[#list + 1] = id; vals[id] = v end
+      end
+      table.sort(list, function(a, b) return vals[a] > vals[b] end)
+      order = list
+      pending = {}
+      return true
     end
+    for i = #vIds, 1, -1 do vIds[i], vVal[i] = nil, nil end
+    job = { ids = ids, i = 0, phase = 1, perTime = {}, floor = -1 }
   end
-  order, orderHead = {}, 1
-  if #list <= Sh.ORDER_SIZE then
-    table.sort(list, function(a, b) return a[2] > b[2] end)
-    for i, e in ipairs(list) do order[i] = e[1] end
-    pending = {}
-    return
+  local j, ids, half = job, job.ids, math.floor(Sh.ORDER_SIZE / 2)
+  local started = clockMs and clockMs()
+  local function out(i) return started and i % 64 == 0 and clockMs() - started > Sh.REFILL_MS end
+  if j.phase == 1 then
+    while j.i < #ids do
+      j.i = j.i + 1
+      local id = ids[j.i]
+      local since = pending[id]
+      if since ~= nil then
+        local v = liveValue(items[id], t)
+        if v then
+          if #vIds < half or v > j.floor then
+            keepValuable(id, v, half)
+            j.floor = vVal[#vIds]
+          end
+          local w = waited(since)
+          j.perTime[w] = (j.perTime[w] or 0) + 1
+        else
+          pending[id] = nil
+        end
+      end
+      if out(j.i) then return false end
+    end
+    j.taken = {}
+    for i = 1, #vIds do j.taken[vIds[i]] = true; order[#order + 1] = vIds[i] end
+    -- the waiting time up to which the longest waiting fill the rest of the order
+    local times = {}
+    for w in pairs(j.perTime) do times[#times + 1] = w end
+    table.sort(times)
+    local sum = 0
+    for _, w in ipairs(times) do
+      sum = sum + j.perTime[w]
+      j.cutoff = w
+      if sum >= Sh.ORDER_SIZE then break end
+    end
+    j.phase, j.i, j.old, j.atCut = 2, 0, {}, 0
   end
-  local taken, half = {}, math.floor(Sh.ORDER_SIZE / 2)
-  table.sort(list, function(a, b) return a[2] > b[2] end)
-  for i = 1, half do taken[list[i][1]] = true; order[#order + 1] = list[i][1] end
-  table.sort(list, function(a, b) if a[3] ~= b[3] then return a[3] < b[3] end return a[2] > b[2] end)
-  for _, e in ipairs(list) do
+  local want = Sh.ORDER_SIZE - #order
+  while j.cutoff and j.i < #ids do
+    j.i = j.i + 1
+    local id = ids[j.i]
+    local since = pending[id]
+    if since ~= nil and not j.taken[id] then
+      local w = waited(since)
+      if w < j.cutoff then j.old[#j.old + 1] = id
+      elseif w == j.cutoff and j.atCut < want then j.atCut = j.atCut + 1; j.old[#j.old + 1] = id end
+    end
+    if out(j.i) then return false end
+  end
+  local old = j.old or {}
+  table.sort(old, function(a, b) return waited(pending[a]) < waited(pending[b]) end)
+  for _, id in ipairs(old) do
     if #order >= Sh.ORDER_SIZE then break end
-    if not taken[e[1]] then taken[e[1]] = true; order[#order + 1] = e[1] end
+    j.taken[id] = true
+    order[#order + 1] = id
   end
-  for id in pairs(taken) do pending[id] = nil end
+  for id in pairs(j.taken) do pending[id] = nil end
+  job = nil
+  return true
 end
 
 -- The entry for one item, or nil when it shouldn't go out.
@@ -294,8 +379,8 @@ function Sh.build()
   local t, parts, len, ids = now(), {}, 3, {}
   while true do
     if orderHead > #order then
-      if next(pending) == nil then break end
-      refill()
+      if next(pending) == nil and not job then break end
+      if not refill() then break end
       if orderHead > #order then break end
     end
     local id = order[orderHead]

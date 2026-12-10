@@ -917,6 +917,9 @@ end
 -- B.WARM_MOVES steps a frame (table.sort of 2,000 names in one go was the first open's 15 ms):
 -- an empty search walks it and needs no sort; every sort breaks ties by it (e.ord).
 B.WARM_MOVES = 1500
+-- and at most B.WARM_MS of the frame (a slow frame of string compares was 13 ms in one go)
+B.WARM_MS = 2
+local clockMs = type(debugprofilestop) == "function" and debugprofilestop or nil
 local function before(x, y)
   local a, b = list[x], list[y]
   if (a.level or 0) ~= (b.level or 0) then return (a.level or 0) < (b.level or 0) end
@@ -930,7 +933,7 @@ function B.sortOrder()
   for i = 1, n do src[i] = i end
   local width, lo, i, j, k, mid, hi = 1, 1, nil, nil, nil, nil, nil
   local function step()
-    local moves = 0
+    local moves, started = 0, clockMs and clockMs()
     while width < n do
       if not i then
         mid, hi = math.min(lo + width, n + 1), math.min(lo + 2 * width, n + 1)
@@ -941,7 +944,9 @@ function B.sortOrder()
         else dst[k] = src[j]; j = j + 1 end
         k = k + 1
         moves = moves + 1
-        if moves >= B.WARM_MOVES then ns.after(0, step); return end
+        if moves >= B.WARM_MOVES or (clockMs and moves % 100 == 0 and clockMs() - started > B.WARM_MS) then
+          ns.after(0, step); return
+        end
       end
       i = nil
       lo = hi

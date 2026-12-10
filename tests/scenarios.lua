@@ -16647,12 +16647,14 @@ function S.auctionMarket()
     check(M.memoStats.builds - b0 <= 1, "an unchanged market reuses its movers list")
     A.record(2592, "Wool Cloth", 600, 4)
     MOCK.advance(1.3)
+    check(#M.gainers(15) == 2, "the rows wait up to " .. M.ROWS_TTL .. " s for a new price")
+    MOCK.advance(M.ROWS_TTL)
     check(#M.gainers(15) == 3, "a new price rebuilds the movers once the rows do while the sniper is off (" .. #M.gainers(15) .. ")")
     A.sniper.on = true
     A.record(2592, "Wool Cloth", 150, 4)
     MOCK.advance(1.3)
     check(#M.gainers(15) == 3, "while the sniper runs the movers wait up to " .. M.LIVE_TTL .. " s")
-    MOCK.advance(M.LIVE_TTL)
+    MOCK.advance(math.max(M.LIVE_TTL, M.ROWS_TTL))
     check(#M.gainers(15) == 2, "and then follow the new price (" .. #M.gainers(15) .. ")")
     A.sniper.on = false
     -- estimated sales: listings that vanish between your own readings, per day

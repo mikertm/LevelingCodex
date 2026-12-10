@@ -484,17 +484,25 @@ local function update()
   if not bearing then bearing, yards = Q.worldVector(spot, map, x, y) end
   local gx, gy = 0, 0
   if bearing and yards then gx, gy = screenOffset(bearing + turn, yards * half / radius) end
-  local parts = keyParts
-  for i = #parts, 1, -1 do parts[i] = nil end
-  parts[1], parts[2], parts[3], parts[4] = map, math.floor(gx + 0.5), math.floor(gy + 0.5), math.floor((yards or 0) + 0.5)
-  parts[5], parts[6], parts[7], parts[8] = math.floor(turn * 100 + 0.5), half, radius, square and "s" or "r"
-  parts[9], parts[10], parts[11], parts[12] = goal.kind, tostring(goal.key), tostring(goal.caption), nextsKey
-  parts[13], parts[14] = ns.db().noMinimapLine and "n" or "l", pinSpot and (pinSpot.map .. ":" .. pinSpot.x .. ":" .. pinSpot.y) or "-"
-  parts[15] = tostring(spot.map) .. ":" .. tostring(spot.x) .. ":" .. tostring(spot.y)
-  for i = 2, #chain do parts[#parts + 1] = tostring(chain[i].map) .. ":" .. tostring(chain[i].x) .. ":" .. tostring(chain[i].y) end
-  local key = table.concat(parts, "|")
-  if key ~= layoutKey then
-    layoutKey = key
+  -- compared value by value with the last layout's (a joined string a frame was 450 bytes of
+  -- garbage twenty times a second)
+  local parts, n = keyParts, 0
+  local function put(v)
+    if v == nil then v = false end
+    n = n + 1
+    if parts[n] ~= v then parts[n] = v; parts.changed = true end
+  end
+  parts.changed = layoutKey ~= "laid"
+  put(map); put(math.floor(gx + 0.5)); put(math.floor(gy + 0.5)); put(math.floor((yards or 0) + 0.5))
+  put(math.floor(turn * 100 + 0.5)); put(half); put(radius); put(square)
+  put(goal.kind); put(goal.key); put(goal.caption); put(nextsKey)
+  put(ns.db().noMinimapLine and true or false)
+  put(pinSpot and pinSpot.map or false); put(pinSpot and pinSpot.x or false); put(pinSpot and pinSpot.y or false)
+  put(spot.map or false); put(spot.x or false); put(spot.y or false)
+  for i = 2, #chain do put(chain[i].map or false); put(chain[i].x or false); put(chain[i].y or false) end
+  if #parts ~= n then for i = #parts, n + 1, -1 do parts[i] = nil end; parts.changed = true end
+  if parts.changed then
+    layoutKey = "laid"
     layout(map, x, y, half, radius, turn, square, goal, chain, pinSpot)
   else
     glow()

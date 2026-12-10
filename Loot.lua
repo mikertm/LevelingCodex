@@ -20,7 +20,11 @@ local pending
 -- Refreshes that change what you carry or wear, not what an item is: a loaded item read before
 -- one of these is kept (L.dataVersion stays), any other refresh reads items again.
 L.dataVersion=0
-local KEEPS_ITEMS={BAG_UPDATE_DELAYED=true,PLAYER_REGEN_ENABLED=true,PLAYER_EQUIPMENT_CHANGED=true}
+-- So does the folded refresh for items nobody here asked about ("item data"): the items still
+-- loading are never stable and are read again anyway; re-reading every loaded item's stats and
+-- tooltip because some other item loaded was a 7-14 ms frame every 5 s while browsing the auction
+-- house (2026-12-10, the hitch report).
+local KEEPS_ITEMS={BAG_UPDATE_DELAYED=true,PLAYER_REGEN_ENABLED=true,PLAYER_EQUIPMENT_CHANGED=true,["item data"]=true}
 function L.refresh(reason)
   L.version=L.version+1
   if not KEEPS_ITEMS[reason] then L.dataVersion=L.dataVersion+1 end

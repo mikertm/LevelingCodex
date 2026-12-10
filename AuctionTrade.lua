@@ -940,6 +940,7 @@ end
 -- sort is kept until the deals change. While A.warming() (Auction.lua) builds them in slices after
 -- login or a scan, a page gets the last list rather than a pass of its own.
 local dealLists = {}
+T.INLINE_DIRTY = 24
 function T.allDeals(kind, hidden, fresh)
   local A = ns.auction
   local store = A.store()
@@ -969,9 +970,21 @@ function T.allDeals(kind, hidden, fresh)
   if dealCache.version ~= version or fresh or fullRebuild then
     if not fresh and not fullRebuild and A.recordVersion == version then
       local dirty = A.dealDirtyIDs or {}
+      -- many new prices: redone in the warm-up's slices, the page keeps its list meanwhile
+      if memo and A.inWarm and not A.inWarm() and A.canWarm and A.canWarm() then
+        local many, c = false, 0
+        for _ in pairs(dirty) do c = c + 1; if c > T.INLINE_DIRTY then many = true; break end end
+        if many or (A.warming and A.warming()) then
+          A.warm("deals:" .. key, function() T.allDeals(kind, hidden) end)
+          return memo.list
+        end
+      end
+      A.dealDirtyIDs = {}
+      local i = 0
       for id in pairs(dirty) do
+        i = i + 1
         byID[id] = buildDealForID(id, items[id], hidden, maxBuy, notes)
-        dirty[id] = nil
+        A.warmPoint(i)
       end
     else
       -- changes made while this runs (in slices) are redone at the next look

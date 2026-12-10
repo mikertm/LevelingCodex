@@ -59,7 +59,7 @@ end
 -- { id, name, last, n, usual, days, trend (% vs the days before), move (% since the reading before),
 --   moveAge (seconds), supply (% change in listed quantity), vol (spread of the daily prices, 0-1),
 --   change (trend, else move), basis ("days"/"scan"), hot (score), signal (key) }
-function M.row(id, bulk)
+function M.row(id, bulk, reuse)
   local p = A().price(id)
   if not p or p.source or not p.low or p.low <= 0 or (p.n or 0) <= 0 then return end
   local it = A().store().items[id]
@@ -68,8 +68,16 @@ function M.row(id, bulk)
     or (ns.lootData and ns.lootData.items and ns.lootData.items[id] and ns.lootData.items[id].name)
     or ("item " .. id)
   if not p.name and name and not name:find("^item %d+$") and type(it) == "table" then it.name = name end
-  local r = { id = id, name = name, last = p.low, n = p.n, usual = p.usual, days = p.days or 0,
-    trend = p.days and p.days >= 2 and p.trend or nil, vendor = p.vendor, at = p.at }
+  -- a rebuild hands in the item's old row to fill again: 7,600 new rows a pass were 12 MB of garbage
+  local r = reuse
+  if r then
+    for k in pairs(r) do r[k] = nil end
+    r.id, r.name, r.last, r.n, r.usual, r.days = id, name, p.low, p.n, p.usual, p.days or 0
+    r.trend, r.vendor, r.at = p.days and p.days >= 2 and p.trend or nil, p.vendor, p.at
+  else
+    r = { id = id, name = name, last = p.low, n = p.n, usual = p.usual, days = p.days or 0,
+      trend = p.days and p.days >= 2 and p.trend or nil, vendor = p.vendor, at = p.at }
+  end
   -- estimated sales a day (listings that vanished between readings), what they come to, and how
   -- the newest day compares with the earlier ones
   if type(it) == "table" and type(it.vol) == "table" then
@@ -139,6 +147,8 @@ end
 -- Every row passing Price at least, not hidden, excluding grey vendor trash (quality 0).
 -- Incrementally updates only the items in A().dirtyIDs during live sniper sweeps instead of
 -- recomputing all 7,000+ realm items on every page!
+M.ROWS_TTL = 5
+M.INLINE_DIRTY = 24
 local cache = { key = nil, rows = nil, byID = nil, storeRef = nil, at = 0, version = nil, stamp = 0 }
 local askedQuality = {}
 function M.rows()
@@ -147,21 +157,36 @@ function M.rows()
   local key = table.concat({ M.minPrice(), T().hiddenCount(), A().realmKey and A().realmKey() or "" }, ":")
   local version = A().version or 0
   if cache.rows and cache.storeRef == items and cache.key == key
-    and (cache.version == version or clock() - cache.at < 1.2 or A().scanning()) then
+    and (cache.version == version or clock() - cache.at < M.ROWS_TTL or A().scanning()) then
     return cache.rows
   end
   local notes, min = T().notes(), math.max(1, M.minPrice())
   if cache.rows and cache.byID and cache.storeRef == items and cache.key == key
     and not A().dirtyFull and A().recordVersion == version then
     local dirty = A().dirtyIDs or {}
+    -- many new prices (shared ones arrive all the time): the rows are redone in the warm-up's
+    -- slices, the page keeps these meanwhile (a second of shared prices was a 10-20 ms frame)
+    local a = A()
+    if a.inWarm and not a.inWarm() and a.canWarm and a.canWarm() then
+      local many, c = false, 0
+      for _ in pairs(dirty) do c = c + 1; if c > M.INLINE_DIRTY then many = true; break end end
+      if many or (a.warming and a.warming()) then
+        a.warm("market:rows", M.rows)
+        return cache.rows
+      end
+    end
+    -- taken whole: prices filed while this pass hands the frame back go into a new set
+    a.dirtyIDs = {}
     local byID, rows = cache.byID, cache.rows
+    local i = 0
     for id in pairs(dirty) do
+      i = i + 1
       local it = items[id]
       local r
-      if type(it) == "table" and not notes.hidden[id] and (tonumber(it.n) or 0) > 0 and (tonumber(it.low) or 0) >= min then
-        r = M.row(id, true)
-      end
       local idx = byID[id]
+      if type(it) == "table" and not notes.hidden[id] and (tonumber(it.n) or 0) > 0 and (tonumber(it.low) or 0) >= min then
+        r = M.row(id, true, idx and rows[idx] or nil)
+      end
       if r then
         if idx then rows[idx] = r
         else idx = #rows + 1; rows[idx] = r; byID[id] = idx end
@@ -175,7 +200,7 @@ function M.rows()
           byID[moved.id] = idx
         end
       end
-      dirty[id] = nil
+      a.warmPoint(i)
     end
     cache.at, cache.version, cache.stamp = clock(), version, cache.stamp + 1
     return rows
@@ -187,6 +212,7 @@ function M.rows()
     if cache.rows and cache.storeRef == items and cache.key == key and cache.version == version then return cache.rows end
   end
   local out, byID = {}, {}
+  local oldRows, oldByID = cache.storeRef == items and cache.rows, cache.storeRef == items and cache.byID
   -- prices filed while this runs in slices are redone at the next look
   A().dirtyFull, A().dirtyIDs = false, {}
   local ids = A().idList and A().idList(items)
@@ -212,7 +238,8 @@ function M.rows()
         if q ~= nil then it.q = q end
       end
       if not isGreyItem(id, it) then
-        local r = M.row(id, true)
+        local o = oldByID and oldByID[id]
+        local r = M.row(id, true, o and oldRows[o] or nil)
         if r then
           local idx = #out + 1
           out[idx] = r
