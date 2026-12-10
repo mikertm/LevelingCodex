@@ -722,6 +722,7 @@ function ns.startAuctionShop()
   for _, ev in ipairs({ "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "SKILL_LINES_CHANGED", "PLAYERBANKSLOTS_CHANGED" }) do
     pcall(frame.RegisterEvent, frame, ev)
   end
+  if ns.perfWatch then ns.perfWatch(frame, "AuctionShop.lua") end
   frame:SetScript("OnEvent", function(_, event)
     if not pendingStock then
       pendingStock = true

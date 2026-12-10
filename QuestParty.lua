@@ -1003,6 +1003,7 @@ function ns.startQuestParty()
   end
   local register = C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix or RegisterAddonMessagePrefix
   if type(register) == "function" then try(register, PREFIX) end
+  if ns.perfWatch then ns.perfWatch(events, "QuestParty.lua") end
   events:SetScript("OnEvent", function(_, event, a, b, c, d)
     if not Q.guideEnabled() then return end
     if event == "CHAT_MSG_ADDON" then

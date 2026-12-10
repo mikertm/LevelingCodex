@@ -479,6 +479,7 @@ function ns.startJourneyLedger()
   journal()
   frame = CreateFrame("Frame")
   pcall(frame.RegisterEvent, frame, "PLAYER_LEVEL_UP")
+  if ns.perfWatch then ns.perfWatch(frame, "JourneyLedger.lua") end
   frame:SetScript("OnEvent", function(_, event, a)
     if event == "PLAYER_LEVEL_UP" then
       ns.after(Ld.SNAP_DELAY, function()

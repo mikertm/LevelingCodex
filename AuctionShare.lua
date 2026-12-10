@@ -928,6 +928,7 @@ function ns.startAuctionShare()
   frame = CreateFrame("Frame")
   for _, ev in ipairs({ "CHAT_MSG_ADDON", "PLAYER_ENTERING_WORLD" }) do pcall(frame.RegisterEvent, frame, ev) end
   local entered = false
+  if ns.perfWatch then ns.perfWatch(frame, "AuctionShare.lua") end
   frame:SetScript("OnEvent", function(_, event, prefix, text, dist, sender)
     if event == "CHAT_MSG_ADDON" then
       if prefix ~= Sh.PREFIX then return end

@@ -91,6 +91,7 @@ function ns.startGold()
   pcall(events.RegisterEvent, events, "TRAINER_SHOW")
   pcall(events.RegisterEvent, events, "PLAYER_LEVEL_UP")
   pcall(events.RegisterEvent, events, "PLAYER_MONEY")
+  if ns.perfWatch then ns.perfWatch(events, "Gold.lua") end
   events:SetScript("OnEvent", function(_, event, arg)
     if event == "TRAINER_SHOW" then pcall(readTrainer)
     elseif event == "PLAYER_LEVEL_UP" then pcall(levelUp, arg)

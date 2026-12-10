@@ -2545,6 +2545,7 @@ local function escapeBind(f)
     if escapeEvents then return end
     escapeEvents = CreateFrame("Frame")
     escapeEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
+    if ns.perfWatch then ns.perfWatch(escapeEvents, "Window.lua") end
     escapeEvents:SetScript("OnEvent", function()
       local list = escapeWait
       escapeWait = {}

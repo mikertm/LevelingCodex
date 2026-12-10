@@ -351,6 +351,7 @@ function ns.startTrainerGuide()
   for _, ev in ipairs({ "TRAINER_SHOW", "TRAINER_UPDATE", "TRAINER_CLOSED" }) do
     pcall(events.RegisterEvent, events, ev)
   end
+  if ns.perfWatch then ns.perfWatch(events, "TrainerGuide.lua") end
   events:SetScript("OnEvent", function(_, event)
     if event == "TRAINER_CLOSED" then hideCard(); return end
     if event == "TRAINER_UPDATE" and not (card and card:IsShown()) then return end

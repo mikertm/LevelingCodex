@@ -209,7 +209,7 @@ local function hookTip(tip)
   hooked[tip]=true
   local function clear(self) self.codexLootKey=nil;self.codexLootRef=nil end
   if type(tip.HookScript)=="function" then
-    pcall(tip.HookScript,tip,"OnTooltipSetItem",function(self) itemTip(self) end)
+    pcall(tip.HookScript,tip,"OnTooltipSetItem",function(self) ns.perfRun("LootHints.lua tooltip",itemTip,self) end)
     pcall(tip.HookScript,tip,"OnTooltipSetUnit",vendorTip)
     pcall(tip.HookScript,tip,"OnTooltipCleared",clear)
     pcall(tip.HookScript,tip,"OnHide",clear)
@@ -219,7 +219,7 @@ local function hookTip(tip)
       "SetQuestLogItem","SetMerchantItem","SetTradeSkillItem","SetCraftItem"}) do
       if type(tip[method])=="function" then
         pcall(hooksecurefunc,tip,method,function(self)
-          itemTip(self)
+          ns.perfRun("LootHints.lua tooltip",itemTip,self)
         end)
       end
     end
@@ -231,6 +231,7 @@ end
 if type(CreateFrame)=="function" then
   local f=CreateFrame("Frame")
   for _,ev in ipairs({"PLAYER_LOGIN","ADDON_LOADED","QUEST_COMPLETE","QUEST_FINISHED","QUEST_DETAIL","QUEST_PROGRESS"}) do pcall(f.RegisterEvent,f,ev) end
+  if ns.perfWatch then ns.perfWatch(f, "LootHints.lua") end
   f:SetScript("OnEvent",function(_,event)
     L.refreshHints()
     if event:find("^QUEST_") then
@@ -240,7 +241,7 @@ if type(CreateFrame)=="function" then
   end)
 end
 if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
-  pcall(TooltipDataProcessor.AddTooltipPostCall,Enum.TooltipDataType.Item,function(tip,data) itemTip(tip,data and data.id) end)
+  pcall(TooltipDataProcessor.AddTooltipPostCall,Enum.TooltipDataType.Item,function(tip,data) ns.perfRun("LootHints.lua tooltip",itemTip,tip,data and data.id) end)
 end
 -- The client owns tooltip visibility and rebuilding. Loot refreshes only invalidate
 -- comparison data; never hide, clear or rebuild a shared tooltip from those callbacks.

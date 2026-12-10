@@ -546,6 +546,7 @@ function ns.startJourneyArmoury()
     "MERCHANT_CLOSED", "MAIL_SHOW", "MAIL_CLOSED", "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "ENCOUNTER_END", "BOSS_KILL" }) do
     pcall(frame.RegisterEvent, frame, ev)
   end
+  if ns.perfWatch then ns.perfWatch(frame, "JourneyArmoury.lua") end
   frame:SetScript("OnEvent", function(_, event, a, b, c, d, e)
     local ok, err = pcall(function()
       if event == "PLAYER_EQUIPMENT_CHANGED" then return Ar.changed(a)

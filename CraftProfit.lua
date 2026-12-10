@@ -599,6 +599,7 @@ function ns.startCraftProfit()
   if state.ticker then return end
   local ev = CreateFrame("Frame")
   for _, e in ipairs({ "MERCHANT_SHOW", "TRADE_SKILL_CLOSE" }) do pcall(ev.RegisterEvent, ev, e) end
+  if ns.perfWatch then ns.perfWatch(ev, "CraftProfit.lua") end
   ev:SetScript("OnEvent", function(_, event)
     if event == "MERCHANT_SHOW" then
       -- the vendor window fills a moment after the event

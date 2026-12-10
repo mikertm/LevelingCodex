@@ -95,6 +95,7 @@ if type(CreateFrame)=="function" then
     "TRAIT_CONFIG_UPDATED","CHARACTER_POINTS_CHANGED"}) do
     pcall(events.RegisterEvent,events,event)
   end
+  if ns.perfWatch then ns.perfWatch(events, "Loot.lua") end
   events:SetScript("OnEvent",function(_,event,id)
     if event=="GET_ITEM_INFO_RECEIVED" or event=="ITEM_DATA_LOAD_RESULT" then L.itemData(event,id) else L.refresh(event) end
   end)

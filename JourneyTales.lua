@@ -1357,6 +1357,7 @@ function ns.startJourneyTales()
       pcall(frame.RegisterEvent, frame, event)
     end
   end
+  if ns.perfWatch then ns.perfWatch(frame, "JourneyTales.lua") end
   frame:SetScript("OnEvent", function(_, event, ...)
     local ok, err = pcall(HANDLERS[event], ...)
     if not ok and not T.errored then T.errored = true; ns.sayAs("journey", "journey error: " .. plain(err)) end

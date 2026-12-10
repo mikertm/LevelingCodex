@@ -2089,12 +2089,14 @@ function ns.startJourneySocial()
         pcall(frame.RegisterUnitEvent, frame, event, "party1", "party2")
         S.castFrame = CreateFrame("Frame")
         pcall(S.castFrame.RegisterUnitEvent, S.castFrame, event, "party3", "party4")
+        if ns.perfWatch then ns.perfWatch(S.castFrame, "JourneySocial.lua") end
         S.castFrame:SetScript("OnEvent", function(_, _, ...) pcall(partyCast, ...) end)
       end
     else
       pcall(frame.RegisterEvent, frame, event)
     end
   end
+  if ns.perfWatch then ns.perfWatch(frame, "JourneySocial.lua") end
   frame:SetScript("OnEvent", function(_, event, ...)
     local ok, err = pcall(HANDLERS[event], ...)
     if not ok and not S.errored then S.errored = true; ns.sayAs("journey", "journey social error: " .. plain(err)) end
@@ -2108,10 +2110,10 @@ function ns.startJourneySocial()
   -- your note and bond on a player's tooltip
   if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType
       and Enum.TooltipDataType.Unit then
-    pcall(TooltipDataProcessor.AddTooltipPostCall, Enum.TooltipDataType.Unit, function(tip) pcall(unitTip, tip) end)
+    pcall(TooltipDataProcessor.AddTooltipPostCall, Enum.TooltipDataType.Unit, function(tip) pcall(ns.perfRun, "JourneySocial.lua tooltip", unitTip, tip) end)
     S.tooltipHook = "data"
   elseif GameTooltip and GameTooltip.HookScript then
-    pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetUnit", function(tip) pcall(unitTip, tip) end)
+    pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetUnit", function(tip) pcall(ns.perfRun, "JourneySocial.lua tooltip", unitTip, tip) end)
     S.tooltipHook = "script"
   end
   -- the key binding's button (CLICK LevelingCodexJourneyAdd:LeftButton)

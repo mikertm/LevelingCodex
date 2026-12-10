@@ -525,6 +525,7 @@ function ns.startJourneyRoadside()
       pcall(frame.RegisterEvent, frame, ev)
     end
   end
+  if ns.perfWatch then ns.perfWatch(frame, "JourneyRoadside.lua") end
   frame:SetScript("OnEvent", function(_, event, a, _, c)
     local ok, err = pcall(function()
       if event == "UNIT_SPELLCAST_SUCCEEDED" then

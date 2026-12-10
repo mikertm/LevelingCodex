@@ -319,6 +319,7 @@ function ns.startAuctionWorth()
     "AUCTION_HOUSE_CLOSED", "PLAYER_LOGOUT" }) do
     pcall(frame.RegisterEvent, frame, ev)
   end
+  if ns.perfWatch then ns.perfWatch(frame, "AuctionWorth.lua") end
   frame:SetScript("OnEvent", function(_, event)
     if event == "BANKFRAME_OPENED" then
       bankOpen = true

@@ -650,6 +650,7 @@ local function laterCheck(delay)
   ns.after(delay, function() pendingCheck = nil; checkMismatch() end)
 end
 pcall(watcher.RegisterEvent, watcher, "PLAYER_ENTERING_WORLD")
+if ns.perfWatch then ns.perfWatch(watcher, "Talents.lua") end
 watcher:SetScript("OnEvent", function(_, ev)
   if ev == "PLAYER_ENTERING_WORLD" then laterCheck(15) return end
   bump()

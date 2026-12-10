@@ -103,6 +103,7 @@ function ns.makeQuestPortrait(parent)
 
   -- Targeting the step's NPC after the model gave up (or while it loads) shows it from the target.
   pcall(p.RegisterEvent, p, "PLAYER_TARGET_CHANGED")
+  if ns.perfWatch then ns.perfWatch(p, "QuestPortrait.lua") end
   p:SetScript("OnEvent", function()
     if p:IsShown() and p.creature and p.model and not (p.model:IsShown() and loaded(p.model)) and fromTarget() then
       p.askedAt = GetTime()

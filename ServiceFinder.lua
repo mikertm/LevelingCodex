@@ -346,6 +346,7 @@ local REACHED = { BANKFRAME_OPENED = true, AUCTION_HOUSE_SHOW = true, PET_STABLE
 function ns.startServiceFinder()
   for ev in pairs(LEARN) do pcall(frame.RegisterEvent, frame, ev) end
   for ev in pairs(REACHED) do pcall(frame.RegisterEvent, frame, ev) end
+  if ns.perfWatch then ns.perfWatch(frame, "ServiceFinder.lua") end
   frame:SetScript("OnEvent", function(_, event)
     if LEARN[event] then pcall(LEARN[event]) end
     if REACHED[event] and ns.questErrandReached then ns.questErrandReached() end

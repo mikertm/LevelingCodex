@@ -489,6 +489,7 @@ function ns.startJourneyBattles()
   for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "CHAT_MSG_COMBAT_HONOR_GAIN" }) do
     pcall(frame.RegisterEvent, frame, ev)
   end
+  if ns.perfWatch then ns.perfWatch(frame, "JourneyBattles.lua") end
   frame:SetScript("OnEvent", function(_, event, a)
     local ok, err = pcall(function()
       if event == "CHAT_MSG_COMBAT_HONOR_GAIN" then return Bt.honor(a) end

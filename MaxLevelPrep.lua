@@ -586,6 +586,7 @@ local gearEvents = CreateFrame("Frame")
 for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED", "PLAYERBANKSLOTS_CHANGED", "BANKFRAME_OPENED" }) do
   pcall(gearEvents.RegisterEvent, gearEvents, event)
 end
+if ns.perfWatch then ns.perfWatch(gearEvents, "MaxLevelPrep.lua") end
 gearEvents:SetScript("OnEvent", function()
   local j = ns.journey
   if ns.started and j and j.recordPrep then

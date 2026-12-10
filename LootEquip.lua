@@ -82,6 +82,32 @@ local function onlySkillCheck(r)
   return true
 end
 
+-- What a comparison depends on besides the item: your level, class, profile, proficiencies, the
+-- item data version and what you wear. While it is the same, an item compared before keeps its
+-- result: every bag change (each loot, each grey sold at a vendor) compared every gear item in
+-- your bags again (2-7 ms and ~450 KB of garbage with full bags, 2026-12-10).
+E.compared, E.compareRuns = {}, 0
+local sigParts = {}
+local function compareSig(ctx, s)
+  local p, pr = ctx.profile, ctx.proficiencies
+  local n = 0
+  local function put(v) n = n + 1; sigParts[n] = tostring(v) end
+  put(ctx.level); put(ctx.class); put(L.dataVersion)
+  put(p and p.key); put(p and p.label); put(p and p.version); put(p and p.role)
+  if pr then
+    put(pr.armor); put(pr.armorKnown)
+    local w = 0
+    for sub in pairs(pr.weapons or {}) do w = w + (tonumber(sub) or 0) * 7 + 1 end
+    put(w)
+  end
+  for _, slot in ipairs(L.slotOrder) do
+    local it = s.slots and s.slots[slot]
+    put(it and (it.key or it.id) or "-")
+  end
+  for i = n + 1, #sigParts do sigParts[i] = nil end
+  return table.concat(sigParts, "|")
+end
+
 -- Every conclusive upgrade in your bags, best first.
 function E.candidates()
   local out = {}
@@ -90,12 +116,31 @@ function E.candidates()
   if not s.bagsKnown or not s.equipmentKnown then return out end
   local ctx = L.context()
   local saved = skips()
+  local sig = compareSig(ctx, s)
+  if sig ~= E.compareSig then E.compareSig = sig; E.compared = {} end
+  local compared = E.compared
+  for key in pairs(compared) do
+    if not (s.bagLinks and s.bagLinks[key]) then compared[key] = nil end
+  end
   for key, n in pairs(s.bagLinks or {}) do
     if n > 0 and not E.skipped[key] and not saved[key] then
       local it = L.item(key)
       if it and it.state ~= "loading" and it.slot and #L.slotsFor(it.slot) > 0
         and not (it.classID == 2 and (it.subclassID == 20 or it.subclassID == 14)) then
-        local r = L.compare(it, ctx)
+        local was = compared[key]
+        local r
+        -- the same read, or a new read of the same item that read the same (a stable item stays
+        -- one table; any other is read again at each refresh)
+        local same = was and (was.it == it or (was.name == it.name and was.state == it.state
+          and was.stats == (it.complete and it.complete.stats) and was.level == it.level))
+        if same then
+          r = was.r
+        else
+          r = L.compare(it, ctx)
+          E.compareRuns = E.compareRuns + 1
+          compared[key] = { it = it, r = r, name = it.name, state = it.state,
+            stats = it.complete and it.complete.stats, level = it.level }
+        end
         local slot = r.replacedSlots and r.replacedSlots[1]
         if r.verdict == "upgrade" and r.confidence == "complete" and slot
           and (r.eligibility == "yes" or onlySkillCheck(r)) then
@@ -356,6 +401,7 @@ L.subscribe(function()
 end)
 local events = CreateFrame("Frame")
 for _, ev in ipairs({ "PLAYER_REGEN_DISABLED", "EQUIP_BIND_CONFIRM" }) do pcall(events.RegisterEvent, events, ev) end
+if ns.perfWatch then ns.perfWatch(events, "LootEquip.lua") end
 events:SetScript("OnEvent", function(_, ev)
   if ev == "PLAYER_REGEN_DISABLED" then E.hide()
   elseif ev == "EQUIP_BIND_CONFIRM" and E.pending then E.pending.bind = true end

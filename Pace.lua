@@ -84,6 +84,7 @@ function ns.startPace()
   for _, ev in ipairs({ "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP", "QUEST_TURNED_IN", "CHAT_MSG_COMBAT_XP_GAIN" }) do
     pcall(events.RegisterEvent, events, ev)
   end
+  if ns.perfWatch then ns.perfWatch(events, "Pace.lua") end
   events:SetScript("OnEvent", function(_, event, a, b)
     if event == "PLAYER_XP_UPDATE" then
       onXP()

@@ -837,6 +837,7 @@ function ns.startAuctionMarket()
   if events then return end
   events = CreateFrame("Frame")
   for _, ev in ipairs({ "CHAT_MSG_SYSTEM", "MAIL_SHOW", "MAIL_INBOX_UPDATE", "MAIL_CLOSED" }) do pcall(events.RegisterEvent, events, ev) end
+  if ns.perfWatch then ns.perfWatch(events, "AuctionMarket.lua") end
   events:SetScript("OnEvent", function(_, ev, text)
     if ev == "CHAT_MSG_SYSTEM" then M.onSystem(text)
     elseif ev == "MAIL_CLOSED" then prevInbox = nil

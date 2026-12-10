@@ -665,6 +665,7 @@ do
   if not (f.RegisterUnitEvent and pcall(f.RegisterUnitEvent, f, "UNIT_SPELLCAST_SUCCEEDED", "player")) then
     pcall(f.RegisterEvent, f, "UNIT_SPELLCAST_SUCCEEDED")
   end
+  if ns.perfWatch then ns.perfWatch(f, "QuestTravel.lua") end
   f:SetScript("OnEvent", function(_, event, unit, _, spell)
     if event == "HEARTHSTONE_BOUND" or event == "PLAYER_BIND_CHANGED" then
       ns.after(1, recordBind)

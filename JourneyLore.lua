@@ -619,6 +619,7 @@ function ns.startJourneyLore()
   if j.home == nil then j.home = bindPlace() or false end -- the bind you log in with is not a new home
   frame = CreateFrame("Frame")
   for event in pairs(EVENTS) do pcall(frame.RegisterEvent, frame, event) end
+  if ns.perfWatch then ns.perfWatch(frame, "JourneyLore.lua") end
   frame:SetScript("OnEvent", function(_, event, ...)
     local ok, err = pcall(EVENTS[event], ...)
     if not ok and not Lr.errored then Lr.errored = true; ns.sayAs("journey", "journey error: " .. Q.plain(err)) end

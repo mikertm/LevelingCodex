@@ -558,4 +558,5 @@ local smartEvents = CreateFrame("Frame")
 for _, ev in ipairs({ "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED", "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD" }) do
   pcall(smartEvents.RegisterEvent, smartEvents, ev)
 end
+if ns.perfWatch then ns.perfWatch(smartEvents, "Macros.lua") end
 smartEvents:SetScript("OnEvent", queueSmart)

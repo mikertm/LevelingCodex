@@ -371,6 +371,7 @@ function ns.startJourneyDeeds()
       pcall(frame.RegisterEvent, frame, event)
     end
   end
+  if ns.perfWatch then ns.perfWatch(frame, "JourneyDeeds.lua") end
   frame:SetScript("OnEvent", function(_, event, ...)
     local ok, err = pcall(HANDLERS[event], ...)
     if not ok and not D.errored then D.errored = true; ns.sayAs("journey", "journey error: " .. Q.plain(err)) end

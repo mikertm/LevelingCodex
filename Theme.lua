@@ -334,14 +334,16 @@ end
 -- Cards beside a game window (talent, crafting) ---------------------------------
 
 -- Screen-space edges of a frame (nil where the client won't say).
+-- (No closure per call: the edge scan below asks this of every frame in the game.)
+local function edgeGet(f, m)
+  local fn = f[m]
+  if not fn then return nil end
+  local ok, v = pcall(fn, f)
+  return (ok and type(v) == "number") and v or nil
+end
 local function screenEdges(f)
-  local function get(m)
-    if not f[m] then return nil end
-    local ok, v = pcall(f[m], f)
-    return (ok and type(v) == "number") and v or nil
-  end
-  local sc = get("GetEffectiveScale") or 1
-  local t, b, l, r = get("GetTop"), get("GetBottom"), get("GetLeft"), get("GetRight")
+  local sc = edgeGet(f, "GetEffectiveScale") or 1
+  local t, b, l, r = edgeGet(f, "GetTop"), edgeGet(f, "GetBottom"), edgeGet(f, "GetLeft"), edgeGet(f, "GetRight")
   return t and t * sc, b and b * sc, l and l * sc, r and r * sc
 end
 
@@ -364,17 +366,22 @@ local function oursOrInside(f)
 end
 
 -- How far bars hanging off the window's top and bottom edges reach past it (Forever puts its
--- controller hints right under the crafting window). Walks every frame, so it runs when the
--- window opens and again 1 and 3 s later (bars can come a moment after the window).
-local function scanEdges(root, state)
-  state.edgeUp, state.edgeDown = 0, 0
+-- controller hints right under the crafting window). Walks every frame in the game (thousands:
+-- one walk was a 15-35 ms frame blamed on the core, 2026-12-10), so the walk is spread over frames,
+-- ns.EDGE_MS a frame (the card stays where it was meanwhile and is placed again at the end), runs
+-- when the window opens and again 1 and 3 s later (bars can come a moment after the window).
+ns.EDGE_MS = 1.5
+ns.edgeStats = { scans = 0, slices = 0, frames = 0 }
+local function scanEdges(root, state, yield)
   local top, bottom, left, right = screenEdges(root)
-  if not (top and bottom and EnumerateFrames) then return end
+  if not (top and bottom and EnumerateFrames) then state.edgeUp, state.edgeDown = 0, 0; return end
   local bars = {}
   local ok, f = pcall(EnumerateFrames)
   local budget = 8000
+  local n = 0
   while ok and f and budget > 0 do
     budget = budget - 1
+    n = n + 1
     if f ~= root and shownFrame(f) then
       local t, b, l, r = screenEdges(f)
       -- bar-sized and near the window's top or bottom edge (two bars deep at most)
@@ -382,8 +389,10 @@ local function scanEdges(root, state)
         bars[#bars + 1] = { t, b, l, r, f }
       end
     end
+    if yield and n % 40 == 0 then yield() end
     ok, f = pcall(EnumerateFrames, f)
   end
+  ns.edgeStats.frames = ns.edgeStats.frames + n
   local up, down = top, bottom
   for _ = 1, 2 do -- twice: a bar under a bar
     for _, x in ipairs(bars) do
@@ -401,12 +410,46 @@ local function scanEdges(root, state)
   state.edgeUp, state.edgeDown = up - top, bottom - down
 end
 
+-- The sliced walk: a coroutine stepped once a frame by ns.after(0) while ns.EDGE_MS of
+-- debugprofilestop is used up in that frame. done() places the card again.
+local function scanSliced(root, state, done)
+  local clock = debugprofilestop
+  ns.edgeStats.scans = ns.edgeStats.scans + 1
+  if type(clock) ~= "function" or (ns.EDGE_MS or 0) >= 1e6 or not coroutine then
+    pcall(scanEdges, root, state)
+    return true
+  end
+  local start = clock()
+  local co = coroutine.create(function()
+    scanEdges(root, state, function()
+      if clock() - start >= ns.EDGE_MS then coroutine.yield() end
+    end)
+  end)
+  local token = {}
+  state.edgeJob = token
+  local function step()
+    if state.edgeJob ~= token then return end
+    start = clock()
+    ns.edgeStats.slices = ns.edgeStats.slices + 1
+    local ok = coroutine.resume(co)
+    if not ok or coroutine.status(co) == "dead" then
+      state.edgeJob = nil
+      if not ok then state.edgeUp, state.edgeDown = state.edgeUp or 0, state.edgeDown or 0 end
+      if state.edgeRoot == root then pcall(done) end
+      return
+    end
+    ns.after(0, step)
+  end
+  step()
+  return state.edgeJob == nil
+end
+
 local RESCAN = { 1, 2 } -- seconds to the next look after each scan
 
 -- True when the next look for bars around the window is due (callers that only redraw on change
 -- call ns.placeByWindow again then).
 function ns.windowEdgesDue(state)
-  return state.edgeRoot ~= nil and (GetTime and GetTime() or 0) >= (state.edgeNext or 0)
+  return state.edgeRoot ~= nil and not state.edgeJob and (GetTime and GetTime() or 0) >= (state.edgeNext or 0)
 end
 
 -- Put card h above the window when there's room, else below it, else inside its top edge,
@@ -427,11 +470,16 @@ end
 
 function ns.placeByWindow(h, root, state)
   local now = GetTime and GetTime() or 0
-  if state.edgeRoot ~= root then state.edgeRoot, state.edgeScans, state.edgeNext = root, 0, 0 end
-  if now >= (state.edgeNext or 0) then
-    pcall(scanEdges, root, state)
+  if state.edgeRoot ~= root then
+    state.edgeRoot, state.edgeScans, state.edgeNext, state.edgeJob = root, 0, 0, nil
+    state.edgeUp, state.edgeDown = 0, 0
+  end
+  if now >= (state.edgeNext or 0) and not state.edgeJob then
     state.edgeScans = (state.edgeScans or 0) + 1
     state.edgeNext = RESCAN[state.edgeScans] and now + RESCAN[state.edgeScans] or math.huge
+    scanSliced(root, state, function()
+      if h:IsShown() then ns.placeByWindow(h, root, state) end
+    end)
   end
   h:ClearAllPoints()
   local top, bottom = screenEdges(root)

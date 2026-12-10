@@ -412,6 +412,7 @@ function ns.startStats()
       and pcall(events.RegisterUnitEvent, events, event, "player")
     if not unitOnly then pcall(events.RegisterEvent, events, event) end
   end
+  if ns.perfWatch then ns.perfWatch(events, "Stats.lua") end
   events:SetScript("OnEvent", function(_, event, ...)
     local ok, err = pcall(HANDLERS[event], ...)
     if not ok and not S.errored then

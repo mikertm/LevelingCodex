@@ -593,6 +593,7 @@ function ns.startCraftGuide()
   for _, ev in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "TRADE_SKILL_CLOSE" }) do
     if pcall(events.RegisterEvent, events, ev) then any = true end
   end
+  if ns.perfWatch then ns.perfWatch(events, "ProfessionGuide.lua") end
   events:SetScript("OnEvent", function(_, event)
     local now = GetTime and GetTime() or 0
     if event == "TRADE_SKILL_SHOW" then

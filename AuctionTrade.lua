@@ -2620,6 +2620,7 @@ function ns.startAuctionTrade()
     "AUCTION_HOUSE_AUCTION_CREATED", "REPLICATE_ITEM_LIST_UPDATE", "OWNED_AUCTIONS_UPDATED", "AUCTION_CANCELED" }) do
     pcall(events.RegisterEvent, events, ev)
   end
+  if ns.perfWatch then ns.perfWatch(events, "AuctionTrade.lua") end
   events:SetScript("OnEvent", function(_, event, a, b)
     if event == "AUCTION_HOUSE_SHOW" then
       if readNoVendorItems() then dealCache.filterKey = nil; T.refresh() end

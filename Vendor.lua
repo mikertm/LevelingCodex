@@ -898,6 +898,7 @@ function ns.startVendor()
   for _, ev in ipairs({ "MERCHANT_SHOW", "MERCHANT_CLOSED", "MERCHANT_UPDATE", "BAG_UPDATE_DELAYED", "PLAYER_MONEY" }) do
     pcall(events.RegisterEvent, events, ev)
   end
+  if ns.perfWatch then ns.perfWatch(events, "Vendor.lua") end
   events:SetScript("OnEvent", function(_, event)
     if event == "MERCHANT_SHOW" then
       onShow()

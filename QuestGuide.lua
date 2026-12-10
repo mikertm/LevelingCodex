@@ -1642,6 +1642,7 @@ local function watch()
   watcher = CreateFrame("Frame")
   pcall(watcher.RegisterEvent, watcher, "CVAR_UPDATE")
   watcher:RegisterEvent("PLAYER_REGEN_ENABLED")
+  if ns.perfWatch then ns.perfWatch(watcher, "QuestGuide.lua") end
   watcher:SetScript("OnEvent", function(_, event, name)
     if event == "PLAYER_REGEN_ENABLED" then
       if inCombatWait then inCombatWait = nil; ns.applyQuestSparkle() end
@@ -3671,6 +3672,7 @@ function ns.startQuestGuide()
     "UPDATE_FACTION", "GROUP_ROLES_CHANGED", "PLAYER_ROLES_ASSIGNED" }) do
     pcall(events.RegisterEvent, events, ev)
   end
+  if ns.perfWatch then ns.perfWatch(events, "QuestGuide.lua") end
   events:SetScript("OnEvent", function(_, ...) handle(...) end)
   Q.update()
   if type(GetQuestsCompleted) == "function" then try(QueryQuestsCompleted) end

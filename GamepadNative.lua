@@ -393,6 +393,7 @@ for _, ev in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "ADDON_RE
     "INPUT_DEVICE_INTERFACE_TRANSITION" }) do
   pcall(events.RegisterEvent, events, ev)
 end
+if ns.perfWatch then ns.perfWatch(events, "GamepadNative.lua") end
 events:SetScript("OnEvent", function(_, event, a1, a2)
   if event == "PLAYER_REGEN_DISABLED" then
     -- before the lockdown: out of the list while Blizzard still takes the call

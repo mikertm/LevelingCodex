@@ -195,6 +195,7 @@ function Q.startClient()
   for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN", "QUEST_QUERY_COMPLETE" }) do
     pcall(frame.RegisterEvent, frame, event)
   end
+  if ns.perfWatch then ns.perfWatch(frame, "QuestClient.lua") end
   frame:SetScript("OnEvent", function(_, ...) update(...) end)
   update()
   try(QueryQuestsCompleted)

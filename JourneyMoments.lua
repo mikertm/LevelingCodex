@@ -633,6 +633,7 @@ function ns.startJourneyMoments()
     "CHARACTER_POINTS_CHANGED", "TRAIT_CONFIG_UPDATED", "PLAYER_LEVEL_UP", "CHAT_MSG_LOOT" }) do
     pcall(frame.RegisterEvent, frame, ev)
   end
+  if ns.perfWatch then ns.perfWatch(frame, "JourneyMoments.lua") end
   frame:SetScript("OnEvent", function(_, event, a, b, c)
     local ok, err = pcall(function()
       if event == "MAIL_SHOW" or event == "MAIL_INBOX_UPDATE" then return Mo.readInbox()

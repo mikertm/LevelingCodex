@@ -32,6 +32,8 @@
 - **Smoother sniping and quest accepts.** the deal list and market lists no longer redo every item while the sniper runs, and the arrow's nearest-spawn lookup no longer stalls the frame you take a quest.
 - **Quieter auction house while sniping.** while the sniper runs, the market lists and deals are only worked out again for the page you're looking at (at most every 10 seconds), and listings it sees unchanged no longer rewrite their price history.
 - **Smoother questing.** the quest guide no longer asks the game about every quest on your route each time your quest log changes, gear variants the sniper finds are filed in small steps, and the Loot catalog lets go of the item records it unpacked once you have not looked at them for five minutes.
+- **Smoother vendors and looting.** cards placed beside a game window (the vendor, mailbox, trainer, crafting and talent cards) look for bars around the window in small steps instead of all at once, and the gear upgrade card no longer compares every item in your bags again each time you loot or sell.
+- **Hitch report.** `/codex perf` now names the Codex events and tooltips that ran in each slow frame and how much garbage each made.
 
 ## v0.38.14
 

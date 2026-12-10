@@ -761,6 +761,7 @@ function ns.startProfessions()
   pcall(events.RegisterEvent, events, "LEARNED_SPELL_IN_TAB")
   pcall(events.RegisterEvent, events, "SPELLS_CHANGED")
   pcall(events.RegisterEvent, events, "TRAINER_SHOW")
+  if ns.perfWatch then ns.perfWatch(events, "Professions.lua") end
   events:SetScript("OnEvent", function(_, event)
     local ok, err = pcall(event == "TRAINER_SHOW" and readTrainer or checkSkills)
     if not ok and not events.errored then events.errored = true; ns.sayAs("professions", "profession guide error: " .. ns.plain(err)) end

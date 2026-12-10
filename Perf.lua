@@ -95,21 +95,22 @@ local function now() return tonumber(GetTime and GetTime()) or 0 end
 -- One hitch: which add-ons the profiler says took the time in that frame.
 -- The Codex timers that ran since the last frame's look (P.timed files them by GetTime()), so a
 -- hitch says whether Codex timers took its time or something else did (events, a garbage collection).
-local function frameTimers(t)
+local function frameTimers(t, key, keep, least)
   local by, total, list = {}, 0, {}
-  for at, b in pairs(rec.ftBy) do
+  local src = rec[key or "ftBy"]
+  for at, b in pairs(src) do
     if at >= (rec.lastUpd or 0) then
       for label, ms in pairs(b) do by[label] = (by[label] or 0) + ms; total = total + ms end
     end
-    if at < t then rec.ftBy[at] = nil end
+    if at < t then src[at] = nil end
   end
-  for label, ms in pairs(by) do if ms >= 1 then list[#list + 1] = { label, ms } end end
+  for label, ms in pairs(by) do if ms >= (least or 1) then list[#list + 1] = { label, ms } end end
   table.sort(list, function(a, b) return a[2] > b[2] end)
-  for i = 3, #list do list[i] = nil end
+  for i = (keep or 2) + 1, #list do list[i] = nil end
   return total, list
 end
 
-local function noteHitch(ms, heapChange, timerMs, timerTop)
+local function noteHitch(ms, heapChange, timerMs, timerTop, eventMs, eventTop)
   local top, addonsMs = {}, 0
   for _, name in ipairs(rec.addons) do
     local v = addonMetric(name, "last")
@@ -125,11 +126,12 @@ local function noteHitch(ms, heapChange, timerMs, timerTop)
   for i = P.TOP + 1, #top do top[i] = nil end
   local row = { t = now() - rec.at, ms = ms, addons = addonsMs, top = top, heap = heapChange,
     combat = InCombatLockdown and InCombatLockdown() and true or nil, app = appMetric("last"),
-    timerMs = timerMs, timerTop = timerTop }
+    timerMs = timerMs, timerTop = timerTop, eventMs = eventMs, eventTop = eventTop }
   if #rec.hitches >= P.KEEP then table.remove(rec.hitches, 1) end
   rec.hitches[#rec.hitches + 1] = row
 end
 
+local BY_KEYS = { "ftBy", "evBy" }
 local function onUpdate(_, elapsed)
   local ms = (tonumber(elapsed) or 0) * 1000
   rec.frames, rec.sum = rec.frames + 1, rec.sum + ms
@@ -140,18 +142,22 @@ local function onUpdate(_, elapsed)
   local t = now()
   local since = t - rec.at
   local hitch = since >= P.SETTLE and ms >= P.HITCH_MS
-  local timerMs, timerTop
+  local timerMs, timerTop, eventMs, eventTop
   if hitch then
     timerMs, timerTop = frameTimers(t)
-  elseif next(rec.ftBy) then
-    for at in pairs(rec.ftBy) do if at < t then rec.ftBy[at] = nil end end
+    eventMs, eventTop = frameTimers(t, "evBy", 4, 0.5)
+  else
+    for _, key in ipairs(BY_KEYS) do
+      local by = rec[key]
+      if next(by) then for at in pairs(by) do if at < t then by[at] = nil end end end
+    end
   end
   rec.lastUpd = t
   if since < P.SETTLE then return end
   if ms > rec.worst then rec.worst = ms end
   if hitch then
     rec.hitchN = rec.hitchN + 1
-    noteHitch(ms, change, timerMs, timerTop)
+    noteHitch(ms, change, timerMs, timerTop, eventMs, eventTop)
   end
   if since > P.MAX_SECONDS then P.stop(true) end
 end
@@ -171,21 +177,64 @@ function P.label(depth)
   local file, line = tostring(ok and stack or ""):match("([%w_]+%.lua)[\"%]]*:(%d+)")
   return file and (file .. ":" .. line) or "timer"
 end
-function P.timed(label, fn, ...)
+-- Times fn into the totals `into` (P.timers or P.events) and this frame's list `byKey` of rec,
+-- with the garbage it made (the heap's growth while it ran; a garbage collection inside reads as 0).
+local function measure(into, byKey, label, fn, ...)
   local clock = debugprofilestop
   if not (rec and type(clock) == "function") then return fn(...) end
+  local kb0 = heapKB()
   local t0 = clock()
   fn(...)
   local dt = clock() - t0
-  local s = P.timers[label] or { ms = 0, n = 0, max = 0 }
-  s.ms, s.n = s.ms + dt, s.n + 1
+  local kb1 = heapKB()
+  local made = (kb0 and kb1 and kb1 > kb0) and (kb1 - kb0) or 0
+  local s = into[label]
+  if not s then s = { ms = 0, n = 0, max = 0, kb = 0 }; into[label] = s end
+  s.ms, s.n, s.kb = s.ms + dt, s.n + 1, s.kb + made
   if dt > s.max then s.max = dt end
-  P.timers[label] = s
   if rec then
     local at = now()
-    local b = rec.ftBy[at]
-    if not b then b = {}; rec.ftBy[at] = b end
+    local by = rec[byKey]
+    local b = by[at]
+    if not b then b = {}; by[at] = b end
     b[label] = (b[label] or 0) + dt
+  end
+end
+function P.timed(label, fn, ...) return measure(P.timers, "ftBy", label, fn, ...) end
+function P.timedEventForTest(label, fn, ...) return measure(P.events, "evBy", label, fn, ...) end
+-- Other Codex callbacks the game runs (tooltip hooks): timed like events while recording.
+function ns.perfRun(label, fn, ...)
+  if not rec then return fn(...) end
+  return measure(P.events, "evBy", label, fn, ...)
+end
+
+-- Codex event frames (ns.perfWatch(frame, "File.lua") before each OnEvent script is set): while
+-- recording, each frame's OnEvent runs timed as "File.lua EVENT", so a hitch row names the Codex
+-- events in that frame and how long each took (the profiler blames much of it on the core).
+P.events = {}
+P.watched = {}
+function P.watch(f, label)
+  if f then P.watched[#P.watched + 1] = { f = f, label = label } end
+end
+ns.perfWatch = P.watch
+local function wrapEvents()
+  for _, w in ipairs(P.watched) do
+    local orig = w.f.GetScript and w.f:GetScript("OnEvent")
+    if orig and orig ~= w.wrap then
+      w.orig = orig
+      local label = w.label
+      w.wrap = function(self, event, ...)
+        if not rec then return orig(self, event, ...) end
+        return measure(P.events, "evBy", label .. " " .. tostring(event), orig, self, event, ...)
+      end
+      w.f:SetScript("OnEvent", w.wrap)
+    end
+  end
+end
+local function unwrapEvents()
+  for _, w in ipairs(P.watched) do
+    if w.wrap and w.f:GetScript("OnEvent") == w.wrap then w.f:SetScript("OnEvent", w.orig) end
+    w.wrap, w.orig = nil, nil
   end
 end
 function P.on() return rec ~= nil end
@@ -205,11 +254,12 @@ function P.start()
   for _, name in ipairs(addons) do if isCodex(name) then codex[#codex + 1] = name end end
   if #codex == 0 then codex = { "LevelingCodex" } end
   rec = { at = now(), frames = 0, sum = 0, worst = 0, hitchN = 0, hitches = {}, hitchBy = {}, made = 0,
-    addons = addons, codex = codex, ftBy = {}, heap = heapKB(), startHeap = heapKB(), base = {}, memStart = codexMemory(codex),
+    addons = addons, codex = codex, ftBy = {}, evBy = {}, heap = heapKB(), startHeap = heapKB(), base = {}, memStart = codexMemory(codex),
     appBase = { over50 = appMetric("over50"), over100 = appMetric("over100") }, wall = time and time() }
   for _, name in ipairs(addons) do rec.base[name] = counts(name) end
   rec.auction = P.auctionCounts()
-  P.timers = {}
+  P.timers, P.events = {}, {}
+  wrapEvents()
   frame:SetScript("OnUpdate", onUpdate)
   frame:Show()
   ns.say("recording hitches. Play as usual where it hitches (10-15 minutes), then type /codex perf again for the report."
@@ -281,10 +331,29 @@ function P.report(r)
   table.sort(timers, function(a, b) return a[2].ms > b[2].ms end)
   if #timers > 0 then
     out[#out + 1] = ""
-    out[#out + 1] = "CODEX TIMERS (total ms, runs, longest ms):"
+    out[#out + 1] = "CODEX TIMERS (total ms, runs, longest ms, KB of garbage):"
     for i = 1, math.min(10, #timers) do
       local s = timers[i][2]
-      out[#out + 1] = string.format("  %s: %.0f, %d, %.1f", timers[i][1], s.ms, s.n, s.max)
+      out[#out + 1] = string.format("  %s: %.0f, %d, %.1f, %.0f", timers[i][1], s.ms, s.n, s.max, s.kb or 0)
+    end
+  end
+  local evs = {}
+  for label, s in pairs(r.events or P.events) do evs[#evs + 1] = { label, s } end
+  table.sort(evs, function(a, b) return a[2].ms > b[2].ms end)
+  if #evs > 0 then
+    out[#out + 1] = ""
+    out[#out + 1] = "CODEX EVENTS AND TOOLTIPS (total ms, runs, longest ms, KB of garbage; while recording the game may count these as the core's):"
+    for i = 1, math.min(12, #evs) do
+      local s = evs[i][2]
+      out[#out + 1] = string.format("  %s: %.0f, %d, %.1f, %.0f", evs[i][1], s.ms, s.n, s.max, s.kb)
+    end
+    local kb = {}
+    for _, e in ipairs(evs) do if e[2].kb >= 256 then kb[#kb + 1] = e end end
+    table.sort(kb, function(a, b) return a[2].kb > b[2].kb end)
+    if #kb > 0 then
+      local bits = {}
+      for i = 1, math.min(5, #kb) do bits[#bits + 1] = string.format("%s %.0f KB", kb[i][1], kb[i][2].kb) end
+      out[#out + 1] = "  Most garbage: " .. table.concat(bits, ", ")
     end
   end
   if r.auction then
@@ -306,6 +375,11 @@ function P.report(r)
       for _, x in ipairs(h.timerTop or {}) do bits[#bits + 1] = string.format("%s %.0f", x[1], x[2]) end
       tm = string.format("; Codex timers %.0f ms%s", h.timerMs, #bits > 0 and (" (" .. table.concat(bits, ", ") .. ")") or "")
     end
+    if h.eventMs and h.eventMs >= 0.5 then
+      local bits = {}
+      for _, x in ipairs(h.eventTop or {}) do bits[#bits + 1] = string.format("%s %.0f", x[1], x[2]) end
+      tm = tm .. string.format("; Codex events %.0f ms%s", h.eventMs, #bits > 0 and (" (" .. table.concat(bits, ", ") .. ")") or "")
+    end
     out[#out + 1] = string.format("  +%s %.0f ms, add-ons %.0f ms%s%s%s%s", mm(h.t), h.ms, h.addons,
       #who > 0 and (": " .. table.concat(who, ", ")) or ": none (the game itself)", tm,
       h.combat and ", in combat" or "",
@@ -319,7 +393,9 @@ function P.stop(auto)
   if not rec then return end
   frame:SetScript("OnUpdate", nil)
   frame:Hide()
+  unwrapEvents()
   rec.auctionEnd = P.auctionCounts()
+  rec.events = P.events
   local lines = P.report(rec)
   P.last = rec
   rec = nil

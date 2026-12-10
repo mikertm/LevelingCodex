@@ -227,6 +227,7 @@ for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "PLAYER_A
   pcall(events.RegisterEvent, events, ev) -- unknown events throw in Forever
 end
 local seenWorld
+if ns.perfWatch then ns.perfWatch(events, "Tracking.lua") end
 events:SetScript("OnEvent", function(_, event, isLogin, isReload)
   if event == "PLAYER_ENTERING_WORLD" then
     local first = not seenWorld

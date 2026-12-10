@@ -2677,7 +2677,7 @@ local function hookTip(tip)
   hooked[tip] = true
   local function clear(self) self.codexPriceKey = nil end
   if has(tip, "HookScript") then
-    pcall(tip.HookScript, tip, "OnTooltipSetItem", function(self) pcall(annotate, self) end)
+    pcall(tip.HookScript, tip, "OnTooltipSetItem", function(self) pcall(ns.perfRun, "Auction.lua tooltip", annotate, self) end)
     pcall(tip.HookScript, tip, "OnTooltipCleared", clear)
     pcall(tip.HookScript, tip, "OnHide", clear)
   end
@@ -2685,7 +2685,7 @@ local function hookTip(tip)
     for _, method in ipairs({ "SetBagItem", "SetInventoryItem", "SetHyperlink", "SetLootItem", "SetLootRollItem",
       "SetQuestItem", "SetQuestLogItem", "SetMerchantItem", "SetTradeSkillItem", "SetCraftItem",
       "SetAuctionItem", "SetAuctionSellItem" }) do
-      if has(tip, method) then pcall(hooksecurefunc, tip, method, function(self) pcall(annotate, self) end) end
+      if has(tip, method) then pcall(hooksecurefunc, tip, method, function(self) pcall(ns.perfRun, "Auction.lua tooltip", annotate, self) end) end
     end
   end
 end
@@ -2805,7 +2805,7 @@ function ns.startAuction()
   if type(TooltipDataProcessor) == "table" and has(TooltipDataProcessor, "AddTooltipPostCall")
     and type(Enum) == "table" and type(Enum.TooltipDataType) == "table" then
     pcall(TooltipDataProcessor.AddTooltipPostCall, Enum.TooltipDataType.Item, function(tip, data)
-      pcall(annotate, tip, data and data.id)
+      pcall(ns.perfRun, "Auction.lua tooltip", annotate, tip, data and data.id)
     end)
   end
   events = CreateFrame("Frame")
@@ -2814,6 +2814,7 @@ function ns.startAuction()
     "AUCTION_HOUSE_THROTTLED_SYSTEM_READY", "AUCTION_HOUSE_BROWSE_FAILURE", "BAG_UPDATE_DELAYED" }) do
     pcall(events.RegisterEvent, events, ev)
   end
+  if ns.perfWatch then ns.perfWatch(events, "Auction.lua") end
   events:SetScript("OnEvent", function(_, event, arg)
     if event == "AUCTION_HOUSE_SHOW" then onShow()
     elseif event == "AUCTION_HOUSE_CLOSED" then onClose()

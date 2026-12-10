@@ -61,6 +61,7 @@ events:RegisterEvent("PLAYER_LEVEL_UP")
 for _, ev in ipairs({ "PLAYER_REGEN_ENABLED", "ADDON_LOADED", "PLAYER_ENTERING_WORLD" }) do
   pcall(events.RegisterEvent, events, ev)
 end
+if ns.perfWatch then ns.perfWatch(events, "Init.lua") end
 events:SetScript("OnEvent", function(_, event, arg1)
   if event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" then
     start()

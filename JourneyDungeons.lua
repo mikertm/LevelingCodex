@@ -617,6 +617,7 @@ function ns.startJourneyDungeons()
   journal()
   frame = CreateFrame("Frame")
   for event in pairs(HANDLERS) do pcall(frame.RegisterEvent, frame, event) end
+  if ns.perfWatch then ns.perfWatch(frame, "JourneyDungeons.lua") end
   frame:SetScript("OnEvent", function(_, event, ...)
     local ok, err = pcall(HANDLERS[event], ...)
     if not ok and not Dg.errored then Dg.errored = true; ns.sayAs("journey", "journey dungeons error: " .. plain(err)) end

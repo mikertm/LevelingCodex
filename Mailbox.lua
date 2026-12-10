@@ -427,6 +427,7 @@ function ns.startMailbox()
       "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" }) do
     pcall(events.RegisterEvent, events, ev)
   end
+  if ns.perfWatch then ns.perfWatch(events, "Mailbox.lua") end
   events:SetScript("OnEvent", function(_, event, a1, a2)
     if event == "MAIL_SHOW" then
       mailOpen = true

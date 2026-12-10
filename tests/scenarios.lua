@@ -17232,6 +17232,31 @@ end
 -- Reported in game: with the crafting window near the top of the screen the card went below it,
 -- over the controller hint bar the game hangs under the window. Bars touching the window's edge
 -- count as part of the window.
+-- The look for bars around a window walks every frame in the game: it is spread over frames
+-- (ns.EDGE_MS a frame; one walk was a 15-35 ms frame in game), and the card moves once it ends.
+function S.edgeScanSliced()
+  if not EnumerateFrames or MOCK.minimal then return end
+  local root = CreateFrame("Frame", nil, UIParent); root:SetSize(600, 500)
+  root._top, root._bottom = 1075, 560
+  local bar = CreateFrame("Frame", nil, UIParent); bar:SetSize(600, 62)
+  bar._top, bar._bottom = 562, 500
+  for i = 1, 400 do local f = CreateFrame("Frame", nil, UIParent); f:SetSize(10, 10) end
+  local card = CreateFrame("Frame", nil, UIParent); card:SetSize(300, 100); card:Show()
+  local state = {}
+  local saved = MOCK.ns.EDGE_MS
+  MOCK.ns.EDGE_MS = 0.000001
+  local slices = MOCK.ns.edgeStats.slices
+  MOCK.ns.placeByWindow(card, root, state)
+  check(state.edgeJob ~= nil and card.where == "below", "the first look doesn't walk every frame at once")
+  local _, _, _, _, y0 = card:GetPoint(1)
+  MOCK.advance(1.5, 0.016)
+  local _, rel, _, _, y = card:GetPoint(1)
+  check(state.edgeJob == nil and MOCK.ns.edgeStats.slices - slices > 3, "the walk ran over several frames: " .. (MOCK.ns.edgeStats.slices - slices))
+  check(card.where == "below" and rel == root and y and y <= -66 and y0 > -66, "the card moved below the bar once the walk ended (" .. tostring(y0) .. " -> " .. tostring(y) .. ")")
+  MOCK.ns.EDGE_MS = saved
+  root:Hide(); bar:Hide(); card:Hide()
+end
+
 function S.craftHintClearsBar()
   if not craftReady() or not EnumerateFrames then return end
   TradeSkillFrame._top, TradeSkillFrame._bottom = 1075, 560
@@ -22950,7 +22975,27 @@ function S.perfRecorder()
     MOCK.profiler.Questie = { [3] = 61, [4] = 80, [6] = 4, [7] = 3, [8] = 1 }
     MOCK.profiler.LevelingCodex_QuestGuide = { [3] = 2, [4] = 6, [6] = 1 }
   end
+  -- a Codex event inside the long frame: made slow so the hitch row names it
+  local slowFrame
+  if not MOCK.minimal then
+    local P = MOCK.ns.perf
+    for _, w in ipairs(P.watched) do
+      if w.label == "Macros.lua" then slowFrame = w end
+    end
+    local names = {}; for _, w in ipairs(P.watched) do names[#names + 1] = w.label .. (w.wrap and "+" or "-") end
+    check(slowFrame and slowFrame.wrap and slowFrame.f:GetScript("OnEvent") == slowFrame.wrap, "the Codex event frames are timed while recording: " .. table.concat(names, " "))
+    local orig = slowFrame.orig
+    slowFrame.orig = nil
+    local inner = orig
+    -- swap the timed handler's inner call for a slow one (the wrapper calls the original it kept)
+    slowFrame.f:SetScript("OnEvent", function(self, ev, ...)
+      return P.timedEventForTest("Macros.lua " .. ev, function(...) local t = os.clock() + 0.003; while os.clock() < t do end; return inner(...) end, self, ev, ...)
+    end)
+    slowFrame.orig = orig
+  end
+  MOCK.event("BAG_UPDATE_DELAYED")
   MOCK.advance(0.09, 0.09) -- one 90 ms frame
+  if slowFrame then slowFrame.f:SetScript("OnEvent", slowFrame.wrap) end
   if not MOCK.minimal then MOCK.profiler.Questie[3], MOCK.profiler.LevelingCodex_QuestGuide[3] = 0, 0 end
   MOCK.advance(10, 0.016)
   slash("perf")
@@ -22964,6 +23009,11 @@ function S.perfRecorder()
   else
     check(report:find("+0:03 90 ms, add-ons 63 ms: Questie 61, Codex QuestGuide 2", 1, true), "the hitch names who took the time")
     check(report:find("Questie: 4 / 3 / 1 / 0; longest 80 ms", 1, true), "each add-on's slow frames while recording")
+  end
+  if not MOCK.minimal then
+    check(report:find("CODEX EVENTS AND TOOLTIPS", 1, true) and report:find("Macros.lua BAG_UPDATE_DELAYED", 1, true), "it times the Codex event handlers: " .. (report:match("CODEX EVENTS.-\n\n") or report))
+    check(report:find("Codex events %d+ ms %(Macros.lua BAG_UPDATE_DELAYED"), "the hitch row names the event: " .. (report:match("HITCHES.*") or ""))
+    check(slowFrame.f:GetScript("OnEvent") ~= slowFrame.wrap and slowFrame.wrap == nil, "stopping puts the handlers back")
   end
   copy:Hide()
   MOCK.chat = {}

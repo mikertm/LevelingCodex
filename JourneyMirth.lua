@@ -945,6 +945,7 @@ function ns.startJourneyMirth()
   for _, ev in ipairs({ "CHAT_MSG_TEXT_EMOTE", "UI_ERROR_MESSAGE", "PLAYER_FLAGS_CHANGED", "TIME_PLAYED_MSG", "CHAT_MSG_SYSTEM" }) do
     pcall(frame.RegisterEvent, frame, ev)
   end
+  if ns.perfWatch then ns.perfWatch(frame, "JourneyMirth.lua") end
   frame:SetScript("OnEvent", function(_, event, a1, a2)
     local fn = event == "UI_ERROR_MESSAGE" and Mi.errorMessage or event == "PLAYER_FLAGS_CHANGED" and Mi.flags
       or event == "TIME_PLAYED_MSG" and Mi.played or event == "CHAT_MSG_SYSTEM" and Mi.system or Mi.emote

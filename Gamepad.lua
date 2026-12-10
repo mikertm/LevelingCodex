@@ -618,6 +618,7 @@ function G.debugLines()
   return out
 end
 
+if ns.perfWatch then ns.perfWatch(events, "Gamepad.lua") end
 events:SetScript("OnEvent", function(_, event, a1)
   if event == "GAME_PAD_ACTIVE_CHANGED" then
     padLive = a1 == true

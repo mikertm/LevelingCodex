@@ -276,6 +276,7 @@ function ns.startJourneyParty()
       pcall(frame.RegisterEvent, frame, event)
     end
   end
+  if ns.perfWatch then ns.perfWatch(frame, "JourneyParty.lua") end
   frame:SetScript("OnEvent", function(_, event, ...)
     local ok, err = pcall(HANDLERS[event], ...)
     if not ok and not Pt.errored then Pt.errored = true; ns.sayAs("journey", "journey party error: " .. plain(err)) end

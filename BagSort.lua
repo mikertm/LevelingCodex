@@ -120,6 +120,7 @@ function ns.startBagSort()
   for _, ev in ipairs({ "LOOT_OPENED", "LOOT_CLOSED", "MERCHANT_CLOSED", "MAIL_CLOSED", "PLAYER_REGEN_ENABLED" }) do
     pcall(events.RegisterEvent, events, ev)
   end
+  if ns.perfWatch then ns.perfWatch(events, "BagSort.lua") end
   events:SetScript("OnEvent", function(_, event)
     if event == "LOOT_OPENED" then
       if pending then due = math.max(due, GetTime() + B.LOOT_DELAY) end

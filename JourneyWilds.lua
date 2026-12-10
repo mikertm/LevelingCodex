@@ -349,6 +349,7 @@ function ns.startJourneyWilds()
       pcall(frame.RegisterEvent, frame, event)
     end
   end
+  if ns.perfWatch then ns.perfWatch(frame, "JourneyWilds.lua") end
   frame:SetScript("OnEvent", function(_, event, ...)
     local ok, err = pcall(EVENTS[event], ...)
     if not ok and not Wd.errored then Wd.errored = true; ns.sayAs("journey", "journey error: " .. plain(err)) end

@@ -406,6 +406,7 @@ function ns.startJourneyExplore()
   todayWrap()
   frame = CreateFrame("Frame")
   for _, ev in ipairs({ "UI_INFO_MESSAGE", "CHAT_MSG_SYSTEM" }) do pcall(frame.RegisterEvent, frame, ev) end
+  if ns.perfWatch then ns.perfWatch(frame, "JourneyExplore.lua") end
   frame:SetScript("OnEvent", function(_, event, a, b)
     local text = event == "UI_INFO_MESSAGE" and (type(b) == "string" and b or a) or a
     local ok, err = pcall(Ex.line, text)
