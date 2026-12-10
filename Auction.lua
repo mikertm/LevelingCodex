@@ -302,7 +302,7 @@ function A.idList(items)
   return ids
 end
 function A.warmPoint(i)
-  if warmJob and i % 8 == 0 and coroutine.running() == warmJob and debugprofilestop() - warmAt > A.WARM_MS then
+  if warmJob and i % 2 == 0 and coroutine.running() == warmJob and debugprofilestop() - warmAt > A.WARM_MS then
     A.warmStats.slices = A.warmStats.slices + 1
     coroutine.yield()
   end

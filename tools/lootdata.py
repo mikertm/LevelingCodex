@@ -188,8 +188,8 @@ def lua(value):
 LUA_WORDS = set('and break do else elseif end false for function if in local nil not or repeat return then true until while'.split())
 PACKED = ('items', 'sources', 'questFacts')
 # Records per packed chunk, and how many unpacked chunks a table keeps (past it they are let go).
-PACK_CHUNK = {'items': 50, 'sources': 100, 'questFacts': 100}
-PACK_KEEP = {'items': 100, 'sources': 160, 'questFacts': 30}
+PACK_CHUNK = {'items': 15, 'sources': 30, 'questFacts': 50}
+PACK_KEEP = {'items': 330, 'sources': 530, 'questFacts': 60}
 UNPACK_LUA = """local packed
 do
   local env, loadstring, setfenv, setmetatable = {}, loadstring, setfenv, setmetatable
