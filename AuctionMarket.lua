@@ -307,7 +307,11 @@ M.keepTop = keep
 -- prices every second the rows change all the time, so a list is reused for M.LIVE_TTL seconds
 -- (the Market page asked for six of them, each a pass over every priced item, twice a second: the
 -- hitch while sniping on that page).
-M.LIVE_TTL = 3
+M.LIVE_TTL = 30
+-- and any list is kept at least M.MEMO_MIN seconds: shared prices change the rows every second, and
+-- each new list is a pass over 7,000+ rows plus its garbage (2026-12-10: the warm-up ran nonstop
+-- while sniping, a slice nearly every frame)
+M.MEMO_MIN = 10
 local memo = {}
 M.memoStats = { hits = 0, builds = 0 }
 local function busy()
@@ -317,13 +321,13 @@ end
 local function memoized(key, build)
   M.rows()
   local m, t = memo[key], clock()
-  if m and ((m.stamp == cache.stamp and t - m.at < 60) or (busy() and t - m.at < M.LIVE_TTL)) then
+  if m and ((m.stamp == cache.stamp and t - m.at < 60) or t - m.at < M.MEMO_MIN or (busy() and t - m.at < M.LIVE_TTL)) then
     M.memoStats.hits = M.memoStats.hits + 1
     return m.v
   end
   -- out of date: the page gets the list it had while a new one is worked out in slices (each list
   -- is a pass over every priced item: a page of them was 20-30 ms in one frame)
-  if m and A().canWarm and A().canWarm() and not A().inWarm() and t - (m.queued or t) < 10 then
+  if m and A().canWarm and A().canWarm() and not A().inWarm() and t - (m.queued or t) < 60 then
     if not m.queued then
       m.queued = t
       A().warm("market:" .. key, function() memoized(key, build) end)

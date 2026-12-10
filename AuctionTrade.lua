@@ -942,6 +942,40 @@ end
 local dealLists = {}
 T.INLINE_DIRTY = 24
 T.SORT_INLINE = 150 -- a list longer than this is sorted again in the warm-up's slices
+-- A sorted list is patched in place for the items whose prices changed (taken out, put back where
+-- they sort) and sorted whole again at most every T.RESORT seconds (2026-12-10: while sniping every
+-- page of prices queued a new pass, gather and sort of every deal: the warm-up never rested).
+T.RESORT = 15
+local function dealBefore(a, b, sortBy, la, lb, pa, pb)
+  if la ~= lb then return la end
+  if sortBy == "roi" and a.pct ~= b.pct then return a.pct > b.pct end
+  if sortBy == "low" and a.low ~= b.low then return a.low < b.low end
+  if sortBy == "age" and (a.at or 0) ~= (b.at or 0) then return (a.at or 0) > (b.at or 0) end
+  if pa ~= pb then return pa > pb end
+  if a.profit ~= b.profit then return a.profit > b.profit end
+  return a.id < b.id
+end
+local function patchDeals(list, changed, byID, which, sortBy)
+  local n, j = #list, 0
+  for i = 1, n do
+    local d = list[i]
+    if not changed[d.id] then j = j + 1; list[j] = d end
+  end
+  for i = j + 1, n do list[i] = nil end
+  for id in pairs(changed) do
+    local e = byID[id]
+    local d = e and e[which]
+    if d then
+      local ld, pd = T.isLive(d.id), T.potential(d)
+      local pos = #list + 1
+      for i = 1, #list do
+        local o = list[i]
+        if dealBefore(d, o, sortBy, ld, T.isLive(o.id), pd, T.potential(o)) then pos = i; break end
+      end
+      table.insert(list, pos, d)
+    end
+  end
+end
 function T.allDeals(kind, hidden, fresh)
   local A = ns.auction
   local store = A.store()
@@ -973,6 +1007,7 @@ function T.allDeals(kind, hidden, fresh)
   end
   local notes = T.notes()
   local byID = dealCache.byID
+  local changedSet
   if dealCache.version ~= version or fresh or fullRebuild then
     if not fresh and not fullRebuild and A.recordVersion == version then
       local dirty = A.dealDirtyIDs or {}
@@ -986,6 +1021,7 @@ function T.allDeals(kind, hidden, fresh)
         end
       end
       A.dealDirtyIDs = {}
+      changedSet = dirty
       local i = 0
       for id in pairs(dirty) do
         i = i + 1
@@ -1009,6 +1045,29 @@ function T.allDeals(kind, hidden, fresh)
     end
     dealCache.filterKey, dealCache.byID, dealCache.storeRef = filterKey, byID, items
     dealCache.version, dealCache.at, dealCache.stamp = version, t, (dealCache.stamp or 0) + 1
+    -- the items each new stamp changed, so a sorted list can be patched (none after a full pass)
+    if changedSet then
+      dealCache.changes = dealCache.changes or {}
+      dealCache.changes[dealCache.stamp] = changedSet
+      dealCache.changes[dealCache.stamp - 40] = nil
+    else
+      dealCache.changes = {}
+    end
+  end
+  if memo and not fresh and memo.sortedAt and t - memo.sortedAt < T.RESORT and memo.stamp ~= dealCache.stamp
+    and dealCache.changes and dealCache.stamp - memo.stamp <= 40 then
+    local all, ok = {}, true
+    for st = memo.stamp + 1, dealCache.stamp do
+      local c = dealCache.changes[st]
+      if not c then ok = false; break end
+      for id in pairs(c) do all[id] = true end
+    end
+    if ok then
+      patchDeals(memo.list, all, byID, kind or "all", sortBy)
+      memo.stamp = dealCache.stamp
+      dealCache.list = memo.list
+      return memo.list
+    end
   end
   -- a long list is gathered and sorted in the warm-up's slices; the page keeps the last one meanwhile
   if memo and not fresh and #memo.list > T.SORT_INLINE and A.inWarm and not A.inWarm() and A.canWarm and A.canWarm() then
@@ -1028,17 +1087,9 @@ function T.allDeals(kind, hidden, fresh)
     A.warmPoint(i)
   end
   A.sort(kept, function(a, b)
-    local la, lb = live[a], live[b]
-    if la ~= lb then return la end
-    if sortBy == "roi" and a.pct ~= b.pct then return a.pct > b.pct end
-    if sortBy == "low" and a.low ~= b.low then return a.low < b.low end
-    if sortBy == "age" and (a.at or 0) ~= (b.at or 0) then return (a.at or 0) > (b.at or 0) end
-    local pa, pb = pot[a], pot[b]
-    if pa ~= pb then return pa > pb end
-    if a.profit ~= b.profit then return a.profit > b.profit end
-    return a.id < b.id
+    return dealBefore(a, b, sortBy, live[a], live[b], pot[a], pot[b])
   end)
-  dealLists[key] = { list = kept, stamp = dealCache.stamp }
+  dealLists[key] = { list = kept, stamp = dealCache.stamp, sortedAt = t }
   dealCache.list = kept
   return kept
 end
@@ -2066,7 +2117,7 @@ local function finishItemBuy(id, ok, why)
     local pStore = ns.auction.store().items[id]
     if type(pStore) == "table" then
       pStore.n = math.max(0, (tonumber(pStore.n) or 1) - p.qty)
-      ns.auction.version = (ns.auction.version or 0) + 1
+      ns.auction.touch(id)
     end
     dealCache.at = 0
   end
@@ -2273,7 +2324,7 @@ local function bought(ok)
         local pStore = ns.auction.store().items[id]
         if type(pStore) == "table" then
           pStore.n = math.max(0, (tonumber(pStore.n) or b.qty) - b.qty)
-          ns.auction.version = (ns.auction.version or 0) + 1
+          ns.auction.touch(id)
         end
         dealCache.at = 0
       else

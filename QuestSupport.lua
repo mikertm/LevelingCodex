@@ -164,6 +164,7 @@ local CAMP_ENTER, CAMP_LEAVE, SPAWN_RANGE = 200, 300, 400
 local VISITED_FOR = 90 -- a spawn you stood at is skipped this long (its mob is likely dead)
 local EMPTY_RETRY = 5  -- an empty spawn list is looked up again after this long
 local campStep, inCamp
+local buildJob
 local cacheKey, candidates, builtAt
 local visited = {}
 
@@ -237,18 +238,32 @@ local function needed(list, texts, doneTexts, noLines)
   return picked
 end
 
-local function build(step, texts, doneTexts, noLines)
+-- Read in slices (2026-12-10: a quest with many droppers was a 69 ms frame right after accepting it):
+-- inside M.BUILD_MS of the clock a frame, the rest on the next frames; the arrow points at the step
+-- meanwhile.
+M.BUILD_MS = 2
+local sliceStart
+local function pause(sliced)
+  if sliced and sliceStart and debugprofilestop() - sliceStart >= M.BUILD_MS then
+    coroutine.yield()
+    sliceStart = debugprofilestop()
+  end
+end
+
+local function build(step, texts, doneTexts, noLines, sliced)
   local lib, Q = _G.LibQuestieDB, ns.quests
   local spots = {}
   for _, entry in ipairs(needed(entries(lib, step.quest), texts, doneTexts, noLines)) do
     for _, source in ipairs(entry.sources) do
+      pause(sliced)
       local entity = source[1] == "npc" and lib.Npc or lib.Object
       local spawns = entity.spawns(source[2])
       if type(spawns) == "table" then
         local plain, phased = {}, {}
         for area, list in pairs(spawns) do
           if M.mapFor(area) == step.map and type(list) == "table" then
-            for _, at in ipairs(list) do
+            for i, at in ipairs(list) do
+              if i % 50 == 0 then pause(sliced) end
               if type(at) == "table" and type(at[1]) == "number" and type(at[2]) == "number" then
                 local into = (type(at[3]) == "number" and at[3] ~= 0) and phased or plain
                 into[#into + 1] = at
@@ -310,13 +325,60 @@ function M.nearest(step, map, x, y)
   local key = tostring(step) .. ":" .. table.concat(open, ",") .. ":" .. labels
   local t = now()
   if key ~= cacheKey or (#candidates == 0 and t - builtAt >= EMPTY_RETRY) then
-    local ok, result = pcall(build, step, texts, doneTexts, noLines)
-    if not ok then
-      M.disable("read failed: " .. tostring(result):sub(1, 80))
-      return
+    local sliced = type(debugprofilestop) == "function" and coroutine and coroutine.create and true or false
+    if not sliced then
+      local ok, result = pcall(build, step, texts, doneTexts, noLines)
+      if not ok then
+        M.disable("read failed: " .. tostring(result):sub(1, 80))
+        return
+      end
+      if key ~= cacheKey then visited = {} end
+      cacheKey, candidates, builtAt = key, result, t
+    else
+      if not (buildJob and buildJob.key == key) then
+        buildJob = { key = key, co = coroutine.create(function() return build(step, texts, doneTexts, noLines, true) end) }
+      end
+      local job = buildJob
+      local ok, result
+      if job.result then
+        ok, result = true, job.result
+      elseif coroutine.status(job.co) == "dead" then
+        ok, result = true, {}
+      else
+        sliceStart = debugprofilestop()
+        ok, result = coroutine.resume(job.co)
+        sliceStart = nil
+        if ok and coroutine.status(job.co) == "dead" then job.result = result or {} end
+      end
+      if buildJob ~= job then return end
+      if not ok then
+        buildJob = nil
+        M.disable("read failed: " .. tostring(result):sub(1, 80))
+        return
+      end
+      if not job.result then
+        M.arrowState = "reading spawns"
+        -- the next slices run a frame apart; the paint after the last one takes the list
+        if not job.ticking and ns.after then
+          job.ticking = true
+          local function more()
+            if buildJob ~= job or coroutine.status(job.co) == "dead" then return end
+            sliceStart = debugprofilestop()
+            local fine, res = coroutine.resume(job.co)
+            sliceStart = nil
+            if buildJob ~= job then return end
+            if not fine then buildJob = nil; M.disable("read failed: " .. tostring(res):sub(1, 80)); return end
+            if coroutine.status(job.co) == "dead" then job.result = res or {}; return end
+            ns.after(0, more)
+          end
+          ns.after(0, more)
+        end
+        return
+      end
+      buildJob = nil
+      if key ~= cacheKey then visited = {} end
+      cacheKey, candidates, builtAt = key, result or {}, t
     end
-    if key ~= cacheKey then visited = {} end
-    cacheKey, candidates, builtAt = key, result, t
   end
   -- The nearest spawn, skipping ones you stood at in the last VISITED_FOR seconds (unless
   -- you're still standing there, or every spawn was visited).

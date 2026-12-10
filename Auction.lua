@@ -280,6 +280,16 @@ A.dealDirtyIDs = {}
 A.dirtyFull = true
 A.dealDirtyFull = true
 function A.liveStats() return A.liveUpdates or 0, A.lastLiveAt end
+-- One item's record changed outside A.record (a buy lowered its count): only it is redone, never a
+-- full pass of the market rows and deals.
+function A.touch(id)
+  A.version = A.version + 1
+  A.recordVersion = A.version
+  id = tonumber(id)
+  if not id then A.dirtyFull, A.dealDirtyFull = true, true; return end
+  if not A.dirtyFull then A.dirtyIDs[id] = true end
+  if not A.dealDirtyFull then A.dealDirtyIDs[id] = true end
+end
 function A.markAllDirty()
   A.dirtyFull, A.dealDirtyFull = true, true
   A.dirtyIDs, A.dealDirtyIDs = {}, {}

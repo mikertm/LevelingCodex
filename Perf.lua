@@ -93,7 +93,23 @@ frame:Hide()
 local function now() return tonumber(GetTime and GetTime()) or 0 end
 
 -- One hitch: which add-ons the profiler says took the time in that frame.
-local function noteHitch(ms, heapChange)
+-- The Codex timers that ran since the last frame's look (P.timed files them by GetTime()), so a
+-- hitch says whether Codex timers took its time or something else did (events, a garbage collection).
+local function frameTimers(t)
+  local by, total, list = {}, 0, {}
+  for at, b in pairs(rec.ftBy) do
+    if at >= (rec.lastUpd or 0) then
+      for label, ms in pairs(b) do by[label] = (by[label] or 0) + ms; total = total + ms end
+    end
+    if at < t then rec.ftBy[at] = nil end
+  end
+  for label, ms in pairs(by) do if ms >= 1 then list[#list + 1] = { label, ms } end end
+  table.sort(list, function(a, b) return a[2] > b[2] end)
+  for i = 3, #list do list[i] = nil end
+  return total, list
+end
+
+local function noteHitch(ms, heapChange, timerMs, timerTop)
   local top, addonsMs = {}, 0
   for _, name in ipairs(rec.addons) do
     local v = addonMetric(name, "last")
@@ -108,7 +124,8 @@ local function noteHitch(ms, heapChange)
   table.sort(top, function(a, b) return a[2] > b[2] end)
   for i = P.TOP + 1, #top do top[i] = nil end
   local row = { t = now() - rec.at, ms = ms, addons = addonsMs, top = top, heap = heapChange,
-    combat = InCombatLockdown and InCombatLockdown() and true or nil, app = appMetric("last") }
+    combat = InCombatLockdown and InCombatLockdown() and true or nil, app = appMetric("last"),
+    timerMs = timerMs, timerTop = timerTop }
   if #rec.hitches >= P.KEEP then table.remove(rec.hitches, 1) end
   rec.hitches[#rec.hitches + 1] = row
 end
@@ -120,12 +137,21 @@ local function onUpdate(_, elapsed)
   local change = heap and rec.heap and heap - rec.heap
   if change and change > 0 then rec.made = rec.made + change end
   rec.heap = heap or rec.heap
-  local since = now() - rec.at
+  local t = now()
+  local since = t - rec.at
+  local hitch = since >= P.SETTLE and ms >= P.HITCH_MS
+  local timerMs, timerTop
+  if hitch then
+    timerMs, timerTop = frameTimers(t)
+  elseif next(rec.ftBy) then
+    for at in pairs(rec.ftBy) do if at < t then rec.ftBy[at] = nil end end
+  end
+  rec.lastUpd = t
   if since < P.SETTLE then return end
   if ms > rec.worst then rec.worst = ms end
-  if ms >= P.HITCH_MS then
+  if hitch then
     rec.hitchN = rec.hitchN + 1
-    noteHitch(ms, change)
+    noteHitch(ms, change, timerMs, timerTop)
   end
   if since > P.MAX_SECONDS then P.stop(true) end
 end
@@ -155,6 +181,12 @@ function P.timed(label, fn, ...)
   s.ms, s.n = s.ms + dt, s.n + 1
   if dt > s.max then s.max = dt end
   P.timers[label] = s
+  if rec then
+    local at = now()
+    local b = rec.ftBy[at]
+    if not b then b = {}; rec.ftBy[at] = b end
+    b[label] = (b[label] or 0) + dt
+  end
 end
 function P.on() return rec ~= nil end
 
@@ -165,7 +197,7 @@ function P.start()
   for _, name in ipairs(addons) do if isCodex(name) then codex[#codex + 1] = name end end
   if #codex == 0 then codex = { "LevelingCodex" } end
   rec = { at = now(), frames = 0, sum = 0, worst = 0, hitchN = 0, hitches = {}, hitchBy = {}, made = 0,
-    addons = addons, codex = codex, heap = heapKB(), startHeap = heapKB(), base = {}, memStart = codexMemory(codex),
+    addons = addons, codex = codex, ftBy = {}, heap = heapKB(), startHeap = heapKB(), base = {}, memStart = codexMemory(codex),
     appBase = { over50 = appMetric("over50"), over100 = appMetric("over100") }, wall = time and time() }
   for _, name in ipairs(addons) do rec.base[name] = counts(name) end
   P.timers = {}
@@ -254,8 +286,14 @@ function P.report(r)
     local h = r.hitches[i]
     local who = {}
     for _, t in ipairs(h.top) do who[#who + 1] = string.format("%s %.0f", short(t[1]), t[2]) end
-    out[#out + 1] = string.format("  +%s %.0f ms, add-ons %.0f ms%s%s%s", mm(h.t), h.ms, h.addons,
-      #who > 0 and (": " .. table.concat(who, ", ")) or ": none (the game itself)",
+    local tm = ""
+    if h.timerMs and h.timerMs >= 1 then
+      local bits = {}
+      for _, x in ipairs(h.timerTop or {}) do bits[#bits + 1] = string.format("%s %.0f", x[1], x[2]) end
+      tm = string.format("; Codex timers %.0f ms%s", h.timerMs, #bits > 0 and (" (" .. table.concat(bits, ", ") .. ")") or "")
+    end
+    out[#out + 1] = string.format("  +%s %.0f ms, add-ons %.0f ms%s%s%s%s", mm(h.t), h.ms, h.addons,
+      #who > 0 and (": " .. table.concat(who, ", ")) or ": none (the game itself)", tm,
       h.combat and ", in combat" or "",
       (h.heap and h.heap < -1024) and string.format(", %.1f MB freed (garbage collection)", -h.heap / 1024) or "")
   end
