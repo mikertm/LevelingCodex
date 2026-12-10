@@ -179,7 +179,9 @@ local FLIGHT, SPOT = { type = "fly" }, { type = "spot" } -- icons for a trip's f
 local pins
 local nexts, nextsKey = {}, "" -- the next steps with a spot ({ step, spot, n }), from the last refresh
 local layoutKey, iconFor, pulsedKey, glowStep
-local lit = {} -- the shown dots in route order: { texture, alpha before the glow }
+-- the shown dots in route order: litDot[i] = the texture, litAlpha[i] = its alpha before the glow
+-- (parallel lists, refilled in place: a table per dot was garbage at every relayout while walking)
+local litDot, litAlpha, litN = {}, {}, 0
 local since = 0
 
 local function viewRadius()
@@ -223,7 +225,8 @@ local function clamp(x, y, half, square)
 end
 
 local function tip(self)
-  local info = self.info
+  -- (built here, on hover: the pins keep only what describes them, no table or text per relayout)
+  local info = self.describe and self.describe(self) or self.info
   if not (GameTooltip and info) then return end
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
   GameTooltip:SetText(info.title)
@@ -304,6 +307,7 @@ local function makePins()
     c.pulse:SetScript("OnFinished", function() c.ring:Hide() end)
   end
   pins.edge = pinFrame(14, 3)
+  pins.all = { pins.current, pins.edge, pins.next[1], pins.next[2] }
   pins.edge.icon:SetSize(14, 14)
   pins.edgeArt = ns.art.hasFile(ARROW_TEXTURE)
   if pins.edgeArt then pins.edge.icon:SetTexture(ARROW_TEXTURE) else pins.edge.icon:SetColorTexture(1, 0.82, 0, 1) end
@@ -315,7 +319,7 @@ local function hideAll()
   for _, f in ipairs(pins.next) do f:Hide() end
   for _, d in ipairs(pins.dots) do d:Hide() end
   for _, d in ipairs(pins.bends) do d:Hide() end
-  lit = {}
+  litN = 0
 end
 
 local function place(region, x, y)
@@ -336,7 +340,8 @@ local function dotted(pool, used, x1, y1, x2, y2, skip1, skip2, alpha, limit, sq
     if f > 0.05 then
       used = used + 1
       place(pool[used], x, y)
-      lit[#lit + 1] = { pool[used], alpha * f }
+      litN = litN + 1
+      litDot[litN], litAlpha[litN] = pool[used], alpha * f
     end
     r = r + DOT_GAP
   end
@@ -349,8 +354,8 @@ local function glow(force)
   local step = math.floor((tonumber(GetTime()) or 0) * 6)
   if step == glowStep and not force then return end
   glowStep = step
-  for i, entry in ipairs(lit) do
-    entry[1]:SetAlpha(entry[2] * ((i - step) % 4 == 0 and 1 or DIM))
+  for i = 1, litN do
+    litDot[i]:SetAlpha(litAlpha[i] * ((i - step) % 4 == 0 and 1 or DIM))
   end
 end
 
@@ -372,6 +377,23 @@ local function goalInfo(goal, yards)
   return { title = caption, sub = (goal.kind == "leg" and "For: " or "") .. label, yards = yards }
 end
 
+local function describeGoal(pin) return goalInfo(pin.goal, pin.yards) end
+local function describeNext(pin)
+  return { title = (pin.n == 1 and "Next: " or "Then: ") .. Q.plain(Q.label(pin.step)), yards = pin.yards }
+end
+
+-- Where a spot sits on the minimap from the layout's position (screenAt sets it): px, py, yards, bearing.
+local sMap, sX, sY, sTurn, sPpy
+local function screenAt(map, x, y, turn, ppy) sMap, sX, sY, sTurn, sPpy = map, x, y, turn, ppy end
+local function screen(spot)
+  if not (spot and spot.map and spot.x) then return end
+  local bearing, yards = Q.vector(spot, sMap, sX, sY)
+  if not bearing then bearing, yards = Q.worldVector(spot, sMap, sX, sY) end
+  if not (bearing and yards) then return end
+  local px, py = screenOffset(bearing + sTurn, yards * sPpy)
+  return px, py, yards, bearing
+end
+
 local function pulse(key)
   if pulsedKey == key then return end
   pulsedKey = key
@@ -389,14 +411,7 @@ end
 local function layout(map, x, y, half, radius, turn, square, goal, chain, pinSpot)
   hideAll()
   local ppy, limit = half / radius, half * 0.95
-  local function screen(spot)
-    if not (spot and spot.map and spot.x) then return end
-    local bearing, yards = Q.vector(spot, map, x, y)
-    if not bearing then bearing, yards = Q.worldVector(spot, map, x, y) end
-    if not (bearing and yards) then return end
-    local px, py = screenOffset(bearing + turn, yards * ppy)
-    return px, py, yards, bearing
-  end
+  screenAt(map, x, y, turn, ppy)
   local lineOn = not ns.db().noMinimapLine
   local gx, gy, yards, bearing = screen(goal.spot)
   if not gx then return end
@@ -413,7 +428,7 @@ local function layout(map, x, y, half, radius, turn, square, goal, chain, pinSpo
   local gameArrow = out and goal.kind == "step" and pinSpot and pinSpot.map == s.map
     and math.abs(pinSpot.x - s.x / 100) <= 0.0001 and math.abs(pinSpot.y - s.y / 100) <= 0.0001
   local pin = out and pins.edge or pins.current
-  pin.info = goalInfo(goal, yards)
+  pin.goal, pin.yards, pin.describe = goal, yards, describeGoal
   if not gameArrow then place(pin, cx, cy) end
   if out and pins.edgeArt then Q.try(pins.edge.icon.SetRotation, pins.edge.icon, -(bearing + turn)) end
   if here and not out then pulse(goal.key) elseif not here then pulsedKey = nil end
@@ -438,13 +453,13 @@ local function layout(map, x, y, half, radius, turn, square, goal, chain, pinSpo
     if not nx then break end -- another map: no pin and no line from here on
     local rx, ry, nout = clamp(nx, ny, half, square)
     local p = pins.next[t.n]
-    p.info = { title = (t.n == 1 and "Next: " or "Then: ") .. Q.plain(Q.label(t.step)), yards = nyards }
+    p.step, p.n, p.yards, p.describe = t.step, t.n, nyards, describeNext
     place(p, rx, ry)
     p:SetAlpha(nout and 0.4 or 0.8)
   end
   glow(true)
   -- a tooltip open on a pin follows the new distance
-  for _, p in ipairs({ pins.current, pins.edge, pins.next[1], pins.next[2] }) do
+  for _, p in ipairs(pins.all) do
     if GameTooltip and type(GameTooltip.IsOwned) == "function" and GameTooltip:IsOwned(p) then
       if p:IsShown() then tip(p) else GameTooltip:Hide() end
     end
@@ -453,15 +468,24 @@ end
 
 -- Where the line runs after you: the arrow's goal, then for a step's way in (`path`) the rest of
 -- its points and the step itself (Q.pathRest). The minimap and the world map draw the same chain.
-local function goalChain(goal)
-  local chain = { goal.spot }
+-- (`into`: a table to refill, the minimap's own, 20 times a second; the world map takes a new one)
+local function goalChain(goal, into)
+  local chain = into or {}
+  for i = #chain, 1, -1 do chain[i] = nil end
+  chain[1] = goal.spot
   if goal.kind == "step" and goal.spot.world and goal.step and goal.step.path then
     for _, p in ipairs(Q.pathRest(goal.step)) do chain[#chain + 1] = p end
   end
   return chain
 end
 
-local keyParts = {}
+local keyParts, miniChain = {}, {}
+local putN = 0
+local function put(v)
+  if v == nil then v = false end
+  putN = putN + 1
+  if keyParts[putN] ~= v then keyParts[putN] = v; keyParts.changed = true end
+end
 local function update()
   local map, x, y = Q.position()
   local half = (tonumber(Minimap:GetWidth()) or 0) / 2
@@ -474,7 +498,7 @@ local function update()
   end
   local turn, square = rotation(), Q.try(GetMinimapShape) == "SQUARE"
   -- a step's way in: from the tunnel point the arrow leads to, on through the rest to the step
-  local chain = goalChain(goal)
+  local chain = goalChain(goal, miniChain)
   local pinSpot = ns.questMapPinSpot and ns.questMapPinSpot()
   -- lay out again only when something that places the pins changed. Your own spot counts by where
   -- it puts the goal on the minimap, to the whole pixel (and the turn to a hundredth of a radian):
@@ -486,12 +510,8 @@ local function update()
   if bearing and yards then gx, gy = screenOffset(bearing + turn, yards * half / radius) end
   -- compared value by value with the last layout's (a joined string a frame was 450 bytes of
   -- garbage twenty times a second)
-  local parts, n = keyParts, 0
-  local function put(v)
-    if v == nil then v = false end
-    n = n + 1
-    if parts[n] ~= v then parts[n] = v; parts.changed = true end
-  end
+  local parts = keyParts
+  putN = 0
   parts.changed = layoutKey ~= "laid"
   put(map); put(math.floor(gx + 0.5)); put(math.floor(gy + 0.5)); put(math.floor((yards or 0) + 0.5))
   put(math.floor(turn * 100 + 0.5)); put(half); put(radius); put(square)
@@ -500,6 +520,7 @@ local function update()
   put(pinSpot and pinSpot.map or false); put(pinSpot and pinSpot.x or false); put(pinSpot and pinSpot.y or false)
   put(spot.map or false); put(spot.x or false); put(spot.y or false)
   for i = 2, #chain do put(chain[i].map or false); put(chain[i].x or false); put(chain[i].y or false) end
+  local n = putN
   if #parts ~= n then for i = #parts, n + 1, -1 do parts[i] = nil end; parts.changed = true end
   if parts.changed then
     layoutKey = "laid"

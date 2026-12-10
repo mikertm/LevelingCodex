@@ -307,6 +307,32 @@ function A.warmPoint(i)
     coroutine.yield()
   end
 end
+-- Sort a list; inside the warm-up a merge sort that hands the frame back with A.warmPoint (table.sort
+-- can't: a sort of 2,000+ deals with a Lua comparator was a 20-50 ms frame at each redraw).
+function A.sort(list, less)
+  local n = #list
+  if not (warmJob and coroutine.running() == warmJob) or n < 64 then table.sort(list, less); return list end
+  local a, b, width, moves = list, {}, 1, 0
+  while width < n do
+    local i = 1
+    while i <= n do
+      local mid, hi = math.min(i + width, n + 1), math.min(i + 2 * width, n + 1)
+      local l, r, k = i, mid, i
+      while l < mid and r < hi do
+        if less(a[r], a[l]) then b[k] = a[r]; r = r + 1 else b[k] = a[l]; l = l + 1 end
+        k, moves = k + 1, moves + 1
+        A.warmPoint(moves)
+      end
+      while l < mid do b[k] = a[l]; l, k = l + 1, k + 1 end
+      while r < hi do b[k] = a[r]; r, k = r + 1, k + 1 end
+      i = i + 2 * width
+    end
+    a, b = b, a
+    width = width * 2
+  end
+  if a ~= list then for i = 1, n do list[i] = a[i] end end
+  return list
+end
 -- true while a warm-up runs (inside it: false, so its own passes run)
 function A.warming() return warmJob ~= nil and coroutine.running() ~= warmJob end
 function A.inWarm() return warmJob ~= nil and coroutine.running() == warmJob end
@@ -2274,12 +2300,13 @@ end
 -- Prices arrive a search at a time (the sniper: one a second), so the redraws they ask for are
 -- folded into one 0.2 s later; a click still redraws at once (AuctionPanel.lua's buttons).
 local redrawDue = false
-A.SNIPE_REDRAW, A.SNIPE_REDRAW_MARKET = 1, 1.5
+-- (2026-12-10: a page redraw is 5-12 ms; once a second while sniping was a steady stutter)
+A.SNIPE_REDRAW, A.SNIPE_REDRAW_MARKET = 2, 3
 refreshCard = function()
   if redrawDue or not ns.auctionPanel then return end
   redrawDue = true
-  -- the sniper files a page every second or so: one redraw a second (the Market page, the heaviest,
-  -- every 1.5 s) keeps the game smooth; a click still redraws at once
+  -- the sniper files a page every second or so: one redraw every 2 s (the Market page, the heaviest,
+  -- every 3 s) keeps the game smooth; a click still redraws at once
   local P = ns.auctionPanel
   local sniping = snipe.on and #queue == 0
   local delay = A.scanning() and 2

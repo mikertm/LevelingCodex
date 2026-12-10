@@ -322,16 +322,20 @@ end
 ----------------------------------------------------------------------------
 -- Players nearby
 ----------------------------------------------------------------------------
-local function unitInfo(unit)
+local function safe(v)
+  if type(issecretvalue) == "function" and issecretvalue(v) then return nil end
+  return type(v) == "string" and v ~= "" and v or nil
+end
+local glanceAt -- set below: name -> GetTime of the last look (a minute between)
+local function unitInfo(unit, glancing)
   if try(UnitExists, unit) == false then return nil end
   if try(UnitIsPlayer, unit) ~= true then return nil end
   if try(UnitIsUnit, unit, "player") == true then return nil end
   local name = short((try(UnitName, unit)))
   if not name or isMe(name) then return nil end
-  local function safe(v)
-    if type(issecretvalue) == "function" and issecretvalue(v) then return nil end
-    return type(v) == "string" and v ~= "" and v or nil
-  end
+  -- a mouseover or nameplate of someone looked at under a minute ago: nothing to read (these
+  -- fire many times a second in a town; the full read built a table each time)
+  if glancing and glanceAt and glanceAt[name] and GetTime() - glanceAt[name] < 60 then return nil end
   local friend = try(UnitIsFriend, "player", unit)
   local _, class = try(UnitClass, unit)
   local _, race = try(UnitRace, unit)
@@ -349,6 +353,7 @@ local function remember(s, info)
 end
 
 local glance = {} -- name -> GetTime of the last look this session (a minute between)
+glanceAt = glance
 local session = { reunited = {} }
 S.session = session
 
@@ -2051,13 +2056,13 @@ local function tick()
 end
 
 local HANDLERS = {
-  NAME_PLATE_UNIT_ADDED = function(unit) S.sighted(unitInfo(unit)) end,
+  NAME_PLATE_UNIT_ADDED = function(unit) S.sighted(unitInfo(unit, true)) end,
   PLAYER_TARGET_CHANGED = function()
     local info = unitInfo("target")
     if info then info.how = "target" end
     S.sighted(info)
   end,
-  UPDATE_MOUSEOVER_UNIT = function() S.sighted(unitInfo("mouseover")) end,
+  UPDATE_MOUSEOVER_UNIT = function() S.sighted(unitInfo("mouseover", true)) end,
   GROUP_ROSTER_UPDATE = rosterChanged,
   CHAT_MSG_WHISPER = function(_, sender, _, _, _, flag) S.whisper(sender, true, flag) end,
   CHAT_MSG_WHISPER_INFORM = function(_, target) S.whisper(target, false) end,

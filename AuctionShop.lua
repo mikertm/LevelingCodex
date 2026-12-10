@@ -219,17 +219,39 @@ function Sp.alts(name)
 end
 
 -- Your bags and bank by material name, for the other characters' lists (only reagents any recipe
--- or route uses, plus your list's items).
-function Sp.recordStock()
+-- or route uses, plus your list's items). Every recipe material is several hundred item counts with
+-- the bank: asked Sp.STOCK_CHUNK a frame (it ran 3 s after every loot as one 9 ms frame, 2026-12-10),
+-- and after bag changes at most every Sp.STOCK_GAP s (bank and skill changes and a purchase at once).
+Sp.STOCK_CHUNK, Sp.STOCK_GAP = 40, 60
+local stockRun, stockAt = nil, nil
+function Sp.recordStock(now_)
   if not ns.itemCountAPI() then return end
-  local items = {}
-  local function look(name)
-    local n = count(name, true)
-    if n and n > 0 then items[name] = n end
+  local names, seen = {}, {}
+  for name in pairs(index().mats) do names[#names + 1] = name; seen[name] = true end
+  for _, e in ipairs(Sp.list()) do
+    if e.kind == "item" and not seen[e.name] then names[#names + 1] = e.name; seen[e.name] = true end
   end
-  for name in pairs(index().mats) do look(name) end
-  for _, e in ipairs(Sp.list()) do if e.kind == "item" then look(e.name) end end
-  stockStore()[me()] = { at = stamp(), items = items }
+  local run = { i = 0, items = {} }
+  stockRun, stockAt = run, (GetTime and GetTime()) or 0
+  local function step()
+    if stockRun ~= run then return end
+    local stop = now_ and #names or math.min(#names, run.i + Sp.STOCK_CHUNK)
+    for k = run.i + 1, stop do
+      local n = count(names[k], true)
+      if n and n > 0 then run.items[names[k]] = n end
+    end
+    run.i = stop
+    if stop < #names then ns.after(0, step); return end
+    stockRun = nil
+    stockStore()[me()] = { at = stamp(), items = run.items }
+  end
+  if now_ or not ns.after then now_ = true end
+  step()
+end
+-- When the next stock reading is due after a bag change: s from now.
+function Sp.stockDelay()
+  local t = (GetTime and GetTime()) or 0
+  return math.max(3, Sp.STOCK_GAP - (t - (stockAt or -math.huge)))
 end
 
 ----------------------------------------------------------------------------
@@ -652,7 +674,7 @@ Sp.session = { buys = 0, spent = 0, units = 0 }
 function Sp.bought(id, name, qty, total)
   Sp.noteBought(name or (A().nameOf and A().nameOf(id)), qty)
   Sp.session.buys, Sp.session.spent, Sp.session.units = Sp.session.buys + 1, Sp.session.spent + total, Sp.session.units + qty
-  ns.after(1, Sp.recordStock)
+  ns.after(1, function() Sp.recordStock() end)
 end
 
 ----------------------------------------------------------------------------
@@ -703,14 +725,15 @@ function ns.startAuctionShop()
   frame:SetScript("OnEvent", function(_, event)
     if not pendingStock then
       pendingStock = true
-      ns.after(3, function() pendingStock = nil; Sp.recordStock() end)
+      local delay = event == "BAG_UPDATE_DELAYED" and Sp.stockDelay() or 3
+      ns.after(delay, function() pendingStock = nil; Sp.recordStock() end)
     end
     local P = ns.auctionPanel
     if P and P.shown() and P.page() == "shopping" and (event == "SKILL_LINES_CHANGED" or event == "BAG_UPDATE_DELAYED") then
       T().refresh()
     end
   end)
-  ns.after(5, Sp.recordStock)
+  ns.after(5, function() Sp.recordStock() end)
 end
 
 function ns.auctionShopDebugLines()

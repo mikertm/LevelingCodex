@@ -177,18 +177,20 @@ end
 function J.lastFoe() return fight and fight.foe or nil end
 function J.onDeath() if fight then fight.died = true end end
 
-local function readHealth()
+-- (UNIT_HEALTH fires many times a second in a fight: the foe is read at the fight's start and end and
+-- when the target changes, not with every health change)
+local function readHealth(foeToo)
   if not fight then return end
   local hp, max = num(try(UnitHealth, "player")), num(try(UnitHealthMax, "player"))
   if not (hp and max and max > 0) then return end
   local share = hp / max
   if share < fight.low then fight.low = share end
-  fight.foe = hostileTarget() or fight.foe
+  if foeToo then fight.foe = hostileTarget() or fight.foe end
 end
 
 local function fightStart()
   fight = { low = 1, foe = hostileTarget() }
-  readHealth()
+  readHealth(false)
 end
 
 local function fightEnd()
@@ -197,7 +199,7 @@ local function fightEnd()
   if not f or f.died then return end
   local dead = try(UnitIsDeadOrGhost, "player")
   if dead == true or dead == 1 then return end
-  readHealth()
+  readHealth(true)
   if f.low > CLOSE_PCT or f.low <= 0 then return end
   local j = journal()
   j.closeCalls = (tonumber(j.closeCalls) or 0) + 1
@@ -345,9 +347,13 @@ local HANDLERS = {
   PLAYER_REGEN_DISABLED = fightStart,
   PLAYER_REGEN_ENABLED = fightEnd,
   UNIT_HEALTH = function(unit)
-    if unit == "player" then readHealth() elseif unit == "target" then checkRare() end
+    if unit == "player" then readHealth(false) elseif unit == "target" and D.targetRare then checkRare() end
   end,
-  PLAYER_TARGET_CHANGED = function() checkRare(); if fight then fight.foe = hostileTarget() or fight.foe end end,
+  PLAYER_TARGET_CHANGED = function()
+    D.targetRare = RARE[try(UnitClassification, "target")] or false
+    checkRare()
+    if fight then fight.foe = hostileTarget() or fight.foe end
+  end,
   BAG_UPDATE_DELAYED = function() D.scanBags() end,
   PLAYER_EQUIPMENT_CHANGED = equipmentChanged,
   SKILL_LINES_CHANGED = function() D.checkCaps() end,

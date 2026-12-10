@@ -659,21 +659,71 @@ local function canServe()
 end
 Sh.canServe = canServe
 
--- Your most valuable own readings young enough to share, for the catch-up.
-function Sh.startServing()
-  local t, list = now(), {}
-  for id, it in pairs(A().store().items) do
+-- Your most valuable own readings young enough to share, for the catch-up. Run as an auction warm-up
+-- task (a pass over a 7,600-item store and a sort of every young one was a 14 ms frame): the IDs are
+-- walked in slices and the best Sh.CATCHUP_MAX kept in a small heap; "S1;" goes out at its end.
+local serveQueued
+local function serve()
+  serveQueued = nil
+  local t, items = now(), A().store().items
+  local ids = A().idList and A().idList(items)
+  if not ids then
+    ids = {}
+    for id in pairs(items) do ids[#ids + 1] = id end
+  end
+  local warmPoint = A().warmPoint or function() end
+  -- a heap whose root is the least valuable kept (lower value, then higher ID: the old sort's order)
+  local hv, hi, n, cap = {}, {}, 0, Sh.CATCHUP_MAX
+  local function below(a, b) return hv[a] < hv[b] or (hv[a] == hv[b] and hi[a] > hi[b]) end
+  local function swap(a, b) hv[a], hv[b], hi[a], hi[b] = hv[b], hv[a], hi[b], hi[a] end
+  for k = 1, #ids do
+    warmPoint(k)
+    local id = ids[k]
+    local it = items[id]
     local at = type(it) == "table" and tonumber(it.at)
     if at and t - at <= Sh.CATCHUP_AGE and it.shAt ~= at and not it.ator and tonumber(it.low) and (tonumber(it.n) or 0) > 0 then
-      list[#list + 1] = { id, value(it) }
+      local v = value(it)
+      if n < cap then
+        n = n + 1
+        hv[n], hi[n] = v, id
+        local i = n
+        while i > 1 do
+          local p = math.floor(i / 2)
+          if not below(i, p) then break end
+          swap(i, p); i = p
+        end
+      elseif v > hv[1] or (v == hv[1] and id < hi[1]) then
+        hv[1], hi[1] = v, id
+        local i = 1
+        while true do
+          local l, r, m = 2 * i, 2 * i + 1, i
+          if l <= n and below(l, m) then m = l end
+          if r <= n and below(r, m) then m = r end
+          if m == i then break end
+          swap(i, m); i = m
+        end
+      end
     end
   end
+  local list = {}
+  for i = 1, n do list[i] = { hi[i], hv[i] } end
   table.sort(list, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
   catchOrder, catchHead = {}, 1
-  for i = 1, math.min(#list, Sh.CATCHUP_MAX) do catchOrder[i] = list[i][1] end
-  Sh.catchup.servedAt, Sh.catchup.serving = t, Sh.catchup.serving + 1
+  for i = 1, #list do catchOrder[i] = list[i][1] end
+  Sh.catchup.servedAt, Sh.catchup.serving = now(), Sh.catchup.serving + 1
   sendRaw("S1;" .. b36(#catchOrder))
   return #catchOrder
+end
+function Sh.startServing()
+  -- (a task that never ran, after a warm-up error, stops holding it back after 30 s)
+  if serveQueued and now() - serveQueued < 30 then return end
+  serveQueued = now()
+  local a = A()
+  if a.warm and a.canWarm and a.canWarm() then
+    a.warm("share:serve", serve)
+    return serveQueued == nil and #catchOrder or nil
+  end
+  return serve()
 end
 
 local function onAsk()

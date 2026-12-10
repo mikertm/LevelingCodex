@@ -115,7 +115,7 @@ end
 local bagVersion, scanCache = 0, {}
 
 -- itemID -> count in bags 0-4 (empty without the bag API).
-local function bagCounts()
+local function readBagCounts()
   local C = C_Container
   local slotsFn = (C and C.GetContainerNumSlots) or GetContainerNumSlots
   local counts = {}
@@ -137,6 +137,7 @@ local function bagCounts()
   end
   return counts
 end
+local function bagCounts() return readBagCounts() end
 
 -- The spell an item casts when used ("Food", "Nutritious Food", "Drink", "Refreshment"), or nil.
 local function itemSpell(id)
@@ -156,11 +157,25 @@ local function mealKind(spell)
 end
 ns.mealKind = mealKind
 
--- name, required level, item level (nil while the client hasn't loaded the item)
+-- name, required level, item level (nil while the client hasn't loaded the item); kept per item once
+-- loaded, with what its use spell is (an item doesn't change)
+local factCache = {}
 local function itemFacts(id)
+  local f = factCache[id]
+  if f then return f.name, f.minLevel, f.ilvl end
   local name, _, _, ilvl, minLevel = ns.itemInfo(id)
   if not name then return end
-  return name, tonumber(minLevel) or 0, tonumber(ilvl) or 0
+  f = { name = name, minLevel = tonumber(minLevel) or 0, ilvl = tonumber(ilvl) or 0 }
+  factCache[id] = f
+  return f.name, f.minLevel, f.ilvl
+end
+-- Whether an item is food, drink (mealKind of its use spell), cached with its facts once loaded.
+local function itemMeal(id)
+  local f = factCache[id]
+  if f and f.food ~= nil then return f.food, f.drink end
+  local food, drink = mealKind(itemSpell(id))
+  if f or itemFacts(id) then f = factCache[id]; f.food, f.drink = food, drink end
+  return food, drink
 end
 
 local function bestOf(list, counts, level)
@@ -179,7 +194,7 @@ local function bestMeal(counts, level)
   local food, drink, fs, ds
   for id in pairs(counts) do
     if not POTIONS[id] then
-      local isFood, isDrink = mealKind(itemSpell(id))
+      local isFood, isDrink = itemMeal(id)
       if isFood or isDrink then
         local name, minLevel, ilvl = itemFacts(id)
         if name and minLevel <= level then
@@ -237,7 +252,7 @@ local function bestPetFood(counts, level)
   local diet = petDiet()
   local best, bs
   for id in pairs(counts) do
-    if not POTIONS[id] and not select(2, mealKind(itemSpell(id))) then
+    if not POTIONS[id] and not select(2, itemMeal(id)) then
       local name, minLevel, ilvl = itemFacts(id)
       local kind = name and petFoodKind(name)
       if kind and (not diet or diet[kind]) and minLevel <= level then

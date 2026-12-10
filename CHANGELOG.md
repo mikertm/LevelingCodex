@@ -15,6 +15,13 @@
 - **Much less stutter with the auction house open and after a scan.** Shared prices from other players no longer make the market and deals lists rebuild every second in one go: they update in small pieces in the background at most every few seconds, and reuse what they built before instead of throwing it away (a rebuild with 7,600 priced items made about 24 MB of garbage for the game to clean up, which shows as stutter). Sending your own prices after a scan no longer sorts the whole queue in one frame either (a 100 ms hitch every 25 s for a quarter of an hour after a scan).
 - **Less stutter while browsing the auction house.** The loot upgrade check no longer re-reads every item in your bags each time the auction house loads data for some other item.
 - **Smoother Item Book.** Clicking an item or scrolling no longer searches all 2,000 items again, and the first time you open it is instant: the book gets ready in the background after you log in.
+- **More stutter fixes across the add-on.**
+    - Looting no longer counts every crafting material in your bags and bank 3 seconds later; the count for your other characters' shopping lists now runs at most once a minute and a little at a time.
+    - The Potion and Eat & drink macros no longer look up every item in your bags again after each loot.
+    - The minimap pins and their dotted line make far less garbage while you walk.
+    - Hovering players and nameplates in a busy town no longer reads each player again and again for the Journey; health changes in a fight do less work too.
+    - The Deals list (and the Codex page's deal count) is sorted in the background when it's long, and while the deal sniper runs the auction pages redraw every 2-3 seconds instead of every second.
+    - Answering another player's price catch-up request no longer sorts all your prices in one go.
 
 ## v0.38.14
 

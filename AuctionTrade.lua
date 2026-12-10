@@ -941,6 +941,7 @@ end
 -- login or a scan, a page gets the last list rather than a pass of its own.
 local dealLists = {}
 T.INLINE_DIRTY = 24
+T.SORT_INLINE = 150 -- a list longer than this is sorted again in the warm-up's slices
 function T.allDeals(kind, hidden, fresh)
   local A = ns.auction
   local store = A.store()
@@ -1004,15 +1005,24 @@ function T.allDeals(kind, hidden, fresh)
     dealCache.filterKey, dealCache.byID, dealCache.storeRef = filterKey, byID, items
     dealCache.version, dealCache.at, dealCache.stamp = version, t, (dealCache.stamp or 0) + 1
   end
+  -- a long list is gathered and sorted in the warm-up's slices; the page keeps the last one meanwhile
+  if memo and not fresh and #memo.list > T.SORT_INLINE and A.inWarm and not A.inWarm() and A.canWarm and A.canWarm() then
+    A.warm("deals:" .. key, function() T.allDeals(kind, hidden) end)
+    return (dealLists[key] or memo).list -- (sorted already when the warm-up ran it at once)
+  end
   local which = kind or "all"
-  local kept = {}
+  local kept, i = {}, 0
   for _, e in pairs(byID) do
     local d = e[which]
     if d then kept[#kept + 1] = d end
   end
   local pot, live = {}, {}
-  for _, d in ipairs(kept) do pot[d], live[d] = T.potential(d), T.isLive(d.id) end
-  table.sort(kept, function(a, b)
+  for _, d in ipairs(kept) do
+    i = i + 1
+    pot[d], live[d] = T.potential(d), T.isLive(d.id)
+    A.warmPoint(i)
+  end
+  A.sort(kept, function(a, b)
     local la, lb = live[a], live[b]
     if la ~= lb then return la end
     if sortBy == "roi" and a.pct ~= b.pct then return a.pct > b.pct end
