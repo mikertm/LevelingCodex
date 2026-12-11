@@ -348,6 +348,13 @@ end
 -- Start this route / Start this guide: switch, say so, and show the route you're now on.
 local function startGuide(section)
   local before = Q.current()
+  -- A finished route has nothing to start: the guide would walk straight on to the next one.
+  local status, done, total = Q.sectionStatus(section)
+  if not section.side and status == "done" then
+    ns.sayAs("quests", Q.plain(section.title) .. " is already finished: all " .. total .. " steps are done.")
+    U.refreshTop()
+    return
+  end
   Q.jump(section)
   ns.showQuestViewer()
   local now = Q.current()
@@ -1633,12 +1640,17 @@ local function guidePage(rows, section)
       y = y + U.T(section.side and "You are following this guide." or "You are on this route.", 0, y, W, "small", C.gold) + 8
       U.btn("First open step", 0, y, (W - 8) / 2, function() startGuide(section) end)
       U.btn("See your step", (W + 8) / 2, y, (W - 8) / 2, function() show("step") end)
+    elseif not section.side and total > 0 and done == total then
+      U.T("Completed: all " .. total .. " steps of this route are done (100%).", 0, y + 4, W, "body", C.green)
     else
       U.btn(section.side and "Start this guide" or "Start this route", 0, y, W, function() startGuide(section) end, true)
     end
     y = y + 32
+    if not onIt and total > 0 and done < total and done > 0 then
+      y = y + U.T(done .. " of " .. total .. " steps done (" .. math.floor(done * 100 / total) .. "%).", 0, y, W, "small", C.gold) + 8
+    end
     local _, _, _, level, selected = Q.rows()
-    if not onIt and selected then y = y + U.T("You are on " .. Q.plain(selected.title) .. " until you start this one.", 0, y, W, "small", C.dim) + 10 end
+    if not onIt and selected and not (total > 0 and done == total) then y = y + U.T("You are on " .. Q.plain(selected.title) .. " until you start this one.", 0, y, W, "small", C.dim) + 10 end
     if status == "later" then y = y + U.T("It starts at level " .. section.levels[1] .. "; you are " .. level .. ".", 0, y, W, "small", C.gold) + 10 end
   elseif special and onIt then
     U.btn("See current step", 0, y, W, function()

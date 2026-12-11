@@ -23093,3 +23093,49 @@ function S.perfRecorder()
     Q.POSITION_CACHE = false
   end
 end
+
+-- Reported from the game (2026-12-11, level 48 in Gadgetzan): Start this route on Feralas showed it
+-- followed for a moment, then the step window went back to the Hinterlands. Every Feralas step was
+-- done but one hand-in, Handle With Care's crate for Erelas, whose pickup (Tanaris) had been passed:
+-- it waited forever, so the chapter never read as done (67 of 68) and the route walked on. That
+-- hand-in now passes with its pickup, the chapter reads Completed, and Start says it's finished.
+function S.questFinishedChapter()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 48, 1446, 52.0, 28.0
+  local fer, hin
+  for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
+    if section.id == "feralas-44" then fer = section end
+    if section.id == "hinterlands-48" then hin = section end
+  end
+  for _, step in ipairs(fer.steps) do
+    if step.quest then MOCK.questDone[step.quest] = true end
+  end
+  for _, id in ipairs({ 3445, 3661, 1044, 2766, 2767, 4281, 3022 }) do MOCK.questDone[id] = nil end
+  MOCK.questLog = { { questID = 3445, isComplete = true }, { questID = 3661 } }
+  S.login()
+  local Q = MOCK.ns.quests
+  local function sectionId() local row = Q.current(); return row and row.section.id end
+  Q.jump(fer); MOCK.advance(0.5)
+  check(sectionId() == "feralas-44" and Q.current().step.type == "collect",
+    "Feralas starts on its last open step: " .. tostring(sectionId()))
+  local turnin
+  for _, r in ipairs((Q.rows())) do
+    if r.section == fer and r.step.type == "turnin" and r.step.quest == 3022 then turnin = r end
+  end
+  check(turnin and turnin.state == "skipped" and (Q.reason(turnin) or ""):find("didn't pick up", 1, true),
+    "the crate's hand-in passes with its pickup: " .. tostring(turnin and turnin.state) .. " " .. tostring(turnin and Q.reason(turnin)))
+  Q.next(); MOCK.advance(0.5)
+  check(sectionId() == "hinterlands-48", "past the last step the route goes on to the Hinterlands: " .. tostring(sectionId()))
+  local status, done, total = Q.sectionStatus(fer)
+  check(status == "done" and done == total, "Feralas reads as done: " .. tostring(status) .. " " .. tostring(done) .. "/" .. tostring(total))
+  slash("quests")
+  guideButton("Feralas: Feathermoon and the Twin Colossals"):Click()
+  check(questText(win(), "Completed: all"), "its page says it's completed")
+  check(not findButton(win(), function(l) return l == "Start this route" end), "a finished route offers no Start")
+  -- picking the crate up again brings its hand-in back
+  MOCK.questLog = { { questID = 3445, isComplete = true }, { questID = 3661 }, { questID = 3022 } }
+  MOCK.event("QUEST_LOG_UPDATE"); MOCK.advance(1)
+  for _, r in ipairs((Q.rows())) do
+    if r.section == fer and r.step.type == "turnin" and r.step.quest == 3022 then turnin = r end
+  end
+  check(turnin.state == "pending", "with the crate in the log its hand-in is back: " .. tostring(turnin.state))
+end

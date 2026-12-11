@@ -2,6 +2,7 @@
 
 ## v0.38.17
 
+- **A finished chapter now says so.** A chapter could wait forever on a hand-in for a quest you never picked up (Feralas waited on Handle With Care's crate from Tanaris), so it never read as done, and Start this route on it went straight on to the next chapter without a word. Such a hand-in now passes with its missed pickup (it comes back if you pick the quest up), a finished chapter's page says "Completed" instead of offering Start, and a part-done chapter's page shows how far you got.
 - **The arrow no longer spins inside dungeons.** Inside a dungeon or raid the game doesn't give a position the guide's map spots can use, so the minimap arrow could point every which way while you walked around (seen in Krol'dok Stronghold). The arrow, the minimap pins and the map pin now step aside while you're in an instance and come back when you leave.
 
 ## v0.38.16

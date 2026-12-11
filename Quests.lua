@@ -1295,6 +1295,23 @@ local function errandReadiness()
   end
 end
 
+-- A hand-in waiting for a pickup the route has already passed (missed, skipped, outleveled or not for
+-- you): it would wait forever and keep its chapter from ever finishing. Michael, 2026-12-11: Feralas
+-- waited on Handle With Care's crate, picked up (or not) in Tanaris, so it never read as done and
+-- Start this route fell through to the Hinterlands. Picking the quest up later brings it back.
+local function pickupPassed(id)
+  if not Q.sectionRows then return false end
+  Q.sectionRows(nil)
+  local any
+  for _, r in ipairs(Q.acceptRowsByQuest and Q.acceptRowsByQuest[id] or EMPTY) do
+    if not r.section.side then
+      if r.state == "pending" or r.state == "blocked" then return false end
+      any = true
+    end
+  end
+  return any or false
+end
+
 local chainChapter -- set after followSection: a chapter that just ended moves on to the route's next one
 local lastMain -- the chapter of the last main step shown (only a chapter that was being played chains on)
 local function plan()
@@ -1414,7 +1431,13 @@ local function plan()
     local entry = s.quest and log[s.quest]
     -- Apply this after catch-up and grey filtering so missed work keeps its progress status.
     row.waitingForPickup = row.state == "pending" and Q.awaitingPickup(s) or nil
-    if row.waitingForPickup then row.state = "blocked" end
+    if row.waitingForPickup then
+      row.state = "blocked"
+      if pickupPassed(s.quest) then
+        row.waitingForPickup, row.state = nil, "skipped"
+        row.passedWhy = "Passed: you didn't pick up " .. (questNames[s.quest] or ("quest " .. s.quest)) .. "."
+      end
+    end
     if row.state == "pending" then
       if row.section.side then
         if row.section == sideSection and not sideIndex and i >= sideResumeAt and (PHASE[s.phase] or 1) >= sideFrom
