@@ -738,6 +738,35 @@ local function memberCard(r, y)
     y = y + U.T(r.guide .. ": " .. Q.plain(r.label or ""), 16, y, W - 32, "body", C.ink) + 2
     local note = (r.goal ~= "" and (Q.plain(r.goal) .. "  -  ") or "") .. heardText(r.heard)
     y = y + U.T(note, 16, y, W - 32, "small", C.inkSoft) + 8
+    -- Help <name>: the step window follows their step (even one your route has passed) and shows
+    -- what they still need; their quests and goals come from their Codex.
+    if r.helping then
+      U.btn("Stop helping " .. name, 16, y, W - 32, function() ns.partyStopHelp(); U.refreshTop() end, false,
+        "Your step window goes back to your own step.")
+    else
+      U.btn("Help " .. name, 16, y, W - 32, function() ns.partyHelp(r.name); U.refreshTop() end, false,
+        "Your step window follows the step " .. name .. " is on, even one you've passed, and shows what they still need."
+          .. " Your own place in the route stays where it is: Next goes back to it.")
+    end
+    y = y + 32
+    local needs = ns.partyNeeds(r.name)
+    if #needs > 0 then
+      y = y + U.T(name .. " still needs (" .. #needs .. " quests)", 16, y, W - 32, "label", C.inkSoft) + 4
+      for n, q in ipairs(needs) do
+        if n > 8 then
+          y = y + U.T("... and " .. (#needs - 8) .. " more.", 28, y, W - 44, "small", C.inkSoft) + 4
+          break
+        end
+        local open = {}
+        for _, obj in ipairs(q.objectives) do
+          if not obj.finished then open[#open + 1] = Q.plain(obj.text) end
+        end
+        local state = q.ready and "ready to turn in" or (#open > 0 and table.concat(open, ", ") or "in progress")
+        y = y + U.T(Q.plain(q.title), 28, y, W - 44, "body", C.ink) + 1
+        y = y + U.T(state, 40, y, W - 56, "small", q.ready and STATUS_INK.same or C.inkSoft) + 5
+      end
+      y = y + 4
+    end
     local mine = Q.routeRow()
     local follow = r.section and not (mine and mine.section == r.section)
     local show = r.status ~= "same" and ns.partyCanShow(r.name)

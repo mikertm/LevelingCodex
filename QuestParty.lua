@@ -14,6 +14,11 @@ local QUIET = 180         -- a member whose Codex sends a heartbeat drops out af
 local QUIET_OLD = 900     -- an older Codex sends no heartbeat (nor goals): its step keeps this long
 local members = {}        -- name -> { section, pos, label, goal, live, at }: live = it sends goals
 local logs = {}           -- name -> { [questID] = true }: the quests in their log
+local progress = {}       -- name -> { [questID] = { title, ready, objectives = { { text, finished } }, at } }
+local progressSent = {}   -- questID -> the "Q;" message we last sent for it
+local progressQueue, progressQueued, progressFrom = {}, {}, nil
+local helpAt = -10        -- when the step window was last moved back to the helped member's step
+local helping             -- the nameKey of the member you're helping (your step window follows their step)
 local sent, sentQuests    -- what we last told the party: step and goal, and the quest list
 local sentAt, retrying = -HEARTBEAT, false
 local rosterKey, rosterAt = nil, -10
@@ -26,9 +31,13 @@ local function inParty()
 end
 ns.partyInParty = inParty
 
+-- true unless the client says it didn't go out (throttled: Enum.SendAddonMessageResult other than
+-- Success 0, or false from an older client).
 local function send(text)
   local api = C_ChatInfo and C_ChatInfo.SendAddonMessage or SendAddonMessage
-  if type(api) == "function" then try(api, PREFIX, text, "PARTY") end
+  if type(api) ~= "function" then return false end
+  local result = try(api, PREFIX, text, "PARTY")
+  return result == nil or result == true or result == 0
 end
 
 -- A number the client may hide from addon code (a secret value) reads as nil.
@@ -109,8 +118,10 @@ end
 -- goal, "G;goal", and, when it changed, your quests, "L;ids" (older versions ignore both). At most
 -- every 2 s: a change sooner goes out when the 2 s are up. `force` (joining, a HELLO, the heartbeat)
 -- sends at once.
+local queueProgress -- below: each quest's goals for the party ("Q;" messages)
 local function broadcast(force)
   if not Q.guideEnabled() or ns.db().noPartySteps or not inParty() then return end
+  queueProgress(false)
   local row = myRow()
   local key = row and (row.section.id .. ";" .. tostring(row.pos)) or "none;0"
   local goal = clean(myGoal(row), 80)
@@ -158,6 +169,115 @@ end
 
 local function fresh(m, now)
   return m and now - m.at < (m.live and QUIET or QUIET_OLD)
+end
+
+-- Quest sync: every quest in your log goes to the party with its goals, so a member can see what
+-- you still need (Quests > Party, and the step window while they help you). One message per quest,
+-- "Q;id;r|o;title;goal;goal..." (a finished goal starts with "+"), sent only when it changed, one
+-- every PROGRESS_GAP seconds (the client throttles addon messages), the step's own quest first.
+-- Only while another Codex is in the party; a HELLO or someone joining sends them all again.
+local PROGRESS_GAP = 1.2
+local function codexInParty()
+  local now = GetTime()
+  for _, m in pairs(members) do if fresh(m, now) then return true end end
+  return false
+end
+
+local function progressMessage(id, entry)
+  local parts = { "Q", tostring(id), entry.ready and "r" or "o", clean(entry.title or "", 40) }
+  local length = #table.concat(parts, ";")
+  for _, obj in ipairs(entry.objectives or {}) do
+    if type(obj.text) == "string" and obj.text ~= "" then
+      local text = ((obj.finished == true or obj.finished == 1) and "+" or "") .. clean(obj.text, 70)
+      if length + 1 + #text > 250 then break end
+      parts[#parts + 1] = text
+      length = length + 1 + #text
+    end
+  end
+  return table.concat(parts, ";")
+end
+
+queueProgress = function(force)
+  if force then progressSent, progressFrom = {}, nil end
+  if not codexInParty() then return end
+  local log = Q.logEntries()
+  if log == progressFrom then return end
+  progressFrom = log
+  local row = myRow()
+  local first = row and row.step and row.step.quest
+  for id, entry in pairs(log) do
+    if not progressQueued[id] and progressSent[id] ~= progressMessage(id, entry) then
+      progressQueued[id] = true
+      if id == first then table.insert(progressQueue, 1, id) else progressQueue[#progressQueue + 1] = id end
+    end
+  end
+  for id in pairs(progressSent) do if not log[id] then progressSent[id] = nil end end
+end
+
+local function pumpProgress()
+  if #progressQueue == 0 then return end
+  if not inParty() or ns.db().noPartySteps or not Q.guideEnabled() then
+    progressQueue, progressQueued = {}, {}
+    return
+  end
+  local log = Q.logEntries()
+  while #progressQueue > 0 do
+    local id = table.remove(progressQueue, 1)
+    progressQueued[id] = nil
+    local entry = log[id]
+    if entry then
+      local text = progressMessage(id, entry)
+      if progressSent[id] ~= text then
+        if send(text) then
+          progressSent[id] = text
+        else
+          progressQueued[id] = true -- throttled: try again next time
+          table.insert(progressQueue, 1, id)
+        end
+        return
+      end
+    end
+  end
+end
+
+-- A member's goals for one quest: { title, ready, objectives = { { text, finished } } } (the shape of a
+-- quest log entry, so the step window draws it like your own), or nil.
+function ns.partyProgress(name, id)
+  local p = progress[nameKey(name)]
+  return p and id and p[id] or nil
+end
+
+-- Every quest a member shared, open ones first, then by title: { id, title, ready, objectives, open }
+-- (open = goals still to do).
+function ns.partyNeeds(name)
+  local out = {}
+  for id, p in pairs(progress[nameKey(name)] or {}) do
+    local open = 0
+    for _, obj in ipairs(p.objectives) do if not obj.finished then open = open + 1 end end
+    out[#out + 1] = { id = id, title = p.title, ready = p.ready, objectives = p.objectives, open = open }
+  end
+  table.sort(out, function(a, b)
+    if a.ready ~= b.ready then return not a.ready end
+    return a.title < b.title
+  end)
+  return out
+end
+
+local function readProgress(name, id, flag, rest)
+  local key = nameKey(name)
+  local fields = {}
+  for field in (rest .. ";"):gmatch("([^;]*);") do fields[#fields + 1] = field end
+  local title = fields[1] ~= "" and fields[1] or Q.questName(id) or ("Quest " .. id)
+  local objectives = {}
+  for i = 2, #fields do
+    local text = fields[i]
+    if text ~= "" then
+      local done = text:sub(1, 1) == "+"
+      objectives[#objectives + 1] = { text = done and text:sub(2) or text, finished = done }
+    end
+  end
+  progress[key] = progress[key] or {}
+  progress[key][id] = { title = title, ready = flag == "r", objectives = objectives, at = GetTime() }
 end
 
 -- Share a quest from your log with the party: true once offered, false when the game won't.
@@ -224,7 +344,15 @@ local function receive(prefix, text, channel, sender)
   if not name or nameKey(name) == myName then return end
   lastSender = sender
   local now = GetTime()
-  if text == "HELLO" then broadcast(true); return end
+  if text == "HELLO" then queueProgress(true); broadcast(true); return end
+  local qid, flag, rest = text:match("^Q;(%d+);([ro]);(.*)$")
+  if qid then
+    readProgress(name, tonumber(qid), flag, rest)
+    local m = members[nameKey(name)]
+    if m then m.live, m.at = true, now end
+    ns.questRefresh()
+    return
+  end
   local m = members[nameKey(name)]
   local goal = text:match("^G;(.*)$")
   if goal then
@@ -237,6 +365,9 @@ local function receive(prefix, text, channel, sender)
     local set = {}
     for id in list:gmatch("%d+") do set[tonumber(id)] = true end
     logs[nameKey(name)] = set
+    for id in pairs(progress[nameKey(name)] or {}) do
+      if not set[id] then progress[nameKey(name)][id] = nil end
+    end
     if m then m.live, m.at = true, now end
     ns.questRefresh()
     return
@@ -265,6 +396,7 @@ local function receive(prefix, text, channel, sender)
     -- a new step drops the old step's goal until its own arrives
     local goalKept = m and m.section == section and m.pos == pos and m.goal or nil
     members[nameKey(name)] = { name = name, section = section, pos = pos, label = label, goal = goalKept, live = m and m.live, at = now }
+    if helping == nameKey(name) then helpAt = -10 end
   end
   ns.questRefresh()
 end
@@ -342,7 +474,8 @@ function ns.partyRows(all)
     if not fresh(m, now) then m = nil end
     local head = display(who.name) .. (who.level and (" (" .. who.level .. ")") or "")
     local r = { name = who.name, level = who.level, className = who.className, offline = who.offline,
-      dead = who.dead, leader = who.leader, text = head, status = "none", where = "no step shared", codex = m ~= nil }
+      dead = who.dead, leader = who.leader, text = head, status = "none", where = "no step shared", codex = m ~= nil,
+      helping = helping ~= nil and nameKey(who.name) == helping }
     if m then
       local other = Q.section(m.section)
       r.label, r.goal, r.heard, r.live = Q.plain(m.label), Q.plain(m.goal or ""), now - m.at, m.live
@@ -529,6 +662,75 @@ function ns.partyShowStep(name)
   ns.showQuestViewer()
   ns.questRefresh()
   return true
+end
+
+-- Help a member (Quests > Party > Help <name>, a click on their row in the step window): your step
+-- window follows the step they are on, even one your route has long passed (helping a lower-level
+-- friend), with what they still need under it. Your own place in the route doesn't move: Next or
+-- Stop helping <name> goes back to it. It ends when they leave the party, go offline or fall quiet.
+local function helpedRow()
+  local m = helping and members[helping]
+  return m and memberRow(m.name), m
+end
+
+local function applyHelp()
+  local row = helpedRow()
+  if not row or row.section.side then return false end
+  if Q.current() ~= row then Q.jump(row.section, row) end
+  return true
+end
+
+function ns.partyHelping()
+  local m = helping and members[helping]
+  return m and m.name or nil
+end
+
+-- Whether the step window shows the helped member's step now.
+function ns.partyHelpingRow(row)
+  local theirs = helpedRow()
+  return theirs ~= nil and theirs == row
+end
+
+function ns.partyHelp(name)
+  if not Q.guideEnabled() or not inParty() then return false end
+  local key = nameKey(name)
+  local m = members[key]
+  if not (m and fresh(m, GetTime()) and m.section) then
+    ns.sayAs("quests", display(name) .. " isn't sharing a step: they need the Quest Codex, with Settings > Show my party's steps on.")
+    return false
+  end
+  helping = key
+  ns.showQuestViewer()
+  if applyHelp() then
+    ns.sayAs("quests", "helping " .. display(m.name) .. ": your step window follows their step and shows what they still need."
+      .. " Next or Stop helping goes back to your own step.")
+  else
+    ns.sayAs("quests", "helping " .. display(m.name) .. ": their step isn't in your route, so the step window lists what they still need.")
+  end
+  ns.questRefresh()
+  return true
+end
+
+function ns.partyStopHelp(why)
+  if not helping then return end
+  local m = members[helping]
+  helping = nil
+  if Q.leaveReview then Q.leaveReview() end
+  ns.sayAs("quests", (why or ("stopped helping " .. display(m and m.name or "them"))) .. ": back on your own step.")
+  ns.questRefresh()
+end
+
+-- After a redraw: the window shows their step again when something moved it (one of your own
+-- updates, their next step). At most once a second.
+local function keepHelping()
+  if not helping or GetTime() - helpAt < 1 then return end
+  local row = helpedRow()
+  if row and not row.section.side and Q.current() ~= row then
+    helpAt = GetTime()
+    ns.after(0.1, function()
+      if helping and applyHelp() then ns.questRefresh() end
+    end)
+  end
 end
 
 -- Call the party to my step (Quests > Party): every Codex in the party gets a card with your step;
@@ -939,6 +1141,7 @@ function ns.partyStepChanged()
   end
   broadcast(false)
   checkTogether()
+  keepHelping()
 end
 
 -- Joining a party with every announcement off says once where they are (once ever while your
@@ -956,7 +1159,9 @@ end
 -- with the same people (a level, a zone, someone going offline) just redraws.
 local function rosterChanged()
   if not inParty() then
+    if helping then ns.partyStopHelp("you left the party") end
     members, logs, queue, rosterKey, wasTogether = {}, {}, {}, nil, nil
+    progress, progressSent, progressQueue, progressQueued, progressFrom = {}, {}, {}, {}, nil
     sentQuests = nil
     return
   end
@@ -967,6 +1172,12 @@ local function rosterChanged()
   local key = table.concat(names, ",")
   if key ~= rosterKey then
     rosterKey, rosterAt = key, GetTime()
+    for k in pairs(#names > 0 and progress or {}) do
+      local still = false
+      for _, n in ipairs(names) do if nameKey(n) == k then still = true end end
+      if not still then progress[k], logs[k] = nil, nil end
+    end
+    queueProgress(true)
     broadcast(true)
     if not ns.db().noPartySteps then send("HELLO") end
   end
@@ -978,6 +1189,16 @@ local function tick()
   if not Q.guideEnabled() or not inParty() then return end
   local now = GetTime()
   if now - sentAt >= HEARTBEAT then broadcast(true) end
+  if helping then
+    local m, here = members[helping], false
+    for _, who in ipairs(roster()) do
+      if nameKey(who.name) == helping and not who.offline then here = true end
+    end
+    if #roster() == 0 then here = true end
+    if not (here and fresh(m, now)) then
+      ns.partyStopHelp(display(m and m.name or "your friend") .. " left or went quiet")
+    end
+  end
   local bits = {}
   for _, who in ipairs(roster()) do
     bits[#bits + 1] = who.name .. (who.offline and "o" or "") .. (who.dead and "d" or "")
@@ -1017,6 +1238,17 @@ function ns.startQuestParty()
   end)
   if type(TakeTaxiNode) == "function" then try(hooksecurefunc, "TakeTaxiNode", announceFlight) end
   ns.every(5, tick)
+  ns.every(PROGRESS_GAP, pumpProgress)
+  -- Next while helping goes back to your own step; Back stops following (you look on from there).
+  local next0, back0 = Q.next, Q.back
+  Q.next = function(...)
+    if helping then ns.partyStopHelp(); return end
+    return next0(...)
+  end
+  Q.back = function(...)
+    if helping then helping = nil end
+    return back0(...)
+  end
 end
 
 -- A name as /codex debug shows it: letters past ASCII as \ddd, so its exact form can be read.

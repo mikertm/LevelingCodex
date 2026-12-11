@@ -463,7 +463,9 @@ local function makeViewer()
   viewer.shareWhisper:Hide()
   suggestionButton = primary("", 16, 318, function()
     local row = Q.current()
-    if row and row.step.type == "plan" then
+    if ns.partyHelping() then
+      ns.partyStopHelp()
+    elseif row and row.step.type == "plan" then
       ns.planQuestRun(row.step.dungeon, true)
     elseif row and row.step.type == "elite" then
       ns.chooseEliteQuest(row.step.eliteQuest, true)
@@ -1955,6 +1957,45 @@ local function addNextLine(out, i)
   if nextRow then out[#out + 1] = { kind = "note", tone = "dim", gap = 4, text = "Then: " .. Q.label(nextRow.step) } end
 end
 
+-- Helping a party member (QuestParty.lua): a line saying whose step this is, and under the step
+-- what they still need for its quest (their goals, synced from their Codex), else their other quests.
+function ns.questHelpNote(out, name, row)
+  local who = ns.partyName(name)
+  if ns.partyHelpingRow(row) then
+    out[#out + 1] = { kind = "note", tone = "head", raw = true, text = "Helping " .. who .. ": this is their step." }
+  else
+    out[#out + 1] = { kind = "note", tone = "warn", raw = true,
+      text = "Helping " .. who .. ": their step isn't in your route. What they still need is listed below." }
+  end
+end
+
+function ns.questHelpGoals(out, name, row)
+  local who = ns.partyName(name)
+  local quest = ns.partyHelpingRow(row) and row.step.quest
+  local theirs = quest and ns.partyProgress(name, quest)
+  if theirs then
+    out[#out + 1] = { kind = "heading", raw = true, text = theirs.ready and (who .. " is ready to turn in") or (who .. " still needs") }
+    if not theirs.ready and addGoals(out, theirs, nil, nil, false, true, 12) == 0 then
+      out[#out + 1] = { kind = "note", tone = "dim", text = "No goals listed for this quest." }
+    end
+    return
+  end
+  local needs = ns.partyNeeds(name)
+  if quest and Q.log(quest) == nil and #needs > 0 then
+    out[#out + 1] = { kind = "note", tone = "dim", raw = true, text = who .. " doesn't have this step's quest in their log." }
+  end
+  local shown = 0
+  for _, q in ipairs(needs) do
+    if shown >= 3 then break end
+    if not q.ready and q.open > 0 then
+      if shown == 0 then out[#out + 1] = { kind = "heading", raw = true, text = who .. " still needs" } end
+      shown = shown + 1
+      out[#out + 1] = { kind = "quest", text = q.title }
+      addGoals(out, q, nil, nil, true, true, 12)
+    end
+  end
+end
+
 -- Quests pinned in the Quests tab, with their open goals, then the party's steps.
 local function addTracking(out)
   local shown
@@ -1969,8 +2010,14 @@ local function addTracking(out)
   local party = ns.partyRows()
   if #party > 0 then
     out[#out + 1] = { kind = "heading", text = ns.partyHeading(party) }
-    for _, line in ipairs(ns.partyWaitLines(party)) do out[#out + 1] = { kind = "note", tone = "warn", text = line, raw = true } end
-    for _, r in ipairs(party) do out[#out + 1] = { kind = "party", text = r.text, where = r.where, status = r.status } end
+    -- at most two catch-up notes, so a full party of Codex players doesn't make the window tall
+    for n, line in ipairs(ns.partyWaitLines(party)) do
+      if n <= 2 then out[#out + 1] = { kind = "note", tone = "warn", text = line, raw = true } end
+    end
+    for _, r in ipairs(party) do
+      out[#out + 1] = { kind = "party", text = r.text, where = r.where, status = r.status, name = r.name,
+        helping = r.helping, full = r.text .. (r.goal and r.goal ~= "" and r.goal ~= r.label and ("\n" .. r.goal) or "") }
+    end
   end
 end
 
@@ -2026,21 +2073,28 @@ function makers.upnext()
   return r
 end
 
--- A PARTY row: a dot in the member's status colour, "Name (level): their step or goal", and at the
--- right where they are against you ("same step", "2 behind", the other guide).
+-- A PARTY row: a dot in the member's status colour, "Name (level): their step or goal" on one line
+-- (cut with "..."), and at the right where they are against you ("same step", "2 behind", the other
+-- guide, kept short). A click helps them (your step window follows their step) or stops helping.
 function makers.party()
-  local r = CreateFrame("Frame", nil, viewer)
+  local r = CreateFrame("Button", nil, viewer)
   r.dot = r:CreateTexture(nil, "OVERLAY")
   r.dot:SetSize(7, 7)
   r.dot:SetPoint("TOPLEFT", 2, -3)
   r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   r.name:SetJustifyH("LEFT")
-  r.name:SetWordWrap(true)
+  r.name:SetWordWrap(false)
   r.name:SetPoint("TOPLEFT", 14, 0)
   r.where = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   r.where:SetJustifyH("RIGHT")
   r.where:SetWordWrap(false)
   r.where:SetPoint("TOPRIGHT", 0, 0)
+  r:SetScript("OnClick", function(self)
+    if not self.member then return end
+    if self.helping then ns.partyStopHelp() else ns.partyHelp(self.member) end
+  end)
+  r:SetScript("OnEnter", A.showTip)
+  r:SetScript("OnLeave", function() GameTooltip:Hide() end)
   return r
 end
 
@@ -2415,19 +2469,29 @@ local function putParty(b)
   local r = take("party")
   r:SetPoint("TOPLEFT", LEFT, -cursor)
   r:SetWidth(WIDTH)
-  r.where:SetText(Q.plain(b.where or ""))
+  r.member, r.helping = b.name, b.helping
+  local where = Q.plain(b.where or "")
+  if b.helping then where = "helping" end
+  r.where:SetWidth(0)
+  r.where:SetText(where)
   local tone = b.status == "same" and "done" or b.status == "behind" and "warn" or nil
   local cr, cg, cb = ink(tone or "dim")
-  if b.status == "ahead" then cr, cg, cb = ns.rgba(C.accent) end
+  if b.status == "ahead" or b.helping then cr, cg, cb = ns.rgba(C.accent) end
   r.dot:SetColorTexture(cr, cg, cb, 1)
   r.where:SetTextColor(cr, cg, cb)
-  local whereWidth = math.ceil(tonumber(try(r.where.GetStringWidth, r.where)) or 60) + 8
-  r.name:SetWidth(WIDTH - 14 - whereWidth)
+  -- the "where" column never takes more than 110 px, so a long guide name can't squeeze the row
+  local whereWidth = math.min(110, math.ceil(tonumber(try(r.where.GetStringWidth, r.where)) or 60))
+  r.where:SetWidth(whereWidth)
+  r.name:SetWidth(WIDTH - 14 - whereWidth - 8)
   r.name:SetText(b.text or "") -- plain already, apart from the member's name (QuestParty.lua)
   r.name:SetTextColor(ink((b.status == "other" or b.status == "none" or b.status == "offline") and "dim" or "text"))
-  local height = math.max(12, tonumber(r.name:GetStringHeight()) or 12)
-  r:SetHeight(height)
-  cursor = cursor + height + 2
+  r:SetHeight(13)
+  local who = b.name and ns.partyName(b.name) or "them"
+  r.codexLabel = b.name and ((b.helping and "Stop helping " or "Help ") .. ns.partyName(b.name)) or nil
+  r.tipTitle = Q.plain(b.full or b.text or "")
+  r.tipText = b.helping and ("Click to stop helping " .. who .. " and go back to your own step.")
+    or ("Click to help " .. who .. ": your step window follows their step and shows what they still need.")
+  cursor = cursor + 15
 end
 
 local function draw(blocks)
@@ -2707,7 +2771,10 @@ function ns.questRefresh()
         title:SetTextColor(style.color[1] * shade, style.color[2] * shade, style.color[3] * shade)
       end
       -- Keep the current instructions first; a ready run has a short footer reminder.
+      local helped = ns.partyHelping()
+      if helped then ns.questHelpNote(blocks, helped, row) end
       for _, b in ipairs(Q.detailBlocks(row.step, row.requiredFor, true, focus)) do blocks[#blocks + 1] = b end
+      if helped then ns.questHelpGoals(blocks, helped, row) end
       if run then
         blocks[#blocks + 1] = { kind = "note", tone = "dim", text = "Dungeon quests ready - find a group when you want to run. Use the dungeon icon below." }
       end
@@ -2784,7 +2851,8 @@ function ns.questRefresh()
     local boss = isBossStep and row.step == Q.autoStep()
     local skipBoss = boss and Q.bossSkipLabel(row.step)
     nextButton.codexLabel = skipBoss or (choosing or eliteAsk) and "Skip" or boss and "Mark defeated" or "Next"
-    nextButton:SetLabel(choosing and "Skip run" or (nextButton.codexLabel == "Next" and "Next step" or nextButton.codexLabel), true)
+    nextButton:SetLabel(choosing and "Skip run" or (nextButton.codexLabel == "Next" and (ns.partyHelping() and "My step" or "Next step")
+      or nextButton.codexLabel), true)
     local find = ns.services and not ns.db().noServiceButton
     viewer.findButton:SetShown(find and true or false)
     if find then ns.services.paintButton(viewer.findButton) end
@@ -2818,10 +2886,11 @@ function ns.questRefresh()
     end
     local related = Q.relatedGuide()
     local setup = ns.questSetupDue()
-    local offer = eliteAsk or choosing or returnToRoute or suggestion or related or setup
+    local helped = ns.partyHelping()
+    local offer = helped or eliteAsk or choosing or returnToRoute or suggestion or related or setup
     suggestionButton:SetShown(offer ~= nil and offer ~= false)
     if offer then
-      suggestionButton.codexLabel = eliteAsk and "Take it" or choosing and ("Plan " .. row.step.name)
+      suggestionButton.codexLabel = helped and ("Stop helping " .. ns.partyName(helped)) or eliteAsk and "Take it" or choosing and ("Plan " .. row.step.name)
         or returnToRoute and (Q.guidanceMode() == "prep" and "Stop step guide" or "Return to leveling")
         or suggestion and ("Try " .. suggestion.title) or related and ("Plan " .. related.title) or "Set up the guide"
       suggestionButton:SetLabel(suggestionButton.codexLabel)

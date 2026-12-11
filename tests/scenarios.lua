@@ -3780,6 +3780,88 @@ function S.questPartyTab()
   check(questText(win(), "You're not in a party"), "out of a party the tab says so")
 end
 
+-- Quest sync and helping a party member (Michael, 2026-12-11): a member's Codex sends each quest's
+-- goals ("Q;" messages), Quests > Party lists what they still need, and Help <name> makes your step
+-- window follow their step, even one your route has passed, with their goals under it. Next (My
+-- step) or Stop helping goes back to your own step; it ends when they leave. Long step names from
+-- the party never make the window grow.
+function S.questPartyHelp()
+  MOCK.party = true
+  MOCK.partyMembers = { { name = "Ann", level = 5, class = "MAGE" } }
+  MOCK.questLog = { { questID = 783, title = "A Threat Within", objectives = { { text = "Kobold Vermin slain: 4/10", numFulfilled = 4 } } } }
+  S.login()
+  local frame = questViewer()
+  local Q = MOCK.ns.quests
+  MOCK.event("GROUP_ROSTER_UPDATE")
+  -- Ann is on a Northshire step your route has already passed
+  local mine = Q.routeRow()
+  local start
+  for _, r in ipairs(Q.rows()) do
+    if r.section.id == "northshire" and r.pos < mine.pos and r.state ~= "filtered" and not r.step.sticky then start = start or r.pos end
+  end
+  check(start, "a step behind yours (" .. tostring(mine.pos) .. ")")
+  -- your quests' goals go out only once another Codex is in the party
+  check(addonCount("^Q;") == 0, "no quest sync without another Codex in the party")
+  fromParty("Ann", "S;northshire;" .. start .. ";Accept - A Threat Within")
+  fromParty("Ann", "G;")
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1.5, 0.3)
+  check(addonCount("^Q;783;o;A Threat Within;Kobold Vermin slain: 4/10$") == 1, "your quest's goals go out to the party")
+  MOCK.advance(3, 0.3)
+  check(addonCount("^Q;783;") == 1, "and only once while they don't change")
+  fromParty("Ann", "HELLO")
+  MOCK.advance(1.5, 0.3)
+  check(addonCount("^Q;783;") == 2, "a HELLO sends them again")
+  -- Ann's quests
+  fromParty("Ann", "L;783,33")
+  fromParty("Ann", "Q;783;o;A Threat Within;Kobold Vermin slain: 3/10")
+  fromParty("Ann", "Q;33;r;Wolves Across the Border;+Tough Wolf Meat: 8/8")
+  slash("quests")
+  click(win(), "Party")
+  click(win(), "Party member: Ann")
+  check(questText(win(), "Ann still needs (2 quests)"), "Quests > Party lists Ann's quests")
+  check(questText(win(), "Kobold Vermin slain: 3/10"), "with the goals she still needs")
+  check(questText(win(), "ready to turn in"), "and the ones she can hand in")
+  fromParty("Ann", "L;783")
+  click(win(), "Back to party"); click(win(), "Party member: Ann")
+  check(questText(win(), "Ann still needs (1 quests)"), "a quest gone from her log leaves the list")
+  -- Help Ann: the step window follows her step
+  click(win(), "Help Ann")
+  local row = Q.current()
+  check(row.section.id == "northshire" and row.pos == start, "your step window shows Ann's step")
+  check(Q.routeRow() == mine, "your own place in the route stays")
+  check(questText(frame, "Helping Ann: this is their step."), "the window says whose step it is")
+  check(questText(frame, "ANN STILL NEEDS") and questText(frame, "Kobold Vermin slain 3/10"), "with her goals under it")
+  check(questText(frame, "My step"), "Next reads My step")
+  check(findButton(frame, function(l) return l == "Stop helping Ann" end), "and Stop helping Ann is offered")
+  check(questText(frame, "helping"), "her party row says you're helping her")
+  fromParty("Ann", "Q;783;o;A Threat Within;Kobold Vermin slain: 7/10")
+  check(questText(frame, "Kobold Vermin slain 7/10"), "her goals update live")
+  fromParty("Ann", "S;northshire;" .. (start + 1) .. ";Next one")
+  MOCK.advance(0.5, 0.1)
+  check(Q.current().pos >= start + 1 and Q.current().pos <= mine.pos, "the window follows Ann to her next step")
+  click(frame, "Next")
+  check(Q.current() == mine, "Next goes back to your own step")
+  check(not MOCK.ns.partyHelping(), "and stops helping")
+  -- the party row helps too; leaving the party ends it
+  click(frame, "Help Ann")
+  check(MOCK.ns.partyHelping() == "Ann", "a click on her party row helps her")
+  click(frame, "Stop helping Ann")
+  check(not MOCK.ns.partyHelping() and Q.current() == mine, "Stop helping goes back")
+  click(frame, "Help Ann")
+  -- a long step name or guide never makes the window bigger
+  fromParty("Ann", "S;northshire;" .. (start + 1) .. ";Short")
+  MOCK.advance(0.5, 0.1)
+  local h1 = frame:GetHeight()
+  fromParty("Ann", "S;northshire;" .. (start + 1) .. ";" .. string.rep("Accept - A very long quest name that goes on ", 4))
+  local h2 = frame:GetHeight()
+  check(h1 == h2, "a long step name keeps the window's size (" .. tostring(h1) .. " vs " .. tostring(h2) .. ")")
+  MOCK.partyMembers = {}
+  MOCK.party = false
+  MOCK.event("GROUP_ROSTER_UPDATE")
+  check(not MOCK.ns.partyHelping() and Q.current() == mine, "leaving the party stops helping")
+end
+
 -- Share requests: a member's Ask to share offers them your quest (once per 10 s); one the game won't
 -- share says so to them; auto-share waits 2.5 s and leaves out a quest every member already has.
 function S.questPartyShare()
