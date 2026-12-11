@@ -1295,17 +1295,21 @@ local function errandReadiness()
   end
 end
 
--- A hand-in waiting for a pickup the route has already passed (missed, skipped, outleveled or not for
--- you): it would wait forever and keep its chapter from ever finishing. Michael, 2026-12-11: Feralas
--- waited on Handle With Care's crate, picked up (or not) in Tanaris, so it never read as done and
--- Start this route fell through to the Hinterlands. Picking the quest up later brings it back.
-local function pickupPassed(id)
+-- A goal or hand-in waiting for a pickup that isn't coming: every leveling pickup of the quest is
+-- passed (missed, skipped, outleveled or not for you), or the only ones still open sit in an earlier
+-- chapter you've gone past. It would wait forever and keep its chapter from ever finishing.
+-- Michael, 2026-12-11: Feralas waited on Tanaris pickups (Handle With Care, Screecher Spirits) from
+-- a Tanaris chapter he had skipped, so it never read as done and Start this route fell through to
+-- the Hinterlands. Picking the quest up later brings the steps back.
+local function pickupPassed(id, i, section)
   if not Q.sectionRows then return false end
   Q.sectionRows(nil)
   local any
   for _, r in ipairs(Q.acceptRowsByQuest and Q.acceptRowsByQuest[id] or EMPTY) do
     if not r.section.side then
-      if r.state == "pending" or r.state == "blocked" then return false end
+      if (r.state == "pending" or r.state == "blocked") and (r.section == section or (Q.rowAt[r] or 0) > i) then
+        return false
+      end
       any = true
     end
   end
@@ -1431,10 +1435,11 @@ local function plan()
     local entry = s.quest and log[s.quest]
     -- Apply this after catch-up and grey filtering so missed work keeps its progress status.
     row.waitingForPickup = row.state == "pending" and Q.awaitingPickup(s) or nil
+    row.pickupMissed = nil
     if row.waitingForPickup then
       row.state = "blocked"
-      if pickupPassed(s.quest) then
-        row.waitingForPickup, row.state = nil, "skipped"
+      if pickupPassed(s.quest, i, row.section) then
+        row.waitingForPickup, row.state, row.pickupMissed = nil, "skipped", true
         row.passedWhy = "Passed: you didn't pick up " .. (questNames[s.quest] or ("quest " .. s.quest)) .. "."
       end
     end
@@ -2509,8 +2514,9 @@ end
 -- route row for each was most of a refresh).
 local function indexRows()
   if Q.indexedSteps == steps and Q.indexedCount == #steps then return end
-  local bySection, accepts = {}, {}
-  for _, row in ipairs(steps) do
+  local bySection, accepts, at = {}, {}, {}
+  for i, row in ipairs(steps) do
+    at[row] = i
     local list = bySection[row.section]
     if not list then list = {}; bySection[row.section] = list end
     list[#list + 1] = row
@@ -2520,7 +2526,7 @@ local function indexRows()
       table.insert(accepts[q], row)
     end
   end
-  Q.rowsBySection, Q.acceptRowsByQuest = bySection, accepts
+  Q.rowsBySection, Q.acceptRowsByQuest, Q.rowAt = bySection, accepts, at
   Q.indexedSteps, Q.indexedCount = steps, #steps
 end
 function Q.sectionRows(section)
@@ -2535,7 +2541,7 @@ function Q.stepProgress(section, rows)
       total = total + 1
       if row.state == "done" or row.state == "skipped" or (row.state == "deferred" and not row.deferredByOtherGuide) then
         passed = passed + 1
-        if row.step.quest then started = true end
+        if row.step.quest and not row.pickupMissed then started = true end
       end
     end
   end

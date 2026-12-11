@@ -23107,9 +23107,10 @@ end
 
 -- Reported from the game (2026-12-11, level 48 in Gadgetzan): Start this route on Feralas showed it
 -- followed for a moment, then the step window went back to the Hinterlands. Every Feralas step was
--- done but one hand-in, Handle With Care's crate for Erelas, whose pickup (Tanaris) had been passed:
--- it waited forever, so the chapter never read as done (67 of 68) and the route walked on. That
--- hand-in now passes with its pickup, the chapter reads Completed, and Start says it's finished.
+-- done but the steps of Tanaris quests (Handle With Care, Screecher Spirits, Rhapsody's livers) whose
+-- pickups sat in the Tanaris chapter he had skipped: they waited forever, so the chapter never read
+-- as done and the route walked on. Those steps now pass while their pickup is behind you, the chapter
+-- reads Completed, and its page offers no Start.
 function S.questFinishedChapter()
   MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 48, 1446, 52.0, 28.0
   local fer, hin
@@ -23120,7 +23121,7 @@ function S.questFinishedChapter()
   for _, step in ipairs(fer.steps) do
     if step.quest then MOCK.questDone[step.quest] = true end
   end
-  for _, id in ipairs({ 3445, 3661, 1044, 2766, 2767, 4281, 3022 }) do MOCK.questDone[id] = nil end
+  for _, id in ipairs({ 3445, 3661, 1044, 2766, 2767, 4281, 3022, 3520, 1452 }) do MOCK.questDone[id] = nil end
   MOCK.questLog = { { questID = 3445, isComplete = true }, { questID = 3661 } }
   S.login()
   local Q = MOCK.ns.quests
