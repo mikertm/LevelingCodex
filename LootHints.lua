@@ -73,6 +73,53 @@ function L.detailLine(r)
   if #parts==0 then return end
   return table.concat(parts," - ")
 end
+-- The tooltip's one line (Michael, 2026-12-11: as short as a tooltip line can be): an arrow and
+-- the change, the item it's measured against dimmed ("^ +1.3%  vs Pauldron of Order"). The rank,
+-- the build and what the score leaves out come with Shift held.
+local ARROWS={up="Interface\\Buttons\\Arrow-Up-Up",down="Interface\\Buttons\\Arrow-Down-Up"}
+local function arrow(dir,c)
+  local path=ARROWS[dir]
+  if not (path and ns.art and ns.art.hasFile and ns.art.hasFile(path)) then return "" end
+  return string.format("|T%s:12:12:0:%d:32:32:0:32:0:32:%d:%d:%d|t",path,dir=="up" and -2 or 2,
+    math.floor(c[1]*255),math.floor(c[2]*255),math.floor(c[3]*255))
+end
+local function change(res,c)
+  local up=(res.percent or res.delta or 0)>=0
+  local dir=res.verdict=="sidegrade" and "" or arrow(up and "up" or "down",c)
+  local v=res.percent and pct(res.percent) or pct(nil,res.delta)
+  return dir..(res.estimate and "~" or "")..v
+end
+local function against(r)
+  local base=r.baseline and r.baseline[1]
+  if not (base and base.name) then return "" end
+  return "  |cff9ea4aavs "..ns.plain(base.name)..(r.baseline[2] and r.baseline[2].name and " + "..ns.plain(r.baseline[2].name) or "").."|r"
+end
+function L.tipLine(item,ctx,r)
+  if r.confidence=="complete" and not r.noValue then
+    local c=SCORE_COLORS[r.verdict] or SCORE_COLORS.sidegrade
+    if r.baselineScore==0 and not r.percent then return arrow("up",c).."Fills an empty slot",r.verdict end
+    return change(r,c)..against(r),r.verdict
+  end
+  local f=r.future
+  if r.verdict=="cannotEquip" and f and not f.noValue then
+    if f.baselineScore==0 and not f.percent then return "Lv "..f.level..": fills an empty slot","future" end
+    return "Lv "..f.level..": "..change(f,SCORE_COLORS.future)..against(r),"future"
+  end
+  local text,kind=scoreLine(item,ctx,r)
+  return ns.plain(text),kind
+end
+-- The Shift line: rank, build, what the score leaves out.
+function L.shiftLine(item,ctx,r)
+  local parts={}
+  local rank=r.confidence=="complete" and L.catalogRank(item,ctx,r)
+  if rank then parts[#parts+1]="Rank #"..rank end
+  if ctx.profile and ctx.profile.label then parts[#parts+1]="for "..ctx.profile.label end
+  local n=L.notesText((r.future and r.future.notes) or r.notes)
+  if n then parts[#parts+1]=n end
+  if #parts==0 then return end
+  return ns.plain(table.concat(parts," - "))
+end
+local function shiftHeld() return type(IsShiftKeyDown)=="function" and IsShiftKeyDown() and true or false end
 -- What a tooltip got, kept per item while nothing that decides it changes (2026-12-10: each
 -- hover built a context and compared the item again, ~19 KB of garbage a tooltip): the loot
 -- version (any refresh), your level, the build, the talent path and the alternate-builds switch,
@@ -83,7 +130,7 @@ local function now() return type(GetTime)=="function" and GetTime() or 0 end
 local function memoFresh(m,db,cdb)
   return m.level==L.call(UnitLevel,"player") and m.pk==cdb.lootProfileKey and m.lp==cdb.lootProfile
     and m.tv==ns.talentVersion and m.tp==(db.lootTooltipProfiles and true or false)
-    and now()-m.at<L.TIP_KEEP
+    and m.sh==shiftHeld() and now()-m.at<L.TIP_KEEP
 end
 function L.annotate(tip,ref)
   local db=ns.db()
@@ -110,7 +157,7 @@ function L.annotate(tip,ref)
   end
   if key then
     tipMemo[key]={lines=lines,state=item.state,level=L.call(UnitLevel,"player"),pk=cdb.lootProfileKey,lp=cdb.lootProfile,
-      tv=ns.talentVersion,tp=db.lootTooltipProfiles and true or false,at=now()}
+      tv=ns.talentVersion,tp=db.lootTooltipProfiles and true or false,sh=shiftHeld(),at=now()}
   end
   local ctx=L.context()
   tip.codexLootKey=key;tip.codexLootRef=ref
@@ -120,31 +167,28 @@ function L.annotate(tip,ref)
     local worn=snap[n]
     if worn and worn.key==key then
       local text=L.equippedLine(item,ctx)
-      add(SCORE_ICON.."Codex: "..ns.plain(text),0.88,0.86,0.70)
+      add(SCORE_ICON..ns.plain(text),0.88,0.86,0.70)
       return
     end
   end
   local r=L.compare(item,ctx)
-  local line,kind=scoreLine(item,ctx,r)
+  local line,kind=L.tipLine(item,ctx,r)
   local color=SCORE_COLORS[kind] or {0.74,0.80,0.84}
-  add(SCORE_ICON.."Codex: "..ns.plain(line),color[1],color[2],color[3])
+  add(SCORE_ICON..line,color[1],color[2],color[3])
   -- a score still loading is asked again at the next hover
   if (kind=="loading" or kind=="needsReview") and key then tipMemo[key]=nil end
-  local detail=L.detailLine(r)
-  -- Name the build it was scored for, so a surprising verdict explains itself.
-  if detail and ctx.profile and ctx.profile.label and detail:find("^vs ") then
-    detail=detail:gsub("^(vs [^%-]-)( %- )","%1 for "..ctx.profile.label.."%2",1)
-    if not detail:find(" for "..ctx.profile.label,1,true) then detail=detail.." for "..ctx.profile.label end
+  if shiftHeld() then
+    local detail=L.shiftLine(item,ctx,r)
+    if detail then add("   "..detail,0.62,0.66,0.70,true) end
   end
-  if detail then add("   "..ns.plain(detail),0.62,0.66,0.70,true) end
   if db.lootTooltipProfiles and ctx.profile then
     for _,path in ipairs((ns.TALENT_PATHS or {})[ctx.class] or {}) do
       if path.key~=ctx.profile.key then
         local other=L.context({profileKey=path.key})
         local alternate=L.compare(item,other)
-        local text,kind=scoreLine(item,other,alternate)
+        local text,kind=L.tipLine(item,other,alternate)
         local c=SCORE_COLORS[kind] or {0.74,0.80,0.84}
-        add("   "..ns.plain(other.profile.label)..": "..ns.plain(text),c[1],c[2],c[3])
+        add("   "..ns.plain(other.profile.label)..": "..text:gsub("  |cff9ea4aavs .-|r",""),c[1],c[2],c[3])
       end
     end
   end

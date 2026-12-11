@@ -18579,23 +18579,31 @@ function S.lootTracker()
     "the shown quest route opens with its giver and availability")
   check(not MOCK.questRewarded,"loot guidance never selects a reward")
 end
+local CODEX_TIP="inv_chest_plate04:12:12:0:0|t "
 function S.lootTooltips()
   lootSetup()
   GameTooltip:SetHyperlink("item:900002")
   local lines=GameTooltip._lines or {}
   local itemAPI=type(GetItemInfo)=="function" or (C_Item and C_Item.GetItemInfo)
-  check(not itemAPI and #lines==1 or #lines==2 and lines[1]:find("Codex: Upgrade:",1,true) and lines[2]:find("vs Old Vest",1,true),
-    "Codex adds a score line and one detail line (what it replaces): "..table.concat(lines," / "))
+  -- Michael, 2026-12-11: one short line ("^ +1.3%  vs Old Vest"), the rest only with Shift.
+  check(not itemAPI and #lines==1 or #lines==1 and lines[1]:find("Arrow-Up-Up",1,true) and lines[1]:find("+",1,true)
+    and lines[1]:find("vs Old Vest",1,true) and not lines[1]:find("gear score",1,true),
+    "Codex adds one short line: an arrow, the change and what it replaces: "..table.concat(lines," / "))
   local count=0
-  for _,line in ipairs(GameTooltip._lines or {}) do if line:find("Codex:",1,true) then count=count+1 end end
+  for _,line in ipairs(GameTooltip._lines or {}) do if line:find(CODEX_TIP,1,true) then count=count+1 end end
   check(count==1,"one annotation even with setter and item callbacks ("..count..")")
   GameTooltip:SetHyperlink("item:900001")
   count=0
-  for _,line in ipairs(GameTooltip._lines or {}) do if line:find("Codex:",1,true) then count=count+1 end end
+  for _,line in ipairs(GameTooltip._lines or {}) do if line:find(CODEX_TIP,1,true) then count=count+1 end end
   check(count==1,"reused tooltip has one current annotation")
   GameTooltip:SetHyperlink("item:2572")
-  check(GameTooltip._lines[1]:find("Rank #",1,true) and GameTooltip._lines[1]:find("gear score",1,true),
-    "a verified catalog comparison has rank and score on one line")
+  check(not GameTooltip._lines[1]:find("Rank #",1,true),"the rank stays off the short line")
+  MOCK.shift=true
+  GameTooltip:SetHyperlink("item:2572")
+  check(table.concat(GameTooltip._lines,"\n"):find("\n   Rank #",1,true),
+    "Shift adds the rank and build line: "..table.concat(GameTooltip._lines," / "))
+  MOCK.shift=nil
+  GameTooltip:SetHyperlink("item:2572")
   local plain=#GameTooltip._lines
   click(win(),"Scoring settings")
   click(win(),"Show other profile ranks")
@@ -18617,29 +18625,32 @@ function S.lootScoreDetails()
   end
   MOCK.lootItems[900020]={name="Charm Vest",stats={ITEM_MOD_STRENGTH_SHORT=40},effect="Use: Charms a squirrel."}
   local lines=tip("item:900020")
-  check(lines[1]:find("Codex: Upgrade: about +",1,true) and lines[2] and lines[2]:find("skips use effect",1,true),
-    "an item with a Use effect is scored as an estimate: "..table.concat(lines," / "))
+  check(lines[1]:find("~+",1,true) and #lines==1,"an item with a Use effect is scored as an estimate: "..table.concat(lines," / "))
+  MOCK.shift=true
+  lines=tip("item:900020")
+  check(table.concat(lines,"\n"):find("skips use effect",1,true),"Shift says what the estimate leaves out: "..table.concat(lines," / "))
   lines=tip("item:900002:1900")
-  check(lines[1]:find("Codex: Upgrade: about +",1,true) and lines[2]:find("skips enchant",1,true),
+  check(table.concat(lines,"\n"):find("~+",1,true) and table.concat(lines,"\n"):find("skips enchant",1,true),
     "an enchanted item is scored and the enchant named: "..table.concat(lines," / "))
+  MOCK.shift=nil
   MOCK.lootItems[900021]={name="Later Vest",level=35,stats={ITEM_MOD_STRENGTH_SHORT=60}}
   lines=tip("item:900021")
-  check(lines[1]:find("Codex: At level 35: +",1,true) and lines[1]:find("(upgrade)",1,true),
+  check(lines[1]:find("Lv 35: ",1,true) and lines[1]:find("+",1,true),
     "an item above your level is rated for the level you can wear it: "..table.concat(lines," / "))
   for _,l in ipairs(lines) do check(not l:find("Score unavailable",1,true),"no blank score") end
   lines=tip("item:900001")
-  check(#lines==1 and lines[1]:find("Codex: Equipped",1,true) and not lines[1]:find("vs ",1,true),
+  check(#lines==1 and lines[1]:find(CODEX_TIP.."Equipped",1,true) and not lines[1]:find("vs ",1,true),
     "the item you wear shows its standing, not a comparison with itself: "..table.concat(lines," / "))
   for _,l in ipairs(tip("item:900002:0:0:0:0:0:0:0:0:0:0:0:3:1:2")) do check(not l:find("gem",1,true),"Forever has no gems: "..l) end
   MOCK.lootItems[900022]={name="Wand of Nope",slot="INVTYPE_RANGEDRIGHT",classID=2,subclassID=19,stats={ITEM_MOD_INTELLECT_SHORT=3}}
   lines=tip("item:900022")
-  check(lines[1]:find("Codex: Cannot equip: Your class can't use Wands",1,true),"a weapon the class can't use says so: "..lines[1])
+  check(lines[1]:find("Cannot equip: Your class can't use Wands",1,true),"a weapon the class can't use says so: "..lines[1])
   MOCK.lootItems[900023]={name="Libram of Nope",slot="INVTYPE_RELIC",classID=4,subclassID=7,stats={}}
   lines=tip("item:900023")
-  check(lines[1]:find("Codex: Cannot equip: Your class can't use librams",1,true),"a relic of another class says so: "..lines[1])
+  check(lines[1]:find("Cannot equip: Your class can't use librams",1,true),"a relic of another class says so: "..lines[1])
   MOCK.lootItems[900024]={name="Trinket of Use",slot="INVTYPE_TRINKET",stats={},effect="Use: Increases armor by 520 for 20 sec."}
   lines=tip("item:900024")
-  check(lines[1]:find("Codex: Only its use effect: not scored",1,true),"an effects-only trinket says so: "..table.concat(lines," / "))
+  check(lines[1]:find("Only its use effect: not scored",1,true),"an effects-only trinket says so: "..table.concat(lines," / "))
 end
 function S.lootTooltipStaysOpen()
   lootSetup()
@@ -18657,7 +18668,7 @@ function S.lootTooltipStaysOpen()
       if callback then callback(tip) end
       local ours,shared=0,0
       for _,line in ipairs(tip._lines or {}) do
-        if line:find("Codex:",1,true) then ours=ours+1 end
+        if line:find(CODEX_TIP,1,true) then ours=ours+1 end
         if line=="Shared tooltip detail" then shared=shared+1 end
       end
       check(ours==1 and shared==1,"refresh callbacks preserve shared tooltip content without duplicate advice")
