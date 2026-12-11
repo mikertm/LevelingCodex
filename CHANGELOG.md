@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.38.17
+
+- **The arrow no longer spins inside dungeons.** Inside a dungeon or raid the game doesn't give a position the guide's map spots can use, so the minimap arrow could point every which way while you walked around (seen in Krol'dok Stronghold). The arrow, the minimap pins and the map pin now step aside while you're in an instance and come back when you leave.
+
 ## v0.38.16
 
 - **Snipe and flip profit now counts only gold you actually made.** The auction house record used to add your own loot sold on the auction house to Made and Net profit, and called every sniped item resold to a vendor a "flip won". Net profit is now what the Codex's buys sold for, less what they cost (and any deposits lost on them). Snipes sold to vendors and flips sold on the auction house are counted apart; items you still hold are shown as an estimate, and your own items sold are shown on their own line, neither added to net profit. Your existing record is sorted out the same way.

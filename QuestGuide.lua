@@ -831,6 +831,11 @@ local function paintArrow()
     row = { key = "errand:" .. errand.npc, step = errand }
   end
   arrowBearing, aim = nil, nil
+  if Q.inInstanceMap() then
+    leave()
+    if arrow then arrow:Hide() end
+    return
+  end
   local off = ns.db().noQuestArrow
   local corpse = Q.corpse()
   if corpse then
@@ -1820,6 +1825,7 @@ local function updateMapPin()
   local goal = viewer and viewer:IsShown() and errand or (row and row.step)
   local step = goal and Q.waypoint(goal)
   local want = Q.guidanceMode() == "normal" and not ns.db().noQuestMapPin and step and step.map and step.x and step.y
+    and not Q.inInstanceMap()
   local map, x, y = userWaypoint()
   local ours = map and (pinned and samePoint(pinned, map, x, y)
     or Q.guidanceMode() == "normal" and not pinned and onRoute(map, x, y))

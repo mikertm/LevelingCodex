@@ -5486,6 +5486,31 @@ function S.questEntrancePath()
     "a point reached on the continent map counts; then the step's own spot")
 end
 
+-- Inside a dungeon the client's position isn't on the route's maps (Krol'dok Stronghold, 2026-12-11:
+-- the minimap arrow spun every way while walking): the arrow, the minimap pins and the map pin step aside.
+function S.questArrowInstance()
+  MOCK.questX, MOCK.questY, MOCK.viewRadius = 48.17, 47.94, 200
+  S.login()
+  local arrow, pins = LevelingCodexQuestArrow, _G.LevelingCodexMinimapPins
+  MOCK.advance(0.5)
+  check(arrow:IsShown() and pins.current:IsShown() and MOCK.userWaypoint, "outside, the arrow, pin and map pin show")
+  -- an instance with no guide of ours: the route's step stays current, its spot outside
+  MOCK.instanceName, MOCK.instanceID = "Mock Vaults", 99999
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  for i = 1, 6 do
+    MOCK.questX = 48 + i * 0.3 -- walking about inside
+    MOCK.advance(0.3)
+    check(not arrow:IsShown() and not pins.current:IsShown() and not pins.edge:IsShown(),
+      "inside a dungeon no arrow or minimap pin points anywhere")
+  end
+  check(MOCK.userWaypoint == nil, "inside a dungeon the Codex's map pin is taken off")
+  MOCK.instanceName, MOCK.instanceID = nil, nil
+  MOCK.questX, MOCK.questY = 48.17, 47.94
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.advance(0.5)
+  check(arrow:IsShown() and MOCK.userWaypoint, "outside again, the arrow and map pin come back")
+end
+
 -- Logging in (or hearthing) inside a cave beside the step: the way in is passed, not walked back to.
 function S.questPathIndoors()
   local northshire

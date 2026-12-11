@@ -19,6 +19,14 @@ end
 function Q.plain(value)
   return (ns.plain(value):gsub("[\128-\255]", ""))
 end
+-- Inside a dungeon or raid the client's map position isn't on the maps the route's spots use (Forever's
+-- Krol'dok Stronghold, 2026-12-11: the minimap arrow spun every way while walking inside), so the arrow,
+-- the minimap pins and the map pin step aside there. Every step inside a dungeon has no spot anyway.
+local INSTANCED = { party = true, raid = true, scenario = true }
+function Q.inInstanceMap()
+  local _, kind = try(GetInstanceInfo)
+  return INSTANCED[kind] == true
+end
 function Q.inFlight()
   local taxi = try(UnitOnTaxi, "player")
   return taxi == true or taxi == 1
