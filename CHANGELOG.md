@@ -3,7 +3,7 @@
 ## v0.38.17
 
 - **A finished chapter now says so.** A chapter could wait forever on steps for quests you never picked up (Feralas waited on Tanaris quests such as Handle With Care and Screecher Spirits when the Tanaris chapter was skipped), so it never read as done, and Start this route on it went straight on to the next chapter without a word. Those steps now pass while their pickup is behind you (they come back if you pick the quest up), a finished chapter's page says "Completed" instead of offering Start, and a part-done chapter's page shows how far you got.
-- **Gear upgrade tooltips are one short line.** Instead of two lines ("Upgrade: +1.3% gear score" and "vs ... for Protection"), an item's tooltip now shows a small green or red arrow, the change and the item it's measured against, all on one line. Hold Shift for the rest: its rank, the talent build it was scored for and anything the score leaves out.
+- **Gear upgrade tooltips are one short line.** Instead of two lines ("Upgrade: +1.3% gear score" and "vs ... for Protection"), an item's tooltip now shows just a small green or red arrow and the change (+1.3%). Hold Shift for the rest: the item it's measured against, its rank, the talent build it was scored for and anything the score leaves out.
 - **The arrow no longer spins inside dungeons.** Inside a dungeon or raid the game doesn't give a position the guide's map spots can use, so the minimap arrow could point every which way while you walked around (seen in Krol'dok Stronghold). The arrow, the minimap pins and the map pin now step aside while you're in an instance and come back when you leave.
 
 ## v0.38.16

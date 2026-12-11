@@ -73,9 +73,9 @@ function L.detailLine(r)
   if #parts==0 then return end
   return table.concat(parts," - ")
 end
--- The tooltip's one line (Michael, 2026-12-11: as short as a tooltip line can be): an arrow and
--- the change, the item it's measured against dimmed ("^ +1.3%  vs Pauldron of Order"). The rank,
--- the build and what the score leaves out come with Shift held.
+-- The tooltip's one line (Michael, 2026-12-11: as short as a tooltip line can be): the icon, an
+-- arrow and the change ("^ +1.3%"), nothing else. What it's measured against, the rank, the build
+-- and what the score leaves out come with Shift held.
 local ARROWS={up="Interface\\Buttons\\Arrow-Up-Up",down="Interface\\Buttons\\Arrow-Down-Up"}
 local function arrow(dir,c)
   local path=ARROWS[dir]
@@ -91,26 +91,26 @@ local function change(res,c)
 end
 local function against(r)
   local base=r.baseline and r.baseline[1]
-  if not (base and base.name) then return "" end
-  return "  |cff9ea4aavs "..ns.plain(base.name)..(r.baseline[2] and r.baseline[2].name and " + "..ns.plain(r.baseline[2].name) or "").."|r"
+  if not (base and base.name) then return end
+  return "vs "..base.name..(r.baseline[2] and r.baseline[2].name and " + "..r.baseline[2].name or "")
 end
 function L.tipLine(item,ctx,r)
   if r.confidence=="complete" and not r.noValue then
     local c=SCORE_COLORS[r.verdict] or SCORE_COLORS.sidegrade
     if r.baselineScore==0 and not r.percent then return arrow("up",c).."Fills an empty slot",r.verdict end
-    return change(r,c)..against(r),r.verdict
+    return change(r,c),r.verdict
   end
   local f=r.future
   if r.verdict=="cannotEquip" and f and not f.noValue then
     if f.baselineScore==0 and not f.percent then return "Lv "..f.level..": fills an empty slot","future" end
-    return "Lv "..f.level..": "..change(f,SCORE_COLORS.future)..against(r),"future"
+    return "Lv "..f.level..": "..change(f,SCORE_COLORS.future),"future"
   end
   local text,kind=scoreLine(item,ctx,r)
   return ns.plain(text),kind
 end
 -- The Shift line: rank, build, what the score leaves out.
 function L.shiftLine(item,ctx,r)
-  local parts={}
+  local parts={against(r)}
   local rank=r.confidence=="complete" and L.catalogRank(item,ctx,r)
   if rank then parts[#parts+1]="Rank #"..rank end
   if ctx.profile and ctx.profile.label then parts[#parts+1]="for "..ctx.profile.label end
@@ -188,7 +188,7 @@ function L.annotate(tip,ref)
         local alternate=L.compare(item,other)
         local text,kind=L.tipLine(item,other,alternate)
         local c=SCORE_COLORS[kind] or {0.74,0.80,0.84}
-        add("   "..ns.plain(other.profile.label)..": "..text:gsub("  |cff9ea4aavs .-|r",""),c[1],c[2],c[3])
+        add("   "..ns.plain(other.profile.label)..": "..text,c[1],c[2],c[3])
       end
     end
   end

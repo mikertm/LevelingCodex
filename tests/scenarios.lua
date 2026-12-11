@@ -18585,10 +18585,10 @@ function S.lootTooltips()
   GameTooltip:SetHyperlink("item:900002")
   local lines=GameTooltip._lines or {}
   local itemAPI=type(GetItemInfo)=="function" or (C_Item and C_Item.GetItemInfo)
-  -- Michael, 2026-12-11: one short line ("^ +1.3%  vs Old Vest"), the rest only with Shift.
+  -- Michael, 2026-12-11: one short line ("^ +1.3%"), the rest only with Shift.
   check(not itemAPI and #lines==1 or #lines==1 and lines[1]:find("Arrow-Up-Up",1,true) and lines[1]:find("+",1,true)
-    and lines[1]:find("vs Old Vest",1,true) and not lines[1]:find("gear score",1,true),
-    "Codex adds one short line: an arrow, the change and what it replaces: "..table.concat(lines," / "))
+    and not lines[1]:find("vs ",1,true) and not lines[1]:find("gear score",1,true),
+    "Codex adds one short line: an arrow and the change: "..table.concat(lines," / "))
   local count=0
   for _,line in ipairs(GameTooltip._lines or {}) do if line:find(CODEX_TIP,1,true) then count=count+1 end end
   check(count==1,"one annotation even with setter and item callbacks ("..count..")")
@@ -18600,7 +18600,7 @@ function S.lootTooltips()
   check(not GameTooltip._lines[1]:find("Rank #",1,true),"the rank stays off the short line")
   MOCK.shift=true
   GameTooltip:SetHyperlink("item:2572")
-  check(table.concat(GameTooltip._lines,"\n"):find("\n   Rank #",1,true),
+  check(table.concat(GameTooltip._lines,"\n"):find("\n   vs ",1,true) and table.concat(GameTooltip._lines,"\n"):find("Rank #",1,true),
     "Shift adds the rank and build line: "..table.concat(GameTooltip._lines," / "))
   MOCK.shift=nil
   GameTooltip:SetHyperlink("item:2572")
