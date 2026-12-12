@@ -1,5 +1,11 @@
 # Leveling Codex
 
+## v0.38.19
+
+- **Searing Gorge (Thorium Point, 45-50) without the back and forth.** The chapter used to send you down into the Cauldron, up to the Slag Pit, back out to the west rim, across to the east side, back to the south ramp and only then out to the south-west spiders. It now runs in one loop: the golems, spiders and fire elementals on the west and south-west plateaus together, the stolen tools on the Cauldron's south side, the flame handed in to Velarok Windblade on the way past his ledge, then the Cauldron floor and the whole Slag Pit in one visit, then the dig site, the escort and Thorium Point once at the end. The arrow now leads you onto the walkway and into the Slag Pit's cave.
+- **What the Flux? is in the Searing Gorge chapter.** Pick it up from Master Smith Burninate at Thorium Point with the other jobs. Its step now says plainly to kill Overseer Maltorius, an elite, and take the plans from the table beside him, and like his bounty it asks first whether you want to take on an elite quest.
+- **Velarok Windblade is called by his Forever name** in the Alliance Searing Gorge chapter (it said Kalaran), so the target button finds him.
+
 ## v0.38.18
 
 - **No more "Fly to" a flight path you don't have.** The game's list of your flight paths can name ones you've never learned, so a Fly step (the Searing Gorge chapter's "Fly to Thorium Point") kept saying to fly there, and the arrow offered the flight from Morgan's Vigil, while you rode there. Once you open any flight map, the Codex now trusts what it shows: a flight path it leaves out is treated as not learned, the step's tag says **Ride**, the step tells you which flight gets you closest and which way to ride, and it finishes when you reach the flight master and learn it.

@@ -1040,13 +1040,16 @@ do
 end
 
 -- Alternate, 45-50: Thorium Point and the Cauldron in the Searing Gorge.
+-- 2026-12-12 pass: one sweep west and south-west, then the Cauldron and the Slag Pit (What the Flux? with
+-- Maltorius), then the dig site and the escort, then Thorium Point once (tools/audits/2026-12-12-searing-gorge.md).
 do
   local sg = on.searing
   local poster = sg("Wanted/Missing/Lost & Found", 37.65, 26.47)
   local scrange = sg("Taskmaster Scrange", 38.97, 27.51)
   local hansel = sg("Hansel Heavyhands", 38.58, 27.81)
+  local burninate = sg("Master Smith Burninate", 38.8, 28.51)
   local lolo = sg("Lookout Captain Lolo Longstriker", 37.74, 26.56)
-  local kalaran = sg("Kalaran Windblade", 39.06, 38.99)
+  local windblade = sg("Velarok Windblade", 39.06, 38.99)
   local outhouse = sg("Wooden Outhouse", 65.59, 62.17)
   local dorius = sg("Dorius Stonetender", 63.92, 60.99)
 
@@ -1057,6 +1060,8 @@ do
   q(7727, "Incendosaurs? Whateverosaur is More Like It", 49, 45)
   q(7701, "WANTED: Overseer Maltorius", 50, 45)
   elite(7701, "Overseer Maltorius")
+  q(7722, "What the Flux?", 50, 45)
+  elite(7722, "Overseer Maltorius")
   q(3441, "Divine Retribution", 48, 40)
   q(3442, "The Flawless Flame", 48, 40, 3441)
   q(4449, "Caught!", 45, 43)
@@ -1065,6 +1070,7 @@ do
   alternate("searing-gorge", "Searing Gorge: Thorium Point", M.searing, 45, 50, {
     "https://bindonforever.com/zones/searing-gorge",
     "https://www.wowhead.com/forever/zone=51/searing-gorge",
+    "https://foreverdb.net/quest/7722-what-the-flux",
     qdb,
   }, { "ungoro-49", "blasted-lands-47" }, {
     action("collect", nil, "Bring 15 Silk Cloth: the prisoner in the Grimesilt outhouse wants it. If your bags are short, buy it at an Auction House before you fly out, or use Next.",
@@ -1072,23 +1078,31 @@ do
     taxi("fly", B.at("Lanie Reed", 37.9, 30.9, 1427), "Thorium Point, Searing Gorge",
       "Fly to Thorium Point. You learned it from the Badlands; if not, ride west from the Badlands through the gorge gate."),
     accept(7728, poster, "Read the board at Thorium Point."), accept(7729, poster), accept(7701, poster),
+    accept(7722, burninate, "Master Smith Burninate wants his Fiery Flux plans back. They sit beside Overseer Maltorius, so this goes with his bounty."),
     accept(7723, hansel), accept(7724, hansel), accept(7727, hansel),
-    accept(3441, kalaran, "Kalaran Windblade stands on the ledge south of Thorium Point."),
-    finish(3441, kalaran, "Talk to Kalaran, ask about his vengeance and continue through every dialogue page before turning in."), accept(3442, kalaran),
-    along(objective(7729, sg(nil, 44.6, 35.5), "Go down into the Cauldron and kill Dark Iron Taskmasters and Slavers along the slave pens.",
-      "15 Dark Iron Taskmasters", "15 Dark Iron Slavers"), 7723, 3442, 7728),
-    along(objective(7727, sg(nil, 50.7, 35.7), "Enter the Slag Pit on the north side of the Cauldron and kill Incendosaurs in its lava pools.",
-      "20 Incendosaurs"), 7729, 7701),
-    objective(7701, sg("Overseer Maltorius", 40.8, 35.9), "Overseer Maltorius, an elite, stands deep in the Slag Pit. Bring a group for him.",
-      "Head of Overseer Maltorius"),
-    along(objective(7723, sg(nil, 36.0, 45.3), "Climb back out to the Cauldron's west rim, where Heavy War Golems patrol. Their oil counts for Kalaran too.",
-      "20 Heavy War Golems"), 7729, 3442),
-    along(objective(3442, sg(nil, 54.5, 44.9), "Kill magma elementals on the east side for Hearts of Flame. Golem oil drops from the war golems.",
-      "4 Heart of Flame", "4 Golem Oil"), 7729, 7723),
-    along(objective(7728, sg(nil, 41.2, 49.8), "The Smithing Tuyere drops from Dark Iron Steamsmiths; the spyglass from the Lookouts on the south ramp.",
-      "Smithing Tuyere", "Lookout's Spyglass"), 7729),
-    objective(7724, sg(nil, 27.3, 76.5), "Climb out of the Cauldron and hunt Greater Lava Spiders on the southwest plateaus.", "20 Greater Lava Spiders"),
-    accept(4449, outhouse, "Cross to the Grimesilt dig site in the southeast and knock on the outhouse door."),
+    accept(3441, windblade, "Velarok Windblade stands on the ledge south of Thorium Point."),
+    objective(3441, windblade, "Talk to Velarok again, ask about his vengeance and go through every dialogue page.", "Divine Retribution"),
+    finish(3441, windblade), accept(3442, windblade),
+    along(objective(7723, sg(nil, 33.0, 44.5), "Work west and south from the ledge. Heavy War Golems patrol the Cauldron's west rim; they drop Golem Oil too.",
+      "20 Heavy War Golems"), 3442, 7724),
+    along(objective(7724, sg(nil, 28.2, 64.8), "Keep heading south-west over the plateaus: Greater Lava Spiders, and fire elementals for Hearts of Flame.",
+      "20 Greater Lava Spiders"), 3442, 7723),
+    along(objective(3442, sg(nil, 30.5, 74.0), "Finish the Hearts of Flame on the elementals of the south-west lava pools, and the Golem Oil on the golems.",
+      "4 Heart of Flame", "4 Golem Oil"), 7724, 7723),
+    along(objective(7728, sg(nil, 40.1, 50.3), "Ride east to the Cauldron's south side. Dark Iron Steamsmiths carry the Smithing Tuyere; Dark Iron Lookouts the spyglass.",
+      "Smithing Tuyere", "Lookout's Spyglass"), 7723),
+    finish(3442, windblade, "Climb north to Velarok on his ledge and hand in the flame on your way to the Cauldron ramp."),
+    along(objective(7729, sg(nil, 43.3, 33.4), "Go down the ramp into the Cauldron. Kill Dark Iron Taskmasters and Slavers around the slave pens and into the Slag Pit.",
+      "15 Dark Iron Taskmasters", "15 Dark Iron Slavers"), 7728),
+    along(B.with({ path = { { 49.3, 43.7 }, { 49.6, 45.5 } } }, objective(7727, sg(nil, 51.4, 36.0),
+      "Drop onto the metal walkway and enter the Slag Pit by the cave on the Cauldron's east side. Incendosaurs fill its lava pools.",
+      "20 Incendosaurs")), 7729),
+    along(objective(7701, sg("Overseer Maltorius", 40.8, 35.9), "Follow the Slag Pit down to its lowest chamber and kill Overseer Maltorius, an elite, for his head. Clear his guards first.",
+      "Head of Overseer Maltorius"), 7722, 7729),
+    objective(7722, sg(nil, 40.5, 35.6), "With Maltorius dead, take the Secret Plans: Fiery Flux from the table beside him.",
+      "Secret Plans: Fiery Flux"),
+    action("goto", outhouse, "Leave the Slag Pit and ride south-east to the Grimesilt dig site."),
+    accept(4449, outhouse, "Knock on the outhouse door."),
     objective(4449, sg(nil, 63.3, 60.6), "Kill Dark Iron Geologists at the dig site. You also need 15 Silk Cloth from your bags or the Auction House.",
       "8 Dark Iron Geologists", "15 Silk Cloth"),
     finish(4449, outhouse),
@@ -1096,9 +1110,9 @@ do
       "Escort difficulty needs an in-game check."),
     objective(3367, sg(nil, 74.45, 19.29), "Keep Dorius alive on the walk north.", "Escort Dorius"),
     finish(3367, sg("Singed Letter", 74.45, 19.29), "Pick up the singed letter Dorius leaves behind."),
-    finish(3442, kalaran),
-    finish(7729, scrange), finish(7728, scrange), finish(7701, lolo),
-    finish(7723, hansel), finish(7724, hansel), finish(7727, hansel),
+    action("goto", lolo, "Ride west along the north of the gorge to Thorium Point."),
+    finish(7701, lolo), finish(7729, scrange), finish(7728, scrange),
+    finish(7722, burninate), finish(7723, hansel), finish(7724, hansel), finish(7727, hansel),
   })
 end
 

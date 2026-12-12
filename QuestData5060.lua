@@ -243,6 +243,7 @@ do
   local lanie = sg("Lanie Reed", 37.9, 30.9)
 
   q(7722, "What the Flux?", 50, 45)
+  B.elite(7722, "Overseer Maltorius")
   q(7723, "Curse These Fat Fingers", 49, 45)
   q(7724, "Fiery Menace!", 49, 45)
   q(7727, "Incendosaurs? Whateverosaur is More Like It", 49, 45)
@@ -292,8 +293,8 @@ do
       "4 Heart of Flame", "4 Golem Oil"), 7723, 7728),
     finish(3442, windblade), accept(3443, windblade),
     along(objective(7727, sg(nil, 45.4, 21.6), "Enter the Slag Pit on the Cauldron's north rim. Incendosaurs fill its lava pools.", "20 Incendosaurs"), 7701, 7722),
-    along(objective(7701, sg("Overseer Maltorius", 40.8, 35.8), "Overseer Maltorius stands in the lowest chamber of the Slag Pit.", "Head of Overseer Maltorius"), 7722),
-    objective(7722, sg(nil, 40.4, 35.7), "Pick up the Fiery Flux plans from the table beside Maltorius.", "Secret Plans: Fiery Flux"),
+    along(objective(7701, sg("Overseer Maltorius", 40.8, 35.8), "Kill Overseer Maltorius, an elite, in the lowest chamber of the Slag Pit. Burninate's plans lie beside him.", "Head of Overseer Maltorius"), 7722),
+    objective(7722, sg(nil, 40.4, 35.7), "With Maltorius dead, take the Secret Plans: Fiery Flux from the table beside him.", "Secret Plans: Fiery Flux"),
     along(objective(7729, sg(nil, 43.2, 35.1), "Back on the Cauldron floor, kill Taskmasters and Slavers. They drop the Thorium Plated Daggers too.",
       "15 Dark Iron Taskmasters", "15 Dark Iron Slavers"), 3443),
     along(objective(3443, sg(nil, 43.2, 35.1), "Keep fighting the Cauldron's Dark Irons until you have all eight daggers.", "8 Thorium Plated Dagger"), 7729),

@@ -321,7 +321,7 @@ do
       7701, 7722),
     along(objective(7701, sg("Overseer Maltorius", 40.8, 35.9), "Overseer Maltorius, an elite, waits in the lowest chamber of the Slag Pit.", "Head of Overseer Maltorius"),
       7722),
-    objective(7722, sg(nil, 40.5, 35.7), "The Fiery Flux plans lie on the table beside Overseer Maltorius, an elite, in the lowest chamber of the Slag Pit.", "Secret Plans: Fiery Flux"),
+    objective(7722, sg(nil, 40.5, 35.7), "With Maltorius dead, take the Secret Plans: Fiery Flux from the table beside him.", "Secret Plans: Fiery Flux"),
     along(objective(7729, sg(nil, 44.6, 35.5), "Back on the Cauldron floor, kill Taskmasters and Slavers.", "15 Dark Iron Taskmaster", "15 Dark Iron Slaver"),
       3443),
     along(objective(3443, sg(nil, 42.6, 53.6), "Dark Iron dwarves and slave workers drop Thorium Plated Daggers.", "8 Thorium Plated Dagger"), 7729),

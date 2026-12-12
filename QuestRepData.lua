@@ -150,7 +150,7 @@ both(function()
       B.objectiveAt(7728, at(nil, 40.3, 48.9, searing), "Dark Iron Steamsmiths carry the Smithing Tuyere and Dark Iron Lookouts (south of the Cauldron) the Spyglass.",
         "Smithing Tuyere", "Lookout's Spyglass"),
       B.objectiveAt(7724, at(nil, 28.0, 53.3, searing), "Greater Lava Spiders crawl the western plateaus: twenty of them.", "Greater Lava Spider"),
-      B.with({ path = slagPit }, B.objectiveAt(7722, at(nil, 40.4, 35.7, searing), "Go down into the Slag Pit and cross the bridge inside. The Secret Plans lie on the far side.", "Secret Plans: Fiery Flux")),
+      B.with({ path = slagPit }, B.objectiveAt(7722, at(nil, 40.4, 35.7, searing), "Go down into the Slag Pit and cross the bridge inside. Kill Overseer Maltorius, an elite, and take the Secret Plans from the table beside him.", "Secret Plans: Fiery Flux")),
       B.objectiveAt(7727, at(nil, 46.5, 23.7, searing), "Incendosaurs swim in the lava pools of the Slag Pit: twenty of them. Keep their Incendosaur Scales.", "Incendosaur"),
       B.finish(7723, hansel),
       B.finish(7724, hansel),
