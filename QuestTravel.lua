@@ -41,6 +41,32 @@ local function load()
   end
 end
 
+-- The flight points an open flight map shows you don't have: `seen` is its name -> state. One it
+-- leaves out that links straight to a flight point it lists as current or reachable would be
+-- reachable if you had it. (One beyond a gap, Rut'theran past Auberdine, may simply not be shown.)
+local neighbours
+function Q.flightsMissingFrom(seen)
+  load()
+  if not nodes or type(seen) ~= "table" then return {} end
+  local here
+  for name, state in pairs(seen) do
+    if state == "CURRENT" then here = byName[Q.plain(name)] end
+  end
+  local open, list = {}, {}
+  for name, state in pairs(seen) do
+    if state == "CURRENT" or state == "REACHABLE" then open[Q.plain(name)] = true end
+  end
+  if not here then return list end
+  for id, n in pairs(nodes) do
+    if n.continent == here.continent and seen[n.name] == nil then
+      for nid in pairs(neighbours(id)) do
+        if open[nodes[nid].name] then list[#list + 1] = n.name; break end
+      end
+    end
+  end
+  return list
+end
+
 -- A spot's world position: continent, then yards north and west.
 local function world(map, x, y)
   local w = map and x and y and ns.questWorld and ns.questWorld[map]
@@ -218,7 +244,7 @@ end
 
 -- Every link between flight points both ways (TaxiPath lists some one way only).
 local adjacent
-local function neighbours(id)
+neighbours = function(id)
   if not adjacent then
     adjacent = {}
     for nid, n in pairs(nodes) do

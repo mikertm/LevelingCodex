@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.38.18
+
+- **No more "Fly to" a flight path you don't have.** The game's list of your flight paths can name ones you've never learned, so a Fly step (the Searing Gorge chapter's "Fly to Thorium Point") kept saying to fly there, and the arrow offered the flight from Morgan's Vigil, while you rode there. Once you open any flight map, the Codex now trusts what it shows: a flight path it leaves out is treated as not learned, the step's tag says **Ride**, the step tells you which flight gets you closest and which way to ride, and it finishes when you reach the flight master and learn it.
+
 ## v0.38.17
 
 - **New: help a party member with their quests.** Quests > Party now lists what each Codex player in your party still needs, quest by quest, with their goals and counts ("Kobold Vermin slain: 3/10"), kept up to date as they play. Pick **Help <name>** there, or click their name in the step window, and your step window follows the step they're on, even one your route has long passed (helping a lower-level friend), with their goals under it. Your own place in the route doesn't move: Next (now "My step") or Stop helping takes you back to it, and it ends by itself when they leave the party. Both of you need this version for the goals to show.

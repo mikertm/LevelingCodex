@@ -4687,6 +4687,49 @@ function S.questFlightGap()
   check(Q.text(rut):find("goes through Auberdine, a flight path you don't have", 1, true), "and the step says so: " .. Q.text(rut))
 end
 
+-- Reported from the game (2026-12-12, an Alliance warrior at 48): the Searing Gorge chapter's
+-- "Fly to Thorium Point" step said "No flight you have reaches Thorium Point from Stormwind yet",
+-- the flight map said to ride there, and the arrow said "Fly to Thorium Point from Morgan's Vigil",
+-- though he had never been there. Forever's list of flight paths named Thorium Point as known; the
+-- flight map he opened in Stormwind didn't show it, and that one is right.
+function S.questFlightListedWrong()
+  local thorium = "Thorium Point, Searing Gorge"
+  _G.C_TaxiMap = { GetTaxiNodesForMap = function(map)
+    if map ~= 1415 then return {} end
+    return { { name = "Stormwind, Elwynn", state = 1 }, { name = "Ironforge, Dun Morogh", state = 1 },
+      { name = "Morgan's Vigil, Burning Steppes", state = 1 }, { name = thorium, state = 1 } }
+  end }
+  redridgeBrutes()
+  local Q = MOCK.ns.quests
+  local fly = { type = "fly", flight = thorium, map = 1427, x = 37.9, y = 30.9, npc = "Lanie Reed",
+    text = "Fly to Thorium Point." }
+  check(Q.knownFlight(thorium), "the client's list names Thorium Point (the report's start)")
+  walkTo(1453, 71.6, 72.3) -- the Stormwind gryphon master
+  taxiMap({ { "Stormwind, Elwynn", "CURRENT" }, { "Ironforge, Dun Morogh", "REACHABLE" },
+    { "Morgan's Vigil, Burning Steppes", "REACHABLE" } })
+  check(not Q.knownFlight(thorium) and Q.flightUnlearned(fly), "a flight path the flight map leaves out isn't yours")
+  TaxiFrame:Hide()
+  check(Q.text(fly):find("You don't have the Thorium Point flight path yet", 1, true)
+    and not Q.text(fly):find("No flight you have reaches", 1, true), "the step says to ride and learn it: " .. Q.text(fly))
+  check(MOCK.ns.questKindStyle("travel", fly).label == "Ride", "its chip says Ride, not Fly")
+  check(Q.knownFlight("Morgan's Vigil, Burning Steppes"), "the flight paths it shows stay known")
+  -- riding through the Burning Steppes, the arrow no longer offers a flight to Thorium Point
+  walkTo(1428, 80, 60)
+  local _, caption = Q.travelLeg(fly, 1428)
+  check(not (caption or ""):find("Fly to Thorium Point", 1, true), "no flight to Thorium Point: " .. tostring(caption))
+  -- the client's list is read again (a new flight path): Thorium Point stays unknown
+  MOCK.event("NEW_TAXI_PATH")
+  check(not Q.knownFlight(thorium), "the client's list doesn't bring it back")
+  -- learned at Thorium Point: the step is a flight again
+  walkTo(1427, 37.9, 30.9)
+  taxiMap({ { thorium, "CURRENT" }, { "Morgan's Vigil, Burning Steppes", "REACHABLE" } })
+  TaxiFrame:Hide()
+  check(Q.knownFlight(thorium) and not Q.flightUnlearned(fly)
+    and MOCK.ns.questKindStyle("travel", fly).label == "Fly", "learned: fly as the step says")
+  check(not (LevelingCodexCharDB.questFlightsNo or {})[thorium], "and it's no longer kept as missing")
+  _G.C_TaxiMap = nil
+end
+
 -- Questing in a zone, its own flight path is worth a longer way round than one on the road.
 function S.questFlightZone()
   redridgeBrutes(32.5, 31.5)

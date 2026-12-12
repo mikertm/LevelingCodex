@@ -139,6 +139,8 @@ function ns.questKindStyle(kind, step)
     end
     if kind == "kill" and step and (step.type == "elite" or type(step.elite) == "string") then label = "Elite" end
     if kind == "travel" and step and TRAVEL_WORD[step.type] then label = TRAVEL_WORD[step.type] end
+    -- a Fly step whose flight path you don't have yet: you ride there and learn it
+    if step and step.type == "fly" and Q and Q.flightUnlearned and Q.flightUnlearned(step) then label = "Ride" end
     return { label = label, color = style[2] }
   end
   local t = step and step.type

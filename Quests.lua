@@ -1979,11 +1979,20 @@ local function flightStore()
   return db.questFlights
 end
 
+-- Flight paths a flight map showed you don't have (the client's list of flight paths on Forever
+-- names some you never learned, 2026-12-12: Thorium Point): kept so the list can't bring them back.
+local function flightsMissing()
+  local db = ns.charDB()
+  db.questFlightsNo = db.questFlightsNo or {}
+  return db.questFlightsNo
+end
+
 local flightVersion = 0 -- bumps whenever what we know about flights changes (travel plans cache on it)
 local function rememberFlight(name, known)
   if knownFlights[name] ~= (known or nil) then flightVersion = flightVersion + 1 end
   knownFlights[name] = known or nil
   flightStore()[name] = known or nil
+  if known then flightsMissing()[name] = nil end
 end
 
 -- What QuestTravel.lua plans with: flight points you know, what a flight map you opened said
@@ -2008,6 +2017,8 @@ local function probeFlights()
         local undiscovered = node.isUndiscovered
         if undiscovered == true then
           rememberFlight(node.name, false)
+        elseif flightsMissing()[node.name] then
+          knownFlights[node.name] = nil
         elseif undiscovered == false or (undiscovered == nil and (node.state == 0 or node.state == 1)) then
           knownFlights[node.name], probeCount = true, probeCount + 1
         end
@@ -3541,9 +3552,17 @@ end
 
 function Q.learnFlights(nodes)
   flightVersion = flightVersion + 1
+  local current
   for name, state in pairs(nodes) do
-    if state == "CURRENT" then flightLinks[name] = nodes end
+    if state == "CURRENT" then flightLinks[name], current = nodes, name end
     if state == "CURRENT" or state == "REACHABLE" then rememberFlight(name, true) end
+  end
+  -- A flight map shows the flight paths you have: one it leaves out right beside a flight it
+  -- offers you don't have, whatever the client's list said (Forever listed Thorium Point to a
+  -- character who never went there, and the guide kept saying to fly to it).
+  for _, name in ipairs(current and Q.flightsMissingFrom and Q.flightsMissingFrom(nodes) or {}) do
+    rememberFlight(name, false)
+    flightsMissing()[name] = true
   end
   calcSoon()
 end
