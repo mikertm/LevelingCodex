@@ -4441,6 +4441,43 @@ function S.questTravelHearth()
   MOCK.cooldowns = nil
 end
 
+-- In game (2026-12-13) a level 49 on the Tanaris chapter stood at the Stormwind gryphon master with
+-- the arrow saying "Fly to Booty Bay: talk to the flight master, then take the boat", and Auto-fly
+-- took no flight: the flight map only knew flights toward the step, on another continent. It now
+-- takes the trip the arrow planned, to the dock.
+function S.questFlightToBoat()
+  MOCK.race, MOCK.level = "NightElf", 49
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1453, 71.6, 72.3 -- the Stormwind gryphon master
+  local ungoro
+  for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
+    if section.id == "ungoro-49" then ungoro = section end
+  end
+  S.login()
+  local Q = MOCK.ns.quests
+  Q.jump(ungoro)
+  MOCK.advance(0.5)
+  local nodes = { { "Stormwind, Elwynn", "CURRENT" }, { "Booty Bay, Stranglethorn", "REACHABLE" },
+    { "Lakeshire, Redridge", "REACHABLE" } }
+  taxiMap(nodes)
+  TaxiFrame:Hide()
+  walkTo(1453, 71.6, 72.4)
+  local to = arrowCaption():match("Fly to ([^:]+): talk to the flight master")
+  check(to and arrowSays("take the boat"), "the arrow flies toward a boat: " .. arrowCaption())
+  local index
+  for i, node in ipairs(nodes) do
+    if node[1]:match("^[^,]+") == to then index = i end
+  end
+  LevelingCodexDB.questAutoTravel = true
+  MOCK.tookTaxi = nil
+  taxiMap(nodes)
+  local mark = _G.LevelingCodexTaxiMark
+  check(mark and mark:IsShown() and questText(mark, "fly to " .. to), "the flight map names the flight to the dock")
+  check(index and MOCK.tookTaxi == index and chatHas("flying to " .. to),
+    "Auto-fly takes the flight to the dock: " .. tostring(MOCK.tookTaxi))
+  TaxiFrame:Hide()
+  LevelingCodexDB.questAutoTravel = nil
+end
+
 function S.questFlightPlan()
   redridgeBrutes()
   walkTo(1436, 56.0, 50.0) -- Westfall, 66 yd from the Sentinel Hill flight master

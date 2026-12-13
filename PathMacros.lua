@@ -2348,17 +2348,17 @@ ns.PATH_MACROS = {
         body = "#showtooltip\n/targetenemy [noharm][dead]\n/startattack [harm,nodead]\n/cast [nocombat,stance:1,harm,nodead] Charge; [nocombat,harm,nodead] Battle Stance; [combat,nostance:3,known:2458] Berserker Stance; [harm,nodead] Heroic Strike\n/cast [combat] Bloodrage",
         pad = "RT+A", kb = "1",
         tips = {
-          "From Berserker: press 1 = Battle Stance, press 2 = Charge, press 3 = back to Berserker (Tactical Mastery keeps 10 Rage), then Heroic Strike on every press.",
+          "From Berserker: press 1 = Battle Stance, press 2 = Charge, press 3 = back to Berserker (Tactical Mastery keeps 10 Rage, 25 with Improved Tactical Mastery at 60), then Heroic Strike on every press.",
           "Bloodrage rides along on the stance swap and after a Heroic Strike when it is ready. Before the level 30 Berserker quest it stays in Battle.",
           "Too close to Charge? Keep pressing: once the fight starts the next press goes Berserker. Put Fight on the same button of your Battle and Berserker bars.",
         } },
       { name = "Fight", title = "Charge dance / Bloodthirst", icon = "spell_nature_bloodlust", lo = 40, hi = 60,
-        body = "#showtooltip\n/targetenemy [noharm][dead]\n/startattack [harm,nodead]\n/cast [nocombat,stance:1,harm,nodead] Charge; [nocombat,harm,nodead] Battle Stance; [combat,nostance:3] Berserker Stance; [harm,nodead] Bloodthirst\n/cast [harm,nodead] Heroic Strike",
+        body = "#showtooltip\n/targetenemy [noharm][dead]\n/startattack [harm,nodead]\n/cast [nocombat,stance:1,harm,nodead] Charge; [nocombat,harm] Battle Stance; [combat,nostance:3] Berserker Stance; [harm,nodead] Bloodthirst\n/cast Heroic Strike\n/cast [combat] Bloodrage",
         pad = "RT+A", kb = "1",
         tips = {
           "The same Charge dance (Battle, Charge, Berserker), then Bloodthirst in combat: 45% of your Attack Power plus 30, 30 Rage, 6-second cooldown. Your strongest button.",
-          "Heroic Strike rides along after each Bloodthirst when you have 15 Rage left, which also helps your off-hand hit.",
-          "While Bloodthirst cools down the press only keeps you swinging: use Fight pack for Whirlwind in between.",
+          "Heroic Strike rides along after each Bloodthirst when you have 15 Rage left, then Bloodrage when it is ready (both off the global cooldown). Below 45 Rage the press stops after Bloodthirst.",
+          "While Bloodthirst cools down the press only keeps you swinging. In between: Whirlwind (Fight pack), Reckless and, with Rage to spare, Rage dump.",
         } },
       { name = "Fight pack", title = "Thunder Clap", icon = "spell_nature_thunderclap", lo = 6, hi = 29,
         body = "#showtooltip Thunder Clap\n/startattack [harm,nodead]\n/cast Thunder Clap",
@@ -2460,7 +2460,23 @@ ns.PATH_MACROS = {
         tips = {
           "Start of a fight: Berserker Rage (no cost, 30-second cooldown) makes you immune to fear and gives extra Rage when you are hit for 10 sec; Bloodrage adds 20 Rage over 10 sec.",
           "While Berserker Rage cools down the press stops before Bloodrage. Outside Berserker it casts only Bloodrage.",
-          "From 50 Improved Berserker Rage also gives 10 Rage at once and frees you from slows. Reckless Swings (34) is in the spellbook for 20 more Rage.",
+          "From 50 Improved Berserker Rage also gives 10 Rage at once and frees you from slows. From 34 Reckless (its own button) adds 20 more.",
+        } },
+      { name = "Reckless", title = "Reckless Swings + Bloodrage", icon = "ability_warrior_bloodfrenzy", lo = 34, hi = 60,
+        body = "#showtooltip Reckless Swings\n/startattack [harm,nodead]\n/cast [combat] Reckless Swings\n/cast [combat] Bloodrage",
+        pad = "RT+X", kb = "3",
+        tips = {
+          "Your next 4 swings give 5 extra Rage each (20 in all) for 8 sec. Costs a quarter of your base health, 15-second cooldown, any stance. Press it early in a fight while your health is above about a third.",
+          "Bloodrage rides along when it is ready (off the global cooldown). While Reckless Swings cools down the press stops before it: Rage up still has Bloodrage.",
+          "With Gore Drinker (47) the Reckless Swings and Bloodrage on this press each make your next 3 hits heal you. Takes the button Overpower had until 29.",
+        } },
+      { name = "Rage dump", title = "Heroic Strike", icon = "ability_rogue_ambush", lo = 40, hi = 60,
+        body = "#showtooltip Heroic Strike\n/targetenemy [noharm][dead]\n/startattack [harm,nodead]\n/cast [harm,nodead] Heroic Strike",
+        pad = "RT+Y", kb = "4",
+        tips = {
+          "Fight queues Heroic Strike only when Bloodthirst fires. While Bloodthirst cools down and your Rage is high (60 or more), press this to spend it on your next swing.",
+          "Heroic Strike is off the global cooldown, so it never delays Bloodthirst or Whirlwind. Keep 30 Rage for the next Bloodthirst when you can.",
+          "Takes the button Rend had until 29. Retargets after a kill, like Fight.",
         } },
       { name = "Panic", title = "Retaliation", icon = "ability_warrior_challange", lo = 20, hi = 43,
         body = "#showtooltip Retaliation\n/cast [nostance:1] Battle Stance; Retaliation",
@@ -2691,6 +2707,10 @@ do
       },
     },
     WARRIOR = {
+      -- Fury Fight 40-60 before the 2026-12-13 audit (no Bloodrage rider)
+      ["Fight"] = {
+        "#showtooltip\n/targetenemy [noharm][dead]\n/startattack [harm,nodead]\n/cast [nocombat,stance:1,harm,nodead] Charge; [nocombat,harm,nodead] Battle Stance; [combat,nostance:3] Berserker Stance; [harm,nodead] Bloodthirst\n/cast [harm,nodead] Heroic Strike",
+      },
       ["Burst"] = {
         "#showtooltip Death Wish\n/cast [combat] Death Wish\n/cast [combat] Bloodrage",
       },
