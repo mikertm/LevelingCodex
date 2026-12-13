@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.38.21
+
+- **Auto-fly takes the flight to the boat.** When your next step is across the sea, the arrow says "Fly to Booty Bay: talk to the flight master, then take the boat", but at the flight master Auto-fly took no flight and the flight map marked none. It now marks and takes the flight the arrow planned to the dock.
+
 ## v0.38.20
 
 - **Opening boxes and using potions or food no longer gets blocked.** The automatic bag clean-up checked whether your bags were open in a way that, on Forever, left the bag window marked as touched by an add-on, so right-clicking a box or a consumable could bring up "Helper Codex has been blocked from an action" and ask to disable it. It now only looks at whether the bag window is showing.

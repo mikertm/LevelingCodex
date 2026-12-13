@@ -372,8 +372,8 @@ function Q.flightGap(step)
   return gap
 end
 
-local function leg(node)
-  return { map = node.map, x = node.x, y = node.y, leg = true, type = "goto", flight = node.name }
+local function leg(node, to)
+  return { map = node.map, x = node.x, y = node.y, leg = true, type = "goto", flight = node.name, to = to }
 end
 
 -- The arrow's way to a step on your continent: nil when walking straight there is best.
@@ -407,11 +407,11 @@ function Q.travelLeg(step, map)
     if missing and missing ~= trip.to then onward = ", then ride to " .. short(missing.name) end
     local _, yards = Q.worldVector(trip.origin, map, x, y)
     if yards and yards <= Q.arrived("leg") then
-      return leg(trip.origin), Q.knownFlight(trip.origin.name) and ("Fly to " .. to .. ": talk to the flight master" .. onward)
+      return leg(trip.origin, trip.to.name), Q.knownFlight(trip.origin.name) and ("Fly to " .. to .. ": talk to the flight master" .. onward)
         or ("Learn this flight path, then fly to " .. to .. onward)
     end
     local from = short(trip.origin.name)
-    return leg(trip.origin), Q.knownFlight(trip.origin.name) and ("Fly to " .. to .. " from " .. from .. onward)
+    return leg(trip.origin, trip.to.name), Q.knownFlight(trip.origin.name) and ("Fly to " .. to .. " from " .. from .. onward)
       or ("Learn the " .. from .. " flight path, then fly to " .. to .. onward)
   end
   if cache.learn then return leg(cache.learn), "Learn the " .. short(cache.learn.name) .. " flight path on the way" end
@@ -434,6 +434,22 @@ function Q.atPlannedFlightMaster()
   if not origin then return false end
   local _, yards = Q.worldVector(origin, Q.position())
   return yards ~= nil and yards <= Q.arrived() * 2
+end
+
+-- The trip the arrow planned, when this flight map is its flight master's: a step across the sea
+-- whose arrow says "Fly to Booty Bay: talk to the flight master, then take the boat" flies to the
+-- dock (the quickest flight measures only to the step, on another continent there).
+local function plannedFlight(seen)
+  local row = Q.current()
+  local spot = row and Q.waypoint(row.step)
+  local goal = spot and Q.destination(spot, Q.position())
+  if not (type(goal) == "table" and goal.leg and goal.flight and goal.to and seen) then return end
+  local here, reach
+  for name, state in pairs(seen) do
+    if state == "CURRENT" and Q.plain(name) == Q.plain(goal.flight) then here = true end
+    if state == "REACHABLE" and Q.plain(name) == Q.plain(goal.to) then reach = true end
+  end
+  if here and reach then return goal.to end
 end
 
 -- The best flight for the current step from the flight point you stand at (by `seen`, the open
@@ -482,10 +498,12 @@ function Q.flightTarget(seen)
   local quick = quickestFlight(seen)
   if quick then return quick end
   local _, flight = arrowHub()
-  if not flight then return end
-  for name, state in pairs(seen or {}) do
-    if state == "REACHABLE" and Q.plain(name) == flight then return flight end
+  if flight then
+    for name, state in pairs(seen or {}) do
+      if state == "REACHABLE" and Q.plain(name) == flight then return flight end
+    end
   end
+  return plannedFlight(seen)
 end
 
 -- The flight map: the guide's destination lights up (its node turns yellow inside a pulsing gold
