@@ -20732,6 +20732,36 @@ function S.questStayInDesolace()
   check(sectionId() == "desolace-35", "the guide stays on Desolace at the Valley of Bones: " .. tostring(sectionId()))
 end
 
+-- In game (2026-12-13) a level 48 on the 49-50 Tanaris chapter took the Theramore ship and the guide
+-- switched to the 40-41 Dustwallow chapter, whose Mirefin heads quest was still in his log. Passing
+-- through an outleveled chapter's zone doesn't take you off the chapter you follow while it has work.
+function S.questOutleveledZonePass()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "NightElf", 48, 1437, 8.0, 58.0
+  local ungoro
+  for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
+    if section.id == "ungoro-49" then ungoro = section end
+    if section.id == "dustwallow-40" then
+      for _, step in ipairs(section.steps) do
+        if step.quest and step.quest ~= 1177 then MOCK.questDone[step.quest] = true end
+      end
+    end
+  end
+  MOCK.questLog = { { questID = 1177, isComplete = true } }
+  S.login()
+  local Q = MOCK.ns.quests
+  Q.jump(ungoro)
+  MOCK.advance(0.5)
+  local function sectionId() local row = Q.current(); return row and row.section.id end
+  check(sectionId() == "ungoro-49", "the Tanaris chapter is current: " .. tostring(sectionId()))
+  walkTo(1445, 66.0, 50.0) -- off the boat in Theramore
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.advance(1)
+  check(sectionId() == "ungoro-49", "the guide stays on Tanaris in Theramore: " .. tostring(sectionId()))
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  check(sectionId() == "ungoro-49", "and after a quest log update: " .. tostring(sectionId()))
+end
+
 -- In game the Stranglethorn guide stopped on "Turn in - Favor for Krazek" ("Give Krazek four Lesser
 -- Bloodstone Ore if you brought them") with Return to Corporal Kaleb next: nothing in the route ever
 -- sent the player for the ore. The favor now shows only while your bags hold four ore, and a turn-in
