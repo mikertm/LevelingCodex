@@ -3,6 +3,8 @@
 ## v0.38.21
 
 - **Auto-fly takes the flight to the boat.** When your next step is across the sea, the arrow says "Fly to Booty Bay: talk to the flight master, then take the boat", but at the flight master Auto-fly took no flight and the flight map marked none. It now marks and takes the flight the arrow planned to the dock.
+- **Handing in quests early brings you back to your step.** On the Un'Goro bloodpetals, a trip through Booty Bay with Stoley's message and the robot escort ready moved the guide to those hand-ins, the last steps of the Tanaris and Un'Goro chapter. Once they were done the guide treated the chapter as finished and sent you on to the next one. After hand-ins like these it now goes back to the step you were on.
+- **A chapter is only finished when all its steps are.** The guide no longer moves on to the next chapter while one of your quests still has an open step earlier in the chapter; it takes you back to that step.
 - **Fury warriors get smarter macros.**
     - New **Reckless** button (34+, the button Overpower used before 30): Reckless Swings for 20 extra Rage over your next four swings, with Bloodrage on the same press when it is ready.
     - New **Rage dump** button (40+, the button Rend used before 30): queues Heroic Strike while Bloodthirst cools down, so high Rage never goes to waste.
