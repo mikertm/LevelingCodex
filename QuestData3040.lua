@@ -66,7 +66,8 @@ end
 
 do
   local road, on = B.road, B.on
-  local menethilPier = on.wetlands(nil, 4.49, 56.66)
+  -- The Theramore ship uses the south pier (5.08, 63.40 on Forever); the north pier is the Southshore and Auberdine ship.
+  local menethilPier = on.wetlands(nil, 5.08, 63.40)
   local theramorePier = on.dustwallow(nil, 71.5, 56.3)
   local bootyPier = on.stv(nil, 25.8, 73.1)
   local ratchetPier = B.at(nil, 63.7, 38.6, M.barrens)
@@ -419,7 +420,7 @@ do
     "https://www.wowhead.com/forever/zone=400/thousand-needles",
     "Cached quest records (revision 0f7d8ad)",
   }, {
-    action("boat", on.wetlands(nil, 5.1, 63.4), "Take the Theramore ship from Menethil's south pier. Check the guide when it docks.",
+    action("boat", on.wetlands(nil, 5.08, 63.40), "Take the Theramore ship from Menethil's south pier. Check the guide when it docks.",
       { name = "Menethil Harbor - Theramore Isle", skipOn = M.dustwallow }),
     action("note", nil, "Clean out your quest log: abandon the Blackfathom Deeps, Excavation Site and City of Dalaran quests unless you still plan to run them. All three dungeons are grey or nearly so at 33.",
       { name = "Quest log", drop = { 971, 1275, 95646, 95647, 98815, 92432 } }),
@@ -1586,7 +1587,7 @@ do
       "Archbishop Benedictus, in the Cathedral of Light, wants Amnennar the Coldbringer of Razorfen Downs destroyed. Take it now if you might run the dungeon: it is only offered here."), rfd),
     accept(1260, at("Angus Stern", 51.79, 93.64, M.stormwind), "Angus Stern, by the Mage Quarter's south gate, has a letter for his brother in Theramore."),
     taxi("fly", B.at("Shellei Brondir", 9.5, 59.7, 1437), "Menethil Harbor, Wetlands", "Fly to Menethil Harbor."),
-    action("boat", on.wetlands(nil, 5.1, 63.4), "Take the Theramore ship from Menethil's south pier. Check the guide when it docks.",
+    action("boat", on.wetlands(nil, 5.08, 63.40), "Take the Theramore ship from Menethil's south pier. Check the guide when it docks.",
       { name = "Menethil Harbor - Theramore Isle", skipOn = M.dustwallow }),
     action("sethearth", janene, "Bind at the Theramore inn.", { bind = "Theramore Isle" }),
     finish(1260, stern, "Morgan Stern runs the inn's kitchen."), accept(1204, stern),
@@ -1672,7 +1673,7 @@ do
     "https://www.wowhead.com/forever/zone=15/dustwallow-marsh",
     "Cached quest records (revision 0f7d8ad)",
   }, {
-    action("boat", on.wetlands(nil, 5.1, 63.4), "Take the Theramore ship from Menethil's south pier. Check the guide when it docks.",
+    action("boat", on.wetlands(nil, 5.08, 63.40), "Take the Theramore ship from Menethil's south pier. Check the guide when it docks.",
       { name = "Menethil Harbor - Theramore Isle", skipOn = M.dustwallow }),
     taxi("getfp", dm("Baldruc", 67.5, 51.3), "Theramore, Dustwallow Marsh", "Learn the Theramore flight path from Baldruc by the docks."),
     action("sethearth", janene, "Bind at the Theramore inn.", theramore),
