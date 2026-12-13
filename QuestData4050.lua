@@ -706,6 +706,7 @@ do
   local rhapsody = hl("Rhapsody Shindigger", 26.94, 48.59)
   local fraggar = hl("Fraggar Thundermantle", 14.83, 44.57)
   local maret = hl("Farseer Maret Firetend", 14.34, 42.61)
+  local tove = hl("Tove Redstone", 11.84, 46.7)
   local gadgetzan = { bind = "Gadgetzan" }
 
   q(2944, "The Super Snapper FX", 48, 42, 2941)
@@ -717,6 +718,8 @@ do
   q(2880, "Troll Necklace Bounty", 45, 40)
   q(2877, "Skulk Rock Clean-up", 48, 40)
   q(86616, "Repurposed Totems", 48, nil, nil, true)
+  q(86620, "Fledgling Rescue", 41, 40, nil, true)
+  q(86615, "Treaty Obligations", 41, 40, nil, true)
   quest[86616].optional = true
   q(485, "Find OOX-09/HL!", 48, 43)
   quest[485].startItem = 8704
@@ -745,9 +748,12 @@ do
       { flight = "Refuge Pointe, Arathi", skipOn = M.arathi }),
     action("goto", hl(nil, 9.0, 47.0), "Ride west out of Arathi through Hillsbrad and take the pass north into the Hinterlands. Aerie Peak is just inside."),
     taxi("getfp", B.at("Guthrum Thunderfist", 11.1, 46.2, 1425), "Aerie Peak, The Hinterlands", "Learn the Aerie Peak flight path from Guthrum Thunderfist."),
-    accept(2988, talonaxe),
+    accept(86615, tove, "Tove Redstone, below the flight master, has lost the ambassador's satchel."),
+    accept(2988, talonaxe), accept(86620, talonaxe, "Talonaxe also wants his lost gryphon eggs back."),
     accept(2880, fraggar, "Fraggar wants troll necklaces. Witherbark trolls drop them; turn them in when you have five."),
     accept(2877, fraggar),
+    objective(86615, hl("Diplomatic Satchel", 13.46, 42.52), "The satchel lies inside Wildhammer Keep, just north of Fraggar.", "Diplomatic Satchel"),
+    objective(86620, hl("Lost Gryphon Egg", 17.0, 51.2), "Ride east out of Aerie Peak. The large white eggs sit beside the trees south of the road.", "6 Lost Gryphon Egg"),
     finish(1452, rhapsody, "Rhapsody waits at the small camp east of Aerie Peak with his kocktail."),
     accept(1469, rhapsody, "Rhapsody's tale goes to Brohann Caskbelly in Stormwind."),
     along(B.objectivePart(2988, 1, hl(nil, 23.1, 58.8), "Open the Witherbark cages at the troll camp south of the road.",
@@ -757,7 +763,7 @@ do
     along(B.objectivePart(2988, 3, hl(nil, 32.0, 57.3), "The third cage sits in the eastern troll camp.", "Third Witherbark Cage"), 2880),
     finish(2880, fraggar, "Back at Aerie Peak, hand Fraggar the necklaces."),
     accept(86616, maret, "For the Altar of Zul circuit, ask Maret for her totem order before riding east."),
-    finish(2988, talonaxe), accept(2989, talonaxe),
+    finish(86615, tove), finish(2988, talonaxe), finish(86620, talonaxe), accept(2989, talonaxe),
     withItem(8704, accept(485, nil, "If a troll dropped the OOX-09/HL beacon, use it.")),
     objective(2877, hl(nil, 57.7, 42.8), "Ride east to Skulk Rock and kill the oozes in and around it.", "10 Green Sludges", "10 Jade Oozes"),
     finish(485, hl("Homing Robot OOX-09/HL", 49.35, 37.66), "The robot waits north of the road near Skulk Rock."),
@@ -812,6 +818,9 @@ do
 
   q(1691, "More Wastewander Justice", 44, 40, 1690)
   q(5863, "The Dunemaul Compound", 49, 44)
+  q(97530, "Dunemaul Dues", 47, 40, nil, true)
+  q(87494, "Microcrystal Contamination", 55, 45, nil, true)
+  quest[87494].startItem = 280459
   q(2781, "WANTED: Caliph Scorpidsting", 46, 39)
   q(2875, "WANTED: Andre Firebeard", 45, 40)
   q(10, "The Scrimshank Redemption", 48, 39, 82)
@@ -849,6 +858,7 @@ do
     qdb,
   }, { "stv-50", "azshara-alt", "searing-alt" }, {
     accept(1691, bilgewhizzle),
+    accept(5863, andi, "Andi Lynn, by the bank, wants the Dunemaul ogres cleared. You pass their compound in the south."),
     accept(2781, poster, "Read the wanted poster on the wall by the inn."), accept(2875, poster),
     accept(10, fizzledowser),
     finish(3445, marvon, "Ride south to Marvon Rivetseeker's camp at the Broken Pillar."),
@@ -859,7 +869,8 @@ do
       "10 Wastewander Rogues", "10 Wastewander Assassins", "10 Wastewander Shadow Mages"),
     accept(8365, modiste, "Steamwheedle Port is just north. Haughty Modiste wants pirate hats."),
     finish(3520, yehkinya, "Yeh'kinya stands beside Haughty Modiste: hand in the screecher spirits now."),
-    accept(8366, chief), finish(2872, stoley), accept(2873, stoley),
+    accept(8366, chief), accept(97530, chief, "Security Chief Bilgewhizzle also wants a bangle back from the Dunemaul ogres."),
+    finish(2872, stoley), accept(2873, stoley),
     along(objective(8366, tn(nil, 72.2, 46.8), "Go south to Lost Rigger Cove and work through the Southsea pirates.",
       "10 Southsea Pirates", "10 Southsea Freebooters", "10 Southsea Dock Workers", "10 Southsea Swashbucklers"), 8365, 2873, 2875),
     along(objective(8365, tn(nil, 72.2, 46.8), "Every pirate there can drop a hat.", "20 Southsea Pirate Hat"), 8366, 2873),
@@ -867,26 +878,27 @@ do
     objective(2875, tn("Andre Firebeard", 73.4, 47.1), "Andre Firebeard holds the upper deck of the ship at the cove's mouth.", "Firebeard's Head"),
     withItem(9250, accept(2876, nil, "If a pirate dropped a ship schedule, read it.")),
     objective(3161, tn(nil, 47.8, 64.8), "Go southwest to the Gahz'ridian ruins and dig up ornaments with Marvon's detector.", "30 Gahz'ridian Ornament"),
+    along(objective(5863, tn(nil, 42.6, 55.1), "Go north to the Dunemaul Compound. Clear Brutes and Enforcers, then Gor'marok in the middle.",
+      "10 Dunemaul Brutes", "10 Dunemaul Enforcers", "Gor'marok the Ravager"), 97530),
+    along(objective(97530, tn(nil, 40.4, 54.8), "Any Dunemaul ogre can drop the polished bangle.", "Brilliantly Polished Bangle"), 5863),
     objective(10, tn(nil, 56.0, 71.2), "Find Scrimshank's surveying gear in the silithid tunnels to the southeast.", "Scrimshank's Surveying Gear"),
     withItem(8623, accept(351, tn("Homing Robot OOX-17/TN", 60.23, 64.72), "If a silithid dropped the OOX-17/TN beacon, use it and find the robot.")),
     finish(351, tn("Homing Robot OOX-17/TN", 60.23, 64.72)),
     note(accept(648, tn("Homing Robot OOX-17/TN", 60.23, 64.72), "Escort OOX-17/TN north to Steamwheedle Port."),
       "Escort route needs an in-game check."),
     objective(648, tn(nil, 67.0, 23.1), "Stay with the robot until it reaches the port.", "Escort OOX-17/TN"),
-    finish(8366, chief), finish(2875, chief), finish(2876, chief),
+    finish(8366, chief), finish(2875, chief), finish(2876, chief), finish(97530, chief),
     finish(2873, stoley), accept(2874, stoley, "Stoley sends word back to MacKinley in Booty Bay. Keep it for 50."),
     finish(8365, modiste),
     action("hearth", fizzgrimble, "Hearth back to Gadgetzan.", gadgetzan),
     finish(1691, bilgewhizzle), finish(2781, bilgewhizzle),
     finish(10, fizzledowser), accept(110, fizzledowser), finish(110, pestlezugg), accept(113, pestlezugg),
     finish(113, fizzledowser), accept(162, fizzledowser, "Fizzledowser's report goes to Darnassus. Keep it for later."),
-    accept(5863, andi, "Andi Lynn, by the bank, wants the Dunemaul ogres cleared."),
+    finish(5863, andi),
     accept(2605, marin, "Find Marin Noggenfogger in southeast Gadgetzan. He wants a dew gland."),
     accept(3362, tranrek),
     finish(3161, marvon, "Ride back south to Marvon with the ornaments."),
-    along(objective(5863, tn(nil, 42.6, 55.1), "Go west to the Dunemaul Compound. Clear Brutes and Enforcers, then Gor'marok in the middle.",
-      "10 Dunemaul Brutes", "10 Dunemaul Enforcers", "Gor'marok the Ravager"), 3362),
-    along(objective(3362, tn(nil, 30.5, 66.1), "Continue southwest into Thistleshrub Valley and kill the Thistleshrubs.",
+    along(objective(3362, tn(nil, 30.5, 66.1), "Ride southwest past the Dunemaul Compound into Thistleshrub Valley and kill the Thistleshrubs.",
       "8 Gnarled Thistleshrubs", "8 Thistleshrub Rootshapers"), 2605),
     along(objective(2605, tn(nil, 30.5, 66.1), "Dew Collectors in the valley drop the dew gland.", "Laden Dew Gland"), 3362),
     action("goto", ug(nil, 70.0, 80.0), "Take the ramp west out of Tanaris down into Un'Goro Crater."),
@@ -897,7 +909,8 @@ do
     objective(4290, ug(nil, 68.7, 56.7), "Find the threshadon carcass on the east shore and take a piece.", "Piece of Threshadon Carcass"),
     finish(4290, torwa, "Ride back south to Torwa with the carcass."), accept(4291, torwa),
     objective(4291, ug(nil, 63.2, 77.4), "Kill the Lar'korwi mates west of Torwa for their pheromone glands.", "2 Ravasaur Pheromone Gland"),
-    finish(4291, torwa),
+    withItem(280459, accept(87494, nil, "If a ravasaur dropped a Crystal Infused Scale, use it.")),
+    finish(4291, torwa), finish(87494, torwa),
     withItem(11116, accept(3884, nil, "If a crater beast dropped a mangled journal, read it.")),
     action("goto", linken, "Ride north along the east side of the crater to Marshal's Refuge."),
     finish(3845, linken, "Give Linken his things."), accept(3908, linken),
@@ -907,7 +920,7 @@ do
     finish(4141, muigin), accept(4142, muigin, "Muigin's next errand is in Feralas. Keep it for later."),
     action("hearth", fizzgrimble, "Hearth back to Gadgetzan.", gadgetzan),
     finish(2605, marin), accept(2606, marin), finish(2606, sprinkle), accept(2641, sprinkle),
-    finish(5863, andi), finish(3362, tranrek),
+    finish(3362, tranrek),
     taxi("fly", B.at("Bragok", 63.1, 37.2, 1413), "Ratchet, The Barrens", "Fly to Ratchet for the boat to Booty Bay."),
     action("boat", at(nil, 63.7, 38.6, M.barrens), "Take the boat from Ratchet to Booty Bay. Check the guide for the deliveries when it docks.",
       { name = "Ratchet - Booty Bay", skipOn = M.stv }),
@@ -1122,12 +1135,14 @@ do
   local drazial = bl("Bloodmage Drazial", 50.55, 14.2)
   local lynnore = bl("Bloodmage Lynnore", 50.64, 14.3)
   local thadius = bl("Thadius Grimshade", 66.9, 19.47)
+  local bernie = bl("Bernie Heisten", 63.51, 17.01)
 
   q(2581, "Snickerfang Jowls", 50, 45)
   q(2583, "A Boar's Vitality", 50, 45)
   q(2585, "The Decisive Striker", 50, 45)
   q(2601, "The Basilisk's Bite", 50, 45)
   q(2603, "Vulture's Vigor", 50, 45)
+  q(87295, "Deflective Surface", 52, 46, nil, true)
 
   alternate("blasted-lands-47", "Blasted Lands: The Bloodmages' Collections", M.blasted, 47, 50, {
     "https://bindonforever.com/zones/blasted-lands",
@@ -1140,6 +1155,7 @@ do
     taxi("fly", B.at("Alexandra Constantine", 65.5, 24.3, 1419), "Nethergarde Keep, Blasted Lands", "Fly to Nethergarde Keep."),
     B.optional(finish(2990, thadius,
       "If you carry Talonaxe's errand, Thadius Grimshade is in the keep's tower. His Zul'Farrak task comes next in the Zul'Farrak guide.")),
+    accept(87295, bernie, "Bernie Heisten, inside the keep's inn, wants basilisk scales for a shield."),
     accept(2581, drazial, "The Bloodmages Drazial and Lynnore camp west of Nethergarde on the edge of the Dreadmaul hills."),
     accept(2583, drazial), accept(2585, drazial), accept(2601, lynnore), accept(2603, lynnore),
     along(objective(2581, bl(nil, 46.7, 20.6), "Starving Snickerfangs roam just south of the camp. Collect jowls, and gather the other parts as you go.",
@@ -1149,10 +1165,12 @@ do
     along(objective(2583, bl(nil, 59.7, 28.3), "Go east to the Grunters and Ashmane Boars for lungs.", "3 Blasted Boar Lung", "2 Scorpok Pincer",
       "Basilisk Brain"), 2601, 2603),
     along(objective(2601, bl(nil, 61.3, 28.1), "Redstone Basilisks share those hills. Collect their brains.", "10 Basilisk Brain", "2 Vulture Gizzard"),
-      2583, 2603),
+      2583, 2603, 87295),
+    along(objective(87295, bl(nil, 54.4, 29.8), "The same Redstone Basilisks drop the scales Bernie wants.", "10 Redstone Basilisk Scale"), 2601),
     along(objective(2603, bl(nil, 60.0, 35.9), "Spiteflayer vultures circle farther south. Take their gizzards and any extra parts for the second round.",
       "10 Vulture Gizzard", "2 Snickerfang Jowl"), 2601),
     action("goto", drazial, "Ride back north to the Bloodmages' camp."),
     finish(2581, drazial), finish(2583, drazial), finish(2585, drazial), finish(2601, lynnore), finish(2603, lynnore),
+    finish(87295, bernie, "Ride back east to Nethergarde: Bernie is in the inn, and the flight master is on the wall."),
   })
 end

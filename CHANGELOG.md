@@ -5,6 +5,13 @@
 - **Searing Gorge (Thorium Point, 45-50) without the back and forth.** The chapter used to send you down into the Cauldron, up to the Slag Pit, back out to the west rim, across to the east side, back to the south ramp and only then out to the south-west spiders. It now runs in one loop: the golems, spiders and fire elementals on the west and south-west plateaus together, the stolen tools on the Cauldron's south side, the flame handed in to Velarok Windblade on the way past his ledge, then the Cauldron floor and the whole Slag Pit in one visit, then the dig site, the escort and Thorium Point once at the end. The arrow now leads you onto the walkway and into the Slag Pit's cave.
 - **What the Flux? is in the Searing Gorge chapter.** Pick it up from Master Smith Burninate at Thorium Point with the other jobs. Its step now says plainly to kill Overseer Maltorius, an elite, and take the plans from the table beside him, and like his bounty it asks first whether you want to take on an elite quest.
 - **Velarok Windblade is called by his Forever name** in the Alliance Searing Gorge chapter (it said Kalaran), so the target button finds him.
+- **The Alliance 48-55 chapters now include the Forever quests they left out, placed where you already go:**
+    - Hinterlands: Fledgling Rescue (gryphon eggs just east of Aerie Peak) and Treaty Obligations (the satchel in Wildhammer Keep, beside the trolls you already clear).
+    - Tanaris: Dunemaul Dues. The Dunemaul Compound is now done on the southern loop, between the Gahz'ridian ruins and the silithid tunnels, so the bangle goes back to Steamwheedle Port with the pirate quests instead of needing a second trip. Andi Lynn's ogre quest is picked up on your first Gadgetzan visit for this.
+    - Un'Goro: Microcrystal Contamination (from a ravasaur's scale, handed in to Torwa with the Lar'korwi glands) and, on the second visit, Uncanny Crystal next to Torwa.
+    - Blasted Lands: Deflective Surface, basilisk scales for Bernie Heisten in Nethergarde, in both Blasted Lands chapters.
+    - Felwood: A Sampling of Putrescence (bears and wolves beside the Deadwood camps) and Stag Lord's Bauble (the sunken statue on the way north, handed in at Talonbranch Glade).
+    - Azshara: Making Contact, Slithering Looters and Highborne Tablets for Saria Fairmoon on the Shattered Strand, done between Kim'jael's two visits. Lady Sesspira, who carries the hoard's key, is a rare, not an elite.
 
 ## v0.38.18
 

@@ -340,6 +340,7 @@ do
   local bl = on.blasted
   local lynnore = bl("Bloodmage Lynnore", 50.64, 14.3)
   local drazial = bl("Bloodmage Drazial", 50.55, 14.2)
+  local bernie = bl("Bernie Heisten", 63.51, 17.01)
   local hero = on.swamp("Fallen Hero of the Horde", 34.29, 66.14)
   local oralius = on.steppes("Oralius", 84.6, 68.7)
 
@@ -353,6 +354,7 @@ do
   q(3501, "Everything Counts In Large Amounts", 55, 45)
   q(2521, "To Serve Kum'isha", 55, 45)
   q(3823, "Extinguish the Firegut", 52, 48)
+  q(87295, "Deflective Surface", 52, 46, nil, true)
 
   chapter("blasted-51", "Blasted Lands: The Bloodmages", M.blasted, 51, 51, {
     "https://www.wowhead.com/forever/zone=4/blasted-lands",
@@ -363,17 +365,20 @@ do
       { items = { { 8391, 5 }, { 8392, 6 }, { 8393, 6 }, { 8394, 11 }, { 8396, 14 } }, name = "Bloodmage parts" }),
     taxi("fly", B.at("Alexandra Constantine", 65.5, 24.3, 1419), NETHERGARDE, "Fly to Nethergarde Keep."),
     accept(2783, bl("Ambassador Ardalan", 67.57, 19.29), "Ambassador Ardalan stands in the Nethergarde courtyard."),
+    accept(87295, bernie, "Bernie Heisten, inside the keep's inn, wants basilisk scales for a shield."),
     finish(2783, hero, "Ride north out of the keep to the border with the Swamp of Sorrows. The Fallen Hero kneels by the road."),
     accept(2801, hero), objective(2801, hero, "Talk to the Fallen Hero and continue through every dialogue page until his story is complete.", "A Tale of Sorrow"), finish(2801, hero),
     accept(2601, lynnore, "The two bloodmages camp on the ridge west of Nethergarde. Take all their requests: each one needs a mix of parts."),
     accept(2603, lynnore), accept(2585, drazial), accept(2583, drazial), accept(2581, drazial),
     action("note", bl(nil, 62.5, 28.0), "Hunt basilisks, vultures, scorpoks, boars and Snickerfang hyenas through the valleys south of the keep. Hand in to the bloodmages whenever a recipe is ready.",
       { name = "Blasted Lands hunt" }),
+    objective(87295, bl(nil, 54.4, 29.8), "Take the scales from the same Redstone Basilisks that give the brains.", "10 Redstone Basilisk Scale"),
     finish(2601, lynnore), finish(2603, lynnore), finish(2585, drazial), finish(2583, drazial), finish(2581, drazial),
     B.ifItems({ { 10593, 1 } }, optional(accept(3501, bl("Kum'isha the Collector", 51.98, 35.65), "You carry a Draenethyst fragment from the Dreadmaul ogres: Kum'isha, near the Dark Portal, pays for it."))),
     B.ifReady(optional(finish(3501, bl("Kum'isha the Collector", 51.98, 35.65)))),
     B.ifItems({ { 8244, 1 } }, optional(accept(2521, bl("Kum'isha the Collector", 51.98, 35.65), "You carry a Flawless Draenethyst Sphere: Kum'isha takes it too."))),
     B.ifReady(optional(finish(2521, bl("Kum'isha the Collector", 51.98, 35.65)))),
+    finish(87295, bernie, "Back in Nethergarde, give Bernie his scales before you fly."),
     taxi("fly", B.at("Ariena Stormfeather", 25.5, 59.3, 1433), LAKESHIRE, "Fly to Lakeshire."),
     action("goto", on.steppes(nil, 77.5, 68.0), "Take the north road out of Redridge into the Burning Steppes."),
     accept(3823, oralius, "Oralius camps at Morgan's Vigil, on the cliff just inside the Steppes."),
@@ -480,6 +485,7 @@ do
   local taronn = fw("Taronn Redfeather", 50.89, 81.62)
   local eridan = fw("Eridan Bluewind", 51.35, 81.51)
   local auberdine = { bind = "Auberdine" }
+  local kelek = fw("Kelek Skykeeper", 51.14, 81.75)
   local shaussiy = at("Innkeeper Shaussiy", 37.0, 44.1, M.darkshore)
   local caylais = at("Caylais Moonfeather", 36.3, 45.6, M.darkshore)
 
@@ -518,6 +524,8 @@ do
   q(7065, "Corruption of Earth and Seed", 51, 45)
   q(7041, "Vyletongue Corruption", 47, 41)
   q(7028, "Twisted Evils", 47, 41)
+  q(86577, "A Sampling of Putrescence", 55, 48, nil, true)
+  q(86611, "Stag Lord's Bauble", 55, 48, nil, true)
 
   chapter("felwood-52", "Felwood: Emerald Sanctuary and Jaedenar", M.felwood, 52, 52, {
     "https://www.wowhead.com/forever/zone=361/felwood",
@@ -561,9 +569,12 @@ do
     finish(88807, truesong), finish(89013, berdun),
     action("goto", fw(nil, 54.1, 86.8), "Ride west into Ashenvale and take the north road into Felwood. The Emerald Sanctuary is just off the road."),
     accept(4101, arathandris), accept(8460, grazle, "Grazle, a Timbermaw furbolg, stands beside the sanctuary."),
-    objective(8460, fw(nil, 48.2, 93.8), "Kill Deadwood furbolgs in the camps south-west of the sanctuary.",
-      "6 Deadwood Warriors", "6 Deadwood Pathfinders", "6 Deadwood Gardeners"),
-    finish(8460, grazle), accept(8462, grazle),
+    accept(86577, kelek, "Kelek Skykeeper, at the sanctuary, wants organs from the tainted bears and wolves."),
+    along(objective(8460, fw(nil, 48.2, 93.8), "Kill Deadwood furbolgs in the camps south-west of the sanctuary.",
+      "6 Deadwood Warriors", "6 Deadwood Pathfinders", "6 Deadwood Gardeners"), 86577),
+    along(objective(86577, fw(nil, 45.3, 77.8), "Angerclaw bears and Felpaw wolves roam the woods west of the sanctuary. Take their organs.",
+      "8 Putrescent Bear Organs", "10 Putrescent Wolf Organs"), 8460),
+    finish(8460, grazle), accept(8462, grazle), finish(86577, kelek),
     accept(5155, greta), accept(5156, taronn), accept(4421, eridan),
     note(B.objectivePart(4512, 1, fw(nil, 41.0, 67.1), "On the way west, kill Cursed Oozes in the marsh east of Shadow Hold and fill Laris's jars from them.",
       "6 Filled Cursed Ooze Jar"), "How the jars fill (on the ooze or its corpse) is not in the data; check in game."),
@@ -576,6 +587,7 @@ do
     withItem(12922, objective(5157, fw(nil, 35.2, 59.8), "Fill the Empty Canteen at the moonwell in the middle of Jaedenar.", "Corrupt Moonwell Water")),
     B.objectivePart(4512, 2, fw(nil, 40.9, 55.7), "Ride north-east out of Jaedenar. Tainted Oozes creep through the woods toward Shatter Scar Vale: fill the other jars from them.",
       "6 Filled Tainted Ooze Jar"),
+    accept(86611, fw("Statue of Malorne", 42.10, 47.28), "On the way north, dive into the pool and touch the sunken Statue of Malorne."),
     objective(5156, fw(nil, 41.5, 43.0), "Go north to Shatter Scar Vale for Entropic Beasts and Horrors, and look at the fel craters.",
       "2 Entropic Beasts", "2 Entropic Horrors"),
     withItem(11668, accept(939, fw(nil, 39.0, 22.3), "Xavaric drops his flute. Use it from your bags.")),
@@ -584,6 +596,7 @@ do
     along(objective(939, fw(nil, 39.0, 22.3), "Jadefire satyrs also drop Felbind samples.", "5 Jadefire Felbind"), 4906),
     objective(4101, fw(nil, 57.3, 17.8), "East of the road, kill Warpwood treants at Irontree Woods for Blood Amber.", "15 Blood Amber"),
     taxi("getfp", fw("Mishellena", 62.5, 24.2), TALONBRANCH, "Learn the Talonbranch Glade flight path."),
+    finish(86611, fw("Golhine the Hooded", 61.93, 24.54), "Golhine the Hooded stands beside the flight master. Give him the bauble."),
     finish(8462, fw("Nafien", 64.77, 8.13), "Follow the road north to Nafien at the Timbermaw Hold tunnel."),
     accept(8461, fw("Nafien", 64.77, 8.13), "Nafien also wants the Deadwood camp beside the tunnel cleared."),
     note(objective(8461, fw(nil, 62.6, 10.1), "Clear the Deadwood furbolg camp next to the tunnel. They are a level or two above you: pull them one at a time.",
@@ -695,6 +708,10 @@ do
   q(3444, "The Stone Circle", 51, 46, 3445)
   q(88809, "Preserving Eldarath", 52, 45, nil, true)
   q(88812, "Reclaiming Ravencrest", 55, 47, nil, true)
+  q(88821, "Making Contact", 51, 47, 88807, true)
+  q(88917, "Slithering Looters", 52, 47, 88821, true)
+  q(88884, "Highborne Tablets", 52, 47, 88917, true)
+  local saria = az("Saria Fairmoon", 50.56, 42.71)
 
   chapter("azshara-53", "Azshara: Kim'jael and the Runes", M.azshara, 53, 53, {
     "https://www.wowhead.com/forever/zone=16/azshara",
@@ -707,18 +724,30 @@ do
     taxi("fly", B.at(nil, 11.9, 77.5, 1447), TALRENDIS, "Fly to Talrendis Point."),
     B.optional(accept(88809, truesong, "Commander Truesong needs the relics and the head of the naga captain in Eldarath.")),
     B.optional(accept(88812, truesong, "Take Truesong's ward if you plan to visit Ravencrest Monument on the southern peninsula.")),
+    accept(88821, truesong, "Truesong also wants word from a night elf scout last seen on the Shattered Strand."),
     accept(3601, kimjael, "Kim'jael, a goblin, stands on the cliff above the Thalassian camp in northern Azshara."),
     objective(3601, az(nil, 56.6, 28.4), "Search the Thalassian Base Camp below him for his four lost items. The naga guards hit hard in pairs.",
       "Kim'Jael's Compass", "Kim'Jael's Scope", "Kim'Jael's Stuffed Chicken", "Kim'Jael's Wizzlegoober"),
     finish(3601, kimjael), accept(5534, kimjael),
-    withItem(10445, objective(3449, az(nil, 42.3, 64.1), "Ride south to the Ruins of Eldarath. Use Tymor's Drawing Kit at each of the four rune stones.",
-      "Rubbing: Rune of Beth'Amara", "Rubbing: Rune of Jin'yael", "Rubbing: Rune of Markri", "Rubbing: Rune of Sael'hai")),
-    objective(5534, az(nil, 46.0, 52.8), "Spitelash Myrmidons and Sirens in the same ruins carry Some Rune.", "Some Rune"),
+    finish(88821, saria, "Ride south and carefully down the cliff to Saria Fairmoon on the Shattered Strand."),
+    accept(88917, saria, "Saria wants the Staff of Archmage Selwyn back from a naga in the Ruins of Eldarath."),
+    objective(5534, az(nil, 46.0, 52.8), "Ride south-west into the Ruins of Eldarath. Spitelash Myrmidons and Sirens carry Some Rune.", "Some Rune"),
     B.optional(B.objectivePart(88809, 1, az(nil, 45.95, 53.46),
       "Loot Eldarath Relics from Spitelash Serpent Guards, Sirens and Myrmidons.", "12 Eldarath Relic")),
+    withItem(10445, objective(3449, az(nil, 42.3, 64.1), "Use Tymor's Drawing Kit at each of the four rune stones in the southern ruins.",
+      "Rubbing: Rune of Beth'Amara", "Rubbing: Rune of Jin'yael", "Rubbing: Rune of Markri", "Rubbing: Rune of Sael'hai")),
     B.optional(B.objectivePart(88809, 2, az("Lord Sarthiss", 37.10, 56.70),
       "Look for Lord Sarthiss patrolling the western ruins. Kill him and loot his head.", "Lord Sarthiss' Head")),
-    finish(5534, kimjael),
+    action("collect", az("Lady Sesspira", 36.8, 51.0), "Lady Sesspira, a rare naga, walks the north-west ruins. Kill her for her key.",
+      { item = 238345, name = "Lady Sesspira's Key", forQuest = 88917 }),
+    objective(88917, az("Sesspira's Hoard", 41.0, 50.57), "Open Sesspira's Hoard inside the ruined building and take the staff.", "Staff of Archmage Selwyn"),
+    finish(88917, saria, "Ride back north-east to Saria."),
+    accept(88884, saria, "Saria now wants three Highborne tablets from the ruins south of her."),
+    B.objectivePart(88884, 1, az("Highborne Tablet", 49.17, 49.6), "The first tablet lies in the ruins just south of Saria.", "Tablet of Creation"),
+    B.objectivePart(88884, 2, az("Highborne Tablet", 48.85, 55.2), "The second tablet is a little farther south.", "Tablet of Manipulation"),
+    B.objectivePart(88884, 3, az("Highborne Tablet", 50.0, 63.79), "The third tablet is at the southern end of the ruins.", "Tablet of Power"),
+    finish(88884, saria),
+    finish(5534, kimjael, "Ride north up the cliff path to Kim'jael."),
     action("grind", az(nil, 56.6, 28.4), "Kill naga and satyrs on the way back if you are short of level 54.", { level = 54 }),
     B.optional(withItem(238449, B.objectivePart(88812, 3, az(nil, 66.04, 76.94), "Use the Nullifying Ward at the first power stone.", "First Power Stone"))),
     B.optional(withItem(238449, B.objectivePart(88812, 4, az(nil, 70.57, 81.35), "Use the ward at the second power stone.", "Second Power Stone"))),
@@ -773,6 +802,7 @@ do
   q(4245, "Chasing A-Me 01", 53, 48, 4244)
   q(4291, "The Scent of Lar'korwi", 53, 48, 4290)
   q(4292, "The Bait for Lar'korwi", 56, 48, 4291)
+  q(87492, "Uncanny Crystal", 55, 50, nil, true)
   q(974, "Finding the Source", 55, 51)
   q(980, "The New Springs", 55, 51, 974)
   q(3884, "Williden's Journal", 50, 48)
@@ -816,8 +846,10 @@ do
       "12 Super Sticky Tar"),
     along(objective(3881, ug("Crate of Foodstuffs", 68.54, 36.54), "Ride east to the small camp of crates and search it for the Crate of Foodstuffs.", "Crate of Foodstuffs"), 3882),
     accept(4292, torwa, "Ride south to Torwa Pathfinder at the crater's south-east entrance. He gives you a pouch that calls Lar'korwi."),
+    accept(87492, torwa, "Torwa also wants a damaged crystal looked at."),
+    objective(87492, ug("Damaged Blue Crystal", 66.19, 75.16), "The damaged blue crystal sits just west of Torwa. Take a piece.", "Damaged Blue Crystal"),
     withItem(11568, objective(4292, ug("Lar'korwi", 79.9, 49.9), "At the flat rock among the bones behind the Eastern Crystal Pylon, open Torwa's Pouch. Use the Preserved Threshadon Meat first, then the Preserved Pheromone Mixture to summon Lar'korwi. Kill him and loot his head.", "Lar'korwi's Head")),
-    finish(4292, torwa, "Take the head back to Torwa."),
+    finish(4292, torwa, "Take the head back to Torwa."), finish(87492, torwa),
     along(objective(4501, ug(nil, 44.3, 90.4), "Kill Pterrordaxes on the southern plains.", "10 Pterrordax", "15 Frenzied Pterrordax"), 4503, 3882),
     along(withItem(11132, objective(3883, ug("Gorishi Hive Hatchery", 48.69, 85.32),
       "Ride into the Gorishi hive. Use the Scraping Vial in a hatchery chamber, where the larval spawns hang.", "Hive Wall Sample")), 4496),
