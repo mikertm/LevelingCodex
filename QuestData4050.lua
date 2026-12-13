@@ -843,6 +843,8 @@ do
   q(3362, "Thistleshrub Valley", 50, 45)
   q(4290, "The Fare of Lar'korwi", 53, 48)
   q(4291, "The Scent of Lar'korwi", 53, 48, 4290)
+  q(4292, "The Bait for Lar'korwi", 56, 48, 4291)
+  q(4289, "The Apes of Un'Goro", 55, 47)
   q(3844, "It's a Secret to Everybody", 52, 47)
   q(3845, "It's a Secret to Everybody", 52, 47, 3844)
   q(3908, "It's a Secret to Everybody", 52, 47, 3845)
@@ -911,12 +913,14 @@ do
     objective(4291, ug(nil, 63.2, 77.4), "Kill the Lar'korwi mates west of Torwa for their pheromone glands.", "2 Ravasaur Pheromone Gland"),
     withItem(280459, accept(87494, nil, "If a ravasaur dropped a Crystal Infused Scale, use it.")),
     finish(4291, torwa), finish(87494, torwa),
+    accept(4292, torwa, "Torwa's next task calls Lar'korwi himself, a level 56 beast. Keep the pouch: you summon him on your next Un'Goro visit."),
+    accept(4289, torwa, "Torwa also wants gorilla pelts. The gorillas live in the north-east: you hunt them on your next visit too."),
     withItem(11116, accept(3884, nil, "If a crater beast dropped a mangled journal, read it.")),
     action("goto", linken, "Ride north along the east side of the crater to Marshal's Refuge."),
     finish(3845, linken, "Give Linken his things."), accept(3908, linken),
     finish(3884, williden), accept(4141, muigin),
     taxi("getfp", ug("Gryfe", 45.2, 5.8), "Marshal's Refuge, Un'Goro Crater", "Learn the Marshal's Refuge flight path."),
-    objective(4141, ug(nil, 67.6, 32.6), "Go east to the Bloodpetal hills and pick bloodpetals from the plants you kill.", "15 Bloodpetal"),
+    objective(4141, ug(nil, 56.3, 16.5), "Ride east along the north wall to the Bloodpetal Flayers and pick bloodpetals from the plants you kill.", "15 Bloodpetal"),
     finish(4141, muigin), accept(4142, muigin, "Muigin's next errand is in Feralas. Keep it for later."),
     action("hearth", fizzgrimble, "Hearth back to Gadgetzan.", gadgetzan),
     finish(2605, marin), accept(2606, marin), finish(2606, sprinkle), accept(2641, sprinkle),

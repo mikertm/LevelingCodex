@@ -12,6 +12,10 @@
     - Blasted Lands: Deflective Surface, basilisk scales for Bernie Heisten in Nethergarde, in both Blasted Lands chapters.
     - Felwood: A Sampling of Putrescence (bears and wolves beside the Deadwood camps) and Stag Lord's Bauble (the sunken statue on the way north, handed in at Talonbranch Glade).
     - Azshara: Making Contact, Slithering Looters and Highborne Tablets for Saria Fairmoon on the Shattered Strand, done between Kim'jael's two visits. Lady Sesspira, who carries the hoard's key, is a rare, not an elite.
+- **Un'Goro Crater, both Alliance chapters, with less back and forth:**
+    - First visit (49): Muigin's bloodpetals now come from the Bloodpetal Flayers just east of Marshal's Refuge instead of the far side of the crater and back. Torwa now also gives you The Bait for Lar'korwi and The Apes of Un'Goro to carry to your next visit.
+    - Second visit (53): the tar pits are done beside Karna before you ride east, and the gorilla pelts are taken right next to A-Me 01. From there the chapter runs south down the east side in one go (the foodstuffs crate, Lar'korwi at the Eastern Pylon, Torwa), then west along the south (the hive, the pterrordaxes, the diemetradons, the research crate) to Krakle and Fire Plume Ridge. Before, it went back and forth between Torwa and Lar'korwi and between Krakle and the south-west.
+    - The New Frontier is given by Herald Moonstalker, who walks a long loop through Darnassus. The step pointed at a notice board near the bank; the arrow now leads to the nearest stretch of his path.
 
 ## v0.38.18
 

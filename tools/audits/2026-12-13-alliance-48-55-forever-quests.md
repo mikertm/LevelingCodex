@@ -42,3 +42,30 @@ already says to click the crate and then the Termite Barrel, so it stays.
   "Damaged Blue Crystal", "Staff of Archmage Selwyn", the three tablets.
 - Whether Making Contact really needs Slay the Spitelash (QuestieDB says so, unconfirmed).
 - Sesspira's key: the collect step finishes once Lady Sesspira's Key (238345) is in your bags.
+
+## Un'Goro pass (same day, Michael: "audit the ungoro ones now")
+
+ungoro-49:
+- 4141 Muigin and Larion: objective moved from 67.6,32.6 (Lashers/Threshers, a ~2,100 yd round trip from
+  the refuge) to the Bloodpetal Flayer cluster at 56.3,16.5 (quest database: 8 spawns, level 51-52;
+  every Bloodpetal mob drops the petals per QuestMobData). Walk 21,546 -> 20,422 yd.
+- 4292 The Bait for Lar'korwi (min 48) and 4289 The Apes of Un'Goro (min 47) are now accepted at Torwa
+  after 4291 and carried to ungoro-53 (the reference guide does the same).
+
+ungoro-53 (walk 14,909 -> 13,635 yd with the gorillas added):
+- Order: refuge pickups, tar pits (46.6,17) before A-Me, gorilla pelts at 66.1,16.1 beside A-Me (all three
+  gorilla kinds share that cluster), the optional Mithril Casing escort, the foodstuffs crate, Lar'korwi
+  (79.9,49.9), Torwa (4292, 4289 in; 87492 crystal 203 yd west and back), hive, pterrordaxes,
+  diemetradons, research crate, Krakle, Fire Plume Ridge, Ringo escort to the refuge.
+- 1047 The New Frontier: giver is Herald Moonstalker (NPC 10878, quest database startedBy), who walks a loop;
+  the step had "Darnassus notice" at 61.6,40.6. Now a `points` loop with nearest = true.
+- Left out: 4301 The Mighty U'cha (needs 4289 turned in at Torwa first, then a second trip to the north-east
+  cave), 4284 Crystals of Power and the pylons (quest log space, as decided 2026-11-10).
+- Elites: none of Lar'korwi, U'cha or the gorillas has an elite/rare record in QuestDangerData.
+
+Tanaris half of ungoro-49 (Michael asked about it from Marvon's step): checked loop by loop. Gadgetzan ->
+Marvon -> Caliph -> Wastewander camps -> Steamwheedle Port -> Lost Rigger Cove -> Gahz'ridian -> Dunemaul
+(moved here today) -> silithid tunnels -> OOX escort to the port -> hearth. The two port visits are forced (the
+pirate quests are given there, the OOX escort ends there). Handing Gahz'ridian in to Marvon during the
+southern loop instead of after the hearth was measured and costs ~280 yd more, so it stays. No elites
+(Gor'marok, Caliph Scorpidsting, Andre Firebeard have no elite/rare record) and no NPC name differences.
