@@ -1221,7 +1221,7 @@ ns.TALENT_PATHS = {
         why = "The last ranks bring Enrage to a 30% chance for 10% more damage.",
         more = "Last ranks of Enrage." },
       { name = "Reckless Swings", tree = "Fury", icon = "ability_warrior_bloodfrenzy", max = 1, from = 34, to = 34,
-        why = "Your next 4 melee attacks give 5 extra Rage for 8 sec. Opens a fight with the Rage for Whirlwind and Bloodthirst.",
+        why = "Your next 4 melee attacks give 5 extra Rage for 8 sec, for a quarter of your base health. Opens a fight with the Rage for Whirlwind and Bloodthirst. Your Reckless macro casts it with Bloodrage.",
         more = "" },
       { name = "Flurry", tree = "Fury", icon = "ability_ghoulfrenzy", max = 3, from = 35, to = 37,
         why = "After a melee crit your next 3 swings are 30% faster at 3/3. Row 6 needs 25 points, so this is the earliest it can be taken. With two weapons and Cruelty it procs often.",

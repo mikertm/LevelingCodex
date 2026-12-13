@@ -1,5 +1,13 @@
 # Leveling Codex
 
+## v0.38.21
+
+- **Fury warriors get smarter macros.**
+    - New **Reckless** button (34+, the button Overpower used before 30): Reckless Swings for 20 extra Rage over your next four swings, with Bloodrage on the same press when it is ready.
+    - New **Rage dump** button (40+, the button Rend used before 30): queues Heroic Strike while Bloodthirst cools down, so high Rage never goes to waste.
+    - **Fight** at 40+ now also fires Bloodrage after Bloodthirst and Heroic Strike. Your existing Fight macro updates itself.
+    - Corrected tips: Heroic Strike no longer helps the off-hand in Forever, and Tactical Mastery keeps 10 Rage (25 with Improved Tactical Mastery).
+
 ## v0.38.20
 
 - **Opening boxes and using potions or food no longer gets blocked.** The automatic bag clean-up checked whether your bags were open in a way that, on Forever, left the bag window marked as touched by an add-on, so right-clicking a box or a consumable could bring up "Helper Codex has been blocked from an action" and ask to disable it. It now only looks at whether the bag window is showing.
