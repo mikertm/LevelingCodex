@@ -1,5 +1,10 @@
 # Leveling Codex
 
+## v0.38.20
+
+- **Opening boxes and using potions or food no longer gets blocked.** The automatic bag clean-up checked whether your bags were open in a way that, on Forever, left the bag window marked as touched by an add-on, so right-clicking a box or a consumable could bring up "Helper Codex has been blocked from an action" and ask to disable it. It now only looks at whether the bag window is showing.
+- The vendor's shopping card now notices the vendor window closing on its own instead of hooking the game's vendor window.
+
 ## v0.38.19
 
 - **The arrow leads to the right pier for the Theramore ship in Menethil Harbor.** It pointed at the north pier, where the Southshore and Auberdine ship docks; the Theramore ship sails from the south pier.

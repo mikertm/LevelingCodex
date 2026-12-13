@@ -20539,10 +20539,10 @@ function S.bagSort()
   end
   local n = MOCK.sorted
   -- bags close
-  MOCK.bagOpen[0] = true
+  MOCK.openBag(0, true)
   MOCK.advance(1)
   check(MOCK.sorted == n, "no sort while the bags are open")
-  MOCK.bagOpen[0] = nil
+  MOCK.openBag(0, false)
   MOCK.advance(3)
   check(MOCK.sorted == n + 1, "closing the bags cleans them up (" .. MOCK.sorted - n .. ")")
   -- looting mob after mob: one sort once it stops
