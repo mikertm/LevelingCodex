@@ -1,7 +1,14 @@
 # Leveling Codex
 
+## v0.38.20
+
+- **Opening boxes and using potions or food no longer gets blocked.** The automatic bag clean-up checked whether your bags were open in a way that, on Forever, left the bag window marked as touched by an add-on, so right-clicking a box or a consumable could bring up "Helper Codex has been blocked from an action" and ask to disable it. It now only looks at whether the bag window is showing.
+- The vendor's shopping card now notices the vendor window closing on its own instead of hooking the game's vendor window.
+
 ## v0.38.19
 
+- **The arrow leads to the right pier for the Theramore ship in Menethil Harbor.** It pointed at the north pier, where the Southshore and Auberdine ship docks; the Theramore ship sails from the south pier.
+- **Passing through an outleveled chapter's zone keeps you on your chapter.** Taking the ship to Theramore at 48 on the way to Tanaris switched the guide to the 40-41 Dustwallow chapter because one of its quests was still in the log. Arriving in a zone now only moves you to a chapter you haven't outleveled, while the one you follow still has work left.
 - **Searing Gorge (Thorium Point, 45-50) without the back and forth.** The chapter used to send you down into the Cauldron, up to the Slag Pit, back out to the west rim, across to the east side, back to the south ramp and only then out to the south-west spiders. It now runs in one loop: the golems, spiders and fire elementals on the west and south-west plateaus together, the stolen tools on the Cauldron's south side, the flame handed in to Velarok Windblade on the way past his ledge, then the Cauldron floor and the whole Slag Pit in one visit, then the dig site, the escort and Thorium Point once at the end. The arrow now leads you onto the walkway and into the Slag Pit's cave.
 - **What the Flux? is in the Searing Gorge chapter.** Pick it up from Master Smith Burninate at Thorium Point with the other jobs. Its step now says plainly to kill Overseer Maltorius, an elite, and take the plans from the table beside him, and like his bounty it asks first whether you want to take on an elite quest.
 - **Velarok Windblade is called by his Forever name** in the Alliance Searing Gorge chapter (it said Kalaran), so the target button finds him.

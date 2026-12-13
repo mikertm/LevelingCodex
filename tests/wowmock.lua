@@ -1687,10 +1687,25 @@ end
 local function fromServer(fn)
   if MOCK.serverDelay then C_Timer.After(MOCK.serverDelay, fn) else fn() end
 end
--- Clean Up Bags: MOCK.sorted counts calls; MOCK.bagOpen[bag] = true for IsBagOpen. SortBags is
--- gone in the minimal client.
-MOCK.sorted, MOCK.bagOpen = 0, {}
-function IsBagOpen(bag) return MOCK.bagOpen[bag] and bag or nil end
+-- Clean Up Bags: MOCK.sorted counts calls; MOCK.openBag(bag, open) shows or hides that bag's
+-- ContainerFrameN (bag + 1). SortBags is gone in the minimal client.
+-- IsBagOpen is Blizzard Lua, not a C call: on Forever's bags it builds the container frame cache
+-- (ContainerFrameUtil_EnumerateContainerFrames), so an add-on calling it taints every bag click
+-- ("blocked" when opening a box or using a potion, 2026-12-13). The mock refuses it from addon code.
+MOCK.sorted = 0
+for i = 1, 13 do
+  local f = CreateFrame("Frame", "ContainerFrame" .. i, UIParent)
+  f:Hide()
+end
+function MOCK.openBag(bag, open)
+  local f = _G["ContainerFrame" .. (bag + 1)]
+  if open then f:Show() else f:Hide() end
+end
+function IsBagOpen(bag)
+  problem("forbidden", "IsBagOpen(" .. tostring(bag) .. ") from addon code: it builds the bag frame cache and taints bag clicks")
+  local f = _G["ContainerFrame" .. (bag + 1)]
+  return f and f:IsShown() and bag or nil
+end
 C_Container = {
   SortBags = function() MOCK.sorted = MOCK.sorted + 1 end,
   -- MOCK.bagSlots[bag] = n: an equipped bag 1-4 with n empty slots

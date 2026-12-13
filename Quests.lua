@@ -1678,15 +1678,31 @@ local function activeGoal(row, entry)
     and ((kind == "complete" and not entry.ready) or (kind == "turnin" and entry.ready))
 end
 
+local function hasSectionWork(section, map)
+  for _, row in ipairs(steps) do
+    local s = row.step
+    if row.section == section and (row.state == "pending" or row.state == "deferred") and s.quest and not row.grey
+        and (not map or not s.map or s.map == map)
+        and (log[s.quest] or (s.type == "accept" and level >= (s.min or 1) and prerequisitesMet(s))) then
+      return true
+    end
+  end
+end
+
 local function activeStep(section, localMap)
   local map = localMap or Q.position()
   local best, score
+  -- Passing through the zone of a chapter you've outleveled (a ship into Theramore at 48 with the
+  -- 40-41 Dustwallow chapter's Mirefin heads still in the log, 2026-12-13) doesn't take you off the
+  -- chapter you follow while it has work left.
+  local holding = localMap and selected and not selected.side and hasSectionWork(selected)
   for i, row in ipairs(steps) do
     local s = row.step
     local entry = s.quest and log[s.quest]
     -- Automatic zone catch-up should not start an outleveled alternate. An
     -- alternate already being followed and manual resume still use its active quests.
-    local outleveledAlternate = row.section.alternate and row.section ~= selected and level > row.section.levels[2]
+    local outleveledAlternate = row.section ~= selected and level > row.section.levels[2]
+      and (row.section.alternate or holding)
     if not row.section.side and not (localMap and row.away) and (not section or row.section == section) and activeGoal(row, entry)
         and (not localMap or (not outleveledAlternate and (row.section.zone == map or row.section == selected)
           and (not s.map or s.map == map)
@@ -1702,16 +1718,6 @@ local function activeStep(section, localMap)
   return best
 end
 
-local function hasSectionWork(section, map)
-  for _, row in ipairs(steps) do
-    local s = row.step
-    if row.section == section and (row.state == "pending" or row.state == "deferred") and s.quest and not row.grey
-        and (not map or not s.map or s.map == map)
-        and (log[s.quest] or (s.type == "accept" and level >= (s.min or 1) and prerequisitesMet(s))) then
-      return true
-    end
-  end
-end
 
 -- A leveling chapter (not an alternate) whose zone you stand inside although the client
 -- names another map, with work left (see chooseSection): one with quests in your log first,

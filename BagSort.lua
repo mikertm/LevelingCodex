@@ -5,8 +5,11 @@
 -- auction house, bank, trade or crafting window is open, while the cursor holds an item, while a
 -- bag item is locked (an item on its way somewhere), while the Codex's own selling, mail taking or
 -- buying runs, or more often than every B.GAP seconds.
--- Only the game's sort call: no hooks on Blizzard's bag frames (bag closing is read by a 0.5 s
--- poll of IsBagOpen and the bag frames' visibility), so nothing here can taint a controller action.
+-- Only the game's sort call: no hooks on Blizzard's bag frames, and bag closing is read by a 0.5 s
+-- poll of the bag frames' IsShown alone. Never call IsBagOpen (or any other bag function the game
+-- writes in Lua): on Forever's bags it builds the bag frames' cache, and built from add-on code that
+-- taints every bag click, so opening a box or drinking a potion got "Helper Codex has been blocked"
+-- (2026-12-13).
 -- Settings > Helpers > BAGS: db.noBagSort (on by default), `/codex sort` sorts now.
 local _, ns = ...
 local B = {}
@@ -38,13 +41,11 @@ local function shown(name)
   return type(f) == "table" and type(f.IsShown) == "function" and f:IsShown() and true or false
 end
 
--- Are any of your bags open? IsBagOpen per bag where the client has it, plus the bag frames.
+-- Are any of your bags open? The bag frames' visibility only (C methods: they write nothing).
+local BAG_FRAMES = { "ContainerFrameCombinedBags" }
+for i = 1, 13 do BAG_FRAMES[#BAG_FRAMES + 1] = "ContainerFrame" .. i end
 function B.bagsOpen()
-  if type(IsBagOpen) == "function" then
-    for bag = 0, 4 do if try(IsBagOpen, bag) then return true end end
-  end
-  if shown("ContainerFrameCombinedBags") then return true end
-  for i = 1, 5 do if shown("ContainerFrame" .. i) then return true end end
+  for _, name in ipairs(BAG_FRAMES) do if shown(name) then return true end end
   return false
 end
 

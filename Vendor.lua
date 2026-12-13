@@ -703,9 +703,18 @@ local function refreshCard()
   local root = MerchantFrame
   if type(root) == "table" and type(root.IsShown) == "function" then
     ns.placeByWindow(card, root, place)
-    if not place.hooked and type(root.HookScript) == "function" then
-      place.hooked = true
-      pcall(root.HookScript, root, "OnHide", hideCard)
+    -- Follow the vendor window closing with our own OnUpdate, never a hook on Blizzard's frame.
+    if not place.watching then
+      place.watching = true
+      local wait = 0
+      card:HookScript("OnUpdate", function(self, elapsed)
+        wait = wait + (elapsed or 0)
+        if wait < 0.2 then return end
+        wait = 0
+        local up = root:IsShown()
+        if up then self.sawWindow = true elseif self.sawWindow then self.sawWindow = nil; hideCard() end
+      end)
+      card:HookScript("OnHide", function(self) self.sawWindow = nil end)
     end
   else
     card:ClearAllPoints()
