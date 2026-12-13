@@ -1,5 +1,14 @@
 # Leveling Codex
 
+## v0.38.21
+
+- **Set up bars: your macros on your buttons in one click.** The Macros tab has a new Set up bars button (it asks first, so a stray click changes nothing). It makes your macros and puts each one on the controller button and keyboard key the tab shows: on the controller, the L2, R2 and L2+R2 bars on page 1; on the keyboard, the action bar slot each key presses (a warrior's on every stance bar, so they stay in Defensive and Berserker too). Out of combat only.
+    - **Undo bars** puts back whatever those buttons held before.
+    - **Bind keys** shows up when a macro's key (Q, E, G...) presses no action bar button: it binds that key straight to the macro, and Undo bars unbinds it again.
+    - **Keep my bars set up** (on once you've used Set up bars): after a level-up or a talent path switch, new macros go onto their buttons by themselves. Also `/codex bars`, `/codex bars keys` and `/codex bars undo`.
+    - Forms: a druid's Cat and Bear Form macros go on the controller's form bar while you're in that form, so shift and press it again for each.
+- **The Codex window's title follows your talent path.** It said "Protection Warrior" (the guide's spec) even with the Fury path chosen; it now says "Fury Warrior". The guide path and a custom path keep the guide's name.
+
 ## v0.38.20
 
 - **Opening boxes and using potions or food no longer gets blocked.** The automatic bag clean-up checked whether your bags were open in a way that, on Forever, left the bag window marked as touched by an add-on, so right-clicking a box or a consumable could bring up "Helper Codex has been blocked from an action" and ask to disable it. It now only looks at whether the bag window is showing.

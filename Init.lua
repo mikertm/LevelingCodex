@@ -192,7 +192,7 @@ SlashCmdList.LEVELINGCODEX = function(msg)
   if not LevelingCodexDB then LevelingCodexDB = {} end
   local db = LevelingCodexDB
   local feature = ({
-    macros = "Leveling", test = "Leveling", banner = "Leveling", quiet = "Leveling",
+    macros = "Leveling", bars = "Leveling", test = "Leveling", banner = "Leveling", quiet = "Leveling",
     quests = "QuestGuide", record = "QuestGuide", resync = "QuestGuide", tactics = "QuestGuide", sync = "QuestGuide",
     loot = "Loot", items = "Loot", mail = "Utilities", sort = "Utilities", add = "Journey", camp = "Journey", sign = "Journey",
     way = "Professions", prep = "Prep", shop = "Auction",
@@ -209,6 +209,10 @@ SlashCmdList.LEVELINGCODEX = function(msg)
     ns.toggleWindow()
   elseif cmd == "macros" then
     if rest == "tidy" then ns.tidyMacros() else ns.setupMacros(false) end
+  elseif cmd == "bars" and ns.macroBars then
+    if rest == "undo" then ns.macroBars.undo()
+    elseif rest == "keys" then ns.macroBars.bindKeys()
+    else ns.macroBars.place(false) end
   elseif cmd == "pad" and ns.PADS[rest] then
     db.pad = rest
     ns.say("showing " .. rest .. " button names.")
@@ -305,6 +309,7 @@ SlashCmdList.LEVELINGCODEX = function(msg)
       "/codex talents, trainer, tips, quests, journey, professions, loot, prep, stats, gold or settings - open that tab.",
       "/codex talents learn - spend your unspent talent points on your path.",
       "/codex macros - set up your macros; /codex macros tidy - delete old Codex macros your path no longer uses.",
+      "/codex bars - make your macros and put each on its controller button and keyboard key; /codex bars keys - bind the other keys; /codex bars undo - put your old buttons back.",
       "/codex resync - find your guide step again from your quest log. /codex tactics [name] - post the boss tactics to your group, or whisper them.",
       "/codex items [water walking] - the Item Book: search every usable item by name or effect; shift-click one to search the auction house.",
       "/codex equip - equip the gear upgrade the Codex suggests from your bags; /codex equip reset - show skipped upgrades again.",

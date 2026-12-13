@@ -276,6 +276,14 @@ function ns.talentPath()
   return pathByKey((ns.talentPathKey()))
 end
 
+-- The window's title: "Fury Warrior" on the Fury path (the guide's spec on the guide path or a custom one).
+function ns.headerTitle()
+  if not ns.D then return ns.CLASS_NAME or "" end
+  local path = ns.talentPath()
+  local spec = (path and not path.guide and not path.custom and path.spec) or ns.D.spec
+  return ns.plain(spec) .. " " .. (ns.CLASS_NAME or "")
+end
+
 function ns.setTalentPath(key, customPoints)
   if not pathByKey(key) then return false end
   local before = ns.pathMacros()

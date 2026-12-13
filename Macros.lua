@@ -383,7 +383,7 @@ end
 -- onlyExisting = true: the after-level-up refresh, which only touches macros the Codex made.
 -- A macro of the player's own with a guide macro's name is never overwritten: it is kept and
 -- the Codex version is offered in the copy box. Returns made, updated, failed, kept.
-function ns.setupMacros(onlyExisting)
+function ns.setupMacros(onlyExisting, quiet)
   if not ns.D then return end
   if InCombatLockdown() then
     if onlyExisting then
@@ -431,11 +431,14 @@ function ns.setupMacros(onlyExisting)
   end
   if onlyExisting then
     if updated > 0 then ns.sayAs("talents", "updated " .. updated .. " macro(s) for level " .. level .. ".") end
+    -- after Set up bars: new macros at this level or path go on the bars too
+    if ns.macroBars and ns.macroBars.auto() and ns.after then ns.after(1, ns.macroBars.sync) end
     return made, updated, failed
   end
+  if quiet then return made, updated, failed, kept end
   ns.sayAs("talents", ns.GREEN .. made .. " created|r, " .. updated .. " updated" ..
     (same > 0 and (", " .. same .. " already up to date") or "") .. " for level " .. level ..
-    ". Open " .. ns.WHITE .. "Esc > Macros|r (character tab) and drag them onto your bars - /codex shows where.")
+    ". " .. ns.WHITE .. "Set up bars|r on the Macros tab (or " .. ns.WHITE .. "/codex bars|r) puts them on your buttons and keys.")
   local function names(list)
     local out = {}
     for i, m in ipairs(list) do out[i] = m.name end
@@ -560,3 +563,404 @@ for _, ev in ipairs({ "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED", "PLAYER_LEVE
 end
 if ns.perfWatch then ns.perfWatch(smartEvents, "Macros.lua") end
 smartEvents:SetScript("OnEvent", queueSmart)
+
+----------------------------------------------------------------------------
+-- Action bars: each macro onto the controller button and keyboard key the Macros tab shows, in one click
+-- (out of combat). What a slot held before is kept, so Undo puts it back.
+----------------------------------------------------------------------------
+
+local MB = {}
+ns.macroBars = MB
+
+-- Forever's controller bars (Blizzard_GamepadActionBars/ActionBindingUtil.lua): a page has four bars of eight,
+-- top (no trigger), left (LT), right (RT) and bottom (LT+RT), each a D-pad group (Left, Up, Right, Down) then a
+-- face group (X, Y, B, A). The top bar's face buttons (page slots 5-8) are the game's own: storage skips them.
+MB.PAD_BAR = { [""] = 0, LT = 8, RT = 16, ["LT+RT"] = 24, ["RT+LT"] = 24 }
+MB.PAD_BUTTON = { Left = 1, Up = 2, Right = 3, Down = 4, X = 5, Y = 6, B = 7, A = 8 }
+-- GamepadStanceBarOverride: which page 1 bar a stance or form bar takes over (2 left, 3 right, 4 bottom)
+MB.STANCE_TAKES = { [2] = 8, [3] = 16, [4] = 24 }
+-- Keyboard bars a stance or form swaps in (GetBonusBarOffset): 0 = the main bar, k = slots 72 + 12 (k - 1) + n
+MB.FORM_BARS = { ["Cat Form"] = { 1, 2 }, ["Bear Form"] = { 3 }, ["Dire Bear Form"] = { 3 } }
+MB.CLASS_BARS = { WARRIOR = { 0, 1, 2, 3 }, ROGUE = { 0, 1 } }
+-- MULTIACTIONBAR1..7: the slot before each bar's first button
+MB.MULTI = { 60, 48, 24, 36, 144, 156, 168 }
+
+local undoSession -- the last run's backup, in case saved variables don't load
+
+local function api(name) return type(_G[name]) == "function" and _G[name] end
+
+-- "RT+A (in Cat Form)" -> "RT+A", "Cat Form"
+function MB.splitForm(text)
+  text = tostring(text or "")
+  local base, form = text:match("^(.-)%s*%(in (.-)%)%s*$")
+  if base then return base, form end
+  return text, nil
+end
+
+-- "LT+RT+Left" -> page slot id 25, or nil
+function MB.padSlotID(pad)
+  local base = MB.splitForm(pad)
+  local button = base:match("([^+]+)$")
+  if not button or not MB.PAD_BUTTON[button] then return end
+  local trig = base:sub(1, math.max(0, #base - #button - 1))
+  local bar = MB.PAD_BAR[trig]
+  if not bar then return end
+  return bar + MB.PAD_BUTTON[button], MB.PAD_BUTTON[button]
+end
+
+-- Page 1's storage slot for a page slot id (GetGamepadStorageSlotIndexFromPageAndPageUnitSlotID).
+function MB.padStorage(id)
+  local G = C_GamepadUI
+  if type(G) ~= "table" or type(G.GetFirstGamepadActionStorageSlotIndex) ~= "function" or not id then return end
+  local ok, first = pcall(G.GetFirstGamepadActionStorageSlotIndex)
+  first = ok and tonumber(first)
+  if not first or (id >= 5 and id <= 8) then return end
+  local slot = first + id - 1 - (id >= 5 and 4 or 0)
+  if type(G.IsValidGamepadActionStorageSlotIndex) == "function" then
+    local okV, valid = pcall(G.IsValidGamepadActionStorageSlotIndex, slot)
+    if okV and valid == false then return end
+  end
+  return slot
+end
+
+-- "Shift+1" -> "SHIFT-1" (the game's binding key, modifiers in ALT-CTRL-SHIFT order)
+function MB.bindingKey(kb)
+  local base = MB.splitForm(kb)
+  local mods, key = {}, nil
+  for part in base:gmatch("[^+]+") do
+    local p = part:upper():gsub("^%s+", ""):gsub("%s+$", "")
+    if p == "SHIFT" or p == "CTRL" or p == "ALT" then mods[p] = true else key = p end
+  end
+  if not key or key == "" then return end
+  return (mods.ALT and "ALT-" or "") .. (mods.CTRL and "CTRL-" or "") .. (mods.SHIFT and "SHIFT-" or "") .. key
+end
+
+-- The action slot a binding command presses: ACTIONBUTTONn -> n, "main"; MULTIACTIONBARbBUTTONn -> its slot.
+function MB.commandSlot(action)
+  action = tostring(action or "")
+  local n = action:match("^ACTIONBUTTON(%d+)$")
+  if n then return tonumber(n), "main" end
+  local b, m = action:match("^MULTIACTIONBAR(%d)BUTTON(%d+)$")
+  b, m = tonumber(b), tonumber(m)
+  if b and MB.MULTI[b] and m then return MB.MULTI[b] + m, "multi" end
+end
+
+local function classToken() local _, c = UnitClass("player"); return c end
+
+-- The name of the form or stance you are in, or nil.
+local function currentForm()
+  local getForm, info = api("GetShapeshiftForm"), api("GetShapeshiftFormInfo")
+  if not getForm or not info then return end
+  local ok, i = pcall(getForm)
+  i = ok and tonumber(i)
+  if not i or i == 0 then return end
+  local okI, _, _, _, spellID = pcall(info, i)
+  if not okI or not spellID then return end
+  local name
+  if type(C_Spell) == "table" and type(C_Spell.GetSpellName) == "function" then
+    local okN, n = pcall(C_Spell.GetSpellName, spellID); if okN then name = n end
+  end
+  if not name and api("GetSpellInfo") then local okN, n = pcall(GetSpellInfo, spellID); if okN then name = n end end
+  return name
+end
+
+-- The active stance or form's controller bar: its first storage slot and the page 1 bar it covers (8/16/24),
+-- or nil when it shows nowhere (the setting is None) or you're in no stance.
+local function stanceBar()
+  local G = C_GamepadUI
+  if type(G) ~= "table" or type(G.GetFirstGamepadActionBarStorageSlotIndexForActiveStance) ~= "function" then return end
+  local over = api("GetCVar") and tonumber((select(2, pcall(GetCVar, "GamepadStanceBarOverride"))))
+  local takes = over and MB.STANCE_TAKES[over]
+  if not takes then return end
+  local ok, first = pcall(G.GetFirstGamepadActionBarStorageSlotIndexForActiveStance)
+  first = ok and tonumber(first)
+  if first then return first, takes end
+end
+
+-- Where each macro for your level goes: { { slot, name, how = "pad"/"key", label } }, the macros it can't place
+-- ({ name, label, why }) and the keys bound to no action button ({ key, label, name, was }).
+function MB.plan(level)
+  local list = ns.macrosFor and ns.macrosFor(level or UnitLevel("player") or 1) or {}
+  local out, skipped, unbound, seen = {}, {}, {}, {}
+  local cls = classToken()
+  local function add(slot, m, how, label)
+    if not slot or seen[slot] then return end
+    seen[slot] = true
+    out[#out + 1] = { slot = slot, name = m.name, how = how, label = label }
+  end
+  local stanceFirst, stanceTakes = stanceBar()
+  local form = currentForm()
+  local gamepadBars = type(C_GamepadUI) == "table"
+  for _, m in ipairs(list) do
+    -- controller
+    if gamepadBars and m.pad and m.pad ~= "" then
+      local id, button = MB.padSlotID(m.pad)
+      local _, wantForm = MB.splitForm(m.pad)
+      if not id then
+        skipped[#skipped + 1] = { name = m.name, label = m.pad, why = "not a controller bar button" }
+      elseif wantForm then
+        if form == wantForm and stanceFirst then
+          add(stanceFirst + button - 1, m, "pad", m.pad)
+        else
+          skipped[#skipped + 1] = { name = m.name, label = m.pad, why = form == wantForm and
+            "your controller settings show no bar for forms" or ("shift into " .. wantForm .. " and press it again") }
+        end
+      else
+        add(MB.padStorage(id), m, "pad", m.pad)
+        -- in a stance whose bar covers this trigger, its bar too
+        if stanceFirst and stanceTakes == id - button and cls == "WARRIOR" then
+          add(stanceFirst + button - 1, m, "pad", m.pad)
+        end
+      end
+    end
+    -- keyboard
+    if m.kb and m.kb ~= "" then
+      local key = MB.bindingKey(m.kb)
+      local _, wantForm = MB.splitForm(m.kb)
+      local okA, action = pcall(api("GetBindingAction") or function() end, key or "")
+      local n, kind = MB.commandSlot(okA and action)
+      if not key then
+        skipped[#skipped + 1] = { name = m.name, label = m.kb, why = "not a key" }
+      elseif not n then
+        if wantForm then
+          skipped[#skipped + 1] = { name = m.name, label = m.kb, why = key .. " isn't an action bar key" }
+        else
+          unbound[#unbound + 1] = { key = key, label = m.kb, name = m.name, was = okA and action ~= "" and action or nil }
+        end
+      elseif kind == "multi" then
+        add(n, m, "key", m.kb)
+      else
+        local bars = wantForm and MB.FORM_BARS[wantForm] or (not wantForm and (MB.CLASS_BARS[cls] or { 0 }))
+        if not bars then
+          skipped[#skipped + 1] = { name = m.name, label = m.kb, why = "no bar for " .. wantForm }
+        else
+          for _, k in ipairs(bars) do add(k == 0 and n or (72 + 12 * (k - 1) + n), m, "key", m.kb) end
+        end
+      end
+    end
+  end
+  return out, skipped, unbound
+end
+
+local function slotInfo(slot)
+  local f = api("GetActionInfo")
+  if not f then return end
+  local ok, t, id = pcall(f, slot)
+  if not ok then return end
+  local name
+  if t == "macro" and api("GetActionText") then
+    local okT, text = pcall(GetActionText, slot); if okT then name = text end
+  end
+  return t, id, name
+end
+
+local function holdsMacro(slot, index, name)
+  local t, id, text = slotInfo(slot)
+  return t == "macro" and (id == index or (text and text == name))
+end
+
+function MB.undoData()
+  local saved = ns.charDB().barUndo
+  if type(saved) == "table" and type(saved.slots) == "table" then return saved end
+  return undoSession
+end
+
+-- Start over without putting anything back (a fresh baseline).
+function MB.forgetUndo()
+  undoSession = nil
+  ns.charDB().barUndo = nil
+end
+
+local function newUndo()
+  local u = MB.undoData()
+  if not u then
+    u = { at = time and time() or 0, slots = {}, binds = {} }
+    undoSession = u
+    LevelingCodexCharDB = LevelingCodexCharDB or {}
+    LevelingCodexCharDB.barUndo = u
+  end
+  u.binds = u.binds or {}
+  return u
+end
+
+-- Every action slot a macro could sit on (keyboard bars and the controller's pages and stance bars).
+local function everySlot()
+  local slots = {}
+  for i = 1, 180 do slots[#slots + 1] = i end
+  local G = C_GamepadUI
+  if type(G) == "table" and type(G.GetFirstGamepadActionStorageSlotIndex) == "function" then
+    local ok, first = pcall(G.GetFirstGamepadActionStorageSlotIndex)
+    first = ok and tonumber(first)
+    if first and first > 180 then for i = first, first + 84 + 40 - 1 do slots[#slots + 1] = i end end
+  end
+  return slots
+end
+
+-- Is the macro on any bar already?
+function MB.onABar(name)
+  local index = macroIndex(name)
+  if index <= 0 then return false end
+  for _, slot in ipairs(everySlot()) do
+    if holdsMacro(slot, index, name) then return true end
+  end
+  return false
+end
+
+local queued
+-- Put the macros on their buttons and keys. auto = the quiet run after a level-up or a path switch: it only
+-- places macros that are on no bar yet. Returns placed, the plan's skipped and unbound lists.
+function MB.place(auto)
+  if not ns.D then return 0 end
+  if InCombatLockdown() then
+    queued = queued or (auto and "auto" or "full")
+    if not auto then queued = "full"; ns.sayAs("talents", "you're in combat - your bars will be set up when the fight ends.") end
+    return 0
+  end
+  if not (api("PickupMacro") and api("PlaceAction") and api("ClearCursor")) then
+    if not auto then ns.sayAs("talents", "this client doesn't let add-ons place action buttons: drag the macros from Esc > Macros.") end
+    return 0
+  end
+  -- the macros first (quietly after a level-up: only ones still missing)
+  ns.setupMacros(false, auto)
+  local plan, skipped, unbound = MB.plan()
+  local undo = newUndo()
+  local placed, pads, keys, same, onBar = 0, 0, 0, 0, {}
+  for _, p in ipairs(plan) do
+    local index = macroIndex(p.name)
+    if index > 0 then
+      if onBar[p.name] == nil then onBar[p.name] = auto and MB.onABar(p.name) or false end
+      if holdsMacro(p.slot, index, p.name) then
+        same = same + 1
+      elseif not onBar[p.name] then
+        if undo.slots[p.slot] == nil then
+          local t, id, text = slotInfo(p.slot)
+          undo.slots[p.slot] = t and { t = t, id = id, name = text } or false
+        end
+        ClearCursor()
+        pcall(PickupMacro, index)
+        pcall(PlaceAction, p.slot)
+        ClearCursor()
+        if holdsMacro(p.slot, index, p.name) then
+          placed = placed + 1
+          if p.how == "pad" then pads = pads + 1 else keys = keys + 1 end
+        end
+      end
+    end
+  end
+  LevelingCodexCharDB = LevelingCodexCharDB or {}
+  LevelingCodexCharDB.barAuto = true
+  if auto then
+    if placed > 0 then ns.sayAs("talents", "put " .. placed .. " new macro(s) on your bars. Undo is on the Macros tab.") end
+  else
+    local parts = {}
+    if pads > 0 then parts[#parts + 1] = pads .. " on your controller" end
+    if keys > 0 then parts[#parts + 1] = keys .. " on your keyboard bars" end
+    ns.sayAs("talents", (placed > 0 and ("placed " .. table.concat(parts, " and ")) or "nothing to move") ..
+      (same > 0 and (" (" .. same .. " already there)") or "") .. ". Undo on the Macros tab puts your old buttons back.")
+    if #skipped > 0 then
+      local s = {}
+      for i = 1, math.min(#skipped, 4) do s[i] = skipped[i].name .. " (" .. skipped[i].why .. ")" end
+      ns.sayAs("talents", "not placed: " .. table.concat(s, ", ") .. ".")
+    end
+    if #unbound > 0 then
+      local s = {}
+      for i, u in ipairs(unbound) do s[i] = u.label end
+      ns.sayAs("talents", "these keys aren't action bar keys: " .. table.concat(s, ", ") ..
+        ". Bind keys on the Macros tab binds each to its macro.")
+    end
+  end
+  if ns.refreshTab then ns.refreshTab("macros") end
+  return placed, skipped, unbound
+end
+
+-- Bind the keys that press no action button straight to their macros (what each did before is kept for Undo).
+function MB.bindKeys()
+  if InCombatLockdown() then ns.sayAs("talents", "you're in combat - bind the keys when the fight ends."); return 0 end
+  local setMacro, set, save = api("SetBindingMacro"), api("SetBinding"), api("SaveBindings")
+  if not setMacro and not set then return 0 end
+  local _, _, unbound = MB.plan()
+  local undo = newUndo()
+  local done = {}
+  for _, u in ipairs(unbound) do
+    if macroIndex(u.name) > 0 then
+      if undo.binds[u.key] == nil then undo.binds[u.key] = u.was or false end
+      local ok = setMacro and pcall(setMacro, u.key, u.name) or pcall(set, u.key, "MACRO " .. u.name)
+      if ok then done[#done + 1] = u.label .. " = " .. u.name end
+    end
+  end
+  if #done > 0 and save then
+    local okSet, which = pcall(api("GetCurrentBindingSet") or function() return 2 end)
+    pcall(save, okSet and which or 2)
+  end
+  ns.sayAs("talents", #done > 0 and ("bound " .. table.concat(done, ", ") .. ".") or "no keys to bind.")
+  if ns.refreshTab then ns.refreshTab("macros") end
+  return #done
+end
+
+function MB.unboundKeys()
+  local _, _, unbound = MB.plan()
+  return unbound
+end
+
+function MB.canUndo()
+  local u = MB.undoData()
+  return u and (next(u.slots or {}) ~= nil or next(u.binds or {}) ~= nil) or false
+end
+
+-- Put back what the bars and keys held before the Codex placed its macros.
+function MB.undo()
+  if InCombatLockdown() then ns.sayAs("talents", "you're in combat - undo when the fight ends."); return 0 end
+  local u = MB.undoData()
+  if not u then ns.sayAs("talents", "nothing to undo."); return 0 end
+  local back, lost = 0, 0
+  for slot, prev in pairs(u.slots or {}) do
+    ClearCursor()
+    if prev then
+      if prev.t == "spell" and api("PickupSpell") then pcall(PickupSpell, prev.id)
+      elseif prev.t == "macro" then
+        local i = prev.name and macroIndex(prev.name) or 0
+        pcall(PickupMacro, i > 0 and i or prev.id)
+      elseif prev.t == "item" and api("PickupItem") then pcall(PickupItem, prev.id) end
+      local okC, cursor = pcall(api("GetCursorInfo") or function() end)
+      if okC and cursor then pcall(PlaceAction, slot); back = back + 1 else lost = lost + 1 end
+    else
+      if api("PickupAction") then pcall(PickupAction, slot) end
+      back = back + 1
+    end
+    ClearCursor()
+  end
+  local set, save = api("SetBinding"), api("SaveBindings")
+  local keys = 0
+  for key, was in pairs(u.binds or {}) do
+    if set then pcall(set, key, was or nil); keys = keys + 1 end
+  end
+  if keys > 0 and save then
+    local okSet, which = pcall(api("GetCurrentBindingSet") or function() return 2 end)
+    pcall(save, okSet and which or 2)
+  end
+  undoSession = nil
+  ns.charDB().barUndo = nil
+  ns.charDB().barAuto = nil
+  ns.sayAs("talents", "put back " .. back .. " bar button(s)" .. (keys > 0 and (" and " .. keys .. " key(s)") or "") ..
+    (lost > 0 and (", " .. lost .. " couldn't come back (a mount, toy or set)") or "") .. ".")
+  if ns.refreshTab then ns.refreshTab("macros") end
+  return back
+end
+
+function MB.auto() return ns.charDB().barAuto and true or false end
+function MB.setAuto(on) LevelingCodexCharDB = LevelingCodexCharDB or {}; LevelingCodexCharDB.barAuto = on and true or nil end
+
+-- After a level-up refresh or a path switch: place the new macros, when you have used Set up bars.
+function MB.sync()
+  if MB.auto() and not ns.db().noAutoMacros then MB.place(true) end
+end
+
+local barEvents = CreateFrame("Frame")
+barEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
+if ns.perfWatch then ns.perfWatch(barEvents, "Macros.lua bars") end
+barEvents:SetScript("OnEvent", function()
+  if not queued then return end
+  local mode = queued
+  queued = nil
+  MB.place(mode == "auto")
+end)

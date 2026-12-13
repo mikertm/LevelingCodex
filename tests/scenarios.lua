@@ -23381,3 +23381,103 @@ function S.questFinishedChapter()
   end
   check(turnin.state == "pending", "with the crate in the log its hand-in is back: " .. tostring(turnin.state))
 end
+
+-- Set up bars (Macros tab): every macro goes on its keyboard key's slot (a warrior's on every stance bar too)
+-- and its controller button's storage slot on page 1; keys that press no action button are bound straight to
+-- the macro; Undo puts the old buttons and keys back; after it, new macros at a level-up go on by themselves.
+function S.macroBars()
+  if not D() then return end
+  local ns = MOCK.ns
+  local MB = ns.macroBars
+  check(MB, "the macro bars module loads")
+  if not MB then return end
+  MOCK.macros, MOCK.actions, MOCK.bindings, MOCK.held = {}, {}, {}, nil
+  MOCK.bindingsSaved = 0
+  LevelingCodexCharDB.made, LevelingCodexCharDB.barUndo, LevelingCodexCharDB.barAuto = {}, nil, nil
+  MB.forgetUndo() -- everyButton may have pressed Set up bars already
+  MOCK.actions[1] = { "spell", 6603 }
+  -- in combat: nothing moves until the fight ends
+  MOCK.combat = true
+  openAt(30, "Macros")
+  click(win(), "Set up bars")
+  check(MOCK.actions[1][1] == "spell", "the first click only asks")
+  click(win(), "Cancel")
+  check(not findButton(win(), function(l) return l == "Yes, set up my bars" end), "Cancel closes the question")
+  click(win(), "Set up bars")
+  click(win(), "Yes, set up my bars")
+  check(MOCK.actions[1][1] == "spell", "nothing placed in combat")
+  MOCK.combat = false
+  MOCK.event("PLAYER_REGEN_ENABLED")
+  MOCK.advance(1)
+  local list = ns.macrosFor(30)
+  check(#list > 0, "macros at 30")
+  local keyed = 0
+  for _, m in ipairs(list) do
+    local n = tonumber(m.kb)
+    if n then
+      keyed = keyed + 1
+      check(GetActionText(n) == m.name, m.name .. " sits on key " .. m.kb .. "'s slot (" .. tostring(GetActionText(n)) .. ")")
+      if MOCK.class == "WARRIOR" then
+        for _, base in ipairs({ 72, 84, 96 }) do
+          check(GetActionText(base + n) == m.name, m.name .. " on every stance bar (slot " .. (base + n) .. ")")
+        end
+      end
+    end
+    local sk = m.kb:match("^Shift%+(%d)$")
+    if sk and tonumber(sk) <= 2 then
+      check(GetActionText(60 + tonumber(sk)) == m.name, m.name .. " on Shift+" .. sk .. "'s bottom left bar slot")
+    end
+    if not MOCK.minimal and m.pad ~= "" and not m.pad:find("(", 1, true) then
+      local slot = MB.padStorage((MB.padSlotID(m.pad)))
+      check(slot and GetActionText(slot) == m.name, m.name .. " on its controller button " .. m.pad .. " (" .. tostring(slot) .. ")")
+    end
+  end
+  check(keyed > 0, "some macro has a number key")
+  check(not MOCK.held, "the cursor is left empty")
+  check(MB.padStorage(MB.padSlotID("LT+Left")) == (not MOCK.minimal and 1005 or nil), "LT+Left = page slot 9 = storage first + 4")
+  check(MB.padSlotID("LT+RT+A") == 32 and MB.padSlotID("RT+X (in Cat Form)") == 21, "pad names map to page slots")
+  check(MB.bindingKey("Shift+G") == "SHIFT-G" and MB.bindingKey("2 (in Bear Form)") == "2", "key names map to bindings")
+  -- the keys the bars can't reach: bound to their macros
+  local loose = MB.unboundKeys()
+  if #loose > 0 then
+    click(win(), "Bind keys")
+    for _, u in ipairs(loose) do
+      check(MOCK.bindings[u.key] == "MACRO " .. u.name, u.key .. " is bound to " .. u.name .. " (" .. tostring(MOCK.bindings[u.key]) .. ")")
+    end
+    check(MOCK.bindingsSaved > 0, "the bindings are saved")
+  end
+  -- Undo: the old buttons and keys come back
+  click(win(), "Undo bars")
+  check(MOCK.actions[1] and MOCK.actions[1][1] == "spell" and MOCK.actions[1][2] == 6603, "Undo puts the spell back on slot 1")
+  check(not MOCK.actions[2] or MOCK.actions[2][1] ~= "macro", "an empty slot is empty again")
+  for _, u in ipairs(loose) do
+    check(GetBindingAction(u.key) == (u.was or ""), u.key .. " does what it did before (" .. GetBindingAction(u.key) .. ")")
+  end
+  check(not MB.canUndo() and not MB.auto(), "nothing left to undo, and the bars aren't kept up")
+  -- Keep my bars set up: a level-up puts the new macros on their slots
+  MOCK.actions, MOCK.macros = {}, {}
+  LevelingCodexCharDB.made = {}
+  openAt(10, "Macros")
+  MOCK.level = 10
+  click(win(), "Set up bars")
+  click(win(), "Yes, set up my bars")
+  check(MB.auto(), "Set up bars keeps the bars set up from now on")
+  local before = {}
+  for _, m in ipairs(ns.macrosFor(10)) do before[m.name] = true end
+  MOCK.level = 40
+  MOCK.event("PLAYER_LEVEL_UP", 40)
+  MOCK.advance(3)
+  local fresh = 0
+  for _, m in ipairs(ns.macrosFor(40)) do
+    if not before[m.name] and tonumber(m.kb) then
+      fresh = fresh + 1
+      check(GetActionText(tonumber(m.kb)) == m.name, "new at 40: " .. m.name .. " placed by itself")
+    end
+  end
+  MOCK.actions, MOCK.macros, MOCK.bindings = {}, {}, {}
+  LevelingCodexCharDB.barUndo, LevelingCodexCharDB.barAuto = nil, nil
+  MB.forgetUndo()
+  MOCK.advance(10) -- let the level-up banner come and go
+  if toast() then toast():Hide() end
+  win():Hide()
+end

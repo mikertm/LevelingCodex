@@ -2500,6 +2500,70 @@ function DeleteMacro(i)
   MOCK.deletedMacros = (MOCK.deletedMacros or 0) + 1
 end
 
+-- Action bars: MOCK.actions[slot] = { "macro"/"spell"/"item", id }, the item on the cursor (MOCK.held; MOCK.cursor is the mouse), key bindings
+-- (MOCK.bindings[key] = command; SetBindingMacro stores "MACRO <name>"), the controller's storage
+-- (C_GamepadUI, first slot MOCK.padFirst; gone in the minimal client with SetBindingMacro) and forms
+-- (MOCK.form = { index, spellID }, MOCK.stanceFirst = its controller bar's first slot). PlaceAction errors in combat.
+MOCK.actions, MOCK.bindings, MOCK.padFirst = {}, {}, 1001
+MOCK.bindingsSaved = 0
+function ClearCursor() MOCK.held = nil end
+function GetCursorInfo() if MOCK.held then return MOCK.held[1], MOCK.held[2] end end
+function PickupMacro(i)
+  if type(i) == "string" then i = GetMacroIndexByName(i) end
+  if MOCK.macros[i] then MOCK.held = { "macro", i } end
+end
+function PickupSpell(id) MOCK.held = { "spell", id } end
+function PickupItem(id) MOCK.held = { "item", id } end
+function PickupAction(slot)
+  local old = MOCK.actions[slot]
+  MOCK.actions[slot] = nil
+  MOCK.held = old and { old[1], old[2] } or nil
+end
+function PlaceAction(slot)
+  if MOCK.combat then error("PlaceAction: can't change action bars in combat", 2) end
+  if not MOCK.held then return end
+  local old = MOCK.actions[slot]
+  MOCK.actions[slot] = { MOCK.held[1], MOCK.held[2] }
+  MOCK.held = old and { old[1], old[2] } or nil
+end
+function GetActionInfo(slot)
+  local a = MOCK.actions[slot]
+  if a then return a[1], a[2] end
+end
+function GetActionText(slot)
+  local a = MOCK.actions[slot]
+  if a and a[1] == "macro" and MOCK.macros[a[2]] then return MOCK.macros[a[2]].name end
+end
+local DEFAULT_KEYS = { ["1"] = "ACTIONBUTTON1", ["2"] = "ACTIONBUTTON2", ["3"] = "ACTIONBUTTON3", ["4"] = "ACTIONBUTTON4",
+  ["5"] = "ACTIONBUTTON5", ["6"] = "ACTIONBUTTON6", ["Q"] = "STRAFELEFT", ["E"] = "STRAFERIGHT", ["R"] = "REPLY",
+  ["SHIFT-1"] = "MULTIACTIONBAR1BUTTON1", ["SHIFT-2"] = "MULTIACTIONBAR1BUTTON2", ["SHIFT-4"] = "MULTIACTIONBAR1BUTTON4" }
+function GetBindingAction(key)
+  local b = MOCK.bindings[key]
+  if b == nil then b = DEFAULT_KEYS[key] end
+  return b or ""
+end
+function SetBinding(key, command)
+  if MOCK.combat then error("SetBinding: protected in combat", 2) end
+  MOCK.bindings[key] = command or false
+  return true
+end
+function SetBindingMacro(key, name)
+  if MOCK.combat then error("SetBindingMacro: protected in combat", 2) end
+  MOCK.bindings[key] = "MACRO " .. tostring(name)
+  return true
+end
+function GetCurrentBindingSet() return 2 end
+function SaveBindings(which) MOCK.bindingsSaved = MOCK.bindingsSaved + 1 end
+function GetShapeshiftForm() return MOCK.form and MOCK.form[1] or 0 end
+function GetShapeshiftFormInfo(i)
+  if MOCK.form and MOCK.form[1] == i then return 136116, true, true, MOCK.form[2] end
+end
+C_GamepadUI = {
+  GetFirstGamepadActionStorageSlotIndex = function() return MOCK.padFirst end,
+  GetFirstGamepadActionBarStorageSlotIndexForActiveStance = function() return MOCK.form and MOCK.stanceFirst or nil end,
+  IsValidGamepadActionStorageSlotIndex = function(slot) return slot >= MOCK.padFirst and slot < MOCK.padFirst + 84 end,
+}
+
 ----------------------------------------------------------------------------
 -- Driving the client
 ----------------------------------------------------------------------------
@@ -2622,7 +2686,7 @@ function MOCK.drag(f, dx, dy)
 end
 
 -- Remove the APIs a careful addon must not rely on.
-local OPTIONAL = { "C_NamePlate", "SetUnitCursorTexture", "UnitIsGameObject", "UnitIsInInteractRange", "UnitPosition", "GetFactionInfoByID", "Settings", "JoinTemporaryChannel", "GetChannelName", "LeaveChannelByName", "C_Timer", "C_Spell", "GetSpellInfo", "GetNumSpellTabs", "GetSpellTabInfo", "GetSpellBookItemName", "BackdropTemplateMixin", "CLASS_ICON_TCOORDS", "C_Texture", "SetPortraitToTexture",
+local OPTIONAL = { "C_GamepadUI", "SetBindingMacro", "C_NamePlate", "SetUnitCursorTexture", "UnitIsGameObject", "UnitIsInInteractRange", "UnitPosition", "GetFactionInfoByID", "Settings", "JoinTemporaryChannel", "GetChannelName", "LeaveChannelByName", "C_Timer", "C_Spell", "GetSpellInfo", "GetNumSpellTabs", "GetSpellTabInfo", "GetSpellBookItemName", "BackdropTemplateMixin", "CLASS_ICON_TCOORDS", "C_Texture", "SetPortraitToTexture",
   "GetPhysicalScreenSize",
   "C_ClassTalents", "C_Traits", "GetBuildInfo", "C_AddOns", "C_AddOnProfiler", "UpdateAddOnMemoryUsage", "GetAddOnMemoryUsage", "GetFileIDFromPath", "EnumerateFrames", "hooksecurefunc",
   "CreateColor", "GetMinimapShape", "PlaySound", "GetMacroInfo", "GetNumMacros", "C_Minimap", "UnitIsDeadOrGhost",

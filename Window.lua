@@ -1244,11 +1244,59 @@ renderers.macros = function(V)
     y = y + T(from and not from.guide and ("Built for the " .. path.spec .. " path.")
       or ("These macros are built for the " .. ns.D.spec .. " guide."), 0, y, W, "small", C.gold) + 6
   end
-  local h = T("Set up macros makes them all at once (character tab of Esc > Macros). Then put each on the button or key shown below.",
+  local MB = ns.macroBars
+  local h = T("Set up bars makes the macros and puts each on the controller button and keyboard key shown below, " ..
+    "out of combat. Undo puts your old buttons back. Set up macros only makes them (Esc > Macros, character tab).",
     0, y, W - 170, "small", C.dim)
-  btn("Set up macros", W - 150, y - 2, 150, function() ns.setupMacros(false) end, true,
-    "Creates or updates this character's macros for your current level (" .. UnitLevel("player") .. ").")
-  y = y + math.max(h, 24) + 12
+  if MB then
+    btn("Set up bars", W - 150, y - 2, 150, function() MB.confirming = true; ns.refresh() end, true,
+      "Makes this character's macros for level " .. UnitLevel("player") .. " and puts each on its controller button " ..
+      "(page 1 of your controller bars) and keyboard key. What those buttons held before is kept for Undo.")
+    btn("Set up macros", W - 150, y + 24, 150, function() ns.setupMacros(false) end, false,
+      "Only creates or updates this character's macros for your current level (" .. UnitLevel("player") .. ").")
+  else
+    btn("Set up macros", W - 150, y - 2, 150, function() ns.setupMacros(false) end, true,
+      "Creates or updates this character's macros for your current level (" .. UnitLevel("player") .. ").")
+  end
+  y = y + math.max(h, MB and 50 or 24) + 8
+  if MB and MB.confirming then
+    -- a second step, so a stray click (or an A press) never rearranges the bars
+    local top = y
+    y = y + 10
+    y = y + T("Put your level " .. UnitLevel("player") .. " macros on your bars? This replaces what those controller " ..
+      "buttons and keyboard keys hold now. Undo bars can put it back.", 14, y, W - 28, "small", C.light) + 8
+    btn("Yes, set up my bars", 14, y, 170, function() MB.confirming = nil; MB.place(false) end, true,
+      "Makes the macros and puts each on its button and key.")
+    btn("Cancel", 192, y, 100, function() MB.confirming = nil; ns.refresh() end, false, "Leaves your bars as they are.")
+    y = y + 32
+    box(0, top, W, y - top, C.panel, C.edge)
+    y = y + 12
+  end
+  if MB then
+    local x = 0
+    local undoOn = MB.canUndo()
+    if undoOn then
+      btn("Undo bars", x, y, 110, function() MB.undo() end, false,
+        "Puts back what your bar buttons and keys held before Set up bars.")
+      x = x + 118
+    end
+    local loose = MB.unboundKeys()
+    if #loose > 0 then
+      local names = {}
+      for i, u in ipairs(loose) do names[i] = u.label .. " (" .. u.name .. (u.was and (", now " .. u.was:lower()) or "") .. ")" end
+      btn("Bind keys", x, y, 110, function() MB.bindKeys() end, false,
+        "These keys press no action bar button, so Set up bars can't fill them: " .. table.concat(names, ", ") ..
+        ". Bind keys binds each straight to its macro (no bar icon). Undo bars unbinds them.")
+      x = x + 118
+    end
+    if undoOn or MB.auto() then
+      check("Keep my bars set up", x + 4, y + 1, MB.auto(), function() MB.setAuto(not MB.auto()); ns.refresh() end,
+        "After a level-up or a talent path switch, new macros go on their buttons by themselves (only ones on no bar yet).",
+        nil, 200)
+      x = x + 210
+    end
+    if x > 0 then y = y + 32 end
+  end
   if #list == 0 then
     y = y + T("No macros yet at this level.", 0, y, W, "body", C.dim) + 10
   else
@@ -2303,6 +2351,7 @@ refresh = function(professionSnapshot)
   viewLevel = viewLevel or me
   if viewLevel < 1 then viewLevel = 1 elseif viewLevel > 60 then viewLevel = 60 end
   levelText:SetText("Level " .. viewLevel)
+  if frame.specLine and ns.headerTitle then frame.specLine:SetText(ns.headerTitle()) end
   nowBtn:SetLook(viewLevel == me)
   nowBtn:SetLabel(viewLevel == me and "You" or "Back to " .. me)
   for _, t in ipairs(tabs) do t:SetSelected(t.key == topKey(activeTab)) end
@@ -2611,7 +2660,8 @@ local function makeFrame()
   spec.codexHead = 24
   spec:SetTextColor(rgba(C.titleInk))
   spec:SetShadowOffset(1, -1)
-  spec:SetText(ns.D and (ns.D.spec .. " " .. ns.CLASS_NAME) or (ns.CLASS_NAME or ""))
+  spec:SetText(ns.headerTitle and ns.headerTitle() or (ns.D and (ns.D.spec .. " " .. ns.CLASS_NAME) or (ns.CLASS_NAME or "")))
+  frame.specLine = spec
   local kicker = header:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   kicker:SetPoint("TOPLEFT", spec, "BOTTOMLEFT", 1, -3)
   kicker:SetTextColor(rgba(C.goldDim))
