@@ -8749,6 +8749,90 @@ function S.questChapterJoinFromStart()
   end
 end
 
+-- Reported from the game (2026-12-13): on the Un'Goro bloodpetals (Muigin and Larion) Michael went
+-- through Booty Bay with Stoley's message and the robot escort ready. Landing there moved the guide to
+-- those hand-ins, the chapter's last steps, and once they were done it said the chapter was finished
+-- and sent him to the next one. Hand-ins done out of order lead back to the step you were on, and a
+-- chapter isn't finished while a step of it is still open.
+local function ungoroBootyBay()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 49, 1449, 56.3, 16.5
+  MOCK.questLog = {
+    { questID = 4141, objectives = { { text = "Bloodpetal: 0/15" } } },
+    { questID = 2874, isComplete = true, objectives = {} },
+    { questID = 648, isComplete = true, objectives = { { text = "Escort OOX-17/TN: 1/1", finished = true } } },
+  }
+  LevelingCodexCharDB = LevelingCodexCharDB or {}
+  LevelingCodexCharDB.questPlace = { v = 1, section = "ungoro-49",
+    step = { key = "ungoro-49:complete:4141:1", section = "ungoro-49", quest = 4141, type = "complete" } }
+  S.login()
+  MOCK.advance(1)
+  local Q = MOCK.ns.quests
+  local held = { [4141] = true, [2874] = true, [648] = true, [4142] = true }
+  for _, r in ipairs((Q.rows())) do
+    local q = r.step.quest
+    if r.key == "ungoro-49:complete:4141:1" then break end
+    if (r.section.id == "ungoro-49" or r.section.id == "stv-41") and q and not held[q] then MOCK.questDone[q] = true end
+  end
+  MOCK.ns.quests.flagNo = nil
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  local row = Q.current()
+  check(row and row.key == "ungoro-49:complete:4141:1", "the bloodpetals are the step: " .. tostring(row and row.key))
+  return Q
+end
+
+local function handIn(id, rest)
+  MOCK.questLog = rest
+  MOCK.questDone[id] = true
+  MOCK.event("QUEST_TURNED_IN", id, 0, 0)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+end
+
+function S.questReturnAfterHandins()
+  local Q = ungoroBootyBay()
+  local bloodpetals = { questID = 4141, objectives = { { text = "Bloodpetal: 0/15" } } }
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1434, 26.9, 78.6 -- Booty Bay, off the flight path
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.advance(2)
+  local row = Q.current()
+  check(row and row.step.type == "turnin" and (row.step.quest == 2874 or row.step.quest == 648),
+    "in Booty Bay the ready hand-ins come first: " .. tostring(row and row.key))
+  handIn(2874, { bloodpetals, { questID = 648, isComplete = true, objectives = { { text = "Escort OOX-17/TN: 1/1", finished = true } } } })
+  handIn(648, { bloodpetals })
+  MOCK.advance(2)
+  row = Q.current()
+  check(row and row.key == "ungoro-49:complete:4141:1",
+    "after the Booty Bay hand-ins the guide goes back to the bloodpetals: " .. tostring(row and row.key))
+  check(not chatHas("is done: on to"), "the chapter isn't called finished")
+  for _, r in ipairs((Q.rows())) do
+    if r.section.id == "ungoro-49" and r.step.type == "accept" and r.step.quest == 4142 then
+      check(r.state == "pending", "A Visit to Gregan's pickup stays on the route: " .. tostring(r.state))
+    end
+  end
+end
+
+-- The same after the note at the chapter's end: a chapter whose steps are done apart from an earlier
+-- open one goes back to that step instead of on to the next chapter.
+function S.questChapterNotDoneEarlyStep()
+  local Q = ungoroBootyBay()
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1434, 26.9, 78.6
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.advance(2)
+  local bloodpetals = { questID = 4141, objectives = { { text = "Bloodpetal: 0/15" } } }
+  MOCK.ns.quests.returnKey = nil -- forget the way back: the chapter itself must not end
+  handIn(2874, { bloodpetals, { questID = 648, isComplete = true, objectives = { { text = "Escort OOX-17/TN: 1/1", finished = true } } } })
+  handIn(648, { bloodpetals })
+  for _ = 1, 3 do
+    local row = Q.current()
+    if row and row.step.type == "note" then Q.next(); MOCK.advance(1) end
+  end
+  local row = Q.current()
+  check(row and row.section.id == "ungoro-49" and row.step.quest == 4141,
+    "with the bloodpetals still open the chapter goes back to them: " .. tostring(row and row.key))
+  check(not chatHas("is done: on to"), "the chapter isn't called finished")
+end
+
 -- A chapter finished just before a /reload still goes on to the next one.
 function S.questChapterChainsReload()
   MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 43, 2548, 39.2, 61.7

@@ -1397,7 +1397,7 @@ local function plan()
     end
   end
   reached = false
-  local mainIndex, sideIndex, away
+  local mainIndex, sideIndex, away, open
   local readySeen = {}
   -- A kept prerequisite in another zone waits until the route reaches the quest that needs it.
   local function here(row)
@@ -1459,6 +1459,7 @@ local function plan()
           end
         elseif (needed[s.quest] or onRoute) and not s.sticky then
           if here(row) then mainIndex = i else away = away or i end
+          if entry and row.section == fromSection then open = open or i end
         end
       end
     end
@@ -1512,6 +1513,32 @@ local function plan()
     return plan() -- restore temporarily skipped rows to the browser and pickup queue
   end
   mainIndex = nearbyPickup or mainIndex
+  -- Back to the step you were on. Zone catch-up moved the guide forward in the same chapter (landing in
+  -- Booty Bay on the Un'Goro bloodpetals with Stoley's message ready, Michael 2026-12-13): once the work
+  -- here is done and the next step would take you away, the guide returns to that step instead of
+  -- walking on from the late hand-ins (which ended the chapter and chained to the next one).
+  if Q.returnKey and not sideIndex then
+    local back
+    for i, row in ipairs(steps) do
+      if row.key == Q.returnKey then back = i; break end
+    end
+    local row = back and steps[back]
+    if not row or row.section ~= fromSection or (row.state ~= "pending" and row.state ~= "deferred")
+        or row.cut or row.grey then
+      Q.returnKey = nil
+    elseif not mainIndex or (resumeAt and back < resumeAt and steps[mainIndex].step.map ~= map) then
+      Q.returnKey, resumeAt = nil, back
+      return plan()
+    end
+  end
+  -- A chapter isn't finished while one of its steps before your place is still open (work on a quest
+  -- in your log): go back to it rather than on into the next chapter.
+  if open and not sideIndex and (not mainIndex or steps[mainIndex].section ~= fromSection) and not Q.backToOpen then
+    resumeAt, Q.backToOpen = open, true
+    plan()
+    Q.backToOpen = nil
+    return
+  end
   -- A ready hand-in of this chapter whose NPC you stand beside comes first: hand it in now rather
   -- than carry its items to the next camp and back (Goes Down Smooth at Zizplink, 2026-12-06).
   if mainIndex and not sideIndex and x and y and steps[mainIndex].step.type ~= "turnin" then
@@ -1784,11 +1811,13 @@ end
 
 local function followFrom(i)
   selected, resumeAt, review, history = steps[i].section, i, nil, {}
+  Q.returnKey = nil
   calcSoon()
 end
 
 local function followSection(section)
   selected, resumeAt, review, history = section, nil, nil, {}
+  Q.returnKey = nil
   calcSoon()
 end
 
@@ -1993,7 +2022,14 @@ local function resumeLocal(event, previous)
       end
     end
     if not here and (not row or steps[best].section ~= row.section) then best = freshStart(best) end
-    if best ~= index and not here then followFrom(best) end
+    if best ~= index and not here then
+      -- Work further on in the chapter you're on (ready hand-ins where you landed): remember the step
+      -- you were on, so the guide comes back to it afterwards (see plan).
+      local back = row and not row.section.side and row.section == steps[best].section and index < best
+        and row.state == "pending" and row.key
+      followFrom(best)
+      Q.returnKey = back or nil
+    end
   elseif changed and (not selected or selected.zone ~= map) then
     local section = localSection(map)
     if section then followSection(section) end
@@ -3556,6 +3592,7 @@ end
 function Q.resync()
   leaveSide()
   selected, resumeAt, review, history, index = nil, nil, nil, {}, nil
+  Q.returnKey = nil
   for key in pairs(visited) do visited[key] = nil end
   place.hold, place.last, place.restored = false, nil, true
   ns.charDB().questPlace = nil
