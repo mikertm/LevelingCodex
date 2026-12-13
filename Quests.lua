@@ -1763,6 +1763,25 @@ local function localSection(map)
   return early
 end
 
+-- A chapter you haven't started (none of its pickups in your log or turned in) is joined at its first
+-- open step on the map of the step you'd go to, not at a quest you carry into it from an earlier chapter:
+-- landing in Gadgetzan with The Sunken Temple in the log opened the Tanaris chapter at that hand-in
+-- and passed the pickups before it, the two WANTED posters among them (Michael, 2026-12-13).
+-- A chapter you've started keeps the usual catch-up (its active quest).
+local function freshStart(i)
+  local section, map = steps[i].section, steps[i].step.map
+  if section.side then return i end
+  local first
+  for j, row in ipairs(steps) do
+    if row.section == section then
+      local s = row.step
+      if s.type == "accept" and s.quest and (log[s.quest] or turnedIn[s.quest]) then return i end
+      if not first and j < i and row.state == "pending" and (not s.map or s.map == map) then first = j end
+    end
+  end
+  return first or i
+end
+
 local function followFrom(i)
   selected, resumeAt, review, history = steps[i].section, i, nil, {}
   calcSoon()
@@ -1827,6 +1846,10 @@ chainChapter = function()
   if not nextSection then return end
   chaining, lastMain = true, nil
   local i = activeStep(nextSection)
+  -- Start at the chapter's first open step, not at a quest you already carry into it: the Tanaris
+  -- chapter began at the Sunken Temple turn-in (pos 6) and passed the Gadgetzan pickups before it,
+  -- the WANTED posters among them (Michael, 2026-12-13).
+  if i then i = freshStart(i) end
   if i then followFrom(i) else followSection(nextSection) end
   chaining = nil
   ns.sayAs("quests", Q.plain(ended.title .. " is done: on to " .. nextSection.title .. "."))
@@ -1969,6 +1992,7 @@ local function resumeLocal(event, previous)
         end
       end
     end
+    if not here and (not row or steps[best].section ~= row.section) then best = freshStart(best) end
     if best ~= index and not here then followFrom(best) end
   elseif changed and (not selected or selected.zone ~= map) then
     local section = localSection(map)

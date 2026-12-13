@@ -4,6 +4,7 @@
 
 - **Opening boxes and using potions or food no longer gets blocked.** The automatic bag clean-up checked whether your bags were open in a way that, on Forever, left the bag window marked as touched by an add-on, so right-clicking a box or a consumable could bring up "Helper Codex has been blocked from an action" and ask to disable it. It now only looks at whether the bag window is showing.
 - The vendor's shopping card now notices the vendor window closing on its own instead of hooking the game's vendor window.
+- **Starting a new chapter no longer skips its first pickups.** Arriving in a chapter's zone (or finishing the chapter before it) with a quest from an earlier chapter in your log opened the new chapter at that quest's hand-in and passed every pickup before it. Landing in Gadgetzan with The Sunken Temple in your log, for example, skipped More Wastewander Justice, The Dunemaul Compound, the two WANTED posters and The Scrimshank Redemption. A chapter you haven't started now begins at its first open step; a chapter you've already started still picks up where your quests are.
 - **Tanaris: WANTED: Caliph Scorpidsting and More Wastewander Justice now show together.** Caliph walks through the same Wastewander camps, so each step lists the other's progress and the camps step says to kill him when he comes by.
 
 ## v0.38.19

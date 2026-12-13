@@ -8637,6 +8637,81 @@ function S.questChapterChains()
   check(row and row.section.id == "riverglades-shroud", "and it stays there: " .. tostring(row and row.key))
 end
 
+-- Reported from the game (2026-12-13): Michael finished the Hinterlands chapter in Booty Bay carrying
+-- The Sunken Temple (3445) and the Tanaris chapter opened at its hand-in, passing the Gadgetzan pickups
+-- before it (the two WANTED posters). A chapter that chains in starts at its first open step.
+function S.questChapterChainsFromStart()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 49, 1434, 28.4, 76.4
+  MOCK.questLog = { { questID = 836, isComplete = true, objectives = {} },
+    { questID = 3445, isComplete = true, objectives = {} } }
+  LevelingCodexCharDB = LevelingCodexCharDB or {}
+  LevelingCodexCharDB.questPlace = { v = 1, section = "hinterlands-48",
+    step = { key = "hinterlands-48:turnin:836:1", section = "hinterlands-48", quest = 836, type = "turnin", pos = 999 } }
+  S.login()
+  MOCK.advance(1)
+  local Q = MOCK.ns.quests
+  for _, row in ipairs(Q.rows()) do
+    local q = row.step.quest
+    if row.section.id == "hinterlands-48" and q and q ~= 836 and q ~= 3445 then MOCK.questDone[q] = true end
+    if row.section.id == "hinterlands-48" and not q then MOCK.ns.charDB().questSkips = MOCK.ns.charDB().questSkips or {}
+      MOCK.ns.charDB().questSkips[row.key] = true end
+  end
+  MOCK.ns.quests.flagNo = nil
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  local row = Q.current()
+  check(row and row.section.id == "hinterlands-48" and row.step.quest == 836,
+    "the Hinterlands chapter's last hand-in is shown: " .. tostring(row and row.key))
+  MOCK.questLog = { { questID = 3445, isComplete = true, objectives = {} } }
+  MOCK.questDone[836] = true
+  MOCK.event("QUEST_TURNED_IN", 836, 0, 0)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  row = Q.current()
+  check(row and row.section.id == "ungoro-49" and row.step.type == "accept" and row.step.quest == 1691,
+    "the Tanaris chapter starts at its first pickup, not at the Sunken Temple hand-in: " .. tostring(row and row.key))
+  for _, r in ipairs(Q.rows()) do
+    if r.section.id == "ungoro-49" and r.step.type == "accept" and (r.step.quest == 2781 or r.step.quest == 2875) then
+      check(r.state == "pending", "the WANTED poster pickup " .. r.step.quest .. " is on the route: " .. tostring(r.state))
+    end
+  end
+end
+
+-- The same report, the way it happened: flying into Gadgetzan from Theramore with The Sunken Temple
+-- ready in the log moved the guide to the Tanaris chapter at that hand-in (zone catch-up), passing
+-- the Gadgetzan pickups. Landing in a chapter you haven't started joins it at its first open step here.
+function S.questChapterJoinFromStart()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 48, 1434, 28.4, 76.4
+  MOCK.questLog = { { questID = 836, objectives = { { text = "Oglethorpe's report: 0/1" } } },
+    { questID = 3445, isComplete = true, objectives = {} } }
+  LevelingCodexCharDB = LevelingCodexCharDB or {}
+  LevelingCodexCharDB.questPlace = { v = 1, section = "hinterlands-48",
+    step = { key = "hinterlands-48:turnin:836:1", section = "hinterlands-48", quest = 836, type = "turnin", pos = 999 } }
+  S.login()
+  MOCK.advance(1)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  local Q = MOCK.ns.quests
+  for _, r in ipairs(Q.rows()) do
+    local q = r.step.quest
+    if r.section.id == "tanaris-43" and q then MOCK.questDone[q] = true end
+  end
+  MOCK.ns.quests.flagNo = nil
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1446, 51.5, 28.5
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.advance(2)
+  local row = Q.current()
+  check(row and row.section.id == "ungoro-49" and row.step.type == "accept" and row.step.quest == 1691,
+    "landing in Gadgetzan starts the Tanaris chapter at its first pickup: " .. tostring(row and row.key))
+  for _, r in ipairs(Q.rows()) do
+    if r.section.id == "ungoro-49" and r.step.type == "accept" and (r.step.quest == 2781 or r.step.quest == 2875) then
+      check(r.state == "pending", "the WANTED poster pickup " .. r.step.quest .. " is on the route: " .. tostring(r.state))
+    end
+  end
+end
+
 -- A chapter finished just before a /reload still goes on to the next one.
 function S.questChapterChainsReload()
   MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 43, 2548, 39.2, 61.7
