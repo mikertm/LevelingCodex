@@ -4,6 +4,7 @@
 
 - **Opening boxes and using potions or food no longer gets blocked.** The automatic bag clean-up checked whether your bags were open in a way that, on Forever, left the bag window marked as touched by an add-on, so right-clicking a box or a consumable could bring up "Helper Codex has been blocked from an action" and ask to disable it. It now only looks at whether the bag window is showing.
 - The vendor's shopping card now notices the vendor window closing on its own instead of hooking the game's vendor window.
+- **Tanaris: WANTED: Caliph Scorpidsting and More Wastewander Justice now show together.** Caliph walks through the same Wastewander camps, so each step lists the other's progress and the camps step says to kill him when he comes by.
 
 ## v0.38.19
 
@@ -23,7 +24,6 @@
     - First visit (49): Muigin's bloodpetals now come from the Bloodpetal Flayers just east of Marshal's Refuge instead of the far side of the crater and back. Torwa now also gives you The Bait for Lar'korwi and The Apes of Un'Goro to carry to your next visit.
     - Second visit (53): the tar pits are done beside Karna before you ride east, and the gorilla pelts are taken right next to A-Me 01. From there the chapter runs south down the east side in one go (the foodstuffs crate, Lar'korwi at the Eastern Pylon, Torwa), then west along the south (the hive, the pterrordaxes, the diemetradons, the research crate) to Krakle and Fire Plume Ridge. Before, it went back and forth between Torwa and Lar'korwi and between Krakle and the south-west.
     - The New Frontier is given by Herald Moonstalker, who walks a long loop through Darnassus. The step pointed at a notice board near the bank; the arrow now leads to the nearest stretch of his path.
-- **Tanaris: WANTED: Caliph Scorpidsting and More Wastewander Justice now show together.** Caliph walks through the same Wastewander camps, so each step lists the other's progress and the camps step says to kill him when he comes by.
 
 ## v0.38.18
 
