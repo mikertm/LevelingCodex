@@ -22,7 +22,7 @@ the 2026-11-14 path macro audit, and Forever Fury leveling guides.
 
 | Name | Levels | Button / key | Before | Now |
 | --- | --- | --- | --- | --- |
-| Fight | 40-60 | RT+A / 1 | Dance, Bloodthirst, `[harm,nodead]` Heroic Strike rider (249 chars) | Same, plus a `/cast [combat] Bloodrage` rider (253 chars: `nodead` dropped on the out-of-combat Battle Stance branch, the HS rider unconditioned since `/targetenemy` already picked an enemy). Old body in `OLD_MACRO_BODIES` |
+| Fight | 40-60 | RT+A / 1 | Dance, Bloodthirst, `[harm,nodead]` Heroic Strike rider (249 chars) | Same, plus a `/cast [combat] Bloodrage` rider before Heroic Strike, so it fires on the swap back to Berserker (Michael 2026-12-14 at 49: no Rage, auto attacking only) (253 chars: `nodead` dropped on the out-of-combat Battle Stance branch, the HS rider unconditioned since `/targetenemy` already picked an enemy). Old body in `OLD_MACRO_BODIES` |
 | Reckless (new) | 34-60 | RT+X / 3 | none (Revenge/Overpower used this button until 29) | `[combat]` Reckless Swings, then Bloodrage rider |
 | Rage dump (new) | 40-60 | RT+Y / 4 | none (Rend again used this button until 29) | Retarget, attack, Heroic Strike: spends Rage while Bloodthirst cools down |
 | Fight 30-39, Fight 40-60, Rage up | | | tips | Tactical Mastery numbers, off-hand claim removed, point to the new buttons |

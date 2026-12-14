@@ -2353,12 +2353,13 @@ ns.PATH_MACROS = {
           "Too close to Charge? Keep pressing: once the fight starts the next press goes Berserker. Put Fight on the same button of your Battle and Berserker bars.",
         } },
       { name = "Fight", title = "Charge dance / Bloodthirst", icon = "spell_nature_bloodlust", lo = 40, hi = 60,
-        body = "#showtooltip\n/targetenemy [noharm][dead]\n/startattack [harm,nodead]\n/cast [nocombat,stance:1,harm,nodead] Charge; [nocombat,harm] Battle Stance; [combat,nostance:3] Berserker Stance; [harm,nodead] Bloodthirst\n/cast Heroic Strike\n/cast [combat] Bloodrage",
+        body = "#showtooltip\n/targetenemy [noharm][dead]\n/startattack [harm,nodead]\n/cast [nocombat,stance:1,harm,nodead] Charge; [nocombat,harm] Battle Stance; [combat,nostance:3] Berserker Stance; [harm,nodead] Bloodthirst\n/cast [combat] Bloodrage\n/cast Heroic Strike",
         pad = "RT+A", kb = "1",
         tips = {
           "The same Charge dance (Battle, Charge, Berserker), then Bloodthirst in combat: 45% of your Attack Power plus 30, 30 Rage, 6-second cooldown. Your strongest button.",
-          "Heroic Strike rides along after each Bloodthirst when you have 15 Rage left, then Bloodrage when it is ready (both off the global cooldown). Below 45 Rage the press stops after Bloodthirst.",
-          "While Bloodthirst cools down the press only keeps you swinging. In between: Whirlwind (Fight pack), Reckless and, with Rage to spare, Rage dump.",
+          "Bloodrage fires on the swap back to Berserker (20 Rage, so the next press can Bloodthirst), else after a Bloodthirst. When it fires, Heroic Strike queues too if you have 15 Rage left.",
+          "With under 30 Rage, or while Bloodthirst cools down, the press only keeps you swinging. Start every fight with Reckless and Rage up; in between use Whirlwind (Fight pack), and Rage dump above 60 Rage.",
+          "Dying fast? Berserker makes you take 10% more damage and Death Wish 5% more. Pull one at a time, Demo Shout, Victory Rush after each kill, Piercing Howl (Panic) to get away.",
         } },
       { name = "Fight pack", title = "Thunder Clap", icon = "spell_nature_thunderclap", lo = 6, hi = 29,
         body = "#showtooltip Thunder Clap\n/startattack [harm,nodead]\n/cast Thunder Clap",
@@ -2474,7 +2475,7 @@ ns.PATH_MACROS = {
         body = "#showtooltip Heroic Strike\n/targetenemy [noharm][dead]\n/startattack [harm,nodead]\n/cast [harm,nodead] Heroic Strike",
         pad = "RT+Y", kb = "4",
         tips = {
-          "Fight queues Heroic Strike only when Bloodthirst fires. While Bloodthirst cools down and your Rage is high (60 or more), press this to spend it on your next swing.",
+          "Fight only queues Heroic Strike on the rare press that also fires Bloodrage. With high Rage (60 or more) while Bloodthirst cools down, press this to spend it on your next swing.",
           "Heroic Strike is off the global cooldown, so it never delays Bloodthirst or Whirlwind. Keep 30 Rage for the next Bloodthirst when you can.",
           "Takes the button Rend had until 29. Retargets after a kill, like Fight.",
         } },
@@ -2709,6 +2710,7 @@ do
     WARRIOR = {
       -- Fury Fight 40-60 before the 2026-12-13 audit (no Bloodrage rider)
       ["Fight"] = {
+        "#showtooltip\n/targetenemy [noharm][dead]\n/startattack [harm,nodead]\n/cast [nocombat,stance:1,harm,nodead] Charge; [nocombat,harm] Battle Stance; [combat,nostance:3] Berserker Stance; [harm,nodead] Bloodthirst\n/cast Heroic Strike\n/cast [combat] Bloodrage",
         "#showtooltip\n/targetenemy [noharm][dead]\n/startattack [harm,nodead]\n/cast [nocombat,stance:1,harm,nodead] Charge; [nocombat,harm,nodead] Battle Stance; [combat,nostance:3] Berserker Stance; [harm,nodead] Bloodthirst\n/cast [harm,nodead] Heroic Strike",
       },
       ["Burst"] = {

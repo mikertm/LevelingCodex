@@ -8,7 +8,8 @@
 - **Fury warriors get smarter macros.**
     - New **Reckless** button (34+, the button Overpower used before 30): Reckless Swings for 20 extra Rage over your next four swings, with Bloodrage on the same press when it is ready.
     - New **Rage dump** button (40+, the button Rend used before 30): queues Heroic Strike while Bloodthirst cools down, so high Rage never goes to waste.
-    - **Fight** at 40+ now also fires Bloodrage after Bloodthirst and Heroic Strike. Your existing Fight macro updates itself.
+    - **Fight** at 40+ now fires Bloodrage on the swap back to Berserker Stance, so you have the Rage for Bloodthirst right after the Charge instead of auto attacking. Your existing Fight macro updates itself.
+    - The Fight tips now say what to do when you run dry or take a beating.
     - Corrected tips: Heroic Strike no longer helps the off-hand in Forever, and Tactical Mastery keeps 10 Rage (25 with Improved Tactical Mastery).
 - **Set up bars: your macros on your buttons in one click.** The Macros tab has a new Set up bars button (it asks first, so a stray click changes nothing). It makes your macros and puts each one on the controller button and keyboard key the tab shows: on the controller, the L2, R2 and L2+R2 bars on page 1; on the keyboard, the action bar slot each key presses (a warrior's on every stance bar, so they stay in Defensive and Berserker too). Out of combat only.
     - **Undo bars** puts back whatever those buttons held before.
