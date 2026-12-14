@@ -51,3 +51,27 @@ Not changed, and why:
 - https://mobalytics.gg/wow-forever/classes/1-60-fury-warrior-leveling-guide (Heroic Strike off-hand change, 30-60 play)
 - https://www.method.gg/wow-forever/class-guides/fury-warrior/rotation-and-playstyle (Rage above 60 into Heroic Strike)
 - All macro text is our own.
+
+## Follow-up 2026-12-14: Battle Stance until 58 (Michael's choice)
+
+Michael at 49 in Un'Goro: "dying very fast, had no rage so i was just auto attacking". Causes: the Charge dance kept
+only 10 of the Charge's Rage (Tactical Mastery 10 until Improved Tactical Mastery at 58-60), Bloodthirst needs 30, and
+Fight's Bloodrage sat behind Bloodthirst; Berserker adds 10% damage taken. timesaver.gg's Forever Fury guide advises
+mostly Battle Stance before Improved Tactical Mastery. Michael picked "Battle Stance until 58" on a decision card.
+
+| Name | Levels | Now |
+| --- | --- | --- |
+| Fight | 10-39 | Battle: Charge, then Heroic Strike; Bloodrage `[combat][stance:1,harm,nodead]` fires on the Charge press (Charge first, so a failed Charge stops before it and Bloodrage never blocks a Charge) |
+| Fight | 40-57 | Battle: Charge + Bloodrage, then Bloodthirst, Bloodrage rider, Heroic Strike |
+| Fight | 58-60 | The Berserker dance body (unchanged) |
+| Fight pack | 36-57 | `[stance:2] Battle Stance; [stance:3] Whirlwind; Thunder Clap` (Clap in Battle, Whirlwind after Intercept/Pummel) |
+| Fight pack | 58-60 | Whirlwind + Cleave (unchanged body) |
+| Rend again | 4-39 (was 4-29) | Rend works in Battle |
+| Revenge (Overpower) | 12-33 (was 12-29) | Overpower works in Battle; Reckless takes RT+X at 34 |
+| Rage up, Panic, Intercept | tips | Berserker Rage needs Berserker; Panic is Retaliation in Battle |
+
+Old bodies (Fight 30-39 dance, Fight 40-60 of 2026-12-13) are in `OLD_MACRO_BODIES`. Talent path unchanged: Improved
+Whirlwind (38-39) only pays in Berserker until 58.
+
+Check in game: Charge and Bloodrage on one press (Bloodrage must not stop the Charge); Fight pack after Intercept
+Whirlwinds, and the next Fight press goes back to Battle.
