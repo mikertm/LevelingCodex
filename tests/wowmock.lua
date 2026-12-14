@@ -71,7 +71,8 @@ for _, event in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "
   "AUCTION_HOUSE_PURCHASE_COMPLETED", "PLAYER_UPDATE_RESTING", "PLAYER_MOUNT_DISPLAY_CHANGED", "NAME_PLATE_UNIT_ADDED",
   "UPDATE_MOUSEOVER_UNIT", "CHAT_MSG_WHISPER", "CHAT_MSG_WHISPER_INFORM", "TRADE_ACCEPT_UPDATE", "TRADE_CLOSED",
   "PARTY_INVITE_REQUEST", "PLAYER_FLAGS_CHANGED", "EQUIP_BIND_CONFIRM", "UPDATE_FACTION", "PLAYER_SOFT_INTERACT_CHANGED",
-  "NAME_PLATE_UNIT_REMOVED", "GROUP_ROLES_CHANGED", "PLAYER_ROLES_ASSIGNED", "UPDATE_INVENTORY_DURABILITY", "MIRROR_TIMER_START", "MIRROR_TIMER_STOP" }) do
+  "NAME_PLATE_UNIT_REMOVED", "GROUP_ROLES_CHANGED", "PLAYER_ROLES_ASSIGNED", "UPDATE_INVENTORY_DURABILITY", "MIRROR_TIMER_START", "MIRROR_TIMER_STOP",
+  "UPDATE_SHAPESHIFT_FORM", "UPDATE_BONUS_ACTIONBAR" }) do
   MOCK.knownEvents[event] = true
   table.insert(MOCK.optionalEvents, event)
 end
@@ -2555,6 +2556,7 @@ end
 function GetCurrentBindingSet() return 2 end
 function SaveBindings(which) MOCK.bindingsSaved = MOCK.bindingsSaved + 1 end
 function GetShapeshiftForm() return MOCK.form and MOCK.form[1] or 0 end
+function GetNumShapeshiftForms() return MOCK.numForms or 0 end
 function GetShapeshiftFormInfo(i)
   if MOCK.form and MOCK.form[1] == i then return 136116, true, true, MOCK.form[2] end
 end

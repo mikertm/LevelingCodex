@@ -14,7 +14,7 @@
     - **Undo bars** puts back whatever those buttons held before.
     - **Bind keys** shows up when a macro's key (Q, E, G...) presses no action bar button: it binds that key straight to the macro, and Undo bars unbinds it again.
     - **Keep my bars set up** (on once you've used Set up bars): after a level-up or a talent path switch, new macros go onto their buttons by themselves. Also `/codex bars`, `/codex bars keys` and `/codex bars undo`.
-    - Forms: a druid's Cat and Bear Form macros go on the controller's form bar while you're in that form, so shift and press it again for each.
+    - **Stances and forms:** with the controller, a warrior's stance (or a druid's form) swaps in a bar of its own where R2's bar was. Set up bars fills the one you're in, and each other stance or form gets its macros the first time you switch to it out of combat (after a fight, if you switch during one). After that only its empty buttons are filled, so anything you put there yourself stays.
 - **The Codex window's title follows your talent path.** It said "Protection Warrior" (the guide's spec) even with the Fury path chosen; it now says "Fury Warrior". The guide path and a custom path keep the guide's name.
 
 ## v0.38.20

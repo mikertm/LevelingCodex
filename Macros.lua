@@ -679,14 +679,20 @@ end
 
 -- Where each macro for your level goes: { { slot, name, how = "pad"/"key", label } }, the macros it can't place
 -- ({ name, label, why }) and the keys bound to no action button ({ key, label, name, was }).
-function MB.plan(level)
+function MB.plan(level, stanceOnly)
   local list = ns.macrosFor and ns.macrosFor(level or UnitLevel("player") or 1) or {}
+  -- a form's own macros claim their buttons on the form bar before the others are copied onto it
+  local ordered = {}
+  for _, m in ipairs(list) do if m.pad and select(2, MB.splitForm(m.pad)) then ordered[#ordered + 1] = m end end
+  for _, m in ipairs(list) do if not (m.pad and select(2, MB.splitForm(m.pad))) then ordered[#ordered + 1] = m end end
+  list = ordered
   local out, skipped, unbound, seen = {}, {}, {}, {}
   local cls = classToken()
-  local function add(slot, m, how, label)
+  local function add(slot, m, how, label, stance)
     if not slot or seen[slot] then return end
+    if stanceOnly and not stance then return end
     seen[slot] = true
-    out[#out + 1] = { slot = slot, name = m.name, how = how, label = label }
+    out[#out + 1] = { slot = slot, name = m.name, how = how, label = label, stance = stance }
   end
   local stanceFirst, stanceTakes = stanceBar()
   local form = currentForm()
@@ -700,21 +706,22 @@ function MB.plan(level)
         skipped[#skipped + 1] = { name = m.name, label = m.pad, why = "not a controller bar button" }
       elseif wantForm then
         if form == wantForm and stanceFirst then
-          add(stanceFirst + button - 1, m, "pad", m.pad)
+          add(stanceFirst + button - 1, m, "pad", m.pad, true)
         else
           skipped[#skipped + 1] = { name = m.name, label = m.pad, why = form == wantForm and
             "your controller settings show no bar for forms" or ("shift into " .. wantForm .. " and press it again") }
         end
       else
         add(MB.padStorage(id), m, "pad", m.pad)
-        -- in a stance whose bar covers this trigger, its bar too
-        if stanceFirst and stanceTakes == id - button and cls == "WARRIOR" then
-          add(stanceFirst + button - 1, m, "pad", m.pad)
+        -- in a stance or form whose bar covers this trigger (Battle Stance's bar takes R2's place), on that bar
+        -- too: every stance and form has a bar of its own, filled the first time you're in it (MB.fillStance)
+        if stanceFirst and stanceTakes == id - button then
+          add(stanceFirst + button - 1, m, "pad", m.pad, true)
         end
       end
     end
     -- keyboard
-    if m.kb and m.kb ~= "" then
+    if m.kb and m.kb ~= "" and not stanceOnly then
       local key = MB.bindingKey(m.kb)
       local _, wantForm = MB.splitForm(m.kb)
       local okA, action = pcall(api("GetBindingAction") or function() end, key or "")
@@ -849,6 +856,14 @@ function MB.place(auto)
   end
   LevelingCodexCharDB = LevelingCodexCharDB or {}
   LevelingCodexCharDB.barAuto = true
+  local stanceFirst = stanceBar()
+  local otherBars = false
+  if stanceFirst then
+    LevelingCodexCharDB.barStances = LevelingCodexCharDB.barStances or {}
+    if not auto then LevelingCodexCharDB.barStances = {} end -- a fresh setup fills every stance bar again
+    LevelingCodexCharDB.barStances[stanceFirst] = true
+    otherBars = not auto and MB.hasStances()
+  end
   if auto then
     if placed > 0 then ns.sayAs("talents", "put " .. placed .. " new macro(s) on your bars. Undo is on the Macros tab.") end
   else
@@ -857,6 +872,9 @@ function MB.place(auto)
     if keys > 0 then parts[#parts + 1] = keys .. " on your keyboard bars" end
     ns.sayAs("talents", (placed > 0 and ("placed " .. table.concat(parts, " and ")) or "nothing to move") ..
       (same > 0 and (" (" .. same .. " already there)") or "") .. ". Undo on the Macros tab puts your old buttons back.")
+    if otherBars then
+      ns.sayAs("talents", "each stance or form has its own controller bar: it gets these macros the first time you switch to it out of combat.")
+    end
     if #skipped > 0 then
       local s = {}
       for i = 1, math.min(#skipped, 4) do s[i] = skipped[i].name .. " (" .. skipped[i].why .. ")" end
@@ -941,6 +959,7 @@ function MB.undo()
   undoSession = nil
   ns.charDB().barUndo = nil
   ns.charDB().barAuto = nil
+  ns.charDB().barStances = nil
   ns.sayAs("talents", "put back " .. back .. " bar button(s)" .. (keys > 0 and (" and " .. keys .. " key(s)") or "") ..
     (lost > 0 and (", " .. lost .. " couldn't come back (a mount, toy or set)") or "") .. ".")
   if ns.refreshTab then ns.refreshTab("macros") end
@@ -955,10 +974,69 @@ function MB.sync()
   if MB.auto() and not ns.db().noAutoMacros then MB.place(true) end
 end
 
+-- More than one stance or form to switch between?
+function MB.hasStances()
+  local n = api("GetNumShapeshiftForms")
+  local ok, count = pcall(n or function() return 0 end)
+  return ok and (tonumber(count) or 0) > 1
+end
+
+local stancePending
+-- The stance or form you just switched to has a controller bar of its own (GetFirstGamepadActionBarStorageSlotIndex-
+-- ForActiveStance): the first time you're in it after Set up bars, its bar gets the macros like the one you set up
+-- in; after that only its empty buttons are filled (new macros from a level-up). Out of combat only.
+function MB.fillStance()
+  stancePending = nil
+  if not ns.D or not MB.auto() or ns.db().noAutoMacros then return 0 end
+  if InCombatLockdown() then stancePending = true; return 0 end
+  if not (api("PickupMacro") and api("PlaceAction") and api("ClearCursor")) then return 0 end
+  local first = stanceBar()
+  if not first then return 0 end
+  local done = ns.charDB().barStances or {}
+  local fresh = not done[first]
+  local plan = MB.plan(nil, true)
+  local undo = newUndo()
+  local placed = 0
+  for _, p in ipairs(plan) do
+    local index = macroIndex(p.name)
+    if index > 0 and not holdsMacro(p.slot, index, p.name) then
+      local t, id, text = slotInfo(p.slot)
+      if fresh or not t then
+        if undo.slots[p.slot] == nil then undo.slots[p.slot] = t and { t = t, id = id, name = text } or false end
+        ClearCursor()
+        pcall(PickupMacro, index)
+        pcall(PlaceAction, p.slot)
+        ClearCursor()
+        if holdsMacro(p.slot, index, p.name) then placed = placed + 1 end
+      end
+    end
+  end
+  LevelingCodexCharDB = LevelingCodexCharDB or {}
+  LevelingCodexCharDB.barStances = LevelingCodexCharDB.barStances or {}
+  LevelingCodexCharDB.barStances[first] = true
+  if placed > 0 then
+    local form = currentForm()
+    ns.sayAs("talents", "put " .. placed .. " macro(s) on your " .. (form and (form .. " ") or "") ..
+      "controller bar. Undo is on the Macros tab.")
+  end
+  return placed
+end
+
 local barEvents = CreateFrame("Frame")
 barEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
+for _, ev in ipairs({ "UPDATE_SHAPESHIFT_FORM", "UPDATE_BONUS_ACTIONBAR" }) do pcall(barEvents.RegisterEvent, barEvents, ev) end
 if ns.perfWatch then ns.perfWatch(barEvents, "Macros.lua bars") end
-barEvents:SetScript("OnEvent", function()
+local stanceTimer
+barEvents:SetScript("OnEvent", function(_, event)
+  if event ~= "PLAYER_REGEN_ENABLED" then
+    -- a form change fires both events, sometimes twice: one look once they settle
+    if MB.auto() and not stanceTimer and ns.after then
+      stanceTimer = true
+      ns.after(0.3, function() stanceTimer = nil; MB.fillStance() end)
+    end
+    return
+  end
+  if stancePending then MB.fillStance() end
   if not queued then return end
   local mode = queued
   queued = nil

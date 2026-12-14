@@ -23595,6 +23595,59 @@ function S.macroBars()
       check(GetActionText(tonumber(m.kb)) == m.name, "new at 40: " .. m.name .. " placed by itself")
     end
   end
+  -- stances and forms (Michael, 2026-12-14: R2 was empty after a stance switch): the stance bar takes R2's place,
+  -- and every stance has a bar of its own, filled the first time you're in it
+  if not MOCK.minimal then
+    MOCK.advance(10)
+    MOCK.actions, MOCK.macros = {}, {}
+    LevelingCodexCharDB.made, LevelingCodexCharDB.barAuto, LevelingCodexCharDB.barStances = {}, nil, nil
+    MB.forgetUndo()
+    MOCK.cvars = MOCK.cvars or {}
+    MOCK.cvars.GamepadStanceBarOverride = "3"
+    MOCK.numForms, MOCK.form, MOCK.stanceFirst = 3, { 1, 2457 }, 1200
+    MOCK.level = 30
+    openAt(30, "Macros")
+    click(win(), "Set up bars")
+    click(win(), "Yes, set up my bars")
+    local rt = {}
+    for _, m in ipairs(ns.macrosFor(30)) do
+      local id, button = MB.padSlotID(m.pad)
+      if id and id - button == 16 and not m.pad:find("(", 1, true) then rt[#rt + 1] = { m.name, button } end
+    end
+    local function onStance(first, what)
+      for _, r in ipairs(rt) do
+        check(GetActionText(first + r[2] - 1) == r[1], r[1] .. " on the " .. what .. " R2 bar (" .. tostring(GetActionText(first + r[2] - 1)) .. ")")
+      end
+    end
+    onStance(1200, "first stance's")
+    MOCK.form, MOCK.stanceFirst = { 3, 2458 }, 1300
+    MOCK.event("UPDATE_SHAPESHIFT_FORM")
+    MOCK.event("UPDATE_BONUS_ACTIONBAR")
+    MOCK.advance(1)
+    onStance(1300, "third stance's")
+    -- switching in combat waits for the fight to end
+    MOCK.combat = true
+    MOCK.form, MOCK.stanceFirst = { 2, 71 }, 1400
+    MOCK.event("UPDATE_SHAPESHIFT_FORM")
+    MOCK.advance(1)
+    if rt[1] then check(not MOCK.actions[1400 + rt[1][2] - 1], "nothing placed in combat") end
+    MOCK.combat = false
+    MOCK.event("PLAYER_REGEN_ENABLED")
+    MOCK.advance(1)
+    onStance(1400, "second stance's")
+    -- a bar already set up keeps what you put there; only empty buttons get new macros
+    if rt[1] then
+      MOCK.actions[1300 + rt[1][2] - 1] = { "spell", 78 }
+      MOCK.form, MOCK.stanceFirst = { 3, 2458 }, 1300
+      MOCK.event("UPDATE_SHAPESHIFT_FORM")
+      MOCK.advance(1)
+      check(MOCK.actions[1300 + rt[1][2] - 1][1] == "spell", "a button you changed on a stance bar stays yours")
+    end
+    click(win(), "Undo bars")
+    check(not LevelingCodexCharDB.barStances, "Undo forgets the stance bars")
+    MOCK.numForms, MOCK.form, MOCK.stanceFirst = nil, nil, nil
+    MOCK.cvars.GamepadStanceBarOverride = nil
+  end
   MOCK.actions, MOCK.macros, MOCK.bindings = {}, {}, {}
   LevelingCodexCharDB.barUndo, LevelingCodexCharDB.barAuto = nil, nil
   MB.forgetUndo()
