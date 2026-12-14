@@ -2499,6 +2499,12 @@ function DeleteMacro(i)
   if not MOCK.macros[i] then error("DeleteMacro: bad index", 2) end
   table.remove(MOCK.macros, i)
   MOCK.deletedMacros = (MOCK.deletedMacros or 0) + 1
+  -- like the client, buttons follow the macros: the deleted one's buttons empty, later ones move down
+  for slot, a in pairs(MOCK.actions or {}) do
+    if a[1] == "macro" then
+      if a[2] == i then MOCK.actions[slot] = nil elseif a[2] > i then a[2] = a[2] - 1 end
+    end
+  end
 end
 
 -- Action bars: MOCK.actions[slot] = { "macro"/"spell"/"item", id }, the item on the cursor (MOCK.held; MOCK.cursor is the mouse), key bindings

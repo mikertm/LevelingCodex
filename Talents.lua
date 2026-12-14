@@ -294,11 +294,20 @@ function ns.setTalentPath(key, customPoints)
   -- the macros follow the path: switch the ones the Codex made to this path's versions
   local now, from = ns.pathMacros()
   if now ~= before and ns.D then
-    if not ns.db().noAutoMacros and ns.setupMacros then ns.setupMacros(true) end
-    local retired = ns.retiredMacros and ns.retiredMacros() or {}
-    ns.sayAs("talents", "your macros now follow the " .. (from and from.spec or ns.D.spec) .. " path. " .. ns.WHITE ..
-      "/codex macros|r sets up any new ones" .. (#retired > 0 and (", " .. ns.WHITE .. "/codex macros tidy|r deletes the " ..
-      #retired .. " this path doesn't use.") or "."))
+    local spec = from and from.spec or ns.D.spec
+    local MB = ns.macroBars
+    if MB and MB.auto() and not ns.db().noAutoMacros and ns.setupMacros then
+      -- bars kept set up: the whole switch in one go, told in one line
+      local _, updated = ns.setupMacros(true, true)
+      MB.afterPathSwitch(spec, updated)
+    else
+      if not ns.db().noAutoMacros and ns.setupMacros then ns.setupMacros(true) end
+      local retired = ns.retiredMacros and ns.retiredMacros() or {}
+      ns.sayAs("talents", "your macros now follow the " .. spec .. " path. " .. ns.WHITE ..
+        "Set up bars|r on the Macros tab makes any new ones and puts them on your buttons" ..
+        (#retired > 0 and (", " .. ns.WHITE .. "/codex macros tidy|r deletes the " .. #retired ..
+        " this path doesn't use.") or "."))
+    end
   end
   if ns.questRefresh then ns.questRefresh() end -- Auto's dungeon role follows the path
   return true

@@ -430,6 +430,7 @@ function ns.setupMacros(onlyExisting, quiet)
     end
   end
   if onlyExisting then
+    if quiet then return made, updated, failed end -- a path switch tells it all in one line (MB.afterPathSwitch)
     if updated > 0 then ns.sayAs("talents", "updated " .. updated .. " macro(s) for level " .. level .. ".") end
     -- after Set up bars: new macros at this level or path go on the bars too
     if ns.macroBars and ns.macroBars.auto() and ns.after then ns.after(1, ns.macroBars.sync) end
@@ -497,7 +498,11 @@ function ns.retiredMacros()
   for name in pairs(names) do
     if not keep[name] then
       local i = macroIndex(name)
-      if i and i > 0 and matchesGuideBody(name, macroBody(i)) then out[#out + 1] = { name = name, index = i } end
+      local body = macroBody(i)
+      -- a client that can't read bodies: the ones the Codex made (charDB.made) count
+      if i and i > 0 and (matchesGuideBody(name, body) or (body == nil and (ns.charDB().made or {})[name])) then
+        out[#out + 1] = { name = name, index = i }
+      end
     end
   end
   table.sort(out, function(a, b) return a.name < b.name end)
@@ -505,15 +510,15 @@ function ns.retiredMacros()
 end
 
 -- /codex macros tidy: delete them (never in combat; the highest index first, so the others keep theirs).
-function ns.tidyMacros()
+function ns.tidyMacros(quiet)
   if InCombatLockdown() then
-    ns.sayAs("talents", "you're in combat - type /codex macros tidy again when the fight ends.")
-    return 0
+    if not quiet then ns.sayAs("talents", "you're in combat - type /codex macros tidy again when the fight ends.") end
+    return 0, {}
   end
   local list = ns.retiredMacros()
   if #list == 0 then
-    ns.sayAs("talents", "no old Codex macros to tidy: every Codex macro you have belongs to your path.")
-    return 0
+    if not quiet then ns.sayAs("talents", "no old Codex macros to tidy: every Codex macro you have belongs to your path.") end
+    return 0, {}
   end
   table.sort(list, function(a, b) return a.index > b.index end)
   local done = {}
@@ -525,8 +530,17 @@ function ns.tidyMacros()
     end
   end
   table.sort(done)
-  ns.sayAs("talents", "deleted " .. #done .. " old Codex macro(s): " .. table.concat(done, ", ") .. ".")
-  return #done
+  -- the buttons they sat on are empty now: free for the path's own macros
+  local placedOn = ns.charDB().barPlaced
+  if type(placedOn) == "table" then
+    local gone = {}
+    for _, n in ipairs(done) do gone[n] = true end
+    for slot, rec in pairs(placedOn) do
+      if type(rec) ~= "table" or gone[rec.name] then placedOn[slot] = nil end
+    end
+  end
+  if not quiet then ns.sayAs("talents", "deleted " .. #done .. " old Codex macro(s): " .. table.concat(done, ", ") .. ".") end
+  return #done, done
 end
 
 ----------------------------------------------------------------------------
@@ -790,33 +804,108 @@ local function newUndo()
   return u
 end
 
--- Every action slot a macro could sit on (keyboard bars and the controller's pages and stance bars).
-local function everySlot()
-  local slots = {}
-  for i = 1, 180 do slots[#slots + 1] = i end
-  local G = C_GamepadUI
-  if type(G) == "table" and type(G.GetFirstGamepadActionStorageSlotIndex) == "function" then
-    local ok, first = pcall(G.GetFirstGamepadActionStorageSlotIndex)
-    first = ok and tonumber(first)
-    if first and first > 180 then for i = first, first + 84 + 40 - 1 do slots[#slots + 1] = i end end
-  end
-  return slots
-end
-
--- Is the macro on any bar already?
-function MB.onABar(name)
-  local index = macroIndex(name)
-  if index <= 0 then return false end
-  for _, slot in ipairs(everySlot()) do
-    if holdsMacro(slot, index, name) then return true end
-  end
-  return false
-end
-
 local queued
--- Put the macros on their buttons and keys. auto = the quiet run after a level-up or a path switch: it only
--- places macros that are on no bar yet. Returns placed, the plan's skipped and unbound lists.
-function MB.place(auto)
+
+-- Every name a Codex macro of your class can have (any path, the smart ones, older Codex names).
+local function codexNames()
+  local names = {}
+  for _, set in ipairs(ns.classMacroSets and ns.classMacroSets() or {}) do
+    for _, m in ipairs(set) do names[m.name] = true end
+  end
+  for _, m in ipairs(ns.COMMON_MACROS or {}) do if m.name then names[m.name] = true end end
+  local _, cls = UnitClass("player")
+  for name in pairs((ns.OLD_MACRO_BODIES or {})[cls] or {}) do names[name] = true end
+  for name in pairs(warriorLegacyBodies) do names[name] = true end
+  return names
+end
+
+-- charDB.barPlaced[slot] = { name, stance (the stance bar's first slot, for its slots) }: what Set up bars put
+-- where, so a later refresh knows which buttons are still the Codex's to change and which you made your own.
+local function placedRecords()
+  LevelingCodexCharDB = LevelingCodexCharDB or {}
+  if type(LevelingCodexCharDB.barPlaced) ~= "table" then LevelingCodexCharDB.barPlaced = {} end
+  return LevelingCodexCharDB.barPlaced
+end
+
+-- May a refresh (not a Set up bars click) put a macro on this slot? Empty, or a Codex macro sits there, and
+-- not a slot the Codex filled that you have since changed.
+local function refreshMay(slot, names)
+  local t, _, text = slotInfo(slot)
+  local rec = placedRecords()[slot]
+  if rec and rec.name ~= text then
+    -- you changed it, unless what we put there is gone (a deleted macro leaves the button empty)
+    if t or macroIndex(rec.name) > 0 then return false end
+  end
+  if not t then return true end
+  return t == "macro" and text and names[text] and macroIndex(text) > 0 and isOurs(macroIndex(text), text) or false
+end
+
+local function backup(undo, slot)
+  if undo.slots[slot] == nil then
+    local t, id, text = slotInfo(slot)
+    undo.slots[slot] = t and { t = t, id = id, name = text } or false
+  end
+end
+
+-- Put the plan's macros on their slots. full = a Set up bars click (every planned slot), else a refresh (only
+-- slots refreshMay allows). stance = the stance bar's first slot when only that bar is being done. Buttons the
+-- Codex filled earlier that the plan no longer uses (a macro that moved or left your path) are emptied, when
+-- they still hold what it put there. Returns placed, on the controller, on the keyboard, already there, cleared.
+local function applyPlan(plan, full, stanceOnly)
+  local undo = newUndo()
+  local records = placedRecords()
+  local names = codexNames()
+  local stanceFirst = stanceBar()
+  local planned = {}
+  local placed, pads, keys, same, cleared = 0, 0, 0, 0, 0
+  for _, p in ipairs(plan) do
+    planned[p.slot] = true
+    local index = macroIndex(p.name)
+    if index > 0 then
+      if holdsMacro(p.slot, index, p.name) then
+        same = same + 1
+        records[p.slot] = { name = p.name, stance = p.stance and stanceFirst or nil }
+      elseif full or refreshMay(p.slot, names) then
+        backup(undo, p.slot)
+        ClearCursor()
+        pcall(PickupMacro, index)
+        pcall(PlaceAction, p.slot)
+        ClearCursor()
+        if holdsMacro(p.slot, index, p.name) then
+          placed = placed + 1
+          records[p.slot] = { name = p.name, stance = p.stance and stanceFirst or nil }
+          if p.how == "pad" then pads = pads + 1 else keys = keys + 1 end
+        end
+      end
+    end
+  end
+  -- stale buttons: on the bars this run covers (the keyboard and page bars, or only this stance's bar)
+  for slot, rec in pairs(records) do
+    local covered
+    if type(rec) ~= "table" then covered = false
+    elseif rec.stance then covered = rec.stance == stanceFirst
+    else covered = not stanceOnly end
+    if covered and not planned[slot] then
+      local t, _, text = slotInfo(slot)
+      if t == "macro" and text == rec.name and api("PickupAction") then
+        backup(undo, slot)
+        ClearCursor()
+        pcall(PickupAction, slot)
+        ClearCursor()
+        cleared = cleared + 1
+      end
+      records[slot] = nil
+    elseif type(rec) ~= "table" then
+      records[slot] = nil
+    end
+  end
+  return placed, pads, keys, same, cleared
+end
+
+-- Put the macros on their buttons and keys. auto = the quiet refresh after a level-up or a path switch: it
+-- changes only buttons that are empty or hold Codex macros you haven't moved. quiet = say nothing (the caller
+-- tells it). Returns placed, the plan's skipped and unbound lists, macros made, cleared.
+function MB.place(auto, quiet)
   if not ns.D then return 0 end
   if InCombatLockdown() then
     queued = queued or (auto and "auto" or "full")
@@ -828,32 +917,9 @@ function MB.place(auto)
     return 0
   end
   -- the macros first (quietly after a level-up: only ones still missing)
-  ns.setupMacros(false, auto)
+  local made = ns.setupMacros(false, auto) or 0
   local plan, skipped, unbound = MB.plan()
-  local undo = newUndo()
-  local placed, pads, keys, same, onBar = 0, 0, 0, 0, {}
-  for _, p in ipairs(plan) do
-    local index = macroIndex(p.name)
-    if index > 0 then
-      if onBar[p.name] == nil then onBar[p.name] = auto and MB.onABar(p.name) or false end
-      if holdsMacro(p.slot, index, p.name) then
-        same = same + 1
-      elseif not onBar[p.name] then
-        if undo.slots[p.slot] == nil then
-          local t, id, text = slotInfo(p.slot)
-          undo.slots[p.slot] = t and { t = t, id = id, name = text } or false
-        end
-        ClearCursor()
-        pcall(PickupMacro, index)
-        pcall(PlaceAction, p.slot)
-        ClearCursor()
-        if holdsMacro(p.slot, index, p.name) then
-          placed = placed + 1
-          if p.how == "pad" then pads = pads + 1 else keys = keys + 1 end
-        end
-      end
-    end
-  end
+  local placed, pads, keys, same, cleared = applyPlan(plan, not auto)
   LevelingCodexCharDB = LevelingCodexCharDB or {}
   LevelingCodexCharDB.barAuto = true
   local stanceFirst = stanceBar()
@@ -863,9 +929,12 @@ function MB.place(auto)
     if not auto then LevelingCodexCharDB.barStances = {} end -- a fresh setup fills every stance bar again
     LevelingCodexCharDB.barStances[stanceFirst] = true
     otherBars = not auto and MB.hasStances()
+  elseif not auto then
+    LevelingCodexCharDB.barStances = nil
   end
-  if auto then
-    if placed > 0 then ns.sayAs("talents", "put " .. placed .. " new macro(s) on your bars. Undo is on the Macros tab.") end
+  if quiet then
+  elseif auto then
+    if placed > 0 then ns.sayAs("talents", "put " .. placed .. " macro(s) on your bars. Undo is on the Macros tab.") end
   else
     local parts = {}
     if pads > 0 then parts[#parts + 1] = pads .. " on your controller" end
@@ -888,7 +957,29 @@ function MB.place(auto)
     end
   end
   if ns.refreshTab then ns.refreshTab("macros") end
-  return placed, skipped, unbound
+  return placed, skipped, unbound, made, cleared
+end
+
+local pathQueued
+-- A talent path switch with your bars kept set up: the old path's untouched Codex macros go (their buttons
+-- empty), the new path's are made and put on their buttons, and one chat line says what changed.
+function MB.afterPathSwitch(spec, updated)
+  if InCombatLockdown() then
+    pathQueued = { spec = spec, updated = updated }
+    ns.sayAs("talents", "your macros and bars follow the " .. spec .. " path when the fight ends.")
+    return
+  end
+  pathQueued = nil
+  local _, gone = ns.tidyMacros(true)
+  local placed, _, _, made = MB.place(true, true)
+  local bits = {}
+  if (updated or 0) > 0 then bits[#bits + 1] = updated .. " updated" end
+  if (made or 0) > 0 then bits[#bits + 1] = made .. " new" end
+  if gone and #gone > 0 then bits[#bits + 1] = #gone .. " old removed (" .. table.concat(gone, ", ") .. ")" end
+  if (placed or 0) > 0 then bits[#bits + 1] = placed .. " button(s) changed" end
+  ns.sayAs("talents", "your macros and bars now follow the " .. spec .. " path" ..
+    (#bits > 0 and (": " .. table.concat(bits, ", ")) or "") .. "." ..
+    (stanceBar() and MB.hasStances() and " Your other stance bars catch up when you switch to them." or ""))
 end
 
 -- Bind the keys that press no action button straight to their macros (what each did before is kept for Undo).
@@ -960,6 +1051,7 @@ function MB.undo()
   ns.charDB().barUndo = nil
   ns.charDB().barAuto = nil
   ns.charDB().barStances = nil
+  ns.charDB().barPlaced = nil
   ns.sayAs("talents", "put back " .. back .. " bar button(s)" .. (keys > 0 and (" and " .. keys .. " key(s)") or "") ..
     (lost > 0 and (", " .. lost .. " couldn't come back (a mount, toy or set)") or "") .. ".")
   if ns.refreshTab then ns.refreshTab("macros") end
@@ -993,24 +1085,7 @@ function MB.fillStance()
   local first = stanceBar()
   if not first then return 0 end
   local done = ns.charDB().barStances or {}
-  local fresh = not done[first]
-  local plan = MB.plan(nil, true)
-  local undo = newUndo()
-  local placed = 0
-  for _, p in ipairs(plan) do
-    local index = macroIndex(p.name)
-    if index > 0 and not holdsMacro(p.slot, index, p.name) then
-      local t, id, text = slotInfo(p.slot)
-      if fresh or not t then
-        if undo.slots[p.slot] == nil then undo.slots[p.slot] = t and { t = t, id = id, name = text } or false end
-        ClearCursor()
-        pcall(PickupMacro, index)
-        pcall(PlaceAction, p.slot)
-        ClearCursor()
-        if holdsMacro(p.slot, index, p.name) then placed = placed + 1 end
-      end
-    end
-  end
+  local placed = applyPlan(MB.plan(nil, true), not done[first], true)
   LevelingCodexCharDB = LevelingCodexCharDB or {}
   LevelingCodexCharDB.barStances = LevelingCodexCharDB.barStances or {}
   LevelingCodexCharDB.barStances[first] = true
@@ -1036,6 +1111,7 @@ barEvents:SetScript("OnEvent", function(_, event)
     end
     return
   end
+  if pathQueued then MB.afterPathSwitch(pathQueued.spec, pathQueued.updated) end
   if stancePending then MB.fillStance() end
   if not queued then return end
   local mode = queued

@@ -12470,7 +12470,7 @@ function S.pathMacros()
     MOCK.chat = {}
     ns.setTalentPath(moved.p.key)
     check(installedMacroBody(moved.m.name) == moved.m.body, moved.m.name .. " switches to the " .. moved.p.key .. " version")
-    check(chatHas("your macros now follow the " .. moved.p.spec .. " path"), "chat says the macros follow the new path")
+    check(chatHas("now follow the " .. moved.p.spec .. " path"), "chat says the macros follow the new path")
     -- recognising a body needs GetMacroInfo, which the minimal client lacks (it goes by charDB.made there)
     if not MOCK.minimal then check(ns.countOurMacros() > 0, "macros made on another path still count as the Codex's") end
   end
@@ -23652,6 +23652,119 @@ function S.macroBars()
   LevelingCodexCharDB.barUndo, LevelingCodexCharDB.barAuto = nil, nil
   MB.forgetUndo()
   MOCK.advance(10) -- let the level-up banner come and go
+  if toast() then toast():Hide() end
+  win():Hide()
+end
+
+-- Switching talent path with the bars kept set up (Michael, 2026-12-14: "a little wonky"): the old path's macros
+-- leave their buttons, the new path's take them, a button you changed stays yours, one chat line says it, and
+-- every stance bar follows.
+function S.macroBarsPath()
+  if not D() then return end
+  local ns = MOCK.ns
+  local MB = ns.macroBars
+  local level = 40
+  MOCK.level = level
+  local function setFor(key)
+    ns.setTalentPath(key)
+    local out = {}
+    for _, m in ipairs(ns.macrosFor(level)) do out[m.name] = m end
+    return out
+  end
+  -- two paths whose macros differ
+  local a, b, A, B
+  local keys = {}
+  for _, p in ipairs(ns.talentPaths()) do if p.key ~= "custom" then keys[#keys + 1] = p end end
+  for i = 1, #keys do
+    for j = 1, #keys do
+      if i ~= j and not a then
+        local x, y = setFor(keys[i].key), setFor(keys[j].key)
+        for name, m in pairs(x) do
+          if not y[name] and tonumber(m.kb) then a, b, A, B = keys[i], keys[j], x, y end
+        end
+      end
+    end
+  end
+  if not a then return end
+  MOCK.macros, MOCK.actions, MOCK.bindings, MOCK.held = {}, {}, {}, nil
+  LevelingCodexCharDB.made, LevelingCodexCharDB.barAuto, LevelingCodexCharDB.barStances, LevelingCodexCharDB.barPlaced = {}, nil, nil, nil
+  MB.forgetUndo()
+  local pads = not MOCK.minimal
+  if pads then
+    MOCK.cvars = MOCK.cvars or {}
+    MOCK.cvars.GamepadStanceBarOverride = "3"
+    MOCK.numForms, MOCK.form, MOCK.stanceFirst = 3, { 1, 2457 }, 1200
+  end
+  ns.setTalentPath(a.key)
+  openAt(level, "Macros")
+  click(win(), "Set up bars")
+  click(win(), "Yes, set up my bars")
+  -- a key the old path used for a macro the new path drops: you put your own spell there
+  local mine
+  for name, m in pairs(A) do
+    local n = tonumber(m.kb)
+    if n and not B[name] and not mine then
+      check(GetActionText(n) == name, name .. " is on key " .. n .. " before the switch")
+      mine = n
+    end
+  end
+  local other
+  for name, m in pairs(A) do
+    local n = tonumber(m.kb)
+    if n and n ~= mine and not B[name] and not other then other = { n, name } end
+  end
+  MOCK.actions[mine] = { "spell", 78 }
+  MOCK.chat = {}
+  ns.setTalentPath(b.key)
+  MOCK.advance(2)
+  check(chatHas("your macros and bars now follow the " .. b.spec .. " path"), "one chat line tells the switch")
+  check(not chatHas("Set up bars|r on the Macros tab"), "no setup hint when the bars are kept set up")
+  check(MOCK.actions[mine] and MOCK.actions[mine][1] == "spell", "the key you changed keeps your spell")
+  for name, m in pairs(B) do
+    local n = tonumber(m.kb)
+    if n and n ~= mine then
+      check(GetActionText(n) == name, name .. " (" .. b.key .. ") is on key " .. n .. " (" .. tostring(GetActionText(n)) .. ")")
+    end
+  end
+  for name in pairs(A) do
+    if not B[name] then
+      check(GetMacroIndexByName(name) == 0, name .. " (only " .. a.key .. ") is tidied away")
+      for slot in pairs(MOCK.actions) do
+        check(GetActionText(slot) ~= name, name .. " left no button behind (slot " .. slot .. ")")
+      end
+    end
+  end
+  if other and not B[other[2]] then
+    check(not MOCK.actions[other[1]] or GetActionText(other[1]) ~= other[2], "the old path's key " .. other[1] .. " no longer holds " .. other[2])
+  end
+  if pads then
+    -- the stance you were in followed at once; another stance's bar gets the new path's macros when you go there
+    MOCK.form, MOCK.stanceFirst = { 2, 71 }, 1300
+    MOCK.event("UPDATE_SHAPESHIFT_FORM")
+    MOCK.advance(1)
+    for name, m in pairs(B) do
+      local id, button = MB.padSlotID(m.pad)
+      if id and id - button == 16 and not m.pad:find("(", 1, true) then
+        check(GetActionText(1200 + button - 1) == name, name .. " on the first stance's R2 bar")
+        check(GetActionText(1300 + button - 1) == name, name .. " on the second stance's R2 bar")
+      end
+    end
+    MOCK.numForms, MOCK.form, MOCK.stanceFirst = nil, nil, nil
+    MOCK.cvars.GamepadStanceBarOverride = nil
+  end
+  -- back to the first path: its macros return to their buttons, except the one you made your own
+  ns.setTalentPath(a.key)
+  MOCK.advance(2)
+  for name, m in pairs(A) do
+    local n = tonumber(m.kb)
+    if n and n ~= mine then check(GetActionText(n) == name, name .. " is back on key " .. n) end
+  end
+  check(MOCK.actions[mine][1] == "spell", "and your spell still stays")
+  MOCK.macros, MOCK.actions, MOCK.bindings = {}, {}, {}
+  LevelingCodexCharDB.barUndo, LevelingCodexCharDB.barAuto, LevelingCodexCharDB.barPlaced = nil, nil, nil
+  MB.forgetUndo()
+  ns.setTalentPath("guide")
+  MOCK.advance(10)
   if toast() then toast():Hide() end
   win():Hide()
 end
