@@ -890,8 +890,12 @@ def talent_tree_checks():
     if not ms or (ms.tab, ms.row, ms.col, ms.req) != (1, 7, 2, 30) or list(ms.prereq.values()) != ["Sweeping Strikes"]\
             or [2, 48] not in [list(r.values()) for r in ms.spell.values()]:
         errors.append("talent tree WARRIOR: Mortal Strike should be Arms row 7 col 2, 30 points, after Sweeping Strikes, rank 2 at 48")
-    if find("HUNTER", "Lightning Reflexes") or find("PRIEST", "Holy Specialization"):
-        errors.append("talent tree: hidden talents (Lightning Reflexes, Holy Specialization) must be left out")
+    # The client parks an old copy of these off the canvas but has a real node too: they must show.
+    hs, lr = find("PRIEST", "Holy Specialization"), find("HUNTER", "Lightning Reflexes")
+    if not hs or (hs.tab, hs.row, hs.col) != (2, 1, 3) or not lr or (lr.tab, lr.row, lr.col) != (3, 6, 3):
+        errors.append("talent tree: Holy Specialization (Holy row 1 col 3) and Lightning Reflexes (Survival row 6 col 3) must show")
+    if find("HUNTER", "Improved Serpent Sting"):
+        errors.append("talent tree: hidden talent Improved Serpent Sting must be left out")
     return errors
 
 

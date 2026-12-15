@@ -4438,8 +4438,7 @@
     "Survival"
    ],
    "hidden": [
-    "Improved Serpent Sting",
-    "Lightning Reflexes"
+    "Improved Serpent Sting"
    ],
    "talents": {
     "Barrage": {
@@ -20552,9 +20551,7 @@
     "Holy",
     "Shadow"
    ],
-   "hidden": [
-    "Holy Specialization"
-   ],
+   "hidden": [],
    "talents": {
     "Blackout": {
      "tab": "Shadow",

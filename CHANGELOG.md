@@ -2,6 +2,7 @@
 
 ## v0.38.21
 
+- **Holy Specialization and Lightning Reflexes are back in the talent trees.** The priest's Holy tree was missing the third talent on its top row, and the hunter's Survival tree was missing Lightning Reflexes, so a custom path couldn't take them. Both now show in the Talents tab and can be placed.
 - **Auto-fly takes the flight to the boat.** When your next step is across the sea, the arrow says "Fly to Booty Bay: talk to the flight master, then take the boat", but at the flight master Auto-fly took no flight and the flight map marked none. It now marks and takes the flight the arrow planned to the dock.
 - **Handing in quests early brings you back to your step.** On the Un'Goro bloodpetals, a trip through Booty Bay with Stoley's message and the robot escort ready moved the guide to those hand-ins, the last steps of the Tanaris and Un'Goro chapter. Once they were done the guide treated the chapter as finished and sent you on to the next one. After hand-ins like these it now goes back to the step you were on.
 - **A chapter is only finished when all its steps are.** The guide no longer moves on to the next chapter while one of your quests still has an open step earlier in the chapter; it takes you back to that step.

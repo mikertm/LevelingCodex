@@ -509,6 +509,9 @@ def build_reference(build):
                 others = sorted(groups.get(g, set()) - {name})
                 if others:
                     r["shares_cooldown"] = others
+        # Forever re-added some parked talents as a new node on the canvas (Holy Specialization, Lightning
+        # Reflexes), leaving the old node parked: only a name with no node on the canvas is hidden.
+        hidden = [h for h in hidden if h not in talents]
         out["classes"][cls] = {"tabs": tabs, "hidden": hidden, "talents": dict(sorted(talents.items())),
                                "spells": dict(sorted(spells.items())), "pet": dict(sorted(pets.items()))}
     out["professions"] = build_professions(T, S)
@@ -948,7 +951,7 @@ def talentdata_text(ref):
         if not R:
             continue
         tabs = R["tabs"]
-        hidden = set(R.get("hidden") or [])
+        hidden = set(R.get("hidden") or []) - set(R["talents"])
         spells = R.get("spells") or {}
         rows = []
         for name, t in R["talents"].items():
@@ -1622,7 +1625,7 @@ def audit_paths(paths, data, ref):
         keys = [p.get("key") for p in lst]
         if len(set(keys)) != len(keys):
             add("error", "path keys repeat: %s" % keys)
-        hidden = set(R.get("hidden") or [])
+        hidden = set(R.get("hidden") or []) - set(R.get("talents") or {})
         mains = []
         for P in lst:
             key = P.get("key") or "?"
