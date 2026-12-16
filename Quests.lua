@@ -2067,6 +2067,10 @@ function Q.knownFlight(name) return knownFlights[name] == true end
 function Q.flightMapFrom(name) return flightLinks[name] end
 function Q.flightVersion() return flightVersion end
 
+-- The client's list (C_TaxiMap) only ever takes a flight path away: on Forever it names flight paths
+-- you never learned as known (Thorium Point 2026-12-12, Feathermoon and Thalanaar 2026-12-16, every
+-- flight point on a fresh character), so a flight path counts as yours only once a flight map showed
+-- it or you learned it (NEW_TAXI_PATH at its flight master).
 local CONTINENTS = { 1415, 1414 }
 local probed, probeCount
 local function probeFlights()
@@ -2080,14 +2084,8 @@ local function probeFlights()
     local nodes = try(api, map)
     for _, node in ipairs(type(nodes) == "table" and nodes or {}) do
       if type(node) == "table" and type(node.name) == "string" then
-        local undiscovered = node.isUndiscovered
-        if undiscovered == true then
-          rememberFlight(node.name, false)
-        elseif flightsMissing()[node.name] then
-          knownFlights[node.name] = nil
-        elseif undiscovered == false or (undiscovered == nil and (node.state == 0 or node.state == 1)) then
-          knownFlights[node.name], probeCount = true, probeCount + 1
-        end
+        probeCount = probeCount + 1
+        if node.isUndiscovered == true then rememberFlight(node.name, false) end
       end
     end
   end
@@ -2099,7 +2097,16 @@ function Q.flightDebug()
   return n, probeCount
 end
 
+-- How many flight points the client's list named (for /codex debug; not trusted as known).
 function Q.flightsListed() return (probeCount or 0) > 0 end
+
+-- The continents you opened a flight map on (kept per character): it shows every flight path you
+-- have there, so what it leaves out you don't have.
+function Q.flightMapContinents()
+  local db = ns.charDB()
+  db.questFlightMaps = type(db.questFlightMaps) == "table" and db.questFlightMaps or {}
+  return db.questFlightMaps
+end
 
 local function readStartItems()
   local changed = false
@@ -2302,6 +2309,10 @@ update = function(event, id, newLevel, soon)
       local _, d = Q.vector(s, Q.position())
       if d and d <= RADIUS * 2 then rememberFlight(s.flight, true) end
     end
+    -- else the flight master you stand by (the client's list can't be trusted to say which)
+    local map, x, y = Q.position()
+    local near = Q.flightNodeNear and Q.flightNodeNear(map, x, y, 80)
+    if near and not knownFlights[near] then rememberFlight(near, true) end
   end
   level = newLevel or UnitLevel("player") or 1
   Q.noteEvent(event, id)
@@ -3622,8 +3633,11 @@ function Q.learnFlights(nodes)
   local current
   for name, state in pairs(nodes) do
     if state == "CURRENT" then flightLinks[name], current = nodes, name end
-    if state == "CURRENT" or state == "REACHABLE" then rememberFlight(name, true) end
+    -- DISTANT: a flight path you have that no flight path you have links to from here
+    if state == "CURRENT" or state == "REACHABLE" or state == "DISTANT" then rememberFlight(name, true) end
   end
+  local continent = current and Q.flightContinent and Q.flightContinent(current)
+  if continent then Q.flightMapContinents()[continent] = true end
   -- A flight map shows the flight paths you have: one it leaves out right beside a flight it
   -- offers you don't have, whatever the client's list said (Forever listed Thorium Point to a
   -- character who never went there, and the guide kept saying to fly to it).

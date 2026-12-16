@@ -45,6 +45,14 @@ end
 -- leaves out that links straight to a flight point it lists as current or reachable would be
 -- reachable if you had it. (One beyond a gap, Rut'theran past Auberdine, may simply not be shown.)
 local neighbours
+
+-- The continent of a flight point, by its flight map name.
+function Q.flightContinent(name)
+  load()
+  local n = byName and type(name) == "string" and byName[Q.plain(name)]
+  return n and n.continent
+end
+
 function Q.flightsMissingFrom(seen)
   load()
   if not nodes or type(seen) ~= "table" then return {} end
@@ -80,6 +88,22 @@ local function dist(ax, ay, bx, by)
 end
 
 local function short(name) return (name:match("^[^,]+")) end
+
+-- Your faction's flight point within `reach` yards of a spot (the flight master you just learned a
+-- flight path from at NEW_TAXI_PATH), nearest first.
+function Q.flightNodeNear(map, x, y, reach)
+  load()
+  local c, px, py = world(map, x, y)
+  if not nodes or not c then return end
+  local best, bestYards
+  for _, n in pairs(nodes) do
+    if n.continent == c then
+      local d = dist(px, py, n.wx, n.wy)
+      if d <= reach and (not best or d < bestYards) then best, bestYards = n, d end
+    end
+  end
+  return best and best.name
+end
 
 -- The client reports a continent map (in some tunnels): spots on that continent are walked to.
 function Q.continentMap(map)
@@ -161,10 +185,10 @@ local function reachable(from, to)
   return false
 end
 
--- We know which flight paths you have on a continent when the client lists them, or when you
--- opened a flight map there this session (it shows every flight path you have).
+-- We know which flight paths you have on a continent once you opened a flight map there (it shows
+-- every flight path you have; the client's own list names ones you never learned).
 local function complete(continent)
-  if Q.flightsListed() then return true end
+  if Q.flightMapContinents()[continent] then return true end
   for _, n in pairs(nodes) do
     if n.continent == continent and Q.flightMapFrom(n.name) then return true end
   end
@@ -892,7 +916,7 @@ function ns.travelDebugLines()
   end
   if cache.plan then plans = short(cache.plan.origin.name) .. " > " .. short(cache.plan.to.name) end
   return { "travel: " .. count .. " flight points for your faction, " .. known .. " known"
-    .. (Q.flightsListed() and " (listed by the client)" or "") .. ", plan: " .. (plans or "walk")
+    .. " (from flight maps)" .. ", plan: " .. (plans or "walk")
     .. (cache.learn and (", learn " .. short(cache.learn.name)) or ""),
     "travel shortcuts: " .. (ns.db().noTravelShortcuts and "off" or "on") .. ", hearth to "
     .. tostring(select(2, Q.hearthSpot()) or Q.bindLocation() or "unknown")

@@ -4740,7 +4740,7 @@ function S.questFlightListedWrong()
   local Q = MOCK.ns.quests
   local fly = { type = "fly", flight = thorium, map = 1427, x = 37.9, y = 30.9, npc = "Lanie Reed",
     text = "Fly to Thorium Point." }
-  check(Q.knownFlight(thorium), "the client's list names Thorium Point (the report's start)")
+  check(not Q.knownFlight(thorium), "the client's list naming Thorium Point doesn't make it yours")
   walkTo(1453, 71.6, 72.3) -- the Stormwind gryphon master
   taxiMap({ { "Stormwind, Elwynn", "CURRENT" }, { "Ironforge, Dun Morogh", "REACHABLE" },
     { "Morgan's Vigil, Burning Steppes", "REACHABLE" } })
@@ -4764,6 +4764,48 @@ function S.questFlightListedWrong()
   check(Q.knownFlight(thorium) and not Q.flightUnlearned(fly)
     and MOCK.ns.questKindStyle("travel", fly).label == "Fly", "learned: fly as the step says")
   check(not (LevelingCodexCharDB.questFlightsNo or {})[thorium], "and it's no longer kept as missing")
+  _G.C_TaxiMap = nil
+end
+
+-- Reported from the game (2026-12-16, a level 55 Night Elf heading for Feralas): "Bind at the
+-- Feathermoon inn" said "Fly to Feathermoon from Marshal's Refuge" in Un'Goro and "Fly to
+-- Feathermoon from Thalanaar" by Thalanaar, though the player had neither flight path. The client's
+-- list named them as known; only a flight map (or learning one) makes a flight path yours.
+function S.questFlightClientList()
+  local kalimdor = { "Feathermoon, Feralas", "Thalanaar, Feralas", "Marshal's Refuge, Un'Goro Crater",
+    "Gadgetzan, Tanaris", "Theramore, Dustwallow Marsh", "Astranaar, Ashenvale" }
+  _G.C_TaxiMap = { GetTaxiNodesForMap = function(map)
+    if map ~= 1414 then return {} end
+    local list = {}
+    for _, name in ipairs(kalimdor) do list[#list + 1] = { name = name, state = 1, isUndiscovered = false } end
+    return list
+  end }
+  redridgeBrutes()
+  local Q = MOCK.ns.quests
+  local bind = { type = "sethearth", bind = "Feathermoon", map = 1444, x = 31, y = 43.5, npc = "Innkeeper Shyria",
+    text = "Bind at the Feathermoon inn." }
+  check(not Q.knownFlight("Feathermoon, Feralas") and not Q.knownFlight("Thalanaar, Feralas"),
+    "the client's list doesn't make a flight path yours")
+  walkTo(1449, 50, 20) -- Un'Goro, south of Marshal's Refuge
+  local _, caption = Q.travelLeg(bind, 1449)
+  check(not (caption or ""):find("Fly to", 1, true), "no flight from Un'Goro to a flight path you don't have: " .. tostring(caption))
+  walkTo(1444, 86, 46) -- by Thalanaar
+  _, caption = Q.travelLeg(bind, 1444)
+  check(not (caption or ""):find("Fly to Feathermoon", 1, true), "no flight to Feathermoon from Thalanaar: " .. tostring(caption))
+  -- the Gadgetzan flight map shows what you have: Gadgetzan and Theramore
+  walkTo(1446, 51, 29.3)
+  taxiMap({ { "Gadgetzan, Tanaris", "CURRENT" }, { "Theramore, Dustwallow Marsh", "REACHABLE" },
+    { "Astranaar, Ashenvale", "DISTANT" } })
+  TaxiFrame:Hide()
+  check(Q.knownFlight("Theramore, Dustwallow Marsh") and Q.knownFlight("Astranaar, Ashenvale"),
+    "the flight map's flight paths are yours, a distant one too")
+  check(not Q.knownFlight("Feathermoon, Feralas") and not Q.knownFlight("Thalanaar, Feralas"), "and the others still aren't")
+  walkTo(1446, 52, 30)
+  _, caption = Q.travelLeg(bind, 1446)
+  check(not (caption or ""):find("Fly to Feathermoon", 1, true) and not (caption or ""):find("Fly to Thalanaar", 1, true),
+    "from Gadgetzan nothing flies to a flight path you don't have: " .. tostring(caption))
+  MOCK.event("NEW_TAXI_PATH")
+  check(not Q.knownFlight("Feathermoon, Feralas"), "reading the client's list again doesn't add it")
   _G.C_TaxiMap = nil
 end
 
@@ -6190,7 +6232,8 @@ function S.questFlights()
       { name = "Darkshire, Duskwood", isUndiscovered = true } } end
   end }
   S.login()
-  check(not questText(questViewer(), "Flight path - Lakeshire, Redridge"), "a flight path the game lists as known is skipped")
+  check(questText(questViewer(), "Flight path - Lakeshire, Redridge"),
+    "the game's list naming a flight path doesn't skip its step: Forever names ones you never learned")
   check(LevelingCodexCharDB.questFlights == nil or not LevelingCodexCharDB.questFlights["Darkshire, Duskwood"],
     "the client clears a path falsely remembered by an older version")
   C_TaxiMap = nil
@@ -9893,6 +9936,9 @@ function S.questLochFlight()
   local frame = questViewer()
   check(questText(frame, "Flight path - Thelsamar, Loch Modan"), "unknown flight is shown")
   learned = true
+  MOCK.event("NEW_TAXI_PATH")
+  check(questText(frame, "Flight path - Thelsamar, Loch Modan"), "learning one away from its flight master isn't this one")
+  MOCK.questX, MOCK.questY = 33.9, 51.0 -- at Thorgrum Borrelson
   MOCK.event("NEW_TAXI_PATH")
   C_TaxiMap = nil
   check(not questText(frame, "Flight path - Thelsamar, Loch Modan")

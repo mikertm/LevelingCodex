@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.38.22
+
+- **The arrow only flies you along flight paths you really have.** The game's own list of your flight paths can name ones you've never learned, so the arrow said things like "Fly to Feathermoon from Thalanaar" when you had neither, and some flight path steps were ticked off before you got there. The Codex now counts a flight path as yours only once a flight map you open shows it, or you learn it at its flight master. Open any flight map once on each continent and the arrow plans flights with exactly what you have; until then it sends you on foot.
+
 ## v0.38.21
 
 - **Holy Specialization and Lightning Reflexes are back in the talent trees.** The priest's Holy tree was missing the third talent on its top row, and the hunter's Survival tree was missing Lightning Reflexes, so a custom path couldn't take them. Both now show in the Talents tab and can be placed.
