@@ -773,7 +773,7 @@ end
 
 function S.questGrind()
   MOCK.race, MOCK.level, MOCK.questMap = "Skyborne", 14, 1436
-  LevelingCodexCharDB = { questFlights = { ["Sentinel Hill, Westfall"] = true } }
+  LevelingCodexCharDB = { questFlightsTrusted = 1, questFlights = { ["Sentinel Hill, Westfall"] = true } }
   local grind
   for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
     if section.id == "westfall" then
@@ -4809,6 +4809,35 @@ function S.questFlightClientList()
   _G.C_TaxiMap = nil
 end
 
+-- Reported from the game (v0.38.22, Refuge Pointe): the guide kept saying to fly to Aerie Peak, a
+-- flight path the player never learned. An older Codex had saved it from the client's list; only a
+-- flight map opened at Refuge Pointe, right beside it, took it away. Saved before the fix, it no
+-- longer plans a flight (it still passes a "learn this flight path" step).
+function S.questFlightOldSave()
+  LevelingCodexCharDB = { questFlights = { ["Aerie Peak, The Hinterlands"] = true, ["Refuge Pointe, Arathi"] = true,
+    ["Southshore, Hillsbrad"] = true, ["Stormwind, Elwynn"] = true } }
+  redridgeBrutes()
+  local Q = MOCK.ns.quests
+  check(not Q.knownFlight("Aerie Peak, The Hinterlands") and Q.oldFlight("Aerie Peak, The Hinterlands"),
+    "a flight path an older Codex saved is kept apart, not trusted")
+  check(LevelingCodexCharDB.questFlightsTrusted == 1 and LevelingCodexCharDB.questFlightsOld["Aerie Peak, The Hinterlands"],
+    "moved once, and saved as such")
+  local fraggar = { type = "turnin", quest = 2880, map = 1425, x = 14.83, y = 44.57, npc = "Fraggar Thundermantle",
+    text = "Back at Aerie Peak, hand Fraggar the necklaces." }
+  walkTo(1417, 45.7, 46.8) -- Refuge Pointe, beside the gryphon master
+  local _, caption = Q.travelLeg(fraggar, 1417)
+  check(not (caption or ""):find("Aerie Peak", 1, true), "no flight to Aerie Peak from Refuge Pointe: " .. tostring(caption))
+  -- a flight map that shows it makes it yours again
+  taxiMap({ { "Refuge Pointe, Arathi", "CURRENT" }, { "Aerie Peak, The Hinterlands", "REACHABLE" } })
+  TaxiFrame:Hide()
+  check(Q.knownFlight("Aerie Peak, The Hinterlands"), "the flight map confirms it")
+  -- one that leaves it out takes the old save away too
+  taxiMap({ { "Refuge Pointe, Arathi", "CURRENT" }, { "Southshore, Hillsbrad", "REACHABLE" } })
+  TaxiFrame:Hide()
+  check(not Q.knownFlight("Aerie Peak, The Hinterlands") and not Q.oldFlight("Aerie Peak, The Hinterlands"),
+    "a flight map that leaves it out takes it away")
+end
+
 -- Questing in a zone, its own flight path is worth a longer way round than one on the road.
 function S.questFlightZone()
   redridgeBrutes(32.5, 31.5)
@@ -6253,7 +6282,7 @@ end
 
 function S.questDuskwoodDagger()
   MOCK.race, MOCK.level, MOCK.questMap, MOCK.bind = "Skyborne", 24, 1431, "Darkshire"
-  LevelingCodexCharDB = { questFlights = { ["Darkshire, Duskwood"] = true } }
+  LevelingCodexCharDB = { questFlightsTrusted = 1, questFlights = { ["Darkshire, Duskwood"] = true } }
   MOCK.questDone[56] = true
   for _, id in ipairs({ 163, 164, 165, 57, 101, 96139 }) do
     MOCK.questLog[#MOCK.questLog + 1] = { questID = id }
@@ -6503,7 +6532,7 @@ end
 
 function S.questDuskwoodZoneEntry()
   MOCK.race, MOCK.level, MOCK.questMap, MOCK.bind = "Skyborne", 20, 1433, "Lakeshire"
-  LevelingCodexCharDB = { questFlights = { ["Lakeshire, Redridge"] = true, ["Darkshire, Duskwood"] = true } }
+  LevelingCodexCharDB = { questFlightsTrusted = 1, questFlights = { ["Lakeshire, Redridge"] = true, ["Darkshire, Duskwood"] = true } }
   for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
     if section.id == "lakeshire" then
       for _, step in ipairs(section.steps) do
@@ -7358,7 +7387,7 @@ end
 function S.questHillsbradThunderBluffJoin()
   MOCK.faction, MOCK.race, MOCK.level = "Horde", "Orc", 24
   MOCK.questMap, MOCK.questX, MOCK.questY = 1456, 47, 49.82
-  LevelingCodexCharDB = { questFlights = { ["Tarren Mill, Hillsbrad"] = true } }
+  LevelingCodexCharDB = { questFlightsTrusted = 1, questFlights = { ["Tarren Mill, Hillsbrad"] = true } }
   for _, section in ipairs(LevelingCodexQuests.HORDE.sections) do
     if section.id == "hillsbrad" then
       for _, step in ipairs(section.steps) do
@@ -9967,7 +9996,7 @@ end
 
 function S.questWestfallDetour()
   MOCK.level, MOCK.questMap, MOCK.bind = 14, 1436, "Sentinel Hill"
-  LevelingCodexCharDB = { questFlights = { ["Sentinel Hill, Westfall"] = true } }
+  LevelingCodexCharDB = { questFlightsTrusted = 1, questFlights = { ["Sentinel Hill, Westfall"] = true } }
   for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
     if section.id == "westfall" then
       for _, step in ipairs(section.steps) do
@@ -17896,7 +17925,7 @@ end
 -- A fresh character whose client lists flight points as known: guides it hasn't started show no %.
 function S.questFreshProgress()
   MOCK.faction, MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Horde", "Scourge", 1, 1420, 30.0, 71.8
-  LevelingCodexCharDB = { questFlights = { ["Crossroads, The Barrens"] = true, ["Ratchet, The Barrens"] = true,
+  LevelingCodexCharDB = { questFlightsTrusted = 1, questFlights = { ["Crossroads, The Barrens"] = true, ["Ratchet, The Barrens"] = true,
     ["The Sepulcher, Silverpine Forest"] = true, ["Undercity, Tirisfal"] = true, ["Orgrimmar, Durotar"] = true } }
   S.login()
   MOCK.questLog = { { questID = 363 } }
@@ -21374,7 +21403,7 @@ end
 local function lochLog()
   MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Dwarf", 12, 1432, 35, 47
   MOCK.questDone[414] = true
-  LevelingCodexCharDB = { questFlights = { ["Thelsamar, Loch Modan"] = true } }
+  LevelingCodexCharDB = { questFlightsTrusted = 1, questFlights = { ["Thelsamar, Loch Modan"] = true } }
   MOCK.questLog = { { questID = 418, objectives = { { text = "Boar Intestines: 0/3" } } },
     { questID = 416, objectives = { { text = "Tunnel Rat Ear: 0/12" } } },
     { questID = 1339, isComplete = true }, { questID = 86667, objectives = { { text = "Ceramic Jar: 0/1" } } } }

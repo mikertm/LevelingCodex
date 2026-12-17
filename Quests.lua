@@ -5,6 +5,7 @@ local try = Q.try
 
 local log, turnedIn, liveDone, removed = {}, {}, {}, {}
 local knownFlights, flightHubs, flightLinks = {}, {}, {}
+local oldFlights = {} -- flight paths an older Codex saved (see moveOldFlights)
 local visited, selected, review = {}, nil, nil
 local sideSection, prepDetour, pendingNext -- pendingNext: a pack guide's next guide, waiting for its level
 local sideFrom, sideResumeAt, sidePrepare
@@ -901,7 +902,7 @@ local function state(row, skips, blockedQuests, later, map, x, y)
     if ns.db().questSkipBind then return "filtered" end
     if boundTo(s.bind) then return "done" end
   end
-  if s.type == "getfp" and knownFlights[s.flight] then return "done" end
+  if s.type == "getfp" and (knownFlights[s.flight] or oldFlights[s.flight]) then return "done" end
   -- A trainer visit is behind you once you trained there, your spellbook already has it all, or a
   -- later step of its guide is done (you went on questing without it: the Trainer tab still lists it).
   if s.type == "train" and (later or Q.trainedFor(s.level) == true) then
@@ -2059,6 +2060,11 @@ local function rememberFlight(name, known)
   knownFlights[name] = known or nil
   flightStore()[name] = known or nil
   if known then flightsMissing()[name] = nil end
+  if known == false then
+    oldFlights[name] = nil
+    local old = ns.charDB().questFlightsOld
+    if type(old) == "table" then old[name] = nil end
+  end
 end
 
 -- What QuestTravel.lua plans with: flight points you know, what a flight map you opened said
@@ -2073,8 +2079,31 @@ function Q.flightVersion() return flightVersion end
 -- it or you learned it (NEW_TAXI_PATH at its flight master).
 local CONTINENTS = { 1415, 1414 }
 local probed, probeCount
+
+-- Flight paths saved before v0.38.23 (2026-12-17): earlier Codex versions saved whatever the client's
+-- list named, so a character kept flight paths it never learned (Aerie Peak to a player who rode in
+-- from Refuge Pointe: "Fly to Aerie Peak" until a flight map was opened right beside it). They only
+-- finish a "learn this flight path" step now; flights are planned with what a flight map showed
+-- or you learned since.
+local function moveOldFlights()
+  local db = ns.charDB()
+  if db.questFlightsTrusted == 1 then return end
+  db.questFlightsOld = type(db.questFlightsOld) == "table" and db.questFlightsOld or {}
+  for name, known in pairs(flightStore()) do
+    if known == true then db.questFlightsOld[name] = true end
+  end
+  db.questFlights, db.questFlightsTrusted = {}, 1
+end
+
+function Q.oldFlight(name) return oldFlights[name] == true and not knownFlights[name] end
+
 local function probeFlights()
   probed = true
+  moveOldFlights()
+  local db = ns.charDB()
+  for name in pairs(type(db.questFlightsOld) == "table" and db.questFlightsOld or {}) do
+    if not flightsMissing()[name] then oldFlights[name] = true end
+  end
   for name in pairs(flightStore()) do knownFlights[name] = true end
   flightVersion = flightVersion + 1
   local api = C_TaxiMap and C_TaxiMap.GetTaxiNodesForMap
@@ -2094,7 +2123,9 @@ end
 function Q.flightDebug()
   local n = 0
   for _ in pairs(knownFlights) do n = n + 1 end
-  return n, probeCount
+  local old = 0
+  for name in pairs(oldFlights) do if not knownFlights[name] then old = old + 1 end end
+  return n, probeCount, old
 end
 
 -- How many flight points the client's list named (for /codex debug; not trusted as known).

@@ -3843,8 +3843,9 @@ function ns.questDebugLines()
   else
     lines[#lines + 1] = "reward mark: no reward choice seen this session" .. (ns.db().noRewardHint and " (turned off)" or "")
   end
-  local known, probed = Q.flightDebug()
-  lines[#lines + 1] = "Known flight paths: " .. known .. (probed and (" (" .. probed .. " from C_TaxiMap)") or " (no C_TaxiMap)")
+  local known, probed, old = Q.flightDebug()
+  lines[#lines + 1] = "Known flight paths: " .. known .. ((old or 0) > 0 and (", " .. old .. " saved by an older Codex (unconfirmed)") or "")
+    .. (probed and (" (" .. probed .. " in C_TaxiMap's list)") or " (no C_TaxiMap)")
     .. ". Hearth: " .. Q.plain(Q.bindLocation() or "unknown") .. ". Arrow art: " .. tostring(arrowFile or "text only")
   lines[#lines + 1] = "step sound: " .. (ns.db().questNoSound and "off, " or "") .. "played " .. sounds.n
     .. (sounds.n == 1 and " time" or " times") .. " this session" .. (sounds.last and (", last for " .. sounds.last) or "")

@@ -2,6 +2,7 @@
 
 ## v0.38.24
 
+- **No more flights to flight paths you never learned, after an update.** Older versions of the Codex saved every flight path the game's list named, including ones you never learned, and v0.38.22 kept trusting that saved list. So the arrow could still say "Fly to Aerie Peak" when you had only ridden in from Refuge Pointe, until you opened a flight map right beside it. Flight paths saved by those older versions are now only used to tick off "learn this flight path" steps. The arrow plans flights with what a flight map has shown you since, or what you learn. Open a flight map once on each continent and it knows exactly which flight paths you have.
 - **Quick Sell sees your reagent bag.** Ore, herbs, cloth and other reagents kept in the reagent bag never showed in Quick Sell, so you couldn't post them from there. Quick Sell now lists them with everything else, and your net worth, the vendor's snipe selling and bag clean-up count that bag too.
 
 ## v0.38.23
