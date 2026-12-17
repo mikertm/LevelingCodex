@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.38.23
+
+- **River Ends in the Plaguelands guides.** Both routes now pick up Forever's River Ends chain: a fallen Skyborne on the Thondroril River leads to Light's Hope, Blackwood Lake and Adon north of Northdale, for 4,800 XP along the way. Horde players can also take Adon's report to Orgrimmar at the end of the route for 6,000 more.
+
 ## v0.38.22
 
 - **The arrow only flies you along flight paths you really have.** The game's own list of your flight paths can name ones you've never learned, so the arrow said things like "Fly to Feathermoon from Thalanaar" when you had neither, and some flight path steps were ticked off before you got there. The Codex now counts a flight path as yours only once a flight map you open shows it, or you learn it at its flight master. Open any flight map once on each continent and the arrow plans flights with exactly what you have; until then it sends you on foot.

@@ -1020,6 +1020,14 @@ do
   need(97000, "Grain of Memory", 57, 55, nil, true)
   need(5051, "Two Halves Become One", 54, 50, 5050)
   need(3564, "Andron's Payment to Jediga", 52, 45, 3542)
+  need(7790, "River Ends", 57, 53)
+  need(8152, "Rapid Escape", 57, 53, 7790)
+  need(97986, "Argent Arbiter", 57, 53, 8152)
+  need(98109, "Bleeding Edge", 57, 53, 97986)
+  need(97988, "Orgrimmar's Windshapers", 57, 53, 98109)
+  local skyborne, wayfinder = wpl("Fallen Skyborne", 70.1, 44.2), epl("Argent Wayfinder", 4.0, 33.1)
+  local hopeMedic, lakeMedic = epl("Argent Medic", 70.9, 48.3), epl("Argent Medic", 40.6, 35.4)
+  local adon = epl("Adon", 50.9, 11.6)
 
   chapter("plaguelands-57", "Plaguelands: Darrowshire, Northdale and Hearthglen", M.epl, 57, 58, {
     "https://www.wowhead.com/forever/zone=139/eastern-plaguelands",
@@ -1047,6 +1055,9 @@ do
     finish(6024, P.mound, "Use Hameya's key on the mound of dirt behind the Undercroft."),
     action("goto", P.tirion, "Ride north to Tirion's hut."),
     finish(5845, P.tirion), accept(5846, P.tirion, "Tirion asks you to look for a painting on Caer Darrow."),
+    accept(7790, skyborne, "Ride down to the Thondroril River south of the hut. A fallen Skyborne lies on the river bank: search the body."),
+    finish(7790, wayfinder, "Follow the river north, just past Tirion's hut, and search the remains on the bank."),
+    accept(8152, wayfinder, "Keep the scrap of cloth for Light's Hope Chapel, where this chapter ends."),
     action("goto", P.renfray, "Ride west into the Western Plaguelands and south to the lake around Caer Darrow."),
     finish(5846, P.renfray, "Artist Renfray's ghost stands on the island."),
     part(5168, 2, wpl("Redpath's Shield", 63.8, 57.2), "Ride north to Gahrron's Withering. Redpath's Shield lies there.", "Redpath's Shield"),
@@ -1069,6 +1080,11 @@ do
     taxi("fly", B.at("Georgia", 70.53, 47.55, 1423), F.lightsHope, "Fly from Michael Garrett to Light's Hope Chapel."),
     finish(5211, P.carlin), finish(5181, P.carlin), finish(5168, P.carlin),
     finish(6021, P.alen, "Give Caretaker Alen Zaeldarr's head."),
+    finish(8152, hopeMedic, "Show the scrap of cloth to the Argent Medic at the chapel."), accept(97986, hopeMedic),
+    finish(97986, lakeMedic, "Ride west across the zone to the Argent Medic's camp by Blackwood Lake."),
+    accept(98109, lakeMedic),
+    finish(98109, adon, "Ride north past Northdale's ruins to Adon, a high elf beside the road to Quel'Thalas."),
+    B.optional(accept(97988, adon, "Adon's report goes to Corswyn Aseril in Orgrimmar, where this route ends at 60.")),
   })
 end
 
@@ -1241,6 +1257,7 @@ do
     H.dungeon("dire-maul-east", accept(5526, P.rabine, "Rabine's next task, the Felvine, grows in Dire Maul.")),
     accept(1185, P.umber), finish(1185, P.umber, "Hand Umber the silithid object one last time."),
     taxi("fly", B.at("Doras", 45.12, 63.89, 1454), F.orgrimmar, "Fly to Orgrimmar."),
+    B.optional(finish(97988, B.at("Corswyn Aseril", 38.6, 38.2, 1454), "Give Corswyn Aseril, among the windshapers, Adon's report.")),
     finish(4509, P.zilzibin), accept(4511, P.zilzibin),
     finish(4511, P.karus, "Take the voucher to Karus at the Orgrimmar bank. That is the end of the route: well done on reaching 60."),
   })

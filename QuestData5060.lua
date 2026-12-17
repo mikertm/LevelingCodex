@@ -1229,6 +1229,10 @@ do
   local alen = epl("Caretaker Alen", 69.93, 53.72)
   local anderson = at("Innkeeper Anderson", 51.2, 58.9, M.hillsbrad)
   local southshore = { bind = "Southshore" }
+  local skyborne = wpl("Fallen Skyborne", 70.1, 44.2)
+  local wayfinder = epl("Argent Wayfinder", 4.0, 33.1)
+  local hopeMedic = epl("Argent Medic", 70.9, 48.3)
+  local lakeMedic = epl("Argent Medic", 40.6, 35.4)
 
   q(5097, "All Along the Watchtowers", 56, 50, 5092)
   q(5219, "Target: Dalson's Tears", 55, 50, 5217)
@@ -1265,6 +1269,10 @@ do
   q(5845, "Of Lost Honor", 58, 52, 5781)
   q(6021, "Zaeldarr the Outcast", 55, 50)
   q(6024, "Hameya's Plea", 60, 54)
+  q(7790, "River Ends", 57, 53)
+  q(8152, "Rapid Escape", 57, 53, 7790)
+  q(97986, "Argent Arbiter", 57, 53, 8152)
+  q(98109, "Bleeding Edge", 57, 53, 97986)
 
   chapter("plaguelands-57", "Plaguelands: Andorhal and Tirion Fordring", M.wpl, 57, 58, {
     "https://www.wowhead.com/forever/zone=28/western-plaguelands",
@@ -1308,6 +1316,9 @@ do
     finish(5222, wpl("Scourge Cauldron", 53.02, 65.61)), accept(5223, wpl("Scourge Cauldron", 53.02, 65.61)),
     finish(4984, mulgris),
     accept(4985, mulgris, "Mulgris now wants Diseased Grizzlies killed. They roam the hills around Gahrron's Withering, where you go at 58."),
+    accept(7790, skyborne, "Follow the road east to the Thondroril River on the border. A fallen Skyborne lies on the river bank: search the body."),
+    finish(7790, wayfinder, "Follow the river north, just past Tirion's hut, and search the remains on the bank."),
+    accept(8152, wayfinder, "Keep the scrap of cloth for Light's Hope Chapel."),
     action("goto", epl(nil, 5.2, 35.6), "Follow the road east into the Eastern Plaguelands. Tirion Fordring's hut is on the hill north of the road."),
     accept(5542, tirion), accept(5543, tirion), accept(5544, tirion),
     B.objectivePart(6185, 2, epl(nil, 22.9, 63.7), "Search the dead SI:7 agents around the Undercroft area for their insignias.", "SI:7 Insignia (Fredo)"),
@@ -1322,7 +1333,10 @@ do
     taxi("getfp", epl("Khaelyn Steelwing", 71.8, 49.6), LIGHTSHOPE, "Learn the Light's Hope Chapel flight path."),
     finish(6030, epl("Duke Nicholas Zverenhoff", 71.63, 50.09), "Give Duke Nicholas Zverenhoff, beside the flight master, the book from Everlook."),
     accept(6021, alen),
+    finish(8152, hopeMedic, "Show the scrap of cloth to the Argent Medic at the chapel."), accept(97986, hopeMedic),
     withItem(15042, objective(5903, epl(nil, 26.6, 22.9), "Use the termite jar on the termite mounds in the north-west.", "100 Plagueland Termites")),
+    finish(97986, lakeMedic, "Ride east to the Argent Medic's camp west of Blackwood Lake."),
+    accept(98109, lakeMedic, "The medic sends you to Adon, north of Northdale. You ride up there at 58."),
     objective(5542, epl(nil, 44.2, 30.7), "Finish the plaguehounds in the northern hills.", "20 Plaguehound Runt", "5 Plaguehound", "5 Frenzied Plaguehound"),
     note(accept(6164, epl("Augustus the Touched", 11.36, 26.37), "Ride west to the ruins of Terrordale on your way back to Tirion. Augustus the Touched lost his receipt book."),
       "Augustus' quest is only in the reference guide B Forever list (quest-ID check); check he offers it to the Alliance."),
@@ -1365,6 +1379,7 @@ do
   local dumah = wpl("Nathaniel Dumah", 43.42, 84.83)
   local ashlam = wpl("Commander Ashlam Valorfist", 42.70, 84.03)
   local chambers = epl("Jessica Chambers", 71.8, 48.5)
+  local adon = epl("Adon", 50.9, 11.6)
   local lightsHope = { bind = "Light's Hope Chapel" }
 
   q(5181, "Villains of Darrowshire", 57, 50, 5210)
@@ -1393,6 +1408,7 @@ do
     withGuide("dungeon-stratholme", finish(6021, alen, "Give Caretaker Alen Zaeldarr's head. His Stratholme task, The Restless Souls, is in the Stratholme guide.")),
     objective(5845, epl(nil, 62.5, 26.8), "Ride north to Northdale and search the ruined house for the Symbol of Lost Honor.", "Symbol of Lost Honor"),
     objective(6024, epl("Infiltrator Hameya", 62.0, 11.1), "Infiltrator Hameya roams the far north. Kill him for his key.", "Hameya's Key"),
+    finish(98109, adon, "Ride west along the northern road to Adon, a high elf beside the road to Quel'Thalas. He also offers Stormwind's High Order for Stormwind; this route doesn't go back there, so take it only if you will."),
     B.objectivePart(5211, 1, epl(nil, 57.7, 31.5), "Kill ghouls and flayers across the zone, then talk to each Darrowshire Spirit that rises from them to free it and receive credit.", "15 Darrowshire Spirits"),
     B.objectivePart(5181, 1, epl(nil, 44.3, 41.2), "Horgus's skull lies at the Infectis Scar.", "Skull of Horgus"),
     B.objectivePart(5181, 2, epl(nil, 46.9, 55.4), "Marduk's broken sword lies in the Pestilent Scar to the south.", "Shattered Sword of Marduk"),
