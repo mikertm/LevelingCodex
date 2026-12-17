@@ -1368,7 +1368,7 @@ do
     finish(1421, biggs),
     action("goto", on.blasted(nil, 60.0, 15.0), "Take the road south from the swamp into the Blasted Lands and follow it to Nethergarde Keep."),
     taxi("getfp", on.blasted("Alexandra Constantine", 65.5, 24.3), "Nethergarde Keep, Blasted Lands", "Learn the Nethergarde Keep flight path."),
-    finish(1364, on.blasted("Watcher Mahar Ba", 67.65, 19.17), "Watcher Mahar Ba is inside the keep."),
+    finish(1364, on.blasted("Watcher Mahar Ba", 67.65, 19.17), "Watcher Mahar Ba stands at the top of the Nethergarde tower."),
     taxi("fly", B.at("Dungar Longdrink", 71, 72.5, 1453), "Stormwind, Elwynn", "Fly to Stormwind."),
     finish(1448, brohann), accept(1449, brohann, "Keep the introduction for Falstad Wildhammer in the Hinterlands."),
   }, { suggest = { "riverglades-farholde" } })
