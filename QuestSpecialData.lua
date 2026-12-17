@@ -405,6 +405,39 @@ do
   })
 end
 
+-- Forever's Alliance chain from Dalaran's orphanage to Nethergarde Keep (Michael chose an opt-in guide, 2026-12-17).
+do
+  local alterac, blasted = 1416, 1419
+  local mine = { { 65.14, 32.82 } }
+  B.q(96797, "The Orphan", 54, 45, nil, true)
+  B.q(96798, "Into the Darkness", 54, 45, 96797, true)
+  B.q(96811, "Escaping the Shadows", 54, 45, 96798, true)
+  B.q(96799, "A Heavy Responsibility", 54, 45, 96811, true)
+  B.q(96812, "Thicker Than Water", 54, 45, 96799, true)
+  local aria = at("Orphan Matron Aria", 21.62, 73.17, alterac)
+  local connar = at("Lieutenant Connar", 66.07, 19.38, blasted)
+  local danneth = at("Sergeant Danneth", 66.72, 31.69, blasted)
+  local home = at("Sergeant Danneth", 65.22, 15.36, blasted)
+  special({ id = "the-orphan", title = "The Orphan of Nethergarde", zone = blasted, levels = { 49, 56 },
+    links = { "blasted-lands-47", "blasted-51" },
+    sources = { "https://www.wowhead.com/forever/quest=96797/the-orphan", "tools/audits/2026-12-17-blasted-lands.md" },
+    steps = {
+      accept(96797, aria, "In Dalaran, climb the stairs from the south gate and follow the path to the orphanage. Orphan Matron Aria is inside."),
+      B.taxi("fly", B.at("Alexandra Constantine", 65.5, 24.3, blasted), "Nethergarde Keep, Blasted Lands", "Fly to Nethergarde Keep."),
+      finish(96797, connar, "Lieutenant Connar stands in the keep's courtyard."),
+      accept(96798, connar, "Connar's sergeant went into the Serpent's Coil caves south-east of the keep and never came back."),
+      B.with({ path = mine }, finish(96798, danneth, "Ride south-east to the Serpent's Coil mine. Sergeant Danneth is inside. If he isn't there, wait for him to come back.")),
+      accept(96811, danneth, "Danneth wants out. Stay close and protect him all the way back to Nethergarde."),
+      goal(96811, at(nil, 63.34, 19.34, blasted), "Follow Danneth out of the mine and up to the keep, and kill whatever attacks him.", "Escort Sergeant Danneth"),
+      finish(96811, connar, "Report to Lieutenant Connar."),
+      accept(96799, connar),
+      finish(96799, home, "Danneth rests inside the building on the keep's north side."),
+      accept(96812, home, "Danneth wants to take the boy in. Carry the news back to Aria."),
+      finish(96812, aria, "Back in Dalaran, tell Orphan Matron Aria at the orphanage. Hillsbrad's Southshore is the nearest flight path."),
+    },
+  })
+end
+
 -- Dungeon guides point at the attunements they feed.
 do
   local add = {

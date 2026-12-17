@@ -746,7 +746,7 @@ do
       { name = "Theramore - Menethil Harbor", skipOn = { M.wetlands, M.arathi } }),
     action("fly", on.arathi("Cedrik Prose", 45.7, 46.1), "Fly to Refuge Pointe.",
       { flight = "Refuge Pointe, Arathi", skipOn = M.arathi }),
-    action("goto", hl(nil, 9.0, 47.0), "Ride west out of Arathi through Hillsbrad and take the pass north into the Hinterlands. Aerie Peak is just inside."),
+    B.withGuide("the-orphan", action("goto", hl(nil, 9.0, 47.0), "Ride west out of Arathi through Hillsbrad and take the pass north into the Hinterlands. Aerie Peak is just inside.")),
     taxi("getfp", B.at("Guthrum Thunderfist", 11.1, 46.2, 1425), "Aerie Peak, The Hinterlands", "Learn the Aerie Peak flight path from Guthrum Thunderfist."),
     accept(86615, tove, "Tove Redstone, below the flight master, has lost the ambassador's satchel."),
     accept(2988, talonaxe), accept(86620, talonaxe, "Talonaxe also wants his lost gryphon eggs back."),

@@ -23,5 +23,5 @@ Gap found, not added yet: Forever's Alliance chain The Orphan 96797 (Orphan Matr
 Alterac 21.62, 73.17) -> Into the Darkness 96798 (Lieutenant Connar, 66.07, 19.38) -> Escaping the
 Shadows 96811 (escort Sergeant Danneth out of the Serpent's Coil mine, entrance 65.14, 32.82) ->
 A Heavy Responsibility 96799 (Danneth, 65.22, 15.36) -> Thicker Than Water 96812 (back to Aria).
-All level 54, min 45. The route doesn't pass Dalaran between 45 and 51 (the Refuge Pointe to Aerie
+All level 54, min 45. Michael chose an opt-in side guide (QuestSpecialData.lua `the-orphan`, offered from the Hillsbrad ride of `hinterlands-48`). The route doesn't pass Dalaran between 45 and 51 (the Refuge Pointe to Aerie
 Peak ride would grow from ~1,600 to ~5,200 yd), so it is waiting on Michael's choice.
