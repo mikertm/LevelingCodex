@@ -3,6 +3,8 @@
 ## v0.38.23
 
 - **River Ends in the Plaguelands guides.** Both routes now pick up Forever's River Ends chain: a fallen Skyborne on the Thondroril River leads to Light's Hope, Blackwood Lake and Adon north of Northdale, for 4,800 XP along the way. Horde players can also take Adon's report to Orgrimmar at the end of the route for 6,000 more.
+- **The Orphan of Nethergarde.** A new optional special guide for Alliance players from level 45: Forever's chain from Dalaran's orphanage to Nethergarde Keep, with the escort out of the Serpent's Coil mine. The Hinterlands chapter offers it on the Hillsbrad ride at 48.
+- **Nethergarde directions fixed.** Nethergarde Keep has no inn: Bernie Heisten is in the north-west storeroom, Ambassador Ardalan and Watcher Mahar Ba stand at the top of the tower, and the flight master is up on the platform. The vulture gizzards for Vulture's Vigor now point at the right birds for your level.
 
 ## v0.38.22
 
