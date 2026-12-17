@@ -81,7 +81,7 @@ function NW.each(id, bound)
   return 0
 end
 
--- The bags (0-4) or the bank (-1 and bags 5-11): total, { [id] = { id, name, n, value, bound } }
+-- The bags (with the reagent bag) or the bank (-1 and its bags): total, { [id] = { id, name, n, value, bound } }
 local function readBags(bags)
   local C = type(C_Container) == "table" and C_Container
   if not (C and type(C.GetContainerNumSlots) == "function" and type(C.GetContainerItemInfo) == "function") then return nil end
@@ -109,7 +109,7 @@ local function readBags(bags)
   end
   return total, items
 end
-local BAGS, BANK = { 0, 1, 2, 3, 4 }, { -1, 5, 6, 7, 8, 9, 10, 11 }
+-- read at call time: ns.bagIDs() / ns.bankBagIDs() (the reagent bag moves the bank bags up one)
 
 ----------------------------------------------------------------------------
 -- Snapshots
@@ -160,10 +160,10 @@ end
 function NW.snap()
   local rec = mine()
   rec.gold = tonumber(try(GetMoney)) or rec.gold or 0
-  local bags, items = readBags(BAGS)
+  local bags, items = readBags(ns.bagIDs())
   if bags then rec.bags, topBags = bags, items end
   if bankOpen then
-    local bank, bitems = readBags(BANK)
+    local bank, bitems = readBags(ns.bankBagIDs())
     if bank then rec.bank, rec.bankAt, rec.bankItems = bank, now(), best(bitems, NW.TOP) end
   end
   -- auctions: the auction house's last list of yours

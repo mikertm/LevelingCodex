@@ -75,7 +75,7 @@ local function readNoVendorItems()
   if not (has(C, "GetContainerNumSlots") and has(C, "GetContainerItemInfo")) then return false end
   local changed = false
   local nv = T.notes().noVendor
-  for bag = 0, 4 do
+  for _, bag in ipairs(ns.bagIDs()) do
     for slot = 1, tonumber(try(C.GetContainerNumSlots, bag)) or 0 do
       local info = try(C.GetContainerItemInfo, bag, slot)
       local id = type(info) == "table" and tonumber(info.itemID)
@@ -632,7 +632,7 @@ function T.sellable(unpriced, hidden)
   local keep, byID, out = needed(), {}, {}
   local route = ns.vendor and ns.vendor.wanted and ns.vendor.wanted() or {}
   local notes = T.notes()
-  for bag = 0, 4 do
+  for _, bag in ipairs(ns.bagIDs()) do
     for slot = 1, tonumber(try(C.GetContainerNumSlots, bag)) or 0 do
       local info = try(C.GetContainerItemInfo, bag, slot)
       local id = type(info) == "table" and tonumber(info.itemID)

@@ -65,7 +65,7 @@ function B.blocked()
   if try(GetCursorInfo) then return "cursor holds something" end
   local C = type(C_Container) == "table" and C_Container or nil
   if C and type(C.GetContainerNumSlots) == "function" and type(C.GetContainerItemInfo) == "function" then
-    for bag = 0, 4 do
+    for _, bag in ipairs(ns.bagIDs()) do
       for slot = 1, try(C.GetContainerNumSlots, bag) or 0 do
         local info = try(C.GetContainerItemInfo, bag, slot)
         if type(info) == "table" and info.isLocked then return "an item is moving" end

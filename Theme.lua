@@ -93,6 +93,29 @@ ns.useTheme("forever")
 
 function ns.rgba(t) return t[1], t[2], t[3], t[4] or 1 end
 
+-- The bags you carry: the backpack, the bag slots and, where the client has one, the reagent bag
+-- (WoW: Forever, like retail, numbers it NUM_BAG_SLOTS + 1 = bag 5, and the bank bags after it).
+-- Quick Sell walked bags 0-4 only and never saw the ores in the reagent bag (2026-12-17). Without
+-- NUM_REAGENTBAG_SLOTS bag 5 is the first bank bag, so it stays out.
+local bagList
+function ns.bagIDs()
+  if bagList then return bagList end
+  local list, n = {}, tonumber(NUM_BAG_SLOTS) or 4
+  for b = 0, n do list[#list + 1] = b end
+  if (tonumber(NUM_REAGENTBAG_SLOTS) or 0) > 0 then
+    local r = type(Enum) == "table" and type(Enum.BagIndex) == "table" and tonumber(Enum.BagIndex.ReagentBag)
+    for i = 1, tonumber(NUM_REAGENTBAG_SLOTS) do list[#list + 1] = (r and i == 1) and r or n + i end
+  end
+  bagList = list
+  return list
+end
+-- The bank's containers: the bank itself (-1) and its bags, which come after every carried bag.
+function ns.bankBagIDs()
+  local list, first = { -1 }, tonumber(ITEM_INVENTORY_BANK_BAG_OFFSET) or #ns.bagIDs() - 1
+  for i = 1, tonumber(NUM_BANKBAGSLOTS) or 7 do list[#list + 1] = first + i end
+  return list
+end
+
 -- The saved settings, or an empty table before they exist (never nil).
 -- SavedVariables may not load in Forever, so nothing may depend on what's in here.
 function ns.db() return LevelingCodexDB or {} end

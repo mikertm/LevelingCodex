@@ -70,7 +70,7 @@ V.kept = kept
 -- Grey items with a sell price, in bag order.
 local function scan()
   local queue = {}
-  for bag = 0, 4 do
+  for _, bag in ipairs(ns.bagIDs()) do
     for slot = 1, numSlots(bag) do
       local id, count, quality, noValue, locked, link = slotInfo(bag, slot)
       if id and not locked and not kept(id) then
@@ -340,12 +340,12 @@ end
 local SNIPE_ROWS = 6
 local snipeWatch
 
--- One pass over bags 0-4: id -> count, and for ids in `want` (nil = none) the first name and
+-- One pass over your bags (the reagent bag too): id -> count, and for ids in `want` (nil = none) the first name and
 -- vendor price seen. Watching 250 Codex buys called a whole bag walk per item, on every coin a
 -- sale moved: a 35-98 ms frame per sale (2026-12-10).
 local function bagCounts(want)
   local counts, vendorOf, nameOf = {}, {}, {}
-  for bag = 0, 4 do
+  for _, bag in ipairs(ns.bagIDs()) do
     for slot = 1, numSlots(bag) do
       local id, count, _, noValue, _, link = slotInfo(bag, slot)
       if id then
@@ -476,7 +476,7 @@ local function snipeBagQueue()
   local rows, byID, slots = {}, {}, {}
   local leftByID = {}
   local grossTotal, profitTotal, totalCount = 0, 0, 0
-  for bag = 0, 4 do
+  for _, bag in ipairs(ns.bagIDs()) do
     for slot = 1, numSlots(bag) do
       local id, count, quality, noValue, locked, link = slotInfo(bag, slot)
       count = tonumber(count) or 1

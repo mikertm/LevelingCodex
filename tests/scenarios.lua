@@ -16352,6 +16352,46 @@ function S.auctionQuickSellKept()
   MOCK.closeAuction()
 end
 
+-- Ores in Forever's reagent bag (bag 5) show in Quick Sell and can be posted from there (2026-12-17:
+-- only bags 0-4 were read, so Michael's Iron Ore never showed).
+function S.auctionQuickSellReagentBag()
+  local day = math.floor((1700000000 + math.floor(MOCK.time)) / 86400)
+  local function hist(name, low)
+    return { name = name, low = low, med = low, n = 20, at = 1700000000, vendor = 10,
+      days = { [day - 2] = { low = low, med = low }, [day - 1] = { low = low, med = low }, [day] = { low = low, med = low } } }
+  end
+  LevelingCodexDB = LevelingCodexDB or {}
+  LevelingCodexDB.auction = { version = 1, realms = { Mockrealm = { items = {
+    [2772] = hist("Iron Ore", 900), [2589] = hist("Linen Cloth", 100) } } } }
+  MOCK.bagItems = {
+    { name = "Linen Cloth", id = 2589, quality = 1, level = 1, sell = 13, count = 20, class = "Trade Goods" },
+  }
+  MOCK.reagentBag = {
+    { name = "Iron Ore", id = 2772, quality = 1, level = 1, sell = 150, count = 14, class = "Trade Goods" },
+    { name = "Iron Ore", id = 2772, quality = 1, level = 1, sell = 150, count = 6, class = "Trade Goods" },
+  }
+  MOCK.money = 100000
+  S.login()
+  if MOCK.minimal then MOCK.reagentBag = {}; return end
+  local T = MOCK.ns.auctionTrade
+  MOCK.openAuction()
+  MOCK.advance(2)
+  click(AuctionHouseFrame, "Quick Sell")
+  MOCK.advance(10)
+  local rows = {}
+  for _, r in ipairs(T.sellable()) do rows[r.id] = r end
+  check(rows[2772] and rows[2772].count == 20 and rows[2772].bag == 5, "Iron Ore in the reagent bag is in Quick Sell, all 20 ("
+    .. tostring(rows[2772] and rows[2772].count) .. ")")
+  check(rows[2589] and rows[2589].count == 20, "Linen Cloth in the backpack still shows")
+  check(questText(_G.LevelingCodexAHPanel, "Iron Ore  x20"), "the Iron Ore row shows")
+  local ids = MOCK.ns.bagIDs()
+  check(#ids == 6 and ids[6] == 5, "the carried bags are 0-4 and the reagent bag 5")
+  local bank = MOCK.ns.bankBagIDs()
+  check(bank[1] == -1 and bank[2] == 6 and bank[#bank] == 12, "the bank bags start after the reagent bag (6-12)")
+  MOCK.closeAuction()
+  MOCK.reagentBag = {}
+end
+
 -- Live check off: opening the auction house (straight onto Quick Sell) searches none of your bag items.
 function S.auctionLiveOff()
   LevelingCodexDB = LevelingCodexDB or {}

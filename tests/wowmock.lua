@@ -1673,8 +1673,12 @@ end
 -- itemLevel, class = "Armor"|"Weapon"|"Trade Goods", sell (copper each, 0 = no value), count, locked, loaded (false =
 -- GetItemInfo not cached yet) } } in bag 0; { empty = true } is an empty slot (a sold item leaves one).
 MOCK.bagItems = {}
+-- MOCK.reagentBag = { same entries }: Forever's reagent bag, bag 5 (NUM_BAG_SLOTS + 1), like retail.
+MOCK.reagentBag = {}
+NUM_BAG_SLOTS, NUM_REAGENTBAG_SLOTS, ITEM_INVENTORY_BANK_BAG_OFFSET, NUM_BANKBAGSLOTS = 4, 1, 5, 7
 local function bagID(i) return MOCK.bagItems[i].id or (90000 + i) end
 local function bagLink(i) return "|cff1eff00|Hitem:" .. bagID(i) .. "::::::::|h[" .. MOCK.bagItems[i].name .. "]|h|r" end
+local function reagentID(i) return MOCK.reagentBag[i].id or (95000 + i) end
 -- A vendor (MOCK.openMerchant): MOCK.merchant = { items = { { id, name, price, per = 1, stock = -1, maxStack = 20 } },
 -- canRepair, repairCost }. Sales land in MOCK.sold ({ id, count }), purchases in MOCK.bought ({ id, n }),
 -- a repair in MOCK.repaired; money moves through MOCK.setMoney (PLAYER_MONEY).
@@ -1710,8 +1714,19 @@ end
 C_Container = {
   SortBags = function() MOCK.sorted = MOCK.sorted + 1 end,
   -- MOCK.bagSlots[bag] = n: an equipped bag 1-4 with n empty slots
-  GetContainerNumSlots = function(bag) return bag == 0 and #MOCK.bagItems or (MOCK.bagSlots and MOCK.bagSlots[bag]) or 0 end,
+  GetContainerNumSlots = function(bag)
+    if bag == 5 then return #MOCK.reagentBag end
+    return bag == 0 and #MOCK.bagItems or (MOCK.bagSlots and MOCK.bagSlots[bag]) or 0
+  end,
   GetContainerItemInfo = function(bag, slot)
+    if bag == 5 then
+      local it = MOCK.reagentBag[slot]
+      if not it or it.empty then return end
+      local id = reagentID(slot)
+      return { itemID = id, hyperlink = "|cffffffff|Hitem:" .. id .. "::::::::|h[" .. it.name .. "]|h|r",
+        stackCount = it.count or 1, quality = it.quality or 1, hasNoValue = it.sell == 0, isLocked = it.locked or false,
+        isBound = false }
+    end
     local it = bag == 0 and MOCK.bagItems[slot]
     if not it or it.empty then return end
     return { itemID = bagID(slot), hyperlink = bagLink(slot), stackCount = it.count or 1, quality = it.quality,
@@ -1736,14 +1751,15 @@ function GetItemInfo(link)
       return r[1], link, 2, 20, 15, "Armor", "Mail", 1, "INVTYPE_CHEST", 134400, r[3], 4
     end
   end
-  for _, it in ipairs(MOCK.bagItems) do
+  local lists = MOCK.reagentBag[1] and { MOCK.bagItems, MOCK.reagentBag } or { MOCK.bagItems }
+  for _, list in ipairs(lists) do for _, it in ipairs(list) do
     if not it.empty and (it.name == name or (it.id and it.id == link)) then
       if it.loaded == false then return nil end
       local classID = ({ Armor = 4, Weapon = 2 })[it.class] or 7
       return it.name, link, it.quality, it.itemLevel or it.level + 5, it.level, it.class, "", 1, "", 134400,
         it.sell or 1, classID
     end
-  end
+  end end
 end
 -- GetPetFoodTypes: MOCK.petDiet = { "Meat", "Fish" } (nil = the client can't say).
 function GetPetFoodTypes()

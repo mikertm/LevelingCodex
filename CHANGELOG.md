@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.38.24
+
+- **Quick Sell sees your reagent bag.** Ore, herbs, cloth and other reagents kept in the reagent bag never showed in Quick Sell, so you couldn't post them from there. Quick Sell now lists them with everything else, and your net worth, the vendor's snipe selling and bag clean-up count that bag too.
+
 ## v0.38.23
 
 - **River Ends in the Plaguelands guides.** Both routes now pick up Forever's River Ends chain: a fallen Skyborne on the Thondroril River leads to Light's Hope, Blackwood Lake and Adon north of Northdale, for 4,800 XP along the way. Horde players can also take Adon's report to Orgrimmar at the end of the route for 6,000 more.

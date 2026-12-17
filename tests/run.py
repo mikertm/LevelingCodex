@@ -1387,6 +1387,7 @@ def main():
             runs.append(("WARRIOR/full/c-item-count-prof", "WARRIOR", False, ["noGlobalItemCount", "skills:HE;1;75,AL;1;75:professions:Alliance:Human", "login", "profRecipesToBuy"]))
             runs.append(("WARRIOR/full/auction-quick-sell", "WARRIOR", False, ["auctionQuickSell"]))
             runs.append(("WARRIOR/full/auction-quick-sell-kept", "WARRIOR", False, ["auctionQuickSellKept"]))
+            runs.append(("WARRIOR/full/auction-quick-sell-reagent", "WARRIOR", False, ["auctionQuickSellReagentBag"]))
             runs.append(("WARRIOR/full/auction-live-off", "WARRIOR", False, ["auctionLiveOff"]))
             runs.append(("WARRIOR/full/auction-snipe-guard", "WARRIOR", False, ["auctionSnipeGuard"]))
             runs.append(("WARRIOR/full/vendor-snipe-card", "WARRIOR", False, ["vendorSnipeCard"]))
