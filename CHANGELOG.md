@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.38.25
+
+- **Your call to arms counts wherever you took it.** "A Call to Arms: The Plaguelands!" is offered in Stormwind, Ironforge and Darnassus (and Orgrimmar, Undercity and Thunder Bluff for the Horde), and you can hold only one. The guide sent you to Ironforge's courier even when you already carried Stormwind's. Any version now counts: the pickup is ticked off, and the hand-in at Chillwind Camp (or the Bulwark) takes the one you hold.
+
 ## v0.38.24
 
 - **No more flights to flight paths you never learned, after an update.** Older versions of the Codex saved every flight path the game's list named, including ones you never learned, and v0.38.22 kept trusting that saved list. So the arrow could still say "Fly to Aerie Peak" when you had only ridden in from Refuge Pointe, until you opened a flight map right beside it. Flight paths saved by those older versions are now only used to tick off "learn this flight path" steps. The arrow plans flights with what a flight map has shown you since, or what you learn. Open a flight map once on each continent and it knows exactly which flight paths you have.

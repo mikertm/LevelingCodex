@@ -4,6 +4,7 @@ local Q = ns.quests
 local try = Q.try
 
 local log, turnedIn, liveDone, removed = {}, {}, {}, {}
+local rawLog = log -- the log as the game lists it; `log` is the route's view (Q.SAME_QUESTS)
 local knownFlights, flightHubs, flightLinks = {}, {}, {}
 local oldFlights = {} -- flight paths an older Codex saved (see moveOldFlights)
 local visited, selected, review = {}, nil, nil
@@ -59,6 +60,73 @@ end
 local clientVector = Q.vector
 function Q.vector(step, map, x, y)
   return clientVector(step, map, x, y, route and route.extents and route.extents[map])
+end
+
+-- One quest the game gives under several IDs, one per giver: "A Call to Arms: The Plaguelands!" is
+-- Crier Goodman's in Stormwind (5066), Courier Hammerfall's in Ironforge (5090) and Herald
+-- Moonstalker's in Darnassus (5091); the Horde's come from Orgrimmar, Undercity and Thunder Bluff.
+-- You can hold only one, and every version leads to the same follow-up. To the route any of them
+-- counts as each: holding or handing in one finishes the others' pickups and their hand-in takes
+-- the one you hold. (2026-12-18: Michael took Stormwind's call and was sent to Ironforge for it.)
+Q.SAME_QUESTS = {
+  { 5066, 5090, 5091 },
+  { 5093, 5094, 5095 },
+}
+local sameGroup
+local function sameQuestGroups()
+  if not sameGroup then
+    sameGroup = {}
+    for _, group in ipairs(Q.SAME_QUESTS) do
+      for _, id in ipairs(group) do sameGroup[id] = group end
+    end
+  end
+  return sameGroup
+end
+
+-- The route's view of the log: a version you hold also stands under the other IDs of its group
+-- (`alias` = the ID it stands in for, `realID` = the one the game knows). The same table when none.
+local function sameQuestView(raw)
+  local view
+  for _, group in ipairs(Q.SAME_QUESTS) do
+    local held
+    for _, id in ipairs(group) do
+      if raw[id] then held = id; break end
+    end
+    if held then
+      for _, id in ipairs(group) do
+        if not raw[id] then
+          if not view then
+            view = {}
+            for k, v in pairs(raw) do view[k] = v end
+          end
+          local entry = {}
+          for k, v in pairs(raw[held]) do entry[k] = v end
+          entry.alias, entry.realID = id, held
+          view[id] = entry
+        end
+      end
+    end
+  end
+  return view or raw
+end
+
+-- Turned in one version = turned in all of them.
+local function sameQuestDone()
+  for _, group in ipairs(Q.SAME_QUESTS) do
+    local done
+    for _, id in ipairs(group) do
+      if turnedIn[id] then done = true; break end
+    end
+    if done then
+      for _, id in ipairs(group) do turnedIn[id] = true end
+    end
+  end
+end
+
+-- The ID the game knows for a quest the route names (the version you hold).
+function Q.realQuest(id)
+  local entry = log[id]
+  return entry and entry.realID or id
 end
 
 Q.FLAG_AGAIN = 600
@@ -132,9 +200,15 @@ local function readCompleted()
       add(s.quest); add(s.breadcrumb); add(s.ifDone); add(s.unlessDone)
       for _, id in ipairs(s.chain or {}) do add(id) end
     end
+    for _, group in ipairs(Q.SAME_QUESTS) do
+      local named
+      for _, id in ipairs(group) do if seen[id] then named = true end end
+      if named then for _, id in ipairs(group) do add(id) end end
+    end
     Q.namedQuests, Q.namedFor, Q.namedCount = list, steps, #steps
   end
   for _, id in ipairs(Q.namedQuests) do check(id) end
+  sameQuestDone()
 end
 
 local EMPTY = {} -- `ipairs(list or EMPTY)` in the route's loops: `or {}` made a table per row
@@ -2351,7 +2425,8 @@ update = function(event, id, newLevel, soon)
   -- (Smeed hands you Kodo Roundup) moves the look on to the next thing to do in its guide.
   local looking = review and steps[review]
   local openLook = looking and looking.state ~= "done" and looking.key
-  log = Q.readLog(removed, questNames)
+  rawLog = Q.readLog(removed, questNames)
+  log = sameQuestView(rawLog)
   -- The game sends QUEST_LOG_UPDATE many times a minute (every kill that counts for a quest, loot,
   -- party members' progress). A kill moving "Wolves slain: 4/8" to 5/8 changes nothing the route
   -- reads (which quests you hold, which are ready, which objectives are finished), so recalculating
@@ -2683,7 +2758,7 @@ function Q.sectionStatus(section, suggested, rows)
 end
 function Q.rows() return steps, sections, missed, level or UnitLevel("player"), sideSection or selected, ready end
 function Q.log(id) return log[id] end
-function Q.logEntries() return log end
+function Q.logEntries() return rawLog end
 function Q.incomplete(id)
   local entry = log[id]
   if entry and not entry.ready and not turnedIn[id] then return entry end
@@ -2905,8 +2980,11 @@ function Q.unusedQuests()
   for _, row in ipairs(steps) do
     if row.step.quest then used[row.step.quest] = true end
   end
+  for id, group in pairs(sameQuestGroups()) do
+    if used[id] then for _, other in ipairs(group) do used[other] = true end end
+  end
   local grey = level and greyRange()
-  for id, entry in pairs(log) do
+  for id, entry in pairs(rawLog) do
     local reason
     if not used[id] then
       reason = "Not in your guides"

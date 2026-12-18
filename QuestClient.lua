@@ -143,6 +143,7 @@ end
 function Q.abandon(id)
   local entry = Q.log(id)
   if not entry then return false end
+  id = entry.realID or id -- the version of a same-named quest you hold (Q.SAME_QUESTS)
   local L = C_QuestLog
   if L and type(L.SetSelectedQuest) == "function" and type(L.SetAbandonQuest) == "function"
       and type(L.AbandonQuest) == "function" then

@@ -1863,6 +1863,7 @@ local function isWatched(id, index)
 end
 
 local function setWatch(id, index, on)
+  if Q.realQuest then id = Q.realQuest(id) end
   local L = C_QuestLog
   if L and type(L.AddQuestWatch) == "function" then
     try(on and L.AddQuestWatch or L.RemoveQuestWatch, id)
@@ -1876,7 +1877,7 @@ local function updateQuestWatch()
   local row = viewer and viewer:IsShown() and Q.current()
   local step = row and row.step
   local entry = Q.guidanceMode() == "normal" and step and step.quest and not ns.db().noQuestWatch and Q.log(step.quest)
-  local want = entry and step.quest or nil
+  local want = entry and (entry.realID or step.quest) or nil
   if watched and watched ~= want then
     local old = Q.log(watched)
     if old then setWatch(watched, old.index, false) end
@@ -2812,7 +2813,7 @@ function ns.questRefresh()
     if portrait then xpX, xpY = 64, cursor end
     -- a turn-in's XP, when the game says how much (the quest must be in your log)
     local xp = not compact and row and kind == "turnin" and row.step.quest and Q.log(row.step.quest)
-      and tonumber((try(GetQuestLogRewardXP, row.step.quest))) or 0
+      and tonumber((try(GetQuestLogRewardXP, Q.realQuest and Q.realQuest(row.step.quest) or row.step.quest))) or 0
     viewer.xp:SetShown(xp > 0)
     if xp > 0 then
       viewer.xp.text:SetText("+" .. ns.thousands(xp) .. " XP")
@@ -3227,7 +3228,7 @@ local function interact(event)
     observation("detail", id, { name = Q.plain(try(GetTitleText)), text = Q.plain(try(GetObjectiveText)) })
   end
   local s = Q.autoStep()
-  if not id or not s or s.quest ~= id or try(InCombatLockdown) ~= false or heldBack() then return end
+  if not id or not s or (s.quest ~= id and Q.realQuest(s.quest) ~= id) or try(InCombatLockdown) ~= false or heldBack() then return end
   local db = ns.db()
   if event == "QUEST_DETAIL" and s.type == "accept" and autoAccepting(db) then
     try(AcceptQuest)

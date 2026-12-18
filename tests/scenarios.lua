@@ -23883,3 +23883,49 @@ function S.macroBarsPath()
   if toast() then toast():Hide() end
   win():Hide()
 end
+
+-- Reported from the game (2026-12-18): Michael took "A Call to Arms: The Plaguelands!" from Crier
+-- Goodman in Stormwind (5066), and the Chillwind Camp chapter still sent him to Courier Hammerfall
+-- in Ironforge for its own version (5090). Any version counts as each (Q.SAME_QUESTS): the pickup
+-- is done, the hand-in takes the one you hold, and Abandon all never lists it.
+function S.questSameCallToArms()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 51, 1455, 55.0, 80.0
+  MOCK.questLog = { { questID = 5066, title = "A Call to Arms: The Plaguelands!", isComplete = true } }
+  S.login()
+  local Q = MOCK.ns.quests
+  local wpl
+  for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
+    if section.id == "wpl-51" then wpl = section end
+  end
+  check(wpl ~= nil, "the Chillwind Camp chapter exists")
+  Q.jump(wpl)
+  MOCK.advance(0.5)
+  local accept, finish
+  for _, row in ipairs(Q.sectionRows(wpl)) do
+    if row.step.quest == 5090 and row.step.type == "accept" then accept = row end
+    if row.step.quest == 5090 and row.step.type == "turnin" then finish = row end
+  end
+  check(accept and accept.state == "done", "Stormwind's call to arms finishes Ironforge's pickup: " .. tostring(accept and accept.state))
+  check(finish and finish.state == "pending", "the hand-in at Ashlam waits for it: " .. tostring(finish and finish.state))
+  local row = Q.current()
+  check(not (row and row.step.quest == 5090 and row.step.type == "accept"), "the guide no longer sends you to Courier Hammerfall")
+  check(Q.realQuest(5090) == 5066, "the hand-in knows you hold Stormwind's version: " .. tostring(Q.realQuest(5090)))
+  for _, quest in ipairs(Q.abandonAllList()) do
+    check(quest.id ~= 5066, "Abandon all leaves the call to arms alone")
+  end
+  local listed = 0
+  for _ in pairs(Q.logEntries()) do listed = listed + 1 end
+  check(listed == 1, "the quest log still lists it once: " .. listed)
+  -- Handed in: every version is done, and Clear the Way can be taken.
+  MOCK.questLog = {}
+  MOCK.questDone[5066] = true
+  MOCK.event("QUEST_TURNED_IN", 5066, 0, 0)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  check(finish.state == "done", "handing in Stormwind's call finishes the hand-in step: " .. tostring(finish.state))
+  for _, r in ipairs(Q.sectionRows(wpl)) do
+    if r.step.quest == 5092 and r.step.type == "accept" then
+      check(r.state == "pending", "Clear the Way is offered after it: " .. tostring(r.state))
+    end
+  end
+end
