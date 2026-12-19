@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.38.26
+
+- **No more "Fly to" a flight path you haven't learned.** The flight map marks flight paths you don't have as far away, and the guide took those as yours: at Aerie Peak it said to fly to Chillwind Camp before you had ever been there. Only the flight paths the map lets you fly to now count. A Fly step to one you haven't learned becomes a Ride step in every guide, keeps the guide's riding directions, and turns back into a Fly step once you have it.
+
 ## v0.38.25
 
 - **Your call to arms counts wherever you took it.** "A Call to Arms: The Plaguelands!" is offered in Stormwind, Ironforge and Darnassus (and Orgrimmar, Undercity and Thunder Bluff for the Horde), and you can hold only one. The guide sent you to Ironforge's courier even when you already carried Stormwind's. Any version now counts: the pickup is ticked off, and the hand-in at Chillwind Camp (or the Bulwark) takes the one you hold.

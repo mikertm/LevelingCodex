@@ -66,7 +66,8 @@ function Q.flightsMissingFrom(seen)
   end
   if not here then return list end
   for id, n in pairs(nodes) do
-    if n.continent == here.continent and seen[n.name] == nil then
+    -- left out, or DISTANT right beside a flight it offers (a flight path you had there would be REACHABLE)
+    if n.continent == here.continent and not open[n.name] and (seen[n.name] == nil or seen[n.name] == "DISTANT") then
       for nid in pairs(neighbours(id)) do
         if open[nodes[nid].name] then list[#list + 1] = n.name; break end
       end
@@ -324,7 +325,8 @@ local function heading(from, to)
 end
 
 -- The flight point a Fly step names, when the guide can tell you don't have it: the list of your
--- flight paths is complete for its continent and it isn't on it.
+-- flight paths is complete for its continent (a flight map was opened there) and it isn't on it.
+-- The step is then a Ride step in every guide (Q.label, Q.text, the chip, the arrow).
 function Q.flightUnlearned(step)
   load()
   local dest = nodes and step and step.type == "fly" and step.flight and byName[step.flight]

@@ -3742,8 +3742,10 @@ function Q.learnFlights(nodes)
   local current
   for name, state in pairs(nodes) do
     if state == "CURRENT" then flightLinks[name], current = nodes, name end
-    -- DISTANT: a flight path you have that no flight path you have links to from here
-    if state == "CURRENT" or state == "REACHABLE" or state == "DISTANT" then rememberFlight(name, true) end
+    -- Only CURRENT and REACHABLE prove a flight path is yours. Forever's flight map marks flight paths
+    -- you never learned DISTANT (Chillwind Camp from Ironforge and Aerie Peak, 2026-12-19, though both
+    -- fly there straight), so DISTANT confirms nothing (Q.flightsMissingFrom judges it).
+    if state == "CURRENT" or state == "REACHABLE" then rememberFlight(name, true) end
   end
   local continent = current and Q.flightContinent and Q.flightContinent(current)
   if continent then Q.flightMapContinents()[continent] = true end
@@ -3851,7 +3853,9 @@ function Q.text(step)
   local instructions = step.text
   if step.type == "fly" and step.flight then
     local gap = Q.flightGap and Q.flightGap(step)
-    if gap then return instructions .. " " .. gap.text end
+    -- not learned yet: the guide's "Fly to X." would contradict it, so only its riding advice stays
+    if gap and gap.kind == "unknown" then instructions = instructions:gsub("^Fly to [^.]*%.%s*", "") end
+    if gap then return (instructions ~= "" and (instructions .. " ") or "") .. gap.text end
     return instructions .. " Talk to the flight master and choose " .. step.flight .. "."
   end
   if step.type == "hearth" then

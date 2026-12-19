@@ -4797,8 +4797,8 @@ function S.questFlightClientList()
   taxiMap({ { "Gadgetzan, Tanaris", "CURRENT" }, { "Theramore, Dustwallow Marsh", "REACHABLE" },
     { "Astranaar, Ashenvale", "DISTANT" } })
   TaxiFrame:Hide()
-  check(Q.knownFlight("Theramore, Dustwallow Marsh") and Q.knownFlight("Astranaar, Ashenvale"),
-    "the flight map's flight paths are yours, a distant one too")
+  check(Q.knownFlight("Theramore, Dustwallow Marsh") and not Q.knownFlight("Astranaar, Ashenvale"),
+    "the flight map's flight paths are yours, a distant one isn't (Forever marks unlearned ones DISTANT)")
   check(not Q.knownFlight("Feathermoon, Feralas") and not Q.knownFlight("Thalanaar, Feralas"), "and the others still aren't")
   walkTo(1446, 52, 30)
   _, caption = Q.travelLeg(bind, 1446)
@@ -4836,6 +4836,38 @@ function S.questFlightOldSave()
   TaxiFrame:Hide()
   check(not Q.knownFlight("Aerie Peak, The Hinterlands") and not Q.oldFlight("Aerie Peak, The Hinterlands"),
     "a flight map that leaves it out takes it away")
+end
+
+-- Reported from the game (2026-12-19): at Aerie Peak the Western Plaguelands chapter said "Fly to
+-- Chillwind Camp" and the arrow "Fly to Chillwind Camp from Aerie Peak", but Michael never learned it.
+-- Forever's flight maps mark flight paths you don't have DISTANT, and the Codex took DISTANT as yours.
+-- A Fly step to a flight path you haven't learned is a Ride step in every guide.
+function S.questFlightDistant()
+  LevelingCodexCharDB = { questFlightsTrusted = 1 }
+  redridgeBrutes()
+  local Q = MOCK.ns.quests
+  local chillwind = { type = "fly", flight = "Chillwind Camp, Western Plaguelands", map = 1422, x = 42.9, y = 85.1,
+    npc = "Bibilfaz Featherwhistle",
+    text = "Fly to Chillwind Camp. If you have never been there, ride west through Hillsbrad and north through the Alterac foothills." }
+  -- the Ironforge flight map: Aerie Peak yours, Chillwind Camp DISTANT though it flies there straight
+  walkTo(1455, 55.9, 47.9)
+  taxiMap({ { "Ironforge, Dun Morogh", "CURRENT" }, { "Aerie Peak, The Hinterlands", "REACHABLE" },
+    { "Chillwind Camp, Western Plaguelands", "DISTANT" } })
+  TaxiFrame:Hide()
+  check(Q.knownFlight("Aerie Peak, The Hinterlands") and not Q.knownFlight("Chillwind Camp, Western Plaguelands"),
+    "DISTANT doesn't make a flight path yours")
+  check(Q.flightUnlearned(chillwind), "so the Fly step's flight path is one you don't have")
+  check(Q.label(chillwind):find("^Ride") and not Q.text(chillwind):find("^Fly to"),
+    "the step reads as a ride: " .. Q.label(chillwind) .. " / " .. Q.text(chillwind))
+  check(Q.text(chillwind):find("Alterac foothills", 1, true), "the guide's riding advice stays: " .. Q.text(chillwind))
+  walkTo(1425, 11.0, 46.2) -- Aerie Peak, by the gryphon master
+  local _, caption = Q.travelLeg(chillwind, 1425)
+  check(not (caption or ""):find("Fly to Chillwind", 1, true), "no flight to Chillwind Camp from Aerie Peak: " .. tostring(caption))
+  check(Q.flightUnlearned(chillwind) and Q.label(chillwind):find("^Ride"), "still a ride")
+  -- learned there: a flight map showing it REACHABLE puts the Fly back
+  taxiMap({ { "Aerie Peak, The Hinterlands", "CURRENT" }, { "Chillwind Camp, Western Plaguelands", "REACHABLE" } })
+  TaxiFrame:Hide()
+  check(not Q.flightUnlearned(chillwind) and Q.label(chillwind):find("^Fly"), "once yours it's a Fly step again")
 end
 
 -- Questing in a zone, its own flight path is worth a longer way round than one on the road.
