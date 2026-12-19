@@ -73,7 +73,9 @@ do
   P.lohatu, P.agtor = az("Loh'atu", 11.37, 78.17), az("Ag'tor Bloodfist", 22.26, 51.48)
   P.jediga, P.xylem = az("Jediga", 22.56, 51.42), az("Archmage Xylem", 29.25, 40.21)
   P.sanath, P.kimjael = az("Sanath Lim-yo", 28.1, 50.1), az("Kim'jael", 53.45, 21.82)
-  P.tome, P.crystal = az("Kaldorei Tome of Summoning", 59.51, 31.30), az("Arcane Focusing Crystal", 59.59, 31.32)
+  P.tome, P.ekkal = az("Sin'dorei Tome of Summoning", 59.53, 31.40), az("Ekkal", 41.99, 38.88)
+  P.izvi, P.kurll, P.nyrill = az("Izvi Gildfizz", 22.45, 51.90), az("Kurll", 21.82, 52.11), az("Nyrill", 26.47, 46.27)
+  P.zevrost = og("Zevrost", 48.47, 45.43)
   -- Felwood and Winterspring.
   P.grazle, P.greta = fw("Grazle", 50.93, 85.01), fw("Greta Mosshoof", 51.21, 82.11)
   P.taronn, P.maybess = fw("Taronn Redfeather", 50.89, 81.62), fw("Maybess Riverbreeze", 46.75, 83.13)
@@ -370,13 +372,21 @@ end
 -- 52-53: Orgrimmar, Loh'atu, Valormok and Kim'jael in Azshara.
 do
   local az = on.azshara
-  local izvi = az("Izvi Gildfizz", 22.45, 51.90)
+  local izvi = P.izvi
   need(81, "Ripple Delivery", 48, 42, 77)
   need(4300, "Bone-Bladed Weapons", 52, 48)
   need(3504, "Betrayed", 53, 44)
   need(3505, "Betrayed", 53, 44, 3504)
-  need(3506, "Betrayed", 56, 44, 3505)
-  need(3507, "Betrayed", 56, 44, 3506)
+  -- Forever 1.60.1 replaced Betrayed (3) and (4) with the Sin'dorei chain (warcraft.wiki.gg, reference guide B).
+  need(91497, "Seals of the Sin'dorei", 53, 44, 3505, true)
+  need(91500, "An Explosive Gambit", 55, 44, 91497, true)
+  need(91531, "Revenge Exacted", 55, 44, 91500, true)
+  need(91538, "Sin'dorei Tome of Summoning", 55, 44, 91497, true)
+  need(91547, "Sin'dorei Tome of Summoning", 55, 44, 91538, true)
+  need(91568, "Long Walks on the Beach", 52, 45, nil, true)
+  need(91488, "Home on the Range", 52, 45, nil, true)
+  need(91608, "Gettin' Buzzed", 52, 45, 91488, true)
+  need(86746, "The Legashi Threat", 53, 47, nil, true)
   need(4494, "March of the Silithid", 53, 50)
   need(5535, "Spiritual Unrest", 47, 45)
   need(5536, "A Land Filled with Hatred", 47, 45)
@@ -418,41 +428,66 @@ do
     taxi("getfp", P.kroum, F.valormok, "Ride north to Valormok and learn the flight path from Kroum."),
     B.optional(finish(91735, P.jediga)),
     B.optional(accept(91569, izvi, "Izvi wants a Mana-Siphoning Wand from the Blood Elf Arcanists.")),
+    accept(91568, izvi, "Izvi also wants Highborne treasure dug out of the sand on the Shattered Strand."),
+    accept(91488, P.kurll, "Kurll, beside her, wants hides from the Mosshoof deer."),
+    B.with({ sticky = true }, objective(91488, az(nil, 21.6, 55.0), "Kill Mosshoof Runners, Coursers and Stags whenever you pass them. They graze all over Azshara.",
+      "5 Mosshoof Hide")),
     finish(3504, P.agtor, "Ag'tor Bloodfist waits in the Valormok camp."), accept(3505, P.agtor),
     accept(3517, P.jediga, "Jediga, next to him, wants four stone tablets from the Ruins of Eldarath."),
+    accept(86746, P.ekkal, "On the ride north-east, Ekkal, a Timbermaw furbolg, wants the Legashi satyrs north of the blood elf camp thinned."),
     action("goto", P.kimjael, "Ride north-east across Azshara to the cliff above the Thalassian Base Camp."),
     accept(3601, P.kimjael, "Kim'jael, a goblin, lost his gear to the blood elves below."),
-    along(objective(3505, az(nil, 57.1, 27.8), "Kill Blood Elf Reclaimers and Surveyors in the base camp below the cliff.",
+    objective(86746, az(nil, 57.8, 21.2), "The Legashi camps sit on the hills east of Kim'jael. Kill satyrs, rogues and hellcallers.",
+      "5 Legashi Satyr", "5 Legashi Rogue", "5 Legashi Hellcaller"),
+    along(objective(3505, az(nil, 55.2, 27.4), "Kill Blood Elf Reclaimers and Surveyors in the base camp below the cliff.",
       "10 Blood Elf Reclaimer", "10 Blood Elf Surveyor"), 3601),
-    along(objective(3601, az(nil, 57.8, 28.0), "Search the crates around the camp for Kim'jael's four missing things.",
+    along(objective(3601, az(nil, 56.1, 30.1), "Search the boxes around the camp for Kim'jael's four missing things. Some are empty.",
       "Kim'Jael's Compass", "Kim'Jael's Scope", "Kim'Jael's Stuffed Chicken", "Kim'Jael's Wizzlegoober"), 3505),
-    B.optional(objective(91569, az(nil, 67.07, 28.10), "Kill Blood Elf Arcanists in the eastern part of the encampment and loot a Mana-Siphoning Wand.",
+    finish(3505, P.tome, "Magus Rimtori's camp is at the east end of the base camp. Click the Sin'dorei Tome of Summoning there."),
+    accept(91497, P.tome, "The tome is sealed: three blood elf officers carry the seals."),
+    B.objectivePart(91497, 2, az("Magister Hawkhelm", 56.72, 27.24), "Magister Hawkhelm stands up the path north-west of the tome. Kill him for the Seal of the Warrior.",
+      "Seal of the Warrior"),
+    B.objectivePart(91497, 1, az("Lieutenant Suncrest", 66.85, 28.93), "Lieutenant Suncrest guards the eastern part of the encampment. Kill him for the Seal of the Warden.",
+      "Seal of the Warden"),
+    B.optional(objective(91569, az(nil, 67.07, 28.10), "Blood Elf Arcanists stand in the same part of the camp. Kill them until a Mana-Siphoning Wand drops.",
       "Mana-Siphoning Wand")),
-    finish(3505, P.tome, "Magus Rimtori's camp is at the east end of the base camp. Click the Kaldorei Tome of Summoning there."),
-    accept(3506, P.tome),
-    objective(3506, P.crystal, "Destroy the arcane focusing crystal beside the tome, then kill Magus Rimtori when she comes for you.",
-      "Head of Magus Rimtori"),
+    B.objectivePart(91497, 3, az("Ranger Lydrea", 70.43, 28.96), "Ranger Lydrea is farther east. Kill her for the Seal of the Ranger.",
+      "Seal of the Ranger"),
+    finish(91497, P.tome, "Ride back west to the tome."), accept(91500, P.tome),
+    withItem(249390, objective(91500, P.tome, "Use the Seals of the Sin'dorei at the tome, then kill Magus Rimtori when she comes for you.",
+      "Head of Magus Rimtori")),
+    accept(91538, P.tome, "The tome itself is worth taking: Jediga wants to see it."),
     action("goto", P.kimjael, "Climb back up the cliff to Kim'jael."),
     finish(3601, P.kimjael), accept(5534, P.kimjael),
     action("goto", az(nil, 37.2, 54.6), "Ride south-west to the Ruins of Eldarath on the Bay of Storms."),
     along(objective(3517, az(nil, 36.6, 54.0), "The four tablets lie among the ruins and the naga camps.",
       "Tablet of Beth'Amara", "Tablet of Jin'yael", "Tablet of Markri", "Tablet of Sael'hai"), 5534),
     along(objective(5534, az(nil, 45.3, 54.4), "Spitelash Sirens and Myrmidons in the ruins carry Some Rune.", "Some Rune"), 3517),
-    note(objective(3568, az(nil, 38.5, 55.0), "If you carry Chemist Cuely's vials, fill each one at a tide pool along the Eldarath shore.",
-      "Filled Vial Labeled #1", "Filled Vial Labeled #2", "Filled Vial Labeled #3", "Filled Vial Labeled #4"),
-      "Tide pool spots are not in the quest data; search the shore below the ruins."),
-    action("goto", P.kimjael, "Ride back north to Kim'jael."),
+    along(objective(91568, az(nil, 47.5, 55.0), "On the Shattered Strand east of the ruins, dig in the loose sand and kill Makrinni Burrowers for Highborne treasure.",
+      "10 Highborne Treasure Fragment"), 5534),
+    B.optional(withItem(10687, B.objectivePart(3568, 1, az(nil, 47.70, 61.05), "If you carry Chemist Cuely's Box of Empty Vials, open it and fill the first vial at the tide pool at the south end of the strand.",
+      "Filled Vial Labeled #1"))),
+    B.optional(withItem(10688, B.objectivePart(3568, 2, az(nil, 47.86, 51.55), "Fill the second vial at the next tide pool north.", "Filled Vial Labeled #2"))),
+    B.optional(withItem(10689, B.objectivePart(3568, 3, az(nil, 48.60, 48.56), "Fill the third vial farther north.", "Filled Vial Labeled #3"))),
+    B.optional(withItem(10690, B.objectivePart(3568, 4, az(nil, 47.41, 46.28), "Fill the last vial at the north end of the strand.", "Filled Vial Labeled #4"))),
+    action("goto", P.kimjael, "Take the path up the cliff at the north end of the strand and ride north to Kim'jael."),
     finish(5534, P.kimjael),
+    finish(86746, P.ekkal, "Ride back south-west to Ekkal."),
     action("goto", P.jediga, "Ride back west to Valormok."),
     finish(3517, P.jediga), accept(3561, P.jediga),
-    B.optional(finish(91569, izvi)),
+    finish(91538, P.jediga), accept(91547, P.jediga, "Jediga sends the tome on to Zevrost in Orgrimmar. Keep it for your next Orgrimmar visit."),
+    B.optional(finish(91569, izvi)), finish(91568, izvi),
+    finish(91488, P.kurll), accept(91608, P.kurll, "Kurll now wants honey from the wasp nests in the trees west of the camp."),
+    objective(91608, az(nil, 18.39, 52.93), "Knock down the pink wasp nests in the trees west of Valormok and kill the wasps for Wild Honey. It drops rarely.",
+      "5 Wild Honey"),
+    finish(91608, P.kurll),
     accept(3518, P.jediga, "Jediga also sends tablets to Magatha in Thunder Bluff and Jes'rimon in Orgrimmar. Keep them for those visits."),
     accept(3541, P.jediga),
-    finish(3506, P.agtor), accept(3507, P.agtor, "Ag'tor sends you back to Belgrom in Orgrimmar."),
-    note(action("goto", P.sanath, "Walk west to Sanath Lim-yo below Archmage Xylem's tower and ask him to send you up."),
-      "The old teleport quests are gone from Forever; the gossip option is assumed."),
+    finish(91500, P.agtor), accept(91531, P.agtor, "Ag'tor sends Rimtori's head to Belgrom in Orgrimmar."),
+    action("goto", P.sanath, "Walk east to Sanath Lim-yo below Archmage Xylem's tower. Take Meeting with the Master from him: he sends you up to the archmage."),
     finish(3561, P.xylem, "Give Archmage Xylem the Tablet of Sael'hai."), accept(3565, P.xylem),
-    finish(3565, P.jediga, "Ask Nyrill to send you down again, then give Jediga Xylem's note."),
+    action("goto", P.nyrill, "Take Return Trip from Nyrill in the tower: she sends you back down."),
+    finish(3565, P.jediga, "Ride back to Valormok and give Jediga Xylem's note."),
     taxi("fly", B.at("Vhulgra", 73.18, 61.59, 1440), F.splintertree, "Fly back to Splintertree Post."),
   })
 end
@@ -541,7 +576,8 @@ do
     action("hearth", P.gryshka, "Hearth to Orgrimmar.", ORGRIMMAR_BIND),
     finish(3541, P.jesrimon, "Give Jes'rimon the Tablet of Jin'yael."),
     accept(3563, P.jesrimon, "Take Jes'rimon's note back to Jediga on your next Azshara visit."),
-    finish(3507, P.belgrom, "Tell Belgrom what you learned in Azshara."),
+    finish(91547, P.zevrost, "Give Zevrost, in the Cleft of Shadow, the Sin'dorei tome."),
+    finish(91531, P.belgrom, "Give Belgrom, in the Valley of Honor, Magus Rimtori's head."),
   })
 end
 
@@ -1324,9 +1360,11 @@ do
     QUEST_RECORDS,
   }, { "felwood-53", "felwood-alt" }, join({
     action("goto", P.belgrom, "Travel to Orgrimmar. Belgrom Rockmaul stands in the Valley of Honor."),
-  }, from("azshara-52", { 3504, 5535, 5536, 3505, 3517, 3601, 3506, 5534, 3561, 3565, 3507 }, true), {
+  }, from("azshara-52", { 3504, 5535, 5536, 91568, 91488, 3505, 3517, 86746, 3601, 91497, 91500, 91538, 5534, 3561, 91608,
+    3565, 91547, 91531 }, true), {
     taxi("fly", B.at("Doras", 45.12, 63.89, 1454), F.orgrimmar, "Fly to Orgrimmar."),
-    finish(3507, P.belgrom, "Tell Belgrom what you learned in Azshara."),
+    finish(91547, P.zevrost, "Give Zevrost, in the Cleft of Shadow, the Sin'dorei tome."),
+    finish(91531, P.belgrom, "Give Belgrom, in the Valley of Honor, Magus Rimtori's head."),
   }))
 
   alternate("ungoro-alt", "Un'Goro Crater: Marshal's Refuge", M.ungoro, 50, 56, {

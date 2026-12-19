@@ -481,6 +481,7 @@ do
   local erelas = tel("Erelas Ambersky", 55.5, 92.05)
   local lohatu = on.azshara("Loh'atu", 11.37, 78.17)
   local truesong, berdun = on.azshara("Commander Truesong", 11.78, 78.3), on.azshara("Berdun Cliffbrew", 12.58, 77.33)
+  local keldara = on.azshara("Sentinel Keldara Sunblade", 20.62, 61.96)
   local TALRENDIS_NOTE = "Forever quest with no quest database record: places converted from reference guide A, level 48 from Wowhead Forever. Check in game."
   local arathandris = fw("Arathandris Silversky", 54.15, 86.83)
   local grazle = fw("Grazle", 50.93, 85.01)
@@ -506,6 +507,7 @@ do
   q(88807, "Slay the Spitelash", 48, nil, nil, true)
   q(89001, "Home on the Range", 48, nil, nil, true)
   q(89013, "Gettin' Buzzed", 48, nil, 89001, true)
+  q(88857, "Saving a Sentinel", 48, nil, nil, true)
   q(4101, "Cleansing Felwood", 55, 48)
   q(8460, "Timbermaw Ally", 48, 45)
   q(8462, "Speak to Nafien", 55, 45, 8460)
@@ -563,13 +565,17 @@ do
     note(accept(89013, berdun, "Berdun hands you his pellet gun for the honey in the wasp nests north of the Haldarr camp."), TALRENDIS_NOTE),
     along(objective(5536, on.azshara(nil, 20.6, 60.9), "Clear the Haldarr satyrs in the ruins north-east of the camp.",
       "6 Haldarr Satyrs", "2 Haldarr Tricksters", "2 Haldarr Felsworns"), 89013),
+    note(accept(88857, keldara, "Sentinel Keldara Sunblade is held captive in the Haldarr ruins. Clear the satyrs near her before you talk to her."),
+      TALRENDIS_NOTE),
+    note(objective(88857, on.azshara(nil, 18.61, 64.13), "Walk Keldara out of the camp to the south-west. Satyrs ambush you on the way: keep them off her. If she dies, use Next.",
+      "Keldara Sunblade escaped"), TALRENDIS_NOTE),
     note(withItem("Berdun's Pellet Gun", objective(89013, on.azshara(nil, 20.3, 52.2),
       "Shoot down the wasp nests in the trees just north of the satyrs with the pellet gun. Jump into water if the wasps swarm you.", "5 Wild Honey")),
       TALRENDIS_NOTE),
     note(objective(88807, on.azshara(nil, 27.2, 55.7), "Ride east to the Spitelash camp and kill Warriors and Screamers.",
       "8 Spitelash Warriors", "8 Spitelash Screamers"), TALRENDIS_NOTE),
     finish(5535, lohatu, "Ride back to Talrendis Point."), finish(5536, lohatu),
-    finish(88807, truesong), finish(89013, berdun),
+    finish(88807, truesong), B.ifReady(finish(88857, truesong)), finish(89013, berdun),
     action("goto", fw(nil, 54.1, 86.8), "Ride west into Ashenvale and take the north road into Felwood. The Emerald Sanctuary is just off the road."),
     accept(4101, arathandris), accept(8460, grazle, "Grazle, a Timbermaw furbolg, stands beside the sanctuary."),
     accept(86577, kelek, "Kelek Skykeeper, at the sanctuary, wants organs from the tainted bears and wolves."),
@@ -714,6 +720,9 @@ do
   q(88821, "Making Contact", 51, 47, 88807, true)
   q(88917, "Slithering Looters", 52, 47, 88821, true)
   q(88884, "Highborne Tablets", 52, 47, 88917, true)
+  q(88813, "The Head of the Serpent", 55, 47, 88809, true)
+  q(86746, "The Legashi Threat", 53, 47, nil, true)
+  local ekkal = az("Ekkal", 41.99, 38.88)
   local saria = az("Saria Fairmoon", 50.56, 42.71)
 
   chapter("azshara-53", "Azshara: Kim'jael and the Runes", M.azshara, 53, 53, {
@@ -728,11 +737,15 @@ do
     B.optional(accept(88809, truesong, "Commander Truesong needs the relics and the head of the naga captain in Eldarath.")),
     B.optional(accept(88812, truesong, "Take Truesong's ward if you plan to visit Ravencrest Monument on the southern peninsula.")),
     accept(88821, truesong, "Truesong also wants word from a night elf scout last seen on the Shattered Strand."),
+    accept(86746, ekkal, "On the ride north-east, Ekkal, a Timbermaw furbolg, wants the Legashi satyrs north of the blood elf camp thinned."),
     accept(3601, kimjael, "Kim'jael, a goblin, stands on the cliff above the Thalassian camp in northern Azshara."),
-    objective(3601, az(nil, 56.6, 28.4), "Search the Thalassian Base Camp below him for his four lost items. The naga guards hit hard in pairs.",
+    objective(3601, az(nil, 57.8, 28.6), "Search the boxes in the Thalassian Base Camp below him for his four lost items. Some boxes are empty; the blood elves hit hard in pairs.",
       "Kim'Jael's Compass", "Kim'Jael's Scope", "Kim'Jael's Stuffed Chicken", "Kim'Jael's Wizzlegoober"),
+    objective(86746, az(nil, 58.6, 21.5), "The Legashi camps sit on the hills north and north-east of the base camp. Kill satyrs, rogues and hellcallers.",
+      "5 Legashi Satyr", "5 Legashi Rogue", "5 Legashi Hellcaller"),
     finish(3601, kimjael), accept(5534, kimjael),
-    finish(88821, saria, "Ride south and carefully down the cliff to Saria Fairmoon on the Shattered Strand."),
+    finish(86746, ekkal, "Ride back south-west to Ekkal."),
+    finish(88821, saria, "Ride east to the cliff edge and carefully down to Saria Fairmoon on the Shattered Strand."),
     accept(88917, saria, "Saria wants the Staff of Archmage Selwyn back from a naga in the Ruins of Eldarath."),
     objective(5534, az(nil, 46.0, 52.8), "Ride south-west into the Ruins of Eldarath. Spitelash Myrmidons and Sirens carry Some Rune.", "Some Rune"),
     B.optional(B.objectivePart(88809, 1, az(nil, 45.95, 53.46),
@@ -751,7 +764,7 @@ do
     B.objectivePart(88884, 3, az("Highborne Tablet", 50.0, 63.79), "The third tablet is at the southern end of the ruins.", "Tablet of Power"),
     finish(88884, saria),
     finish(5534, kimjael, "Ride north up the cliff path to Kim'jael."),
-    action("grind", az(nil, 56.6, 28.4), "Kill naga and satyrs on the way back if you are short of level 54.", { level = 54 }),
+    action("grind", az(nil, 56.6, 28.4), "Kill blood elves and satyrs on the way back if you are short of level 54.", { level = 54 }),
     B.optional(withItem(238449, B.objectivePart(88812, 3, az(nil, 66.04, 76.94), "Use the Nullifying Ward at the first power stone.", "First Power Stone"))),
     B.optional(withItem(238449, B.objectivePart(88812, 4, az(nil, 70.57, 81.35), "Use the ward at the second power stone.", "Second Power Stone"))),
     B.optional(withItem(238449, B.objectivePart(88812, 5, az(nil, 65.98, 91.50), "Use the ward at the third power stone near Ravencrest Monument.", "Third Power Stone"))),
@@ -760,6 +773,10 @@ do
     finish(3449, az("Pilot Xiggs Fuselighter", 77.8, 91.3), "Go to the small island off the south-east peninsula and fire the flare gun. Xiggs lands to pick you up."),
     accept(3461, az("Pilot Xiggs Fuselighter", 77.8, 91.3), "Xiggs asks you to return Tymor's drawing kit. Keep it for your Ironforge visit at 56."),
     B.optional(finish(88809, truesong)), B.optional(finish(88812, truesong)),
+    B.optional(accept(88813, truesong, "With the relics and the ward done, Truesong wants Warlord Krellian, the naga leader in Eldarath.")),
+    B.optional(objective(88813, az("Warlord Krellian", 41.04, 53.05), "Ride back east to the Ruins of Eldarath. Krellian waits inside the Temple of Zin-Malor; the door is on its west side.",
+      "Krellian's Head")),
+    B.optional(finish(88813, truesong, "Ride back to Truesong at Talrendis Point.")),
     action("hearth", wiley, "Hearth to Ratchet.", ratchet),
     finish(5158, at("Islen Waterseer", 65.83, 43.78, M.barrens), "Islen Waterseer stands outside Ratchet to the south-east."),
     accept(5159, at("Islen Waterseer", 65.83, 43.78, M.barrens), "Take the purified water back to Greta in Felwood."),
@@ -1654,8 +1671,8 @@ do
   }, join({
     taxi("fly", B.at(nil, 11.9, 77.5, 1447), TALRENDIS,
       "Fly to Talrendis Point, or ride east from Astranaar along the road into Azshara."),
-  }, from("felwood-52", { 5535, 5536 }), from("azshara-53", { 3601, 5534 }), {
-    action("grind", on.azshara(nil, 56.6, 28.4), "The naga and satyrs here are good experience until 54.", { level = 54 }),
+  }, from("felwood-52", { 5535, 5536, 88807, 89001, 89013, 88857 }), from("azshara-53", { 88821, 86746, 3601, 5534, 88917, 88884 }), {
+    action("grind", on.azshara(nil, 56.6, 28.4), "The blood elves and satyrs here are good experience until 54.", { level = 54 }),
   }), with(alt, { "ungoro-53", "searing-alt" }))
 
   chapter("searing-alt", "Searing Gorge and Burning Steppes: Thorium Point to Morgan's Vigil", M.searing, 50, 56, {
