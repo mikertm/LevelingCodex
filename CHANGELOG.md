@@ -3,7 +3,7 @@
 ## v0.38.25
 
 - **Your call to arms counts wherever you took it.** "A Call to Arms: The Plaguelands!" is offered in Stormwind, Ironforge and Darnassus (and Orgrimmar, Undercity and Thunder Bluff for the Horde), and you can hold only one. The guide sent you to Ironforge's courier even when you already carried Stormwind's. Any version now counts: the pickup is ticked off, and the hand-in at Chillwind Camp (or the Bulwark) takes the one you hold.
-- **Less to carry through the Plaguelands.** The Felwood slime jars are now picked up on the Ironforge stop right before Felwood, and the Mithril Casing for A-Me 01 is bought at the Gadgetzan auction house on the way into Un'Goro, instead of both riding in your bags from level 51.
+- **Less to carry through the Plaguelands.** After buying the Mithril Casing for A-Me 01 in Ironforge, the guide has you put it in the bank, and take it out at the Gadgetzan bank on the way into Un'Goro. You leave Felwood's filled ooze jars in that bank too, and take them out in Ironforge just before you hand them to Laris at 56.
 
 ## v0.38.24
 
