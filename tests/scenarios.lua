@@ -3265,6 +3265,28 @@ function S.questPrereqPassed()
   check(other and other.state ~= "pending", "Milly's other steps wait with the pickup")
 end
 
+-- 2026-12-19 report: at 45, Feathermoon's step was Accept - The Sunken Temple, which Angelas
+-- only offers from 46 (a grey "!"). A pickup you're too low for is passed until you reach it.
+function S.questLevelTooLow()
+  MOCK.faction, MOCK.race, MOCK.level = "Alliance", "NightElf", 45
+  S.login()
+  questViewer()
+  local Q = MOCK.ns.quests
+  local function row()
+    for _, r in ipairs((Q.rows())) do
+      if r.section.id == "feralas-44" and r.step.quest == 3445 and r.step.type == "accept" then return r end
+    end
+  end
+  local r = row()
+  check(r and r.state == "skipped", "The Sunken Temple is passed below level 46")
+  check(r and Q.reason(r):find("level 46", 1, true), "its tooltip says the level it needs")
+  MOCK.level = 46
+  MOCK.event("PLAYER_LEVEL_UP", 46)
+  MOCK.advance(1)
+  r = row()
+  check(r and r.state ~= "skipped", "at 46 the pickup is back")
+end
+
 function S.questTrainVisit()
   MOCK.spellBook = nil
   MOCK.level = 4

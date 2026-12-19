@@ -1331,24 +1331,39 @@ end
 -- other steps follow it. A quest step whose pickup was passed or isn't for you (a gate such as
 -- `ifDone`, an optional errand you don't show) waits with it instead of sending you to hand in a
 -- quest you never took.
-local UNAVAILABLE = { filtered = true, skipped = true }
+local UNAVAILABLE = { filtered = true, skipped = true, levelwait = true }
 local function unavailablePickup(row, s, blocked, pickupState)
   if s.type == "accept" then
     if row.state == "pending" then
       for _, id in ipairs(s.chain or EMPTY) do
         local p = pickupState[id]
         if not turnedIn[id] and not log[id] and (p == nil or UNAVAILABLE[p]) then
-          row.state = "skipped"
+          row.state, row.levelWait = "skipped", p == "levelwait" or nil
           row.passedWhy = "Passed: it needs " .. (questNames[id] or ("quest " .. id)) .. " first, which you haven't done."
           blocked[s.quest] = blocked[s.quest] or "skipped"
           break
         end
       end
     end
-    if pickupState[s.quest] == nil then pickupState[s.quest] = row.state end
+    -- A leveling pickup you're still too low for: the giver doesn't offer it yet (the game shows a
+    -- grey "!"), so the route doesn't stop there and its other steps follow (2026-12-19: The Sunken
+    -- Temple needs 46, Feathermoon comes at 44-48). Only in a guide whose levels you've reached, so
+    -- a later guide doesn't look half done; it comes back once you have the level.
+    if row.state == "pending" and s.min and level and level > 0 and level < s.min and not log[s.quest]
+      and not row.section.category and level >= ((row.section.levels or EMPTY)[1] or 0) then
+      row.state, row.levelWait = "skipped", true
+      row.passedWhy = "Passed: " .. (s.npc and ns.plain(s.npc) or "the giver") .. " offers it from level " .. s.min
+        .. " (you are " .. level .. ")."
+      blocked[s.quest] = blocked[s.quest] or "skipped"
+    end
+    if pickupState[s.quest] == nil then pickupState[s.quest] = row.levelWait and "levelwait" or row.state end
   elseif (s.type == "complete" or s.type == "turnin") and row.state == "pending" then
     local p = pickupState[s.quest]
-    if p and UNAVAILABLE[p] then row.state = p end
+    if p == "levelwait" then
+      row.state, row.levelWait = "skipped", true
+    elseif p and UNAVAILABLE[p] then
+      row.state = p
+    end
   end
 end
 
@@ -1414,6 +1429,7 @@ local function plan()
   local grey = greyRange()
   local newMissed, newReady = {}, {} -- index, missed and ready change together at the plan's end
   local pickupState = {} -- quest -> the state of its first leveling pickup this pass
+  local levelWaits = {} -- quests whose pickup waits for your level, and those that follow them
   for i, row in ipairs(steps) do
     slice(i)
     if row.section == fromSection then reached = true end
@@ -1422,13 +1438,20 @@ local function plan()
       sectionBlocked[row.section] = sectionBlocked[row.section] or {}
       blocked = sectionBlocked[row.section]
     end
-    row.passedWhy = nil
+    row.passedWhy, row.levelWait = nil, nil
     row.state = state(row, row.section.side and sideSkips or skips, blocked, later[i], map, x, y)
     local s = row.step
     local entry = s.quest and log[s.quest]
     row.deferredByOtherGuide = nil
     row.requiredFor = resumeAt and i < resumeAt and needed[s.quest] or nil
-    if s.quest and row.state == "skipped" then blocked[s.quest] = "skipped" end
+    if s.quest and row.state == "skipped" then
+      blocked[s.quest] = "skipped"
+      -- waiting on a level (its own pickup or the one it follows): not a step you're past
+      if levelWaits[s.quest] then row.levelWait = true end
+      for _, id in ipairs(s.chain or EMPTY) do
+        if levelWaits[id] then row.levelWait = true end
+      end
+    end
     -- an errand for a quest in your log (row.forQuest) stays on the route like that quest's own steps
     local errandFor = not s.quest and row.forQuest and log[row.forQuest]
     if not row.section.side and row.state == "pending" and resumeAt and not errandFor and (deferred[s.quest] or
@@ -1444,6 +1467,7 @@ local function plan()
     if s.quest and not row.section.side and not entry and not turnedIn[s.quest] then
       unavailablePickup(row, s, blocked, pickupState)
     end
+    if row.levelWait and s.quest then levelWaits[s.quest] = true end
   end
   markPassed()
   markGrey(grey)
@@ -2733,7 +2757,8 @@ function Q.stepProgress(section, rows)
   for _, row in ipairs(rows or Q.sectionRows(section)) do
     if row.section == section and row.state ~= "filtered" and not row.grey and not row.cut then
       total = total + 1
-      if row.state == "done" or row.state == "skipped" or (row.state == "deferred" and not row.deferredByOtherGuide) then
+      if (row.state == "done" or (row.state == "skipped" and not row.levelWait))
+        or (row.state == "deferred" and not row.deferredByOtherGuide) then
         passed = passed + 1
         if row.step.quest and not row.pickupMissed then started = true end
       end
@@ -3099,10 +3124,14 @@ function Q.reason(row)
     return "Done."
   elseif st == "skipped" then
     if row.passedWhy then return row.passedWhy end
+    if row.levelWait then return "Passed for now: its quest needs a higher level. It comes back when you reach it." end
     if s.breadcrumb and (log[s.breadcrumb] or turnedIn[s.breadcrumb]) then
       return "Skipped: you already have its follow-up, " .. named(s.breadcrumb) .. "."
     end
     if s.maxLevel and level > s.maxLevel then return "Skipped: you're past level " .. s.maxLevel .. "." end
+    if s.type == "accept" and s.min and level < s.min then
+      return "Passed: the giver offers it from level " .. s.min .. " (you are " .. level .. ")."
+    end
     if s.unlessDone and turnedIn[s.unlessDone] then return "Skipped: not needed once " .. named(s.unlessDone) .. " is done." end
     if row.leadIn then return "Skipped: you've already reached this guide's zone." end
     if s.quest and not row.section.side and eliteSkipped(s) then
