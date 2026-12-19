@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.38.29
+
+- **Resume active quest keeps the pickups at the same camp.** At Talrendis Point with Slay the Spitelash in the log, Resume active quest jumped to the Spitelash camp and passed Home on the Range, Gettin' Buzzed and Saving a Sentinel, though all three are given at the same camp just before it. Catching up to a quest you're working on now starts where you took it, when that's on the same map and only a few steps back, so pickups from the same stop stay on the route. The Azshara side route also keeps its own Ekkal and Kim'jael pickups when you resume it.
+
 ## v0.38.28
 
 - **Azshara audit, Horde: Betrayed follows Forever's new chain.** Forever replaced the last two Betrayed quests: the tome in Magus Rimtori's camp is now a Sin'dorei tome, sealed by three blood elf officers. The guide now takes you through Seals of the Sin'dorei, An Explosive Gambit and Revenge Exacted, and has you carry the tome to Zevrost in Orgrimmar. Before, it waited at the tome for a quest the game no longer gives.

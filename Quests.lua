@@ -1075,10 +1075,13 @@ local function catchup(skips)
   local needed, deferred, cut = {}, {}, {}
   if not resumeAt then return needed, deferred, cut end
   local start = steps[resumeAt].section
-  local pickup = {}
-  for _, row in ipairs(steps) do
+  local pickup, ahead = {}, {}
+  for i, row in ipairs(steps) do
     local s = row.step
     if not row.section.side and s.type == "accept" and s.quest and not pickup[s.quest] then pickup[s.quest] = row end
+    -- the chapter you resume gives this quest itself, further on (an alternate copies its quests from
+    -- the main chapters, which sit earlier in the route: their copies are neither needed nor passed)
+    if row.section == start and i >= resumeAt and s.type == "accept" and s.quest and not ahead[s.quest] then ahead[s.quest] = i end
   end
   local function takeable(id)
     local from = pickup[id]
@@ -1095,7 +1098,7 @@ local function catchup(skips)
       if ((i >= resumeAt and follows(row.section, start)) or needed[step.quest]) and not skips[row.key]
           and included(step) then
         for _, id in ipairs(step.chain or EMPTY) do
-          if not turnedIn[id] then
+          if not turnedIn[id] and not (ahead[id] and ahead[id] < i) then
             local from = pickup[id]
             if log[id] or (from and (from.section.zone == row.section.zone or takeable(id))) then
               needed[id] = needed[id] or step
@@ -1104,7 +1107,7 @@ local function catchup(skips)
             end
           end
         end
-      elseif i < resumeAt and not needed[step.quest] then
+      elseif i < resumeAt and not needed[step.quest] and not ahead[step.quest] then
         deferred[step.quest] = true
       end
     end
@@ -1908,6 +1911,29 @@ local function freshStart(i)
   return first or i
 end
 
+-- Catching up to a quest you're working on starts at the stop where you took it, when that stop is
+-- on the same map and only a few steps back: the pickups the route gives on the same visit stay on
+-- it. Resuming Slay the Spitelash at Talrendis Point passed Berdun's Home on the Range and Gettin'
+-- Buzzed and Keldara's escort, all given at the same camp before the Spitelash camp (Michael,
+-- 2026-12-19). A pickup further back, or on another map, stays passed as before.
+Q.VISIT_ROWS = 24
+local function visitStart(i)
+  local row = steps[i]
+  local s, section = row.step, row.section
+  if section.side or not s.quest or s.type == "accept" then return i end
+  local map = s.map or section.zone
+  local open = false -- a pickup of this stop you haven't taken
+  for j = i - 1, math.max(1, i - Q.VISIT_ROWS), -1 do
+    local other = steps[j]
+    if other.section ~= section then return i end
+    local o = other.step
+    if o.map and o.map ~= map then return i end
+    if o.type == "accept" and o.quest == s.quest then return open and j or i end
+    if o.type == "accept" and o.quest and not log[o.quest] and not turnedIn[o.quest] then open = true end
+  end
+  return i
+end
+
 local function followFrom(i)
   selected, resumeAt, review, history = steps[i].section, i, nil, {}
   Q.returnKey = nil
@@ -2126,7 +2152,7 @@ local function resumeLocal(event, previous)
       -- you were on, so the guide comes back to it afterwards (see plan).
       local back = row and not row.section.side and row.section == steps[best].section and index < best
         and row.state == "pending" and row.key
-      followFrom(best)
+      followFrom(visitStart(best))
       Q.returnKey = back or nil
     end
   elseif changed and (not selected or selected.zone ~= map) then
@@ -3725,7 +3751,7 @@ function Q.resumeActive(section)
   local best = activeStep(section)
   if not best then return end
   checkLocalOnLog = false
-  followFrom(best)
+  followFrom(visitStart(best))
   return true
 end
 

@@ -7492,12 +7492,13 @@ end
 function S.questStranglethornRoad()
   -- A 30-60 map: the arrow knows its size, and from Duskwood it names the road south.
   MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 37, 1434, 38.5, 5.0
-  -- Everything the route picks up before this point is done.
+  -- Everything the route picks up before this point is done (the Rebel Camp and Nesingwary pickups
+  -- too: a pickup left at the same stop would be the step, 214 yd from Duskwood).
   for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
     if not section.side and not section.alternate then
       for _, step in ipairs(section.steps) do
-        if section.id == "stv-36" and step.quest == 203 then break end
-        if step.type == "accept" and step.quest then MOCK.questDone[step.quest] = true end
+        if section.id == "stv-36" and step.quest == 203 and step.type == "complete" then break end
+        if step.type == "accept" and step.quest and step.quest ~= 203 then MOCK.questDone[step.quest] = true end
       end
       if section.id == "stv-36" then break end
     end
@@ -21125,6 +21126,51 @@ function S.questStayInDesolace()
   MOCK.event("ZONE_CHANGED_NEW_AREA")
   MOCK.advance(1)
   check(sectionId() == "desolace-35", "the guide stays on Desolace at the Valley of Bones: " .. tostring(sectionId()))
+end
+
+-- In game (2026-12-19) a level 51 at Talrendis Point with Slay the Spitelash in the log used Resume
+-- active quest: the guide jumped to the Spitelash camp and passed Berdun's Home on the Range, Gettin'
+-- Buzzed and Keldara's escort, given at the same camp just before it, and the Azshara side route's
+-- Ekkal and Kim'jael quests (the main chapters' copies of them sit earlier in the route).
+function S.questTalrendisResume()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "NightElf", 51, 1447, 12.0, 78.0
+  local felwood, alt
+  for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
+    if section.id == "felwood-52" then felwood = section end
+    if section.id == "azshara-alt" then alt = section end
+    if not felwood and not section.alternate and not section.side then
+      for _, step in ipairs(section.steps) do if step.quest then MOCK.questDone[step.quest] = true end end
+    end
+  end
+  MOCK.questDone[3661], MOCK.questDone[5535], MOCK.questDone[5536] = true, true, true
+  MOCK.questLog = { { questID = 88807, isComplete = false } }
+  LevelingCodexCharDB = LevelingCodexCharDB or {}
+  local saved = { type = "complete", key = "azshara-alt:complete:5536:1", section = "azshara-alt", quest = 5536, pos = 5 }
+  LevelingCodexCharDB.questPlace = { v = 1, at = 1, step = saved, main = saved, section = "azshara-alt", level = 51, visited = {} }
+  S.login()
+  local Q = MOCK.ns.quests
+  local function stateOf(section, key)
+    for _, row in ipairs(Q.sectionRows(section)) do if row.key == key then return row.state end end
+  end
+  local function check89001(section, what)
+    local row = Q.current()
+    check(row and row.key == section.id .. ":accept:89001:1", what .. ": Home on the Range is next: " .. tostring(row and row.key))
+    for _, quest in ipairs({ 89013, 88857 }) do
+      local state = stateOf(section, section.id .. ":accept:" .. quest .. ":1")
+      check(state == "pending", what .. ": the pickup of " .. quest .. " stays on the route: " .. tostring(state))
+    end
+  end
+  check89001(alt, "after login")
+  Q.resumeActive()
+  MOCK.advance(1)
+  check89001(alt, "after Resume active quest")
+  for _, quest in ipairs({ 86746, 5534 }) do
+    local state = stateOf(alt, "azshara-alt:accept:" .. quest .. ":1")
+    check(state == "pending", "the side route keeps its own pickup of " .. quest .. ": " .. tostring(state))
+  end
+  Q.resumeActive(felwood)
+  MOCK.advance(1)
+  check89001(felwood, "resuming the Felwood chapter")
 end
 
 -- In game (2026-12-13) a level 48 on the 49-50 Tanaris chapter took the Theramore ship and the guide
