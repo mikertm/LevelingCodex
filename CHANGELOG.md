@@ -3,6 +3,7 @@
 ## v0.38.26
 
 - **No more "Fly to" a flight path you haven't learned.** The flight map marks flight paths you don't have as far away, and the guide took those as yours: at Aerie Peak it said to fly to Chillwind Camp before you had ever been there. Only the flight paths the map lets you fly to now count. A Fly step to one you haven't learned becomes a Ride step in every guide, keeps the guide's riding directions, and turns back into a Fly step once you have it.
+- **A flight across the sea is a trip, not a Fly step.** In Ironforge, the Azshara chapter said "Fly - Talrendis Point" and to choose it at the flight master, while the flight map said to ride and the arrow pointed at the boat to Auberdine. When a Fly step's flight path is on the other continent, the step now reads as Travel and says to follow the arrow across first. The flight map says the same and marks the flight to the boat's dock when there is one. Once you're on that continent it's a Fly step again.
 
 ## v0.38.25
 

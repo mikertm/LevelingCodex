@@ -4870,6 +4870,36 @@ function S.questFlightDistant()
   check(not Q.flightUnlearned(chillwind) and Q.label(chillwind):find("^Fly"), "once yours it's a Fly step again")
 end
 
+-- Reported from the game (2026-12-19): at the Ironforge flight master, level 51, the Azshara chapter's
+-- first step said "Fly - Talrendis Point, Azshara" and "Talk to the flight master and choose
+-- Talrendis Point", the flight map said no flight gets there and to ride, and the arrow said to take
+-- the boat to Auberdine. Talrendis Point is in Kalimdor: the step now says to travel there first.
+function S.questFlightAcross()
+  LevelingCodexCharDB = { questFlightsTrusted = 1 }
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Dwarf", 51, 1455, 55.9, 47.9
+  S.login()
+  local Q = MOCK.ns.quests
+  local section = Q.section("azshara-alt")
+  local fly = section.steps[1]
+  check(fly.type == "fly" and fly.flight == "Talrendis Point, Azshara", "the chapter starts with the Talrendis flight")
+  local dest, land = Q.flightAcross(fly)
+  check(dest and land == "Kalimdor", "Talrendis Point is across the sea: " .. tostring(land))
+  check(Q.label(fly):find("^Travel"), "the step reads as travel, not a flight from here: " .. Q.label(fly))
+  local text = Q.text(fly)
+  check(text:find("Talrendis Point is in Kalimdor: follow the arrow there first", 1, true)
+    and not text:find("Talk to the flight master and choose", 1, true), "the text says to cross first: " .. text)
+  Q.jump(section)
+  taxiMap({ { "Ironforge, Dun Morogh", "CURRENT" }, { "Menethil Harbor, Wetlands", "REACHABLE" },
+    { "Stormwind, Elwynn", "REACHABLE" } })
+  local mark = _G.LevelingCodexTaxiMark
+  check(mark and mark:IsShown() and questText(mark, "is in Kalimdor") and not questText(mark, "ride there"),
+    "the flight map agrees: the flight point is across the sea")
+  TaxiFrame:Hide()
+  -- in Kalimdor it's a Fly step again
+  walkTo(1439, 37.3, 43.6) -- Auberdine
+  check(not Q.flightAcross(fly) and not Q.label(fly):find("^Travel"), "on its continent it's a flight again: " .. Q.label(fly))
+end
+
 -- Questing in a zone, its own flight path is worth a longer way round than one on the road.
 function S.questFlightZone()
   redridgeBrutes(32.5, 31.5)

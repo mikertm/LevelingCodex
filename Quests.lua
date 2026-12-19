@@ -3855,6 +3855,17 @@ function Q.text(step)
     local gap = Q.flightGap and Q.flightGap(step)
     -- not learned yet: the guide's "Fly to X." would contradict it, so only its riding advice stays
     if gap and gap.kind == "unknown" then instructions = instructions:gsub("^Fly to [^.]*%.%s*", "") end
+    -- on another continent: cross first (the arrow takes the boat), then the step as written
+    local land
+    if Q.flightAcross then land = select(2, Q.flightAcross(step)) end
+    if land then
+      local first = step.flight:match("^[^,]+") .. " is in " .. land .. ": follow the arrow there first. "
+      if gap then return first .. gap.text end
+      if Q.knownFlight(step.flight) then
+        return first .. "Then talk to a flight master there and choose " .. step.flight .. "."
+      end
+      return first .. "Then: " .. instructions
+    end
     if gap then return (instructions ~= "" and (instructions .. " ") or "") .. gap.text end
     return instructions .. " Talk to the flight master and choose " .. step.flight .. "."
   end

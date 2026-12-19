@@ -333,6 +333,20 @@ function Q.flightUnlearned(step)
   if dest and not Q.knownFlight(dest.name) and complete(dest.continent) then return dest end
 end
 
+-- A Fly step whose flight point is on another continent than you: no flight map here can take you
+-- there, so the step reads as a Travel step (Q.label, Q.text) and the flight map points at the boat
+-- (Q.flightTarget). Returns the flight point and its continent's name.
+local CONTINENTS = { [0] = "the Eastern Kingdoms", [1] = "Kalimdor" } -- ns.questWorld's continent numbers
+function Q.flightAcross(step)
+  load()
+  local dest = nodes and step and step.type == "fly" and step.flight and byName[step.flight]
+  if not dest then return end
+  local c = world(Q.position())
+  if not c or c == dest.continent then return end
+  local name = CONTINENTS[dest.continent]
+  return dest, name or "another continent"
+end
+
 -- A Fly step you can't take as written. Returns nil when you can, else
 -- { kind = "unknown" | "link", dest, origin, via, gap, text }: "unknown" = you don't have the
 -- destination's flight path (fly to `via`, the closest one you have, and ride on to learn it);
@@ -517,6 +531,15 @@ function Q.flightTarget(seen)
     end
     if reach or not here then return fly.flight end
     local name = short(fly.flight)
+    -- the flight point is across the sea: the arrow's way is a boat (and maybe a flight to its dock)
+    local _, land = Q.flightAcross(fly)
+    if land then
+      local planned = plannedFlight(seen)
+      if planned then
+        return planned, ns.moduleName("quests") .. ": " .. name .. " is in " .. land .. ": fly to " .. short(planned) .. ", then take the boat"
+      end
+      return nil, ns.moduleName("quests") .. ": " .. name .. " is in " .. land .. ": follow the arrow to the boat"
+    end
     local quick = quickestFlight(seen)
     if quick then return quick, ns.moduleName("quests") .. ": fly to " .. short(quick) .. ", then ride to " .. name end
     return nil, ns.moduleName("quests") .. ": no flight gets you to " .. name .. " yet: ride there"
