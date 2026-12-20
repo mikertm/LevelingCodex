@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.38.30
+
+- **Winter Frontier Fishery: buy, fish or skip.** Berdun Cliffbrew at Talrendis Point offers a fishing quest for 10 Raw Winter Squid that the guide never mentioned. In Ironforge, before the trip to Azshara, the guide now asks you to buy the squid at the auction house if they're cheap. If you carry them, Berdun's quest joins the route and you hand them in on your way back through the camp. If you'd rather fish, take the quest and the guide tracks your catch. Use Next to skip it.
+
 ## v0.38.29
 
 - **Resume active quest keeps the pickups at the same camp.** At Talrendis Point with Slay the Spitelash in the log, Resume active quest jumped to the Spitelash camp and passed Home on the Range, Gettin' Buzzed and Saving a Sentinel, though all three are given at the same camp just before it. Catching up to a quest you're working on now starts where you took it, when that's on the same map and only a few steps back, so pickups from the same stop stay on the route. The Azshara side route also keeps its own Ekkal and Kim'jael pickups when you resume it.

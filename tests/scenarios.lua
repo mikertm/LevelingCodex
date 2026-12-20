@@ -21471,6 +21471,49 @@ function S.questFavorForKrazek()
   MOCK.bags[4278] = nil
 end
 
+-- Winter Frontier Fishery (Michael, 2026-12-20): Berdun offered a squid quest the guide never named.
+-- Ironforge now says to buy the squid first; at Berdun the quest joins the route only with 10 in your bags,
+-- and a fisher who takes it without them gets a fishing step and a turn-in once it is ready.
+function S.questWinterSquid()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 52, 1447, 12.5, 77.4
+  local collect
+  for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
+    if section.id == "felwood-52" then
+      for _, step in ipairs(section.steps) do
+        if step.type == "collect" and step.item == 13755 then collect = step end
+        if step.type == "accept" and step.quest == 89228 then break end
+        if step.quest and step.quest ~= 89013 then MOCK.questDone[step.quest] = true end
+      end
+    end
+  end
+  check(collect and collect.count == 10 and collect.text:find("auction house", 1, true), "Ironforge says to buy the squid")
+  MOCK.questDone[89001] = true
+  MOCK.questLog = { { questID = 89013, isComplete = false, objectives = { { text = "Wild Honey: 0/5", finished = false } } } }
+  S.login()
+  MOCK.advance(1)
+  local Q = MOCK.ns.quests
+  local function stateOf(kind, quest)
+    local found
+    for _, row in ipairs((Q.rows())) do
+      if row.section.id == "felwood-52" and row.step.type == kind and row.step.quest == quest then found = row.state end
+    end
+    return found
+  end
+  check(stateOf("accept", 89228) == "filtered", "without squid the fishing quest stays out: " .. tostring(stateOf("accept", 89228)))
+  check(stateOf("turnin", 89228) == "filtered", "and so does its turn-in: " .. tostring(stateOf("turnin", 89228)))
+  MOCK.bags[13755] = 10
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.advance(1)
+  check(stateOf("accept", 89228) ~= "filtered", "with 10 squid the quest is on the route: " .. tostring(stateOf("accept", 89228)))
+  MOCK.bags[13755] = nil
+  -- A fisher took it without the squid: the fishing step shows, the turn-in waits until it's ready.
+  MOCK.questLog[2] = { questID = 89228, isComplete = false, objectives = { { text = "Winter Squid: 2/10", finished = false } } }
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  check(stateOf("complete", 89228) == "pending", "the fishing step shows once you hold the quest: " .. tostring(stateOf("complete", 89228)))
+end
+
 -- The same spot after a /reload or a login there: the Desolace work in the log keeps the guide on Desolace.
 function S.questStayInDesolaceLogin()
   MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "NightElf", 39, 2652, 35.5, 30.5

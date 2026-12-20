@@ -507,6 +507,7 @@ do
   q(88807, "Slay the Spitelash", 48, nil, nil, true)
   q(89001, "Home on the Range", 48, nil, nil, true)
   q(89013, "Gettin' Buzzed", 48, nil, 89001, true)
+  q(89228, "Winter Frontier Fishery", 48, 45, 89001, true)
   q(88857, "Saving a Sentinel", 48, nil, nil, true)
   q(4101, "Cleansing Felwood", 55, 48)
   q(8460, "Timbermaw Ally", 48, 45)
@@ -537,6 +538,9 @@ do
     "Cached quest records (revision 0f7d8ad)",
   }, {
     action("hearth", at("Innkeeper Firebrew", 18.1, 51.5, M.ironforge), "Hearth to Ironforge.", { bind = "Ironforge" }),
+    B.with({ unlessDone = 89228 }, action("collect", at("Auctioneer Lympkin", 25.81, 75.55, M.ironforge),
+      "Berdun Cliffbrew at Talrendis Point wants 10 Raw Winter Squid. Buy them at the auction house south of the tavern now if they are cheap, and you hand them in on arrival. Fishers can catch them on the Azshara coast instead. Use Next to skip the quest.",
+      { item = 13755, count = 10, name = "Raw Winter Squid" })),
     taxi("fly", B.at("Shellei Brondir", 9.5, 59.7, 1437), "Menethil Harbor, Wetlands", "Fly to Menethil Harbor."),
     action("boat", at(nil, 4.6, 57.3, M.wetlands), "Take the Auberdine ship from Menethil's north pier. Check the guide when it docks.",
       { name = "Menethil Harbor - Auberdine", skipOn = M.darkshore }),
@@ -562,6 +566,11 @@ do
     along(note(objective(89001, on.azshara(nil, 19.9, 68.3), "Mosshoof Runners graze around the ruins. Kill them for their hides.", "5 Mosshoof Hide"),
       TALRENDIS_NOTE), 5535),
     finish(89001, berdun, "Ride back to Berdun with the hides."),
+    note(B.ifItems({ { 13755, 10 } }, accept(89228, berdun, "You carry 10 Raw Winter Squid: take Berdun's Winter Frontier Fishery. You hand them in when you are back here.")),
+      TALRENDIS_NOTE),
+    note(B.optional(objective(89228, berdun,
+      "You took Berdun's fishing quest without the squid: fish 10 Raw Winter Squid from open water along the Azshara coast while you work here. Abandon it if the squid won't bite.",
+      "10 Winter Squid")), "Where Winter Squid bite near Talrendis is not recorded (foreverdb has no objective pins); the quest text says the Azshara coasts."),
     note(accept(89013, berdun, "Berdun hands you his pellet gun for the honey in the wasp nests north of the Haldarr camp."), TALRENDIS_NOTE),
     along(objective(5536, on.azshara(nil, 20.6, 60.9), "Clear the Haldarr satyrs in the ruins north-east of the camp.",
       "6 Haldarr Satyrs", "2 Haldarr Tricksters", "2 Haldarr Felsworns"), 89013),
@@ -576,6 +585,7 @@ do
       "8 Spitelash Warriors", "8 Spitelash Screamers"), TALRENDIS_NOTE),
     finish(5535, lohatu, "Ride back to Talrendis Point."), finish(5536, lohatu),
     finish(88807, truesong), B.ifReady(finish(88857, truesong)), finish(89013, berdun),
+    B.ifReady(finish(89228, berdun, "Hand Berdun the 10 Raw Winter Squid.")),
     action("goto", fw(nil, 54.1, 86.8), "Ride west into Ashenvale and take the north road into Felwood. The Emerald Sanctuary is just off the road."),
     accept(4101, arathandris), accept(8460, grazle, "Grazle, a Timbermaw furbolg, stands beside the sanctuary."),
     accept(86577, kelek, "Kelek Skykeeper, at the sanctuary, wants organs from the tainted bears and wolves."),
@@ -1671,7 +1681,7 @@ do
   }, join({
     taxi("fly", B.at(nil, 11.9, 77.5, 1447), TALRENDIS,
       "Fly to Talrendis Point, or ride east from Astranaar along the road into Azshara."),
-  }, from("felwood-52", { 5535, 5536, 88807, 89001, 89013, 88857 }), from("azshara-53", { 88821, 86746, 3601, 5534, 88917, 88884 }), {
+  }, from("felwood-52", { 5535, 5536, 88807, 89001, 89013, 89228, 88857 }), from("azshara-53", { 88821, 86746, 3601, 5534, 88917, 88884 }), {
     action("grind", on.azshara(nil, 56.6, 28.4), "The blood elves and satyrs here are good experience until 54.", { level = 54 }),
   }), with(alt, { "ungoro-53", "searing-alt" }))
 
