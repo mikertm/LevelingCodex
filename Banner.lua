@@ -3,6 +3,7 @@
 
 local _, ns = ...
 local C, rgba, plain = ns.C, ns.rgba, ns.plain
+local Art = ns.art
 
 ----------------------------------------------------------------------------
 -- Level-up chat messages
@@ -151,6 +152,15 @@ local function goldRule(parent, width)
   return holder
 end
 
+-- The same rule drawn with the Codex's brass: two fading lines and a cut gem.
+local function kitRule(parent, width)
+  local holder = goldRule(parent, width)
+  holder.gem = holder:CreateTexture(nil, "OVERLAY", nil, 1)
+  holder.gem:SetSize(13, 13); holder.gem:SetPoint("CENTER")
+  Art.setPiece(holder.gem, "gem", C.gold)
+  return holder
+end
+
 local function makeRow(parent)
   local row = CreateFrame("Frame", nil, parent)
   row:SetSize(380, 34)
@@ -164,12 +174,18 @@ local function makeRow(parent)
   local edge = row:CreateTexture(nil, "BORDER", nil, 1)
   edge:SetSize(30, 30); edge:SetPoint("CENTER", frameTex, "CENTER")
   edge:SetColorTexture(0, 0, 0, 1)
+  if Art.kit() then
+    frameTex:SetAlpha(0)
+    row.rim = Art.newSlice(row, "OVERLAY", 1)
+    row.rim:SetPiece("icon")
+    row.rim:Fit(edge, 0.9)
+  end
   row.icon = row:CreateTexture(nil, "ARTWORK")
   row.icon:SetSize(28, 28); row.icon:SetPoint("CENTER", frameTex, "CENTER")
   row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
   row.label = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   row.label:SetPoint("TOPLEFT", frameTex, "TOPRIGHT", 10, 0)
-  row.label:SetTextColor(1, 0.82, 0)
+  if Art.kit() then row.label:SetTextColor(rgba(C.gold)) else row.label:SetTextColor(1, 0.82, 0) end
   row.value = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   row.value:SetPoint("TOPLEFT", row.label, "BOTTOMLEFT", 0, -2)
   row.value:SetWidth(330); row.value:SetJustifyH("LEFT"); row.value:SetWordWrap(false)
@@ -227,27 +243,47 @@ local function makeToast()
     end
   end
 
+  if Art.kit() then
+    -- the Codex's compass, faint in the band, and the brass plate the title is engraved on
+    local compass = toast:CreateTexture(nil, "BACKGROUND", nil, 1)
+    compass:SetSize(150, 150)
+    compass:SetPoint("CENTER", toast, "CENTER", 0, -16)
+    if compass.SetDrawLayer then compass:SetDrawLayer("BACKGROUND", 1) end
+    Art.setPiece(compass, "compass", { C.gold[1], C.gold[2], C.gold[3], 0.10 })
+    toast.plate = Art.newSlice(toast, "ARTWORK", 0)
+    toast.plate:SetPiece("plaque")
+    toast.plateBox = CreateFrame("Frame", nil, toast)
+    toast.plateBox:SetSize(300, 46)
+    toast.plateBox:SetPoint("TOP", 0, -12)
+    toast.plate:Fit(toast.plateBox)
+  end
+
   -- no glow behind the title: in Forever a faded texture that's animated draws as a white box
 
   -- "LEVELING CODEX" / "New at Level 17": what you unlocked, after the game's own level-up
   toast.header = toast:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  toast.header:SetPoint("TOP", 0, -8)
+  toast.header:SetPoint("TOP", 0, Art.kit() and 0 or -8)
   toast.header:SetTextColor(rgba(C.goldDim))
   toast.header:SetText("LEVELING CODEX")
 
   toast.title = toast:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  toast.title:SetPoint("TOP", toast.header, "BOTTOM", 0, -3)
+  if toast.plateBox then toast.title:SetPoint("CENTER", toast.plateBox, "CENTER", 0, 0)
+  else toast.title:SetPoint("TOP", toast.header, "BOTTOM", 0, -3) end
   if toast.title:SetFont(ns.headFont(), 26, "OUTLINE") == false then
     toast.title:SetFontObject("GameFontNormalLarge")
   else
     toast.title.codexHead, toast.title.codexHeadFlags = 26, "OUTLINE"
   end
   if C.eui then toast.title:SetTextColor(rgba(C.toastTitle)) else toast.title:SetTextColor(1, 0.82, 0) end
+  if toast.plateBox and toast.title:SetFont(Art.font("title") or ns.headFont(), 18, "") ~= false then
+    toast.title.codexHead, toast.title.codexHeadFlags, toast.title.codexFace = 18, "", "title"
+    toast.title:SetTextColor(rgba(C.titleInk))
+  end
   toast.title:SetShadowColor(0, 0, 0, 1)
   toast.title:SetShadowOffset(1, -1)
 
-  toast.rule = goldRule(toast, 360)
-  toast.rule:SetPoint("TOP", toast.title, "BOTTOM", 0, -4)
+  toast.rule = (Art.kit() and kitRule or goldRule)(toast, 360)
+  toast.rule:SetPoint("TOP", toast.plateBox or toast.title, "BOTTOM", 0, toast.plateBox and -2 or -4)
 
   toast.sub = toast:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   toast.sub:SetPoint("TOP", toast.rule, "BOTTOM", 0, -4)
@@ -303,6 +339,13 @@ local function makeToast()
   ns.placeToast()
 end
 
+-- The title, with its brass plate as wide as it needs.
+local function setTitle(text)
+  toast.title:SetText(text)
+  if not toast.plateBox then return end
+  toast.plateBox:SetWidth(math.max(240, math.min(TOAST_W - 20, (tonumber(toast.title:GetStringWidth()) or 200) + 76)))
+end
+
 local function shorten(list, max)
   if #list <= max then return table.concat(list, ", ") end
   local out = {}
@@ -349,7 +392,7 @@ end
 local present -- fills and shows the banner (defined below showToast)
 
 local function layoutToast(rowsUsed)
-  toast:SetHeight(94 + rowsUsed * 38 + 26)
+  toast:SetHeight((toast.plateBox and 104 or 94) + rowsUsed * 38 + 26)
   toast.hint:ClearAllPoints()
   toast.hint:SetPoint("BOTTOM", 0, 8)
 end
@@ -410,7 +453,7 @@ present = function(title, sub, rows, test, onClick, hint)
       row:Hide()
     end
   end
-  toast.title:SetText(title)
+  setTitle(title)
   toast.sub:SetText(sub)
   toast.testing = test or nil
   toast.onClick = onClick
@@ -433,7 +476,7 @@ function ns.setToastUnlocked(on)
   toast.unlocked = on
   toast.leave:Stop()
   if on then
-    toast.title:SetText("New at Level " .. UnitLevel("player"))
+    setTitle("New at Level " .. UnitLevel("player"))
     toast.sub:SetText("Drag me where you want me, then click Lock banner in the Codex settings")
     for i, row in ipairs(toast.rows) do
       row.anim:Stop()

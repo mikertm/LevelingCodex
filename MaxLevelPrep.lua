@@ -171,6 +171,7 @@ end
 
 local function meter(U, x, y, w, done, total, color, h, track)
   h = h or 4
+  if ns.art.kit() and not track then ns.art.book.kit.bar(U, x, y, w, math.min(done, total - 0.01), total, color, h); return end
   U.rect(x, y, w, h, track or C.code, "border", 1)
   if done > 0 then U.rect(x, y, w * done / total, h, color, "border", 2) end
 end
@@ -204,6 +205,7 @@ end
 local function coverFrame(U, w, h)
   local gold = C.gold
   local tool = { gold[1], gold[2], gold[3], 0.45 }
+  if ns.art.kit() then U.slice(6, 6, w - 12, h - 12, "card", nil, nil, -6); return tool end
   Book.frame(U, 6, 6, w - 12, h - 12, tool, -6)
   Book.frame(U, 9, 9, w - 18, h - 18, { gold[1], gold[2], gold[3], 0.18 }, -6)
   return tool
@@ -263,7 +265,7 @@ end
 local function coverLink(U, x, y, w, label, onClick)
   local h = U.T(label, x + 7, y + 4, w - 28, "label", C.gold) + 8
   U.T(">", x + w - 19, y + 3, 12, "body", C.gold, "CENTER")
-  Book.frame(U, x, y, w, h, C.edgeSoft)
+  if ns.art.kit() then U.slice(x, y, w, h, "slot", nil, nil, -5) else Book.frame(U, x, y, w, h, C.edgeSoft) end
   U.hit(x, y, w, h, label, nil, onClick, label)
   return y + h + 5
 end

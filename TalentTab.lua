@@ -6,7 +6,6 @@
 local _, ns = ...
 local C, plain = ns.C, ns.plain
 
-local GOLD = { 1, 0.82, 0, 1 }
 local CARD_H, TREE_GAP = 64, 8
 local CELL_H, NODE = 52, 32
 local CUSTOM_ICON = "inv_misc_note_01"
@@ -89,7 +88,7 @@ local function drawCards(y)
     local x = ((i - 1) % 2) * (cardWidth + 8)
     local cy = y + math.floor((i - 1) / 2) * (CARD_H + 8)
     local chosen = p.key == key
-    U.box(x, cy, cardWidth, CARD_H, C.panel, chosen and GOLD or C.edge)
+    U.box(x, cy, cardWidth, CARD_H, C.panel, chosen and C.gold or C.edge)
     if chosen then U.rect(x + 3, cy + 3, cardWidth - 6, CARD_H - 6, accent(0.16)) end
     local plan = pathPlan(p)
     local first = plan[1]
@@ -101,7 +100,7 @@ local function drawCards(y)
       "small", C.light, "RIGHT")
     local tag = p.guide and "Codex guide" or ""
     if chosen then tag = tag ~= "" and (tag .. "  -  Chosen") or "Chosen" end
-    U.T(tag, x + 54, cy + 45, cardWidth - 64, "label", chosen and GOLD or C.goldDim)
+    U.T(tag, x + 54, cy + 45, cardWidth - 64, "label", chosen and C.gold or C.goldDim)
     local tip = plain(p.note or "") .. (p.custom and "" or ("\n\nAt 60: " .. splitText(plan) .. " (" .. table.concat(ns.talentTree().tabs, " / ") .. ")"))
       .. (chosen and "\n\nYou follow this path." or "\n\nClick to follow this path. It's saved for this character.")
     U.hit(x, cy, cardWidth, CARD_H, p.spec .. (p.guide and " (Codex guide)" or ""), tip, function()
@@ -144,7 +143,7 @@ local function drawLink(px, gy, cellWidth, from, to, lit)
   local rect = ns.ui.rect
   local fx, fy = nodeSpot(px, gy, cellWidth, from)
   local tx, ty = nodeSpot(px, gy, cellWidth, to)
-  local color = lit and GOLD or { 0.45, 0.45, 0.45, 0.8 }
+  local color = lit and C.gold or { 0.45, 0.45, 0.45, 0.8 }
   local cx = tx + NODE / 2 - 1
   if from.col == to.col then
     rect(cx, fy + NODE, 2, math.max(0, ty - fy - NODE), color, "border", 2)
@@ -191,7 +190,7 @@ local function drawTrees(m, V, y, sel, editing, onNode)
         local r, nextP, here = rankAt(t, V)
         if editing then here = t.name == last end
         if here then U.rect(nx - 5, ny - 5, NODE + 10, NODE + 10, accent(0.5), "border", 0) end
-        if t == sel then outline(nx - 3, ny - 3, NODE + 6, NODE + 6, GOLD) end
+        if t == sel then outline(nx - 3, ny - 3, NODE + 6, NODE + 6, C.gold) end
         local f = U.icon(t.icon, nx, ny, NODE)
         local blocked
         if editing then blocked = select(2, ns.talentCanAdd(placed, t.name)) end
@@ -201,7 +200,7 @@ local function drawTrees(m, V, y, sel, editing, onNode)
           f.ring:SetColorTexture(0.38, 0.38, 0.38, 0.9)
           rankInk = { 0.75, 0.75, 0.75, 1 }
         elseif r >= t.max then
-          f.ring:SetColorTexture(1, 0.82, 0, 1); rankInk = GOLD
+          f.ring:SetColorTexture(ns.rgba(C.gold)); rankInk = C.gold
         else
           f.ring:SetColorTexture(0.3, 0.9, 0.35, 1); rankInk = { 0.4, 1, 0.45, 1 }
         end
@@ -394,7 +393,7 @@ function ns.renderTalents(V)
   -- unspent points the path can spend now: one click learns them (TalentGuide.lua's ns.talentLearn)
   local list = not ns.db().noTalentLearn and ns.talentLearnList and ns.talentLearnList()
   if list then
-    U.box(0, y, W, 40, C.panel, GOLD)
+    U.box(0, y, W, 40, C.panel, C.gold)
     local names = {}
     for _, p in ipairs(list) do names[#names + 1] = p.name .. " " .. p.rank .. "/" .. p.max end
     T((#list == 1 and "1 point" or (#list .. " points")) .. " to spend on your path: " .. table.concat(names, ", "),

@@ -102,10 +102,22 @@ local function column(V, P, ox, w)
   X.icon = function(name, x, ...) return U.icon(name, x + ox, ...) end
   X.btn = function(label, x, ...) return U.btn(label, x + ox, ...) end
   X.hit = function(x, ...) return U.hit(x + ox, ...) end
-  X.check = function(label, x, ...) return U.check(label, x + ox, ...) end
-  X.segments = function(x, ...) return U.segments(x + ox, ...) end
+  local paper = not V.C.eui -- check boxes and choices on a sheet are written in ink
+  X.check = function(label, x, ...)
+    U.onPaper = paper
+    local cb = U.check(label, x + ox, ...)
+    U.onPaper = nil
+    return cb
+  end
+  X.segments = function(x, ...)
+    U.onPaper = paper
+    local h = U.segments(x + ox, ...)
+    U.onPaper = nil
+    return h
+  end
   X.playerPortrait = function(x, ...) return U.playerPortrait(x + ox, ...) end
   X.picture = function(path, x, ...) return U.picture(path, x + ox, ...) end
+  X.slice = function(x, ...) return U.slice(x + ox, ...) end
   X.fold = function(open, x, ...) return U.fold(open, x + ox, ...) end
   X.line = function(x1, y1, x2, ...) return U.line(x1 + ox, y1, x2 + ox, ...) end
   X.box = function(x, y, bw, bh, fill, edge) panel(U, P, x + ox, y, bw, bh, fill, edge) end
@@ -313,9 +325,13 @@ end
 local function drawPlate(V, map, mx, my, mw, mh, pinSize, onlyLevel, all)
   local U, C, j = V.U, V.C, V.j
   local ink = C.ink or C.light
-  U.rect(mx - 4, my - 4, mw + 8, mh + 8, { ink[1], ink[2], ink[3], 0.55 }, "border", -5)
-  U.rect(mx - 3, my - 3, mw + 6, mh + 6, { 0, 0, 0, 1 }, "border", -5)
-  U.rect(mx - 1, my - 1, mw + 2, mh + 2, C.book and { 0.75, 0.62, 0.38, 1 } or C.edgeSoft, "border", -4)
+  if ns.art.kit() then
+    U.slice(mx, my, mw, mh, "icon", nil, "border", 6, 1.2)
+  else
+    U.rect(mx - 4, my - 4, mw + 8, mh + 8, { ink[1], ink[2], ink[3], 0.55 }, "border", -5)
+    U.rect(mx - 3, my - 3, mw + 6, mh + 6, { 0, 0, 0, 1 }, "border", -5)
+    U.rect(mx - 1, my - 1, mw + 2, mh + 2, C.book and { 0.75, 0.62, 0.38, 1 } or C.edgeSoft, "border", -4)
+  end
   if not mapArt(U, C, map, mx, my, mw, mh) then
     U.rect(mx, my, mw, mh, C.parch, "border", -3)
     for g = 1, 9 do
@@ -718,11 +734,18 @@ local function cover(V)
   local U, C, W, j, lvl = V.U, V.C, V.W, V.j, V.lvl
   local gold = C.gold
   local tool = { gold[1], gold[2], gold[3], 0.55 }
-  frame(U, 6, 6, W - 12, 100, tool, -6)
-  frame(U, 9, 9, W - 18, 94, { gold[1], gold[2], gold[3], 0.2 }, -6)
-  U.rect(20, 18, 76, 76, gold, "border", 2)
-  U.rect(22, 20, 72, 72, { 0, 0, 0, 1 }, "border", 3)
-  U.playerPortrait(24, 22, 68, select(2, try(UnitClass, "player")) or "WARRIOR", true)
+  local own = ns.art.kit()
+  if own then
+    U.slice(2, 2, W - 4, 108, "card", nil, nil, -5)
+    Book.piece(U, "compass", W / 2 - 44, 12, 88, 88, { gold[1], gold[2], gold[3], 0.13 }, nil, -4)
+    U.slice(22, 20, 72, 72, "icon", nil, "border", 6, 1.3)
+  else
+    frame(U, 6, 6, W - 12, 100, tool, -6)
+    frame(U, 9, 9, W - 18, 94, { gold[1], gold[2], gold[3], 0.2 }, -6)
+    U.rect(20, 18, 76, 76, gold, "border", 2)
+    U.rect(22, 20, 72, 72, { 0, 0, 0, 1 }, "border", 3)
+  end
+  U.playerPortrait(own and 22 or 24, own and 20 or 22, own and 72 or 68, select(2, try(UnitClass, "player")) or "WARRIOR", true)
   U.T("THE JOURNEY OF", 112, 20, 420, "label", gold)
   U.T(V.name:upper(), 112, 34, 420, "title", C.titleInk or C.light)
   local rule = U.rect(112, 66, 300, 1, { 1, 1, 1, 1 }, "border", 3, "fade")
@@ -827,7 +850,9 @@ local function seals(V, y)
     local sy = y + math.floor((i - 1) / per) * 74
     U.box(sx, sy, sw, 66, C.panel, C.edge)
     -- a wax seal under the icon
-    if C.book and not C.eui then disc(U, sx + math.floor(sw / 2) - 16, sy + 3, 32, { 0.5, 0.1, 0.08, 0.85 }, 0, "journeyDot") end
+    if C.book and ns.art.kit() then
+      Book.piece(U, "wax", sx + math.floor(sw / 2) - 21, sy - 3, 42, 42, { 0.78, 0.16, 0.12, 1 }, "border", 0)
+    elseif C.book and not C.eui then disc(U, sx + math.floor(sw / 2) - 16, sy + 3, 32, { 0.5, 0.1, 0.08, 0.85 }, 0, "journeyDot") end
     U.icon(s[1], sx + math.floor(sw / 2) - 11, sy + 8, 22, s[3]:sub(1, 1):upper() .. s[3]:sub(2), s[4])
     U.T(s[2], sx + 4, sy + 37, sw - 8, "head", C.gold, "CENTER")
     U.T(s[3], sx + 4, sy + 53, sw - 8, "small", C.dim, "CENTER")
@@ -1948,7 +1973,10 @@ local function render()
     ly, ry = headY + 90, headY + 90
   end
   ry = ry or ly
-  local bottom = math.max(ly, ry, top + 260) + 6
+  -- a short page still fills the window: the sheets reach its foot
+  local _, viewport = U.canvasSize()
+  local least = ns.art.kit() and not ns.windowFitsPage() and (tonumber(viewport) or 0) - FOOTER - EDGE - 14 or 0
+  local bottom = math.max(ly, ry, top + 260, least) + 6
   local h = bottom - top + FOOTER
   local n = V.pageNo or lit * 2
   U.T("- " .. n .. " -", lx + PAD, bottom + 8, columnWidth, "small", P.inkSoft, "CENTER")
@@ -1959,9 +1987,11 @@ local function render()
   Book.gutter(U, lx + pageWidth, top, SPINE, h)
   local band = J.bandColor(V.lvl)
   local mark = { band[1] * 0.7, band[2] * 0.7, band[3] * 0.7, 1 }
-  U.rect(rx + pageWidth - 46, top - 6, 14, 52, mark, "border", 6)
-  U.rect(rx + pageWidth - 46, top - 6, 1, 52, { 0, 0, 0, 0.35 }, "border", 7)
-  U.rect(rx + pageWidth - 33, top - 6, 1, 52, { 0, 0, 0, 0.35 }, "border", 7)
+  if not Book.piece(U, "mark", rx + pageWidth - 40, top - 6, 18, 50, { band[1], band[2], band[3], 1 }, "border", 6) then
+    U.rect(rx + pageWidth - 46, top - 6, 14, 52, mark, "border", 6)
+    U.rect(rx + pageWidth - 46, top - 6, 1, 52, { 0, 0, 0, 0.35 }, "border", 7)
+    U.rect(rx + pageWidth - 33, top - 6, 1, 52, { 0, 0, 0, 0.35 }, "border", 7)
+  end
   local total = top + h + EDGE
   Book.leather(U, C, 0, 0, V.W, total)
   return total + 8

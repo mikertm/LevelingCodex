@@ -141,19 +141,32 @@ local function sideStyle(tab, i, side, on)
   end
   if not side then
     if tab.side then for _, t in pairs(tab.side) do t:Hide() end end
+    tab.label:SetShadowOffset(1, -1)
     return
   end
   local sd = sideParts(tab, i)
   for _, t in pairs(sd) do t:Show() end
   local C = ns.C
+  tab.label:ClearAllPoints()
+  tab.label:SetPoint("LEFT", tab, "LEFT", 32, 0)
+  sd.icon:SetDesaturated(not on)
+  sd.icon:SetAlpha(on and 1 or 0.75)
+  if ns.art.kit() then
+    -- the Codex's own labels: the open page a vellum slip, the others leather
+    sd.bg:Hide(); sd.edge:Hide(); sd.bar:Hide()
+    if not sd.skin then sd.skin = ns.art.newSlice(tab, "BACKGROUND", 0) end
+    sd.skin:SetPiece(on and "slip" or "btn")
+    sd.skin:Fit(tab)
+    sd.skin:Show()
+    tab.label:SetTextColor(ns.rgba(on and C.slipInk or C.gold))
+    tab.label:SetShadowOffset(on and 0 or 1, on and 0 or -1)
+    return
+  end
+  if sd.skin then sd.skin:Hide() end
   sd.bg:SetColorTexture(on and 0.2 or 0.06, on and 0.16 or 0.05, on and 0.08 or 0.04, on and 0.95 or 0.9)
   sd.edge:SetColorTexture(C.gold[1], C.gold[2], C.gold[3], 0.25)
   sd.bar:SetColorTexture(C.gold[1], C.gold[2], C.gold[3], 1)
   sd.bar:SetShown(on and true or false)
-  sd.icon:SetDesaturated(not on)
-  sd.icon:SetAlpha(on and 1 or 0.75)
-  tab.label:ClearAllPoints()
-  tab.label:SetPoint("LEFT", tab, "LEFT", 32, 0)
   if on then tab.label:SetTextColor(1, 1, 1) else tab.label:SetTextColor(1, 0.82, 0) end
 end
 -- The Codex's tabs, rail and panel sit on UIParent, anchored to the auction house in its strata and
@@ -358,7 +371,12 @@ local FONTS = { title = "GameFontNormalLarge", head = "GameFontNormal", body = "
 -- Text at x, y (y grows down) in width w; returns its height.
 local function text(s, x, y, w, kind, color, justify, wrap)
   local font = FONTS[kind] or FONTS.small
-  local f = take("fs:" .. font, function() return body:CreateFontString(nil, "OVERLAY", font) end)
+  local face = (kind == "title" or kind == "head") and ns.art.font("head") or nil -- the Codex's heading face
+  local f = take("fs:" .. font .. (face and "+" or ""), function()
+    local made = body:CreateFontString(nil, "OVERLAY", font)
+    if face and made:SetFont(face, kind == "title" and 19 or 14, "") == false then made:SetFontObject(font) end
+    return made
+  end)
   f:SetPoint("TOPLEFT", body, "TOPLEFT", x, -y)
   f:SetWidth(w or 0)
   f:SetJustifyH(justify or "LEFT")
@@ -375,6 +393,30 @@ local function rect(x, y, w, h, color, layer)
   t:SetSize(math.max(1, w), math.max(1, h))
   t:SetColorTexture(ns.rgba(color))
   return t
+end
+
+-- One of the console's painted pieces (Art.lua's nine slices) on the page, tinted; nil without the art.
+function P.slice(piece, x, y, w, h, color, layer, sub, scale)
+  if not ns.art.kit() then return nil end
+  local s = take("slice", function() return ns.art.newSlice(body) end)
+  s:SetDrawLayer(layer or "BACKGROUND", sub or 0)
+  s:SetPiece(piece)
+  s:SetColor(color or P.WHITE)
+  s:Place(body, x, y, w, h, scale)
+  return s
+end
+P.WHITE = { 1, 1, 1, 1 }
+-- A whole small piece (a gem) on the page.
+function P.piece(piece, x, y, size, color)
+  local t = take("piece", function() return body:CreateTexture(nil, "ARTWORK", nil, 2) end)
+  t:SetPoint("TOPLEFT", body, "TOPLEFT", x, -y)
+  t:SetSize(size, size)
+  ns.art.setPiece(t, piece, color)
+  return t
+end
+-- A window for figures: black glass on the board, or a flat dark box.
+function P.cell(x, y, w, h)
+  return P.slice("cell", x, y, w, h, nil, "BORDER", -2) or P.cell(x, y, w, h)
 end
 
 -- A card: a filled box with a 1 px edge and a heading.
@@ -445,6 +487,12 @@ end
 
 -- A bar: the share pct of w filled.
 local function bar(x, y, w, h, pct, color)
+  if h >= 4 and ns.art.kit() then
+    if h < 7 then y, h = y - math.floor((7 - h) / 2), 7 end
+    P.slice("track", x, y, w, h, nil, "BORDER", 1)
+    if pct > 0 then P.slice("fill", x, y, math.max(h, w * math.min(1, pct)), h, color or ns.C.accent, "BORDER", 2) end
+    return
+  end
   rect(x, y, w, h, { 0, 0, 0, 0.5 })
   if pct > 0 then rect(x, y, math.max(1, math.floor(w * math.min(1, pct))), h, color or ns.C.accent, "BORDER") end
 end
@@ -526,6 +574,10 @@ end
 -- A tag: text on a faint plate of its colour, w wide (centred).
 local function pill(s, x, y, w, color)
   local c = color or ns.C.accent
+  if P.slice("pill", x, y, w, 16, { c[1], c[2], c[3], 0.8 }, "BORDER", 1) then
+    text(s, x + 3, y + 2, w - 6, "dim", c, "CENTER")
+    return
+  end
   rect(x, y, w, 16, { c[1], c[2], c[3], 0.16 }, "BORDER")
   rect(x, y, 2, 16, { c[1], c[2], c[3], 0.9 }, "ARTWORK")
   text(s, x + 3, y + 2, w - 4, "dim", c, "CENTER")
@@ -534,6 +586,16 @@ end
 -- Graphical console surface with gradient wash, top accent rule, inner bevel and subtle ornament.
 local function surfaceDeck(x, y, w, h, accent, withOrnament)
   local ac = accent or ns.C.accent
+  if P.slice("deck", x, y, w, h, nil, "BACKGROUND", -4) then
+    -- smoked glass let into the desk, a glow of the board's colour from its top edge
+    if ac ~= ns.C.gold then
+      local wash = take("wash", function() return body:CreateTexture(nil, "BORDER", nil, -4) end)
+      wash:SetPoint("TOPLEFT", body, "TOPLEFT", x + 3, -(y + 3))
+      wash:SetSize(math.max(1, w - 6), math.max(1, math.min(h - 6, 40)))
+      ns.fade(wash, "VERTICAL", ac[1], ac[2], ac[3], 0.0, 0.16)
+    end
+    return
+  end
   rect(x, y, w, h, { 0.04, 0.06, 0.09, 0.95 })
   local wash = take("wash", function() return body:CreateTexture(nil, "BORDER") end)
   wash:SetPoint("TOPLEFT", body, "TOPLEFT", x + 1, -(y + 1))
@@ -563,6 +625,11 @@ end
 local function framedIcon(id, path, x, y, size)
   local q = id and tonumber((select(3, ns.itemInfo(id))))
   local ring = (q and QUAL_RING[q]) or { ns.C.gold[1], ns.C.gold[2], ns.C.gold[3], 0.55 }
+  if ns.art.kit() then
+    rect(x, y, size, size, { 0.02, 0.03, 0.05, 0.96 }, "BORDER")
+    P.slice("icon", x, y, size, size, q and q ~= 1 and QUAL_RING[q] or nil, "OVERLAY", -1, size < 26 and 0.6 or 0.9)
+    return icon(path, x, y, size)
+  end
   rect(x - 2, y - 2, size + 4, size + 4, { 0.02, 0.03, 0.05, 0.96 }, "BORDER")
   rect(x - 2, y - 2, size + 4, 1, ring, "ARTWORK")
   rect(x - 2, y + size + 1, size + 4, 1, ring, "ARTWORK")
@@ -574,14 +641,14 @@ end
 -- Sleek beveled custom button ("emerald", "gold", "radar", "pill", "ghost", "danger") so sniper
 -- controls look like a dedicated trading terminal rather than generic red UI buttons.
 local PRO_STYLES = {
-  emerald = { bg = { 0.05, 0.24, 0.14, 0.96 }, sheen = { 0.22, 0.90, 0.48, 0.22 }, edge = { 0.28, 0.88, 0.45, 0.95 }, fg = { 0.94, 1.0, 0.96 }, bar = { 0.35, 0.98, 0.52, 1 } },
-  gold    = { bg = { 0.14, 0.11, 0.05, 0.95 }, sheen = { 1.00, 0.82, 0.22, 0.18 }, edge = { 0.92, 0.76, 0.22, 0.85 }, fg = { 1.0, 0.86, 0.26 }, bar = { 1.0, 0.82, 0.18, 0.95 } },
-  radar   = { bg = { 0.05, 0.16, 0.22, 0.96 }, sheen = { 0.28, 0.82, 0.95, 0.18 }, edge = { 0.32, 0.78, 0.90, 0.85 }, fg = { 0.92, 0.98, 1.0 }, bar = { 0.35, 0.85, 0.95, 0.95 } },
-  radarOn = { bg = { 0.05, 0.26, 0.16, 0.97 }, sheen = { 0.28, 0.95, 0.52, 0.26 }, edge = { 0.32, 0.95, 0.50, 1.00 }, fg = { 0.95, 1.0, 0.96 }, bar = { 0.35, 1.0, 0.55, 1 } },
-  pillOn  = { bg = { 0.10, 0.22, 0.29, 0.96 }, sheen = { 0.35, 0.82, 0.95, 0.20 }, edge = { 0.96, 0.80, 0.24, 0.90 }, fg = { 1.0, 0.95, 0.80 }, bottom = { 1.0, 0.82, 0.18, 1 } },
-  pill    = { bg = { 0.04, 0.06, 0.09, 0.90 }, sheen = { 0.40, 0.55, 0.70, 0.06 }, edge = { 0.24, 0.33, 0.42, 0.52 }, fg = { 0.76, 0.82, 0.88 } },
-  ghost   = { bg = { 0.06, 0.08, 0.11, 0.92 }, sheen = { 0.55, 0.65, 0.78, 0.07 }, edge = { 0.28, 0.36, 0.45, 0.58 }, fg = { 0.86, 0.90, 0.94 } },
-  danger  = { bg = { 0.22, 0.06, 0.06, 0.94 }, sheen = { 1.00, 0.35, 0.30, 0.16 }, edge = { 0.92, 0.36, 0.32, 0.85 }, fg = { 1.0, 0.86, 0.84 } },
+  emerald = { key = { 0.34, 0.86, 0.50 }, bright = true, bg = { 0.05, 0.24, 0.14, 0.96 }, sheen = { 0.22, 0.90, 0.48, 0.22 }, edge = { 0.28, 0.88, 0.45, 0.95 }, fg = { 0.94, 1.0, 0.96 }, bar = { 0.35, 0.98, 0.52, 1 } },
+  gold    = { key = { 0.95, 0.76, 0.40 }, bg = { 0.14, 0.11, 0.05, 0.95 }, sheen = { 1.00, 0.82, 0.22, 0.18 }, edge = { 0.92, 0.76, 0.22, 0.85 }, fg = { 1.0, 0.86, 0.26 }, bar = { 1.0, 0.82, 0.18, 0.95 } },
+  radar   = { key = { 0.36, 0.78, 0.92 }, bg = { 0.05, 0.16, 0.22, 0.96 }, sheen = { 0.28, 0.82, 0.95, 0.18 }, edge = { 0.32, 0.78, 0.90, 0.85 }, fg = { 0.92, 0.98, 1.0 }, bar = { 0.35, 0.85, 0.95, 0.95 } },
+  radarOn = { key = { 0.36, 0.95, 0.56 }, bright = true, bg = { 0.05, 0.26, 0.16, 0.97 }, sheen = { 0.28, 0.95, 0.52, 0.26 }, edge = { 0.32, 0.95, 0.50, 1.00 }, fg = { 0.95, 1.0, 0.96 }, bar = { 0.35, 1.0, 0.55, 1 } },
+  pillOn  = { key = { 0.42, 0.80, 0.90 }, bg = { 0.10, 0.22, 0.29, 0.96 }, sheen = { 0.35, 0.82, 0.95, 0.20 }, edge = { 0.96, 0.80, 0.24, 0.90 }, fg = { 1.0, 0.95, 0.80 }, bottom = { 0.98, 0.80, 0.46, 1 } },
+  pill    = { key = { 0.42, 0.50, 0.58 }, bg = { 0.04, 0.06, 0.09, 0.90 }, sheen = { 0.40, 0.55, 0.70, 0.06 }, edge = { 0.24, 0.33, 0.42, 0.52 }, fg = { 0.76, 0.82, 0.88 } },
+  ghost   = { key = { 0.50, 0.58, 0.66 }, bg = { 0.06, 0.08, 0.11, 0.92 }, sheen = { 0.55, 0.65, 0.78, 0.07 }, edge = { 0.28, 0.36, 0.45, 0.58 }, fg = { 0.86, 0.90, 0.94 } },
+  danger  = { key = { 0.95, 0.42, 0.36 }, bg = { 0.22, 0.06, 0.06, 0.94 }, sheen = { 1.00, 0.35, 0.30, 0.16 }, edge = { 0.92, 0.36, 0.32, 0.85 }, fg = { 1.0, 0.86, 0.84 } },
 }
 
 local function proBtn(label, x, y, w, h, style, onClick, opts)
@@ -602,6 +669,7 @@ local function proBtn(label, x, y, w, h, style, onClick, opts)
     f.eL = f:CreateTexture(nil, "BORDER"); f.eL:SetPoint("TOPLEFT"); f.eL:SetPoint("BOTTOMLEFT"); f.eL:SetWidth(1)
     f.eR = f:CreateTexture(nil, "BORDER"); f.eR:SetPoint("TOPRIGHT"); f.eR:SetPoint("BOTTOMRIGHT"); f.eR:SetWidth(1)
     f.accent = f:CreateTexture(nil, "OVERLAY")
+    f.skin = ns.art.newSlice(f, "BORDER", 2)
     f.hl = f:CreateTexture(nil, "HIGHLIGHT")
     f.hl:SetAllPoints()
     f.hl:SetColorTexture(1, 1, 1, 0.09)
@@ -651,6 +719,18 @@ local function proBtn(label, x, y, w, h, style, onClick, opts)
   else
     b.accent:Hide()
   end
+  -- the console's bevelled key in the button's colour, over the flat plate's place
+  local kit = ns.art.kit() and true or false
+  for _, t in ipairs({ b.bg, b.sheen, b.bevel, b.eT, b.eB, b.eL, b.eR }) do t:SetShown(not kit) end
+  b.skin:SetShown(kit)
+  if kit then
+    b.skin:SetPiece((st.bright or opts.lit) and "plateOn" or "plate")
+    if not b.skinFit then b.skin:Fit(b); b.skinFit = true end
+    local e = st.key or st.edge
+    b.skin:SetColor({ e[1], e[2], e[3], enabled and 1 or 0.45 })
+    b.accent:SetShown(st.bottom ~= nil and enabled)
+    if st.bottom then b.accent:SetHeight(2); b.accent:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 6, 3); b.accent:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -6, 3) end
+  end
   b:SetLabel(label)
   b.fs:SetTextColor(st.fg[1], st.fg[2], st.fg[3], alpha)
   b.codexLabel = opts.label or label
@@ -682,10 +762,11 @@ end
 card = function(x, y, w, h, title, right, accent)
   surfaceDeck(x, y, w, h, accent or ns.C.gold, false)
   if title then
-    rect(x + 10, y + 9, 3, 14, accent or ns.C.gold, "ARTWORK")
-    text(title, x + 18, y + 10, w - 30, "head", ns.C.gold)
+    if ns.art.kit() then P.piece("gem", x + 8, y + 10, 11, accent or ns.C.gold)
+    else rect(x + 10, y + 9, 3, 14, accent or ns.C.gold, "ARTWORK") end
+    text(title, x + (ns.art.kit() and 23 or 18), y + 9, w - 34, "head", ns.C.gold)
     if right then text(right, x + 12, y + 11, w - 24, "dim", ns.C.dim, "RIGHT") end
-    rect(x + 10, y + 27, w - 20, 1, { ns.C.gold[1], ns.C.gold[2], ns.C.gold[3], 0.22 }, "ARTWORK")
+    rect(x + 10, y + 28, w - 20, 1, { ns.C.gold[1], ns.C.gold[2], ns.C.gold[3], 0.22 }, "ARTWORK")
   end
 end
 button = function(label, x, y, w, onClick, opts)
@@ -700,11 +781,15 @@ end
 -- A figure tile: a dark plate with a coloured edge, a small label, the value and a line under it.
 local function statTile(x, y, w, h, label, value, sub, color, tip, onClick)
   local col = color or ns.C.light
-  rect(x, y, w, h, { 0.02, 0.03, 0.05, 0.9 }, "BORDER")
-  rect(x, y, 2, h, col, "ARTWORK")
-  rect(x, y, w, 1, { col[1], col[2], col[3], 0.35 }, "ARTWORK")
-  text(label, x + 8, y + 4, w - 12, "dim", ns.C.dim)
-  local _, vf = text(value, x + 8, y + 17, w - 12, "body", col)
+  P.cell(x, y, w, h)
+  if not ns.art.kit() then
+    rect(x, y, 2, h, col, "ARTWORK")
+    rect(x, y, w, 1, { col[1], col[2], col[3], 0.35 }, "ARTWORK")
+  end
+  -- three lines need 46 px: a tile a little shorter closes them up
+  local tight = sub and h >= 40 and h < 46
+  text(label, x + 8, y + (tight and 2 or 4), w - 12, "dim", ns.C.dim)
+  local _, vf = text(value, x + 8, y + (tight and 14 or 17), w - 12, "body", col)
   if sub then
     if h < 40 then
       -- a short tile: the note after the figure, only where it fits beside it (else in the tooltip)
@@ -721,7 +806,7 @@ local function statTile(x, y, w, h, label, value, sub, color, tip, onClick)
         sf:SetText("")
         tip = tip and (tip .. " (" .. Q.plain(sub) .. ")") or nil
       end
-    else text(sub, x + 8, y + h - 15, w - 12, "dim", ns.C.dim) end
+    else text(sub, x + 8, y + h - (tight and 14 or 15), w - 12, "dim", ns.C.dim) end
   end
   if tip or onClick then hit(x, y, w, h, label, tip, onClick, "Tile " .. label) end
 end
@@ -742,7 +827,7 @@ end
 local function lineChart(points, x, y, w, h, opts)
   opts = opts or {}
   local n = #points
-  if not opts.mini then rect(x, y, w, h, { 0, 0, 0, 0.35 }) end
+  if not opts.mini then P.cell(x, y, w, h) end
   if n < 2 then
     if not opts.mini then text(opts.empty or (n == 1 and "One reading so far: scan again later to draw a line." or "No prices recorded yet."),
       x + 8, y + h / 2 - 6, w - 16, "dim", ns.C.dim, "CENTER") end
@@ -766,12 +851,16 @@ local function lineChart(points, x, y, w, h, opts)
       text(ns.money(math.floor(hi - (hi - lo) * k / 3 + 0.5)), x + w - padR + 6, gy - 6, padR - 8, "dim", ns.C.dim)
     end
     -- the area under the line
-    local slot = math.max(1, math.floor(cw / (n - 1)))
-    for i = 1, n do
-      local top = py(points[i].v)
-      local cx = px(i) - (i == 1 and 0 or math.floor(slot / 2))
-      local cw2 = (i == 1 or i == n) and math.ceil(slot / 2) or slot
-      rect(cx, top, math.max(1, cw2), y + padT + chh - top, { color[1], color[2], color[3], 0.10 }, "BORDER")
+    -- (columns that follow the line, brighter under it and gone at the foot)
+    local base, step = y + padT + chh, math.max(3, math.ceil(cw / 110))
+    for dx = 0, cw - 1, step do
+      local at = (dx + step / 2) / cw * (n - 1) + 1
+      local i = math.max(1, math.min(n - 1, math.floor(at)))
+      local top = py(points[i].v + (points[i + 1].v - points[i].v) * math.min(1, at - i))
+      local t = take("area", function() return body:CreateTexture(nil, "BORDER", nil, 1) end)
+      t:SetPoint("TOPLEFT", body, "TOPLEFT", x + padL + dx, -top)
+      t:SetSize(math.min(step, cw - dx), math.max(1, base - top))
+      ns.fade(t, "VERTICAL", color[1], color[2], color[3], 0.02, 0.26)
     end
   end
   if opts.usual then
@@ -784,7 +873,8 @@ local function lineChart(points, x, y, w, h, opts)
   for i = 1, n do
     local last = i == n
     local sz = last and 6 or 4
-    rect(px(i) - sz / 2, py(points[i].v) - sz / 2, sz, sz, last and ns.C.gold or color, "OVERLAY")
+    if last and ns.art.kit() then P.piece("gem", px(i) - 6, py(points[i].v) - 6, 12, ns.C.gold)
+    else rect(px(i) - sz / 2, py(points[i].v) - sz / 2, sz, sz, last and ns.C.gold or color, "OVERLAY") end
     local slot = math.max(6, math.floor(cw / (n - 1)))
     hit(px(i) - slot / 2, y, slot, h, points[i].label, ns.money(points[i].v) .. (points[i].sub and ("\n" .. points[i].sub) or ""))
   end
@@ -911,6 +1001,7 @@ local function makePanel()
   panel:SetScript("OnMouseWheel", function(_, delta) wheel(delta) end)
   panel.base = panel:CreateTexture(nil, "BACKGROUND")
   panel.base:SetAllPoints()
+  panel.base:SetDrawLayer("BACKGROUND", -8)
   panel.base:SetColorTexture(0, 0, 0, 0.97)
   body = CreateFrame("Frame", nil, panel)
   body:SetAllPoints()
@@ -1403,9 +1494,11 @@ end
 
 local function tile(x, y, w, h, label, value, sub, color)
   local col = color or ns.C.accent
-  rect(x, y, w, h, { 0.02, 0.03, 0.05, 0.9 }, "BORDER")
-  rect(x, y, 2, h, col, "ARTWORK")
-  rect(x, y, w, 1, { col[1], col[2], col[3], 0.35 }, "ARTWORK")
+  P.cell(x, y, w, h)
+  if not ns.art.kit() then
+    rect(x, y, 2, h, col, "ARTWORK")
+    rect(x, y, w, 1, { col[1], col[2], col[3], 0.35 }, "ARTWORK")
+  end
   text(label, x + 10, y + 6, w - 16, "dim", ns.C.dim)
   text(value, x + 10, y + 20, w - 16, "title", color or ns.C.light)
   if sub then text(sub, x + 10, y + h - 15, w - 16, "dim", ns.C.dim) end
@@ -1418,7 +1511,7 @@ local function tradesView(W, y, bottom)
   local legacy = T().legacyRecord and T().legacyRecord()
   if legacy then
     local who = Q.plain(T().charKey())
-    rect(x, y, w, 30, { 0.02, 0.03, 0.05, 0.88 }, "BORDER")
+    P.cell(x, y, w, 30)
     text("Your record is now kept per character. " .. legacy.trades .. (legacy.trades == 1 and " older trade isn't" or " older trades aren't")
       .. " tied to one: claim them on the character that made them.", x + 10, y + 8, w - 210, "small", ns.C.light)
     local armed = view.claimArmed and now() - view.claimArmed < 5
@@ -1875,7 +1968,7 @@ function pages.deals(W, top, H)
     local mx = x + 486
     proBtn("-", mx, y1, 20, 21, "ghost", function() T().stepMinProfit(-1); offsets.deals = 0; A().retarget(view.deals) end,
       { label = "Min profit -", tip = "Lower min profit", tipText = "Lowers the minimum profit." })
-    rect(mx + 22, y1, 68, 21, { 0.02, 0.03, 0.05, 0.96 }, "BORDER")
+    P.cell(mx + 22, y1, 68, 21)
     rect(mx + 22, y1, 68, 1, { ns.C.gold[1], ns.C.gold[2], ns.C.gold[3], 0.55 }, "ARTWORK")
     rect(mx + 22, y1 + 20, 68, 1, { ns.C.gold[1], ns.C.gold[2], ns.C.gold[3], 0.55 }, "ARTWORK")
     if not minBox then makeMinBox() end
@@ -2075,7 +2168,7 @@ function pages.deals(W, top, H)
   local function miniStat(i, titleS, valS, col)
     local sx = cx + (i - 1) * (mw + 4)
     local sy = y + 23
-    rect(sx, sy, mw, 29, { 0.02, 0.03, 0.05, 0.88 }, "BORDER")
+    P.cell(sx, sy, mw, 29)
     rect(sx, sy, 2, 29, col, "ARTWORK")
     text(titleS, sx + 6, sy + 2, mw - 8, "dim", ns.C.dim)
     text(valS, sx + 6, sy + 14, mw - 8, "small", col)
@@ -2397,7 +2490,7 @@ function pages.selling(W, top, H)
   local mw = math.floor((cw - 8) / 3)
   local function miniStat(i, titleS, valS, col, tip)
     local sx = x + 8 + (i - 1) * (mw + 4)
-    rect(sx, y + 6, mw, 40, { 0.02, 0.03, 0.05, 0.88 }, "BORDER")
+    P.cell(sx, y + 6, mw, 40)
     rect(sx, y + 6, 2, 40, col, "ARTWORK")
     text(titleS, sx + 6, y + 9, mw - 8, "dim", ns.C.dim)
     text(valS, sx + 6, y + 24, mw - 8, "body", col)
@@ -3276,7 +3369,7 @@ function pages.scan(W, top, H)
   if A().count() > 0 then
     local armed = forgetAt and now() - forgetAt < 5
     -- in the card's title row: the settings fill the card's height below it
-    button(armed and "Click again to forget" or "Forget prices", lx + lw - 14 - 170, y + 8, 170, function()
+    button(armed and "Click again to forget" or "Forget prices", lx + lw - 14 - 170, y + 5, 170, function()
       if forgetAt and now() - forgetAt < 5 then A().forget(); forgetAt = nil; view.lookup = nil else forgetAt = now() end
     end, { label = "Forget prices", tip = "Forget prices", tipText = "Forget this realm's price history." })
   end
@@ -3663,7 +3756,7 @@ local function farmDetail(row, x, y, w, h)
   if r.needs then cy = cy + text(r.needs .. ": the estimate counts it once you have it.", x + 14, cy, w - 28, "dim", ORANGE, nil, true) + 2 end
   cy = cy + text(Q.plain(f.where) .. "." .. (f.note and (" " .. Q.plain(f.note)) or ""), x + 14, cy, w - 28, "dim", ns.C.dim, nil, true) + 6
   -- the figure: gold an hour, and a bar split by where it comes from
-  rect(x + 14, cy, w - 28, 44, { 0.02, 0.03, 0.05, 0.9 }, "BORDER")
+  P.cell(x + 14, cy, w - 28, 44)
   rect(x + 14, cy, 2, 44, GREEN, "ARTWORK")
   text("GOLD AN HOUR (ESTIMATE)", x + 22, cy + 5, w - 40, "dim", ns.C.dim)
   text(r.perHour > 0 and ns.money(r.perHour) or "no prices yet", x + 22, cy + 3, w - 44, "head", r.perHour > 0 and GREEN or ns.C.dim, "RIGHT")
@@ -3819,7 +3912,7 @@ function pages.farms(W, top, H)
       text(Q.plain(f.name), ix + 54, iy + 3, nameW, "small", dim and ns.C.dim or ns.C.light)
       local rec = GF.record(f.key)
       local sub = Q.plain(f.zone) .. "  " .. f.lo .. "-" .. f.hi
-      if r.needs then sub = sub .. "  |cffff9933" .. r.needs .. "|r"
+      if r.needs then sub = "|cffff9933" .. r.needs .. "|r  " .. sub
       elseif rec then sub = sub .. "  " .. hexOf(MINT) .. "you " .. shortMoney(math.max(0, rec.perHour)) .. "/h|r" end
       text(sub, ix + 54, iy + 16, nameW, "dim", ns.C.dim)
       if timing then pill("TIMING", ix + iw - 168, iy + 7, 58, CYAN)
@@ -4072,11 +4165,19 @@ function P.refresh()
   releaseAll()
   wheelKey = nil
   local C = ns.C
-  body.tint:SetColorTexture(C.bg[1], C.bg[2], C.bg[3], 0.92)
+  -- the desk: near-black leather with a brass-lipped edge (the flat tint without the art)
+  if ns.art.kit() then
+    body.tint:Hide()
+    ns.art.skin(panel, "well", { tile = ns.art.hideTint("cover"), sub = -3 })
+  else
+    ns.art.skin(panel, "well")
+    body.tint:Show()
+    body.tint:SetColorTexture(C.bg[1], C.bg[2], C.bg[3], 0.92)
+  end
   local W = math.max(600, (tonumber((try(root.GetWidth, root))) or 800) - 8)
   local H = math.max(300, (tonumber((try(root.GetHeight, root))) or 538) - 50)
   -- header: the title (the page's tab), the page's refresh and Scan all; the ticker, your gold, the scan age
-  icon(ns.ADDON_ICON, 16, 8, 22)
+  framedIcon(nil, ns.ADDON_ICON, 16, 8, 24)
   local title, line = ns.moduleName("auction"):upper(), P.PAGES[1][3]
   for _, pg in ipairs(P.PAGES) do
     if pg[1] == page then
@@ -4084,7 +4185,7 @@ function P.refresh()
       if pg[1] ~= "overview" then title = "CODEX " .. pg[2]:upper() end
     end
   end
-  text(title, 44, 11, 220, "title", C.gold)
+  text(title, 50, 10, 214, "title", C.gold)
   hit(16, 6, 240, 26, title, line)
   -- your gold and the scan / live DB status sit in the header, so the ticker runs the whole width
   local age, ageColor = scanAge()

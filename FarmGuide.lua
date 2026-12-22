@@ -190,7 +190,7 @@ local function farmList(U, W, K, C, y)
     local dim = r.needs or not row.fits
     U.rect(0, y, W, h, i % 2 == 0 and C.panel or C.wash)
     U.rect(0, y + h - 1, W, 1, C.edgeSoft, "border")
-    if guiding == f.key then U.rect(0, y, 3, h, C.accent, "border", 1) end
+    if guiding == f.key then U.rect(0, y, 3, h, C.gold, "border", 1) end
     K.glyph(U, farmIcon(f, r), 10, y + 9, 26)
     oneLine(U.T(i .. ". " .. f.name, 46, y + 6, W - 250, "body", dim and C.dim or C.light))
     local fit = GF.fitText(f)
@@ -301,7 +301,7 @@ local function farmPage(U, W, K, C, y, f)
     local coords = {}
     for _, s in ipairs(m.spots) do coords[#coords + 1] = string.format("%.0f, %.0f", s[2], s[3]) end
     U.rect(0, cy, W, 34, on and C.panel or C.wash)
-    if on then U.rect(0, cy, 3, 34, C.accent, "border", 1) end
+    if on then U.rect(0, cy, 3, 34, C.gold, "border", 1) end
     U.T(name .. "  -  " .. #m.spots .. (#m.spots == 1 and " spot" or " spots") .. ", " .. m.n .. " spawns", 12, cy + 3, W - 150, "body", C.light)
     U.T(table.concat(coords, "  /  "), 12, cy + 19, W - 150, "small", C.dim)
     if #maps > 1 then

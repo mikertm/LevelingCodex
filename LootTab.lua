@@ -242,8 +242,11 @@ local function character(y,ctx)
     for _,n in ipairs(L.slotOrder) do if ctx.snapshot.slots[n] then filled=filled+1 end end
     line("Equipment slots filled",center+17,top+218,145,"small",C.dim)
     line(filled.." / "..#L.slotOrder,center+168,top+218,54,"small",C.light,"RIGHT")
-    U.rect(center+17,top+237,204,5,C.edgeSoft,"border",1)
-    if filled>0 then U.rect(center+17,top+237,204*filled/#L.slotOrder,5,C.accent,"border",2) end
+    if bound() then Book.kit.bar(U,center+17,top+237,204,filled,#L.slotOrder,C.accent,5)
+    else
+      U.rect(center+17,top+237,204,5,C.edgeSoft,"border",1)
+      if filled>0 then U.rect(center+17,top+237,204*filled/#L.slotOrder,5,C.accent,"border",2) end
+    end
   else
     line("Equipment data unavailable",center+17,top+224,204,"small",C.dim,"CENTER")
   end

@@ -1,0 +1,49 @@
+# UI visuals audit, 2026-12-22
+
+Asked for: an audit of the UI's graphics and a push to top-tier professional visuals, in a style of
+the Codex's own: an adventure guide and journal with your character at the heart of the story.
+Every page was drawn before and after with `tools/uishot.py` (the test client's frames; stand-in
+icons and body font). Nothing here has been seen in the game yet.
+
+## What was wrong, most visible first
+
+1. **No material.** Windows, cards and tabs were flat rectangles with one or two pixel outlines, often
+   doubled in cyan. Depth came from lines, not light.
+2. **Chosen things were cyan blocks.** The open tab, rail entry and Next step shared one flat fill, the
+   loudest thing on every page.
+3. **Three looks at once.** The game's stretched red buttons, the parchment book and flat teal
+   panels sat side by side.
+4. **Paper clipped to near white**, and its shadowed ink headings looked blurred.
+5. **The step window, seen most, had the least identity.** A plain box with a square banner.
+6. **Progress was hard to see**: 3 px bars, many in the same colour as their track.
+7. **Text collisions**: figures over figures on Crafting, Farms and Shopping, a count bubble over its
+   label, the level-up banner's rule through its title, Journey figures over their discs.
+8. **Unreadable labels on parchment** (check boxes and choices on Companions).
+9. **Dead space**: an empty header band, a black scroll gutter, short Journey pages ending mid-window.
+10. **Leather that looked like clouds**, and ornaments with gaps in the line.
+11. **The auction house** had the right idea (a trading desk) and flat boxes to say it with.
+
+## The look: the adventurer's journal
+
+The window is a bound book: dyed leather, a brass rim with corner fittings, an engraved title plaque
+and your portrait in a medallion. What you chose is a slip of vellum written in ink. What you can choose
+is a label sunk in the leather. The page's one main action is polished brass. Progress is a lit fill in
+a groove. The auction house keeps its console, now smoked glass boards screwed to a leather desk.
+
+## What changed
+
+- Painted by `tools/uiart.py`: 2 texture atlases (teal and gold), leather and vellum tiles. Two OFL fonts.
+- Shared pieces in `Art.lua`; every tab, the step window, the level-up banner, pop-up cards, loot
+  tracker and menus, and all eight auction house pages use them.
+- Bars, chosen states, stamps, tags, seals and headings redrawn; the collisions above fixed.
+- A missing file falls back to the older drawing, and the external UI theme is left as it was.
+
+## Cost
+
+About 10 MB of textures, of which one atlas is drawn at a time. No new timers or per-frame work.
+
+## Left
+
+- Only seeing it in the game will settle text sharpness at small UI scales and how the brass reads
+  against bright zones.
+- The Journey's seals and the class portrait use the game's icons, so the pictures show stand-ins.

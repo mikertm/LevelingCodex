@@ -465,6 +465,11 @@ local TILE_H = 64
 
 -- A bar's track with a faint gold edge, and its fill.
 local function track(U, x, y, w, h)
+  if ns.art.kit() then
+    U.slice(x - 2, y - 2, w + 4, h + 4, "track", nil, nil, 0)
+    K.gloss(U, x, y, w, h)
+    return
+  end
   U.rect(x, y, w, h, TRACK)
   local g = ns.C.gold
   ns.art.book.frame(U, x - 1, y - 1, w + 2, h + 2, { g[1], g[2], g[3], 0.22 }, 1)

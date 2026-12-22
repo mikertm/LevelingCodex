@@ -115,7 +115,10 @@ local function T(str, x, y, width, kind, color, justify, onTop)
   local fs = onTop and take("fsTop", newFSTop) or take("fs", newFS)
   fs.codexLabel = nil
   styleFS(fs, kind)
-  fs:SetTextColor(rgba(color or C.light))
+  color = color or C.light
+  fs:SetTextColor(rgba(color))
+  -- ink on paper casts no shadow: a black one under dark letters reads as a smear
+  if color[1] + color[2] + color[3] < 1.35 then fs:SetShadowOffset(0, 0) end
   fs:SetWidth(width)
   fs:SetJustifyH(justify or "LEFT")
   if fs.SetWordWrap then fs:SetWordWrap(true) end -- a pooled string may have been kept to one line
@@ -140,6 +143,22 @@ local function rect(x, y, w, h, color, layer, sub, kind, onTop)
   t:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y)
   t:SetSize(w, h)
   return t
+end
+
+-- One of the Codex's art pieces as nine slices round (x, y, w, h) (Art.lua): colour tints it, `layer`
+-- "border" or nil (background), `sub` its sublevel, `scale` its margins. nil without the art.
+local function newSlice() return A.newSlice(overlay) end
+local function newSliceTop() return A.newSlice(top, "ARTWORK") end
+local WHITE = { 1, 1, 1, 1 }
+local FLAT = { pill = true, track = true, fill = true } -- drawn as two ends and a middle when small
+local function slice(x, y, w, h, piece, color, layer, sub, scale, onTop)
+  if not A.kit() then return nil end
+  local s = take(onTop and "sliceTop" or "slice", onTop and newSliceTop or newSlice)
+  s:SetDrawLayer(onTop and "ARTWORK" or layer == "border" and "BORDER" or "BACKGROUND", sub or 0)
+  s:SetPiece(piece, FLAT[piece] and h <= 24)
+  s:SetColor(color or WHITE)
+  s:Place(content, x, y, w, h, scale)
+  return s
 end
 
 -- A straight line from (x1, y1) to (x2, y2) on the overlay (the client's Line where it has one, else
@@ -205,7 +224,7 @@ end
 local bookMode = false
 local function box(x, y, w, h, fill, edge)
   if w < 24 or h < 16 then return flatBox(x, y, w, h, fill, edge) end
-  if bookMode then return A.book.kit.box(ns.ui, x, y, w, h, fill, edge) end
+  if bookMode or A.kit() then return A.book.kit.box(ns.ui, x, y, w, h, fill, edge) end
   local f = take("card", newCard)
   if not f.blizz then f:Hide(); return flatBox(x, y, w, h, fill, edge) end
   f:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y)
@@ -233,7 +252,7 @@ end
 
 -- A small filled plate with a thin border (controller badges, keycaps, rank tags), under the overlay.
 local function plate(x, y, w, h, bg, edge)
-  local f = (not bookMode) and take("card", newCard)
+  local f = not bookMode and not A.kit() and take("card", newCard)
   if not (f and f.blizz) then
     if f then f:Hide() end
     rect(x, y, w, h, bg, "border", 1)
@@ -289,6 +308,12 @@ local function newIcon()
   f.tex = f:CreateTexture(nil, "ARTWORK")
   f.tex:SetPoint("TOPLEFT", 1, -1); f.tex:SetPoint("BOTTOMRIGHT", -1, 1)
   f.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  if A.kit() then
+    -- a brass rim over the icon's edge; the ring under it shows only a colour a page asks for
+    f.rim = A.newSlice(f, "OVERLAY", 0)
+    f.rimSmall = f:CreateTexture(nil, "OVERLAY")
+    f.ring:SetPoint("TOPLEFT", -2, 2); f.ring:SetPoint("BOTTOMRIGHT", 2, -2)
+  end
   local hl = f:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints()
   if A.hasFile(A.FILES.squareGlow) then hl:SetTexture(A.FILES.squareGlow); hl:SetBlendMode("ADD")
   else hl:SetColorTexture(1, 1, 1, 0.12) end
@@ -305,7 +330,23 @@ local function icon(name, x, y, size, title, text)
   f.tex:SetDesaturated(false)
   f.tex:SetAlpha(1)
   f.tex:SetVertexColor(1, 1, 1)
-  f.ring:SetColorTexture(0.72, 0.58, 0.3, 0.9)
+  if f.rim then
+    local small = size < A.RIM_WHOLE
+    f.rim:SetShown(not small)
+    f.rimSmall:SetShown(small and size >= 16)
+    if small then
+      if f.rimFor ~= size or f.rimTheme ~= ns.themeVersion then
+        f.rimFor, f.rimTheme = size, ns.themeVersion
+        A.setRim(f.rimSmall, f, size)
+      end
+    else
+      f.rim:SetPiece("icon")
+      f.rim:Fit(f, 1)
+    end
+    f.ring:SetColorTexture(0, 0, 0, 0.9)
+  else
+    f.ring:SetColorTexture(0.72, 0.58, 0.3, 0.9)
+  end
   f:SetScript("OnClick", nil)
   f.tipTitle, f.tipText, f.codexLabel = title, text, nil
   return f
@@ -338,6 +379,7 @@ local function segments(x, y, w, labels, lit, onPick, tips)
     b:SetPoint("TOPLEFT", content, "TOPLEFT", x + (i - 1) * (each + 4), -y)
     b:SetLabel(label)
     b.codexLabel, b.codexOn = label, i == lit
+    b.codexPaper = ns.ui.onPaper
     b:SetLook(i == lit)
     b:SetScript("OnClick", function() onPick(i) end)
     b.tipTitle, b.tipText = tips and tips[i] and label or nil, tips and tips[i] or nil
@@ -356,7 +398,7 @@ local function check(label, x, y, on, onClick, tip, color, labelWidth)
   if labelWidth and cb.SetHitRectInsets then
     cb:SetHitRectInsets(0, -math.min(labelWidth + 4, cb.label:GetStringWidth() + 8), 0, 0)
   end
-  cb.label:SetTextColor(rgba(color or C.light))
+  cb.label:SetTextColor(rgba(color or ns.ui.onPaper and C.ink or C.light))
   cb:SetLook(on)
   cb:SetScript("OnClick", onClick)
   cb.tipTitle, cb.tipText = tip and label or nil, tip
@@ -383,6 +425,7 @@ local function sectionTitle(str, y, sub)
   if bookMode then
     -- a bound page's heading: gold, a diamond where its faint rule starts
     local g = C.gold
+    if A.kit() then return A.book.kit.heading(ns.ui, str, 0, y, W, sub) end
     local h = T(str, 0, y, W, "head", C.gold)
     if sub then T(sub, 0, y + 4, W, "small", C.dim, "RIGHT") end
     rect(12, y + h + 6, W - 12, 1, { g[1], g[2], g[3], 0.3 }, "border")
@@ -803,12 +846,15 @@ local function paceCard(V, y)
       local bw = W - 32
       local done = math.min(1, math.max(0, cur / max))
       local rested = tonumber(ns.quests.try(GetXPExhaustion)) or 0
-      rect(16, y, bw, 12, BAR_TRACK)
+      if A.kit() then slice(14, y - 2, bw + 4, 16, "track", nil, nil, 0) else rect(16, y, bw, 12, BAR_TRACK) end
       local restedPart = math.min(1 - done, rested / max)
       if restedPart * bw >= 1 then rect(16 + done * bw, y, restedPart * bw, 12, RESTED_FILL, nil, 1) end
       if done * bw >= 1 then rect(16, y, done * bw, 12, XP_FILL, nil, 2) end
-      local g = C.gold
-      A.book.frame(ns.ui, 15, y - 1, bw + 2, 14, { g[1], g[2], g[3], 0.4 }, 3)
+      if A.kit() then A.book.kit.gloss(ns.ui, 16, y, bw * math.min(1, done + restedPart), 12)
+      else
+        local g = C.gold
+        A.book.frame(ns.ui, 15, y - 1, bw + 2, 14, { g[1], g[2], g[3], 0.4 }, 3)
+      end
       y = y + 20
     end
   end
@@ -846,9 +892,7 @@ local function paceCard(V, y)
     for _, e in ipairs(earlier) do
       local r = e.record
       T("Level " .. e.level, 16, y, 70, "small", C.light)
-      rect(90, y + 3, 140, 8, BAR_TRACK)
-      local bar = 140 * (tonumber(r.seconds) or 0) / longest
-      if bar >= 1 then rect(90, y + 3, bar, 8, C.accent, nil, 1) end
+      A.book.kit.bar(ns.ui, 90, y + 3, 140, math.min(tonumber(r.seconds) or 0, longest - 0.01), longest, C.accent, 8)
       T(duration(r.seconds) .. ", " .. plural(r.quests or 0, "quest") .. ", " .. plural(r.kills or 0, "kill")
         .. ((r.deaths or 0) > 0 and (", " .. plural(r.deaths, "death")) or "")
         .. (r.fromPct and (" (counted from " .. r.fromPct .. "%)") or ""), 240, y, W - 256, "small", C.light)
@@ -1407,7 +1451,8 @@ renderers.tips = function(V)
       local x = 16 + ((i - 1) % per) * (cw + 8)
       local ry = y + math.floor((i - 1) / per) * 30
       local on = c == b
-      if on then rect(x, ry, cw, 26, C.btnOn, "border") ; rect(x, ry, 3, 26, C.accent, "border", 1) end
+      if on and A.kit() then A.book.kit.chosen(ns.ui, x, ry, cw, 26)
+      elseif on then rect(x, ry, cw, 26, C.btnOn, "border") ; rect(x, ry, 3, 26, C.gold, "border", 1) end
       if c.icon then icon(c.icon, x + 6, ry + 3, 20, nil, nil) end
       local _, fs = T(plain(c.range) .. "  -  " .. plain(c.title), x + 32, ry + 7, cw - 40, "small", on and C.btnOnInk or C.light)
       if fs and fs.SetWordWrap then fs:SetWordWrap(false) end
@@ -2254,7 +2299,7 @@ ns.ui = { W = W, T = T, rect = rect, line = line, box = box, plate = plate, surf
   hideScroll = function() if scroll then scroll:Hide() end end,
   shownTab = function() return frame and frame:IsShown() and shownTab or nil end,
   segments = segments, fold = fold, questButtonOptions = questButtonOptions,
-  questSearch = questSearch, sectionTitle = sectionTitle, goldRuleAt = goldRuleAt, refresh = function() refresh() end,
+  slice = slice, questSearch = questSearch, sectionTitle = sectionTitle, goldRuleAt = goldRuleAt, refresh = function() refresh() end,
   scrollOffset = function() return scroll:GetVerticalScroll() end,
   pinListAction = function(label, action)
     listBar:SetLabel(label)
@@ -2351,9 +2396,20 @@ refresh = function(professionSnapshot)
   viewLevel = viewLevel or me
   if viewLevel < 1 then viewLevel = 1 elseif viewLevel > 60 then viewLevel = 60 end
   levelText:SetText("Level " .. viewLevel)
-  if frame.specLine and ns.headerTitle then frame.specLine:SetText(ns.headerTitle()) end
+  if frame.kicker then
+    -- the adventurer whose journal it is: their name, then who they have become
+    local voice = ns.journey and ns.journey.voice
+    local ok, name = ns.try(voice and voice.fullName)
+    if not ok or type(name) ~= "string" or name == "" then ok, name = ns.try(UnitName, "player") end
+    local jok, epithet = ns.try(voice and voice.epithet, ns.charDB().journey)
+    frame.specLine:SetText(ok and type(name) == "string" and name or "The Leveling Codex")
+    frame.kicker:SetText("Level " .. me .. " " .. (ns.headerTitle and ns.headerTitle() or ns.CLASS_NAME or "")
+      .. (jok and type(epithet) == "string" and epithet ~= "" and ("  -  " .. epithet) or ""))
+    frame.portrait.Paint()
+  elseif frame.specLine and ns.headerTitle then frame.specLine:SetText(ns.headerTitle()) end
   nowBtn:SetLook(viewLevel == me)
   nowBtn:SetLabel(viewLevel == me and "You" or "Back to " .. me)
+  if A.kit() then nowBtn:SetLook(viewLevel ~= me) end
   for _, t in ipairs(tabs) do t:SetSelected(t.key == topKey(activeTab)) end
   local g = groupOf[activeTab]
   if g then lastInGroup[g.key] = activeTab end
@@ -2551,8 +2607,13 @@ end
 
 -- The game's dialog border and background, with a faint theme-coloured glow under the header;
 -- external UI's window shell in its theme.
-local function chrome(f, glowHeight)
+local function chrome(f, glowHeight, main)
   if ns.skinSupport.backing(f, "Shell") then return true end
+  if A.kit() then
+    -- the Codex's binding: tooled leather, and on the main window brass corner fittings
+    A.skin(f, main and "window" or "frame", { tile = A.hideTint(main and "cover" or "note"), tileInset = 4 })
+    return true
+  end
   if A.backdrop(f, "dialog") then
     -- the dialog background is see-through: darken it so names and effects in the world
     -- don't show through the text
@@ -2573,6 +2634,7 @@ end
 local function inset(parent)
   local f = A.frame("Frame", nil, parent)
   if ns.skinSupport.backing(f, "Panel", { inset = true }) then return f end
+  if A.kit() then A.skin(f, "card"); return f end
   if not A.backdrop(f, "tooltip", { 0, 0, 0, 0.5 }, { C.edgeSoft[1], C.edgeSoft[2], C.edgeSoft[3], 1 }) then
     local bg = f:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0, 0, 0, 0.35)
   end
@@ -2629,8 +2691,8 @@ local function makeFrame()
   frame:Hide()
   shownTab = nil -- a new scroll frame: keep the saved offsets, don't read the empty one
 
-  chrome(frame, 110)
-  A.header(frame, "The Leveling Codex", 360)
+  chrome(frame, 110, true)
+  A.header(frame, "The Leveling Codex", 330)
 
   -- header (drag here to move): portrait, spec, level picker
   local header = CreateFrame("Frame", nil, frame)
@@ -2651,11 +2713,13 @@ local function makeFrame()
   end)
 
   local _, token = UnitClass("player")
-  local portrait = A.portrait(header, 54, token)
-  portrait:SetPoint("TOPLEFT", 6, -12)
+  local own = A.kit()
+  local portrait = own and A.medallion(header, 84, token) or A.portrait(header, 54, token)
+  if own then portrait:SetPoint("TOPLEFT", 20, 2) else portrait:SetPoint("TOPLEFT", 6, -12) end
+  frame.portrait = portrait
 
   local spec = header:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
-  spec:SetPoint("TOPLEFT", portrait, "TOPRIGHT", 10, -10)
+  spec:SetPoint("TOPLEFT", portrait, "TOPRIGHT", own and 6 or 10, own and -20 or -10)
   spec:SetFont(ns.headFont(), 24, "")
   spec.codexHead = 24
   spec:SetTextColor(rgba(C.titleInk))
@@ -2666,17 +2730,19 @@ local function makeFrame()
   kicker:SetPoint("TOPLEFT", spec, "BOTTOMLEFT", 1, -3)
   kicker:SetTextColor(rgba(C.goldDim))
   kicker:SetText("WOW: FOREVER  -  LEVELING 1-60")
+  frame.kicker = own and kicker or nil
 
   local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
-  close:SetPoint("TOPRIGHT", -6, -6)
+  close:SetPoint("TOPRIGHT", own and -12 or -6, own and -12 or -6)
+  A.dressClose(close)
   if C.eui then ns.skinSupport.call("CloseButton", close) end
 
   -- level picker: view any level, with the spellbook's page arrows
-  local nextB = A.arrow(header, "next"); nextB:SetPoint("TOPRIGHT", -36, -22)
+  local nextB = A.arrow(header, "next"); nextB:SetPoint("TOPRIGHT", own and -44 or -36, own and -16 or -22)
   levelText = header:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   levelText:SetFont(ns.headFont(), 20, "")
   levelText.codexHead = 20
-  if C.eui then levelText:SetTextColor(1, 1, 1) else levelText:SetTextColor(1, 0.82, 0) end
+  if C.eui then levelText:SetTextColor(1, 1, 1) else levelText:SetTextColor(rgba(C.gold)) end
   levelText:SetShadowOffset(1, -1)
   levelText:SetWidth(96); levelText:SetJustifyH("CENTER")
   levelText:SetPoint("RIGHT", nextB, "LEFT", -2, 0)
@@ -2692,6 +2758,20 @@ local function makeFrame()
 
   -- the page: a dark inset with the scrolling content
   page = inset(frame)
+  ns.ui.boundPage = nil
+  if own then
+    -- the page itself is leather, so its scroll bar's margin is too
+    local hide = page:CreateTexture(nil, "BACKGROUND", nil, -8)
+    hide:SetPoint("TOPLEFT", 1, -1); hide:SetPoint("BOTTOMRIGHT", -1, 1)
+    local function size()
+      A.setTile(hide, "hide", A.hideTint(), tonumber(page:GetWidth()) or 700, tonumber(page:GetHeight()) or 600)
+    end
+    size()
+    hide.codexTile = 256
+    if page.HookScript then pcall(page.HookScript, page, "OnSizeChanged", size) end
+    A.skin(page, "well")
+    ns.ui.boundPage = true
+  end
   page:SetPoint("TOPLEFT", 14, -100)
   page:SetPoint("BOTTOMRIGHT", -14, PAGE_BOTTOM)
   -- the grip in the bottom right corner: drag it to make the window taller or shorter
@@ -2701,6 +2781,7 @@ local function makeFrame()
   grip:SetFrameLevel(frame:GetFrameLevel() + 30)
   local gt = grip:CreateTexture(nil, "OVERLAY")
   gt:SetAllPoints(grip)
+  if own then gt:SetAlpha(0.6) end
   if gt:SetTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up") == false then gt:SetColorTexture(0.8, 0.7, 0.4, 0.6) end
   grip.tipTitle, grip.tipText = "Window height", "Drag up or down to make the window shorter or taller."
   grip.codexLabel = "Size grip"
@@ -2730,6 +2811,7 @@ local function makeFrame()
   listBar:SetPoint("TOPLEFT", 8, -10)
   listBar:Hide()
   ns.skinSupport.scrollBar(scroll)
+  A.dressScroll(scroll)
   content = CreateFrame("Frame", nil, scroll)
   content:SetSize(W, 10)
   scroll:SetScrollChild(content)
@@ -2870,6 +2952,7 @@ local function makeCopy()
   end)
   local close = CreateFrame("Button", nil, copy, "UIPanelCloseButton")
   close:SetPoint("TOPRIGHT", -6, -6)
+  A.dressClose(close)
   if C.eui then ns.skinSupport.call("CloseButton", close) end
   ns.skinSupport.fonts(copy) -- the title, help and count (the macro text keeps Arial Narrow)
   copy:HookScript("OnHide", function(self) self.edit:ClearFocus() end) -- give the keyboard back

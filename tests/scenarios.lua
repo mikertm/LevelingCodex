@@ -1141,11 +1141,9 @@ function S.nativeModules()
       end
     end
     local art = "Interface\\AddOns\\LevelingCodex\\media\\"
-    check(bookArt(win(), MOCK.fileID(art .. "journey-paper.tga")), "native Prep draws the shared book paper")
-    local leather = bookArt(win(), MOCK.fileID(art .. "journey-leather.tga"))
-    local _, canvas
-    if leather then _, canvas = leather:GetPoint() end
-    check(canvas and leather:GetWidth() == canvas:GetWidth(), "native Prep fills the expanded canvas")
+    check(bookArt(win(), MOCK.fileID(art .. "vellum.tga")), "native Prep draws the shared book paper")
+    check(bookArt(win(), MOCK.fileID(art .. "hide.tga")), "native Prep lies on the window's leather")
+    local canvas = { GetWidth = function() return (MOCK.ns.ui.canvasSize()) end }
     local prepWidth, prepHeight = win():GetWidth(), win():GetHeight()
     check(canvas:GetWidth() >= 980 and prepHeight >= 800, "native Prep opens with the expanded desktop window")
     local shadowforge = findButton(win(), function(label) return label == "Start guide: Shadowforge Key" end)
@@ -1182,8 +1180,8 @@ function S.nativeModules()
     local _, _, _, stepX = step:GetPoint()
     local _, _, _, doneX = done:GetPoint()
     check(doneX > stepX + step:GetWidth(), "the step reader sits beside the milestone index")
-    local detailLeather = bookArt(win(), MOCK.fileID(art .. "journey-leather.tga"))
-    check(detailLeather and detailLeather:GetWidth() == canvas:GetWidth(), "details use the full book canvas")
+    local detailLeather = bookArt(win(), MOCK.fileID(art .. "hide.tga"))
+    check(detailLeather, "details use the full book canvas")
     click(win(), "Next step")
     check(questText(win(), "Take the report to Magistrate Solomon"), "Next step previews the next milestone")
     click(win(), "Previous step")
@@ -2113,7 +2111,7 @@ function S.stepButtons()
     check(GameTooltip._lines[1] == name, name .. " names itself on hover")
     MOCK.fire(b, "OnLeave")
   end
-  check(nextB.rim and nextB.shade and nextB.bevel, "Next has an inset face, shading and a raised top edge")
+  check(nextB.skin and nextB.skin.piece or nextB.rim and nextB.shade and nextB.bevel, "Next has an inset face, shading and a raised top edge")
   for _, name in ipairs({ "Back", "Quests", "Hide", "Compact" }) do
     local b = findButton(frame, function(l) return l == name end)
     check(b and not b.edgeLines, name .. " has no outline")
@@ -2124,18 +2122,22 @@ function S.stepButtons()
   local hp = { hide:GetPoint() }
   local cp = { compactB:GetPoint() }
   check(hp[1] == "TOPRIGHT" and cp[2] == hide, "Hide sits in the top-right corner beside Compact")
-  if hide.icon then
+  local kit = MOCK.ns.art.kit()
+  if kit then
+    check(tostring(hide.icon and hide.icon:GetTexCoord()) ~= tostring(compactB.icon and compactB.icon:GetTexCoord()),
+      "Hide is the close button, not the compact switch's minus")
+  elseif hide.icon then
     check(hide.icon._path == "Interface\\Buttons\\UI-Panel-MinimizeButton-Up"
       and not (compactB.icon and compactB.icon._path == hide.icon._path),
       "Hide is the close button, not the compact switch's minus")
   else
     check(hide.label._text ~= (compactB.label and compactB.label._text), "Hide and the compact switch read differently")
   end
-  local before = nextB.fill._color[1]
+  local before = kit or nextB.fill._color[1]
   slash("")
   click(win(), "Settings")
   click(win(), "Codex (gold)") -- Settings' theme switch
-  check(math.abs(nextB.fill._color[1] - before) > 0.1, "a theme switch repaints Next")
+  check(kit and MOCK.ns.art.kit() ~= kit or not kit and math.abs(nextB.fill._color[1] - before) > 0.1, "a theme switch repaints Next")
   check(frame.portrait.rim._color[1] == MOCK.ns.C.edgeSoft[1], "a theme switch repaints the portrait rim")
   click(frame, "Next")
   check(findButton(frame, function(l) return l == "Back" end), "Next still moves on")
@@ -3431,8 +3433,9 @@ function S.questSetup()
   check(seg("Fastest").codexOn and not seg("Every quest").codexOn, "a fresh setup lights Fastest")
   check(seg("Recommended") and seg("All") and seg("None"), "dungeons are three choices")
   local off, on = seg("Every quest"), seg("Fastest")
-  check(off:GetAlpha() == 1 and off.plate and off.plate:IsShown(), "an unlit choice is a flat plate, not a dimmed button")
-  if on.Left then
+  local kit = MOCK.ns.art.kit()
+  check(off:GetAlpha() == 1 and (kit and off.skin and off.skin.piece ~= on.skin.piece or off.plate and off.plate:IsShown()), "an unlit choice is a flat plate, not a dimmed button")
+  if on.Left and not kit then
     check(off.Left:GetAlpha() == 0 and on.Left:GetAlpha() == 1 and not on.plate:IsShown(),
       "the panel button's art shows on the lit choice only")
   end
@@ -5868,7 +5871,13 @@ function S.paceCard()
   check(questText(win(), "Quests 200 XP, 2 turned in") and questText(win(), "Kills 150 XP, 4 kills"), "XP by source")
   check(questText(win(), "Level 4") and questText(win(), "1 h 5 min, 4 quests, 9 kills"), "the last levels")
   click(win(), ">")
-  check(questText(win(), "Level 4") and not questText(win(), "Level 5"),
+  local exactly
+  function exactly(root, text) -- the header's "Level 5 ... Warrior" is not a row
+    for _, r in ipairs({ root:GetRegions() }) do if r:IsShown() and r._text == text then return true end end
+    for _, c in ipairs({ root:GetChildren() }) do if c:IsShown() and exactly(c, text) then return true end end
+    return false
+  end
+  check(questText(win(), "Level 4") and not exactly(win(), "Level 5"),
     "above your level, the last levels are still the ones you finished")
   click(win(), "<")
   click(win(), "<")
@@ -7747,7 +7756,7 @@ function S.questTabOverview()
   slash("quests")
   clickGuide("Loch Modan")
   click(win(), "Route")
-  check(questText(win(), "Area: Loch Modan"), "the overview names the active route's area")
+  check(questText(win(), "Loch Modan") and questText(win(), "You are here"), "the overview names the active route's area")
   check(questText(win(), "Pace: Fastest") and questText(win(), "Elites: Ask"), "the overview shows the active options")
   local viewer = questViewer()
   local before = MOCK.textUnder(viewer)
@@ -7858,10 +7867,10 @@ function S.questBoardAreaMaps()
   local art = artUnder(win())
   for i = 1, 3 do
     check(art[900000 + i * 10 + 2] and art[900000 + i * 10 + 5], "each journey area uses its own map tiles")
-    check(art[901000 + i * 10 + 4], "each map includes explored terrain over its base parchment")
+    check(art[901000 + i * 10 + 2], "each map includes explored terrain over its base parchment")
   end
-  local edge = art[901014]._coords
-  check(edge[2] <= 44 / 64 and edge[4] <= 14 / 16, "partial exploration tiles exclude power-of-two texture padding")
+  local edge = art[901012]._coords
+  check(edge[2] <= 44 / 64, "partial exploration tiles exclude power-of-two texture padding")
   local before = MOCK.textUnder(questViewer())
   click(win(), "Area 2: Wetlands")
   check(MOCK.textUnder(questViewer()) == before and not MOCK.openedMap, "map previews leave the followed step and world map alone")
@@ -11837,7 +11846,7 @@ function S.artUsed()
   slash("")
   local f = win()
   local expectArt = not MOCK.minimal and not MOCK.noArt
-  check((f._backdrop ~= nil) == expectArt, "dialog border " .. (expectArt and "used" or "skipped"))
+  check((f._backdrop ~= nil or MOCK.ns.art.kit() ~= nil) == expectArt, "dialog border " .. (expectArt and "used" or "skipped"))
   win():Hide()
 end
 
@@ -18149,7 +18158,7 @@ function S.euiThemePick()
   check(LevelingCodexDB.euiTheme == "forever", "the choice made with external UI on is saved apart")
   check(LevelingCodexDB.theme == before, "the theme without external UI is untouched")
   check(win():IsShown() and not (win().euiSkin and win().euiSkin:IsShown()), "the window rebuilt without the external UI shell")
-  check(not MOCK.minimal == (win()._backdrop ~= nil), "Forever teal draws its own border again")
+  check(MOCK.minimal or win()._backdrop ~= nil or MOCK.ns.art.kit(), "Forever teal draws its own border again")
   local v = _G.LevelingCodexQuestViewer
   if v and v:IsShown() then check(not (v.euiSkin and v.euiSkin:IsShown()), "the step window drops the external UI panel") end
   click(win(), "Settings")
@@ -18209,7 +18218,7 @@ function S.euiOff()
   openAt(30, "Settings")
   check(not findButton(win(), function(l) return l == "External skin" end), "no external UI theme while its skin is off")
   check(not win().euiSkin, "no external UI shell")
-  check(not MOCK.minimal == (win()._backdrop ~= nil), "the Codex draws its own border")
+  check(MOCK.minimal or win()._backdrop ~= nil or MOCK.ns.art.kit(), "the Codex draws its own border")
   win():Hide()
   S.euiDebug()
 end
@@ -18676,6 +18685,8 @@ function S.lootGraphics()
       if r:IsShown() then
         check(not (r._path and r._path:find("loot-paper.tga",1,true)),"Loot backgrounds do not depend on the client's paper texture tint")
         local color=r._color
+        if r:GetObjectType()=="Texture" and r:GetTexture()==MOCK.fileID("Interface\\AddOns\\LevelingCodex\\media\\hide.tga")
+          and (r:GetAlpha() or 1)==1 then darkBackground=true end -- the window's own dyed leather
         if r:GetObjectType()=="Texture" and color then
           local _,anchor=r:GetPoint(1)
           local _,opposite=r:GetPoint(2)

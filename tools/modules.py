@@ -32,7 +32,7 @@ FEATURES = {
     "Auction": ("Auction Codex", "Auction AuctionTrade AuctionMarket AuctionShare RecipeData AuctionShop CraftProfit AuctionWorth AuctionCraft GoldFarmData GoldFarmSpots AuctionFarms FarmGuide AuctionPanel"),
     "Utilities": ("Helper Codex", "Tracking Vendor Mailbox BagSort"),
 }
-SHARED = set("Theme Perf Art SkinSupport QuestClient GuidePacks QuestFlightData Banner Window AddonAPI Gamepad GamepadNative Minimap TrainerGuide Options Init".split())
+SHARED = set("Theme Perf ArtAtlas Art SkinSupport QuestClient GuidePacks QuestFlightData Banner Window AddonAPI Gamepad GamepadNative Minimap TrainerGuide Options Init".split())
 # What each feature folder's notes say in the AddOns list (ASCII).
 NOTES = {
     "Leveling": "Talent paths, macros and trainer visits for every class, 10-60.",
@@ -46,7 +46,8 @@ NOTES = {
     "Utilities": "Sells junk, repairs, takes your mail, cleans up your bags and keeps gathering tracking on.",
 }
 ASSETS = {
-    None: ("journey-paper.tga", "journey-leather.tga", "journey-ornament.tga", "journey-corner.tga"),
+    None: ("journey-paper.tga", "journey-leather.tga", "journey-ornament.tga", "journey-corner.tga",
+           "kit-forever.tga", "kit-codex.tga", "hide.tga", "vellum.tga", "codex-head.ttf", "codex-title.ttf"),
     "QuestGuide": ("quest-arrow.tga",),
     "Auction": ("loot-ornament.tga",),
     "Loot": ("loot-paper.tga", "loot-stage.tga", "loot-ornament.tga", "loot-ribbon.tga"),

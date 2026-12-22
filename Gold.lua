@@ -123,11 +123,15 @@ local function render()
     U.T(f.pct .. "%", 14, y + 4, W - 28, "body", C.gold, "RIGHT")
     y = y + 30
     local bw = W - 28
-    U.rect(14, y, bw, 12, { 0.05, 0.05, 0.08, 0.9 })
-    local g = C.gold
-    ns.art.book.frame(U, 13, y - 1, bw + 2, 14, { g[1], g[2], g[3], 0.4 }, 3)
+    local g, kit = C.gold, ns.art.kit()
+    if kit then U.slice(12, y - 2, bw + 4, 16, "track", nil, nil, 0)
+    else
+      U.rect(14, y, bw, 12, { 0.05, 0.05, 0.08, 0.9 })
+      ns.art.book.frame(U, 13, y - 1, bw + 2, 14, { g[1], g[2], g[3], 0.4 }, 3)
+    end
     local fill = bw * f.pct / 100
     if fill >= 1 then U.rect(14, y, fill, 12, f.ready and { 0.3, 0.75, 0.35, 1 } or C.gold, nil, 1) end
+    if kit then K.gloss(U, 14, y, fill, 12) end
     for q = 1, 3 do U.rect(14 + math.floor(bw * q / 4), y, 1, 12, { 0, 0, 0, 0.5 }, "border", 2) end
     y = y + 20
     local line

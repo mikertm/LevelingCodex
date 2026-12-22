@@ -38,6 +38,15 @@ A.FILES = {
   questBook   = "Interface\\QuestFrame\\UI-QuestLog-BookIcon",
   findUp      = "Interface\\Minimap\\Tracking\\None",
   closeUp     = "Interface\\Buttons\\UI-Panel-MinimizeButton-Up",
+  -- the Codex's own art (tools/uiart.py): a sheet of pieces per theme, two tiles, two heading faces
+  kitForever  = "Interface\\AddOns\\LevelingCodex\\media\\kit-forever.tga",
+  kitCodex    = "Interface\\AddOns\\LevelingCodex\\media\\kit-codex.tga",
+  hide        = "Interface\\AddOns\\LevelingCodex\\media\\hide.tga",
+  vellum      = "Interface\\AddOns\\LevelingCodex\\media\\vellum.tga",
+}
+A.FONTS = {
+  head  = "Interface\\AddOns\\LevelingCodex\\media\\codex-head.ttf",
+  title = "Interface\\AddOns\\LevelingCodex\\media\\codex-title.ttf",
 }
 
 -- Does the client have this file? (cached; probed on a hidden texture)
@@ -78,6 +87,253 @@ function A.set(tex, role, coords)
 end
 
 ----------------------------------------------------------------------------
+-- The Codex's own pieces: brass, leather and vellum cut from one sheet (ArtAtlas.lua says where each
+-- sits, tools/uiart.py paints them), drawn as nine slices so corners keep their size at any width.
+----------------------------------------------------------------------------
+
+-- The theme's sheet, or nil: the external UI theme and a client without the file keep the older look.
+function A.kit()
+  if C.eui or not C.kit or not ns.artAtlas then return nil end
+  local path = A.FILES[C.kit]
+  if A.hasFile(path) and A.hasFile(A.FILES.hide) and A.hasFile(A.FILES.vellum) then return path end
+  return nil
+end
+
+-- A piece's texture coordinates on the sheet (left, right, top, bottom).
+function A.pieceCoords(name)
+  local p, n = ns.artAtlas[name], ns.artAtlasSize
+  return p[1] / n, (p[1] + p[3]) / n, p[2] / n, (p[2] + p[4]) / n
+end
+
+-- Put a whole piece (a stud, a seal, the compass) on one texture. Returns true if it was drawn.
+function A.setPiece(tex, name, color)
+  local file = A.kit()
+  if not file then return false end
+  tex:SetTexture(file)
+  tex:SetTexCoord(A.pieceCoords(name))
+  if color then tex:SetVertexColor(rgba(color)) else tex:SetVertexColor(1, 1, 1, 1) end
+  return true
+end
+
+-- The brass rim round a small square icon as one texture (a big one takes the nine slices, or its
+-- brass would grow with it). `size` = the icon's.
+A.RIM_WHOLE = 40
+function A.rimOver(size) -- how far the rim reaches past the icon
+  local p = ns.artAtlas.icon
+  return size * p[9] / (p[3] / ns.artAtlasScale - 2 * p[9])
+end
+function A.setRim(tex, icon, size)
+  local over = A.rimOver(size)
+  tex:ClearAllPoints()
+  tex:SetPoint("TOPLEFT", icon, "TOPLEFT", -over, over)
+  tex:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", over, -over)
+  return A.setPiece(tex, "icon")
+end
+
+-- One of the two tiles over a texture w x h units (a 512 px file covers 256 units).
+function A.setTile(tex, which, color, w, h)
+  tex:SetTexture(A.FILES[which], "REPEAT", "REPEAT")
+  tex:SetTexCoord(0, (w or 256) / 256, 0, (h or 256) / 256)
+  tex:SetVertexColor(rgba(color))
+end
+
+-- Nine textures drawing one piece. Two ways to lay them out: Fit(owner) follows a frame's edges, and
+-- Place(x, y, w, h) sits at an offset in the window's scrolling content.
+local Slice = {}
+Slice.__index = Slice
+
+function A.newSlice(parent, layer, sub)
+  return setmetatable({ parent = parent, layer = layer or "BACKGROUND", sub = sub or 0, tex = {}, shown = true }, Slice)
+end
+
+-- The nine cells in reading order: column and row (1 near edge, 2 middle, 3 far edge).
+local function cell(self, i)
+  local t = self.tex[i]
+  if not t then
+    t = self.parent:CreateTexture(nil, self.layer, nil, self.sub)
+    self.tex[i] = t
+  end
+  return t
+end
+
+function Slice:SetDrawLayer(layer, sub)
+  if self.layer == layer and self.sub == sub then return end
+  self.layer, self.sub = layer, sub
+  for _, t in pairs(self.tex) do t:SetDrawLayer(layer, sub) end
+end
+
+-- Which piece it shows; only the texture coordinates change when both pieces have the same margins.
+-- `three`: only its two ends and the middle, each the piece's full height (a tag or a bar no taller
+-- than it was painted: a long list of them is a third of the textures).
+function Slice:SetPiece(name, three)
+  three = three and true or false
+  if self.piece == name and self.three == three and self.version == ns.themeVersion then return end
+  local file = A.kit()
+  self.version = ns.themeVersion
+  if not file then self.piece = nil; self:Hide(); self.missing = true; return end
+  if self.missing then self.missing = nil; self:Show() end
+  self.piece, self.three = name, three
+  local p, n, k = ns.artAtlas[name], ns.artAtlasSize, ns.artAtlasScale
+  local l, r, tp, b = p[5] * k, p[6] * k, p[7] * k, p[8] * k
+  local xs = { p[1], p[1] + l, p[1] + p[3] - r, p[1] + p[3] }
+  local ys = { p[2], p[2] + tp, p[2] + p[4] - b, p[2] + p[4] }
+  if three then ys = { p[2], p[2], p[2] + p[4], p[2] + p[4] } end
+  for i = 1, 9 do
+    local c, row = (i - 1) % 3 + 1, math.floor((i - 1) / 3) + 1
+    local empty = xs[c + 1] <= xs[c] or ys[row + 1] <= ys[row] or (i == 5 and p[10])
+    if empty then
+      if self.tex[i] then self.tex[i]:Hide() end
+    else
+      local t = cell(self, i)
+      t:SetTexture(file)
+      t:SetTexCoord(xs[c] / n, xs[c + 1] / n, ys[row] / n, ys[row + 1] / n)
+      if self.color then t:SetVertexColor(rgba(self.color)) end
+      t:SetShown(self.shown)
+    end
+    self.empty = self.empty or {}
+    self.empty[i] = empty and true or false
+  end
+end
+
+function Slice:SetColor(c)
+  self.color = c
+  for i, t in pairs(self.tex) do if not self.empty[i] then t:SetVertexColor(rgba(c)) end end
+end
+
+function Slice:SetShown(on)
+  on = on and true or false
+  if self.shown == on and not on then return end
+  self.shown = on
+  for i, t in pairs(self.tex) do t:SetShown(on and not self.missing and not (self.empty and self.empty[i])) end
+end
+function Slice:Show() self:SetShown(true) end
+function Slice:Hide() self:SetShown(false) end
+function Slice:IsShown() return self.shown and not self.missing end
+function Slice:SetAlpha(a) for _, t in pairs(self.tex) do t:SetAlpha(a) end end
+function Slice:SetDesaturated(on) for _, t in pairs(self.tex) do if t.SetDesaturated then t:SetDesaturated(on) end end end
+function Slice:SetBlendMode(mode) for _, t in pairs(self.tex) do t:SetBlendMode(mode) end end
+function Slice:ClearAllPoints() end -- the pool clears points; Place sets every one it moves
+
+-- Follow a frame's edges. `scale` shrinks the margins (a card shorter than its corners).
+function Slice:Fit(owner, scale, x, y)
+  local p = ns.artAtlas[self.piece]
+  if not p then return self end
+  scale, x, y = scale or 1, x or 0, y or 0
+  local l, r, tp, b, out = p[5] * scale, p[6] * scale, p[7] * scale, p[8] * scale, p[9] * scale
+  if self.three then tp, b = 0, 0 end
+  local ex, ey = out + x, out + y
+  local function at(i, w, h, ...)
+    if self.empty[i] then return end
+    local t = cell(self, i)
+    t:ClearAllPoints()
+    if w then t:SetWidth(w) end
+    if h then t:SetHeight(h) end
+    for _, a in ipairs({ ... }) do t:SetPoint(a[1], owner, a[1], a[2], a[3]) end
+  end
+  at(1, l, tp, { "TOPLEFT", -ex, ey })
+  at(2, nil, tp, { "TOPLEFT", l - ex, ey }, { "TOPRIGHT", ex - r, ey })
+  at(3, r, tp, { "TOPRIGHT", ex, ey })
+  at(4, l, nil, { "TOPLEFT", -ex, ey - tp }, { "BOTTOMLEFT", -ex, b - ey })
+  at(5, nil, nil, { "TOPLEFT", l - ex, ey - tp }, { "BOTTOMRIGHT", ex - r, b - ey })
+  at(6, r, nil, { "TOPRIGHT", ex, ey - tp }, { "BOTTOMRIGHT", ex, b - ey })
+  at(7, l, b, { "BOTTOMLEFT", -ex, -ey })
+  at(8, nil, b, { "BOTTOMLEFT", l - ex, -ey }, { "BOTTOMRIGHT", ex - r, -ey })
+  at(9, r, b, { "BOTTOMRIGHT", ex, -ey })
+  return self
+end
+
+-- At (x, y, w, h) from `anchor`'s top left (y down); nothing moves when nothing changed.
+function Slice:Place(anchor, x, y, w, h, scale)
+  local p = ns.artAtlas[self.piece]
+  if not p then return self end
+  local q = self.at
+  if q and q[1] == x and q[2] == y and q[3] == w and q[4] == h and q[5] == self.piece and q[6] == scale and q[7] == self.three then return self end
+  if not q then q = {}; self.at = q end
+  q[1], q[2], q[3], q[4], q[5], q[6], q[7] = x, y, w, h, self.piece, scale, self.three
+  local k = scale or 1
+  local out = p[9] * k
+  x, y, w, h = x - out, y - out, w + 2 * out, h + 2 * out
+  local l, r, tp, b = p[5] * k, p[6] * k, p[7] * k, p[8] * k
+  local fx, fy = l + r > w and w / (l + r) or 1, tp + b > h and h / (tp + b) or 1
+  local f = math.min(fx, fy)
+  l, r, tp, b = l * f, r * f, tp * f, b * f
+  if self.three then tp, b = 0, 0 end
+  local xs, ys = { x, x + l, x + w - r, x + w }, { y, y + tp, y + h - b, y + h }
+  for i = 1, 9 do
+    if not self.empty[i] then
+      local c, row = (i - 1) % 3 + 1, math.floor((i - 1) / 3) + 1
+      local t = cell(self, i)
+      local tw, th = xs[c + 1] - xs[c], ys[row + 1] - ys[row]
+      t:ClearAllPoints()
+      t:SetPoint("TOPLEFT", anchor, "TOPLEFT", xs[c], -ys[row])
+      t:SetSize(math.max(0.01, tw), math.max(0.01, th))
+    end
+  end
+  return self
+end
+
+-- Dress a frame in a piece (kept on frame.codexSkins[key]; nil without the art, and hidden then).
+-- opts: key, layer, sub, scale, x, y (grow it), color, tile = the leather's tint under it (inset by
+-- `tileInset` units).
+function A.skin(frame, piece, opts)
+  opts = opts or {}
+  local key = opts.key or "main"
+  frame.codexSkins = frame.codexSkins or {}
+  local s = frame.codexSkins[key]
+  if not A.kit() then
+    if s then s:Hide(); if s.tile then s.tile:Hide() end end
+    return nil
+  end
+  if not s then
+    s = A.newSlice(frame, opts.layer or "BACKGROUND", opts.sub or -6)
+    frame.codexSkins[key] = s
+    if opts.tile then
+      local t = frame:CreateTexture(nil, opts.layer or "BACKGROUND", nil, (opts.sub or -6) - 1)
+      local i = opts.tileInset or 0
+      t:SetPoint("TOPLEFT", i, -i)
+      t:SetPoint("BOTTOMRIGHT", -i, i)
+      s.tile = t
+      local function size()
+        t:SetTexCoord(0, math.max(1, (tonumber(frame:GetWidth()) or 256) - 2 * i) / 256,
+          0, math.max(1, (tonumber(frame:GetHeight()) or 256) - 2 * i) / 256)
+      end
+      s.sizeTile = size
+      if frame.HookScript then pcall(frame.HookScript, frame, "OnSizeChanged", size) end
+    end
+  end
+  s:SetPiece(piece)
+  s:Fit(frame, opts.scale, opts.x, opts.y)
+  if opts.color then s:SetColor(opts.color) end
+  s:Show()
+  if s.tile then
+    A.setTile(s.tile, opts.tileArt or "hide", opts.tile)
+    s.tile.codexTile = 256
+    s.sizeTile()
+    s.tile:Show()
+  end
+  return s
+end
+
+-- The leather's tints: the binding, the page inside it, the small cards.
+function A.hideTint(kind)
+  local t = C.leather or C.bg
+  local k = kind == "cover" and 0.62 or kind == "note" and 0.70 or 1
+  return { t[1] * k, t[2] * k, t[3] * k, 1 }
+end
+
+-- The heading faces, where the player's language has its letters in them (nil = keep the game's font).
+local ownLetters
+function A.font(kind)
+  if C.eui or not C.kit then return nil end
+  if ownLetters == nil then
+    local loc = type(GetLocale) == "function" and GetLocale() or "enUS"
+    ownLetters = loc ~= "koKR" and loc ~= "zhCN" and loc ~= "zhTW" and A.kit() ~= nil
+  end
+  if not ownLetters or (kind == "title" and type(GetLocale) == "function" and GetLocale() == "ruRU") then return nil end
+  return A.FONTS[kind]
+end
+
+----------------------------------------------------------------------------
 -- Frames with Blizzard borders
 ----------------------------------------------------------------------------
 
@@ -109,7 +365,16 @@ function A.backdrop(f, kind, bg, edge)
   if eui() then
     if f.codexBackdrop and f.SetBackdrop then pcall(f.SetBackdrop, f, nil) end
     f.codexBackdrop = nil
+    A.skin(f, "frame")
     return false
+  end
+  -- the Codex's own binding: a brass rim over dark leather
+  if A.kit() then
+    if f.codexBackdrop and f.SetBackdrop then pcall(f.SetBackdrop, f, nil) end
+    f.codexBackdrop = nil
+    A.skin(f, "frame", { tile = A.hideTint("note"), tileInset = 3 })
+    note("backdrop " .. kind, "Codex")
+    return true
   end
   local b = BACKDROPS[kind]
   if not (b and f.SetBackdrop and A.hasFile(b.edgeFile) and A.hasFile(b.bgFile)) then
@@ -159,21 +424,23 @@ end
 function A.paintCard(h, fill)
   A.cardChrome(h)
   if h.blizz then
-    h:SetBackdropColor(rgba(fill or { 0.03, 0.03, 0.05, 0.94 }))
-    h:SetBackdropBorderColor(rgba(C.edge))
+    if h.SetBackdropColor and not A.kit() then
+      h:SetBackdropColor(rgba(fill or { 0.03, 0.03, 0.05, 0.94 }))
+      h:SetBackdropBorderColor(rgba(C.edge))
+    end
   else
     h.bg:SetColorTexture(rgba(C.bg))
     for _, e in ipairs(h.edges) do e:SetColorTexture(rgba(C.edge)) end
   end
   if h.glow then
-    h.glow:SetShown(not C.eui)
+    h.glow:SetShown(not C.eui and not A.kit())
     ns.fade(h.glow, "VERTICAL", C.glow[1], C.glow[2], C.glow[3], 0, 0.25)
   end
   if h.ring then
     if C.eui then h.ring:SetColorTexture(0, 0, 0, 1) else h.ring:SetColorTexture(0.72, 0.58, 0.3, 0.95) end
   end
   if h.label then
-    if C.eui then h.label:SetTextColor(rgba(C.accent)) else h.label:SetTextColor(1, 0.82, 0) end
+    if C.eui then h.label:SetTextColor(rgba(C.accent)) else h.label:SetTextColor(rgba(C.gold)) end
   end
 end
 
@@ -186,6 +453,24 @@ function A.header(parent, text, width)
     h:Hide()
     fs:SetPoint("TOP", 0, -6)
     fs:SetTextColor(1, 1, 1)
+  elseif A.kit() then
+    -- the brass title plate, engraved
+    h:Hide()
+    local plate = A.newSlice(parent, "ARTWORK", 0)
+    plate:SetPiece("plaque")
+    local holder = CreateFrame("Frame", nil, parent)
+    holder:SetSize(width or 320, 46)
+    holder:SetPoint("TOP", 0, 24)
+    plate.parent = holder
+    plate:Fit(holder)
+    h.plate, h.holder = plate, holder
+    fs = holder:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    fs:SetPoint("CENTER", holder, "CENTER", 0, 1)
+    fs.codexHead, fs.codexFace = 15, "title"
+    fs:SetFont(A.font("title") or ns.headFont(), 15, "")
+    fs:SetTextColor(rgba(C.titleInk))
+    fs:SetShadowOffset(1, -1)
+    holder:EnableMouse(false)
   elseif A.set(h, "header") then
     h:SetSize(width or 320, 64)
     h:SetPoint("TOP", 0, 12)
@@ -260,9 +545,65 @@ function A.flatButton(b)
   return b
 end
 
+-- The Codex's own button: tooled leather in a brass rim (hover lights it, a press sinks it); a lit one
+-- (a chosen option, a page's main action) is polished brass with dark ink. b.look = { up, over, down }.
+local LOOKS = {
+  hide  = { "btn", "btnOver", "btnDown" },
+  gold  = { "gold", "goldOver", "goldDown" },
+  slip  = { "slip", "slip", "slip" },
+  quiet = { "quiet", "quietOver", "quiet" },
+}
+local function paintState(b)
+  local look = LOOKS[b.codexLook or "hide"]
+  local i = b.codexHeld and 3 or b.codexOver and 2 or 1
+  b.skin:SetPiece(look[i])
+  local ink = b.codexInk
+  if ink then b.label:SetTextColor(rgba(ink)) end
+end
+function A.setLook(b, look, ink)
+  b.codexLook, b.codexInk = look, ink
+  paintState(b)
+end
+function A.kitButton(parent, w, h, label)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetSize(w or 100, h or 22)
+  b.skin = A.newSlice(b, "BACKGROUND", 0)
+  b.skin:SetPiece("btn")
+  b.skin:Fit(b)
+  b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  b.label:SetPoint("CENTER")
+  if b.SetFontString then pcall(b.SetFontString, b, b.label) end
+  b.SetLabel = function(self, s) self.label:SetText(s) end
+  b.SetText = b.SetLabel
+  b.GetText = function(self) return self.label:GetText() end
+  b.GetFontString = function(self) return self.label end
+  b.SetLook = function(self, on)
+    self.codexOver, self.codexHeld = nil, nil
+    if on then A.setLook(self, "gold", C.brassInk) else A.setLook(self, "hide", C.btnInk) end
+  end
+  b:SetScript("OnEnter", function(self) self.codexOver = true; paintState(self) end)
+  b:SetScript("OnLeave", function(self) self.codexOver, self.codexHeld = nil, nil; paintState(self) end)
+  b:SetScript("OnMouseDown", function(self)
+    if self.IsEnabled and not self:IsEnabled() then return end
+    self.codexHeld = true; paintState(self)
+  end)
+  b:SetScript("OnMouseUp", function(self) self.codexHeld = nil; paintState(self) end)
+  b:SetScript("OnDisable", function(self) self.skin:SetDesaturated(true); self.label:SetAlpha(0.45) end)
+  b:SetScript("OnEnable", function(self) self.skin:SetDesaturated(false); self.label:SetAlpha(1) end)
+  b:SetLook(false)
+  if label then b:SetLabel(label) end
+  return b
+end
+
 -- The red Blizzard panel button (the flat button in the external UI theme). SetLabel(text);
 -- SetLook(on) keeps a chosen option lit.
 function A.button(parent, w, h, themed)
+  if A.kit() then
+    note("panel button", "Codex")
+    local b = A.kitButton(parent, w, h)
+    hoverTips(b)
+    return b
+  end
   local ok, b = false, nil
   if not themed and not eui() then ok, b = pcall(CreateFrame, "Button", nil, parent, "UIPanelButtonTemplate") end
   if ok and b then
@@ -289,6 +630,25 @@ end
 -- SetLook(false): a flat dim plate (C.btnOff) with a soft grey label, so it never reads as a
 -- disabled button. Where the template has no Left/Middle/Right art to hide, unlit is dimmed.
 function A.segment(parent)
+  if A.kit() then
+    -- the Codex's own: a sunk leather label, and the chosen one a slip of vellum written in ink
+    local b = A.button(parent, 100, 24)
+    b.panelArt, b.goldEdges = {}, {}
+    b.SetLook = function(self, on)
+      self.codexOver, self.codexHeld = nil, nil
+      local paper = self.codexPaper -- on a sheet: the choices are slips in ink, the chosen one leather
+      self.skin:SetAlpha(paper and not on and 0.5 or 1)
+      if paper then
+        if on then A.setLook(self, "hide", C.btnInk) else A.setLook(self, "slip", C.slipInk) end
+        if self.label.SetShadowOffset then self.label:SetShadowOffset(on and 1 or 0, on and -1 or 0) end
+        return
+      end
+      if on then A.setLook(self, "slip", C.slipInk) else A.setLook(self, "quiet", C.light) end
+      if self.label.SetShadowOffset then self.label:SetShadowOffset(on and 0 or 1, on and 0 or -1) end
+    end
+    b:SetLook(false)
+    return b
+  end
   local b = A.button(parent, 100, 24)
   local base = b.SetLook
   b.panelArt = {}
@@ -373,7 +733,20 @@ function A.iconButton(parent, file, fallback)
     b.Repaint = function() end
     return b
   end
-  if A.hasFile(file) then
+  local stud = A.kit() and ((file == A.FILES.prevUp and "prev") or (file == A.FILES.nextUp and "next")
+    or (file == A.FILES.closeUp and "close") or (file == A.FILES.minusUp and "minus") or (file == A.FILES.plusUp and "plus"))
+  if stud then
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetSize(24, 24)
+    b.icon:SetPoint("CENTER")
+    A.setPiece(b.icon, stud)
+    b.codexStud = true
+  elseif A.hasFile(file) then
+    if A.kit() then
+      b.skin = A.newSlice(b, "BACKGROUND", 0)
+      b.skin:SetPiece("btn")
+      b.skin:Fit(b)
+    end
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetSize(18, 18)
     b.icon:SetPoint("CENTER")
@@ -387,8 +760,16 @@ function A.iconButton(parent, file, fallback)
   end
   local hl = b:CreateTexture(nil, "HIGHLIGHT")
   hl:SetAllPoints()
-  hl:SetColorTexture(1, 1, 1, 0.12)
+  if A.kit() then A.setPiece(hl, "glow", { 1, 0.9, 0.65, 0.35 }); hl:SetBlendMode("ADD")
+  else hl:SetColorTexture(1, 1, 1, 0.12) end
+  -- the plus and minus of a switch, the arrow: the art of the state it shows (a file role)
+  b.SetArt = function(self, role)
+    local piece = role == "plusUp" and "plus" or role == "minusUp" and "minus"
+    if self.codexStud and piece then A.setPiece(self.icon, piece)
+    elseif self.icon and A.hasFile(A.FILES[role]) then self.icon:SetTexture(A.FILES[role]) end
+  end
   b.Repaint = function(self)
+    if self.skin then self.skin:SetPiece("btn") end
     if self.bg then self.bg:SetColorTexture(rgba(C.btnOff)) end
     if self.label then self.label:SetTextColor(rgba(C.gold)) end
   end
@@ -399,6 +780,18 @@ end
 
 -- A raised face for the step window's Next step and its offers. SetLabel(text, arrow) can add a ">".
 function A.primaryButton(parent)
+  if A.kit() then
+    local b = A.kitButton(parent, 120, 24)
+    b.SetLabel = function(self, text, arrow) self.label:SetText(arrow and (text .. " >") or text) end
+    b.Repaint = function(self)
+      if not A.kit() then self.skin:SetPiece("gold") end
+      self:SetLook(true)
+      ns.skinSupport.fonts(self)
+    end
+    b:Repaint()
+    hoverTips(b)
+    return b
+  end
   local b = CreateFrame("Button", nil, parent)
   b:SetSize(120, 24)
   b.rim = b:CreateTexture(nil, "BACKGROUND")
@@ -450,6 +843,18 @@ function A.arrow(parent, dir)
       return b
     end
     b:Hide()
+  elseif A.kit() then
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(28, 28)
+    b.tex = b:CreateTexture(nil, "ARTWORK"); b.tex:SetAllPoints(); A.setPiece(b.tex, dir)
+    local glow = b:CreateTexture(nil, "HIGHLIGHT"); glow:SetAllPoints()
+    A.setPiece(glow, "glow", { 1, 0.9, 0.65, 0.4 }); glow:SetBlendMode("ADD")
+    b:SetScript("OnMouseDown", function(self) self.tex:SetVertexColor(0.7, 0.7, 0.7) end)
+    b:SetScript("OnMouseUp", function(self) self.tex:SetVertexColor(1, 1, 1) end)
+    b.codexLabel = dir == "prev" and "<" or ">"
+    note("page arrows", "Codex")
+    hoverTips(b)
+    return b
   elseif A.hasFile(up) and A.hasFile(down) then
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(28, 28)
@@ -471,10 +876,61 @@ function A.arrow(parent, dir)
   return b
 end
 
+-- The game's close button in the Codex's brass (it keeps the template's own click).
+function A.dressClose(b)
+  if not A.kit() or not b then return end
+  b:SetSize(26, 26)
+  for _, get in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture" }) do
+    local ok, t = ns.try(b[get], b)
+    if ok and type(t) == "table" and t.SetAlpha then t:SetAlpha(0) end
+  end
+  local t = b:CreateTexture(nil, "ARTWORK"); t:SetAllPoints(); A.setPiece(t, "close")
+  local glow = b:CreateTexture(nil, "HIGHLIGHT"); glow:SetAllPoints()
+  A.setPiece(glow, "glow", { 1, 0.9, 0.65, 0.45 }); glow:SetBlendMode("ADD")
+end
+
+-- A scroll frame's bar in the Codex's look: a groove in the leather, a brass thumb, no arrow art. Only
+-- the art changes; the template's bar and its scripts stay.
+function A.dressScroll(scroll)
+  if not A.kit() or type(scroll) ~= "table" then return end
+  local bar = scroll.ScrollBar
+  if type(bar) ~= "table" or not bar.CreateTexture then return end
+  local function clear(b)
+    for _, get in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture" }) do
+      local ok, t = ns.try(b[get], b)
+      if ok and type(t) == "table" and t.SetAlpha then t:SetAlpha(0) end
+    end
+  end
+  for _, key in ipairs({ "ScrollUpButton", "ScrollDownButton" }) do
+    if type(bar[key]) == "table" then clear(bar[key]) end
+  end
+  local groove = A.newSlice(bar, "BACKGROUND", 0)
+  groove:SetPiece("groove")
+  groove:Fit(bar)
+  local ok, thumb = ns.try(bar.GetThumbTexture, bar)
+  if ok and type(thumb) == "table" and thumb.SetTexture then
+    thumb:SetSize(14, 40)
+    A.setPiece(thumb, "thumb")
+  end
+end
+
 -- A check box with its label on the right (the whole label is clickable).
 function A.check(parent)
-  local ok, cb = pcall(CreateFrame, "CheckButton", nil, parent, "UICheckButtonTemplate")
-  if ok and cb then
+  local ok, cb = false, nil
+  if not A.kit() then ok, cb = pcall(CreateFrame, "CheckButton", nil, parent, "UICheckButtonTemplate") end
+  if A.kit() then
+    note("check box", "Codex")
+    cb = CreateFrame("CheckButton", nil, parent)
+    cb.box = cb:CreateTexture(nil, "BACKGROUND"); cb.box:SetAllPoints(); A.setPiece(cb.box, "checkOff")
+    cb.mark = cb:CreateTexture(nil, "ARTWORK"); cb.mark:SetAllPoints(); A.setPiece(cb.mark, "checkOn")
+    if cb.SetCheckedTexture then pcall(cb.SetCheckedTexture, cb, cb.mark) end
+    local hl = cb:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints()
+    A.setPiece(hl, "glow", { 1, 0.9, 0.65, 0.35 }); hl:SetBlendMode("ADD")
+    cb.SetLook = function(self, on)
+      if self.SetChecked then self:SetChecked(on and true or false) end
+      self.mark:SetShown(on and true or false)
+    end
+  elseif ok and cb then
     note("check box", "ok")
     for _, k in ipairs({ "text", "Text" }) do
       if type(cb[k]) == "table" and cb[k].SetText then cb[k]:SetText("") end
@@ -518,6 +974,22 @@ function A.dockedTab(parent, text)
   b.label:SetPoint("CENTER")
   b.label:SetText(text)
 
+  if A.kit() then
+    -- an index tab hanging from the page's foot: leather, the open one vellum pulled forward
+    b.skin = A.newSlice(b, "BACKGROUND", 0)
+    b.skin:SetPiece("tabOff")
+    b.skin:Fit(b)
+    local hl = b:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    A.setPiece(hl, "glow", { 1, 0.9, 0.65, 0.22 }); hl:SetBlendMode("ADD")
+    function b:SetSelected(on)
+      self.skin:SetPiece(on and "tabOn" or "tabOff")
+      self.skin:Fit(self, 1, 0, on and 1 or 0)
+      self.label:SetTextColor(rgba(on and C.slipInk or C.gold))
+      self.label:SetShadowOffset(on and 0 or 1, on and 0 or -1)
+    end
+    return b
+  end
   local bg = b:CreateTexture(nil, "BACKGROUND")
   bg:SetAllPoints()
   local line = b:CreateTexture(nil, "ARTWORK")
@@ -622,6 +1094,39 @@ local function disc(parent, layer, sub, size, r, g, b)
   return t, false
 end
 
+-- Your face in a brass medallion (the class icon where the client can't draw it): `size` across.
+function A.medallion(parent, size, token)
+  if not A.kit() then return A.portrait(parent, size, token) end
+  local holder = CreateFrame("Frame", nil, parent)
+  holder:SetSize(size, size)
+  local back = holder:CreateTexture(nil, "BACKGROUND")
+  back:SetSize(size * 0.70, size * 0.70); back:SetPoint("CENTER")
+  if A.hasFile(A.FILES.circle) then back:SetTexture(A.FILES.circle); back:SetVertexColor(0.05, 0.07, 0.08) else back:SetColorTexture(0.05, 0.07, 0.08) end
+  local icon = holder:CreateTexture(nil, "ARTWORK")
+  icon:SetSize(size * 0.68, size * 0.68); icon:SetPoint("CENTER")
+  holder.icon = icon
+  local coords = type(CLASS_ICON_TCOORDS) == "table" and CLASS_ICON_TCOORDS[string.upper(token or "WARRIOR")]
+  local function paint()
+    if type(SetPortraitTexture) == "function" and pcall(SetPortraitTexture, icon, "player") then
+      icon:SetTexCoord(0, 1, 0, 1)
+    elseif coords and A.hasFile(A.FILES.classCircles) then
+      icon:SetTexture(A.FILES.classCircles)
+      icon:SetTexCoord(coords[1] + 0.02, coords[2] - 0.02, coords[3] + 0.02, coords[4] - 0.02)
+    else
+      icon:SetSize(size * 0.5, size * 0.5)
+      ns.setIcon(icon, "classicon_" .. string.lower(token or "warrior"))
+      icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    end
+  end
+  holder.Paint = paint
+  paint()
+  local ring = holder:CreateTexture(nil, "OVERLAY")
+  ring:SetAllPoints()
+  A.setPiece(ring, "medallion")
+  note("portrait", "medallion")
+  return holder
+end
+
 function A.portrait(parent, size, token)
   token = string.upper(token or "WARRIOR")
   local holder = CreateFrame("Frame", nil, parent)
@@ -702,7 +1207,7 @@ do
       P.parch = { 0.92, 0.85, 0.7, 1 }
       ink, soft = { 0.22, 0.14, 0.07 }, { 0.43, 0.31, 0.18 }
       P.ink, P.inkSoft = ink, soft
-      P.gold = { 0.52, 0.33, 0.08, 1 }
+      P.gold = { 0.50, 0.28, 0.06, 1 }
       P.green = { 0.12, 0.42, 0.12 }
       P.accent = { 0.45, 0.2, 0.1, 1 }
     end
@@ -714,9 +1219,29 @@ do
   end
 
   -- The flourish under a heading, centred in w (a rule and a diamond without the art).
+  -- A whole piece at (x, y, w, h) in the page, tinted; flips = mirror it (corners). nil without the art.
+  local function piece(U, name, x, y, w, h, color, layer, sub, flipX, flipY)
+    if not A.kit() then return nil end
+    local t = U.rect(x, y, w, h, color or { 1, 1, 1, 1 }, layer, sub, "kit")
+    A.setPiece(t, name, color)
+    if flipX or flipY then
+      local l, r, tp, b = A.pieceCoords(name)
+      if flipX then l, r = r, l end
+      if flipY then tp, b = b, tp end
+      t:SetTexCoord(l, r, tp, b)
+    end
+    return t
+  end
+  A.piece = piece
+
   local function ornament(U, P, x, y, w)
     local ow = math.min(w, 340)
     local ink = P.ink or P.light
+    if A.kit() then
+      local rw = math.min(w, 250)
+      piece(U, "rule", x + (w - rw) / 2, y, rw, rw * 0.08, { ink[1], ink[2], ink[3], 0.75 }, nil, L_SHADE)
+      return math.ceil(rw * 0.08)
+    end
     local c = { ink[1], ink[2], ink[3], 0.7 }
     if art(U, "journey-ornament.tga", x + (w - ow) / 2, y, ow, math.floor(ow * 38 / 512), c, L_SHADE, false,
         { 0, 1, 0.2, 0.8 }) then
@@ -731,6 +1256,32 @@ do
   -- A sheet on its own or on one side of a spread.
   local function sheet(U, P, x, y, w, h, side)
     local parch = P.parch
+    if A.kit() then
+      -- the edges of the pages beneath it, along the outer side and the bottom
+      for i = side and 3 or 0, 1, -1 do
+        local shade = 0.62 - i * 0.09
+        local sx = side == "left" and (x - i * 2) or x
+        U.rect(sx, y + i, w + i * 2, h, { 0.86 * shade, 0.76 * shade, 0.58 * shade, 1 }, nil, L_STACK)
+      end
+      local t = U.rect(x, y, w, h, parch, nil, L_PAPER, "kitTile")
+      A.setTile(t, "vellum", C.vellum or { 1, 1, 1, 1 }, w, h)
+      if side then
+        local shade = U.rect(side == "left" and (x + w - 40) or x, y, 40, h, { 1, 1, 1, 1 }, nil, L_FIBRE, "fade")
+        if side == "left" then ns.fade(shade, "HORIZONTAL", 0.12, 0.06, 0.02, 0, 0.42)
+        else ns.fade(shade, "HORIZONTAL", 0.12, 0.06, 0.02, 0.46, 0) end
+      end
+      U.slice(x, y, w, h, "page", nil, nil, L_SHADE, h < 70 and math.max(0.45, h / 100) or 1)
+      if w >= 220 and h >= 240 then
+        local ink = P.ink or P.light
+        local c = { ink[1], ink[2], ink[3], 0.42 }
+        local s = 34
+        piece(U, "corner", x + 5, y + 5, s, s, c, nil, L_SHADE + 1)
+        piece(U, "corner", x + w - 5 - s, y + 5, s, s, c, nil, L_SHADE + 1, true)
+        piece(U, "corner", x + 5, y + h - 5 - s, s, s, c, nil, L_SHADE + 1, false, true)
+        piece(U, "corner", x + w - 5 - s, y + h - 5 - s, s, s, c, nil, L_SHADE + 1, true, true)
+      end
+      return
+    end
     -- the edges of the pages beneath it, along the outer side and the bottom
     for i = 3, 1, -1 do
       local shade = 0.86 - i * 0.07
@@ -758,6 +1309,13 @@ do
 
   -- The cover under the text and paper.
   local function leather(U, C, x, y, w, h)
+    if A.kit() then
+      -- the window's page is bound in leather itself (Window.lua); a view of its own lays its own
+      if U.boundPage then return end
+      local t = U.rect(x, y, w, h, C.bg, nil, L_LEATHER, "kitTile")
+      A.setTile(t, "hide", A.hideTint(), w, h)
+      return
+    end
     local base = C.bg or C.panel
     local hide = { math.min(1, base[1] * 1.6 + 0.04), math.min(1, base[2] * 1.4 + 0.03), math.min(1, base[3] * 1.3 + 0.02), 1 }
     U.rect(x, y, w, h, hide, nil, L_LEATHER)
@@ -777,6 +1335,7 @@ do
   end
 
   A.book = { art = art, frame = frame, palette = palette, ornament = ornament, sheet = sheet, leather = leather, gutter = gutter,
+    piece = piece,
     paperLayer = L_PAPER, fibreLayer = L_FIBRE }
 end
 
@@ -797,6 +1356,21 @@ do
     local c = C()
     if not K.on() or w < 24 or h < 16 then return U.box(x, y, w, h, fill, edge) end
     edge = edge or c.edge
+    if A.kit() then
+      if fill == c.parch then
+        B.sheet(U, { parch = c.parch, ink = c.ink or c.light }, x, y, w, h)
+      elseif w >= 60 and h >= 56 then
+        U.slice(x, y, w, h, "card", nil, nil, L_PANEL)
+      else
+        U.slice(x, y, w, h, "slot", nil, nil, L_PANEL)
+      end
+      if fill and fill == c.btnOn then K.chosen(U, x, y, w, h); return end
+      -- a card that asks for its own edge colour (a rarity, a state) gets a thin line of it inside
+      if fill ~= c.parch and edge ~= c.edge and edge ~= c.edgeSoft then
+        B.frame(U, x + 2, y + 2, w - 4, h - 4, { edge[1], edge[2], edge[3], 0.55 }, -7)
+      end
+      return
+    end
     if fill == c.parch then
       B.sheet(U, { parch = c.parch, ink = c.ink or c.light }, x, y, w, h)
       local g = c.parchGlow or c.accent
@@ -817,13 +1391,30 @@ do
     end
   end
 
+  -- The row or card you picked: lamplight from its left edge and a brass line round it.
+  function K.chosen(U, x, y, w, h)
+    local g = C().gold
+    local wash = U.rect(x + 1, y + 1, w - 2, h - 2, { 1, 1, 1, 1 }, nil, 0, "fade")
+    ns.fade(wash, "HORIZONTAL", g[1], g[2] * 0.92, g[3] * 0.8, 0.34, 0.06)
+    B.frame(U, x, y, w, h, { g[1], g[2], g[3], 0.75 }, 1)
+  end
+
+  -- Light along the top of a flat bar and shade along its foot, so it reads as a filled groove.
+  function K.gloss(U, x, y, w, h)
+    if not A.kit() or w < 2 then return end
+    local top = U.rect(x, y, w, h / 2, { 1, 1, 1, 1 }, "border", 2, "fade")
+    ns.fade(top, "VERTICAL", 1, 1, 1, 0.02, 0.30)
+    local foot = U.rect(x, y + h / 2, w, h / 2, { 1, 1, 1, 1 }, "border", 2, "fade")
+    ns.fade(foot, "VERTICAL", 0, 0, 0, 0.42, 0.02)
+  end
+
   -- A view of U shifted by (x, y) with its own width: cards are K.box, sectionTitle has the gold diamond.
   function K.view(U, x, y, width)
     local out = {}
     for key, value in pairs(U) do out[key] = value end
     out.W = width
     out.T = function(s, a, b, ...) return U.T(s, x + a, y + b, ...) end
-    for _, key in ipairs({ "rect", "plate", "hit", "segments" }) do
+    for _, key in ipairs({ "rect", "plate", "hit", "segments", "slice" }) do
       local method = U[key]
       if method then out[key] = function(a, b, ...) return method(x + a, y + b, ...) end end
     end
@@ -839,6 +1430,11 @@ do
     out.goldRuleAt = function(b) U.rect(x, y + b, width, 1, ns.C.edgeSoft, "border") end
     out.sectionTitle = function(s, b, note)
       local c = C()
+      if A.kit() then
+        local used = K.heading(U, ns.plain(s), x, y + b, width)
+        if note then used = used + U.T(note, x, y + b + used - 4, width, "small", c.dim) + 4 end
+        return used
+      end
       local h = U.T(ns.plain(s), x, y + b, width, "head", c.gold)
       if note then h = h + U.T(note, x, y + b + h + 4, width, "small", c.dim) + 4 end
       local gold = c.gold
@@ -854,6 +1450,15 @@ do
   function K.badge(U, text, x, y, w, color, paper)
     local c = C()
     color = color or c.accent
+    if A.kit() then
+      if paper then U.slice(x, y, w, 20, "slip", nil, "border", 0)
+      else
+        U.rect(x + 2, y + 2, w - 4, 16, { 0.02, 0.05, 0.06, 0.72 }, "border", -1)
+        U.slice(x, y, w, 20, "pill", { color[1], color[2], color[3], 0.9 }, "border", 0)
+      end
+      U.T(text, x + 4, y + 4, w - 8, "small", paper and c.slipInk or color, "CENTER")
+      return
+    end
     local edge = paper and c.btnOn or color
     U.rect(x, y, w, 20, paper and c.btnOn or c.panel, "border")
     U.rect(x, y, w, 1, edge, "border", 1)
@@ -863,10 +1468,36 @@ do
     U.T(text, x + 4, y + 4, w - 8, "small", paper and c.btnOnInk or color, "CENTER")
   end
 
+  -- A section's heading on leather: the title, a fine rule under it closed by a diamond. Returns the space
+  -- it takes.
+  function K.heading(U, text, x, y, w, sub)
+    local c = C()
+    local g = c.gold
+    local h = U.T(text, x, y, w, "head", g)
+    if sub then U.T(sub, x, y + 5, w, "small", c.dim, "RIGHT") end
+    if A.kit() then
+      local line = U.rect(x + 9, y + h + 5, w - 9, 1, { 1, 1, 1, 1 }, "border", nil, "fade")
+      ns.fade(line, "HORIZONTAL", g[1], g[2], g[3], 0.75, 0.05)
+      local dark = U.rect(x + 9, y + h + 6, w - 9, 1, { 1, 1, 1, 1 }, "border", nil, "fade")
+      ns.fade(dark, "HORIZONTAL", 0, 0, 0, 0.6, 0)
+      B.piece(U, "gem", x - 2, y + h, 11, 11, { g[1], g[2], g[3], 1 }, "border", 1)
+      return h + 16
+    end
+    U.rect(x + 12, y + h + 6, w - 12, 1, { g[1], g[2], g[3], 0.3 }, "border")
+    local gem = U.rect(x + 1, y + h + 3, 6, 6, { g[1], g[2], g[3], 0.8 }, "border", 1, "gem")
+    if gem.SetRotation then gem:SetRotation(math.rad(45)) end
+    return h + 16
+  end
+
   -- A status tag: a soft wash of its colour, a thin edge and the word centred.
-  function K.pill(U, text, x, y, w, color, h)
+  function K.pill(U, text, x, y, w, color, h, paper)
     color, h = color or C().dim, h or 18
+    if paper and A.kit() then color = { color[1] * 0.62, color[2] * 0.62, color[3] * 0.62 } end -- ink, not light
     local r, g, b = color[1], color[2], color[3]
+    if A.kit() then
+      U.slice(x, y, w, h, "pill", { r, g, b, 0.85 }, "border", 0)
+      return U.T(text, x + 3, y + math.floor((h - 10) / 2), w - 6, "small", color, "CENTER")
+    end
     U.rect(x, y, w, h, { r, g, b, 0.16 }, "border")
     local edge = { r, g, b, 0.55 }
     U.rect(x, y, w, 1, edge, "border", 1)
@@ -887,10 +1518,27 @@ do
     return texture
   end
 
+  -- The heads and marks of a page's frame: a count on a small stud.
+  function K.count(U, n, x, y, color)
+    if A.kit() then
+      B.piece(U, "disc", x - 3, y - 3, 21, 21, nil, "border", 5)
+      U.T(n, x - 3, y + 2, 21, "small", color or C().gold, "CENTER")
+      return true
+    end
+  end
+
   -- An icon in a small gold frame, the same seal on every list.
   function K.seal(U, file, x, y, size)
     if not file then return end
     local gold = C().gold
+    if A.kit() then
+      local t = K.glyph(U, file, x, y, size)
+      if size < A.RIM_WHOLE then
+        local over = A.rimOver(size)
+        B.piece(U, "icon", x - over, y - over, size + 2 * over, size + 2 * over, nil, "border", 4)
+      else U.slice(x, y, size, size, "icon", nil, "border", 4, 1) end
+      return t
+    end
     U.rect(x - 3, y - 3, size + 6, size + 6, { 0, 0, 0, 0.35 }, "border")
     B.frame(U, x - 3, y - 3, size + 6, size + 6, { gold[1], gold[2], gold[3], 0.55 }, 2)
     return K.glyph(U, file, x, y, size)
@@ -901,6 +1549,14 @@ do
   function K.bar(U, x, y, w, done, total, color, h)
     local c = C()
     h = h or 4
+    if A.kit() then
+      if h < 7 then y, h = y - math.floor((7 - h) / 2), 7 end
+      U.slice(x, y, w, h, "track", nil, nil, 1)
+      if total and total > 0 and done > 0 then
+        U.slice(x, y, math.max(h, w * math.min(1, done / total)), h, "fill", done >= total and c.green or color or c.accent, nil, 2)
+      end
+      return
+    end
     U.rect(x, y, w, h, K.BAR_TRACK)
     if total and total > 0 and done > 0 then
       U.rect(x, y, math.max(2, w * math.min(1, done / total)), h, done >= total and c.green or color or c.accent)
@@ -922,6 +1578,19 @@ do
     local line = { gold[1], gold[2], gold[3], 0.35 }
     local ow = math.min(220, W - 40)
     local oh = math.floor(ow * 38 / 512 * 0.6)
+    if A.kit() then
+      local rw = math.min(250, W - 40)
+      local ry = rule + 2
+      B.piece(U, "rule", (W - rw) / 2, ry - rw * 0.04, rw, rw * 0.08, { gold[1], gold[2], gold[3], 0.95 }, nil, -3)
+      local side = (W - rw) / 2 + 2
+      if side > 10 then
+        local a = U.rect(0, ry, side, 1, { 1, 1, 1, 1 }, "border", nil, "fade")
+        ns.fade(a, "HORIZONTAL", gold[1], gold[2], gold[3], 0.05, 0.55)
+        local b = U.rect(W - side, ry, side, 1, { 1, 1, 1, 1 }, "border", nil, "fade")
+        ns.fade(b, "HORIZONTAL", gold[1], gold[2], gold[3], 0.55, 0.05)
+      end
+      return ry + 14
+    end
     if K.on() and B.art(U, "journey-ornament.tga", (W - ow) / 2, rule - math.floor(oh / 2), ow, oh,
         { gold[1], gold[2], gold[3], 0.9 }, -3, false, { 0, 1, 0.2, 0.8 }) then
       U.rect(0, rule, (W - ow) / 2 + 6, 1, line, "border")
@@ -938,6 +1607,11 @@ do
   function K.label(U, text, x, y, w, color)
     local c = C()
     local gold = color or c.gold
+    if A.kit() then
+      B.piece(U, "gem", x - 1, y + 1, 10, 10, { gold[1], gold[2], gold[3], 1 }, "border", 1)
+      U.T(text, x + 13, y, w - 13, "label", gold)
+      return 18
+    end
     local gem = U.rect(x + 1, y + 3, 6, 6, { gold[1], gold[2], gold[3], 0.85 }, "border", 1, "gem")
     if gem.SetRotation then gem:SetRotation(math.rad(45)) end
     U.T(text, x + 13, y, w - 13, "label", gold)
@@ -963,7 +1637,10 @@ do
     local c = C()
     local gold = c.gold
     local RW = width or K.RAIL_W
-    if K.on() then
+    local own = A.kit()
+    if own then
+      U.slice(0, 0, RW, height, "card", nil, nil, L_PANEL)
+    elseif K.on() then
       U.rect(0, 0, RW, height, { 0, 0, 0, 0.38 }, nil, L_PANEL)
       B.frame(U, 3, 3, RW - 6, height - 6, { gold[1], gold[2], gold[3], 0.3 }, -6)
       B.frame(U, 6, 6, RW - 12, height - 12, { gold[1], gold[2], gold[3], 0.12 }, -6)
@@ -973,30 +1650,40 @@ do
       U.rect(RW, 0, 1, height, c.edgeSoft, "border")
     end
     U.T(title, 8, 10, RW - 16, "label", gold, "CENTER")
-    local gem = U.rect(RW / 2 - 3, 25, 6, 6, { gold[1], gold[2], gold[3], 0.8 }, "border", 1, "gem")
-    if gem.SetRotation then gem:SetRotation(math.rad(45)) end
+    if own then
+      B.piece(U, "gem", RW / 2 - 5, 24, 10, 10, { gold[1], gold[2], gold[3], 1 }, "border", 1)
+    else
+      local gem = U.rect(RW / 2 - 3, 25, 6, 6, { gold[1], gold[2], gold[3], 0.8 }, "border", 1, "gem")
+      if gem.SetRotation then gem:SetRotation(math.rad(45)) end
+    end
     local bottom = 35
     local lw = RW - 38
     for i, entry in ipairs(entries) do
       local y = 35 + (i - 1) * 42
       bottom = y + 38
       local on = active == entry[1]
-      if on then
+      local lit = own and c.slipInk or c.btnOnInk
+      if on and own then
+        U.slice(-3, y, RW + 9, 36, "ribbon", nil, "border", 0)
+      elseif on then
         U.rect(4, y, RW - 8, 36, c.btnOn, "border")
-        U.rect(4, y, 3, 36, c.accent, "border", 1)
+        U.rect(4, y, 3, 36, c.gold, "border", 1)
       end
-      K.glyph(U, entry[3], 10, y + 10, 16)
+      if own then K.seal(U, entry[3], 9, y + 9, 18) else K.glyph(U, entry[3], 10, y + 10, 16) end
       local function line(text, ty, color)
         local _, fs = U.T(text, 32, ty, lw, "small", color)
         if fs and fs.SetWordWrap then fs:SetWordWrap(false) end
       end
       if entry[8] then
-        line(entry[2], y + 5, on and c.btnOnInk or c.light)
-        line(entry[8], y + 19, on and c.btnOnInk or c.dim)
+        line(entry[2], y + 5, on and lit or c.light)
+        line(entry[8], y + 19, on and lit or c.dim)
       else
-        line(entry[2], y + 11, on and c.btnOnInk or c.light)
+        line(entry[2], y + 11, on and lit or c.light)
       end
       local n = entry[6]
+      if n and n ~= 0 and n ~= "" and K.count(U, type(n) == "number" and (n > 9 and "9+" or tostring(n)) or n, 19, y + 1, entry[7]) then
+        n = nil
+      end
       if n and n ~= 0 and n ~= "" then
         local t = U.rect(19, y + 2, 15, 15, entry[7] or c.accent, "border", 2, "questDisc")
         local file = A.FILES.circle

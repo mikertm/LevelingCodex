@@ -17,7 +17,8 @@ local BANDS = { { 1, 11, "LEVELS 1-12: STARTING ZONES" }, { 12, 19, "LEVELS 12-2
 
 -- Text accompanies every colour: plans, previews and the guide being followed are different states.
 -- The page kit (Art.lua, shared with the Professions tab) draws badges, tags, seals, bars and headers.
-local K = ns.art.book.kit
+local Book = ns.art.book
+local K = Book.kit
 local function badge(text, x, y, w, color, paper) return K.badge(U, text, x, y, w, color, paper) end
 local function pill(text, x, y, w, color, h) return K.pill(U, text, x, y, w, color, h) end
 
@@ -58,7 +59,6 @@ local function emptyState(y, title, text, file)
 end
 
 -- A thin progress bar on the dark track: green once full.
-local BAR_TRACK = K.BAR_TRACK
 local function progressBar(x, y, w, done, total, color) K.bar(U, x, y, w, done, total, color) end
 
 -- Use the client's map layer, assembled in the same row-major order as its
@@ -130,6 +130,11 @@ local function areaThumbnail(map, x, y, w, h, selected)
   U.rect(x, y, w, h, C.parch, "border", -4)
   if not mapPreview(map, x + 2, y + 2, w - 4, h - 4) then
     U.T("Map unavailable", x + 5, y + 10, w - 10, "small", C.ink, "CENTER")
+  end
+  if ns.art.kit() then
+    U.slice(x, y, w, h, "icon", not selected and { 0.72, 0.68, 0.62, 1 } or nil, "border", 4, 1)
+    if selected then Book.frame(U, x - 2, y - 2, w + 4, h + 4, { C.gold[1], C.gold[2], C.gold[3], 0.9 }, -1) end
+    return
   end
   local edge, n = selected and C.accent or C.edgeSoft, selected and 2 or 1
   U.rect(x, y, w, n, edge, "border", -1)
@@ -249,8 +254,7 @@ local function stepCard(row, y)
   y = y + math.max(heading, section) + 2
   if bar then
     -- a thin bar under the heading row: how far into this guide you are
-    U.rect(16, y + 2, W - 32, 3, C.edgeSoft)
-    if passed > 0 then U.rect(16, y + 2, math.max(1, math.floor((W - 32) * passed / total)), 3, C.accent) end
+    K.bar(U, 16, y + 2, W - 32, passed, total, C.accent, 3)
   end
   y = y + 10
   local labelText = ns.questKindStyle(ns.questStepKind(row.step), row.step).label
@@ -520,8 +524,7 @@ local function renderActive(y)
   if max and max > 0 then
     -- how full the log is: orange with two slots or fewer left
     local tight = count >= max - 2
-    U.rect(0, y, W, 4, BAR_TRACK)
-    if count > 0 then U.rect(0, y, math.max(2, W * math.min(1, count / max)), 4, tight and WARN or C.accent) end
+    K.bar(U, 0, y, W, math.min(count, max - 0.01), max, tight and WARN or C.accent, 4)
     y = y + 8 + U.T(tight and ("Your log is nearly full: " .. math.max(0, max - count) .. " slots left.")
       or (max - count .. " free slots in your log."), 0, y + 8, W, "small", tight and WARN or C.dim) + 8
   end
@@ -539,7 +542,7 @@ local function renderActive(y)
     local h = 44
     U.rect(0, y, W, h, (pinned[id] or i % 2 == 0) and C.panel or C.wash)
     U.rect(0, y + h - 1, W, 1, C.edgeSoft, "border")
-    if pinned[id] or not open then U.rect(0, y, 3, h, not open and C.green or C.accent, "border", 1) end
+    if pinned[id] or not open then U.rect(0, y, 3, h, not open and C.green or C.gold, "border", 1) end
     glyph("Interface\\GossipFrame\\" .. (open and "AvailableQuestIcon" or "ActiveQuestIcon"), 10, y + 13, 16)
     local level = tonumber(entry.level)
     if level and level > 0 then U.T(tostring(level), 30, y + 7, 26, "small", levelInk(level), "CENTER") end
@@ -824,7 +827,6 @@ local rootUI = U
 -- The Quests tab is bound like the Journey: leather under everything, cards as tooled dark panels or
 -- sheets of the Journey's paper with its corners, drawn as textures (a card frame would sit under the
 -- leather). external UI keeps its own cards.
-local Book = ns.art.book
 local L_PANEL = -2
 local bookOn = K.on
 local function bookBox(x, y, w, h, fill, edge) return K.box(rootUI, x, y, w, h, fill, edge) end
@@ -889,6 +891,17 @@ local function disc(x, y, size, color)
 end
 
 local function meter(x, y, value)
+  if ns.art.kit() then
+    -- a ring of brass studs, lit as the chapter fills
+    for i = 1, 24 do
+      local a = (i / 24) * math.pi * 2 - math.pi / 2
+      local lit = i <= value * 24
+      Book.piece(U, "gem", x + math.cos(a) * 24 - 4, y + math.sin(a) * 24 - 4, 8, 8,
+        lit and { C.gold[1], C.gold[2], C.gold[3], 1 } or { 0.42, 0.38, 0.3, 0.55 }, "border", 2)
+    end
+    U.T(math.floor(value * 100) .. "%", x - 20, y - 7, 40, "small", C.light, "CENTER")
+    return
+  end
   for i = 1, 24 do
     local a = (i / 24) * math.pi * 2 - math.pi / 2
     disc(x + math.cos(a) * 23 - 2, y + math.sin(a) * 23 - 2, 4, i <= value * 24 and C.accent or C.edgeSoft)
@@ -975,7 +988,7 @@ local function specialSteps(rows, section, y, preview)
       h = math.max(h, 36)
       U.rect(0, y, W, h, (lit or count % 2 == 0) and C.panel or C.wash)
       U.rect(0, y + h - 1, W, 1, C.edgeSoft, "border")
-      U.rect(0, y, 3, h, lit and C.accent or { style.color[1], style.color[2], style.color[3], 0.55 }, "border", 1)
+      U.rect(0, y, 3, h, lit and C.gold or { style.color[1], style.color[2], style.color[3], 0.55 }, "border", 1)
       seal(ns.questIcon(step), 10, y + 10, 14)
       U.hit(0, y, W, h, title, status, function()
         if not preview then openStep(row); return end
@@ -1061,7 +1074,8 @@ local function journey(rows, selected, current)
   local leg = legs[chosen]
   local passed, total = Q.stepProgress(selected)
   local top = header("YOUR ADVENTURE", "Where to next?", nil, nil, total > 0 and passed == total and "Complete" or "Following")
-  local height = 156
+  local own = ns.art.kit()
+  local height = own and 172 or 156
   U.box(0, top, W, height, C.panel, C.edgeSoft)
   lineText(selected.title, 14, top + 10, W - 92, "head", C.light)
   U.T("Levels " .. selected.levels[1] .. "-" .. selected.levels[2] .. "  |  " .. passed .. " / " .. total .. " steps passed",
@@ -1069,21 +1083,33 @@ local function journey(rows, selected, current)
   meter(W - 38, top + 32, total > 0 and passed / total or 0)
   local areaPage = board.areaPage or math.floor((chosen - 1) / 3)
   areaPage = math.max(0, math.min(areaPage, math.max(0, math.ceil(#legs / 3) - 1)))
-  if areaPage > 0 then U.btn("<", 14, top + 55, 24, function() board.areaPage = areaPage - 1; U.refresh() end).codexLabel = "Previous areas page" end
-  if (areaPage + 1) * 3 < #legs then U.btn(">", W - 38, top + 55, 24, function() board.areaPage = areaPage + 1; U.refresh() end).codexLabel = "Next areas page" end
-  local cell = (W - 28) / 3
-  U.rect(14 + cell / 2, top + 91, cell * 2, 2, C.edgeSoft)
+  if areaPage > 0 then U.btn("<", own and W - 122 or 14, own and top + 20 or top + 55, 24, function() board.areaPage = areaPage - 1; U.refresh() end).codexLabel = "Previous areas page" end
+  if (areaPage + 1) * 3 < #legs then U.btn(">", own and W - 92 or W - 38, own and top + 20 or top + 55, 24, function() board.areaPage = areaPage + 1; U.refresh() end).codexLabel = "Next areas page" end
+  local cell = (W - 28) / (own and math.max(2, math.min(3, #legs)) or 3)
+  if own then
+    -- the road from land to land, in brass studs
+    for i = 1, math.min(3, #legs) - 1 do
+      local x = 14 + i * cell
+      for d = -2, 2 do
+        local s = d == 0 and 9 or 5
+        Book.piece(U, "gem", x + d * 8 - s / 2, top + 95 - s / 2, s, s, { C.gold[1], C.gold[2], C.gold[3], legs[areaPage * 3 + i + 1] and 0.9 or 0.25 }, "border", 1)
+      end
+    end
+  else
+    U.rect(14 + cell / 2, top + 91, cell * 2, 2, C.edgeSoft)
+  end
   for slot = 1, 3 do
     local index = areaPage * 3 + slot
     local area = legs[index]
     if area then
       local cx = 14 + (slot - 0.5) * cell
-      areaThumbnail(area.map, cx - 39, top + 68, 78, 48, index == chosen)
-      lineText(area.name, cx - cell / 2 + 4, top + 120, cell - 8, "small", index == chosen and C.gold or C.light, "CENTER")
+      if own then areaThumbnail(area.map, cx - cell / 2 + 26, top + 62, cell - 52, 68, index == chosen)
+      else areaThumbnail(area.map, cx - 39, top + 68, 78, 48, index == chosen) end
+      lineText(area.name, cx - cell / 2 + 4, top + (own and 135 or 120), cell - 8, "small", index == chosen and C.gold or C.light, "CENTER")
       U.T(index == activeLeg and "You are here" or index == chosen and "Previewing"
         or activeLeg and index < activeLeg and "Earlier" or activeLeg and index == activeLeg + 1 and "Next" or "Later",
-        cx - cell / 2, top + 137, cell, "small", C.dim, "CENTER")
-      U.hit(cx - 46, top + 68, 92, 86, area.name, "Preview this area's quests without changing your followed step.", function()
+        cx - cell / 2, top + (own and 150 or 137), cell, "small", C.dim, "CENTER")
+      U.hit(own and cx - cell / 2 + 22 or cx - 46, top + (own and 60 or 68), own and cell - 44 or 92, own and 106 or 86, area.name, "Preview this area's quests without changing your followed step.", function()
         board.leg, board.stepPage = index, 1; U.refresh()
       end, "Area " .. index .. ": " .. area.name)
     end
@@ -1114,22 +1140,28 @@ local function journey(rows, selected, current)
     U.T("This route is complete.", 14, y + 18, left - 28, "head", C.ink)
     U.box(0, y, left, 150, C.parch, C.edge)
   end
-  lineText("Area: " .. (leg and leg.name or areaName(selected.zone, selected)), left + 14, y + 4, W - left - 14, "small", C.dim)
-  U.T("COMING UP", left + 14, y + 25, W - left - 14, "label", C.gold)
+  local rx = left + (own and 22 or 14)
+  if own then
+    K.label(U, "COMING UP", rx, y + 12, W - rx - 12)
+    lineText(leg and leg.name or areaName(selected.zone, selected), rx, y + 29, W - rx - 12, "small", C.dim)
+  else
+    lineText("Area: " .. (leg and leg.name or areaName(selected.zone, selected)), left + 14, y + 4, W - left - 14, "small", C.dim)
+    U.T("COMING UP", left + 14, y + 25, W - left - 14, "label", C.gold)
+  end
   local _, viewport = U.canvasSize()
   local limit = math.max(2, math.min(6, math.floor((viewport - 438) / 26) + 2))
   local nextY, count, seen = y + 48, 0, not row
   for _, candidate in ipairs(leg and leg.rows or {}) do
     if seen and candidate ~= row and candidate.state == "pending" and count < limit then
       local file = ns.questIcon(candidate.step)
-      if file then glyph(file, left + 14, nextY, 16) end
-      local h = U.T(excerpt(candidate.step.name or Q.label(candidate.step), 48), left + 38, nextY, W - left - 38, "small", C.light)
+      if file then glyph(file, rx, nextY, 16) end
+      local h = U.T(excerpt(candidate.step.name or Q.label(candidate.step), 48), rx + 24, nextY + (own and 2 or 0), W - rx - 36, "small", C.light)
       nextY, count = nextY + h + 14, count + 1
     end
     if candidate == row then seen = true end
   end
   if count == 0 then
-    nextY = nextY + U.T("Next area follows when this one is finished.", left + 14, nextY, W - left - 28, "small", C.dim)
+    nextY = nextY + U.T("Next area follows when this one is finished.", rx, nextY, W - left - 28, "small", C.dim)
   end
   U.surface(left + 8, y, W - left - 8, math.max(bottom, nextY + 6) - y, C.panel, C.edgeSoft)
   bottom = math.max(bottom, nextY + 6)
@@ -1147,29 +1179,34 @@ local function journey(rows, selected, current)
       "Other routes and guides for your level.", "Change route" } })
 end
 
-local DUNGEON_CARD_HEIGHT = 164
+local DUNGEON_CARD_HEIGHT = 163
 local function guideTile(section, x, y, w, dungeon)
   local status, done, total = Q.sectionStatus(section, board.suggestions)
   local kind, file, color = guideStyle(section)
   local h = dungeon and DUNGEON_CARD_HEIGHT or 158
-  U.box(x, y, w, h, C.panel, status == "current" and C.accent or C.edgeSoft)
-  local art = U.rect(x + 5, y + 5, w - 10, 46, C.panel, nil, 0, "questTileFade")
+  local own = ns.art.kit()
+  U.box(x, y, w, h, C.panel, status == "current" and (own and C.gold or C.accent) or C.edgeSoft)
+  local ax, mh = own and 9 or 5, own and not dungeon and 58 or 46 -- the land's picture, set into the card
+  if own then U.slice(x + ax, y + ax, w - 2 * ax, mh, "icon", { 0.82, 0.76, 0.68, 1 }, "border", 1) end
+  local art = U.rect(x + ax, y + ax, w - 2 * ax, mh, C.panel, nil, 0, "questTileFade")
   ns.fade(art, "HORIZONTAL", color[1], color[2], color[3], 0.22, 0.03)
-  if not mapPreview(section.zone, x + 5, y + 5, w - 10, 46) then
+  if not mapPreview(section.zone, x + ax, y + ax, w - 2 * ax, mh) then
     glyph(file, x + 14, y + 13, 28)
   end
   if dungeon then
-    U.rect(x + 5, y + 5, w - 10, 46, { 0.02, 0.05, 0.08, 0.40 }, "border", -1)
+    U.rect(x + ax, y + ax, w - 2 * ax, mh, { 0.02, 0.05, 0.08, 0.40 }, "border", -1)
     U.T("Entrance area", x + 12, y + 34, w - 24, "small", C.light)
   end
   local tag = dungeon and (total > 0 and done == total and "Complete" or status == "current" and "Following" or Q.planned(section.id) and "Planned" or "Not planned") or guideTag(section, status, done, total)
   if tag then badge(tag, x + w - 104, y + 14, 90, (status == "done" or status == "outleveled") and C.dim or color) end
-  U.T(excerpt(section.title, 48), x + 12, y + 58, w - 24, "body", status == "outleveled" and C.dim or C.light)
-  U.T("Levels " .. section.levels[1] .. "-" .. section.levels[2], x + 12, y + (dungeon and 92 or 97), w - 24, "small", C.dim)
+  U.T(excerpt(section.title, 48), x + 12, y + (own and (dungeon and 62 or 76) or 58), w - 24, "body", status == "outleveled" and C.dim or C.light)
+  U.T("Levels " .. section.levels[1] .. "-" .. section.levels[2], x + 12, y + (dungeon and (own and 93 or 92) or own and 108 or 97), w - 24, "small", C.dim)
   local barY = y + (dungeon and 108 or 151)
+  if own then K.bar(U, x + 12, dungeon and barY or y + 142, w - 24, done, total, status == "current" and C.gold or C.accent) else
   U.rect(x + 12, barY, w - 24, 3, TRACK)
   if total > 0 and done > 0 then U.rect(x + 12, barY, (w - 24) * done / total, 3, C.accent) end
-  if not dungeon and section.reward then U.T(Q.plain(section.reward), x + 12, y + 120, w - 24, "small", C.dim) end
+  end
+  if not dungeon and section.reward then U.T(Q.plain(section.reward), x + 12, y + (own and 124 or 120), w - 24, "small", C.dim) end
   U.hit(x, y, w, dungeon and 130 or h, section.title,
     kind .. ": " .. areaName(section.zone, section) .. ". " .. (section.reward or "Preview the guide before following it."),
     function() showGuide(section) end, section.title)
@@ -1191,7 +1228,7 @@ local function tileGrid(list, y, dungeon, key)
   local columns = W >= 850 and 3 or 2
   local h = dungeon and DUNGEON_CARD_HEIGHT or 158
   local _, viewport = U.canvasSize()
-  local gapY = dungeon and 8 or 12
+  local gapY = dungeon and 6 or 12
   local rows = dungeon and math.max(2, math.min(3, math.floor((viewport - y - 32) / (h + gapY)))) or 2
   local pageSize = columns * rows
   local first, ph = pager(y, #list, pageSize, key, dungeon and "dungeons" or "guides")
@@ -1228,7 +1265,7 @@ local function specialGuideList(list, rows, y)
     h = math.max(36, h)
     U.rect(0, y, W, h, (status == "current" or i % 2 == 0) and C.panel or C.wash)
     U.rect(0, y + h - 1, W, 1, C.edgeSoft, "border")
-    if status == "current" then U.rect(0, y, 3, h, C.accent, "border", 1) end
+    if status == "current" then U.rect(0, y, 3, h, C.gold, "border", 1) end
     glyph(file, 9, y + 8, 20)
     U.T(section.levels[1] .. "-" .. section.levels[2], W - 196, y + 10, 58, "small", C.dim)
     local finished = status == "done" or done == total and total > 0
@@ -1271,7 +1308,7 @@ local function repGuideList(list, rows, y)
     h = math.max(44, h)
     U.rect(0, y, W, h, (status == "current" or i % 2 == 0) and C.panel or C.wash)
     U.rect(0, y + h - 1, W, 1, C.edgeSoft, "border")
-    if status == "current" then U.rect(0, y, 3, h, C.accent, "border", 1) end
+    if status == "current" then U.rect(0, y, 3, h, C.gold, "border", 1) end
     glyph(file, 9, y + 10, 20)
     local reached = st and goal and Q.repReached(st, goal)
     if st then
@@ -1332,7 +1369,7 @@ local function holidayGuideList(list, rows, y)
     h = math.max(44, h)
     U.rect(0, y, W, h, (status == "current" or i % 2 == 0) and C.panel or C.wash)
     U.rect(0, y + h - 1, W, 1, C.edgeSoft, "border")
-    if status == "current" then U.rect(0, y, 3, h, C.accent, "border", 1) end
+    if status == "current" then U.rect(0, y, 3, h, C.gold, "border", 1) end
     glyph(file, 9, y + 10, 20)
     local state, colour = holidayState(section)
     U.T(state, W - 236, y + 10, 110, "small", colour)
@@ -1892,7 +1929,10 @@ local function navigation(selected, counts)
   local _, viewport = U.canvasSize()
   local height = ns.windowFitsPage() and 470 or math.max(470, viewport)
   local gold = C.gold
-  if bookOn() then
+  local own = ns.art.kit()
+  if own then
+    U.slice(0, 0, 95, height, "card", nil, nil, L_PANEL)
+  elseif bookOn() then
     -- the rail is the book's spine: a darker strip of the leather, tooled in gold
     U.rect(0, 0, 94, height, { 0, 0, 0, 0.38 }, nil, L_PANEL)
     Book.frame(U, 3, 3, 88, height - 6, { gold[1], gold[2], gold[3], 0.3 }, -6)
@@ -1903,8 +1943,12 @@ local function navigation(selected, counts)
     U.rect(94, 0, 1, height, C.edgeSoft, "border")
   end
   U.T("QUESTS", 8, 10, 78, "label", C.gold, "CENTER")
-  local gem = U.rect(44, 25, 6, 6, { gold[1], gold[2], gold[3], 0.8 }, "border", 1, "gem")
-  if gem.SetRotation then gem:SetRotation(math.rad(45)) end
+  if own then
+    Book.piece(U, "gem", 42, 24, 10, 10, { gold[1], gold[2], gold[3], 1 }, "border", 1)
+  else
+    local gem = U.rect(44, 25, 6, 6, { gold[1], gold[2], gold[3], 0.8 }, "border", 1, "gem")
+    if gem.SetRotation then gem:SetRotation(math.rad(45)) end
+  end
   local nav = { { "route", "Your route", "Route", "INV_Misc_Map_01" }, { "guides", "All routes", "Guides", "INV_Misc_Book_09" },
     { "dungeons", "Dungeons", "Dungeons", "INV_Misc_Head_Dragon_01" }, { "prep", "60 Prep", "60 Prep", "Achievement_Level_60" },
     { "log", "Quest log", "Quest log", "INV_Misc_Note_01" },
@@ -1939,15 +1983,18 @@ local function navigation(selected, counts)
     local active = sub == entry[1] or sub == "step" and entry[1] == "route"
     if sub == "guides" and librarySection and librarySection.category == "dungeon" then active = entry[1] == "dungeons" end
     if sub == "guides" and pageFrom == "prep" then active = entry[1] == "prep" end
-    if active then
+    if active and own then
+      U.slice(-3, y, 104, 36, "ribbon", nil, "border", 0)
+    elseif active then
       U.rect(4, y, 86, 36, C.btnOn, "border")
-      U.rect(4, y, 3, 36, C.accent, "border", 1)
+      U.rect(4, y, 3, 36, C.gold, "border", 1)
     end
-    glyph("Interface\\Icons\\" .. entry[4], 10, y + 10, 16)
-    U.T(entry[2], 32, y + 11, 56, "small", active and C.btnOnInk or C.light)
+    if own then seal("Interface\\Icons\\" .. entry[4], 9, y + 9, 18)
+    else glyph("Interface\\Icons\\" .. entry[4], 10, y + 10, 16) end
+    U.T(entry[2], own and 33 or 32, y + 11, 57, "small", active and (own and C.slipInk or C.btnOnInk) or C.light)
     -- a count bubble on the icon's corner: quests ready to hand in, party members
     local n = counts[entry[1]]
-    if n and n > 0 then
+    if n and n > 0 and not K.count(U, n > 9 and "9+" or tostring(n), 17, y + 2, entry[1] == "log" and C.green or nil) then
       disc(19, y + 2, 15, entry[1] == "log" and C.green or C.accent)
       U.T(n > 9 and "9+" or tostring(n), 19, y + 4, 15, "small", BADGE_INK, "CENTER")
     end

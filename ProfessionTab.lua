@@ -421,7 +421,7 @@ local function page(V, snapshot, learned, others, hidden, unavailable)
     if colour then
       local tint = colour == "orange" and { 0.85, 0.42, 0.1 } or colour == "yellow" and { 0.72, 0.58, 0.05 } or
         colour == "green" and { 0.15, 0.5, 0.15 } or { 0.4, 0.4, 0.4 }
-      K.pill(V, colour:upper(), W - 110, y + 2, 88, tint)
+      K.pill(V, colour:upper(), W - 110, y + 2, 88, tint, nil, true)
     end
     y = y + math.max(54, h + subH + 12)
     y = y + T(colorsLine(step), 22, y, W - 44, "small", soft) + 6
@@ -526,7 +526,7 @@ local function page(V, snapshot, learned, others, hidden, unavailable)
   -- the route: one row per step with a tag (Done / Now / Viewing / Buy) and its estimate
   routeY = y
   local routeTop = y
-  y = cardHead(V, 0, y, W, "LEVELING ROUTE", nil, crafting and nil or "Select a step to preview")
+  y = cardHead(V, 0, y, W, "LEVELING ROUTE", nil, not crafting and "Select a step to preview" or nil)
   if crafting then
     btn("Overview", W - 108, routeTop + 10, 92, function() ui.scrollTo(headerY) end, false, "Return to the route overview.")
   end
@@ -547,7 +547,7 @@ local function page(V, snapshot, learned, others, hidden, unavailable)
     end
     if index == i then rect(8, y, W - 16, height, { C.accent[1], C.accent[2], C.accent[3], 0.18 }, nil, 2)
     elseif i % 2 == 0 then rect(8, y, W - 16, height, { 1, 1, 1, 0.035 }) end
-    if mine then rect(8, y, 3, height, C.accent, "border", 1) end
+    if mine then rect(8, y, 3, height, C.gold, "border", 1) end
     local tag, tagColor
     if mine then tag, tagColor = "NOW", C.accent
     elseif index == i and browsing then tag, tagColor = "VIEWING", C.gold

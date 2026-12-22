@@ -613,7 +613,7 @@ local SCRIPTS = {
   OnMouseDown = 1, OnDragStart = 1, OnDragStop = 1, OnMouseWheel = 1, OnKeyDown = 1, OnKeyUp = 1,
   OnGamePadButtonDown = 1, OnGamePadButtonUp = 1, OnGamePadStick = 1, OnEscapePressed = 1, OnEnterPressed = 1, OnTextChanged = 1,
   OnEditFocusGained = 1, OnEditFocusLost = 1, OnVerticalScroll = 1, OnScrollRangeChanged = 1, OnSizeChanged = 1,
-  OnValueChanged = 1, OnLoad = 1, PreClick = 1, PostClick = 1, OnDoubleClick = 1, OnChar = 1,
+  OnValueChanged = 1, OnLoad = 1, PreClick = 1, PostClick = 1, OnEnable = 1, OnDisable = 1, OnDoubleClick = 1, OnChar = 1,
 }
 function Frame:SetScript(name, fn)
   if not SCRIPTS[name] then error("SetScript: unknown script " .. tostring(name), 2) end
@@ -746,10 +746,15 @@ function Button:GetAttribute(key) return self._attrs and self._attrs[key] end
 function Button:SetHighlightTexture(t) end
 function Button:SetNormalTexture(t) end
 function Button:SetPushedTexture(t) end
-function Button:Enable() self._disabled = false end
-function Button:Disable() self._disabled = true end
+function Button:SetEnabled(on)
+  local was = self._disabled or false
+  self._disabled = not on
+  local fn = was ~= self._disabled and self._scripts[on and "OnEnable" or "OnDisable"]
+  if fn then fn(self) end
+end
+function Button:Enable() self:SetEnabled(true) end
+function Button:Disable() self:SetEnabled(false) end
 function Button:IsEnabled() return not self._disabled end
-function Button:SetEnabled(on) self._disabled = not on end
 function Button:LockHighlight() self._lit = true end
 function Button:UnlockHighlight() self._lit = false end
 function Button:SetChecked(on) self._checked = on and true or false end

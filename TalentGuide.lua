@@ -686,14 +686,16 @@ local function paintTrace(t)
   if tag.chromeFor ~= ns.themeVersion then
     tag.chromeFor = ns.themeVersion
     local skinned = ns.skinSupport.backing(tag, "Panel")
-    tag.blizz = ns.art.backdrop(tag, "tooltip")
-    tag.bg:SetShown(not skinned and not tag.blizz); tag.line:SetShown(not skinned and not tag.blizz)
+    tag.own = ns.art.kit() and ns.art.skin(tag, "btn") -- the Codex's own leather label
+    tag.blizz = not tag.own and ns.art.backdrop(tag, "tooltip")
+    local flat = not skinned and not tag.blizz and not tag.own
+    tag.bg:SetShown(flat); tag.line:SetShown(flat)
     ns.skinSupport.fonts(tag)
   end
   if tag.blizz then
     tag:SetBackdropColor(0.03, 0.03, 0.05, 0.92)
     tag:SetBackdropBorderColor(rgba(C.edge))
-  else
+  elseif not tag.own then
     tag.bg:SetColorTexture(rgba(C.panel)); tag.line:SetColorTexture(rgba(C.edge))
   end
   tag.text:SetTextColor(rgba(C.titleInk))

@@ -196,6 +196,7 @@ local function applyComfort()
   end
   local a = math.max(0.2, math.min(1, tonumber(db.questViewerAlpha) or 1))
   viewer.background:SetAlpha(a)
+  for _, skin in pairs(viewer.codexSkins or {}) do skin:SetAlpha(a) end
   if viewer.euiSkin then viewer.euiSkin:SetAlpha(a) end -- the external UI panel behind it
   if type(viewer.SetBackdropColor) == "function" then
     local r, g, b = ns.rgba(C.parch)
@@ -286,8 +287,9 @@ local function makeViewer()
   end)
   -- Compact mode's switch in the top-right corner.
   viewer.compactButton = A.iconButton(viewer, A.FILES.minusUp, "-")
-  viewer.compactButton:SetSize(16, 16)
-  if viewer.compactButton.icon then viewer.compactButton.icon:SetSize(16, 16) end
+  local own = A.kit() and 20 or 16
+  viewer.compactButton:SetSize(own, own)
+  if viewer.compactButton.icon then viewer.compactButton.icon:SetSize(own, own) end
   viewer.compactButton:SetPoint("TOPRIGHT", -7, -7)
   viewer.compactButton:SetScript("OnClick", function()
     if type(LevelingCodexDB) ~= "table" then return end
@@ -315,6 +317,11 @@ local function makeViewer()
   viewer.chip:SetSize(40, 14)
   viewer.chip.plate = viewer.chip:CreateTexture(nil, "ARTWORK")
   viewer.chip.plate:SetAllPoints()
+  if A.kit() then
+    viewer.chip.skin = A.newSlice(viewer.chip, "ARTWORK", 1)
+    viewer.chip.skin:SetPiece("pill")
+    viewer.chip.skin:Fit(viewer.chip, 0.8, 0, 2)
+  end
   viewer.chip.text = viewer.chip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   viewer.chip.text:SetPoint("CENTER", 0, 0)
   viewer.chip:Hide()
@@ -400,8 +407,8 @@ local function makeViewer()
   viewer:HookScript("OnHide", function() if ns.routeMenu then ns.routeMenu.hide() end end)
   -- Hide sits in the top-right corner beside Compact (the close art: minus is compact's).
   viewer.hideButton = icon("Hide", 0, A.FILES.closeUp, "x", ns.hideQuestViewer)
-  viewer.hideButton:SetSize(18, 18)
-  if viewer.hideButton.icon then viewer.hideButton.icon:SetSize(16, 16) end
+  viewer.hideButton:SetSize(own + 2, own + 2)
+  if viewer.hideButton.icon then viewer.hideButton.icon:SetSize(own, own) end
   viewer.hideButton:ClearAllPoints()
   viewer.hideButton:SetPoint("TOPRIGHT", -5, -6)
   viewer.compactButton:ClearAllPoints()
@@ -494,6 +501,13 @@ local function makeViewer()
   bar.track:SetPoint("LEFT", 1, 0)
   bar.track:SetSize(BAR_TRACK, 6)
   bar.track:SetColorTexture(0, 0, 0, 0.6)
+  if A.kit() then
+    -- a groove cut in the leather
+    bar.skin = A.newSlice(bar, "BACKGROUND", 1)
+    bar.skin:SetPiece("track")
+    bar.skin:Place(bar, 0, 0, BAR_TRACK + 2, 10)
+    bar.edge:SetAlpha(0); bar.track:SetAlpha(0)
+  end
   bar.fill = bar:CreateTexture(nil, "ARTWORK")
   bar.fill:SetPoint("LEFT", bar.track, "LEFT", 0, 0)
   bar.fill:SetSize(0.01, 6)
@@ -647,7 +661,7 @@ function ns.placeQuestArrow()
     arrow:SetPoint(p[1], UIParent, type(p[2]) == "string" and p[2] or p[1], x, y)
     try(viewer.SetClampRectInsets, viewer, 0, 0, 0, 0)
   else
-    arrow:SetPoint("BOTTOM", viewer, "TOP", 0, 28)
+    arrow:SetPoint("BOTTOM", viewer, "TOP", 0, A.kit() and 40 or 28)
     try(viewer.SetClampRectInsets, viewer, 0, 0, arrowRoom(), 0)
   end
 end
@@ -2257,7 +2271,24 @@ local function putGoal(b)
     r.bar:SetPoint("TOPLEFT", r.track, "TOPLEFT", 0, 0)
     r.bar:SetSize(math.max(0.01, barWidth * share), 4)
     r.bar:SetColorTexture(color[1], color[2], color[3], 1)
+    if A.kit() then
+      -- a groove with its fill lit along the top
+      if not r.groove then
+        r.groove, r.shine = A.newSlice(r, "ARTWORK", 1), A.newSlice(r, "OVERLAY", 1)
+        r.groove:SetPiece("track"); r.shine:SetPiece("fill")
+      end
+      r.groove:Place(r, 15, height, barWidth + 2, 7)
+      r.shine:Place(r, 15, height, math.max(7, (barWidth + 2) * share), 7)
+      r.shine:SetColor(color)
+      r.track:SetAlpha(0); r.bar:SetAlpha(0)
+      height = height + 2
+    else r.track:SetAlpha(1); r.bar:SetAlpha(1) end
     height = height + 6
+  end
+  if r.groove then
+    local on = need ~= nil and A.kit() ~= nil
+    r.groove:SetShown(on)
+    r.shine:SetShown(on and (b.done or (have or 0) > 0))
   end
   r:SetHeight(height)
   cursor = cursor + height + (small and 1 or 2)
@@ -2724,7 +2755,8 @@ function ns.questRefresh()
     cb.codexLabel = compact and "Expand" or "Compact"
     cb.tipTitle = compact and "Expand" or "Compact"
     local fold = compact and A.FILES.plusUp or A.FILES.minusUp
-    if cb.icon and A.hasFile(fold) then cb.icon:SetTexture(fold)
+    if cb.codexStud then cb:SetArt(compact and "plusUp" or "minusUp")
+    elseif cb.icon and A.hasFile(fold) then cb.icon:SetTexture(fold)
     elseif cb.label then cb.label:SetText(compact and "+" or "-") end
     local portrait = viewer.portrait:ShowFor(not compact and row and row.step or nil, kind)
     viewer.titleIcon:SetShown(hasIcon and not portrait or false)
@@ -2738,6 +2770,10 @@ function ns.questRefresh()
       ns.fade(viewer.statusBand, "HORIZONTAL", r, g, b, 0.22, 0)
       ns.fade(viewer.statusRule, "HORIZONTAL", r, g, b, 0.55, 0)
       viewer.chip.plate:SetColorTexture(r * 0.3, g * 0.3, b * 0.3, 0.9)
+      if viewer.chip.skin then
+        viewer.chip.plate:SetAlpha(0)
+        viewer.chip.skin:SetColor({ r, g, b, 0.95 })
+      end
       viewer.chip.text:SetText(style.label)
       viewer.chip.text:SetTextColor(r + (1 - r) * 0.5, g + (1 - g) * 0.5, b + (1 - b) * 0.5)
       local chipWidth = math.ceil(tonumber(try(viewer.chip.text.GetStringWidth, viewer.chip.text)) or 36) + 10

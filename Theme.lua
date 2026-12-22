@@ -37,26 +37,32 @@ ns.GOLD, ns.WHITE, ns.GREEN = "|cffffd100", "|cffffffff", "|cff40ff40"
 ns.QUESTION_ICON = 134400 -- red question mark: with #showtooltip the macro shows the spell it will cast
 
 -- Colour themes ----------------------------------------------------------------
--- "forever": the WoW: Forever logo teal (#34bad7 / #2081a5 / #094165) with sky and cream.
--- "codex":   the guide site's gold, leather and parchment.
+-- "forever": a journal bound in the teal of WoW: Forever's logo, with brass fittings and cream text.
+-- "codex":   the guide site's brown leather, gold and parchment.
+-- kit = the sheet of art pieces (Art.lua), leather = the hide's tint, vellum = the paper's, btnInk /
+-- brassInk / slipInk = the text on a leather button, a brass one and a slip of vellum.
 ns.THEMES = {
   forever = {
-    bg = { 0.03, 0.08, 0.12, 0.97 }, panel = { 0.05, 0.13, 0.19, 1 },
-    gold = { 0.45, 0.85, 0.95 }, goldDim = { 0.27, 0.6, 0.74 }, edge = { 0.2, 0.73, 0.84, 1 },
-    edgeSoft = { 0.13, 0.4, 0.52, 1 },
-    parch = { 0.95, 0.93, 0.88, 1 }, ink = { 0.04, 0.2, 0.32 }, inkSoft = { 0.14, 0.38, 0.52 },
-    light = { 0.88, 0.94, 0.97 }, dim = { 0.58, 0.7, 0.77 }, code = { 0.01, 0.04, 0.06, 1 },
-    codeInk = { 0.75, 0.93, 0.98 }, green = { 0.55, 0.9, 0.45 },
-    accent = { 0.2, 0.73, 0.84 }, gem = { 0.66, 0.9, 0.98, 1 },
-    chipFill = { 0.2, 0.73, 0.84, 1 }, chipInk = { 0.02, 0.12, 0.2 },
-    btnOn = { 0.13, 0.55, 0.69, 1 }, btnOnInk = { 0.96, 0.99, 1 }, btnOff = { 0.04, 0.11, 0.16, 1 },
-    iconFrame = { 0.2, 0.73, 0.84, 0.9 }, rowLabel = { 0.5, 0.88, 0.97 }, burst = { 0.4, 0.85, 1 },
-    toastHeader = { 0.82, 0.93, 0.97 }, toastTitle = { 0.66, 0.9, 0.98 }, band = { 0.01, 0.06, 0.1 },
+    kit = "kitForever", leather = { 0.20, 0.40, 0.45 }, vellum = { 1, 0.99, 0.97, 1 },
+    bg = { 0.03, 0.085, 0.105, 0.97 }, panel = { 0.045, 0.12, 0.145, 1 },
+    gold = { 0.93, 0.78, 0.48 }, goldDim = { 0.70, 0.58, 0.37 }, edge = { 0.47, 0.38, 0.23, 1 },
+    edgeSoft = { 0.30, 0.27, 0.19, 1 },
+    parch = { 0.88, 0.80, 0.64, 1 }, ink = { 0.17, 0.10, 0.05 }, inkSoft = { 0.38, 0.26, 0.14 },
+    light = { 0.93, 0.90, 0.82 }, dim = { 0.66, 0.68, 0.64 }, code = { 0.01, 0.04, 0.06, 1 },
+    codeInk = { 0.75, 0.93, 0.98 }, green = { 0.56, 0.80, 0.42 },
+    accent = { 0.36, 0.78, 0.82 }, gem = { 0.93, 0.78, 0.48, 1 },
+    chipFill = { 0.86, 0.68, 0.37, 1 }, chipInk = { 0.15, 0.09, 0.03 },
+    btnOn = { 0.13, 0.46, 0.52, 1 }, btnOnInk = { 0.96, 0.99, 1 }, btnOff = { 0.035, 0.10, 0.12, 1 },
+    btnInk = { 0.95, 0.83, 0.57, 1 }, brassInk = { 0.17, 0.09, 0.02, 1 }, slipInk = { 0.24, 0.13, 0.05, 1 },
+    iconFrame = { 0.72, 0.58, 0.32, 0.9 }, rowLabel = { 0.60, 0.86, 0.87 }, burst = { 0.4, 0.85, 1 },
+    toastHeader = { 0.95, 0.88, 0.70 }, toastTitle = { 0.97, 0.84, 0.55 }, band = { 0.01, 0.06, 0.1 },
     rock = { 0.32, 0.5, 0.62 }, wash = { 0.02, 0.06, 0.1, 0.74 }, glow = { 0.2, 0.62, 0.82 },
-    titleInk = { 0.66, 0.9, 0.98 }, tipTitle = { 0.45, 0.85, 0.95 },
+    titleInk = { 0.97, 0.88, 0.66 }, tipTitle = { 0.93, 0.78, 0.48 },
     parchGlow = { 0.16, 0.72, 0.88 }, -- the teal wash along the bottom of Forever's quest parchment
   },
   codex = {
+    kit = "kitCodex", leather = { 0.42, 0.27, 0.165 }, vellum = { 1, 0.99, 0.97, 1 },
+    btnInk = { 0.97, 0.84, 0.55, 1 }, brassInk = { 0.17, 0.09, 0.02, 1 }, slipInk = { 0.24, 0.13, 0.05, 1 },
     bg = { 0.085, 0.07, 0.055, 0.97 }, panel = { 0.13, 0.105, 0.08, 1 },
     gold = { 1, 0.82, 0.3 }, goldDim = { 0.72, 0.57, 0.28 }, edge = { 0.75, 0.6, 0.3, 1 },
     edgeSoft = { 0.45, 0.36, 0.2, 1 },

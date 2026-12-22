@@ -112,8 +112,9 @@ function E.font()
   end
 end
 
--- The face for the Codex's headings: Morpheus, or the external UI font in its theme.
-function ns.headFont() return (E.font()) or MORPHEUS end
+-- The face for the Codex's headings: its own (Art.lua's A.font: Alegreya, where it has the language's
+-- letters), else Morpheus, or the external UI font in its theme.
+function ns.headFont() return (E.font()) or ns.art.font("head") or MORPHEUS end
 
 -- Every font string under frame in the external UI font while its theme is on (S.Font keeps each one's
 -- size), or back to the font it had. A heading (fs.codexHead = its size) takes ns.headFont() instead.
@@ -127,7 +128,7 @@ function E.fonts(frame)
       if r.GetObjectType and r:GetObjectType() == "FontString" and r.codexFontFor ~= version then
         r.codexFontFor = version
         if r.codexHead then
-          pcall(r.SetFont, r, ns.headFont(), r.codexHead, r.codexHeadFlags or "")
+          pcall(r.SetFont, r, r.codexFace and not on and ns.art.font(r.codexFace) or ns.headFont(), r.codexHead, r.codexHeadFlags or "")
         elseif on then
           if not r.codexFont then
             local ok, path, size, flags = pcall(r.GetFont, r)

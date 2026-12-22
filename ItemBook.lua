@@ -465,9 +465,10 @@ local function railEntries(root, C, counts)
     for _, code in ipairs(g[2]) do
       local on = state.cat == code
       local n = counts[code] or 0
-      if on then
+      if on and ns.art.kit() then K.chosen(root, 4, y, RAIL_W - 8, 22)
+      elseif on then
         root.rect(4, y, RAIL_W - 8, 22, { C.accent[1], C.accent[2], C.accent[3], 0.22 }, "border")
-        root.rect(4, y, 3, 22, C.accent, "border", 1)
+        root.rect(4, y, 3, 22, C.gold, "border", 1)
       end
       local glyph = K.glyph(root, B.CAT_ICON[code], 12, y + 3, 16)
       if glyph and n == 0 and not on and glyph.SetDesaturated then glyph:SetDesaturated(true) end
@@ -642,7 +643,7 @@ local ROW_H = 40
 local function listRow(V, C, x, y, w, e, on, showNone)
   if on then
     V.rect(x + 4, y + 1, w - 8, ROW_H - 2, { C.accent[1], C.accent[2], C.accent[3], 0.2 }, "border")
-    V.rect(x + 4, y + 1, 3, ROW_H - 2, C.accent, "border", 1)
+    V.rect(x + 4, y + 1, 3, ROW_H - 2, C.gold, "border", 1)
   end
   K.seal(V, B.icon(e), x + 14, y + 7, 26)
   local price = B.price(e)

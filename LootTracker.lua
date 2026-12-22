@@ -68,9 +68,11 @@ local function make()
   background=frame:CreateTexture(nil,"BACKGROUND")
   background:SetAllPoints(frame)
   headerArt,header=A.header(frame,"Loot targets",244)
-  headerArt:SetSize(244,64)
-  headerArt:ClearAllPoints();headerArt:SetPoint("TOP",0,9)
-  header:ClearAllPoints();header:SetPoint("TOP",0,-7)
+  if not headerArt.plate then -- the Codex's own title plate places itself
+    headerArt:SetSize(244,64)
+    headerArt:ClearAllPoints();headerArt:SetPoint("TOP",0,9)
+    header:ClearAllPoints();header:SetPoint("TOP",0,-7)
+  end
   fill(frame,14,47,WIDTH-28,1,EDGE)
   count=label(frame,17,30,180,"GameFontHighlightSmall",DIM)
   clear=button(frame,WIDTH-96,25,79,18,"Clear pin","Clear your current loot map pin.")
@@ -129,8 +131,13 @@ function L.refreshTracker()
     local skinned=ns.skinSupport.backing(frame,"Panel")
     background:SetColorTexture(ns.rgba(PANEL))
     background:SetShown(not backdrop and not skinned)
-    headerArt:SetShown(not C.eui and A.set(headerArt,"header"))
-    header:SetTextColor(ns.rgba(C.gold))
+    if headerArt.plate then
+      headerArt.plate:SetPiece("plaque")
+      header:SetTextColor(ns.rgba(A.kit() and C.titleInk or C.gold))
+    else
+      headerArt:SetShown(not C.eui and A.set(headerArt,"header"))
+      header:SetTextColor(ns.rgba(C.gold))
+    end
     ns.skinSupport.fonts(frame)
     for _,row in ipairs(rows) do row.stripe:SetColorTexture(ns.rgba(C.accent)) end
   end

@@ -59,6 +59,7 @@ QuestServiceData.lua
 QuestFlightData.lua
 Theme.lua
 Perf.lua
+ArtAtlas.lua
 Art.lua
 SkinSupport.lua
 QuestClient.lua
