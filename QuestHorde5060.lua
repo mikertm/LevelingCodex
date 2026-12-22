@@ -336,8 +336,8 @@ do
     accept(3462, P.kalaran), finish(3462, P.maltrake), accept(3463, P.maltrake),
     along(objective(3463, sg(nil, 33.3, 54.5), "Equip the Torch of Retribution, then click the Sentry Brazier atop each of the four towers around the Cauldron: north and west first, then south and east.",
       "Northern Tower", "Western Tower", "Southern Tower", "Eastern Tower"), 7723, 7728),
-    objective(7728, sg(nil, 52.7, 58.5), "Dark Iron Steamsmiths carry the tuyere and the lookouts near the towers carry the spyglass.",
-      "Smithing Tuyere", "Lookout's Spyglass"),
+    part(7728, 2, sg(nil, 52.1, 58.0), "Dark Iron Lookouts stand near the towers. One of them carries the Lookout's Spyglass.", "Lookout's Spyglass"),
+    part(7728, 1, sg(nil, 39.9, 50.1), "Dark Iron Steamsmiths work on the Cauldron floor, on its south-west side. One of them carries the Smithing Tuyere.", "Smithing Tuyere"),
     objective(7723, sg(nil, 46.3, 38.7), "Finish the Heavy War Golems along the roads around the Cauldron.", "20 Heavy War Golem"),
     finish(3463, P.maltrake, "Ride back to Squire Maltrake on the ridge."),
     accept(3481, P.hoard, "Open the Hoard of the Black Dragonflight beside him."), finish(3481, P.hoard),
@@ -498,6 +498,8 @@ do
   need(8460, "Timbermaw Ally", 48, 45)
   need(8462, "Speak to Nafien", 55, 45, 8460)
   need(8461, "Deadwood of the North", 55, 45)
+  need(86577, "A Sampling of Putrescence", 55, 48, nil, true)
+  need(86612, "Stag Lord's Bauble", 55, 48, nil, true)
   need(5155, "Forces of Jaedenar", 51, 48)
   need(5157, "Collection of the Corrupt Water", 52, 48, 5155)
   need(5158, "Seeking Spiritual Aid", 52, 48, 5157)
@@ -524,6 +526,7 @@ do
     action("goto", P.grazle, "Ride west out of Splintertree and take the north road out of Ashenvale into Felwood. The Emerald Sanctuary sits beside the road."),
     accept(8460, P.grazle, "Grazle, a Timbermaw furbolg, asks you to prove yourself against the Deadwood tribe."),
     accept(5155, P.greta), accept(5156, P.taronn),
+    accept(86577, P.kelek, "Kelek Skykeeper, at the sanctuary, wants organs from the tainted bears and wolves."),
     accept(4102, P.maybess, "Maybess Riverbreeze, west of the sanctuary, wants Blood Amber from the Irontree treants in the north."),
     objective(5155, fw(nil, 37.3, 60.5), "Ride north-west into Jaedenar. Kill hounds, guardsmen, adepts and cultists around the entrance.",
       "4 Jaedenar Hound", "4 Jaedenar Guardsman", "6 Jaedenar Adept", "6 Jaedenar Cultist"),
@@ -537,10 +540,14 @@ do
       "6 Deadwood Warrior", "6 Deadwood Pathfinder", "6 Deadwood Gardener"), 6162),
     objective(6162, fw("Overlord Ror", 48.23, 94.28), "Overlord Ror stands at the back of the southern camp. Kill him for his claw.",
       "Overlord Ror's Claw"),
+    objective(86577, fw(nil, 45.3, 77.8), "Ride north. Angerclaw bears and Felpaw wolves roam the woods west of the sanctuary. Take their organs.",
+      "8 Putrescent Bear Organs", "10 Putrescent Wolf Organs"),
+    finish(86577, P.kelek),
     finish(8460, P.grazle, "Return to Grazle at the sanctuary."), accept(8462, P.grazle),
     finish(5155, P.greta), accept(5157, P.greta),
     action("goto", P.jaedenarWell, "Ride back north-west to Jaedenar."),
     withItem(12922, objective(5157, P.jaedenarWell, "Fill the Empty Canteen at the moonwell in the middle of Jaedenar.", "Corrupt Moonwell Water")),
+    accept(86612, fw("Statue of Malorne", 42.12, 47.31), "On the way north, dive into the pool and touch the sunken Statue of Malorne."),
     objective(5156, fw(nil, 42.5, 41.4), "Ride north to Shatter Scar Vale. Kill Entropic Beasts and Horrors and look at the fel craters.",
       "2 Entropic Beast", "2 Entropic Horror"),
     action("goto", P.nafien, "Follow the road north to Nafien outside Timbermaw Hold."),
@@ -568,7 +575,7 @@ do
     objective(4120, fw(nil, 55.4, 24.7), "If Talo Thornhoof sent you, kill Angerclaw Grizzlies and Felpaw Ravagers around the woods.",
       "12 Angerclaw Grizzly", "12 Felpaw Ravager"),
     action("goto", P.winna, "Ride south along the road to Bloodvenom Post."),
-    finish(4505, P.winna), finish(6162, P.dreka),
+    finish(4505, P.winna), finish(86612, P.winna, "Show Winna the bauble from the statue."), finish(6162, P.dreka),
     action("goto", P.greta, "Ride on south to the Emerald Sanctuary."),
     finish(5157, P.greta),
     accept(5158, P.greta, "Greta wants the water taken to Islen Waterseer outside Ratchet."), finish(5156, P.taronn),
@@ -598,6 +605,7 @@ do
   need(4492, "Lost!", 55, 50)
   need(4491, "A Little Help From My Friends", 55, 50, 4492)
   need(4501, "Beware of Pterrordax", 55, 49)
+  need(87492, "Uncanny Crystal", 55, 50, nil, true)
   need(4145, "Larion and Muigin", 52, 47)
   need(4147, "Marvon's Workshop", 52, 47, 4145)
   need(4504, "Super Sticky", 54, 48)
@@ -658,25 +666,31 @@ do
     finish(4245, P.karna),
     objective(4504, ug(nil, 46.6, 17.0), "Ride just south of the refuge into the Lakkari Tar Pits. Tar beasts, lurkers and lords drop Super Sticky Tar.",
       "12 Super Sticky Tar"),
-    along(objective(4145, ug(nil, 65.7, 32.8), "Ride east from the refuge. Bloodpetal lashers and threshers grow in the eastern jungle.",
-      "5 Bloodpetal Lasher", "5 Bloodpetal Thresher", "5 Bloodpetal Flayer", "5 Bloodpetal Trapper"), 3882, 4503),
+    along(part(4145, 1, ug(nil, 65.7, 32.8), "Ride east from the refuge. Bloodpetal Lashers grow in the eastern jungle.", "5 Bloodpetal Lashers"), 3882, 4503),
+    part(4145, 4, ug(nil, 65.6, 34.7), "Bloodpetal Threshers grow beside the lashers.", "5 Bloodpetal Threshers"),
     objective(3881, ug("Crate of Foodstuffs", 68.54, 36.54), "The Crate of Foodstuffs lies in a small camp in the east.", "Crate of Foodstuffs"),
     objective(4287, ug("Eastern Crystal Pylon", 77.16, 49.98), "The Eastern Crystal Pylon stands on the east side of the crater. Click it and choose the examine dialogue.", "Eastern Pylon"),
     withItem(11568, objective(4292, ug("Lar'korwi's bait site", 79.6, 49.8), "If you carry Torwa's Pouch, open it. On the flat rock east of the Eastern Pylon, use the Preserved Threshadon Meat, then the Preserved Pheromone Mixture. Kill Lar'korwi and take his head.", "Lar'korwi's Head")),
+    onQuest(accept(87492, P.torwa, "Torwa also wants a damaged crystal looked at."), 4289),
     finish(4289, P.torwa, "Torwa Pathfinder stands at the crater's south-east entrance."),
     finish(4292, P.torwa), accept(4301, P.torwa, "Torwa wants the pelt of U'cha, the gorilla king in the north-east."),
-    action("goto", ug(nil, 46.1, 75.9), "Ride west to the Gorishi hive in the south of the crater."),
+    onQuest(objective(87492, ug("Damaged Blue Crystal", 66.19, 75.16), "The damaged blue crystal sits just west of Torwa. Take a piece.", "Damaged Blue Crystal"), 87492),
+    onQuest(finish(87492, P.torwa), 87492),
+    part(4145, 3, ug(nil, 51.1, 62.6), "Ride west. Bloodpetal Flayers grow between here and the hive, south of Fire Plume Ridge.", "5 Bloodpetal Flayers"),
+    action("goto", ug(nil, 46.1, 75.9), "Ride on to the Gorishi hive in the south of the crater."),
     along(withItem(11132, objective(3883, ug("Gorishi Hive Hatchery", 48.69, 85.32),
       "Ride west into the Gorishi hive. Use the Scraping Vial at a hatchery chamber.", "Hive Wall Sample")), 4496),
     objective(4496, ug(nil, 46.6, 83.3), "Gorishi silithids drop the scent gland.", "Gorishi Scent Gland", "5 Un'Goro Soil"),
-    along(objective(4501, ug(nil, 35.7, 45.4), "Kill Pterrordaxes on the southern plains and Frenzied Pterrordaxes in the west.",
-      "10 Pterrordax", "15 Frenzied Pterrordax"), 4503),
+    along(B.with({ points = { { 43.6, 90.5 }, { 43.4, 86.5 }, { 57.2, 90.8 } } }, part(4501, 1, ug(nil, 43.6, 90.5),
+      "Kill Pterrordaxes on the plains just south-west of the hive. More fly south-east of it.", "10 Pterrordax")), 4503),
     objective(3881, ug("Research Equipment", 38.45, 66.06), "The Research Equipment crate lies in the south-west.", "Research Equipment"),
     along(objective(3882, ug(nil, 33.4, 75.1), "Stegodons and the bone piles in the south-west give Dinosaur Bones.", "8 Dinosaur Bone"), 4503),
     objective(4503, ug(nil, 34.6, 65.5), "Diemetradons drop the webbed scales; pterrordaxes drop the rest.",
       "8 Webbed Diemetradon Scale", "8 Webbed Pterrordax Scale"),
     objective(4288, ug("Western Crystal Pylon", 23.86, 59.19), "The Western Crystal Pylon stands at the crater's west edge. Click it and choose the examine dialogue.", "Western Pylon"),
+    along(part(4501, 2, ug(nil, 22.9, 60.4), "Frenzied Pterrordaxes fly around the pylon and north along the western hills.", "15 Frenzied Pterrordax"), 4503),
     accept(974, P.krakle, "Krakle, a gnome by the western hot springs, has a thermometer for the volcano."),
+    part(4145, 2, ug(nil, 40.0, 51.0), "Bloodpetal Trappers grow between Krakle's springs and the volcano.", "5 Bloodpetal Trappers"),
     withItem(12472, objective(974, ug(nil, 47.6, 47.1), "Climb Fire Plume Ridge and use Krakle's Thermometer at the hottest spot near the top.",
       "Krakle's Thermometer")),
     objective(4502, ug(nil, 47.9, 46.8), "Kill Scorching Elementals and Living Blazes on the ridge for their ash.", "9 Un'Goro Ash"),
@@ -849,7 +863,7 @@ do
     part(4084, 2, fw(nil, 47.9, 25.4), "Irontree Stompers drop the Irontree Heart.", "Irontree Heart"),
     action("goto", P.salfa, "Ride north and go through Timbermaw Hold into Winterspring."),
     finish(4842, P.donova), finish(5086, P.donova), accept(5087, P.donova),
-    objective(5087, ws(nil, 27.9, 34.5), "Winterfall Runners carry crates between the camps. Watch the road by the Timbermaw exit.", "Winterfall Crate"),
+    objective(5087, ws(nil, 27.9, 34.5), "A group of three Winterfall Runners walks the road from the Timbermaw exit past Donova and on toward Everlook. Follow it until you meet them.", "Winterfall Crate"),
     finish(5087, P.donova), accept(5121, P.donova, "Donova wants High Chief Winterfall dead. You will raid his village on your next visit."),
     action("goto", ws(nil, 65.1, 22.1), "Ride east past Everlook into the hills north-east of the town."),
     objective(4741, ws(nil, 65.1, 22.1), "Hunt Moontouched Owlbeasts in the north-eastern hills.", "13 Moontouched Owlbeast"),
@@ -1002,8 +1016,7 @@ do
     withItem(15454, objective(6022, epl(nil, 52.6, 57.6),
       "Ride north-east to Corin's Crossing. Kill its Scourge for Living Rot and grind seven pieces with the Mortar and Pestle within ten minutes.",
       "Coagulated Rot")),
-    objective(6042, epl(nil, 43.7, 52.7), "Noxious Plaguebats circle the middle of the zone; Monstrous Plaguebats fly further north.",
-      "20 Noxious Plaguebat", "10 Monstrous Plaguebat"),
+    part(6042, 1, epl(nil, 43.7, 52.7), "Noxious Plaguebats circle the middle of the zone, on both sides of Corin's Crossing.", "20 Noxious Plaguebat"),
     part(5542, 2, epl(nil, 47.0, 47.4), "Plaguehounds hunt the central hills.", "5 Plaguehound"),
     taxi("getfp", P.georgia, F.lightsHope, "Ride east to Light's Hope Chapel and learn the flight path from Georgia."),
     finish(6030, P.zverenhoff, "Give Duke Nicholas Zverenhoff Gregor's book."),
@@ -1012,7 +1025,8 @@ do
       "15 Darrowshire Spirit"), { sticky = true }),
     accept(5281, P.alen, "Caretaker Alen asks you to find Egan near Stratholme. Leave his Zaeldarr quest for your next visit, when you pass the Undercroft again."),
     action("goto", epl(nil, 44.4, 32.4), "Ride north-west into the hills."),
-    part(5542, 3, epl(nil, 44.4, 32.4), "Ride north-west. Frenzied Plaguehounds roam the northern hills.", "5 Frenzied Plaguehound"),
+    part(5542, 3, epl(nil, 44.4, 32.4), "Frenzied Plaguehounds roam the northern hills.", "5 Frenzied Plaguehound"),
+    part(6042, 2, epl(nil, 42.0, 29.9), "Monstrous Plaguebats fly over the same hills.", "10 Monstrous Plaguebat"),
     withItem(15042, objective(5901, epl(nil, 22.2, 30.0), "Use Mickey's termite jar on the termite mounds near Terrordale.", "100 Plagueland Termites")),
     B.withGuide("dungeon-stratholme", finish(5281, P.egan,
       "Egan waits in Terrordale, near Stratholme's gate. His next task is done inside Stratholme: plan the run here if you want it.")),
@@ -1048,7 +1062,7 @@ do
   need(5168, "Heroes of Darrowshire", 56, 50, 5210)
   need(5846, "Of Love and Family", 58, 52, 5845)
   need(5236, "Return to the Bulwark", 58, 50, 5235)
-  need(5237, "Mission Accomplished!", 58, 50, 5236)
+  need(5238, "Mission Accomplished!", 58, 50, 5236)
   need(6390, "A Plague Upon Thee", 55, 48, 5902)
   need(6025, "Unfinished Business", 58, 50, 6023)
   need(5049, "The Jeremiah Blues", 52, 50, 5023)
@@ -1109,8 +1123,8 @@ do
       "Good Luck Charm"),
     finish(5051, P.janice),
     finish(5236, P.vandis, "Ride west to the Bulwark."),
-    accept(5237, P.derrington, "Ask High Executor Derrington about closing out the cauldron campaign. Use Next if he has no follow-up."),
-    finish(5237, P.derrington), finish(6390, P.mickey),
+    accept(5238, P.derrington, "Ask High Executor Derrington about closing out the cauldron campaign. Use Next if he has no follow-up."),
+    finish(5238, P.derrington), finish(6390, P.mickey),
     action("goto", P.andron, "Ride west to the Undercity and take the lift down to Andron Gant."),
     accept(3564, P.andron, "Andron has a payment for Jediga in Azshara. You fly past Valormok in the next chapter."),
     taxi("fly", B.at("Georgia", 70.53, 47.55, 1423), F.lightsHope, "Fly from Michael Garrett to Light's Hope Chapel."),
@@ -1128,6 +1142,10 @@ end
 do
   local ws, ug = on.winterspring, on.ungoro
   need(4809, "Chillwind Horns", 54, 50, 4808)
+  need(97264, "Shardtooth Pulling", 58, 55, nil, true)
+  need(97403, "Two-Headed Ravagers", 59, 55, nil, true)
+  need(97404, "Too Bad to Bear", 59, 55, 97264, true)
+  local browneye, howard = ws("Sar Browneye", 58.3, 12.8), ws("Rilan Howard", 58.3, 12.9)
   need(5056, "Shy-Rotam", 60, 53, 5055)
   B.elite(5056, "Shy-Rotam")
   need(977, "Are We There, Yeti?", 58, 52, 3783)
@@ -1155,9 +1173,18 @@ do
     accept(4809, P.felnok, "Felnok wants Uncracked Chillwind Horns from the chimaeras."),
     accept(5056, P.storm, "Storm wants Shy-Rotam, an ancient frostsaber, called out and killed."),
     accept(977, P.umi, "Umi now wants two pristine horns from the yeti leaders."),
-    objective(4809, ws(nil, 57.6, 23.1), "Chillwind Ravagers north of Everlook drop Uncracked Chillwind Horns.", "8 Uncracked Chillwind Horn"),
-    note(objective(5056, ws(nil, 52.1, 13.2), "Ride on north to Frostsaber Rock. Place Storm's meat to call Shy-Rotam and kill her.", "Shy-Rotam"),
+    accept(97264, browneye, "Ride north. A small Horde camp stands in the far north of Winterspring, and Sar Browneye there wants the old bears thinned out."),
+    accept(97403, howard, "Rilan Howard, beside Sar, wants the two-headed chimaeras killed."),
+    along(objective(4809, ws(nil, 58.8, 17.6), "Chillwind Ravagers between the camp and Everlook drop Uncracked Chillwind Horns.", "8 Uncracked Chillwind Horn"), 97403, 97264),
+    along(objective(97403, ws(nil, 58.8, 17.6), "Keep killing Chillwind Ravagers for Rilan.", "15 Chillwind Ravager"), 97264),
+    objective(97264, ws(nil, 57.9, 19.9), "Elder Shardtooth bears share the same snowfields.", "12 Elder Shardtooth"),
+    note(objective(5056, ws(nil, 52.1, 13.2), "Ride north-west to Frostsaber Rock. Place Storm's meat to call Shy-Rotam and kill her.", "Shy-Rotam"),
       "The summoning spot is not in the quest data; look for it among the frostsabers."),
+    finish(97264, browneye, "Ride back east to the camp."), finish(97403, howard),
+    accept(97404, browneye, "Sar now wants the two old matriarchs beside the camp, Kuroma and Kamuro."),
+    B.with({ points = { { 58.6, 12.7 }, { 58.6, 11.9 }, { 60.7, 14.0 } } }, objective(97404, ws(nil, 58.6, 12.3),
+      "Kuroma and Kamuro prowl right around the camp. Loot both heads.", "Kuroma's Head", "Kamuro's Head")),
+    finish(97404, browneye),
     objective(4721, ws(nil, 65.3, 22.7), "Berserk Owlbeasts roam the hills north-east of Everlook.", "10 Berserk Owlbeast"),
     withItem(12558, accept(4882, ws(nil, 65.3, 22.7), "The owlbeasts can drop a Blue-feathered Necklace. Use it from your bags if you find one.")),
     objective(5121, ws("High Chief Winterfall", 69.56, 38.31), "High Chief Winterfall waits in the cave at the back of the village. Bring a friend.",
@@ -1256,8 +1283,9 @@ do
     finish(8277, P.beetix), accept(8278, P.beetix),
     finish(8285, P.ortell, "Ride south-east to Hermit Ortell's cave."), accept(8279, P.ortell),
     along(objective(8281, sil(nil, 37.3, 54.7), "Kill Dredge Crushers on your way west.", "20 Dredge Crusher"), 8278),
-    objective(8278, sil(nil, 34.8, 75.7), "Stonelash Pincers, Flayers and Rock Stalkers roam the southern hills.",
-      "3 Stonelash Pincer Stinger", "3 Stonelash Flayer Stinger", "3 Rock Stalker Fang"),
+    part(8278, 2, sil(nil, 40.0, 60.6), "Stonelash Pincers live among the crushers in the middle of the zone, not in the south.", "3 Stonelash Pincer Stinger"),
+    part(8278, 1, sil(nil, 34.8, 75.7), "Ride south. Stonelash Flayers roam the southern hills.", "3 Stonelash Flayer Stinger"),
+    part(8278, 3, sil(nil, 34.8, 75.7), "Rock Stalkers share the hills with the flayers.", "3 Rock Stalker Fang"),
     part(8279, 2, sil("Twilight Keeper Exeter", 16.1, 86.4), "Twilight Keeper Exeter holds the camp in the far south-west.", "Twilight Lexicon - Chapter 2"),
     action("goto", sil(nil, 26.4, 34.7), "Ride north to the Twilight camps in western Silithus."),
     along(objective(8318, sil(nil, 26.4, 34.7), "Twilight Geolords and Avengers at the western camps drop Encrypted Twilight Texts. Collect 20: ten for Bor and ten for Ortell.",
@@ -1389,6 +1417,7 @@ do
     action("goto", P.grazle, "Ride west and take the north road out of Ashenvale into Felwood. The Emerald Sanctuary sits beside the road."),
     accept(8460, P.grazle, "Grazle, a Timbermaw furbolg, asks you to prove yourself against the Deadwood tribe."),
     accept(5155, P.greta), accept(5156, P.taronn),
+    accept(86577, P.kelek, "Kelek Skykeeper, at the sanctuary, wants organs from the tainted bears and wolves."),
     accept(4102, P.maybess, "Maybess Riverbreeze wants Blood Amber from the Irontree treants in the north."),
     objective(5155, fw(nil, 37.3, 60.5), "Ride north-west into Jaedenar. Kill hounds, guardsmen, adepts and cultists.",
       "4 Jaedenar Hound", "4 Jaedenar Guardsman", "6 Jaedenar Adept", "6 Jaedenar Cultist"),
@@ -1401,12 +1430,16 @@ do
     objective(8460, fw(nil, 48.2, 90.5), "Kill Deadwood warriors, pathfinders and gardeners in the camps.",
       "6 Deadwood Warrior", "6 Deadwood Pathfinder", "6 Deadwood Gardener"),
     objective(6162, fw("Overlord Ror", 48.23, 94.28), "Overlord Ror stands at the back of the southern camp.", "Overlord Ror's Claw"),
+    objective(86577, fw(nil, 45.3, 77.8), "Ride north. Angerclaw bears and Felpaw wolves roam the woods west of the sanctuary. Take their organs.",
+      "8 Putrescent Bear Organs", "10 Putrescent Wolf Organs"),
+    finish(86577, P.kelek),
     finish(8460, P.grazle), accept(8462, P.grazle), finish(5155, P.greta), accept(5157, P.greta),
     action("goto", P.jaedenarWell, "Ride back north-west to Jaedenar."),
     withItem(12922, objective(5157, P.jaedenarWell, "Fill the Empty Canteen at the moonwell in the middle of Jaedenar.", "Corrupt Moonwell Water")),
+    accept(86612, fw("Statue of Malorne", 42.12, 47.31), "On the way north, dive into the pool and touch the sunken Statue of Malorne."),
     objective(5156, fw(nil, 42.5, 41.4), "Ride north to Shatter Scar Vale. Kill Entropic Beasts and Horrors and look at the fel craters.",
       "2 Entropic Beast", "2 Entropic Horror"),
-    finish(4505, P.winna, "Ride back to Bloodvenom Post."), finish(6162, P.dreka),
+    finish(4505, P.winna, "Ride back to Bloodvenom Post."), finish(86612, P.winna, "Show Winna the bauble from the statue."), finish(6162, P.dreka),
     accept(4506, P.winna, "Winna gives you a kitten to take to the corrupted moonwell."),
     note(withItem(12565, objective(4506, P.jadefireWell, "Use Winna's Kitten Carrier at the Jadefire moonwell. Let the kitten change, then keep it following you back to Winna.",
       "Corrupted Saber")), "Moonwell assumed to be the same one as Well of Corruption; check in game."),
@@ -1488,7 +1521,7 @@ do
     finish(5235, P.gahrron), accept(5236, P.gahrron),
     action("goto", P.vandis, "Ride back west to the Bulwark."),
     finish(5236, P.vandis),
-    accept(5237, P.derrington), finish(5237, P.derrington),
+    accept(5238, P.derrington), finish(5238, P.derrington),
   })
 
   alternate("silithus-alt", "Silithus: Cenarion Hold", M.silithus, 55, 60, {
@@ -1534,7 +1567,7 @@ do
     objective(5086, fw(nil, 49.0, 25.2), "Toxic Horrors lurk in the pools.", "3 Toxic Horror Droplet"),
     action("goto", P.donova, "Ride north and go through Timbermaw Hold back to Donova."),
     finish(5086, P.donova), accept(5087, P.donova),
-    objective(5087, ws(nil, 27.9, 34.5), "Winterfall Runners carry crates between the camps. Watch the road by the Timbermaw exit.", "Winterfall Crate"),
+    objective(5087, ws(nil, 27.9, 34.5), "A group of three Winterfall Runners walks the road from the Timbermaw exit past Donova and on toward Everlook. Follow it until you meet them.", "Winterfall Crate"),
     finish(5087, P.donova), accept(5121, P.donova, "Donova wants High Chief Winterfall dead. Bring a friend for his cave."),
     action("goto", ws(nil, 66.8, 38.0), "Ride east past Everlook to Winterfall Village."),
     objective(8464, ws(nil, 66.8, 38.0), "Raid the village.", "8 Winterfall Shaman", "8 Winterfall Den Watcher", "8 Winterfall Ursa"),

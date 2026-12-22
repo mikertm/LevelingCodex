@@ -3,6 +3,13 @@
 ## v0.38.30
 
 - **Winter Frontier Fishery: buy, fish or skip.** Berdun Cliffbrew at Talrendis Point offers a fishing quest for 10 Raw Winter Squid that the guide never mentioned. In Ironforge, before the trip to Azshara, the guide now asks you to buy the squid at the auction house if they're cheap. If you carry them, Berdun's quest joins the route and you hand them in on your way back through the camp. If you'd rather fish, take the quest and the guide tracks your catch. Use Next to skip it.
+- **50-60 audit, both factions.** Every pickup and hand-in from Felwood to Silithus was checked against spots recorded by Forever players, and every hunting spot against where the mobs spawn.
+- **Mission Accomplished! finishes.** The two factions' versions of the last cauldron quest were swapped, so the guide waited for the wrong one.
+- **Moontouched Wildkin: pick the feathers up.** They lie on the ground along the road to Everlook. The guide told you to kill owlbeasts for them.
+- **Hunting spots fixed.** Winterfall Runners are on the road by Donova, not south of Everlook. Pterrordaxes, Tirion's three Plaguelands quests, Noggle's Last Hope, Larion and Muigin, Un-Life's Little Annoyances, the Searing Gorge towers and stolen tools, and Shroud of the Winter Wilds now lead to where each target lives.
+- **More quests, Horde.** A Sampling of Putrescence and Stag Lord's Bauble in Felwood, the northern Winterspring camp's Shardtooth Pulling, Two-Headed Ravagers and Too Bad to Bear, and Torwa's Uncanny Crystal.
+- **More quests, Alliance.** Troubled Spirits of Kel'Theril, on the road between Donova and Everlook.
+- **Cooking quests only for cooks.** The Silithus cookbook quests show with Cooking 285 or higher.
 
 ## v0.38.29
 
