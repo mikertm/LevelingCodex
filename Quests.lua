@@ -71,6 +71,7 @@ end
 Q.SAME_QUESTS = {
   { 5066, 5090, 5091 },
   { 5093, 5094, 5095 },
+  { 5237, 5238 }, -- Mission Accomplished!: one per faction (Forever: 5237 Alliance, 5238 Horde)
 }
 local sameGroup
 local function sameQuestGroups()

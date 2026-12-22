@@ -1820,6 +1820,8 @@ ns.questNPCs = {
   [5234] = { finish = 11055 },
   [5235] = { start = 11055 },
   [5236] = { finish = 11055 },
+  [5237] = { start = 10838, finish = 10838 },
+  [5238] = { start = 10837, finish = 10837 },
   [5241] = { start = 10926, finish = 11063 },
   [5242] = { start = 10922, finish = 10922, mob = 9861 },
   [5243] = { start = 11036, finish = 11036 },
