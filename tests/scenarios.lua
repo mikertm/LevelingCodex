@@ -11846,7 +11846,13 @@ function S.artUsed()
   slash("")
   local f = win()
   local expectArt = not MOCK.minimal and not MOCK.noArt
-  check((f._backdrop ~= nil or MOCK.ns.art.kit() ~= nil) == expectArt, "dialog border " .. (expectArt and "used" or "skipped"))
+  if MOCK.ns.art.kit() then
+    -- the Codex's own art ships with it: only a client that can't load files goes without
+    check(not MOCK.noArt, "the painted kit needs its files")
+    check(f._backdrop == nil, "the painted window has no dialog border under it")
+  else
+    check((f._backdrop ~= nil) == expectArt, "dialog border " .. (expectArt and "used" or "skipped"))
+  end
   win():Hide()
 end
 
