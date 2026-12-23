@@ -3,6 +3,8 @@
 ## v0.38.31
 
 - **The first raids are in the Codex.** Onyxia's Lair, the Barrow Deeps and Hyjal Summit have full guides for both factions, with a plan, the abilities to watch for and a tank, healer and damage line for all 23 bosses.
+    - Every boss plan was then checked a second time against other raiders' findings and the hotfixes up to December 18. The Wild King, Khalith, Sylvestris Dusksong, Amethrax and the Time-Lost Battalion got the biggest corrections.
+    - The guides say how to earn The Watchers' reputation for the brooch, and what to do with Sonya's Darkened Glaive.
     - The step window follows the raid from the moment you zone in and turns to whichever boss you pull. Bosses your weekly lockout already has down are skipped.
     - Quests > Dungeons has a Raids page, shown first at level 60.
     - Max Level Prep has a Raids chapter: the Barrow Deeps and its brooch, Hyjal Summit, and which dungeon items to collect for each Tier 1 piece.
