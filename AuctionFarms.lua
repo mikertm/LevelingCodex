@@ -34,6 +34,18 @@ local function myFaction()
   local f = try(UnitFactionGroup, "player")
   return f == "Horde" and "H" or "A"
 end
+-- Maps only one faction farms (their guards and towns are the other's trouble); any other is for both.
+GF.MAP_SIDE = { [1429] = "A", [1426] = "A", [1438] = "A", [1436] = "A", [1439] = "A", [1432] = "A", [1433] = "A",
+  [1411] = "H", [1412] = "H", [1420] = "H", [1413] = "H", [1421] = "H" }
+function GF.mapOK(map)
+  local side = GF.MAP_SIDE[map]
+  return not side or side == myFaction()
+end
+function GF.factionOK(f) return f.faction == "AH" or f.faction == myFaction() end
+-- A farm's zones as your faction farms them ("Durotar, Mulgore or Tirisfal Glades" for a Horde miner).
+function GF.zoneText(f)
+  return type(f.sides) == "table" and f.sides[myFaction()] or f.zone
+end
 local function myLevel() return tonumber((try(UnitLevel, "player"))) or 1 end
 
 -- Coin and grey items a kill, in copper (an estimate by mob level: drop money for humanoids,
@@ -126,12 +138,24 @@ function GF.rate(f)
   return out
 end
 
--- Does a farm suit level L? true, or false with why ("too low", "outleveled")
+-- Does a farm suit level L? true, or false with why ("low", "high"). A gathering loop your skill
+-- already covers never outlevels you: ore and herbs sell the same at 60.
 function GF.fits(f, L)
   L = L or myLevel()
   if L < (tonumber(f.lo) or 1) - GF.LEVEL_BELOW then return false, "low" end
-  if L > (tonumber(f.hi) or 60) + GF.LEVEL_ABOVE then return false, "high" end
+  if L > (tonumber(f.hi) or 60) + GF.LEVEL_ABOVE then
+    local rank = f.prof and skillFor(f.prof)
+    if not (rank and rank >= (tonumber(f.skill) or 1)) then return false, "high" end
+  end
   return true
+end
+
+-- The highest mob level that gives a level L character no XP (the client's own table).
+function GF.greyLevel(L)
+  if L <= 5 then return 0 end
+  if L < 40 then return L - 5 - math.floor(L / 10) end
+  if L < 60 then return L - 1 - math.floor(L / 5) end
+  return L - 9
 end
 
 -- How a farm sits against level L: text, colour key ("good"/"easy"/"hard"/"grey"/"gather").
@@ -145,8 +169,8 @@ function GF.fitText(f, L)
   if L < lo - GF.LEVEL_BELOW then return "Mobs " .. (lo - L) .. " levels above you", "hard" end
   if L < lo then return "Mobs a level above you", "hard" end
   if L <= hi + 2 then return "Right for your level", "good" end
-  if L <= hi + GF.LEVEL_ABOVE then return "Easy: mobs " .. (L - hi) .. " levels below you", "easy" end
-  return "Grey to you: drops still count, coin less", "grey"
+  if hi > GF.greyLevel(L) then return "Easy: mobs " .. (L - hi) .. " levels under you", "easy" end
+  return "Grey to you: no XP, but the loot is the same", "grey"
 end
 
 -- Where the gold an hour comes from: { { label, copper, key } } (drops, coin, skin), biggest first.
@@ -177,17 +201,22 @@ function GF.priceAge(r)
 end
 
 ----------------------------------------------------------------------------
--- Farm runs: time a farm yourself. A run keeps your money and the bag counts of the farm's drops
--- (and its leather) when it starts; while it runs, what you gained is the new drops at the same
--- prices as the estimate plus the money you made (coin looted, greys sold, minus repairs). Only time
--- you're online counts (a 1 s tick), so logging off pauses it. Runs of 2 minutes or more are kept
--- per farm in LevelingCodexDB.farmLog (runs, time, value, best, last); the run in progress in the
--- character's saved variables, so a /reload carries on.
+-- Farm runs: time a farm yourself. While a run goes, everything that lands in your bags counts once
+-- as it arrives (the farm's drops and any other loot, at the same prices as the estimate) and so does
+-- the coin you loot, less repairs. So selling greys, mailing drops or banking them on the way changes
+-- nothing, and money that isn't the farm's never counts: nothing is read as loot while a mailbox,
+-- auction house, bank, trade, trainer, vendor, flight map, crafting or quest hand-in window is open.
+-- A run started away from the farm waits until you get there. Only time online counts (a 1 s tick), a
+-- walk back from a graveyard included. Runs of 2 minutes or more are kept per farm in
+-- LevelingCodexDB.farmLog (runs, time, value, best, last); the run in progress in the character's
+-- saved variables, so a /reload carries on.
 ----------------------------------------------------------------------------
 GF.MIN_RUN = 120
 GF.RECENT = 5        -- runs kept per farm for YOUR RUNS
 GF.AWAY_STOP = 1800  -- a run left outside the farm's zone this long stops itself
 GF.AWAY_GRACE = 300  -- time away under this still counts (a trip to a vendor)
+GF.SETTLE = 2        -- seconds after a window closes: its last money and items arrive late
+GF.LOAD = 5          -- seconds after a loading screen: the bags may read empty first
 local function charDB() return ns.charDB() end
 local function itemsOf(f)
   local out = {}
@@ -203,6 +232,31 @@ local function itemsOf(f)
 end
 local function count(id) return tonumber((ns.itemCount and ns.itemCount(id))) or 0 end
 local function money() return tonumber((try(GetMoney))) or 0 end
+local function clock() return tonumber((try(GetTime))) or 0 end
+
+-- What you carry and wear: { [id] = count } (worn gear too, so putting an item on or off is no loot),
+-- or only the farm's own items when the client has no bag calls.
+local function held(f)
+  local out = {}
+  local C = type(C_Container) == "table" and C_Container
+  if C and type(C.GetContainerNumSlots) == "function" and type(C.GetContainerItemInfo) == "function" then
+    for _, bag in ipairs(ns.bagIDs()) do
+      for slot = 1, tonumber((try(C.GetContainerNumSlots, bag))) or 0 do
+        local info = try(C.GetContainerItemInfo, bag, slot)
+        local id = type(info) == "table" and tonumber(info.itemID)
+        if id then out[id] = (out[id] or 0) + (tonumber(info.stackCount) or 1) end
+      end
+    end
+    for slot = 1, 23 do
+      local link = try(GetInventoryItemLink, "player", slot)
+      local id = type(link) == "string" and tonumber(link:match("item:(%d+)"))
+      if id then out[id] = (out[id] or 0) + 1 end
+    end
+  else
+    for _, it in ipairs(itemsOf(f)) do out[it.id] = count(it.id) end
+  end
+  return out
+end
 
 -- The farm's zone names, lower case without a leading "the": "Arathi Highlands, Hillsbrad or the
 -- Wetlands" -> { "arathi highlands", "hillsbrad", "wetlands" }.
@@ -216,10 +270,37 @@ local function zoneParts(f)
   return out
 end
 
--- true = you're in one of the farm's zones, false = elsewhere, nil = the game didn't say.
+-- The maps a farm's spawn spots are on (GoldFarmSpots.lua): { [uiMap] = true }.
+local mapsOf = {}
+local function farmMaps(f)
+  local out = mapsOf[f.key]
+  if not out then
+    out = {}
+    for _, s in ipairs(ns.GOLD_FARM_SPOTS and ns.GOLD_FARM_SPOTS[f.key] or {}) do out[s[1]] = true end
+    mapsOf[f.key] = out
+  end
+  return out
+end
+
+-- true = you're in one of the farm's zones, false = elsewhere, nil = the game didn't say. By map (a
+-- cave's or camp's own map counts as its zone's), so it works in every client language; by the zone's
+-- English name too, for a corner of a zone the game reports as its neighbour's map.
 function GF.inZone(f)
+  local maps = farmMaps(f)
+  local q = ns.quests
+  local map = q and q.position and q.position()
+  local known = map ~= nil
+  for _ = 1, 4 do
+    if not map then break end
+    if maps[map] then return true end
+    local info = type(C_Map) == "table" and try(C_Map.GetMapInfo, map)
+    map = type(info) == "table" and tonumber(info.mapType) and info.mapType > 3 and info.parentMapID or nil
+  end
   local here = try(GetRealZoneText) or try(GetZoneText)
-  if type(here) ~= "string" or here == "" then return nil end
+  if type(here) ~= "string" or here == "" then
+    if known then return false end
+    return nil
+  end
   here = here:lower():gsub("^the ", "")
   for _, part in ipairs(zoneParts(f)) do
     if here:find(part, 1, true) or part:find(here, 1, true) then return true end
@@ -229,30 +310,139 @@ end
 
 function GF.run()
   local r = charDB().farmRun
-  if type(r) ~= "table" or not r.key or not GF.find(r.key) then return nil end
+  if type(r) ~= "table" or not r.key then return nil end
+  local f = GF.find(r.key)
+  if not f then return nil end
+  if type(r.gained) ~= "table" then
+    -- a run an older version started: what it had gained so far, by its own bag counts and money
+    r.gained = {}
+    for _, it in ipairs(itemsOf(f)) do
+      local n = count(it.id) - (tonumber(r.bags and r.bags[it.id]) or 0)
+      if n > 0 then r.gained[it.id] = n end
+    end
+    r.coin = money() - (tonumber(r.money) or money())
+    r.bags, r.money = nil, nil
+  end
   return r
 end
 
--- The live figures of the run: { farm, seconds, items = { { name, id, n, each, total } }, itemValue,
--- coin, value, perHour (after a minute) }
+-- Windows whose money and items aren't loot: open[kind] = true while one shows; `settle` = the time
+-- until which what arrives still belongs to one that closed.
+local open, settle, lootUntil, repairCost = {}, 0, 0, nil
+local base, dirty -- { bags, money } as last read
+
+local function blocked()
+  local t = clock()
+  if t < (open.loadUntil or 0) then return true end
+  if t <= lootUntil then return false end -- a corpse, node or catch being looted is always loot
+  return t < settle or next(open.windows or {}) ~= nil
+end
+
+-- Reads the bags and the money and files what's new since the last read under the run.
+local function observe()
+  dirty = false
+  local r = GF.run()
+  if not r then base = nil; return end
+  local bags, m = held(GF.find(r.key)), money()
+  local old = base
+  base = { bags = bags, money = m }
+  if not old or r.waiting or blocked() or (tonumber(r.away) or 0) >= GF.AWAY_GRACE then return end
+  for id, n in pairs(bags) do
+    local d = n - (old.bags[id] or 0)
+    if d > 0 then r.gained[id] = (tonumber(r.gained[id]) or 0) + d end
+  end
+  if m > old.money then r.coin = (tonumber(r.coin) or 0) + m - old.money end
+end
+local silent = false -- the client lacks the money or bag event: every flush reads
+local function flush() if dirty or silent then observe() end end
+
+local WINDOWS = {
+  MAIL_SHOW = "mail", MAIL_CLOSED = "-mail", AUCTION_HOUSE_SHOW = "auction", AUCTION_HOUSE_CLOSED = "-auction",
+  BANKFRAME_OPENED = "bank", BANKFRAME_CLOSED = "-bank", GUILDBANKFRAME_OPENED = "guildbank", GUILDBANKFRAME_CLOSED = "-guildbank",
+  TRADE_SHOW = "trade", TRADE_CLOSED = "-trade", TRAINER_SHOW = "trainer", TRAINER_CLOSED = "-trainer",
+  TAXIMAP_OPENED = "taxi", TAXIMAP_CLOSED = "-taxi", MERCHANT_SHOW = "merchant", MERCHANT_CLOSED = "-merchant",
+  TRADE_SKILL_SHOW = "craft", TRADE_SKILL_CLOSE = "-craft", QUEST_COMPLETE = "quest", QUEST_FINISHED = "-quest",
+}
+
+function GF.onEvent(event)
+  open.windows = open.windows or {}
+  local kind = WINDOWS[event]
+  if event == "PLAYER_ENTERING_WORLD" then
+    open.windows, open.loadUntil, base = {}, clock() + GF.LOAD, nil
+  elseif event == "PLAYER_REGEN_DISABLED" then
+    -- walking off can close a window without its event; a fight says none of them is open
+    if next(open.windows) then
+      if dirty or not base then observe() end
+      local craft = open.windows.craft
+      open.windows = { craft = craft }
+    end
+  elseif event == "LOOT_OPENED" then
+    if GF.run() then flush() end -- what came before, under the rules of that moment
+    lootUntil = math.huge
+  elseif event == "LOOT_CLOSED" then
+    lootUntil = clock() + 1
+  elseif event == "QUEST_TURNED_IN" then
+    settle = math.max(settle, clock() + GF.SETTLE)
+  elseif kind and kind:sub(1, 1) ~= "-" then
+    if GF.run() then flush() end
+    open.windows[kind] = true
+    if kind == "merchant" then repairCost = tonumber((try(GetRepairAllCost))) end
+  elseif kind then
+    if open.windows[kind:sub(2)] then settle = math.max(settle, clock() + GF.SETTLE) end
+    open.windows[kind:sub(2)] = nil
+    if kind == "-merchant" then repairCost = nil end
+  elseif GF.run() then -- PLAYER_MONEY, BAG_UPDATE_DELAYED
+    if open.windows.merchant and repairCost then
+      local cost = tonumber((try(GetRepairAllCost))) or repairCost
+      local r = GF.run()
+      if cost < repairCost and base and money() < base.money and not r.waiting then
+        r.coin = (tonumber(r.coin) or 0) - math.min(repairCost - cost, base.money - money())
+        repairCost = cost
+      end
+    end
+    dirty = true
+    if blocked() then observe() end
+  end
+end
+
+local function startWatch()
+  local frame = CreateFrame("Frame")
+  if ns.perfWatch then ns.perfWatch(frame, "AuctionFarms.lua") end
+  frame:SetScript("OnEvent", function(_, event) GF.onEvent(event) end)
+  for event in pairs(WINDOWS) do pcall(frame.RegisterEvent, frame, event) end
+  for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED", "LOOT_OPENED", "LOOT_CLOSED", "QUEST_TURNED_IN",
+    "PLAYER_MONEY", "BAG_UPDATE_DELAYED" }) do
+    local ok = pcall(frame.RegisterEvent, frame, event)
+    if not ok and (event == "PLAYER_MONEY" or event == "BAG_UPDATE_DELAYED") then silent = true end
+  end
+end
+
+-- The live figures of the run: { farm, seconds, waiting, items = { { name, id, n, each, total } },
+-- itemValue, other (the other loot's worth), coin (looted, less repairs), value, perHour (after a minute) }
 function GF.runFigures()
   local r = GF.run()
   if not r then return nil end
+  flush()
   local f = GF.find(r.key)
   local away = tonumber(r.away) or 0
   local secs = tonumber(r.secs) or 0
   local lost = (tonumber(r.lost) or 0) + (away >= GF.AWAY_GRACE and away or 0)
   secs = math.max(0, secs - lost)
-  local out = { farm = f, key = r.key, seconds = secs, away = away, lost = lost, items = {}, itemValue = 0 }
+  local out = { farm = f, key = r.key, seconds = secs, away = away, lost = lost, waiting = r.waiting, items = {}, itemValue = 0, other = 0 }
+  local own = {}
   for _, it in ipairs(itemsOf(f)) do
-    local n = math.max(0, count(it.id) - (tonumber(r.bags and r.bags[it.id]) or 0))
+    own[it.id] = true
+    local n = tonumber(r.gained[it.id]) or 0
     local each = n > 0 and GF.each(it.name, it.id) or nil
     local total = each and math.floor(n * each + 0.5) or 0
     out.items[#out.items + 1] = { name = it.name, id = it.id, n = n, each = each, total = total }
     out.itemValue = out.itemValue + total
   end
-  out.coin = money() - (tonumber(r.money) or money())
-  out.value = out.itemValue + out.coin
+  for id, n in pairs(r.gained) do
+    if not own[id] then out.other = out.other + math.floor((tonumber(n) or 0) * (GF.each(nil, id) or 0) + 0.5) end
+  end
+  out.coin = tonumber(r.coin) or 0
+  out.value = out.itemValue + out.other + out.coin
   if out.seconds >= 60 then out.perHour = math.floor(out.value * 3600 / out.seconds + 0.5) end
   return out
 end
@@ -261,10 +451,13 @@ function GF.startRun(key)
   local f = GF.find(key)
   if not f then return false end
   if GF.run() then GF.stopRun() end
-  local bags = {}
-  for _, it in ipairs(itemsOf(f)) do bags[it.id] = count(it.id) end
-  charDB().farmRun = { key = key, at = tonumber((try(time))) or 0, secs = 0, money = money(), bags = bags }
-  ns.sayAs("auction", "Timing a run at " .. f.name .. ". Farm as usual; Stop run in Auction Codex > Farms (or /codex farm stop) gives your real gold an hour.")
+  local waiting = GF.inZone(f) == false or nil
+  charDB().farmRun = { key = key, at = tonumber((try(time))) or 0, secs = 0, coin = 0, gained = {}, waiting = waiting }
+  base = nil
+  observe()
+  ns.sayAs("auction", waiting
+    and ("The run at " .. f.name .. " starts by itself when you reach " .. GF.zoneText(f) .. ".")
+    or ("Timing a run at " .. f.name .. ". Farm as usual; Stop run in Auction Codex > Farms (or /codex farm stop) gives your real gold an hour."))
   return true
 end
 
@@ -272,8 +465,13 @@ end
 function GF.stopRun(why)
   local fig = GF.runFigures()
   charDB().farmRun = nil
+  base = nil
+  GF.dropRows()
   if not fig then return nil end
-  if fig.seconds >= GF.MIN_RUN then
+  why = why and (why .. " ") or ""
+  if fig.waiting then
+    ns.sayAs("auction", why .. "Run dropped: it hadn't started, since you weren't at " .. fig.farm.name .. " yet.")
+  elseif fig.seconds >= GF.MIN_RUN then
     local db = ns.db()
     db.farmLog = type(db.farmLog) == "table" and db.farmLog or {}
     local rec = type(db.farmLog[fig.key]) == "table" and db.farmLog[fig.key] or {}
@@ -288,10 +486,10 @@ function GF.stopRun(why)
     while #recent > GF.RECENT do table.remove(recent) end
     rec.recent = recent
     db.farmLog[fig.key] = rec
-    ns.sayAs("auction", (why and (why .. " ") or "") .. fig.farm.name .. ": " .. ns.money(math.max(0, fig.value)) .. " in " .. math.floor(fig.seconds / 60 + 0.5)
+    ns.sayAs("auction", why .. fig.farm.name .. ": " .. ns.money(math.max(0, fig.value)) .. " in " .. math.floor(fig.seconds / 60 + 0.5)
       .. " min, about " .. ns.money(math.max(0, ph)) .. " an hour.")
   else
-    ns.sayAs("auction", (why and (why .. " ") or "") .. "Run stopped. Runs under " .. (GF.MIN_RUN / 60) .. " minutes aren't kept.")
+    ns.sayAs("auction", why .. "Run stopped. Runs under " .. (GF.MIN_RUN / 60) .. " minutes aren't kept.")
   end
   return fig
 end
@@ -319,6 +517,7 @@ function GF.forget(key)
   local db = ns.db()
   if type(db.farmLog) == "table" and db.farmLog[key] then
     db.farmLog[key] = nil
+    GF.dropRows()
     local f = GF.find(key)
     ns.sayAs("auction", "Forgot your runs at " .. (f and f.name or key) .. ".")
     return true
@@ -337,19 +536,44 @@ function GF.bestRecord()
   return bk, br
 end
 
-function GF.tick(dt)
+-- Every second: the time since the last tick (at most 5 s: a loading screen isn't farming).
+local lastTick, lastDraw = nil, 0
+local function drawRun(now)
+  lastDraw = now
+  local P = ns.auctionPanel
+  if P and P.shown and P.shown() and P.page() == "farms" then P.refresh() end
+  if ns.refreshTab then
+    ns.refreshTab("gold")
+    if GF.boardOpen then ns.refreshTab("quests") end
+  end
+end
+function GF.tick()
+  local now = clock()
+  local step = math.max(0, math.min(5, now - (lastTick or now - 1)))
+  lastTick = now
   local r = GF.run()
   if not r then return end
-  if try(UnitIsDeadOrGhost, "player") then return end
-  local step = math.min(5, dt or 1)
-  r.secs = (tonumber(r.secs) or 0) + step
-  local inside = GF.inZone(GF.find(r.key))
+  if not base then
+    if now >= (open.loadUntil or 0) then observe() end
+  else
+    flush()
+  end
+  local f = GF.find(r.key)
+  local inside = GF.inZone(f)
+  if r.waiting and inside ~= false then
+    r.waiting, r.away = nil, 0
+    observe()
+    ns.sayAs("auction", "You're at the farm: timing " .. f.name .. " from now.")
+    drawRun(now)
+    return
+  end
+  if not r.waiting then r.secs = (tonumber(r.secs) or 0) + step end
   if inside == false then
     r.away = (tonumber(r.away) or 0) + step
     if r.away >= GF.AWAY_STOP then
-      GF.stopRun("You left the farm " .. math.floor(GF.AWAY_STOP / 60) .. " minutes ago, so the run stopped itself (time away not counted).")
-      local P = ns.auctionPanel
-      if P and P.shown and P.shown() and P.page() == "farms" then P.refresh() end
+      GF.stopRun(r.waiting and (math.floor(GF.AWAY_STOP / 60) .. " minutes have passed.")
+        or "You left the farm " .. math.floor(GF.AWAY_STOP / 60) .. " minutes ago, so the run stopped itself (time away not counted).")
+      drawRun(now)
       return
     end
   elseif inside then
@@ -357,11 +581,7 @@ function GF.tick(dt)
     if away >= GF.AWAY_GRACE then r.lost = (tonumber(r.lost) or 0) + away end
     r.away = 0
   end
-  if math.floor(r.secs) % 5 == 0 then
-    local P = ns.auctionPanel
-    if P and P.shown and P.shown() and P.page() == "farms" then P.refresh() end
-    if ns.refreshTab then ns.refreshTab("gold") end
-  end
+  if now - lastDraw >= 5 then drawRun(now) end
 end
 
 function GF.slash(rest)
@@ -375,7 +595,9 @@ function GF.slash(rest)
     return
   end
   local fig = GF.runFigures()
-  if fig then
+  if fig and fig.waiting then
+    ns.sayAs("auction", "The run at " .. fig.farm.name .. " starts when you reach " .. GF.zoneText(fig.farm) .. ". /codex farm stop drops it.")
+  elseif fig then
     ns.sayAs("auction", "Timing " .. fig.farm.name .. ": " .. math.floor(fig.seconds / 60) .. " min, " .. ns.money(math.max(0, fig.value))
       .. (fig.perHour and (", about " .. ns.money(math.max(0, fig.perHour)) .. " an hour") or "") .. ". /codex farm stop ends it.")
   else
@@ -386,6 +608,7 @@ end
 -- The farms for a choice, best gold an hour first: rows { f, r, fits, why }, info { shown, unpriced,
 -- best, mine }. opts = { scope = "level"/"all", kind = "all"/"mobs"/"gather" }.
 local cache = { key = nil, at = 0 }
+function GF.dropRows() cache.key = nil end
 function GF.rows(opts)
   opts = opts or {}
   local scope, kind, sort = opts.scope or "level", opts.kind or "all", opts.sort or "gold"
@@ -396,7 +619,7 @@ function GF.rows(opts)
   if cache.key == key and t - cache.at < 5 then return cache.rows, cache.info end
   local rows, info = {}, { shown = 0, unpriced = 0, level = L }
   for _, f in ipairs(ns.GOLD_FARMS or {}) do
-    local facOK = f.faction == "AH" or f.faction == fac
+    local facOK = GF.factionOK(f)
     local kindOK = kind == "all" or (kind == "mobs" and f.kind == "mobs") or (kind == "gather" and f.kind ~= "mobs")
     local fits, why = GF.fits(f, L)
     if facOK and kindOK and (scope == "all" or fits) then
@@ -435,34 +658,42 @@ function GF.find(key)
 end
 
 -- Your own figures there (Stats.lua): { zone, seconds, loot, perHour } from the zones a farm names,
--- or nil (perHour only after 10 minutes counted).
+-- or nil (perHour only after 10 minutes counted). Read by map, so any client language finds them;
+-- by name for a zone the record filed under another map.
 function GF.yours(f)
   local S = ns.stats
-  if not S or not S.zoneNamed or type(f.zone) ~= "string" then return end
+  if not S or not S.data or not S.zoneNamed or type(f.zone) ~= "string" then return end
   local best
-  for part in (f.zone:gsub(" or ", ", ") .. ","):gmatch("%s*(.-),") do
-    local z = part ~= "" and S.zoneNamed(part)
-    if z then
-      local secs = math.max(0, (tonumber(z.seconds) or 0) - (tonumber(z.lootFrom) or 0))
-      local loot = tonumber(z.loot) or 0
-      local e = { zone = z.name, seconds = secs, loot = loot, total = tonumber(z.seconds) or 0 }
-      if secs >= 600 then e.perHour = math.floor(loot * 3600 / secs + 0.5) end
-      if not best or e.seconds > best.seconds then best = e end
-    end
+  local function look(z)
+    if type(z) ~= "table" then return end
+    local secs = math.max(0, (tonumber(z.seconds) or 0) - (tonumber(z.lootFrom) or 0))
+    local loot = tonumber(z.loot) or 0
+    local e = { zone = z.name, seconds = secs, loot = loot, total = tonumber(z.seconds) or 0 }
+    if secs >= 600 then e.perHour = math.floor(loot * 3600 / secs + 0.5) end
+    if not best or e.seconds > best.seconds then best = e end
   end
+  local session, saved = S.data()
+  local zones = (saved or session or {}).zones
+  for map in pairs(farmMaps(f)) do look(type(zones) == "table" and zones[map]) end
+  if not best then for _, part in ipairs(zoneParts(f)) do look(S.zoneNamed(part) or S.zoneNamed("the " .. part)) end end
   return best
 end
 
 -- Names to search for fresh prices: the items of the farms at the top, then any without a price.
+-- In the client's language (the auction house only finds those), else the data's English name.
 function GF.searchList(rows, n)
   local out, seen = {}, {}
+  local a = A()
+  local function named(name, id) return id and a and a.nameOf and a.nameOf(id) or name end
   local function add(name) if name and not seen[name] and #out < (n or 15) then seen[name] = true; out[#out + 1] = name end end
   for i, row in ipairs(rows or {}) do
     if i > 6 then break end
-    for _, d in ipairs(row.f.drops or {}) do add(d[1]) end
-    if row.f.skin then add(row.f.skin) end
+    for _, d in ipairs(row.f.drops or {}) do add(named(d[1], d[3])) end
+    if row.f.skin then add(named(row.f.skin, GF.SKIN_IDS[row.f.skin])) end
   end
-  for _, row in ipairs(rows or {}) do for _, name in ipairs(row.r.missing) do add(name) end end
+  for _, row in ipairs(rows or {}) do
+    for _, d in ipairs(row.r.drops) do if not d.each then add(named(d.name, d.id)) end end
+  end
   return out
 end
 
@@ -478,7 +709,8 @@ function GF.renderGoldSection(y)
   y = y + 20
   local fig = GF.runFigures()
   if fig then
-    U.T("Timing " .. fig.farm.name .. ": " .. math.floor(fig.seconds / 60) .. " min, " .. ns.money(math.max(0, fig.value))
+    U.T(fig.waiting and ("Your run at " .. fig.farm.name .. " starts when you get there.")
+      or "Timing " .. fig.farm.name .. ": " .. math.floor(fig.seconds / 60) .. " min, " .. ns.money(math.max(0, fig.value))
       .. (fig.perHour and (", about " .. ns.money(math.max(0, fig.perHour)) .. " an hour") or ""), 14, y, W - 28, "body", C.gold)
     y = y + 18
   end
@@ -489,14 +721,14 @@ function GF.renderGoldSection(y)
     if not row.r.needs then
       shown = shown + 1
       local f, r = row.f, row.r
-      U.T(f.name .. "  -  " .. f.zone, 14, y, W - 28 - 120, "body", C.light)
+      U.T(f.name, 14, y, W - 28 - 170, "body", C.light)
       local rec = GF.record(f.key)
       U.T((r.perHour > 0 and ("about " .. ns.money(r.perHour) .. " an hour") or "no prices yet"), W - 14 - 160, y, 160, "small",
         C.gold, "RIGHT")
       y = y + 16
       local items = {}
       for _, d in ipairs(r.drops) do items[#items + 1] = d.name end
-      y = y + U.T("Levels " .. f.lo .. "-" .. f.hi .. ". " .. f.where .. ". " .. table.concat(items, ", ") .. "."
+      y = y + U.T(GF.zoneText(f) .. ", levels " .. f.lo .. "-" .. f.hi .. ". " .. f.where .. ". " .. table.concat(items, ", ") .. "."
         .. (rec and (" Your runs: " .. ns.money(math.max(0, rec.perHour)) .. " an hour.") or ""), 14, y, W - 28, "small", C.dim) + 6
     end
   end
@@ -516,7 +748,8 @@ function ns.startAuctionFarms()
   end
   if not GF.ticking and ns.every then
     GF.ticking = true
-    ns.every(1, function() GF.tick(1) end)
+    startWatch()
+    ns.every(1, GF.tick)
   end
 end
 

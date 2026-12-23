@@ -7,11 +7,16 @@ For every farm in GoldFarmData.lua: the cached quest database Forever records (q
 creatures whose names match the farm's patterns below (and whose levels meet the farm's, one level
 of slack), or of the objects (veins, herbs, pools) a gathering farm names, on the farm's zones.
 Their spawns are gathered into the busiest spots (a 3 x 3 block of 5% squares around the busiest
-square, its points' centre, then the next), up to SPOTS a zone with MIN_POINTS spawns or more.
+square, then the next), up to SPOTS a zone, each with MIN_POINTS spawns and SHARE of the busiest
+one's or more. A spot is a real spawn (the one with the most others within NEAR yards, the closest
+to the block's centre on a tie), never the centre itself: that could lie 150 yards from any mob.
+Each zone's spots are in the order of the shortest loop through them, the busiest first.
 Elites, rare elites, bosses and rares (any rank) are left out: they aren't the farm's pulls.
 Auction Codex > Farms' Show the way leads the arrow to the closest spot, then the next.
 """
 import argparse
+import itertools
+import math
 import re
 import sys
 from pathlib import Path
@@ -25,6 +30,8 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "GoldFarmSpots.lua"
 SPOTS = 4
 MIN_POINTS = 3
+SHARE = 0.15  # a spot with fewer spawns than this share of the zone's busiest isn't worth the walk
+NEAR = 45     # yards: FarmGuide.lua's GF.SPOT_REACH, what the player sees around a spot
 
 # Name patterns (whole words, case kept) of each farm's mobs or nodes. Our own choice per farm,
 # following GoldFarmData.lua's name, where and note (e.g. the Blackrock grunts and outrunners,
@@ -79,7 +86,7 @@ NODES = {
     "herb-dreamfoil": ["Dreamfoil", "Plaguebloom", "Golden Sansam", "Mountain Silversage"],
     "fish-deviate": ["School of Deviate Fish"],
 }
-ALIASES = {"hillsbrad": "Hillsbrad", "un'goro crater": "Un'Goro", "stranglethorn vale": "Stranglethorn",
+ALIASES = {"tirisfal glades": "Tirisfal", "hillsbrad": "Hillsbrad", "un'goro crater": "Un'Goro", "stranglethorn vale": "Stranglethorn",
            "barrens": "Barrens", "arathi highlands": "Arathi", "silverpine forest": "Silverpine",
            "elwynn forest": "Elwynn", "swamp of sorrows": "Swamp of Sorrows", "hinterlands": "Hinterlands",
            "redridge mountains": "Redridge", "eastern plaguelands": "Eastern Plaguelands",
@@ -115,10 +122,33 @@ def farms():
             for f in ns.GOLD_FARMS.values()]
 
 
-def spots(points):
-    """The busiest 3 x 3 blocks of 5% squares, centre and count, busiest first."""
+def world_sizes():
+    """uiMap -> (width, height) in yards, from QuestFlightData.lua's ns.questWorld."""
+    lua = LuaRuntime(register_eval=False)
+    run = lua.eval("function(src, ns) local c = assert(loadstring(src)); c(nil, ns); return ns end")
+    ns = run((ROOT / "QuestFlightData.lua").read_text(encoding="utf-8"), lua.table())
+    return {ui_map: (w[5], w[4]) for ui_map, w in ns.questWorld.items()}
+
+
+def loop(found, yards):
+    """The spots in the order of the shortest round trip, starting at the first (the busiest)."""
+    if len(found) < 4:
+        return found
+    first, rest = found[0], found[1:]
+
+    def length(order):
+        trip = [first, *order, first]
+        return sum(yards(a, b) for a, b in zip(trip, trip[1:]))
+    return [first, *min(itertools.permutations(rest), key=length)]
+
+
+def spots(points, size):
+    """The busiest 3 x 3 blocks of 5% squares: a spawn in the thick of each and the block's count."""
     points = list(points)
     out = []
+
+    def yards(a, b):
+        return math.hypot((a[0] - b[0]) * size[0] / 100, (a[1] - b[1]) * size[1] / 100)
     while points and len(out) < SPOTS:
         cells = {}
         for p in points:
@@ -128,20 +158,21 @@ def spots(points):
             return [p for dx in (-1, 0, 1) for dy in (-1, 0, 1) for p in cells.get((c[0] + dx, c[1] + dy), [])]
         best = max(cells, key=lambda c: (len(block(c)), -c[0], -c[1]))
         near = block(best)
-        if len(near) < MIN_POINTS and out:
+        if out and len(near) < max(MIN_POINTS, SHARE * out[0][2]):
             break
-        x = sum(p[0] for p in near) / len(near)
-        y = sum(p[1] for p in near) / len(near)
-        out.append((round(x, 1), round(y, 1), len(near)))
+        centre = (sum(p[0] for p in near) / len(near), sum(p[1] for p in near) / len(near))
+        spot = min(near, key=lambda p: (-sum(yards(p, q) <= NEAR for q in near), yards(p, centre), p))
+        out.append((round(spot[0], 1), round(spot[1], 1), len(near)))
         taken = set(map(id, near))
         points = [p for p in points if id(p) not in taken]
-    return out
+    return loop(out, yards)
 
 
 def build():
     lu, read = lua_reader()
     npcs = entity(lu, read, "forever", "npc")
     objects = entity(lu, read, "forever", "object")
+    sizes = world_sizes()
     lines = []
     for farm in farms():
         key = farm["key"]
@@ -177,7 +208,7 @@ def build():
                         names.add(name)
         rows_out = []
         for zone_name, (area, ui_map) in zones:
-            for x, y, n in spots(found[area]):
+            for x, y, n in spots(found[area], sizes[ui_map]):
                 rows_out.append(f"{{ {ui_map}, {x:g}, {y:g}, {n} }}")
         if not rows_out:
             raise SystemExit(f"farmspots: no spawns for the farm {key}")
@@ -185,7 +216,8 @@ def build():
     return "\n".join([
         "-- Generated by tools/farmspots.py from the quest database Forever records: where each gold",
         "-- farm's mobs or nodes spawn, ns.GOLD_FARM_SPOTS[key] = { { uiMap, x, y, spawns }, ... } (the",
-        "-- busiest spots of each zone first). Do not edit by hand: rerun the tool.",
+        "-- busiest spots of each zone, each a real spawn, in the order of the shortest loop from the",
+        "-- busiest). Do not edit by hand: rerun the tool.",
         "local _, ns = ...",
         "ns.GOLD_FARM_SPOTS = {",
         *lines,

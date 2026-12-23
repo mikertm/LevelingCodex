@@ -3694,16 +3694,23 @@ local function farmRuns(f, r, x, y, w)
     zoneLine = "You've spent " .. spanText(mine.total) .. " in " .. Q.plain(mine.zone) .. "; the coin you loot there counts from now on."
   end
   hit(x + 14, y + 6, 120, 14, "Your runs",
-    "Start run when you reach the farm and Stop run when you leave: the Codex counts the money you make and the farm's drops in your bags, at the same prices as the estimate. Only time online counts."
+    "Start run, farm, then Stop run when you leave: the Codex counts the coin you loot and everything that lands in your bags, at the same prices as the estimate, less repairs. Mail, auctions, quest rewards and shopping never count. A run started elsewhere begins when you reach the farm."
       .. (zoneLine and ("\n\n" .. zoneLine) or ""))
   local fig = GF.runFigures()
   local bw = 110
   local tx, tw = x + 14, w - 28 - bw - 10
+  if fig and fig.key == f.key and fig.waiting then
+    text("Waiting", tx, y + 24, tw, "head", CYAN)
+    text("The run starts by itself when you reach " .. Q.plain(GF.zoneText(f)) .. ".", tx, y + 42, tw, "dim", ns.C.light, nil, true)
+    button("Drop run", x + w - 14 - bw, y + 26, bw, function() GF.stopRun() end,
+      { style = "danger", label = "Stop farm run", tip = "Drop run", tipText = "Forgets the run before it starts." })
+    return
+  end
   if fig and fig.key == f.key then
     local ph = fig.perHour
     text((ph and (ns.money(math.max(0, ph)) .. " an hour") or "Timing...") , tx, y + 24, tw, "head", ph and (ph >= r.perHour and GREEN or ORANGE) or CYAN)
     text(spanText(fig.seconds) .. ": " .. shortMoney(math.max(0, fig.value)) .. " so far (drops " .. shortMoney(math.max(0, fig.itemValue))
-      .. ", money " .. signed(fig.coin) .. ")", tx, y + 42, tw, "dim", ns.C.light)
+      .. ", other loot " .. shortMoney(fig.other) .. ", coin " .. signed(fig.coin) .. ")", tx, y + 42, tw, "dim", ns.C.light)
     local vs = ph and r.perHour > 0 and math.floor((ph - r.perHour) * 100 / r.perHour + 0.5)
     text(vs and ((vs >= 0 and "+" or "") .. vs .. "% against the estimate") or "Figures show after a minute.", tx, y + 56, tw, "dim",
       vs and (vs >= 0 and GREEN or ORANGE) or ns.C.dim)
@@ -3748,17 +3755,17 @@ local function farmRuns(f, r, x, y, w)
       tipText = "Clears your timed runs at this farm. Click twice within 5 seconds." })
   else
     text("Not timed yet", tx, y + 24, tw, "head", ns.C.dim)
-    text("Start run when you get there to see what it really pays you.",
+    text("Start run to see what it really pays you: it begins when you get there.",
       tx, y + 42, tw, "dim", ns.C.dim, nil, true)
   end
   local other = fig and fig.farm
   button(other and "Time this one" or "Start run", x + w - 14 - bw, y + 26, bw, function() GF.startRun(f.key) end,
     { style = "emerald", label = "Start farm run", tip = "Start run",
-      tipText = (other and ("Stops the run at " .. Q.plain(other.name) .. " first. ") or "") .. "Times a run here from now: your money and the farm's drops in your bags." })
+      tipText = (other and ("Stops the run at " .. Q.plain(other.name) .. " first. ") or "") .. "Times a run here: the coin and the loot as they come in. Away from the farm it waits until you get there." })
 end
 
 local function farmDetail(row, x, y, w, h)
-  card(x, y, w, h, "THE FARM", row and row.f.zone or nil)
+  card(x, y, w, h, "THE FARM", row and ns.auctionFarms.zoneText(row.f) or nil)
   if not row then
     text("Pick a farm on the left to see where its gold comes from, what each drop is worth and what your own runs there made.", x + 14, y + 38, w - 28, "small", ns.C.dim, nil, true)
     return
@@ -3880,12 +3887,12 @@ function pages.farms(W, top, H)
   local fig = GF.runFigures()
   local first
   if fig then
-    first = { "TIMING", fig.perHour and (shortMoney(math.max(0, fig.perHour)) .. "/h") or spanText(fig.seconds), Q.plain(fig.farm.name), CYAN,
+    first = { "TIMING", fig.waiting and "waiting" or fig.perHour and (shortMoney(math.max(0, fig.perHour)) .. "/h") or spanText(fig.seconds), Q.plain(fig.farm.name), CYAN,
       "Your farm run: " .. spanText(fig.seconds) .. ", " .. ns.money(math.max(0, fig.value)) .. " so far. Click to open it.",
-      function() view.farmSel = fig.key end }
+      function() view.farmSel, view.farmScope, view.farmKind = fig.key, "all", "all" end }
   else
     first = { "YOUR LEVEL", tostring(info.level), info.shown .. (info.shown == 1 and " farm" or " farms") .. " listed", ns.C.gold,
-      "Farms open from one level under their mobs and stay listed until eight levels over them." }
+      "Farms open from one level under their mobs and stay listed until eight levels over them. Gathering loops your skill covers always stay." }
   end
   local rk, rrec = GF.bestRecord()
   local rf = rk and GF.find(rk)
@@ -3894,13 +3901,13 @@ function pages.farms(W, top, H)
     first,
     { "BEST FARM", b and shortMoney(b.r.perHour) .. "/h" or "--", b and Q.plain(b.f.name) or nil, b and GREEN or ns.C.dim,
       "The most gold an hour you can farm now, by your scans' prices.", b and function() view.farmSel = b.key end },
-    { "BEST MOBS", bm and shortMoney(bm.r.perHour) .. "/h" or "--", bm and Q.plain(bm.f.zone) or nil, bm and RED or ns.C.dim,
+    { "BEST MOBS", bm and shortMoney(bm.r.perHour) .. "/h" or "--", bm and Q.plain(GF.zoneText(bm.f)) or nil, bm and RED or ns.C.dim,
       "The best killing farm for your level.", bm and function() view.farmSel = bm.key end },
     { "BEST GATHERING", bg and shortMoney(bg.r.perHour) .. "/h" or "--", bg and Q.plain(bg.f.name) or "needs a skill", bg and GREEN or ns.C.dim,
       "The best mining, herb or fishing loop your skills allow.", bg and function() view.farmSel = bg.key end },
     { "YOUR BEST RUN", rrec and (shortMoney(math.max(0, rrec.perHour)) .. "/h") or "--", rf and Q.plain(rf.name) or "none timed", rrec and MINT or ns.C.dim,
       "Your best timed farm, by the gold an hour your runs there made. Start run on a farm's sheet times one.",
-      rk and function() view.farmSel = rk; view.farmScope = "all" end },
+      rk and function() view.farmSel, view.farmScope, view.farmKind = rk, "all", "all" end },
     { "PRICES", info.unpriced > 0 and (info.unpriced .. " unpriced") or ageText(bAge), info.unpriced > 0 and "Check prices" or "best farm",
       (info.unpriced > 0 or not bAge or bAge >= 86400) and ORANGE or MINT,
       "How fresh the prices behind the estimates are. Farms with unpriced drops leave those out of their gold an hour: Check prices (top right) searches them." },
@@ -3936,7 +3943,7 @@ function pages.farms(W, top, H)
       local nameW = iw - 54 - 172
       text(Q.plain(f.name), ix + 54, iy + 3, nameW, "small", dim and ns.C.dim or ns.C.light)
       local rec = GF.record(f.key)
-      local sub = Q.plain(f.zone) .. "  " .. f.lo .. "-" .. f.hi
+      local sub = Q.plain(GF.zoneText(f)) .. "  " .. f.lo .. "-" .. f.hi
       if r.needs then sub = "|cffff9933" .. r.needs .. "|r  " .. sub
       elseif rec then sub = sub .. "  " .. hexOf(MINT) .. "you " .. shortMoney(math.max(0, rec.perHour)) .. "/h|r" end
       text(sub, ix + 54, iy + 16, nameW, "dim", ns.C.dim)
@@ -3947,7 +3954,7 @@ function pages.farms(W, top, H)
       if r.perHour > 0 and topPH > 0 then bar(ix + iw - 104, iy + 20, 100, 4, r.perHour / topPH, dim and { 0.45, 0.45, 0.45 } or GREEN) end
       local fit = GF.fitText(f)
       hit(ix, iy, iw, 30, Q.plain(f.name),
-        Q.plain(f.zone) .. ", levels " .. f.lo .. "-" .. f.hi .. ". " .. fit .. ".\nAbout " .. ns.money(r.perHour) .. " an hour"
+        Q.plain(GF.zoneText(f)) .. ", levels " .. f.lo .. "-" .. f.hi .. ". " .. fit .. ".\nAbout " .. ns.money(r.perHour) .. " an hour"
           .. (r.unpriced > 0 and (" (" .. r.unpriced .. " drop" .. (r.unpriced == 1 and "" or "s") .. " not priced yet)") or "") .. "."
           .. (rec and ("\nYour runs: " .. ns.money(math.max(0, rec.perHour)) .. " an hour over " .. spanText(rec.seconds) .. ".") or "")
           .. "\nClick for the breakdown.",

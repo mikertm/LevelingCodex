@@ -13914,6 +13914,43 @@ function S.herbalismCards()
   check(t:IsShown() and MOCK.textUnder(t):find("Black Lotus %(300%)"), "Black Lotus unlock at 300")
 end
 
+-- 2026-12-23 audit: a Gnome's Engineering bonus, first-rank trainers near you, known recipes.
+function S.profAudit()
+  local ns = MOCK.ns
+  local rank, cap, _, _, bonus = ns.profSkill("ENGINEERING")
+  check(rank == 1 and cap == 75 and bonus == 15, "16 / 90 with a race's bonus is skill 1 of 75")
+  rank, cap, bonus = ns.profPlainSkill(150, 150)
+  check(rank == 150 and cap == 150 and not bonus, "an ordinary cap stays as it is")
+  openAt(10, "Professions")
+  click(win(), "Engineering")
+  check(profText():find("your race adds 15", 1, true), "the page says where the other 15 come from")
+  MOCK.mapInfo = { [1411] = { name = "Durotar" }, [1412] = { name = "Mulgore" } }
+  local function first(key, race, map, x, y)
+    MOCK.race, MOCK.faction = race, race == "Orc" and "Horde" or "Alliance"
+    MOCK.questMap, MOCK.questX, MOCK.questY = map, x, y
+    MOCK.advance(1)
+    local P = ns.P[key]
+    local list = ns.profPlaces(key, P.tiers[1])
+    for _, p in ipairs(list) do
+      check(p.faction:find(race == "Orc" and "H" or "A", 1, true), key .. ": " .. p.name .. " teaches your faction")
+    end
+    return list[1]
+  end
+  local p = first("MINING", "Skyborne", 2521, 50, 50)
+  check(p and (p.map == 2521 or not ns.quests.position()), "a new Skyborne is sent to the isle's mining trainer")
+  p = first("BLACKSMITHING", "Orc", 1411, 52, 43)
+  check(p and (p.map == 1411 or not ns.quests.position()), "a new Orc is sent to Durotar's blacksmithing trainer, not a city")
+  MOCK.race, MOCK.faction, MOCK.mapInfo = "Gnome", "Alliance", nil
+  click(win(), "Blacksmithing")
+  local function buys() return select(2, profText():gsub("%f[%w]BUY%f[^%w]", "")) end
+  local before = buys()
+  for _, s in ipairs(ns.P.BLACKSMITHING.steps) do if s.item then MOCK.knownSpells[s.spell] = true end end
+  click(win(), "Blacksmithing")
+  if IsPlayerSpell then
+    check(before > 0 and buys() < before, "a plan you know loses its BUY tag in the route")
+  end
+end
+
 function S.firstAidTab()
   if GetProfessions then GetNumSkillLines, GetSkillLineInfo = nil, nil end
   openAt(10, "Professions")
@@ -24001,11 +24038,15 @@ function S.auctionFarms()
   MOCK.ns.profSkill = real
   -- a timed run: the money made and the farm's drops in your bags, only time online
   check(GF.fitText(dune.f, 46) == "Right for your level" and GF.fitText(dune.f, 60):find("^Grey"), "how a farm fits your level")
+  walkTo(1446, 40.1, 54.3)
   MOCK.setMoney(10000)
-  MOCK.bags[4338] = 5
+  local cloth = { id = 4338, name = "Mageweave Cloth", count = 5 }
+  local function hold(n) cloth.count, MOCK.bags[4338] = n, n; MOCK.event("BAG_UPDATE_DELAYED") end
+  MOCK.bagItems = { cloth }
+  hold(5)
   check(GF.startRun("dunemaul") and GF.run(), "a run starts")
   MOCK.advance(600)
-  MOCK.bags[4338] = 25
+  hold(25)
   MOCK.setMoney(30000)
   local fig = GF.runFigures()
   check(fig and fig.seconds >= 590 and (MOCK.minimal or (fig.coin == 20000 and fig.items[1] and fig.items[1].n == 20)),
@@ -24027,10 +24068,12 @@ function S.auctionFarms()
   -- a run left behind: 30 minutes outside the farm's zone stops it, the time away not counted
   MOCK.zoneText = "Tanaris"
   check(GF.inZone(dune.f) == true, "in the farm's zone")
+  walkTo(1429, 40, 60)
   MOCK.zoneText = "Stormwind City"
   check(GF.inZone(dune.f) == false, "outside the farm's zone")
   MOCK.zoneText = "Tanaris"
   GF.startRun("dunemaul")
+  check(not GF.run().waiting, "a zone the game names but maps as its neighbour still counts")
   MOCK.advance(200)
   MOCK.zoneText = "Stormwind City"
   MOCK.advance(GF.AWAY_STOP + 120)
@@ -24038,6 +24081,7 @@ function S.auctionFarms()
   check(not GF.run() and auto.runs == 2 and #GF.recent("dunemaul") == 2 and GF.recent("dunemaul")[1].seconds < 400,
     "a forgotten run stops itself without the time away (" .. tostring(GF.recent("dunemaul")[1] and GF.recent("dunemaul")[1].seconds) .. ", " .. tostring(GF.run() and GF.run().away) .. ", " .. tostring(auto.runs) .. ", " .. tostring(GF.inZone(dune.f)) .. ")")
   MOCK.zoneText = nil
+  walkTo(1446, 40.1, 54.3)
   if MOCK.minimal then return end
   MOCK.openAuction()
   MOCK.advance(2)
@@ -24070,6 +24114,154 @@ function S.auctionFarms()
   local refresh = findButton(panel, function(l) return l == "Check prices" end)
   if refresh then refresh:Click() end
   check(not MOCK.ns.auctionPanel.lastError, "Check prices")
+end
+
+-- A timed run counts what the farm gives and nothing else: loot as it lands (sold, mailed or banked
+-- since or not), looted coin, repairs off; never the mailbox, a purchase or a quest reward.
+function S.farmRuns()
+  local day = math.floor((1700000000 + math.floor(MOCK.time)) / 86400)
+  LevelingCodexDB = LevelingCodexDB or {}
+  LevelingCodexDB.noAutoSell, LevelingCodexDB.noAutoRepair = true, true
+  LevelingCodexDB.auction = { version = 1, realms = { Mockrealm = { items = {
+    [4338] = { name = "Mageweave Cloth", low = 200, med = 200, n = 40, at = 1700000000, days = { [day] = { low = 200, med = 200 } } } } } } }
+  MOCK.level = 46
+  MOCK.mapInfo = { [9001] = { name = "A cave", mapType = 5, parentMapID = 1446 }, [1446] = { name = "Tanaris der Wueste", mapType = 3, parentMapID = 1414 } }
+  MOCK.questMap, MOCK.questX, MOCK.questY, MOCK.zoneText = 1453, 50, 50, "Stormwind City"
+  S.login()
+  MOCK.advance(10)
+  local GF = MOCK.ns.auctionFarms
+  local each = math.floor(200 * 0.95 + 0.5)
+  local cloth = { id = 4338, name = "Mageweave Cloth", count = 100 }
+  local grey = { id = 91001, name = "Chipped Tusk", quality = 0, level = 1, sell = 50, count = 1 }
+  MOCK.bagItems = { cloth, { empty = true } }
+  local function bags(n) cloth.count, MOCK.bags[4338] = n, n; MOCK.event("BAG_UPDATE_DELAYED"); MOCK.advance(1.1) end
+  local function loot(n, coin)
+    MOCK.event("LOOT_OPENED")
+    cloth.count, MOCK.bags[4338] = cloth.count + n, cloth.count + n
+    if coin then MOCK.setMoney((MOCK.money or 0) + coin) end
+    MOCK.event("BAG_UPDATE_DELAYED")
+    MOCK.event("LOOT_CLOSED")
+    MOCK.advance(1.1)
+  end
+  MOCK.setMoney(100000)
+  bags(100)
+  -- started in the city: it waits, whatever the city pays or sells you
+  GF.startRun("dunemaul")
+  check(GF.run().waiting and chatHas("starts by itself when you reach"), "a run started away from the farm waits")
+  MOCK.setMoney(900000)
+  bags(150)
+  MOCK.advance(120)
+  local fig = GF.runFigures()
+  check(fig.waiting and fig.seconds == 0 and fig.value == 0, "waiting counts no time and no money (" .. fig.seconds .. ", " .. fig.value .. ")")
+  -- the zone by its map: a client in another language, a cave inside it
+  MOCK.zoneText = MOCK.minimal and "Tanaris" or "Die Sandwueste"
+  walkTo(9001, 50, 50)
+  MOCK.advance(2)
+  check(GF.run() and not GF.run().waiting and GF.inZone(GF.find("dunemaul")), "it starts in the farm's zone, by map in any language")
+  MOCK.advance(300)
+  loot(10, 700)
+  fig = GF.runFigures()
+  if MOCK.minimal then -- no money, bag or item count calls: the time still runs, nothing breaks
+    check(fig.seconds >= 295 and fig.value == 0, "a client that tells nothing only times the run")
+    GF.stopRun()
+    return
+  end
+  check(fig.seconds >= 295 and fig.items[1].n == 10 and fig.coin == 700, "loot and looted coin count (" .. fig.items[1].n .. ", " .. fig.coin .. ")")
+  MOCK.bagItems[2] = grey
+  loot(0)
+  check(GF.runFigures().other == 50, "a grey counts what a vendor pays (" .. GF.runFigures().other .. ")")
+  local before = GF.runFigures().value
+  -- the mailbox: auction money and taken items are no farm income
+  MOCK.event("MAIL_SHOW")
+  MOCK.setMoney(MOCK.money + 500000)
+  bags(cloth.count + 40)
+  MOCK.event("MAIL_CLOSED")
+  MOCK.setMoney(MOCK.money + 1000)
+  MOCK.advance(5)
+  check(GF.runFigures().value == before, "mail money and items never count (" .. GF.runFigures().value .. " vs " .. before .. ")")
+  -- a quest handed in
+  MOCK.event("QUEST_COMPLETE")
+  MOCK.setMoney(MOCK.money + 7000)
+  MOCK.event("QUEST_FINISHED")
+  MOCK.advance(5)
+  check(GF.runFigures().value == before, "a quest's reward never counts")
+  -- a vendor: selling the drops and stock from before the run changes nothing, a repair costs
+  MOCK.openMerchant({ items = {}, canRepair = true, repairCost = 300 })
+  bags(20)
+  MOCK.setMoney(MOCK.money + 9000)
+  check(GF.runFigures().value == before, "sold loot was counted when it dropped")
+  MOCK.setMoney(MOCK.money - 2000) -- a purchase
+  check(GF.runFigures().value == before, "a purchase never counts")
+  RepairAllItems()
+  check(GF.runFigures().value == before - 300, "a repair comes off (" .. GF.runFigures().value .. " vs " .. before - 300 .. ")")
+  MOCK.closeMerchant()
+  MOCK.advance(3)
+  before = GF.runFigures().value
+  MOCK.setMoney(MOCK.money - 5000)
+  MOCK.advance(2)
+  check(GF.runFigures().value == before, "training, flights and postage never count")
+  -- a trade window left without its event doesn't stop the next kill from counting
+  MOCK.event("BANKFRAME_OPENED")
+  loot(5)
+  check(GF.runFigures().items[1].n == 15, "a corpse's loot counts whatever window the game forgot to close")
+  -- dead on the farm: the walk back is part of it
+  local secs = GF.runFigures().seconds
+  MOCK.ghost = true
+  MOCK.advance(60)
+  MOCK.ghost = nil
+  check(GF.runFigures().seconds >= secs + 55, "a corpse run counts")
+  -- a loading screen reads the bags again without counting them as loot
+  before = GF.runFigures().value
+  bags(0)
+  MOCK.event("PLAYER_ENTERING_WORLD")
+  bags(25)
+  MOCK.advance(10)
+  check(GF.runFigures().value == before, "bags that load late aren't loot (" .. GF.runFigures().value .. " vs " .. before .. ")")
+  local kept = GF.stopRun()
+  check(kept.value == before and GF.record("dunemaul").runs == 1, "the run is kept")
+  -- a run an older version left in the saved variables carries on
+  LevelingCodexCharDB.farmRun = { key = "dunemaul", at = 1, secs = 100, money = MOCK.money - 400, bags = { [4338] = 20 } }
+  MOCK.advance(2)
+  fig = GF.runFigures()
+  check(fig.items[1].n == 5 and fig.coin == 400, "an older version's run keeps what it had (" .. fig.items[1].n .. ", " .. fig.coin .. ")")
+  GF.stopRun()
+  -- your zone figures by map, in any language
+  local _, tree = MOCK.ns.stats.data()
+  tree.zones[1446] = { name = "Tanaris der Wueste", seconds = 3600, lootFrom = 0, loot = 7200 }
+  local yours = GF.yours(GF.find("dunemaul"))
+  check(yours and yours.perHour and yours.perHour > 6000, "your own coin there is found by map")
+end
+
+-- Each faction farms its own starting zones, and a high skill keeps its gathering loops at any level.
+function S.farmZones()
+  if MOCK.class == "SHAMAN" then MOCK.faction, MOCK.race = "Horde", "Orc" end
+  MOCK.level = 60
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1420, 60, 60
+  S.login()
+  local GF = MOCK.ns.auctionFarms
+  local horde = UnitFactionGroup("player") == "Horde"
+  local own, other = horde and "Durotar" or "Elwynn", horde and "Elwynn" or "Durotar"
+  local copper = GF.find("mine-copper")
+  check(GF.zoneText(copper):find(own) and not GF.zoneText(copper):find(other), "the zones your faction mines: " .. GF.zoneText(copper))
+  for _, f in ipairs(MOCK.ns.GOLD_FARMS) do
+    if GF.factionOK(f) then
+      local m = GF.pickMap(f.key)
+      check(m and GF.mapOK(m.map), f.key .. ": the arrow never leads into the other faction's zone (" .. tostring(m and m.map) .. ")")
+    end
+  end
+  local real = MOCK.ns.profSkill
+  MOCK.ns.profSkill = function(key) if key == "MINING" then return 300, 300 end end
+  GF.dropRows()
+  local seen = {}
+  for _, row in ipairs(GF.rows({ scope = "level", kind = "gather" })) do seen[row.key] = row.fits end
+  check(seen["mine-iron"] and seen["mine-copper"], "a level 60 miner sees every loop the skill covers")
+  check(not seen["herb-kingsblood"], "not the loops of a profession without the skill")
+  MOCK.ns.profSkill = real
+  check(GF.search("roc").key == "rocs", "roc = the Rocs, not the Blackrock orcs: " .. GF.search("roc").key)
+  check(GF.search("winterspring").key == "owlbeasts-winterspring" and GF.search("felcloth") ~= nil and GF.search("zzz") == nil, "a farm by zone or drop")
+  check(GF.fitText(GF.find("steeljaw"), 50):find("^Easy") and GF.fitText(GF.find("steeljaw"), 57):find("no XP"), "easy and grey by the game's own table")
+  local names = GF.searchList(GF.rows({ scope = "all", kind = "all" }), 15)
+  check(#names == 15, "names to search")
 end
 
 function S.auctionCraftWorth()
@@ -24362,7 +24554,7 @@ function S.perfRecorder()
     local inner = orig
     -- swap the timed handler's inner call for a slow one (the wrapper calls the original it kept)
     slowFrame.f:SetScript("OnEvent", function(self, ev, ...)
-      return P.timedEventForTest("Macros.lua " .. ev, function(...) local t = os.clock() + 0.003; while os.clock() < t do end; return inner(...) end, self, ev, ...)
+      return P.timedEventForTest("Macros.lua " .. ev, function(...) local t = os.clock() + 0.03; while os.clock() < t do end; return inner(...) end, self, ev, ...)
     end)
     slowFrame.orig = orig
   end

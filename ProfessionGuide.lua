@@ -432,6 +432,7 @@ local function tick(root, rootName)
     if guide.open then hideGuide() end
     return
   end
+  skill, cap = ns.profPlainSkill(skill, cap)
   if not skill or skill <= 0 then skill, cap = ns.profSkill(key) end
   if not skill then
     if guide.open then hideGuide() end
