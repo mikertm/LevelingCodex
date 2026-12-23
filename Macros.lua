@@ -81,46 +81,29 @@ end
 -- Smart macros (PathMacros.lua's COMMON_MACROS): Potion and Eat & drink, written from your bags
 ----------------------------------------------------------------------------
 
--- Worst first; the best one you carry wins. Item IDs, so any client language works.
-local HEALTHSTONES = { 5512, 19004, 19005, 5511, 19006, 19007, 5509, 19008, 19009, 5510, 19010, 19011, 9421, 19012, 19013 }
--- Forever's own copies count too (the game reference, 2026-12-08): Perishable and level-1 restocked potions,
--- the Discolored ones, Healing and Mana Draughts, the Rejuvenation Potions (health and mana).
-local HEAL_POTIONS = { 118, 268881, 287966, 2456, 4596, 282011, 858, 268882, 287967, 247239, 929, 268883, 247240,
-  1710, 223914, 287977, 247241, 3928, 288896, 17349, 18839, 247242, 13446, 223913, 17348, 241650, 18253 }
-local MANA_POTIONS = { 2455, 287968, 2456, 3385, 287969, 282013, 3827, 6149, 13443, 288897, 17352, 18841, 13444,
-  17351, 18253 }
+-- What each item restores, feeds and where it works: MacroItemData.lua (tools/macroitems.py, from the client's tables).
+local ITEMS = ns.macroItems
 local FALLBACK = { potion = 118, food = 4540, drink = 159, feed = 117 }
--- Bandages, worst first, with the First Aid skill each needs.
-local BANDAGES = { { 1251, 1 }, { 2581, 40 }, { 3530, 80 }, { 3531, 115 }, { 6450, 150 }, { 6451, 180 },
-  { 8544, 210 }, { 8545, 240 }, { 14529, 260 }, { 14530, 290 } }
--- What a pet food is, from its name (English; Forever's items are). Checked in this order, so "Crab Cake" is
--- fish and "Tough Hunk of Bread" is bread, not meat.
-local PET_FOOD = {
-  { "Fish", { "Fish", "Snapper", "Salmon", "Catfish", "Mackerel", "Trout", "Grouper", "Mightfish", "Squid", "Eel",
-    "Yellowtail", "Lobster", "Clam", "Crab", "Bass", "Mudfish", "Sagefish", "Sardine", "Smallfish", "Rockscale" } },
-  { "Bread", { "Bread", "Muffin", "Biscuit", "Roll", "Cornbread", "Cake", "Pie", "Pastry", "Strudel", "Bun" } },
-  { "Cheese", { "Cheese", "Cheddar", "Brie", "Swiss", "Gouda" } },
-  { "Fungus", { "Mushroom", "Morel", "Fungus", "Truffle", " Cap" } },
-  { "Fruit", { "Apple", "Banana", "Melon", "Peach", "Grape", "Plantain", "Fruit", "Cherry", "Berry", "Pear" } },
-  { "Meat", { "Meat", "Jerky", "Haunch", "Mutton", "Steak", "Ham", "Shank", "Chop", "Ribs", "Venison", "Sausage",
-    "Flank", "Loin", "Wing", "Leg", "Quail", "Bacon", "Kabob", "Chunk", "Snout", "Flesh", "Tender", "Boar", "Wolf" } },
-}
-local NOT_PET_FOOD = { "Water", "Juice", "Milk", "Nectar", "Dew", "Elixir", "Potion", "Oil", "Recipe", "Pattern" }
 local NO_MANA = { WARRIOR = true, ROGUE = true }
-local POTIONS = {}
-for _, list in ipairs({ HEALTHSTONES, HEAL_POTIONS, MANA_POTIONS }) do
-  for _, id in ipairs(list) do POTIONS[id] = true end
+-- Health food restores at each required level (water about 1.4 times it): for a meal the data doesn't know yet.
+local MEAL_BY_LEVEL = { { 55, 2550 }, { 45, 2148 }, { 35, 1392 }, { 25, 875 }, { 15, 552 }, { 5, 244 }, { 0, 61 } }
+-- itemID -> the diet it feeds ("Meat", "Fish"...; "Raw Meat" counts as Meat)
+local PET_KIND = {}
+for kind, ids in pairs(ITEMS.petFood) do
+  for _, id in ipairs(ids) do PET_KIND[id] = (kind:gsub("^Raw ", "")) end
 end
 
 local bagVersion, scanCache = 0, {}
+-- set while a body is written from an item the client hasn't loaded: that body isn't kept (looked at again soon)
+local unloaded
 
--- itemID -> count in bags 0-4 (empty without the bag API).
+-- itemID -> count in your bags, the reagent bag too (empty without the bag API).
 local function readBagCounts()
   local C = C_Container
   local slotsFn = (C and C.GetContainerNumSlots) or GetContainerNumSlots
   local counts = {}
   if type(slotsFn) ~= "function" then return counts end
-  for bag = 0, 4 do
+  for _, bag in ipairs(ns.bagIDs and ns.bagIDs() or { 0, 1, 2, 3, 4 }) do
     local okN, n = pcall(slotsFn, bag)
     for slot = 1, (okN and tonumber(n)) or 0 do
       local id, count
@@ -178,30 +161,77 @@ local function itemMeal(id)
   return food, drink
 end
 
-local function bestOf(list, counts, level)
-  local best
-  for _, id in ipairs(list) do
-    if (counts[id] or 0) > 0 then
-      local _, minLevel = itemFacts(id)
-      if (minLevel or 0) <= level then best = id end
+-- A unit number the game may hide (nil then).
+local function maxOf(fn, ...)
+  local ok, n = ns.try(fn, "player", ...)
+  if not ok or n == nil or (type(issecretvalue) == "function" and issecretvalue(n)) then return end
+  return tonumber(n)
+end
+
+-- "pvp", 489: the kind of instance you're in and its map ID (battleground-only items).
+local function placeNow()
+  local ok, _, kind, _, _, _, _, _, map = ns.try(GetInstanceInfo)
+  if not ok then return end
+  return kind, tonumber(map)
+end
+
+-- Whether an item works here: `where` = false (anywhere), "pvp" (any battleground) or one battleground's map ID.
+local function worksHere(where)
+  if not where then return true end
+  local kind, map = placeNow()
+  if where == "pvp" then return kind == "pvp" end
+  return where == map
+end
+
+-- Health (column 2) or mana (column 3) an item of the data gives you: its amount or its share of your maximum.
+local function restored(rec, column, max)
+  return rec[column] + (rec[column + 2] or 0) / 100 * (max or 0)
+end
+
+-- The strongest item of ITEMS.potions / ITEMS.stones you carry and can use. A Discolored potion gives most of its
+-- heal back over time, so it counts for half: it still beats a weaker plain potion, not one of its own tier.
+-- Equal ones: the higher ID (Forever's perishable and restocked copies go before the ones you can sell).
+local function bestOf(list, counts, level, column)
+  local max = maxOf(column == 2 and UnitHealthMax or UnitPowerMax, column == 3 and 0 or nil)
+  local best, bs
+  for id, rec in pairs(list) do
+    if (counts[id] or 0) > 0 and rec[1] <= level and worksHere(rec[7]) then
+      local score = restored(rec, column, max)
+      if rec[6] > 0 then score = score / 2 - 1 end
+      if score > 0 and (not bs or score > bs or (score == bs and id > best)) then best, bs = id, score end
     end
   end
   return best
 end
 
--- The best food and drink in your bags for your level: the highest required level, conjured first on a tie.
+-- The best food and drink in your bags for your level: what restores most; equal ones in the order conjured (free),
+-- well fed, plain, raw cooking materials.
 local function bestMeal(counts, level)
+  local health, power = maxOf(UnitHealthMax), maxOf(UnitPowerMax, 0)
   local food, drink, fs, ds
+  local function offer(id, hp, mp, rank)
+    if hp > 0 and (not fs or hp + rank / 10 > fs or (hp + rank / 10 == fs and id > food)) then food, fs = id, hp + rank / 10 end
+    if mp > 0 and (not ds or mp + rank / 10 > ds or (mp + rank / 10 == ds and id > drink)) then drink, ds = id, mp + rank / 10 end
+  end
   for id in pairs(counts) do
-    if not POTIONS[id] then
-      local isFood, isDrink = itemMeal(id)
+    local rec = ITEMS.meals[id]
+    if rec then
+      if rec[1] <= level and worksHere(rec[7]) then offer(id, restored(rec, 2, health), restored(rec, 3, power), rec[6]) end
+    elseif not ITEMS.potions[id] and not ITEMS.stones[id] then
+      local isFood, isDrink = itemMeal(id) -- an item newer than the data: by its use spell and required level
       if isFood or isDrink then
-        local name, minLevel, ilvl = itemFacts(id)
-        if name and minLevel <= level then
-          local score = minLevel * 1000 + (name:find("^Conjured") and 500 or 0) + ilvl * 2 + (id % 2)
-          if isFood and (not fs or score > fs) then food, fs = id, score end
-          if isDrink and (not ds or score > ds) then drink, ds = id, score end
+        local name, minLevel = itemFacts(id)
+        if not name then
+          unloaded = true
+        elseif minLevel <= level then
+          local amount = 0
+          for _, row in ipairs(MEAL_BY_LEVEL) do
+            if minLevel >= row[1] then amount = row[2] break end
+          end
+          offer(id, isFood and amount or 0, isDrink and amount * 1.4 or 0, name:find("^Conjured") and 3 or 1)
         end
+      elseif not itemFacts(id) then
+        unloaded = true -- can't tell yet
       end
     end
   end
@@ -214,48 +244,45 @@ local function classToken()
 end
 
 -- Your best bandage for your First Aid skill (any of them while the skill can't be read).
-local function bestBandage(counts)
+local function bestBandage(counts, level)
   local skill = ns.profSkill and ns.profSkill("FIRST_AID")
-  local best
-  for _, b in ipairs(BANDAGES) do
-    if (counts[b[1]] or 0) > 0 and (not skill or skill >= b[2]) then best = b[1] end
+  local best, bs
+  for id, rec in pairs(ITEMS.bandages) do
+    if (counts[id] or 0) > 0 and (not skill or skill >= rec[1]) and rec[2] <= level and worksHere(rec[4]) then
+      if not bs or rec[3] > bs or (rec[3] == bs and id > best) then best, bs = id, rec[3] end
+    end
   end
   return best
 end
 
--- What kind of pet food an item is by its name, or nil.
-local function petFoodKind(name)
-  for _, w in ipairs(NOT_PET_FOOD) do
-    if name:find(w, 1, true) then return end
-  end
-  for _, kind in ipairs(PET_FOOD) do
-    for _, w in ipairs(kind[2]) do
-      if name:find(w, 1, true) then return kind[1] end
-    end
-  end
-end
-
--- The diet of your pet ("Meat", "Fish", ...; "Raw Meat" counts as Meat): nil when the client can't say.
+-- The diet of your pet ("Meat", "Fish", ...): the last one seen while no pet is out, nil when never seen.
+local lastDiet
 local function petDiet()
-  if type(GetPetFoodTypes) ~= "function" then return end
+  if type(GetPetFoodTypes) ~= "function" then return lastDiet end
   local ok, a, b, c, d, e, f = pcall(GetPetFoodTypes)
-  if not ok or not a then return end
+  if not ok or not a then return lastDiet end
   local diet = {}
   for _, t in ipairs({ a, b, c, d, e, f }) do
     if type(t) == "string" then diet[(t:gsub("^Raw ", ""))] = true end
   end
+  lastDiet = diet
   return diet
 end
 
--- The best food in your bags your pet eats: the highest item level you can use (raw meat and fish count).
+-- The best food in your bags your pet eats: the highest item level (raw meat and fish count). Only what the game
+-- itself lists as pet food, so no Hammer (Ham) and no Bat Wing for a quest is ever used.
 local function bestPetFood(counts, level)
   local diet = petDiet()
   local best, bs
   for id in pairs(counts) do
-    if not POTIONS[id] and not select(2, itemMeal(id)) then
+    local kind = PET_KIND[id]
+    if kind and (not diet or diet[kind]) and worksHere((ITEMS.meals[id] or {})[7]) then
       local name, minLevel, ilvl = itemFacts(id)
-      local kind = name and petFoodKind(name)
-      if kind and (not diet or diet[kind]) and minLevel <= level then
+      if not name then
+        unloaded = true
+        minLevel, ilvl = (ITEMS.meals[id] or { 0 })[1], 0
+      end
+      if minLevel <= level then
         local score = ilvl * 2 + (id % 2)
         if not bs or score > bs then best, bs = id, score end
       end
@@ -264,11 +291,16 @@ local function bestPetFood(counts, level)
   return best
 end
 
+-- Bear, Aquatic, Cat and Travel Form: the forms you can't use items in. Without Aquatic Form the fourth form is
+-- Moonkin Form, which can.
+local ANIMAL_FORMS = "[form:1/2/3][form:4,known:1066]"
+
 -- The body a smart macro has with what is in your bags now.
 function ns.smartBody(kind)
   local level = UnitLevel("player") or 1
   local key = kind .. ":" .. bagVersion .. ":" .. level
   if scanCache[key] then return scanCache[key] end
+  unloaded = nil
   local counts, lines = bagCounts(), { "#showtooltip" }
   local cls = classToken()
   if kind == "feed" then
@@ -276,17 +308,29 @@ function ns.smartBody(kind)
     lines[2] = "/cast Feed Pet"
     lines[3] = "/use item:" .. (bestPetFood(counts, level) or FALLBACK.feed)
   elseif kind == "potion" then
-    local hs, hp = bestOf(HEALTHSTONES, counts, level), bestOf(HEAL_POTIONS, counts, level)
-    if hs then lines[#lines + 1] = "/use item:" .. hs end
-    if hp then lines[#lines + 1] = "/use item:" .. hp end
+    local hs, hp = bestOf(ITEMS.stones, counts, level, 2), bestOf(ITEMS.potions, counts, level, 2)
+    -- potions don't work in an animal form
+    if cls == "DRUID" then lines[#lines + 1] = "/cancelform " .. ANIMAL_FORMS end
+    local locked
+    for id in pairs(counts) do locked = locked or ITEMS.stoneLocks[id] end
+    if hs and hp and not locked then
+      -- Neither has a global cooldown, so two /use lines would spend both on one press. The sequence waits on a
+      -- healthstone that is cooling down, so with a mana gem, a rune or Thistle Tea in the bags (they share its
+      -- cooldown) both lines stay: the potion must never be out of reach.
+      lines[#lines + 1] = "/castsequence reset=combat item:" .. hs .. ", item:" .. hp .. ", item:" .. hp
+    else
+      if hs then lines[#lines + 1] = "/use item:" .. hs end
+      if hp then lines[#lines + 1] = "/use item:" .. hp end
+    end
     if not hs and not hp then lines[#lines + 1] = "/use item:" .. FALLBACK.potion end
   else
     local mana = not NO_MANA[cls]
-    if cls == "DRUID" then lines[#lines + 1] = "/cancelform [nocombat]" end
-    local mp = mana and bestOf(MANA_POTIONS, counts, level)
+    local mp = mana and bestOf(ITEMS.potions, counts, level, 3)
+    -- in a fight only an animal form is dropped, and only for a mana potion
+    if cls == "DRUID" then lines[#lines + 1] = "/cancelform [nocombat]" .. (mp and ANIMAL_FORMS or "") end
     if mp then lines[#lines + 1] = "/use [combat] item:" .. mp end
     -- rage and energy: no mana potion, so in combat the button bandages you
-    local bandage = not mana and bestBandage(counts)
+    local bandage = not mana and bestBandage(counts, level)
     if bandage then lines[#lines + 1] = "/use [combat,@player] item:" .. bandage end
     local food, drink = bestMeal(counts, level)
     if not mana then drink = nil end
@@ -297,7 +341,11 @@ function ns.smartBody(kind)
     end
   end
   local body = table.concat(lines, "\n")
-  scanCache = { [key] = body } -- one reading at a time; a bag change bumps the version
+  if unloaded then
+    if ns.retrySmartMacros then ns.retrySmartMacros() end
+    return body
+  end
+  scanCache[key] = body -- one reading at a time; a bag change bumps the version
   return body
 end
 
@@ -310,14 +358,16 @@ function ns.smartMacro(m)
   return copy
 end
 
--- A body the smart macros write: only #showtooltip, /cancelform [nocombat] and /use item:N lines.
+-- A body the smart macros write: only #showtooltip, /cancelform, /use item:N and the Potion's /castsequence lines.
 function ns.isSmartBody(body)
   if type(body) ~= "string" or body == "" then return false end
   local any = false
   for line in (body .. "\n"):gmatch("(.-)\n") do
     line = line:gsub("%s+$", "")
     if line ~= "#showtooltip" and line ~= "#showtooltip Feed Pet" and line ~= "/cast Feed Pet"
-      and line ~= "/cancelform [nocombat]" and not line:match("^/use item:%d+$")
+      and line ~= "/cancelform [nocombat]" and line ~= "/cancelform " .. ANIMAL_FORMS
+      and line ~= "/cancelform [nocombat]" .. ANIMAL_FORMS
+      and not line:match("^/castsequence reset=combat item:%d+, item:%d+, item:%d+$") and not line:match("^/use item:%d+$")
       and not line:match("^/use %[[%w,@]+%] item:%d+$") then
       return false
     end
@@ -564,14 +614,25 @@ local function refreshSmart()
 end
 ns.refreshSmartMacros = refreshSmart
 
-local function queueSmart()
-  bagVersion = bagVersion + 1
+local retries = 0
+local function queueSmart(_, event, unit)
+  if event == "UNIT_PET" and unit ~= "player" then return end
+  bagVersion, scanCache = bagVersion + 1, {}
+  if event then retries = 0 end
   if smartQueued then return end
   smartQueued = true
   if ns.after then ns.after(1, refreshSmart) else refreshSmart() end
 end
 
+-- An item in the bags wasn't loaded yet (login): look again, a few times.
+function ns.retrySmartMacros()
+  if retries >= 5 or smartQueued then return end
+  retries = retries + 1
+  queueSmart()
+end
+
 local smartEvents = CreateFrame("Frame")
+if select(2, UnitClass("player")) == "HUNTER" then pcall(smartEvents.RegisterEvent, smartEvents, "UNIT_PET") end
 for _, ev in ipairs({ "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED", "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD" }) do
   pcall(smartEvents.RegisterEvent, smartEvents, ev)
 end

@@ -1,5 +1,5 @@
 {
- "build": "1.60.1.70888",
+ "build": "1.60.1.71619",
  "product": "wowf",
  "source": "https://wago.tools",
  "classes": {
@@ -57,6 +57,24 @@
      "node": 104941,
      "prereq": []
     },
+    "Dreamstate": {
+     "tab": "Balance",
+     "row": 6,
+     "col": 2,
+     "max": 5,
+     "req": 25,
+     "spell": 408258,
+     "icon": "ability_druid_dreamstate",
+     "ranks": [
+      "When you cast Innervate on a target other than yourself, you gain 20% of the effect as well.",
+      "When you cast Innervate on a target other than yourself, you gain 40% of the effect as well.",
+      "When you cast Innervate on a target other than yourself, you gain 60% of the effect as well.",
+      "When you cast Innervate on a target other than yourself, you gain 80% of the effect as well.",
+      "When you cast Innervate on a target other than yourself, you gain 100% of the effect as well."
+     ],
+     "node": 104936,
+     "prereq": []
+    },
     "Eclipse": {
      "tab": "Balance",
      "row": 5,
@@ -66,9 +84,9 @@
      "spell": 408248,
      "icon": "ability_druid_eclipse",
      "ranks": [
-      "Your Wrath spell reduces the cast time of your next 2 Starfire spells by -0.17 sec. Stores up to 4 charges. Lasts 15 sec.",
-      "Your Wrath spell reduces the cast time of your next 2 Starfire spells by -0.33 sec. Stores up to 4 charges. Lasts 15 sec.",
-      "Your Wrath spell reduces the cast time of your next 2 Starfire spells by -0.50 sec. Stores up to 4 charges. Lasts 15 sec."
+      "Increases the critical strike chance of your Wrath spell by 7%, and your Wrath spell reduces the cast time of your next 2 Starfire spells by -0.17 sec. Stores up to 4 charges. Lasts 15 sec.",
+      "Increases the critical strike chance of your Wrath spell by 13%, and your Wrath spell reduces the cast time of your next 2 Starfire spells by -0.33 sec. Stores up to 4 charges. Lasts 15 sec.",
+      "Increases the critical strike chance of your Wrath spell by 20%, and your Wrath spell reduces the cast time of your next 2 Starfire spells by -0.50 sec. Stores up to 4 charges. Lasts 15 sec."
      ],
      "node": 104935,
      "prereq": []
@@ -224,21 +242,6 @@
      "node": 104926,
      "prereq": []
     },
-    "Improved Moonfire": {
-     "tab": "Balance",
-     "row": 2,
-     "col": 2,
-     "max": 2,
-     "req": 5,
-     "spell": 16821,
-     "icon": "spell_nature_starfall",
-     "ranks": [
-      "Increases the damage and critical strike chance of your Moonfire spell by 5%.",
-      "Increases the damage and critical strike chance of your Moonfire spell by 10%."
-     ],
-     "node": 104931,
-     "prereq": []
-    },
     "Improved Regrowth": {
      "tab": "Restoration",
      "row": 6,
@@ -279,16 +282,13 @@
      "tab": "Balance",
      "row": 4,
      "col": 3,
-     "max": 5,
+     "max": 2,
      "req": 15,
      "spell": 16850,
      "icon": "spell_arcane_starfire",
      "ranks": [
-      "Reduces the cast time of Starfire by 0.1 sec and Starfire has a 3% chance to stun its target for 3 sec.",
-      "Reduces the cast time of Starfire by 0.2 sec and Starfire has a 6% chance to stun its target for 3 sec.",
-      "Reduces the cast time of Starfire by 0.3 sec and Starfire has a 9% chance to stun its target for 3 sec.",
-      "Reduces the cast time of Starfire by 0.4 sec and Starfire has a 12% chance to stun its target for 3 sec.",
-      "Reduces the cast time of Starfire by 0.5 sec and Starfire has a 15% chance to stun its target for 3 sec."
+      "Your Starfire spell has a 8% chance to stun its target for 3 sec.",
+      "Your Starfire spell has a 15% chance to stun its target for 3 sec."
      ],
      "node": 104933,
      "prereq": []
@@ -306,24 +306,6 @@
       "Reduces threat caused by Tranquility by 100% and its cooldown by 60%."
      ],
      "node": 104909,
-     "prereq": []
-    },
-    "Improved Wrath": {
-     "tab": "Balance",
-     "row": 1,
-     "col": 2,
-     "max": 5,
-     "req": 0,
-     "spell": 16814,
-     "icon": "spell_nature_abolishmagic",
-     "ranks": [
-      "Reduces the cast time of your Wrath spell by 0.1 sec and its Mana cost by 10%.",
-      "Reduces the cast time of your Wrath spell by 0.2 sec and its Mana cost by 20%.",
-      "Reduces the cast time of your Wrath spell by 0.3 sec and its Mana cost by 30%.",
-      "Reduces the cast time of your Wrath spell by 0.4 sec and its Mana cost by 40%.",
-      "Reduces the cast time of your Wrath spell by 0.5 sec and its Mana cost by 50%."
-     ],
-     "node": 104923,
      "prereq": []
     },
     "Insect Swarm": {
@@ -349,7 +331,7 @@
      "spell": 1328617,
      "icon": "ability_druid_lacerate",
      "ranks": [
-      "Lacerates the enemy target, making them bleed for 20 damage over 15 sec plus 10% weapon damage per existing application of Lacerate on the target. Causes a high amount of threat. This effect stacks up to 5 times on the same target."
+      "Lacerates the enemy target, making them bleed for 20 damage over 15 sec plus 20% weapon damage per existing application of Lacerate on the target. Causes a high amount of threat. This effect stacks up to 5 times on the same target."
      ],
      "node": 104949,
      "prereq": [
@@ -386,22 +368,19 @@
      "node": 104911,
      "prereq": []
     },
-    "Moonfury": {
+    "Moon and Stars": {
      "tab": "Balance",
-     "row": 6,
+     "row": 2,
      "col": 2,
-     "max": 5,
-     "req": 25,
-     "spell": 16896,
-     "icon": "spell_nature_moonglow",
+     "max": 2,
+     "req": 5,
+     "spell": 16821,
+     "icon": "spell_nature_starfall",
      "ranks": [
-      "Increases the damage done by your Arcane and Nature spells by 2%.",
-      "Increases the damage done by your Arcane and Nature spells by 4%.",
-      "Increases the damage done by your Arcane and Nature spells by 6%.",
-      "Increases the damage done by your Arcane and Nature spells by 8%.",
-      "Increases the damage done by your Arcane and Nature spells by 10%."
+      "Increases the damage and critical strike chance of your Moonfire spell by 5% and gives your Starfire spell a 50% chance not to lose casting time from taking damage.",
+      "Increases the damage and critical strike chance of your Moonfire spell by 10% and gives your Starfire spell a 100% chance not to lose casting time from taking damage."
      ],
-     "node": 104936,
+     "node": 104931,
      "prereq": []
     },
     "Moonglow": {
@@ -429,7 +408,7 @@
      "spell": 24858,
      "icon": "spell_nature_forceofnature",
      "ranks": [
-      "Shapeshift into Moonkin Form, increasing Omen of Clarity's chance to trigger by 100%, Armor contribution from items by 360%, and all party or raid members within 45 yards have their Critical Strike chance increased by 3%. Also protects the caster from Polymorph effects and prevents the use of healing spells. The act of shapeshifting frees the caster of Polymorph and Movement Impairing effects."
+      "Shapeshift into Moonkin Form, increasing Arcane and Nature damage done by 10%, Omen of Clarity's chance to trigger by 100%, Armor contribution from items by 360%, and all party or raid members within 45 yards have their Critical Strike chance increased by 3%. Also protects the caster from Polymorph effects and prevents the use of healing spells. The act of shapeshifting frees the caster of Polymorph and Movement Impairing effects."
      ],
      "node": 104937,
      "prereq": []
@@ -458,11 +437,11 @@
      "spell": 417051,
      "icon": "ability_bullrush",
      "ranks": [
-      "Increases your dodge chance by 1%, and gives you a 20% chance to gain 5 Rage each time you dodge.",
-      "Increases your dodge chance by 2%, and gives you a 40% chance to gain 5 Rage each time you dodge.",
-      "Increases your dodge chance by 3%, and gives you a 60% chance to gain 5 Rage each time you dodge.",
-      "Increases your dodge chance by 4%, and gives you a 80% chance to gain 5 Rage each time you dodge.",
-      "Increases your dodge chance by 5%, and gives you a 100% chance to gain 5 Rage each time you dodge."
+      "Increases your dodge chance by 2%, and gives you a 20% chance to gain 5 Rage each time you dodge.",
+      "Increases your dodge chance by 4%, and gives you a 40% chance to gain 5 Rage each time you dodge.",
+      "Increases your dodge chance by 6%, and gives you a 60% chance to gain 5 Rage each time you dodge.",
+      "Increases your dodge chance by 8%, and gives you a 80% chance to gain 5 Rage each time you dodge.",
+      "Increases your dodge chance by 10%, and gives you a 100% chance to gain 5 Rage each time you dodge."
      ],
      "node": 104954,
      "prereq": []
@@ -755,6 +734,24 @@
      "node": 104945,
      "prereq": []
     },
+    "Starlight Wrath": {
+     "tab": "Balance",
+     "row": 1,
+     "col": 2,
+     "max": 5,
+     "req": 0,
+     "spell": 16814,
+     "icon": "spell_nature_abolishmagic",
+     "ranks": [
+      "Reduces the cast time of your Wrath and Starfire spells by 0.1 sec and the Mana cost of your Wrath spell by 10%.",
+      "Reduces the cast time of your Wrath and Starfire spells by 0.2 sec and the Mana cost of your Wrath spell by 20%.",
+      "Reduces the cast time of your Wrath and Starfire spells by 0.3 sec and the Mana cost of your Wrath spell by 30%.",
+      "Reduces the cast time of your Wrath and Starfire spells by 0.4 sec and the Mana cost of your Wrath spell by 40%.",
+      "Reduces the cast time of your Wrath and Starfire spells by 0.5 sec and the Mana cost of your Wrath spell by 50%."
+     ],
+     "node": 104923,
+     "prereq": []
+    },
     "Subtlety": {
      "tab": "Restoration",
      "row": 3,
@@ -794,9 +791,9 @@
      "spell": 16929,
      "icon": "inv_misc_pelt_bear_03",
      "ranks": [
-      "While in Bear Form, Cat Form, Dire Bear Form, or Moonkin Form, you gain 1 additional base Armor per level and another 0.67 base Armor for each point of defense skill beyond five times your level. This amount can be further increased by multipliers from those forms.",
-      "While in Bear Form, Cat Form, Dire Bear Form, or Moonkin Form, you gain 2 additional base Armor per level and another 1.33 base Armor for each point of defense skill beyond five times your level. This amount can be further increased by multipliers from those forms.",
-      "While in Bear Form, Cat Form, Dire Bear Form, or Moonkin Form, you gain 3 additional base Armor per level and another 2.00 base Armor for each point of defense skill beyond five times your level. This amount can be further increased by multipliers from those forms."
+      "While in Bear Form, Cat Form, Dire Bear Form, or Moonkin Form, you gain 1 additional base Armor per level and another 1.00 base Armor for each point of defense skill beyond five times your level. This amount can be further increased by multipliers from those forms.",
+      "While in Bear Form, Cat Form, Dire Bear Form, or Moonkin Form, you gain 2 additional base Armor per level and another 2.00 base Armor for each point of defense skill beyond five times your level. This amount can be further increased by multipliers from those forms.",
+      "While in Bear Form, Cat Form, Dire Bear Form, or Moonkin Form, you gain 3 additional base Armor per level and another 3.00 base Armor for each point of defense skill beyond five times your level. This amount can be further increased by multipliers from those forms."
      ],
      "node": 104942,
      "prereq": []
@@ -836,7 +833,7 @@
      ],
      "node": 104932,
      "prereq": [
-      "Improved Moonfire"
+      "Moon and Stars"
      ]
     },
     "Wild Growth": {
@@ -1565,7 +1562,7 @@
        "Bear Form",
        "Dire Bear Form"
       ],
-      "desc": "Increases damage done by your Swipe ability by 3% and reduces the chance enemies have to detect you while Prowling as if you were 0.6 levels higher."
+      "desc": "Increases damage done by your Swipe ability by 3% and reduces the chance enemies have to detect you while Prowling as if you were 0 levels higher."
      }
     ],
     "Feral Swiftness": [
@@ -1971,7 +1968,7 @@
       "stances": [
        "Moonkin Form"
       ],
-      "desc": "Creates a violent storm in the target area causing 68 Nature damage to enemies every 1 sec, and increasing the time between attacks of enemies by 20%. Lasts 10 sec. Druid must channel to maintain the spell."
+      "desc": "Creates a violent storm in the target area causing 68 Nature damage to enemies every 1 sec, and increasing the time between attacks of enemies by 20%. Lasts 10. Druid must channel to maintain the spell."
      },
      {
       "id": 17401,
@@ -1984,7 +1981,7 @@
       "stances": [
        "Moonkin Form"
       ],
-      "desc": "Creates a violent storm in the target area causing 98 Nature damage to enemies every 1 sec, and increasing the time between attacks by 20%. Lasts 10 sec. Druid must channel to maintain the spell."
+      "desc": "Creates a violent storm in the target area causing 98 Nature damage to enemies every 1 sec, and increasing the time between attacks by 20%. Lasts 10. Druid must channel to maintain the spell."
      },
      {
       "id": 17402,
@@ -1997,7 +1994,7 @@
       "stances": [
        "Moonkin Form"
       ],
-      "desc": "Creates a violent storm in the target area causing 132 Nature damage to enemies every 1 sec, and increasing the time between attacks by 20%. Lasts 10 sec. Druid must channel to maintain the spell."
+      "desc": "Creates a violent storm in the target area causing 132 Nature damage to enemies every 1 sec, and increasing the time between attacks by 20%. Lasts 10. Druid must channel to maintain the spell."
      }
     ],
     "Improved Enrage": [
@@ -2071,17 +2068,6 @@
       "desc": "Increases the effects of your Mark of the Wild and Gift of the Wild spells by 35%."
      }
     ],
-    "Improved Moonfire": [
-     {
-      "id": 16821,
-      "rank": null,
-      "level": 0,
-      "talent": true,
-      "line": "Balance",
-      "icon": "spell_nature_starfall",
-      "desc": "Increases the damage and critical strike chance of your Moonfire spell by 2%."
-     }
-    ],
     "Improved Regrowth": [
      {
       "id": 17074,
@@ -2122,7 +2108,7 @@
       "talent": true,
       "line": "Balance",
       "icon": "spell_arcane_starfire",
-      "desc": "Reduces the cast time of Starfire by 0.5 sec and Starfire has a 15% chance to stun its target for 3 sec."
+      "desc": "Your Starfire spell has a 15% chance to stun its target for 3 sec."
      }
     ],
     "Improved Thorns": [
@@ -2160,17 +2146,6 @@
       "line": "Restoration",
       "icon": "spell_nature_tranquility",
       "desc": "Reduces threat caused by Tranquility by 100% and its cooldown by 60%."
-     }
-    ],
-    "Improved Wrath": [
-     {
-      "id": 16814,
-      "rank": null,
-      "level": 0,
-      "talent": true,
-      "line": "Balance",
-      "icon": "spell_nature_abolishmagic",
-      "desc": "Reduces the cast time of your Wrath spell by 0.1 sec and its Mana cost by 50%."
      }
     ],
     "Innervate": [
@@ -2272,7 +2247,7 @@
        "Bear Form",
        "Dire Bear Form"
       ],
-      "desc": "Lacerates the enemy target, making them bleed for 20 damage over 15 sec plus 10% weapon damage per existing application of Lacerate on the target. Causes a high amount of threat. This effect stacks up to 5 times on the same target."
+      "desc": "Lacerates the enemy target, making them bleed for 20 damage over 15 sec plus 20% weapon damage per existing application of Lacerate on the target. Causes a high amount of threat. This effect stacks up to 5 times on the same target."
      },
      {
       "id": 1328616,
@@ -2286,7 +2261,7 @@
        "Bear Form",
        "Dire Bear Form"
       ],
-      "desc": "Lacerates the enemy target, making them bleed for 30 damage over 15 sec plus 10% weapon damage per existing application of Lacerate on the target. Causes a high amount of threat. This effect stacks up to 5 times on the same target."
+      "desc": "Lacerates the enemy target, making them bleed for 30 damage over 15 sec plus 20% weapon damage per existing application of Lacerate on the target. Causes a high amount of threat. This effect stacks up to 5 times on the same target."
      },
      {
       "id": 414644,
@@ -2300,7 +2275,7 @@
        "Bear Form",
        "Dire Bear Form"
       ],
-      "desc": "Lacerates the enemy target, making them bleed for 50 damage over 15 sec plus 10% weapon damage per existing application of Lacerate on the target. Causes a high amount of threat. This effect stacks up to 5 times on the same target."
+      "desc": "Lacerates the enemy target, making them bleed for 50 damage over 15 sec plus 20% weapon damage per existing application of Lacerate on the target. Causes a high amount of threat. This effect stacks up to 5 times on the same target."
      },
      {
       "id": 1235826,
@@ -2314,7 +2289,7 @@
        "Bear Form",
        "Dire Bear Form"
       ],
-      "desc": "Lacerates the enemy target, making them bleed for 60 damage over 15 sec plus 10% weapon damage per existing application of Lacerate on the target. Causes a high amount of threat. This effect stacks up to 5 times on the same target."
+      "desc": "Lacerates the enemy target, making them bleed for 60 damage over 15 sec plus 20% weapon damage per existing application of Lacerate on the target. Causes a high amount of threat. This effect stacks up to 5 times on the same target."
      },
      {
       "id": 1235827,
@@ -2328,7 +2303,7 @@
        "Bear Form",
        "Dire Bear Form"
       ],
-      "desc": "Lacerates the enemy target, making them bleed for 75 damage over 15 sec plus 10% weapon damage per existing application of Lacerate on the target. Causes a high amount of threat. This effect stacks up to 5 times on the same target."
+      "desc": "Lacerates the enemy target, making them bleed for 75 damage over 15 sec plus 20% weapon damage per existing application of Lacerate on the target. Causes a high amount of threat. This effect stacks up to 5 times on the same target."
      }
     ],
     "Leader of the Pack": [
@@ -2549,6 +2524,17 @@
       "desc": "Increases the druid's next attack by 128 damage."
      }
     ],
+    "Moon and Stars": [
+     {
+      "id": 16821,
+      "rank": null,
+      "level": 0,
+      "talent": true,
+      "line": "Balance",
+      "icon": "spell_nature_starfall",
+      "desc": "Increases the damage and critical strike chance of your Moonfire spell by 2% and gives your Starfire spell a 100% chance not to lose casting time from taking damage."
+     }
+    ],
     "Moonfire": [
      {
       "id": 8921,
@@ -2686,7 +2672,6 @@
       "id": 16896,
       "rank": null,
       "level": 0,
-      "talent": true,
       "line": "Balance",
       "icon": "spell_nature_moonglow",
       "desc": "Increases the damage done by your Arcane and Nature spells by 2%."
@@ -2713,7 +2698,7 @@
       "cost": "35%",
       "power": "Mana",
       "icon": "spell_nature_forceofnature",
-      "desc": "Shapeshift into Moonkin Form, increasing Omen of Clarity's chance to trigger by 100%, Armor contribution from items by 360%, and all party or raid members within 45 yards have their Critical Strike chance increased by 3%. Also protects the caster from Polymorph effects and prevents the use of healing spells. The act of shapeshifting frees the caster of Polymorph and Movement Impairing effects."
+      "desc": "Shapeshift into Moonkin Form, increasing Arcane and Nature damage done by 10%, Omen of Clarity's chance to trigger by 100%, Armor contribution from items by 360%, and all party or raid members within 45 yards have their Critical Strike chance increased by 3%. Also protects the caster from Polymorph effects and prevents the use of healing spells. The act of shapeshifting frees the caster of Polymorph and Movement Impairing effects."
      }
     ],
     "Natural Shapeshifter": [
@@ -3678,7 +3663,7 @@
       "stances": [
        "Cat Form"
       ],
-      "desc": "Finishing move that causes damage over time. Damage increases per combo point and by your Attack Power: 1 point : 154.8 damage over 12 sec. 2 points: 249.6 damage over 12 sec. 3 points: 344.4 damage over 12 sec. 4 points: 439.2 damage over 12 sec. 5 points: 534 damage over 12 sec."
+      "desc": "Finishing move that causes damage over time. Damage increases per combo point and by your Attack Power: 1 point : 154 damage over 12 sec. 2 points: 249 damage over 12 sec. 3 points: 344 damage over 12 sec. 4 points: 439 damage over 12 sec. 5 points: 534 damage over 12 sec."
      },
      {
       "id": 9894,
@@ -3704,7 +3689,7 @@
       "stances": [
        "Cat Form"
       ],
-      "desc": "Finishing move that causes damage over time. Damage increases per combo point and by your Attack Power: 1 point : 305.4 damage over 12 sec. 2 points: 496.8 damage over 12 sec. 3 points: 688.2 damage over 12 sec. 4 points: 879.6 damage over 12 sec. 5 points: 1071 damage over 12 sec."
+      "desc": "Finishing move that causes damage over time. Damage increases per combo point and by your Attack Power: 1 point : 305 damage over 12 sec. 2 points: 496 damage over 12 sec. 3 points: 688 damage over 12 sec. 4 points: 879 damage over 12 sec. 5 points: 1071 damage over 12 sec."
      }
     ],
     "Savage Fury": [
@@ -3961,6 +3946,17 @@
        "Moonkin Form"
       ],
       "desc": "Causes 533 Arcane damage to the target."
+     }
+    ],
+    "Starlight Wrath": [
+     {
+      "id": 16814,
+      "rank": null,
+      "level": 0,
+      "talent": true,
+      "line": "Balance",
+      "icon": "spell_nature_abolishmagic",
+      "desc": "Reduces the cast time of your Wrath and Starfire spells by 0.1 sec and the Mana cost of your Wrath spell by 50%."
      }
     ],
     "Subtlety": [
@@ -4437,9 +4433,7 @@
     "Marksmanship",
     "Survival"
    ],
-   "hidden": [
-    "Improved Serpent Sting"
-   ],
+   "hidden": [],
    "talents": {
     "Barrage": {
      "tab": "Marksmanship",
@@ -4949,7 +4943,7 @@
      "spell": 415370,
      "icon": "ability_mount_whitedirewolf",
      "ranks": [
-      "You deal 20% increased damage with all attacks while you do not have an active pet."
+      "You deal 15% increased damage with all attacks while you do not have an active pet."
      ],
      "node": 105007,
      "prereq": []
@@ -5141,7 +5135,7 @@
      "spell": 1317257,
      "icon": "ability_hunter_pet_tallstrider",
      "ranks": [
-      "A powerful kick that deals 100% melee weapon damage and increases movement speed by 30% for 3 sec."
+      "A powerful kick that deals 100% melee weapon damage and increases movement speed by 30% for 3 sec. Strider Kick shares its cooldown with Aimed Shot and Multi-Shot."
      ],
      "node": 104981,
      "prereq": []
@@ -5155,7 +5149,7 @@
      "spell": 1293241,
      "icon": "ability_hunter_animalhandler",
      "ranks": [
-      "Command a hawk to dive-bomb your targeted enemy, dealing {32+($rap*(5/100))} Physical damage and continuing its assault for 18 sec. Only 2 hawks can be active at once. Summon Hawk shares its cooldown with Arcane Shot."
+      "Command a hawk to dive-bomb your targeted enemy, dealing {24+($rap*(4/100))} Physical damage and continuing its assault for 18 sec. Only 2 hawks can be active at once. Summon Hawk shares its cooldown with Arcane Shot."
      ],
      "node": 104966,
      "prereq": []
@@ -5233,7 +5227,7 @@
      "spell": 1299346,
      "icon": "ability_trueshot",
      "ranks": [
-      "Increases the Ranged Attack Power of party or raid members within 45 yds by 20."
+      "Increases the Ranged Attack Power of party or raid members within 45 yds by 15."
      ],
      "node": 105004,
      "prereq": []
@@ -5270,7 +5264,8 @@
       "icon": "inv_spear_07",
       "desc": "An aimed shot that increases ranged damage by 40. Aimed Shot shares its cooldown with Multi-Shot.",
       "shares_cooldown": [
-       "Multi-Shot"
+       "Multi-Shot",
+       "Strider Kick"
       ]
      },
      {
@@ -5284,7 +5279,8 @@
       "icon": "inv_spear_07",
       "desc": "An aimed shot that increases ranged damage by 70. Aimed Shot shares its cooldown with Multi-Shot.",
       "shares_cooldown": [
-       "Multi-Shot"
+       "Multi-Shot",
+       "Strider Kick"
       ]
      },
      {
@@ -5298,7 +5294,8 @@
       "icon": "inv_spear_07",
       "desc": "An aimed shot that increases ranged damage by 115. Aimed Shot shares its cooldown with Multi-Shot.",
       "shares_cooldown": [
-       "Multi-Shot"
+       "Multi-Shot",
+       "Strider Kick"
       ]
      },
      {
@@ -5312,7 +5309,8 @@
       "icon": "inv_spear_07",
       "desc": "An aimed shot that increases ranged damage by 185. Aimed Shot shares its cooldown with Multi-Shot.",
       "shares_cooldown": [
-       "Multi-Shot"
+       "Multi-Shot",
+       "Strider Kick"
       ]
      },
      {
@@ -5326,7 +5324,8 @@
       "icon": "inv_spear_07",
       "desc": "An aimed shot that increases ranged damage by 260. Aimed Shot shares its cooldown with Multi-Shot.",
       "shares_cooldown": [
-       "Multi-Shot"
+       "Multi-Shot",
+       "Strider Kick"
       ]
      },
      {
@@ -5340,7 +5339,8 @@
       "icon": "inv_spear_07",
       "desc": "An aimed shot that increases ranged damage by 350. Aimed Shot shares its cooldown with Multi-Shot.",
       "shares_cooldown": [
-       "Multi-Shot"
+       "Multi-Shot",
+       "Strider Kick"
       ]
      }
     ],
@@ -5388,11 +5388,11 @@
       "rank": 1,
       "level": 6,
       "line": "Marksmanship",
-      "cost": "25",
+      "cost": "11%",
       "power": "Mana",
       "cooldown": "6 sec",
       "icon": "ability_impalingbolt",
-      "desc": "An instant shot that causes 25 Arcane damage.",
+      "desc": "An instant shot that causes 18 Arcane damage.",
       "shares_cooldown": [
        "Summon Hawk"
       ]
@@ -5402,11 +5402,11 @@
       "rank": 2,
       "level": 12,
       "line": "Marksmanship",
-      "cost": "35",
+      "cost": "11%",
       "power": "Mana",
       "cooldown": "6 sec",
       "icon": "ability_impalingbolt",
-      "desc": "An instant shot that causes 35 Arcane damage.",
+      "desc": "An instant shot that causes 25 Arcane damage.",
       "shares_cooldown": [
        "Summon Hawk"
       ]
@@ -5416,11 +5416,11 @@
       "rank": 3,
       "level": 20,
       "line": "Marksmanship",
-      "cost": "50",
+      "cost": "11%",
       "power": "Mana",
       "cooldown": "6 sec",
       "icon": "ability_impalingbolt",
-      "desc": "An instant shot that causes 50 Arcane damage.",
+      "desc": "An instant shot that causes 35 Arcane damage.",
       "shares_cooldown": [
        "Summon Hawk"
       ]
@@ -5430,11 +5430,11 @@
       "rank": 4,
       "level": 28,
       "line": "Marksmanship",
-      "cost": "80",
+      "cost": "11%",
       "power": "Mana",
       "cooldown": "6 sec",
       "icon": "ability_impalingbolt",
-      "desc": "An instant shot that causes 85 Arcane damage.",
+      "desc": "An instant shot that causes 60 Arcane damage.",
       "shares_cooldown": [
        "Summon Hawk"
       ]
@@ -5444,11 +5444,11 @@
       "rank": 5,
       "level": 36,
       "line": "Marksmanship",
-      "cost": "105",
+      "cost": "11%",
       "power": "Mana",
       "cooldown": "6 sec",
       "icon": "ability_impalingbolt",
-      "desc": "An instant shot that causes 120 Arcane damage.",
+      "desc": "An instant shot that causes 84 Arcane damage.",
       "shares_cooldown": [
        "Summon Hawk"
       ]
@@ -5458,11 +5458,11 @@
       "rank": 6,
       "level": 44,
       "line": "Marksmanship",
-      "cost": "135",
+      "cost": "11%",
       "power": "Mana",
       "cooldown": "6 sec",
       "icon": "ability_impalingbolt",
-      "desc": "An instant shot that causes 175 Arcane damage.",
+      "desc": "An instant shot that causes 122 Arcane damage.",
       "shares_cooldown": [
        "Summon Hawk"
       ]
@@ -5472,11 +5472,11 @@
       "rank": 7,
       "level": 52,
       "line": "Marksmanship",
-      "cost": "160",
+      "cost": "11%",
       "power": "Mana",
       "cooldown": "6 sec",
       "icon": "ability_impalingbolt",
-      "desc": "An instant shot that causes 220 Arcane damage.",
+      "desc": "An instant shot that causes 154 Arcane damage.",
       "shares_cooldown": [
        "Summon Hawk"
       ]
@@ -5486,11 +5486,11 @@
       "rank": 8,
       "level": 60,
       "line": "Marksmanship",
-      "cost": "190",
+      "cost": "11%",
       "power": "Mana",
       "cooldown": "6 sec",
       "icon": "ability_impalingbolt",
-      "desc": "An instant shot that causes 280 Arcane damage.",
+      "desc": "An instant shot that causes 196 Arcane damage.",
       "shares_cooldown": [
        "Summon Hawk"
       ]
@@ -6889,7 +6889,7 @@
       "line": "Beast Training",
       "icon": "spell_nature_unyeildingstamina",
       "offgcd": true,
-      "desc": "Stamina increased by 3."
+      "desc": "Stamina increased by 30."
      },
      {
       "id": 4196,
@@ -6898,7 +6898,7 @@
       "line": "Beast Training",
       "icon": "spell_nature_unyeildingstamina",
       "offgcd": true,
-      "desc": "Stamina increased by 5."
+      "desc": "Stamina increased by 50."
      },
      {
       "id": 4197,
@@ -6907,7 +6907,7 @@
       "line": "Beast Training",
       "icon": "spell_nature_unyeildingstamina",
       "offgcd": true,
-      "desc": "Stamina increased by 7."
+      "desc": "Stamina increased by 70."
      },
      {
       "id": 4198,
@@ -6916,7 +6916,7 @@
       "line": "Beast Training",
       "icon": "spell_nature_unyeildingstamina",
       "offgcd": true,
-      "desc": "Stamina increased by 10."
+      "desc": "Stamina increased by 100."
      },
      {
       "id": 4199,
@@ -6925,7 +6925,7 @@
       "line": "Beast Training",
       "icon": "spell_nature_unyeildingstamina",
       "offgcd": true,
-      "desc": "Stamina increased by 13."
+      "desc": "Stamina increased by 130."
      },
      {
       "id": 4200,
@@ -6934,7 +6934,7 @@
       "line": "Beast Training",
       "icon": "spell_nature_unyeildingstamina",
       "offgcd": true,
-      "desc": "Stamina increased by 17."
+      "desc": "Stamina increased by 170."
      },
      {
       "id": 4201,
@@ -6943,7 +6943,7 @@
       "line": "Beast Training",
       "icon": "spell_nature_unyeildingstamina",
       "offgcd": true,
-      "desc": "Stamina increased by 21."
+      "desc": "Stamina increased by 210."
      },
      {
       "id": 4202,
@@ -6952,7 +6952,7 @@
       "line": "Beast Training",
       "icon": "spell_nature_unyeildingstamina",
       "offgcd": true,
-      "desc": "Stamina increased by 26."
+      "desc": "Stamina increased by 260."
      },
      {
       "id": 5048,
@@ -6961,7 +6961,7 @@
       "line": "Beast Training",
       "icon": "spell_nature_unyeildingstamina",
       "offgcd": true,
-      "desc": "Stamina increased by 32."
+      "desc": "Stamina increased by 320."
      },
      {
       "id": 5049,
@@ -6970,7 +6970,7 @@
       "line": "Beast Training",
       "icon": "spell_nature_unyeildingstamina",
       "offgcd": true,
-      "desc": "Stamina increased by 40."
+      "desc": "Stamina increased by 400."
      }
     ],
     "Growl": [
@@ -7125,7 +7125,7 @@
       "cost": "15",
       "power": "Mana",
       "icon": "ability_hunter_snipershot",
-      "desc": "Places the Hunter's Mark on the target, increasing the Ranged Attack Power of all attackers against that target by 26. In addition, the target of this ability can always be seen by the hunter whether it stealths or turns invisible. The target also appears on the mini-map. Lasts for 2 min."
+      "desc": "Places the Hunter's Mark on the target, increasing the Ranged Attack Power of all attackers against that target by 15. In addition, the target of this ability can always be seen by the hunter whether it stealths or turns invisible. The target also appears on the mini-map. Lasts for 2 min."
      },
      {
       "id": 14323,
@@ -7135,7 +7135,7 @@
       "cost": "30",
       "power": "Mana",
       "icon": "ability_hunter_snipershot",
-      "desc": "Places the Hunter's Mark on the target, increasing the Ranged Attack Power of all attackers against that target by 59. In addition, the target of this ability can always be seen by the hunter whether it stealths or turns invisible. The target also appears on the mini-map. Lasts for 2 min."
+      "desc": "Places the Hunter's Mark on the target, increasing the Ranged Attack Power of all attackers against that target by 35. In addition, the target of this ability can always be seen by the hunter whether it stealths or turns invisible. The target also appears on the mini-map. Lasts for 2 min."
      },
      {
       "id": 14324,
@@ -7145,7 +7145,7 @@
       "cost": "45",
       "power": "Mana",
       "icon": "ability_hunter_snipershot",
-      "desc": "Places the Hunter's Mark on the target, increasing the Ranged Attack Power of all attackers against that target by 98. In addition, the target of this ability can always be seen by the hunter whether it stealths or turns invisible. The target also appears on the mini-map. Lasts for 2 min."
+      "desc": "Places the Hunter's Mark on the target, increasing the Ranged Attack Power of all attackers against that target by 60. In addition, the target of this ability can always be seen by the hunter whether it stealths or turns invisible. The target also appears on the mini-map. Lasts for 2 min."
      },
      {
       "id": 14325,
@@ -7155,7 +7155,7 @@
       "cost": "60",
       "power": "Mana",
       "icon": "ability_hunter_snipershot",
-      "desc": "Places the Hunter's Mark on the target, increasing the Ranged Attack Power of all attackers against that target by 143. In addition, the target of this ability can always be seen by the hunter whether it stealths or turns invisible. The target also appears on the mini-map. Lasts for 2 min."
+      "desc": "Places the Hunter's Mark on the target, increasing the Ranged Attack Power of all attackers against that target by 90. In addition, the target of this ability can always be seen by the hunter whether it stealths or turns invisible. The target also appears on the mini-map. Lasts for 2 min."
      }
     ],
     "Immolation Trap": [
@@ -7637,7 +7637,7 @@
       "cost": "50",
       "power": "Mana",
       "icon": "ability_hunter_mendpet",
-      "desc": "Heals your pet 20 health every second while you focus. Lasts 5 sec."
+      "desc": "Heals your pet 25 health every second while you focus. Lasts 5 sec."
      },
      {
       "id": 3111,
@@ -7647,7 +7647,7 @@
       "cost": "90",
       "power": "Mana",
       "icon": "ability_hunter_mendpet",
-      "desc": "Heals your pet 38 health every second while you focus. Lasts 5 sec."
+      "desc": "Heals your pet 47.5 health every second while you focus. Lasts 5 sec."
      },
      {
       "id": 3661,
@@ -7657,7 +7657,7 @@
       "cost": "155",
       "power": "Mana",
       "icon": "ability_hunter_mendpet",
-      "desc": "Heals your pet 68 health every second while you focus. Lasts 5 sec."
+      "desc": "Heals your pet 85 health every second while you focus. Lasts 5 sec."
      },
      {
       "id": 3662,
@@ -7667,7 +7667,7 @@
       "cost": "225",
       "power": "Mana",
       "icon": "ability_hunter_mendpet",
-      "desc": "Heals your pet 103 health every second while you focus. Lasts 5 sec."
+      "desc": "Heals your pet 128.75 health every second while you focus. Lasts 5 sec."
      },
      {
       "id": 13542,
@@ -7677,7 +7677,7 @@
       "cost": "300",
       "power": "Mana",
       "icon": "ability_hunter_mendpet",
-      "desc": "Heals your pet 142 health every second while you focus. Lasts 5 sec."
+      "desc": "Heals your pet 177.5 health every second while you focus. Lasts 5 sec."
      },
      {
       "id": 13543,
@@ -7687,7 +7687,7 @@
       "cost": "385",
       "power": "Mana",
       "icon": "ability_hunter_mendpet",
-      "desc": "Heals your pet 189 health every second while you focus. Lasts 5 sec."
+      "desc": "Heals your pet 236.25 health every second while you focus. Lasts 5 sec."
      },
      {
       "id": 13544,
@@ -7697,7 +7697,7 @@
       "cost": "480",
       "power": "Mana",
       "icon": "ability_hunter_mendpet",
-      "desc": "Heals your pet 245 health every second while you focus. Lasts 5 sec."
+      "desc": "Heals your pet 306.25 health every second while you focus. Lasts 5 sec."
      }
     ],
     "Mine!": [
@@ -7834,7 +7834,8 @@
       "icon": "ability_upgrademoonglaive",
       "desc": "Fires several missiles, hitting 3 targets. Multi-Shot shares its cooldown with Aimed Shot.",
       "shares_cooldown": [
-       "Aimed Shot"
+       "Aimed Shot",
+       "Strider Kick"
       ]
      }
     ],
@@ -8564,7 +8565,11 @@
       "power": "Mana",
       "cooldown": "8 sec",
       "icon": "ability_hunter_pet_tallstrider",
-      "desc": "A powerful kick that deals 100% melee weapon damage and increases movement speed by 30% for 3 sec."
+      "desc": "A powerful kick that deals 100% melee weapon damage and increases movement speed by 30% for 3 sec. Strider Kick shares its cooldown with Aimed Shot and Multi-Shot.",
+      "shares_cooldown": [
+       "Aimed Shot",
+       "Multi-Shot"
+      ]
      }
     ],
     "Summon Hawk": [
@@ -8574,11 +8579,11 @@
       "level": 25,
       "talent": true,
       "line": "Beast Mastery",
-      "cost": "80",
+      "cost": "11%",
       "power": "Mana",
       "cooldown": "6 sec",
       "icon": "ability_hunter_animalhandler",
-      "desc": "Command a hawk to dive-bomb your targeted enemy, dealing {32+($rap*(5/100))} Physical damage and continuing its assault for 18 sec. Only 2 hawks can be active at once. Summon Hawk shares its cooldown with Arcane Shot.",
+      "desc": "Command a hawk to dive-bomb your targeted enemy, dealing {24+($rap*(4/100))} Physical damage and continuing its assault for 18 sec. Only 2 hawks can be active at once. Summon Hawk shares its cooldown with Arcane Shot.",
       "shares_cooldown": [
        "Arcane Shot"
       ]
@@ -8588,11 +8593,11 @@
       "rank": 2,
       "level": 36,
       "line": "Beast Mastery",
-      "cost": "105",
+      "cost": "11%",
       "power": "Mana",
       "cooldown": "6 sec",
       "icon": "ability_hunter_animalhandler",
-      "desc": "Command a hawk to dive-bomb your targeted enemy, dealing {47+($rap*(5/100))} Physical damage and continuing its assault for 18 sec. Only 2 hawks can be active at once. Summon Hawk shares its cooldown with Arcane Shot.",
+      "desc": "Command a hawk to dive-bomb your targeted enemy, dealing {35+($rap*(4/100))} Physical damage and continuing its assault for 18 sec. Only 2 hawks can be active at once. Summon Hawk shares its cooldown with Arcane Shot.",
       "shares_cooldown": [
        "Arcane Shot"
       ]
@@ -8602,11 +8607,11 @@
       "rank": 3,
       "level": 48,
       "line": "Beast Mastery",
-      "cost": "135",
+      "cost": "11%",
       "power": "Mana",
       "cooldown": "6 sec",
       "icon": "ability_hunter_animalhandler",
-      "desc": "Command a hawk to dive-bomb your targeted enemy, dealing {85+($rap*(5/100))} Physical damage and continuing its assault for 18 sec. Only 2 hawks can be active at once. Summon Hawk shares its cooldown with Arcane Shot.",
+      "desc": "Command a hawk to dive-bomb your targeted enemy, dealing {64+($rap*(4/100))} Physical damage and continuing its assault for 18 sec. Only 2 hawks can be active at once. Summon Hawk shares its cooldown with Arcane Shot.",
       "shares_cooldown": [
        "Arcane Shot"
       ]
@@ -8616,11 +8621,11 @@
       "rank": 4,
       "level": 60,
       "line": "Beast Mastery",
-      "cost": "190",
+      "cost": "11%",
       "power": "Mana",
       "cooldown": "6 sec",
       "icon": "ability_hunter_animalhandler",
-      "desc": "Command a hawk to dive-bomb your targeted enemy, dealing {108+($rap*(5/100))} Physical damage and continuing its assault for 18 sec. Only 2 hawks can be active at once. Summon Hawk shares its cooldown with Arcane Shot.",
+      "desc": "Command a hawk to dive-bomb your targeted enemy, dealing {81+($rap*(4/100))} Physical damage and continuing its assault for 18 sec. Only 2 hawks can be active at once. Summon Hawk shares its cooldown with Arcane Shot.",
       "shares_cooldown": [
        "Arcane Shot"
       ]
@@ -8943,7 +8948,7 @@
       "cost": "180",
       "power": "Mana",
       "icon": "ability_trueshot",
-      "desc": "Increases the Ranged Attack Power of party or raid members within 45 yds by 20."
+      "desc": "Increases the Ranged Attack Power of party or raid members within 45 yds by 15."
      },
      {
       "id": 1299348,
@@ -8953,7 +8958,7 @@
       "cost": "245",
       "power": "Mana",
       "icon": "ability_trueshot",
-      "desc": "Increases the Ranged Attack Power of party or raid members within 45 yds by 35."
+      "desc": "Increases the Ranged Attack Power of party or raid members within 45 yds by 30."
      },
      {
       "id": 19506,
@@ -8963,7 +8968,7 @@
       "cost": "325",
       "power": "Mana",
       "icon": "ability_trueshot",
-      "desc": "Increases the Ranged Attack Power of party or raid members within 45 yards by 50. Lasts 30 min."
+      "desc": "Increases the Ranged Attack Power of party or raid members within 45 yards by 45. Lasts 30 min."
      },
      {
       "id": 20905,
@@ -8973,7 +8978,7 @@
       "cost": "425",
       "power": "Mana",
       "icon": "ability_trueshot",
-      "desc": "Increases the Ranged Attack Power of party or raid members within 45 yards by 75. Lasts 30 min."
+      "desc": "Increases the Ranged Attack Power of party or raid members within 45 yards by 65. Lasts 30 min."
      },
      {
       "id": 20906,
@@ -8983,7 +8988,7 @@
       "cost": "525",
       "power": "Mana",
       "icon": "ability_trueshot",
-      "desc": "Increases the Ranged Attack Power of party or raid members within 45 yards by 100. Lasts 30 min."
+      "desc": "Increases the Ranged Attack Power of party or raid members within 45 yards by 90. Lasts 30 min."
      }
     ],
     "Unleashed Fury": [
@@ -9040,6 +9045,7 @@
       "line": "Marksmanship",
       "cost": "350",
       "power": "Mana",
+      "cooldown": "30 sec",
       "icon": "ability_marksmanship",
       "desc": "Continuously fires a volley of ammo at the target area, causing 70 Arcane damage to enemy targets within 8 yards every 1 sec for 6 sec."
      },
@@ -9050,6 +9056,7 @@
       "line": "Marksmanship",
       "cost": "420",
       "power": "Mana",
+      "cooldown": "30 sec",
       "icon": "ability_marksmanship",
       "desc": "Continuously fires a volley of ammo at the target area, causing 91 Arcane damage to enemy targets within 8 yards every 1 sec for 6 sec."
      },
@@ -9060,6 +9067,7 @@
       "line": "Marksmanship",
       "cost": "490",
       "power": "Mana",
+      "cooldown": "30 sec",
       "icon": "ability_marksmanship",
       "desc": "Continuously fires a volley of ammo at the target area, causing 112 Arcane damage to enemy targets within 8 yards every 1 sec for 6 sec."
      }
@@ -11263,70 +11271,70 @@
       "rank": 1,
       "level": 1,
       "pet": "Generic",
-      "desc": "Stamina increased by 3."
+      "desc": "Health increased by 30."
      },
      {
       "id": 4188,
       "rank": 2,
       "level": 12,
       "pet": "Generic",
-      "desc": "Stamina increased by 5."
+      "desc": "Health increased by 50."
      },
      {
       "id": 4189,
       "rank": 3,
       "level": 18,
       "pet": "Generic",
-      "desc": "Stamina increased by 7."
+      "desc": "Health increased by 70."
      },
      {
       "id": 4190,
       "rank": 4,
       "level": 24,
       "pet": "Generic",
-      "desc": "Stamina increased by 10."
+      "desc": "Health increased by 100."
      },
      {
       "id": 4191,
       "rank": 5,
       "level": 30,
       "pet": "Generic",
-      "desc": "Stamina increased by 13."
+      "desc": "Health increased by 130."
      },
      {
       "id": 4192,
       "rank": 6,
       "level": 36,
       "pet": "Generic",
-      "desc": "Stamina increased by 17."
+      "desc": "Health increased by 170."
      },
      {
       "id": 4193,
       "rank": 7,
       "level": 42,
       "pet": "Generic",
-      "desc": "Stamina increased by 21."
+      "desc": "Health increased by 210."
      },
      {
       "id": 4194,
       "rank": 8,
       "level": 48,
       "pet": "Generic",
-      "desc": "Stamina increased by 26."
+      "desc": "Health increased by 260."
      },
      {
       "id": 5041,
       "rank": 9,
       "level": 54,
       "pet": "Generic",
-      "desc": "Health increased by 32."
+      "desc": "Health increased by 320."
      },
      {
       "id": 5042,
       "rank": 10,
       "level": 60,
       "pet": "Generic",
-      "desc": "Health increased by 40."
+      "desc": "Health increased by 400."
      }
     ],
     "Growl": [
@@ -13711,7 +13719,7 @@
      "spell": 400574,
      "icon": "spell_arcane_blast",
      "ranks": [
-      "Blasts the target with energy, dealing 32 Arcane damage. Each time you cast Arcane Blast, you gain 12% of your Intellect as Spell Damage and the mana cost of Arcane Blast is increased by 100%. Effect stacks up to 4 times and lasts 18 sec from time of initial application."
+      "Blasts the target with energy, dealing 36 Arcane damage. Each time you cast Arcane Blast, you gain 12% of your Intellect as Spell Damage and the mana cost of Arcane Blast is increased by 100%. Effect stacks up to 4 times and lasts 18 sec from time of initial application."
      ],
      "node": 105806,
      "prereq": []
@@ -13888,7 +13896,7 @@
      "spell": 1326079,
      "icon": "ability_mage_netherwindpresence",
      "ranks": [
-      "Launches a projectile of pure Arcane energy at the enemy target, causing 120 Arcane damage. This spell gains additional Spell Damage equal to 5% of your maximum Mana."
+      "Launches a projectile of pure Arcane energy at the enemy target, causing 143 Arcane damage. This spell gains additional Spell Damage equal to 5% of your maximum Mana."
      ],
      "node": 113627,
      "prereq": [
@@ -14106,7 +14114,7 @@
      "spell": 11426,
      "icon": "spell_ice_lament",
      "ranks": [
-      "Shield yourself, absorbing {431+(431PFR*0.1)*(0/100+1)} damage and increasing your Frost damage by 15% for 1 min. While shielded, your Frost damage is increased by an additional 5% and you do not lose casting time when you take damage."
+      "Shield yourself, absorbing {517+(517PFR*0.1)*(0/100+1)} damage and increasing your Frost damage by 15% for 1 min. While shielded, your Frost damage is increased by an additional 5% and you do not lose casting time when you take damage."
      ],
      "node": 105762,
      "prereq": [
@@ -14472,7 +14480,7 @@
      "spell": 11366,
      "icon": "spell_fire_fireball02",
      "ranks": [
-      "Hurls an immense fiery boulder that causes 110 Fire damage and an additional 44 Fire damage over 12 sec."
+      "Hurls an immense fiery boulder that causes 122 Fire damage and an additional 44 Fire damage over 12 sec."
      ],
      "node": 105790,
      "prereq": []
@@ -14517,11 +14525,11 @@
      "spell": 11180,
      "icon": "spell_frost_chillingblast",
      "ranks": [
-      "Gives your Frostbolt and Fingers of Frost empowered Ice Lance spells a 20% chance to apply Winter's Chill, increasing the target's damage taken from your next Cone of Cold by 20% and it gains an additional 7% of your spell damage, stacking up to 5 times.",
-      "Gives your Frostbolt and Fingers of Frost empowered Ice Lance spells a 40% chance to apply Winter's Chill, increasing the target's damage taken from your next Cone of Cold by 20% and it gains an additional 7% of your spell damage, stacking up to 5 times.",
-      "Gives your Frostbolt and Fingers of Frost empowered Ice Lance spells a 60% chance to apply Winter's Chill, increasing the target's damage taken from your next Cone of Cold by 20% and it gains an additional 7% of your spell damage, stacking up to 5 times.",
-      "Gives your Frostbolt and Fingers of Frost empowered Ice Lance spells a 80% chance to apply Winter's Chill, increasing the target's damage taken from your next Cone of Cold by 20% and it gains an additional 7% of your spell damage, stacking up to 5 times.",
-      "Gives your Frostbolt and Fingers of Frost empowered Ice Lance spells a 100% chance to apply Winter's Chill, increasing the target's damage taken from your next Cone of Cold by 20% and it gains an additional 7% of your spell damage, stacking up to 5 times."
+      "Gives your Frostbolt and Fingers of Frost empowered Ice Lance spells a 20% chance to apply Winter's Chill, increasing the target's damage taken from your next Cone of Cold by 20% and it gains an additional 7% of your spell damage, stacking up to 5 times. Frostbolt's chance is reduced for ranks with shorter base cast times.",
+      "Gives your Frostbolt and Fingers of Frost empowered Ice Lance spells a 40% chance to apply Winter's Chill, increasing the target's damage taken from your next Cone of Cold by 20% and it gains an additional 7% of your spell damage, stacking up to 5 times. Frostbolt's chance is reduced for ranks with shorter base cast times.",
+      "Gives your Frostbolt and Fingers of Frost empowered Ice Lance spells a 60% chance to apply Winter's Chill, increasing the target's damage taken from your next Cone of Cold by 20% and it gains an additional 7% of your spell damage, stacking up to 5 times. Frostbolt's chance is reduced for ranks with shorter base cast times.",
+      "Gives your Frostbolt and Fingers of Frost empowered Ice Lance spells a 80% chance to apply Winter's Chill, increasing the target's damage taken from your next Cone of Cold by 20% and it gains an additional 7% of your spell damage, stacking up to 5 times. Frostbolt's chance is reduced for ranks with shorter base cast times.",
+      "Gives your Frostbolt and Fingers of Frost empowered Ice Lance spells a 100% chance to apply Winter's Chill, increasing the target's damage taken from your next Cone of Cold by 20% and it gains an additional 7% of your spell damage, stacking up to 5 times. Frostbolt's chance is reduced for ranks with shorter base cast times."
      ],
      "node": 105763,
      "prereq": []
@@ -14591,7 +14599,7 @@
       "cost": "15%",
       "power": "Mana",
       "icon": "spell_arcane_blast",
-      "desc": "Blasts the target with energy, dealing 32 Arcane damage. Each time you cast Arcane Blast, you gain 12% of your Intellect as Spell Damage and the mana cost of Arcane Blast is increased by 100%. Effect stacks up to 4 times and lasts 18 sec from time of initial application."
+      "desc": "Blasts the target with energy, dealing 36 Arcane damage. Each time you cast Arcane Blast, you gain 12% of your Intellect as Spell Damage and the mana cost of Arcane Blast is increased by 100%. Effect stacks up to 4 times and lasts 18 sec from time of initial application."
      },
      {
       "id": 1239696,
@@ -14601,7 +14609,7 @@
       "cost": "15%",
       "power": "Mana",
       "icon": "spell_arcane_blast",
-      "desc": "Blasts the target with energy, dealing 78 Arcane damage. Each time you cast Arcane Blast, you gain 12% of your Intellect as Spell Damage and the mana cost of Arcane Blast is increased by 100%. Effect stacks up to 4 times and lasts 18 sec from time of initial application."
+      "desc": "Blasts the target with energy, dealing 89 Arcane damage. Each time you cast Arcane Blast, you gain 12% of your Intellect as Spell Damage and the mana cost of Arcane Blast is increased by 100%. Effect stacks up to 4 times and lasts 18 sec from time of initial application."
      },
      {
       "id": 1239697,
@@ -14611,7 +14619,7 @@
       "cost": "15%",
       "power": "Mana",
       "icon": "spell_arcane_blast",
-      "desc": "Blasts the target with energy, dealing 101 Arcane damage. Each time you cast Arcane Blast, you gain 12% of your Intellect as Spell Damage and the mana cost of Arcane Blast is increased by 100%. Effect stacks up to 4 times and lasts 18 sec from time of initial application."
+      "desc": "Blasts the target with energy, dealing 115 Arcane damage. Each time you cast Arcane Blast, you gain 12% of your Intellect as Spell Damage and the mana cost of Arcane Blast is increased by 100%. Effect stacks up to 4 times and lasts 18 sec from time of initial application."
      },
      {
       "id": 1239699,
@@ -14621,7 +14629,7 @@
       "cost": "15%",
       "power": "Mana",
       "icon": "spell_arcane_blast",
-      "desc": "Blasts the target with energy, dealing 168 Arcane damage. Each time you cast Arcane Blast, you gain 12% of your Intellect as Spell Damage and the mana cost of Arcane Blast is increased by 100%. Effect stacks up to 4 times and lasts 18 sec from time of initial application."
+      "desc": "Blasts the target with energy, dealing 192 Arcane damage. Each time you cast Arcane Blast, you gain 12% of your Intellect as Spell Damage and the mana cost of Arcane Blast is increased by 100%. Effect stacks up to 4 times and lasts 18 sec from time of initial application."
      },
      {
       "id": 1239700,
@@ -14631,7 +14639,7 @@
       "cost": "15%",
       "power": "Mana",
       "icon": "spell_arcane_blast",
-      "desc": "Blasts the target with energy, dealing 236 Arcane damage. Each time you cast Arcane Blast, you gain 12% of your Intellect as Spell Damage and the mana cost of Arcane Blast is increased by 100%. Effect stacks up to 4 times and lasts 18 sec from time of initial application."
+      "desc": "Blasts the target with energy, dealing 269 Arcane damage. Each time you cast Arcane Blast, you gain 12% of your Intellect as Spell Damage and the mana cost of Arcane Blast is increased by 100%. Effect stacks up to 4 times and lasts 18 sec from time of initial application."
      }
     ],
     "Arcane Brilliance": [
@@ -14845,7 +14853,7 @@
       "cost": "85",
       "power": "Mana",
       "icon": "spell_nature_starfall",
-      "desc": "Launches Arcane Missiles at the enemy, causing 24 Arcane damage each second for 3 sec."
+      "desc": "Launches Arcane Missiles at the enemy, causing 27 Arcane damage each second for 3 sec."
      },
      {
       "id": 5144,
@@ -14855,7 +14863,7 @@
       "cost": "140",
       "power": "Mana",
       "icon": "spell_nature_starfall",
-      "desc": "Launches Arcane Missiles at the enemy, causing 34 Arcane damage each second for 4 sec."
+      "desc": "Launches Arcane Missiles at the enemy, causing 38 Arcane damage each second for 4 sec."
      },
      {
       "id": 5145,
@@ -14865,7 +14873,7 @@
       "cost": "235",
       "power": "Mana",
       "icon": "spell_nature_starfall",
-      "desc": "Launches Arcane Missiles at the enemy, causing 47 Arcane damage each second for 5 sec."
+      "desc": "Launches Arcane Missiles at the enemy, causing 53 Arcane damage each second for 5 sec."
      },
      {
       "id": 8416,
@@ -14875,7 +14883,7 @@
       "cost": "320",
       "power": "Mana",
       "icon": "spell_nature_starfall",
-      "desc": "Launches Arcane Missiles at the enemy, causing 66 Arcane damage each second for 5 sec."
+      "desc": "Launches Arcane Missiles at the enemy, causing 75 Arcane damage each second for 5 sec."
      },
      {
       "id": 8417,
@@ -14885,7 +14893,7 @@
       "cost": "410",
       "power": "Mana",
       "icon": "spell_nature_starfall",
-      "desc": "Launches Arcane Missiles at the enemy, causing 95 Arcane damage each second for 5 sec."
+      "desc": "Launches Arcane Missiles at the enemy, causing 107 Arcane damage each second for 5 sec."
      },
      {
       "id": 10211,
@@ -14895,7 +14903,7 @@
       "cost": "500",
       "power": "Mana",
       "icon": "spell_nature_starfall",
-      "desc": "Launches Arcane Missiles at the enemy, causing 130 Arcane damage each second for 5 sec."
+      "desc": "Launches Arcane Missiles at the enemy, causing 147 Arcane damage each second for 5 sec."
      },
      {
       "id": 10212,
@@ -14905,7 +14913,7 @@
       "cost": "595",
       "power": "Mana",
       "icon": "spell_nature_starfall",
-      "desc": "Launches Arcane Missiles at the enemy, causing 171 Arcane damage each second for 5 sec."
+      "desc": "Launches Arcane Missiles at the enemy, causing 193 Arcane damage each second for 5 sec."
      },
      {
       "id": 25345,
@@ -14915,7 +14923,7 @@
       "cost": "655",
       "power": "Mana",
       "icon": "spell_nature_starfall",
-      "desc": "Launches Arcane Missiles at the enemy, causing 209 Arcane damage each second for 5 sec."
+      "desc": "Launches Arcane Missiles at the enemy, causing 236 Arcane damage each second for 5 sec."
      }
     ],
     "Arcane Power": [
@@ -14975,7 +14983,7 @@
       "power": "Mana",
       "cooldown": "6 sec",
       "icon": "ability_mage_netherwindpresence",
-      "desc": "Launches a projectile of pure Arcane energy at the enemy target, causing 120 Arcane damage. This spell gains additional Spell Damage equal to 5% of your maximum Mana."
+      "desc": "Launches a projectile of pure Arcane energy at the enemy target, causing 143 Arcane damage. This spell gains additional Spell Damage equal to 5% of your maximum Mana."
      },
      {
       "id": 1326080,
@@ -14986,7 +14994,7 @@
       "power": "Mana",
       "cooldown": "6 sec",
       "icon": "ability_mage_netherwindpresence",
-      "desc": "Launches a projectile of pure Arcane energy at the enemy target, causing 187 Arcane damage. This spell gains additional Spell Damage equal to 5% of your maximum Mana."
+      "desc": "Launches a projectile of pure Arcane energy at the enemy target, causing 223 Arcane damage. This spell gains additional Spell Damage equal to 5% of your maximum Mana."
      },
      {
       "id": 1326081,
@@ -14997,7 +15005,7 @@
       "power": "Mana",
       "cooldown": "6 sec",
       "icon": "ability_mage_netherwindpresence",
-      "desc": "Launches a projectile of pure Arcane energy at the enemy target, causing 300 Arcane damage. This spell gains additional Spell Damage equal to 5% of your maximum Mana."
+      "desc": "Launches a projectile of pure Arcane energy at the enemy target, causing 357 Arcane damage. This spell gains additional Spell Damage equal to 5% of your maximum Mana."
      },
      {
       "id": 1326082,
@@ -15008,7 +15016,7 @@
       "power": "Mana",
       "cooldown": "6 sec",
       "icon": "ability_mage_netherwindpresence",
-      "desc": "Launches a projectile of pure Arcane energy at the enemy target, causing 451 Arcane damage. This spell gains additional Spell Damage equal to 5% of your maximum Mana."
+      "desc": "Launches a projectile of pure Arcane energy at the enemy target, causing 537 Arcane damage. This spell gains additional Spell Damage equal to 5% of your maximum Mana."
      }
     ],
     "Arctic Reach": [
@@ -15102,7 +15110,7 @@
       "cost": "320",
       "power": "Mana",
       "icon": "spell_frost_icestorm",
-      "desc": "Ice shards pelt the target area doing {24*8000*$<frostdamage>} Frost damage over 8 sec."
+      "desc": "Ice shards pelt the target area doing {24*8*$<frostdamage>} Frost damage over 8 sec."
      },
      {
       "id": 6141,
@@ -15112,7 +15120,7 @@
       "cost": "520",
       "power": "Mana",
       "icon": "spell_frost_icestorm",
-      "desc": "Ice shards pelt the target area doing {42*8000*$<frostdamage>} Frost damage over 8 sec."
+      "desc": "Ice shards pelt the target area doing {42*8*$<frostdamage>} Frost damage over 8 sec."
      },
      {
       "id": 8427,
@@ -15122,7 +15130,7 @@
       "cost": "720",
       "power": "Mana",
       "icon": "spell_frost_icestorm",
-      "desc": "Ice shards pelt the target area doing {62*8000*$<frostdamage>} Frost damage over 8 sec."
+      "desc": "Ice shards pelt the target area doing {62*8*$<frostdamage>} Frost damage over 8 sec."
      },
      {
       "id": 10185,
@@ -15132,7 +15140,7 @@
       "cost": "935",
       "power": "Mana",
       "icon": "spell_frost_icestorm",
-      "desc": "Ice shards pelt the target area doing {87*8000*$<frostdamage>} Frost damage over 8 sec."
+      "desc": "Ice shards pelt the target area doing {87*8*$<frostdamage>} Frost damage over 8 sec."
      },
      {
       "id": 10186,
@@ -15142,7 +15150,7 @@
       "cost": "1160",
       "power": "Mana",
       "icon": "spell_frost_icestorm",
-      "desc": "Ice shards pelt the target area doing {114*8000*$<frostdamage>} Frost damage over 8 sec."
+      "desc": "Ice shards pelt the target area doing {114*8*$<frostdamage>} Frost damage over 8 sec."
      },
      {
       "id": 10187,
@@ -15152,7 +15160,7 @@
       "cost": "1400",
       "power": "Mana",
       "icon": "spell_frost_icestorm",
-      "desc": "Ice shards pelt the target area doing {146*8000*$<frostdamage>} Frost damage over 8 sec."
+      "desc": "Ice shards pelt the target area doing {146*8*$<frostdamage>} Frost damage over 8 sec."
      }
     ],
     "Burning Soul": [
@@ -15643,7 +15651,7 @@
       "power": "Mana",
       "cooldown": "8 sec",
       "icon": "spell_fire_fireball",
-      "desc": "Blasts the enemy for 28 Fire damage.",
+      "desc": "Blasts the enemy for 31 Fire damage.",
       "shares_cooldown": [
        "Ice Lance"
       ]
@@ -15657,7 +15665,7 @@
       "power": "Mana",
       "cooldown": "8 sec",
       "icon": "spell_fire_fireball",
-      "desc": "Blasts the enemy for 58 Fire damage.",
+      "desc": "Blasts the enemy for 63 Fire damage.",
       "shares_cooldown": [
        "Ice Lance"
       ]
@@ -15671,7 +15679,7 @@
       "power": "Mana",
       "cooldown": "8 sec",
       "icon": "spell_fire_fireball",
-      "desc": "Blasts the enemy for 100 Fire damage.",
+      "desc": "Blasts the enemy for 109 Fire damage.",
       "shares_cooldown": [
        "Ice Lance"
       ]
@@ -15685,7 +15693,7 @@
       "power": "Mana",
       "cooldown": "8 sec",
       "icon": "spell_fire_fireball",
-      "desc": "Blasts the enemy for 163 Fire damage.",
+      "desc": "Blasts the enemy for 178 Fire damage.",
       "shares_cooldown": [
        "Ice Lance"
       ]
@@ -15699,7 +15707,7 @@
       "power": "Mana",
       "cooldown": "8 sec",
       "icon": "spell_fire_fireball",
-      "desc": "Blasts the enemy for 236 Fire damage.",
+      "desc": "Blasts the enemy for 257 Fire damage.",
       "shares_cooldown": [
        "Ice Lance"
       ]
@@ -15713,7 +15721,7 @@
       "power": "Mana",
       "cooldown": "8 sec",
       "icon": "spell_fire_fireball",
-      "desc": "Blasts the enemy for 331 Fire damage.",
+      "desc": "Blasts the enemy for 361 Fire damage.",
       "shares_cooldown": [
        "Ice Lance"
       ]
@@ -15727,7 +15735,7 @@
       "power": "Mana",
       "cooldown": "8 sec",
       "icon": "spell_fire_fireball",
-      "desc": "Blasts the enemy for 438 Fire damage.",
+      "desc": "Blasts the enemy for 477 Fire damage.",
       "shares_cooldown": [
        "Ice Lance"
       ]
@@ -15765,7 +15773,7 @@
       "power": "Mana",
       "cooldown": "30 sec",
       "icon": "spell_fire_firearmor",
-      "desc": "Absorbs 162 Fire damage and grants a 0% chance to reflect Fire spells and effects. Lasts 30 sec.",
+      "desc": "Absorbs 211 Fire damage and grants a 0% chance to reflect Fire spells and effects. Lasts 30 sec.",
       "shares_cooldown": [
        "Frost Ward"
       ]
@@ -15779,7 +15787,7 @@
       "power": "Mana",
       "cooldown": "30 sec",
       "icon": "spell_fire_firearmor",
-      "desc": "Absorbs 285 Fire damage and grants a 0% chance to reflect Fire spells and effects. Lasts 30 sec.",
+      "desc": "Absorbs 369 Fire damage and grants a 0% chance to reflect Fire spells and effects. Lasts 30 sec.",
       "shares_cooldown": [
        "Frost Ward"
       ]
@@ -15793,7 +15801,7 @@
       "power": "Mana",
       "cooldown": "30 sec",
       "icon": "spell_fire_firearmor",
-      "desc": "Absorbs 463 Fire damage and grants a 0% chance to reflect Fire spells and effects. Lasts 30 sec.",
+      "desc": "Absorbs 602 Fire damage and grants a 0% chance to reflect Fire spells and effects. Lasts 30 sec.",
       "shares_cooldown": [
        "Frost Ward"
       ]
@@ -15807,7 +15815,7 @@
       "power": "Mana",
       "cooldown": "30 sec",
       "icon": "spell_fire_firearmor",
-      "desc": "Absorbs 668 Fire damage and grants a 0% chance to reflect Fire spells and effects. Lasts 30 sec.",
+      "desc": "Absorbs 768 Fire damage and grants a 0% chance to reflect Fire spells and effects. Lasts 30 sec.",
       "shares_cooldown": [
        "Frost Ward"
       ]
@@ -15836,7 +15844,7 @@
       "cost": "30",
       "power": "Mana",
       "icon": "spell_fire_flamebolt",
-      "desc": "Hurls a fiery ball that causes 18 Fire damage and an additional 2 Fire damage over 4 sec."
+      "desc": "Hurls a fiery ball that causes 20 Fire damage and an additional 2 Fire damage over 4 sec."
      },
      {
       "id": 143,
@@ -15846,7 +15854,7 @@
       "cost": "45",
       "power": "Mana",
       "icon": "spell_fire_flamebolt",
-      "desc": "Hurls a fiery ball that causes 32 Fire damage and an additional 3 Fire damage over 6 sec."
+      "desc": "Hurls a fiery ball that causes 36 Fire damage and an additional 3 Fire damage over 6 sec."
      },
      {
       "id": 145,
@@ -15856,7 +15864,7 @@
       "cost": "65",
       "power": "Mana",
       "icon": "spell_fire_flamebolt",
-      "desc": "Hurls a fiery ball that causes 51 Fire damage and an additional 6 Fire damage over 6 sec."
+      "desc": "Hurls a fiery ball that causes 58 Fire damage and an additional 6 Fire damage over 6 sec."
      },
      {
       "id": 3140,
@@ -15866,7 +15874,7 @@
       "cost": "95",
       "power": "Mana",
       "icon": "spell_fire_flamebolt",
-      "desc": "Hurls a fiery ball that causes 77 Fire damage and an additional 12 Fire damage over 8 sec."
+      "desc": "Hurls a fiery ball that causes 87 Fire damage and an additional 12 Fire damage over 8 sec."
      },
      {
       "id": 8400,
@@ -15876,7 +15884,7 @@
       "cost": "140",
       "power": "Mana",
       "icon": "spell_fire_flamebolt",
-      "desc": "Hurls a fiery ball that causes 120 Fire damage and an additional 16 Fire damage over 8 sec."
+      "desc": "Hurls a fiery ball that causes 136 Fire damage and an additional 16 Fire damage over 8 sec."
      },
      {
       "id": 8401,
@@ -15886,7 +15894,7 @@
       "cost": "185",
       "power": "Mana",
       "icon": "spell_fire_flamebolt",
-      "desc": "Hurls a fiery ball that causes 153 Fire damage and an additional 24 Fire damage over 8 sec."
+      "desc": "Hurls a fiery ball that causes 173 Fire damage and an additional 24 Fire damage over 8 sec."
      },
      {
       "id": 8402,
@@ -15896,7 +15904,7 @@
       "cost": "220",
       "power": "Mana",
       "icon": "spell_fire_flamebolt",
-      "desc": "Hurls a fiery ball that causes 187 Fire damage and an additional 24 Fire damage over 8 sec."
+      "desc": "Hurls a fiery ball that causes 211 Fire damage and an additional 24 Fire damage over 8 sec."
      },
      {
       "id": 10148,
@@ -15906,7 +15914,7 @@
       "cost": "260",
       "power": "Mana",
       "icon": "spell_fire_flamebolt",
-      "desc": "Hurls a fiery ball that causes 235 Fire damage and an additional 32 Fire damage over 8 sec."
+      "desc": "Hurls a fiery ball that causes 266 Fire damage and an additional 32 Fire damage over 8 sec."
      },
      {
       "id": 10149,
@@ -15916,7 +15924,7 @@
       "cost": "305",
       "power": "Mana",
       "icon": "spell_fire_flamebolt",
-      "desc": "Hurls a fiery ball that causes 300 Fire damage and an additional 40 Fire damage over 8 sec."
+      "desc": "Hurls a fiery ball that causes 339 Fire damage and an additional 40 Fire damage over 8 sec."
      },
      {
       "id": 10150,
@@ -15926,7 +15934,7 @@
       "cost": "350",
       "power": "Mana",
       "icon": "spell_fire_flamebolt",
-      "desc": "Hurls a fiery ball that causes 374 Fire damage and an additional 48 Fire damage over 8 sec."
+      "desc": "Hurls a fiery ball that causes 423 Fire damage and an additional 48 Fire damage over 8 sec."
      },
      {
       "id": 10151,
@@ -15936,7 +15944,7 @@
       "cost": "395",
       "power": "Mana",
       "icon": "spell_fire_flamebolt",
-      "desc": "Hurls a fiery ball that causes 451 Fire damage and an additional 56 Fire damage over 8 sec."
+      "desc": "Hurls a fiery ball that causes 510 Fire damage and an additional 56 Fire damage over 8 sec."
      },
      {
       "id": 25306,
@@ -15946,7 +15954,7 @@
       "cost": "410",
       "power": "Mana",
       "icon": "spell_fire_flamebolt",
-      "desc": "Hurls a fiery ball that causes 483 Fire damage and an additional 60 Fire damage over 8 sec."
+      "desc": "Hurls a fiery ball that causes 546 Fire damage and an additional 60 Fire damage over 8 sec."
      }
     ],
     "Flame Throwing": [
@@ -16121,7 +16129,7 @@
       "power": "Mana",
       "cooldown": "30 sec",
       "icon": "spell_frost_frostward",
-      "desc": "Absorbs {162+(162PFR*0.1)*(0/100+1)} Frost damage and grants a 0% chance to negate Frost damage. Lasts 30 sec.",
+      "desc": "Absorbs {211+(211PFR*0.1)*(0/100+1)} Frost damage and grants a 0% chance to negate Frost damage. Lasts 30 sec.",
       "shares_cooldown": [
        "Fire Ward"
       ]
@@ -16135,7 +16143,7 @@
       "power": "Mana",
       "cooldown": "30 sec",
       "icon": "spell_frost_frostward",
-      "desc": "Absorbs {284+(284PFR*0.1)*(0/100+1)} Frost damage and grants a 0% chance to negate Frost damage. Lasts 30 sec.",
+      "desc": "Absorbs {369+(369PFR*0.1)*(0/100+1)} Frost damage and grants a 0% chance to negate Frost damage. Lasts 30 sec.",
       "shares_cooldown": [
        "Fire Ward"
       ]
@@ -16149,7 +16157,7 @@
       "power": "Mana",
       "cooldown": "30 sec",
       "icon": "spell_frost_frostward",
-      "desc": "Absorbs {463+(463PFR*0.1)*(0/100+1)} Frost damage and grants a 0% chance to negate Frost damage. Lasts 30 sec.",
+      "desc": "Absorbs {602+(602PFR*0.1)*(0/100+1)} Frost damage and grants a 0% chance to negate Frost damage. Lasts 30 sec.",
       "shares_cooldown": [
        "Fire Ward"
       ]
@@ -16163,7 +16171,7 @@
       "power": "Mana",
       "cooldown": "30 sec",
       "icon": "spell_frost_frostward",
-      "desc": "Absorbs {668+(668PFR*0.1)*(0/100+1)} Frost damage and grants a 0% chance to negate Frost damage. Lasts 30 sec.",
+      "desc": "Absorbs {768+(768PFR*0.1)*(0/100+1)} Frost damage and grants a 0% chance to negate Frost damage. Lasts 30 sec.",
       "shares_cooldown": [
        "Fire Ward"
       ]
@@ -16411,7 +16419,7 @@
       "power": "Mana",
       "cooldown": "30 sec",
       "icon": "spell_ice_lament",
-      "desc": "Shield yourself, absorbing {431+(431PFR*0.1)*(0/100+1)} damage and increasing your Frost damage by 15% for 1 min. While shielded, your Frost damage is increased by an additional 5% and you do not lose casting time when you take damage."
+      "desc": "Shield yourself, absorbing {517+(517PFR*0.1)*(0/100+1)} damage and increasing your Frost damage by 15% for 1 min. While shielded, your Frost damage is increased by an additional 5% and you do not lose casting time when you take damage."
      },
      {
       "id": 13031,
@@ -16422,7 +16430,7 @@
       "power": "Mana",
       "cooldown": "30 sec",
       "icon": "spell_ice_lament",
-      "desc": "Shield yourself, absorbing {542+(542PFR*0.1)*(0/100+1)} damage and increasing your Frost damage by 15% for 1 min. While shielded, your Frost damage is increased by an additional 5% and you do not lose casting time when you take damage."
+      "desc": "Shield yourself, absorbing {650+(650PFR*0.1)*(0/100+1)} damage and increasing your Frost damage by 15% for 1 min. While shielded, your Frost damage is increased by an additional 5% and you do not lose casting time when you take damage."
      },
      {
       "id": 13032,
@@ -16433,7 +16441,7 @@
       "power": "Mana",
       "cooldown": "30 sec",
       "icon": "spell_ice_lament",
-      "desc": "Shield yourself, absorbing {671+(671PFR*0.1)*(0/100+1)} damage and increasing your Frost damage by 15% for 1 min. While shielded, your Frost damage is increased by an additional 5% and you do not lose casting time when you take damage."
+      "desc": "Shield yourself, absorbing {738+(738PFR*0.1)*(0/100+1)} damage and increasing your Frost damage by 15% for 1 min. While shielded, your Frost damage is increased by an additional 5% and you do not lose casting time when you take damage."
      },
      {
       "id": 13033,
@@ -16782,7 +16790,7 @@
       "cost": "40",
       "power": "Mana",
       "icon": "spell_shadow_detectlesserinvisibility",
-      "desc": "Absorbs 120 physical damage, draining mana instead. Drains 2 mana per damage absorbed. Lasts 1 min."
+      "desc": "Absorbs 144 physical damage, draining mana instead. Drains 2 mana per damage absorbed. Lasts 1 min."
      },
      {
       "id": 8494,
@@ -16792,7 +16800,7 @@
       "cost": "60",
       "power": "Mana",
       "icon": "spell_shadow_detectlesserinvisibility",
-      "desc": "Absorbs 210 physical damage, draining mana instead. Drains 2 mana per damage absorbed. Lasts 1 min."
+      "desc": "Absorbs 252 physical damage, draining mana instead. Drains 2 mana per damage absorbed. Lasts 1 min."
      },
      {
       "id": 8495,
@@ -16802,7 +16810,7 @@
       "cost": "80",
       "power": "Mana",
       "icon": "spell_shadow_detectlesserinvisibility",
-      "desc": "Absorbs 300 physical damage, draining mana instead. Drains 2 mana per damage absorbed. Lasts 1 min."
+      "desc": "Absorbs 360 physical damage, draining mana instead. Drains 2 mana per damage absorbed. Lasts 1 min."
      },
      {
       "id": 10191,
@@ -16812,7 +16820,7 @@
       "cost": "100",
       "power": "Mana",
       "icon": "spell_shadow_detectlesserinvisibility",
-      "desc": "Absorbs 390 physical damage, draining mana instead. Drains 2 mana per damage absorbed. Lasts 1 min."
+      "desc": "Absorbs 468 physical damage, draining mana instead. Drains 2 mana per damage absorbed. Lasts 1 min."
      },
      {
       "id": 10192,
@@ -16822,7 +16830,7 @@
       "cost": "120",
       "power": "Mana",
       "icon": "spell_shadow_detectlesserinvisibility",
-      "desc": "Absorbs 480 physical damage, draining mana instead. Drains 2 mana per damage absorbed. Lasts 1 min."
+      "desc": "Absorbs 518 physical damage, draining mana instead. Drains 2 mana per damage absorbed. Lasts 1 min."
      },
      {
       "id": 10193,
@@ -17065,7 +17073,7 @@
       "cost": "125",
       "power": "Mana",
       "icon": "spell_fire_fireball02",
-      "desc": "Hurls an immense fiery boulder that causes 110 Fire damage and an additional 44 Fire damage over 12 sec."
+      "desc": "Hurls an immense fiery boulder that causes 122 Fire damage and an additional 44 Fire damage over 12 sec."
      },
      {
       "id": 12505,
@@ -17075,7 +17083,7 @@
       "cost": "150",
       "power": "Mana",
       "icon": "spell_fire_fireball02",
-      "desc": "Hurls an immense fiery boulder that causes 134 Fire damage and an additional 56 Fire damage over 12 sec."
+      "desc": "Hurls an immense fiery boulder that causes 149 Fire damage and an additional 56 Fire damage over 12 sec."
      },
      {
       "id": 12522,
@@ -17085,7 +17093,7 @@
       "cost": "195",
       "power": "Mana",
       "icon": "spell_fire_fireball02",
-      "desc": "Hurls an immense fiery boulder that causes 191 Fire damage and an additional 76 Fire damage over 12 sec."
+      "desc": "Hurls an immense fiery boulder that causes 212 Fire damage and an additional 76 Fire damage over 12 sec."
      },
      {
       "id": 12523,
@@ -17095,7 +17103,7 @@
       "cost": "240",
       "power": "Mana",
       "icon": "spell_fire_fireball02",
-      "desc": "Hurls an immense fiery boulder that causes 245 Fire damage and an additional 100 Fire damage over 12 sec."
+      "desc": "Hurls an immense fiery boulder that causes 272 Fire damage and an additional 100 Fire damage over 12 sec."
      },
      {
       "id": 12524,
@@ -17105,7 +17113,7 @@
       "cost": "285",
       "power": "Mana",
       "icon": "spell_fire_fireball02",
-      "desc": "Hurls an immense fiery boulder that causes 311 Fire damage and an additional 124 Fire damage over 12 sec."
+      "desc": "Hurls an immense fiery boulder that causes 345 Fire damage and an additional 124 Fire damage over 12 sec."
      },
      {
       "id": 12525,
@@ -17115,7 +17123,7 @@
       "cost": "335",
       "power": "Mana",
       "icon": "spell_fire_fireball02",
-      "desc": "Hurls an immense fiery boulder that causes 394 Fire damage and an additional 152 Fire damage over 12 sec."
+      "desc": "Hurls an immense fiery boulder that causes 437 Fire damage and an additional 152 Fire damage over 12 sec."
      },
      {
       "id": 12526,
@@ -17125,7 +17133,7 @@
       "cost": "385",
       "power": "Mana",
       "icon": "spell_fire_fireball02",
-      "desc": "Hurls an immense fiery boulder that causes 481 Fire damage and an additional 184 Fire damage over 12 sec."
+      "desc": "Hurls an immense fiery boulder that causes 534 Fire damage and an additional 184 Fire damage over 12 sec."
      },
      {
       "id": 18809,
@@ -17135,7 +17143,7 @@
       "cost": "440",
       "power": "Mana",
       "icon": "spell_fire_fireball02",
-      "desc": "Hurls an immense fiery boulder that causes 583 Fire damage and an additional 212 Fire damage over 12 sec."
+      "desc": "Hurls an immense fiery boulder that causes 647 Fire damage and an additional 212 Fire damage over 12 sec."
      }
     ],
     "Remove Lesser Curse": [
@@ -17159,7 +17167,7 @@
       "cost": "50",
       "power": "Mana",
       "icon": "spell_fire_soulburn",
-      "desc": "Scorch the enemy for 39 Fire damage."
+      "desc": "Scorch the enemy for 44 Fire damage."
      },
      {
       "id": 8444,
@@ -17169,7 +17177,7 @@
       "cost": "65",
       "power": "Mana",
       "icon": "spell_fire_soulburn",
-      "desc": "Scorch the enemy for 55 Fire damage."
+      "desc": "Scorch the enemy for 62 Fire damage."
      },
      {
       "id": 8445,
@@ -17179,7 +17187,7 @@
       "cost": "80",
       "power": "Mana",
       "icon": "spell_fire_soulburn",
-      "desc": "Scorch the enemy for 69 Fire damage."
+      "desc": "Scorch the enemy for 77 Fire damage."
      },
      {
       "id": 8446,
@@ -17189,7 +17197,7 @@
       "cost": "100",
       "power": "Mana",
       "icon": "spell_fire_soulburn",
-      "desc": "Scorch the enemy for 93 Fire damage."
+      "desc": "Scorch the enemy for 104 Fire damage."
      },
      {
       "id": 10205,
@@ -17199,7 +17207,7 @@
       "cost": "115",
       "power": "Mana",
       "icon": "spell_fire_soulburn",
-      "desc": "Scorch the enemy for 116 Fire damage."
+      "desc": "Scorch the enemy for 130 Fire damage."
      },
      {
       "id": 10206,
@@ -17209,7 +17217,7 @@
       "cost": "135",
       "power": "Mana",
       "icon": "spell_fire_soulburn",
-      "desc": "Scorch the enemy for 150 Fire damage."
+      "desc": "Scorch the enemy for 168 Fire damage."
      },
      {
       "id": 10207,
@@ -17219,7 +17227,7 @@
       "cost": "150",
       "power": "Mana",
       "icon": "spell_fire_soulburn",
-      "desc": "Scorch the enemy for 178 Fire damage."
+      "desc": "Scorch the enemy for 199 Fire damage."
      }
     ],
     "Shatter": [
@@ -17360,7 +17368,7 @@
       "talent": true,
       "line": "Frost",
       "icon": "spell_frost_chillingblast",
-      "desc": "Gives your Frostbolt and Fingers of Frost empowered Ice Lance spells a 0% chance to apply Winter's Chill, increasing the target's damage taken from your next Cone of Cold by 20% and it gains an additional 7% of your spell damage, stacking up to 5 times."
+      "desc": "Gives your Frostbolt and Fingers of Frost empowered Ice Lance spells a 0% chance to apply Winter's Chill, increasing the target's damage taken from your next Cone of Cold by 20% and it gains an additional 7% of your spell damage, stacking up to 5 times. Frostbolt's chance is reduced for ranks with shorter base cast times."
      }
     ]
    },
@@ -17648,7 +17656,7 @@
      "spell": 20925,
      "icon": "spell_holy_blessingofprotection",
      "ranks": [
-      "Increases chance to block by 30% for 10 sec, and deals 75 Holy damage for each attack blocked while active. Damage caused by Holy Shield causes 20% additional threat. Each block expends a charge. 4 charges."
+      "Increases chance to block by 30% for 10 sec, and deals 62 Holy damage for each attack blocked while active. Damage caused by Holy Shield causes 20% additional threat. Each block expends a charge. 4 charges."
      ],
      "node": 105628,
      "prereq": []
@@ -17662,7 +17670,7 @@
      "spell": 1311606,
      "icon": "spell_holy_searinglight",
      "ranks": [
-      "Blasts the target with Holy energy, causing 134 Holy damage to an enemy, or 114 healing to an ally."
+      "Blasts the target with Holy energy, causing 134 Holy damage to an enemy, or 274 healing to an ally."
      ],
      "node": 105323,
      "prereq": []
@@ -17676,11 +17684,11 @@
      "spell": 20210,
      "icon": "spell_holy_greaterheal",
      "ranks": [
-      "After getting a critical effect from your Flash of Light, Holy Light, Light's Vigil, or Holy Shock heal spell you have a 20% chance to gain Mana equal to 50% of the base cost of the spell.",
-      "After getting a critical effect from your Flash of Light, Holy Light, Light's Vigil, or Holy Shock heal spell you have a 40% chance to gain Mana equal to 50% of the base cost of the spell.",
-      "After getting a critical effect from your Flash of Light, Holy Light, Light's Vigil, or Holy Shock heal spell you have a 60% chance to gain Mana equal to 50% of the base cost of the spell.",
-      "After getting a critical effect from your Flash of Light, Holy Light, Light's Vigil, or Holy Shock heal spell you have a 80% chance to gain Mana equal to 50% of the base cost of the spell.",
-      "After getting a critical effect from your Flash of Light, Holy Light, Light's Vigil, or Holy Shock heal spell you have a 100% chance to gain Mana equal to 50% of the base cost of the spell."
+      "After getting a critical effect from your Flash of Light, Holy Light, Light's Vigil, or Holy Shock heal spell you have a 20% chance to gain Mana equal to 70% of the base cost of the spell.",
+      "After getting a critical effect from your Flash of Light, Holy Light, Light's Vigil, or Holy Shock heal spell you have a 40% chance to gain Mana equal to 70% of the base cost of the spell.",
+      "After getting a critical effect from your Flash of Light, Holy Light, Light's Vigil, or Holy Shock heal spell you have a 60% chance to gain Mana equal to 70% of the base cost of the spell.",
+      "After getting a critical effect from your Flash of Light, Holy Light, Light's Vigil, or Holy Shock heal spell you have a 80% chance to gain Mana equal to 70% of the base cost of the spell.",
+      "After getting a critical effect from your Flash of Light, Holy Light, Light's Vigil, or Holy Shock heal spell you have a 100% chance to gain Mana equal to 70% of the base cost of the spell."
      ],
      "node": 105329,
      "prereq": [
@@ -17727,9 +17735,9 @@
      "spell": 20468,
      "icon": "spell_holy_sealoffury",
      "ranks": [
-      "While Righteous Fury is active, all damage taken is reduced by 3%.",
-      "While Righteous Fury is active, all damage taken is reduced by 6%.",
-      "While Righteous Fury is active, all damage taken is reduced by 9%."
+      "While Righteous Fury is active, all damage taken is reduced by 4%.",
+      "While Righteous Fury is active, all damage taken is reduced by 8%.",
+      "While Righteous Fury is active, all damage taken is reduced by 12%."
      ],
      "node": 105634,
      "prereq": []
@@ -17761,8 +17769,8 @@
      "spell": 426065,
      "icon": "ability_paladin_infusionoflight",
      "ranks": [
-      "Your Holy Shock and Flash of Light critical hits reduce the cast time of your next Holy Light cast within 15 sec by -0.5 sec.",
-      "Your Holy Shock and Flash of Light critical hits reduce the cast time of your next Holy Light cast within 15 sec by -1.0 sec."
+      "Your Holy Shock and Flash of Light critical hits reduce the cast time of your Holy Light by -0.5 sec for 15 sec.",
+      "Your Holy Shock and Flash of Light critical hits reduce the cast time of your Holy Light by -1.0 sec for 15 sec."
      ],
      "node": 110873,
      "prereq": []
@@ -17808,7 +17816,7 @@
      "spell": 1328548,
      "icon": "spell_holy_greaterblessingoflight",
      "ranks": [
-      "Swear an Oath to protect target ally for 5 min, increasing the healing of your Holy Light on them by up to 0, your Flash of Light by up to 0, and your Holy Shock by up to 0. Only one Oath of Light may be sworn by the Paladin at any one time."
+      "Swear an Oath to protect target ally for 60 min, increasing the healing of your Holy Light on them by up to 0, your Flash of Light by up to 0, and your Holy Shock by up to 0. Only one Oath of Light may be sworn by the Paladin at any one time."
      ],
      "node": 105330,
      "prereq": []
@@ -19202,7 +19210,7 @@
       "power": "Mana",
       "cooldown": "10 sec",
       "icon": "spell_holy_blessingofprotection",
-      "desc": "Increases chance to block by 30% for 10 sec, and deals 75 Holy damage for each attack blocked while active. Damage caused by Holy Shield causes 20% additional threat. Each block expends a charge. 4 charges."
+      "desc": "Increases chance to block by 30% for 10 sec, and deals 62 Holy damage for each attack blocked while active. Damage caused by Holy Shield causes 20% additional threat. Each block expends a charge. 4 charges."
      },
      {
       "id": 20927,
@@ -19213,7 +19221,7 @@
       "power": "Mana",
       "cooldown": "10 sec",
       "icon": "spell_holy_blessingofprotection",
-      "desc": "Increases chance to block by 30% for 10 sec, and deals 110 Holy damage for each attack blocked while active. Damage caused by Holy Shield causes 20% additional threat."
+      "desc": "Increases chance to block by 30% for 10 sec, and deals 90 Holy damage for each attack blocked while active. Damage caused by Holy Shield causes 20% additional threat."
      },
      {
       "id": 20928,
@@ -19224,7 +19232,7 @@
       "power": "Mana",
       "cooldown": "10 sec",
       "icon": "spell_holy_blessingofprotection",
-      "desc": "Increases chance to block by 30% for 10 sec, and deals 153 Holy damage for each attack blocked while active. Damage caused by Holy Shield causes 20% additional threat."
+      "desc": "Increases chance to block by 30% for 10 sec, and deals 125 Holy damage for each attack blocked while active. Damage caused by Holy Shield causes 20% additional threat."
      },
      {
       "id": 1239570,
@@ -19235,7 +19243,7 @@
       "power": "Mana",
       "cooldown": "10 sec",
       "icon": "spell_holy_blessingofprotection",
-      "desc": "Increases chance to block by 30% for 10 sec, and deals 221 Holy damage for each attack blocked while active. Damage caused by Holy Shield causes 20% additional threat. Each block expends a charge. 4 charges."
+      "desc": "Increases chance to block by 30% for 10 sec, and deals 181 Holy damage for each attack blocked while active. Damage caused by Holy Shield causes 20% additional threat. Each block expends a charge. 4 charges."
      }
     ],
     "Holy Shock": [
@@ -19249,7 +19257,7 @@
       "power": "Mana",
       "cooldown": "10 sec",
       "icon": "spell_holy_searinglight",
-      "desc": "Blasts the target with Holy energy, causing 134 Holy damage to an enemy, or 114 healing to an ally."
+      "desc": "Blasts the target with Holy energy, causing 134 Holy damage to an enemy, or 274 healing to an ally."
      },
      {
       "id": 20473,
@@ -19260,7 +19268,7 @@
       "power": "Mana",
       "cooldown": "10 sec",
       "icon": "spell_holy_searinglight",
-      "desc": "Blasts the target with Holy energy, causing 182 Holy damage to an enemy, or 156 healing to an ally."
+      "desc": "Blasts the target with Holy energy, causing 182 Holy damage to an enemy, or 374 healing to an ally."
      },
      {
       "id": 20929,
@@ -19271,7 +19279,7 @@
       "power": "Mana",
       "cooldown": "10 sec",
       "icon": "spell_holy_searinglight",
-      "desc": "Blasts the target with Holy energy, causing 258 Holy damage to an enemy, or 230 healing to an ally."
+      "desc": "Blasts the target with Holy energy, causing 258 Holy damage to an enemy, or 552 healing to an ally."
      },
      {
       "id": 20930,
@@ -19282,7 +19290,7 @@
       "power": "Mana",
       "cooldown": "10 sec",
       "icon": "spell_holy_searinglight",
-      "desc": "Blasts the target with Holy energy, causing 348 Holy damage to an enemy, or 320 healing to an ally."
+      "desc": "Blasts the target with Holy energy, causing 348 Holy damage to an enemy, or 768 healing to an ally."
      }
     ],
     "Holy Strike": [
@@ -19714,7 +19722,7 @@
       "level": 40,
       "talent": true,
       "line": "Holy",
-      "cost": "730",
+      "cost": "585",
       "power": "Mana",
       "cooldown": "6 sec",
       "icon": "ability_paladin_judgementofthepure",
@@ -19725,7 +19733,7 @@
       "rank": 2,
       "level": 50,
       "line": "Holy",
-      "cost": "1000",
+      "cost": "800",
       "power": "Mana",
       "cooldown": "6 sec",
       "icon": "ability_paladin_judgementofthepure",
@@ -19736,7 +19744,7 @@
       "rank": 3,
       "level": 60,
       "line": "Holy",
-      "cost": "1340",
+      "cost": "1070",
       "power": "Mana",
       "cooldown": "6 sec",
       "icon": "ability_paladin_judgementofthepure",
@@ -19750,10 +19758,8 @@
       "level": 0,
       "talent": true,
       "line": "Holy",
-      "cost": "8%",
-      "power": "Mana",
       "icon": "spell_holy_greaterblessingoflight",
-      "desc": "Swear an Oath to protect target ally for 5 min, increasing the healing of your Holy Light on them by up to 0, your Flash of Light by up to 0, and your Holy Shock by up to 0. Only one Oath of Light may be sworn by the Paladin at any one time."
+      "desc": "Swear an Oath to protect target ally for 60 min, increasing the healing of your Holy Light on them by up to 0, your Flash of Light by up to 0, and your Holy Shock by up to 0. Only one Oath of Light may be sworn by the Paladin at any one time."
      }
     ],
     "One-Handed Weapon Specialization": [
@@ -19939,7 +19945,7 @@
       "cost": "30%",
       "power": "Mana",
       "icon": "spell_holy_sealoffury",
-      "desc": "Increases all threat generated by 33%, and all threat generated by your Holy attacks by an additional 90%. Lasts 30 min."
+      "desc": "Increases all threat generated by 80%, and all threat generated by your Holy attacks by an additional 90%. Lasts 30 min."
      }
     ],
     "Sanctified Judgement": [
@@ -20015,7 +20021,7 @@
       "cost": "40",
       "power": "Mana",
       "icon": "spell_holy_retributionaura",
-      "desc": "Fills you with divine fury for 30 sec, causing melee attacks to deal an additional 6 Holy damage. While a shield is equipped, each attack also grants an absorb shield equal to 50% of the Holy damage dealt. Only one Seal can be active on the Paladin at any one time. Unleashing this Seal's energy inflicts 23 Holy damage to an enemy and taunts the target to attack you for 3 sec."
+      "desc": "Fills you with divine fury for 30 sec, causing melee attacks to deal an additional 5 Holy damage. While a shield is equipped, each attack also grants an absorb shield equal to 100% of the Holy damage dealt. Only one Seal can be active on the Paladin at any one time. Unleashing this Seal's energy inflicts 19 Holy damage to an enemy and taunts the target to attack you for 3 sec."
      },
      {
       "id": 1311656,
@@ -20025,7 +20031,7 @@
       "cost": "60",
       "power": "Mana",
       "icon": "spell_holy_retributionaura",
-      "desc": "Fills you with divine fury for 30 sec, causing melee attacks to inflict an additional 9 Holy damage. While a shield is equipped, each attack also grants an absorb shield equal to 50% of the Holy damage dealt. Only one Seal can be active on the Paladin at any one time. Unleashing this Seal's energy inflicts 36.9 Holy damage to an enemy and taunts the target to attack you for 3 sec."
+      "desc": "Fills you with divine fury for 30 sec, causing melee attacks to inflict an additional 7 Holy damage. While a shield is equipped, each attack also grants an absorb shield equal to 100% of the Holy damage dealt. Only one Seal can be active on the Paladin at any one time. Unleashing this Seal's energy inflicts 30 Holy damage to an enemy and taunts the target to attack you for 3 sec."
      },
      {
       "id": 20163,
@@ -20035,7 +20041,7 @@
       "cost": "90",
       "power": "Mana",
       "icon": "spell_holy_retributionaura",
-      "desc": "Fills the Paladin with divine fury for 30 sec, causing melee attacks to deal an additional 14 Holy damage. While a shield is equipped, each attack also grants an absorb shield equal to 50% of the Holy damage dealt. Only one Seal can be active on the Paladin at any one time. Unleashing this Seal's energy inflicts 54 Holy damage to an enemy and taunts the target to attack you for 3 sec."
+      "desc": "Fills the Paladin with divine fury for 30 sec, causing melee attacks to deal an additional 11 Holy damage. While a shield is equipped, each attack also grants an absorb shield equal to 100% of the Holy damage dealt. Only one Seal can be active on the Paladin at any one time. Unleashing this Seal's energy inflicts 44 Holy damage to an enemy and taunts the target to attack you for 3 sec."
      },
      {
       "id": 20419,
@@ -20045,7 +20051,7 @@
       "cost": "120",
       "power": "Mana",
       "icon": "spell_holy_retributionaura",
-      "desc": "Fills the Paladin with divine fury for 30 sec, causing melee attacks to deal an additional 19 Holy damage. While a shield is equipped, each attack also grants an absorb shield equal to 50% of the Holy damage dealt. Only one Seal can be active on the Paladin at any one time. Unleashing this Seal's energy inflicts 74 Holy damage to an enemy and taunts the target to attack you for 3 sec."
+      "desc": "Fills the Paladin with divine fury for 30 sec, causing melee attacks to deal an additional 16 Holy damage. While a shield is equipped, each attack also grants an absorb shield equal to 100% of the Holy damage dealt. Only one Seal can be active on the Paladin at any one time. Unleashing this Seal's energy inflicts 61 Holy damage to an enemy and taunts the target to attack you for 3 sec."
      },
      {
       "id": 20421,
@@ -20055,7 +20061,7 @@
       "cost": "140",
       "power": "Mana",
       "icon": "spell_holy_retributionaura",
-      "desc": "Fills the Paladin with divine fury for 30 sec, causing melee attacks to deal an additional 25 Holy damage. While a shield is equipped, each attack also grants an absorb shield equal to 50% of the Holy damage dealt. Only one Seal can be active on the Paladin at any one time. Unleashing this Seal's energy inflicts 96 Holy damage to an enemy and taunts the target to attack you for 3 sec."
+      "desc": "Fills the Paladin with divine fury for 30 sec, causing melee attacks to deal an additional 21 Holy damage. While a shield is equipped, each attack also grants an absorb shield equal to 100% of the Holy damage dealt. Only one Seal can be active on the Paladin at any one time. Unleashing this Seal's energy inflicts 79 Holy damage to an enemy and taunts the target to attack you for 3 sec."
      },
      {
       "id": 20422,
@@ -20065,7 +20071,7 @@
       "cost": "170",
       "power": "Mana",
       "icon": "spell_holy_retributionaura",
-      "desc": "Fills the Paladin with divine fury for 30 sec, causing melee attacks to deal an additional 32 Holy damage. While a shield is equipped, each attack also grants an absorb shield equal to 50% of the Holy damage dealt. Only one Seal can be active on the Paladin at any one time. Unleashing this Seal's energy inflicts 123 Holy damage to an enemy and taunts the target to attack you for 3 sec."
+      "desc": "Fills the Paladin with divine fury for 30 sec, causing melee attacks to deal an additional 26 Holy damage. While a shield is equipped, each attack also grants an absorb shield equal to 100% of the Holy damage dealt. Only one Seal can be active on the Paladin at any one time. Unleashing this Seal's energy inflicts 101 Holy damage to an enemy and taunts the target to attack you for 3 sec."
      },
      {
       "id": 20423,
@@ -20075,7 +20081,7 @@
       "cost": "200",
       "power": "Mana",
       "icon": "spell_holy_retributionaura",
-      "desc": "Fills the Paladin with divine fury for 30 sec, causing melee attacks to deal an additional 35 Holy damage. While a shield is equipped, each attack also grants an absorb shield equal to 50% of the Holy damage dealt. Only one Seal can be active on the Paladin at any one time. Unleashing this Seal's energy inflicts 153 Holy damage to an enemy and taunts the target to attack you for 3 sec."
+      "desc": "Fills the Paladin with divine fury for 30 sec, causing melee attacks to deal an additional 29 Holy damage. While a shield is equipped, each attack also grants an absorb shield equal to 100% of the Holy damage dealt. Only one Seal can be active on the Paladin at any one time. Unleashing this Seal's energy inflicts 125 Holy damage to an enemy and taunts the target to attack you for 3 sec."
      }
     ],
     "Seal of Justice": [
@@ -20838,8 +20844,8 @@
      "spell": 1225139,
      "icon": "spell_shadow_soulleech_2",
      "ranks": [
-      "Each instance of damage of Mind Flay deals 10% more damage than its previous instance of damage.",
-      "Each instance of damage of Mind Flay deals 20% more damage than its previous instance of damage."
+      "Each instance of damage of Mind Flay deals 18% more damage than its previous instance of damage.",
+      "Each instance of damage of Mind Flay deals 35% more damage than its previous instance of damage."
      ],
      "node": 105825,
      "prereq": [
@@ -21043,7 +21049,7 @@
      "spell": 402174,
      "icon": "spell_holy_penance",
      "ranks": [
-      "Launches a volley of holy light at the target, causing 42 Holy damage to an enemy, or 126 healing to an ally, instantly and every 1 sec for 2 sec."
+      "Launches a volley of holy light at the target, causing 42 Holy damage to an enemy, or 252 healing to an ally, instantly and every 1 sec for 2 sec."
      ],
      "node": 105834,
      "prereq": []
@@ -21057,7 +21063,7 @@
      "spell": 10060,
      "icon": "spell_holy_powerinfusion",
      "ranks": [
-      "Infuses the target with power, increasing their spell damage and healing done by 20% for 15 sec."
+      "Infuses the Priest and their target with power, increasing their spell damage and healing done by 20% for 15 sec."
      ],
      "node": 105836,
      "prereq": [
@@ -21177,9 +21183,9 @@
      "spell": 15257,
      "icon": "spell_shadow_blackplague",
      "ranks": [
-      "Your Shadow damage spells have a 33% chance to increase the Shadow damage the target takes from you by 2% for 15 sec, stacking up to 5 times.",
-      "Your Shadow damage spells have a 67% chance to increase the Shadow damage the target takes from you by 2% for 15 sec, stacking up to 5 times.",
-      "Your Shadow damage spells have a 100% chance to increase the Shadow damage the target takes from you by 2% for 15 sec, stacking up to 5 times."
+      "Your Shadow damage spells have a 33% chance to increase the Shadow damage the target takes from you by 3% for 15 sec, stacking up to 5 times.",
+      "Your Shadow damage spells have a 67% chance to increase the Shadow damage the target takes from you by 3% for 15 sec, stacking up to 5 times.",
+      "Your Shadow damage spells have a 100% chance to increase the Shadow damage the target takes from you by 3% for 15 sec, stacking up to 5 times."
      ],
      "node": 105821,
      "prereq": []
@@ -21239,7 +21245,7 @@
      "spell": 402000,
      "icon": "spell_holy_pureofheart",
      "ranks": [
-      "Reduces the cooldown on your Power Word: Shield spell by -4 sec and reduces its mana cost by 15%."
+      "Reduces the cooldown on your Power Word: Shield spell by -4 sec and reduces its mana cost by 60%."
      ],
      "node": 105839,
      "prereq": [
@@ -21373,7 +21379,7 @@
      "spell": 15286,
      "icon": "spell_shadow_unsummonbuilding",
      "ranks": [
-      "Afflicts your target with Shadow energy that causes all party members to be healed for 20% of any Shadow spell damage you deal for 30 sec."
+      "Afflicts your target with Shadow energy that causes all party members to be healed for 10% of any Shadow spell damage you deal for 30 sec. You receive 100% increased healing on yourself from this effect."
      ],
      "node": 105820,
      "prereq": []
@@ -23638,7 +23644,7 @@
       "power": "Mana",
       "cooldown": "12 sec",
       "icon": "spell_holy_penance",
-      "desc": "Launches a volley of holy light at the target, causing 42 Holy damage to an enemy, or 126 healing to an ally, instantly and every 1 sec for 2 sec."
+      "desc": "Launches a volley of holy light at the target, causing 42 Holy damage to an enemy, or 252 healing to an ally, instantly and every 1 sec for 2 sec."
      },
      {
       "id": 1240720,
@@ -23649,7 +23655,7 @@
       "power": "Mana",
       "cooldown": "12 sec",
       "icon": "spell_holy_penance",
-      "desc": "Launches a volley of holy light at the target, causing 50 Holy damage to an enemy, or 200 healing to an ally, instantly and every 1 sec for 2 sec."
+      "desc": "Launches a volley of holy light at the target, causing 50 Holy damage to an enemy, or 400 healing to an ally, instantly and every 1 sec for 2 sec."
      },
      {
       "id": 1240721,
@@ -23660,7 +23666,7 @@
       "power": "Mana",
       "cooldown": "12 sec",
       "icon": "spell_holy_penance",
-      "desc": "Launches a volley of holy light at the target, causing 68 Holy damage to an enemy, or 268 healing to an ally, instantly and every 1 sec for 2 sec."
+      "desc": "Launches a volley of holy light at the target, causing 68 Holy damage to an enemy, or 536 healing to an ally, instantly and every 1 sec for 2 sec."
      },
      {
       "id": 1316995,
@@ -23671,7 +23677,7 @@
       "power": "Mana",
       "cooldown": "12 sec",
       "icon": "spell_holy_penance",
-      "desc": "Launches a volley of holy light at the target, causing 92 Holy damage to an enemy, or 425 healing to an ally, instantly and every 1 sec for 2 sec."
+      "desc": "Launches a volley of holy light at the target, causing 92 Holy damage to an enemy, or 850 healing to an ally, instantly and every 1 sec for 2 sec."
      }
     ],
     "Power Infusion": [
@@ -23686,7 +23692,7 @@
       "cooldown": "3 min",
       "icon": "spell_holy_powerinfusion",
       "offgcd": true,
-      "desc": "Infuses the target with power, increasing their spell damage and healing done by 20% for 15 sec."
+      "desc": "Infuses the Priest and their target with power, increasing their spell damage and healing done by 20% for 15 sec."
      }
     ],
     "Power Word: Fortitude": [
@@ -23782,7 +23788,7 @@
       "stances": [
        "Shadowform"
       ],
-      "desc": "Draws on the soul of the party member to shield them, absorbing 52.8 damage. Lasts 30 sec. While the shield holds, spellcasting will not be interrupted by damage. Once shielded, the target cannot be shielded again for 15 sec."
+      "desc": "Draws on the soul of the party member to shield them, absorbing 68 damage. Lasts 30 sec. While the shield holds, spellcasting will not be interrupted by damage. Once shielded, the target cannot be shielded again for 15 sec."
      },
      {
       "id": 592,
@@ -23796,7 +23802,7 @@
       "stances": [
        "Shadowform"
       ],
-      "desc": "Draws on the soul of the party member to shield them, absorbing 86 damage. Lasts 30 sec. While the shield holds, spellcasting will not be interrupted by damage. Once shielded, the target cannot be shielded again for 15 sec."
+      "desc": "Draws on the soul of the party member to shield them, absorbing 112 damage. Lasts 30 sec. While the shield holds, spellcasting will not be interrupted by damage. Once shielded, the target cannot be shielded again for 15 sec."
      },
      {
       "id": 600,
@@ -23810,7 +23816,7 @@
       "stances": [
        "Shadowform"
       ],
-      "desc": "Draws on the soul of the party member to shield them, absorbing 154 damage. Lasts 30 sec. While the shield holds, spellcasting will not be interrupted by damage. Once shielded, the target cannot be shielded again for 15 sec."
+      "desc": "Draws on the soul of the party member to shield them, absorbing 200 damage. Lasts 30 sec. While the shield holds, spellcasting will not be interrupted by damage. Once shielded, the target cannot be shielded again for 15 sec."
      },
      {
       "id": 3747,
@@ -23824,7 +23830,7 @@
       "stances": [
        "Shadowform"
       ],
-      "desc": "Draws on the soul of the party member to shield them, absorbing 226 damage. Lasts 30 sec. While the shield holds, spellcasting will not be interrupted by damage. Once shielded, the target cannot be shielded again for 15 sec."
+      "desc": "Draws on the soul of the party member to shield them, absorbing 294 damage. Lasts 30 sec. While the shield holds, spellcasting will not be interrupted by damage. Once shielded, the target cannot be shielded again for 15 sec."
      },
      {
       "id": 6065,
@@ -23838,7 +23844,7 @@
       "stances": [
        "Shadowform"
       ],
-      "desc": "Draws on the soul of the party member to shield them, absorbing 291 damage. Lasts 30 sec. While the shield holds, spellcasting will not be interrupted by damage. Once shielded, the target cannot be shielded again for 15 sec."
+      "desc": "Draws on the soul of the party member to shield them, absorbing 378 damage. Lasts 30 sec. While the shield holds, spellcasting will not be interrupted by damage. Once shielded, the target cannot be shielded again for 15 sec."
      },
      {
       "id": 6066,
@@ -23852,7 +23858,7 @@
       "stances": [
        "Shadowform"
       ],
-      "desc": "Draws on the soul of the party member to shield them, absorbing 368 damage. Lasts 30 sec. While the shield holds, spellcasting will not be interrupted by damage. Once shielded, the target cannot be shielded again for 15 sec."
+      "desc": "Draws on the soul of the party member to shield them, absorbing 478 damage. Lasts 30 sec. While the shield holds, spellcasting will not be interrupted by damage. Once shielded, the target cannot be shielded again for 15 sec."
      },
      {
       "id": 10898,
@@ -23866,7 +23872,7 @@
       "stances": [
        "Shadowform"
       ],
-      "desc": "Draws on the soul of the party member to shield them, absorbing 470 damage. Lasts 30 sec. While the shield holds, spellcasting will not be interrupted by damage. Once shielded, the target cannot be shielded again for 15 sec."
+      "desc": "Draws on the soul of the party member to shield them, absorbing 564 damage. Lasts 30 sec. While the shield holds, spellcasting will not be interrupted by damage. Once shielded, the target cannot be shielded again for 15 sec."
      },
      {
       "id": 10899,
@@ -23880,7 +23886,7 @@
       "stances": [
        "Shadowform"
       ],
-      "desc": "Draws on the soul of the party member to shield them, absorbing 591 damage. Lasts 30 sec. While the shield holds, spellcasting will not be interrupted by damage. Once shielded, the target cannot be shielded again for 15 sec."
+      "desc": "Draws on the soul of the party member to shield them, absorbing 680 damage. Lasts 30 sec. While the shield holds, spellcasting will not be interrupted by damage. Once shielded, the target cannot be shielded again for 15 sec."
      },
      {
       "id": 10900,
@@ -23894,7 +23900,7 @@
       "stances": [
        "Shadowform"
       ],
-      "desc": "Draws on the soul of the party member to shield them, absorbing 749 damage. Lasts 30 sec. While the shield holds, spellcasting will not be interrupted by damage. Once shielded, the target cannot be shielded again for 15 sec."
+      "desc": "Draws on the soul of the party member to shield them, absorbing 801 damage. Lasts 30 sec. While the shield holds, spellcasting will not be interrupted by damage. Once shielded, the target cannot be shielded again for 15 sec."
      },
      {
       "id": 10901,
@@ -24456,7 +24462,7 @@
       "talent": true,
       "line": "Shadow Magic",
       "icon": "spell_shadow_blackplague",
-      "desc": "Your Shadow damage spells have a 100% chance to increase the Shadow damage the target takes from you by 2% for 15 sec, stacking up to 5 times."
+      "desc": "Your Shadow damage spells have a 100% chance to increase the Shadow damage the target takes from you by 3% for 15 sec, stacking up to 5 times."
      }
     ],
     "Shadow Word: Death": [
@@ -25204,7 +25210,7 @@
       "power": "Mana",
       "cooldown": "30 sec",
       "icon": "spell_shadow_unsummonbuilding",
-      "desc": "Afflicts your target with Shadow energy that causes all party members to be healed for 20% of any Shadow spell damage you deal for 30 sec."
+      "desc": "Afflicts your target with Shadow energy that causes all party members to be healed for 10% of any Shadow spell damage you deal for 30 sec. You receive 100% increased healing on yourself from this effect."
      }
     ],
     "Wand Specialization": [
@@ -25254,9 +25260,9 @@
      "spell": 18427,
      "icon": "ability_racial_avatar",
      "ranks": [
-      "Increases the damage of your Sinister Strike and Eviscerate abilities by 5%.",
       "Increases the damage of your Sinister Strike and Eviscerate abilities by 10%.",
-      "Increases the damage of your Sinister Strike and Eviscerate abilities by 15%."
+      "Increases the damage of your Sinister Strike and Eviscerate abilities by 20%.",
+      "Increases the damage of your Sinister Strike and Eviscerate abilities by 30%."
      ],
      "node": 105730,
      "prereq": []
@@ -25298,11 +25304,11 @@
      "spell": 1329286,
      "icon": "inv_sword_32",
      "ranks": [
-      "Grants your Shank ability a 20% chance to add 2 Combo Points to the target.",
-      "Grants your Shank ability a 40% chance to add 2 Combo Points to the target.",
-      "Grants your Shank ability a 60% chance to add 2 Combo Points to the target.",
-      "Grants your Shank ability a 80% chance to add 2 Combo Points to the target.",
-      "Grants your Shank ability a 100% chance to add 2 Combo Points to the target."
+      "Grants your Shank ability a 20% chance to add 2 Combo Points to the target and cause your next Finishing Move to cost 10 less Energy.",
+      "Grants your Shank ability a 40% chance to add 2 Combo Points to the target and cause your next Finishing Move to cost 10 less Energy.",
+      "Grants your Shank ability a 60% chance to add 2 Combo Points to the target and cause your next Finishing Move to cost 10 less Energy.",
+      "Grants your Shank ability a 80% chance to add 2 Combo Points to the target and cause your next Finishing Move to cost 10 less Energy.",
+      "Grants your Shank ability a 100% chance to add 2 Combo Points to the target and cause your next Finishing Move to cost 10 less Energy."
      ],
      "node": 105750,
      "prereq": []
@@ -25439,8 +25445,8 @@
      "spell": 13715,
      "icon": "ability_dualwield",
      "ranks": [
-      "Increases the damage done by your off-hand weapon by 25%.",
-      "Increases the damage done by your off-hand weapon by 50%."
+      "Increases the damage done by your off-hand weapon by 50%.",
+      "Increases the damage done by your off-hand weapon by 100%."
      ],
      "node": 113635,
      "prereq": []
@@ -25578,7 +25584,7 @@
      "spell": 16511,
      "icon": "spell_shadow_lifedrain",
      "ranks": [
-      "An instant strike that deals 100% weapon damage (145% if a Dagger is equipped) and causes the target to take 15% increased Rupture and Garrote damage from the Rogue. Lasts 15 sec. Awards 1 Combo Points."
+      "An instant strike that deals 145% weapon damage (210% if a Dagger is equipped) and causes the target to take 40% increased Rupture and Garrote damage from the Rogue. Lasts 15 sec. Awards 1 Combo Points."
      ],
      "node": 105748,
      "prereq": [
@@ -25805,7 +25811,7 @@
      "spell": 399956,
      "icon": "ability_rogue_deadlybrew",
      "ranks": [
-      "Instantly attacks with both weapons for 90% weapon damage plus an additional 39.6 with each weapon. Damage increased by 20% against Poisoned targets. Awards 2 Combo Points."
+      "Instantly attacks with both weapons for 100% weapon damage plus an additional 44 with each weapon. Damage increased by 50% against Poisoned targets. Awards 2 Combo Points."
      ],
      "node": 105709,
      "prereq": [
@@ -26420,7 +26426,7 @@
       "line": "Poisons",
       "icon": "ability_rogue_dualweild",
       "offgcd": true,
-      "desc": "Coats a weapon with poison that lasts for 30 minutes. Each strike has a 30% chance of poisoning the enemy for 24 Nature damage over 12 sec. Stacks up to 5 times on a single target. 90 charges."
+      "desc": "Coats a weapon with poison that lasts for 30 minutes. Each strike has a 30% chance of poisoning the enemy for 32 Nature damage over 12 sec. Stacks up to 5 times on a single target. 90 charges."
      }
     ],
     "Deadly Poison II": [
@@ -26431,7 +26437,7 @@
       "line": "Poisons",
       "icon": "ability_rogue_dualweild",
       "offgcd": true,
-      "desc": "Coats a weapon with poison that lasts for 30 minutes. Each strike has a 30% chance of poisoning the enemy for 36 Nature damage over 12 sec. Stacks up to 5 times on a single target. 115 charges."
+      "desc": "Coats a weapon with poison that lasts for 30 minutes. Each strike has a 30% chance of poisoning the enemy for 48 Nature damage over 12 sec. Stacks up to 5 times on a single target. 115 charges."
      }
     ],
     "Deadly Poison III": [
@@ -26442,7 +26448,7 @@
       "line": "Poisons",
       "icon": "ability_rogue_dualweild",
       "offgcd": true,
-      "desc": "Coats a weapon with poison that lasts for 30 minutes. Each strike has a 30% chance of poisoning the enemy for 56 Nature damage over 12 sec. Stacks up to 5 times on a single target. 135 charges."
+      "desc": "Coats a weapon with poison that lasts for 30 minutes. Each strike has a 30% chance of poisoning the enemy for 76 Nature damage over 12 sec. Stacks up to 5 times on a single target. 135 charges."
      }
     ],
     "Deadly Poison IV": [
@@ -26453,7 +26459,7 @@
       "line": "Poisons",
       "icon": "ability_rogue_dualweild",
       "offgcd": true,
-      "desc": "Coats a weapon with poison that lasts for 30 minutes. Each strike has a 30% chance of poisoning the enemy for 72 Nature damage over 12 sec. Stacks up to 5 times on a single target. 240 charges."
+      "desc": "Coats a weapon with poison that lasts for 30 minutes. Each strike has a 30% chance of poisoning the enemy for 96 Nature damage over 12 sec. Stacks up to 5 times on a single target. 240 charges."
      }
     ],
     "Deadly Poison V": [
@@ -26464,7 +26470,7 @@
       "line": "Poisons",
       "icon": "ability_rogue_dualweild",
       "offgcd": true,
-      "desc": "Coats a weapon with poison that lasts for 30 minutes. Each strike has a 30% chance of poisoning the enemy for 92 Nature damage over 12 sec. Stacks up to 5 times on a single target. 240 charges."
+      "desc": "Coats a weapon with poison that lasts for 30 minutes. Each strike has a 30% chance of poisoning the enemy for 124 Nature damage over 12 sec. Stacks up to 5 times on a single target. 240 charges."
      }
     ],
     "Death Mark": [
@@ -26635,7 +26641,7 @@
       "cost": "35",
       "power": "Energy",
       "icon": "ability_rogue_eviscerate",
-      "desc": "Finishing move that causes damage per combo point, increased by Attack Power: 1 point : {3+(1*5*$<mult>)}-{3+(1*5*$<mult>)} damage 2 points: {3+(2*5*$<mult>)}-{3+(2*5*$<mult>)} damage 3 points: {3+(3*5*$<mult>)}-{3+(3*5*$<mult>)} damage 4 points: {3+(4*5*$<mult>)}-{3+(4*5*$<mult>)} damage 5 points: {3+(5*5*$<mult>)}-{3+(5*5*$<mult>)} damage"
+      "desc": "Finishing move that causes damage per combo point, increased by Attack Power: 1 point : {3+(1*6*$<mult>)}-{3+(1*6*$<mult>)} damage 2 points: {3+(2*6*$<mult>)}-{3+(2*6*$<mult>)} damage 3 points: {3+(3*6*$<mult>)}-{3+(3*6*$<mult>)} damage 4 points: {3+(4*6*$<mult>)}-{3+(4*6*$<mult>)} damage 5 points: {3+(5*6*$<mult>)}-{3+(5*6*$<mult>)} damage"
      },
      {
       "id": 6760,
@@ -26645,7 +26651,7 @@
       "cost": "35",
       "power": "Energy",
       "icon": "ability_rogue_eviscerate",
-      "desc": "Finishing move that causes damage per combo point, increased by Attack Power: 1 point : {7+(1*11*$<mult>)}-{7+(1*11*$<mult>)} damage 2 points: {7+(2*11*$<mult>)}-{7+(2*11*$<mult>)} damage 3 points: {7+(3*11*$<mult>)}-{7+(3*11*$<mult>)} damage 4 points: {7+(4*11*$<mult>)}-{7+(4*11*$<mult>)} damage 5 points: {7+(5*11*$<mult>)}-{7+(5*11*$<mult>)} damage"
+      "desc": "Finishing move that causes damage per combo point, increased by Attack Power: 1 point : {8+(1*12*$<mult>)}-{8+(1*12*$<mult>)} damage 2 points: {8+(2*12*$<mult>)}-{8+(2*12*$<mult>)} damage 3 points: {8+(3*12*$<mult>)}-{8+(3*12*$<mult>)} damage 4 points: {8+(4*12*$<mult>)}-{8+(4*12*$<mult>)} damage 5 points: {8+(5*12*$<mult>)}-{8+(5*12*$<mult>)} damage"
      },
      {
       "id": 6761,
@@ -26655,7 +26661,7 @@
       "cost": "35",
       "power": "Energy",
       "icon": "ability_rogue_eviscerate",
-      "desc": "Finishing move that causes damage per combo point, increased by Attack Power: 1 point : {13+(1*19*$<mult>)}-{13+(1*19*$<mult>)} damage 2 points: {13+(2*19*$<mult>)}-{13+(2*19*$<mult>)} damage 3 points: {13+(3*19*$<mult>)}-{13+(3*19*$<mult>)} damage 4 points: {13+(4*19*$<mult>)}-{13+(4*19*$<mult>)} damage 5 points: {13+(5*19*$<mult>)}-{13+(5*19*$<mult>)} damage"
+      "desc": "Finishing move that causes damage per combo point, increased by Attack Power: 1 point : {14+(1*21*$<mult>)}-{14+(1*21*$<mult>)} damage 2 points: {14+(2*21*$<mult>)}-{14+(2*21*$<mult>)} damage 3 points: {14+(3*21*$<mult>)}-{14+(3*21*$<mult>)} damage 4 points: {14+(4*21*$<mult>)}-{14+(4*21*$<mult>)} damage 5 points: {14+(5*21*$<mult>)}-{14+(5*21*$<mult>)} damage"
      },
      {
       "id": 6762,
@@ -26665,7 +26671,7 @@
       "cost": "35",
       "power": "Energy",
       "icon": "ability_rogue_eviscerate",
-      "desc": "Finishing move that causes damage per combo point, increased by Attack Power: 1 point : {20+(1*31*$<mult>)}-{20+(1*31*$<mult>)} damage 2 points: {20+(2*31*$<mult>)}-{20+(2*31*$<mult>)} damage 3 points: {20+(3*31*$<mult>)}-{20+(3*31*$<mult>)} damage 4 points: {20+(4*31*$<mult>)}-{20+(4*31*$<mult>)} damage 5 points: {20+(5*31*$<mult>)}-{20+(5*31*$<mult>)} damage"
+      "desc": "Finishing move that causes damage per combo point, increased by Attack Power: 1 point : {22+(1*34*$<mult>)}-{22+(1*34*$<mult>)} damage 2 points: {22+(2*34*$<mult>)}-{22+(2*34*$<mult>)} damage 3 points: {22+(3*34*$<mult>)}-{22+(3*34*$<mult>)} damage 4 points: {22+(4*34*$<mult>)}-{22+(4*34*$<mult>)} damage 5 points: {22+(5*34*$<mult>)}-{22+(5*34*$<mult>)} damage"
      },
      {
       "id": 8623,
@@ -26675,7 +26681,7 @@
       "cost": "35",
       "power": "Energy",
       "icon": "ability_rogue_eviscerate",
-      "desc": "Finishing move that causes damage per combo point, increased by Attack Power: 1 point : {30+(1*45*$<mult>)}-{30+(1*45*$<mult>)} damage 2 points: {30+(2*45*$<mult>)}-{30+(2*45*$<mult>)} damage 3 points: {30+(3*45*$<mult>)}-{30+(3*45*$<mult>)} damage 4 points: {30+(4*45*$<mult>)}-{30+(4*45*$<mult>)} damage 5 points: {30+(5*45*$<mult>)}-{30+(5*45*$<mult>)} damage"
+      "desc": "Finishing move that causes damage per combo point, increased by Attack Power: 1 point : {33+(1*50*$<mult>)}-{33+(1*50*$<mult>)} damage 2 points: {33+(2*50*$<mult>)}-{33+(2*50*$<mult>)} damage 3 points: {33+(3*50*$<mult>)}-{33+(3*50*$<mult>)} damage 4 points: {33+(4*50*$<mult>)}-{33+(4*50*$<mult>)} damage 5 points: {33+(5*50*$<mult>)}-{33+(5*50*$<mult>)} damage"
      },
      {
       "id": 8624,
@@ -26685,7 +26691,7 @@
       "cost": "35",
       "power": "Energy",
       "icon": "ability_rogue_eviscerate",
-      "desc": "Finishing move that causes damage per combo point, increased by Attack Power: 1 point : {44+(1*71*$<mult>)}-{44+(1*71*$<mult>)} damage 2 points: {44+(2*71*$<mult>)}-{44+(2*71*$<mult>)} damage 3 points: {44+(3*71*$<mult>)}-{44+(3*71*$<mult>)} damage 4 points: {44+(4*71*$<mult>)}-{44+(4*71*$<mult>)} damage 5 points: {44+(5*71*$<mult>)}-{44+(5*71*$<mult>)} damage"
+      "desc": "Finishing move that causes damage per combo point, increased by Attack Power: 1 point : {49+(1*79*$<mult>)}-{49+(1*79*$<mult>)} damage 2 points: {49+(2*79*$<mult>)}-{49+(2*79*$<mult>)} damage 3 points: {49+(3*79*$<mult>)}-{49+(3*79*$<mult>)} damage 4 points: {49+(4*79*$<mult>)}-{49+(4*79*$<mult>)} damage 5 points: {49+(5*79*$<mult>)}-{49+(5*79*$<mult>)} damage"
      },
      {
       "id": 11299,
@@ -26695,7 +26701,7 @@
       "cost": "35",
       "power": "Energy",
       "icon": "ability_rogue_eviscerate",
-      "desc": "Finishing move that causes damage per combo point, increased by Attack Power: 1 point : {68+(1*110*$<mult>)}-{68+(1*110*$<mult>)} damage 2 points: {68+(2*110*$<mult>)}-{68+(2*110*$<mult>)} damage 3 points: {68+(3*110*$<mult>)}-{68+(3*110*$<mult>)} damage 4 points: {68+(4*110*$<mult>)}-{68+(4*110*$<mult>)} damage 5 points: {68+(5*110*$<mult>)}-{68+(5*110*$<mult>)} damage"
+      "desc": "Finishing move that causes damage per combo point, increased by Attack Power: 1 point : {75+(1*122*$<mult>)}-{75+(1*122*$<mult>)} damage 2 points: {75+(2*122*$<mult>)}-{75+(2*122*$<mult>)} damage 3 points: {75+(3*122*$<mult>)}-{75+(3*122*$<mult>)} damage 4 points: {75+(4*122*$<mult>)}-{75+(4*122*$<mult>)} damage 5 points: {75+(5*122*$<mult>)}-{75+(5*122*$<mult>)} damage"
      },
      {
       "id": 11300,
@@ -26705,7 +26711,7 @@
       "cost": "35",
       "power": "Energy",
       "icon": "ability_rogue_eviscerate",
-      "desc": "Finishing move that causes damage per combo point, increased by Attack Power: 1 point : {96+(1*151*$<mult>)}-{96+(1*151*$<mult>)} damage 2 points: {96+(2*151*$<mult>)}-{96+(2*151*$<mult>)} damage 3 points: {96+(3*151*$<mult>)}-{96+(3*151*$<mult>)} damage 4 points: {96+(4*151*$<mult>)}-{96+(4*151*$<mult>)} damage 5 points: {96+(5*151*$<mult>)}-{96+(5*151*$<mult>)} damage"
+      "desc": "Finishing move that causes damage per combo point, increased by Attack Power: 1 point : {107+(1*168*$<mult>)}-{107+(1*168*$<mult>)} damage 2 points: {107+(2*168*$<mult>)}-{107+(2*168*$<mult>)} damage 3 points: {107+(3*168*$<mult>)}-{107+(3*168*$<mult>)} damage 4 points: {107+(4*168*$<mult>)}-{107+(4*168*$<mult>)} damage 5 points: {107+(5*168*$<mult>)}-{107+(5*168*$<mult>)} damage"
      },
      {
       "id": 31016,
@@ -26715,7 +26721,7 @@
       "cost": "35",
       "power": "Energy",
       "icon": "ability_rogue_eviscerate",
-      "desc": "Finishing move that causes damage per combo point, increased by Attack Power: 1 point : {108+(1*170*$<mult>)}-{108+(1*170*$<mult>)} damage 2 points: {108+(2*170*$<mult>)}-{108+(2*170*$<mult>)} damage 3 points: {108+(3*170*$<mult>)}-{108+(3*170*$<mult>)} damage 4 points: {108+(4*170*$<mult>)}-{108+(4*170*$<mult>)} damage 5 points: {108+(5*170*$<mult>)}-{108+(5*170*$<mult>)} damage"
+      "desc": "Finishing move that causes damage per combo point, increased by Attack Power: 1 point : {120+(1*189*$<mult>)}-{120+(1*189*$<mult>)} damage 2 points: {120+(2*189*$<mult>)}-{120+(2*189*$<mult>)} damage 3 points: {120+(3*189*$<mult>)}-{120+(3*189*$<mult>)} damage 4 points: {120+(4*189*$<mult>)}-{120+(4*189*$<mult>)} damage 5 points: {120+(5*189*$<mult>)}-{120+(5*189*$<mult>)} damage"
      }
     ],
     "Expose Armor": [
@@ -26892,7 +26898,7 @@
       "stances": [
        "Stealth"
       ],
-      "desc": "Garrote the enemy, causing 144 damage over 18 sec, increased by your Attack Power. Must be stealthed and behind the target. Awards 1 combo points."
+      "desc": "Garrote the enemy, causing 168 damage over 18 sec, increased by your Attack Power. Must be stealthed and behind the target. Awards 1 combo points."
      },
      {
       "id": 8631,
@@ -26905,7 +26911,7 @@
       "stances": [
        "Stealth"
       ],
-      "desc": "Garrote the enemy, causing 204 damage over 18 sec, increased by your Attack Power. Must be stealthed and behind the target. Awards 1 combo points."
+      "desc": "Garrote the enemy, causing 240 damage over 18 sec, increased by your Attack Power. Must be stealthed and behind the target. Awards 1 combo points."
      },
      {
       "id": 8632,
@@ -26918,7 +26924,7 @@
       "stances": [
        "Stealth"
       ],
-      "desc": "Garrote the enemy, causing 282 damage over 18 sec, increased by your Attack Power. Must be stealthed and behind the target. Awards 1 combo points."
+      "desc": "Garrote the enemy, causing 330 damage over 18 sec, increased by your Attack Power. Must be stealthed and behind the target. Awards 1 combo points."
      },
      {
       "id": 8633,
@@ -26931,7 +26937,7 @@
       "stances": [
        "Stealth"
       ],
-      "desc": "Garrote the enemy, causing 354 damage over 18 sec, increased by your Attack Power. Must be stealthed and behind the target. Awards 1 combo points."
+      "desc": "Garrote the enemy, causing 420 damage over 18 sec, increased by your Attack Power. Must be stealthed and behind the target. Awards 1 combo points."
      },
      {
       "id": 11289,
@@ -26944,7 +26950,7 @@
       "stances": [
        "Stealth"
       ],
-      "desc": "Garrote the enemy, causing 444 damage over 18 sec, increased by your Attack Power. Must be stealthed and behind the target. Awards 1 combo points."
+      "desc": "Garrote the enemy, causing 522 damage over 18 sec, increased by your Attack Power. Must be stealthed and behind the target. Awards 1 combo points."
      },
      {
       "id": 11290,
@@ -26957,7 +26963,7 @@
       "stances": [
        "Stealth"
       ],
-      "desc": "Garrote the enemy, causing 552 damage over 18 sec, increased by your Attack Power. Must be stealthed and behind the target. Awards 1 combo points."
+      "desc": "Garrote the enemy, causing 654 damage over 18 sec, increased by your Attack Power. Must be stealthed and behind the target. Awards 1 combo points."
      }
     ],
     "Ghostly Strike": [
@@ -27038,7 +27044,6 @@
       "level": 1,
       "line": "Combat",
       "icon": "inv_weapon_shortblade_05",
-      "offgcd": true,
       "desc": "Increases your chance to get a critical strike with Daggers and Fist Weapons by 5%."
      },
      {
@@ -27047,7 +27052,6 @@
       "level": 1,
       "line": "Combat",
       "icon": "inv_mace_01",
-      "offgcd": true,
       "desc": "Your attacks with Maces ignore up to 15% of your target's armor."
      },
      {
@@ -27081,7 +27085,7 @@
       "cost": "35",
       "power": "Energy",
       "icon": "spell_shadow_lifedrain",
-      "desc": "An instant strike that deals 100% weapon damage (145% if a Dagger is equipped) and causes the target to take 15% increased Rupture and Garrote damage from the Rogue. Lasts 15 sec. Awards 1 Combo Points."
+      "desc": "An instant strike that deals 145% weapon damage (210% if a Dagger is equipped) and causes the target to take 40% increased Rupture and Garrote damage from the Rogue. Lasts 15 sec. Awards 1 Combo Points."
      }
     ],
     "Improved Ambush": [
@@ -27226,7 +27230,7 @@
       "line": "Poisons",
       "icon": "ability_poisons",
       "offgcd": true,
-      "desc": "Coats a weapon with poison that lasts for 30 minutes. Each strike has a 20% chance of poisoning the enemy which instantly inflicts 15 Nature damage. 60 charges."
+      "desc": "Coats a weapon with poison that lasts for 30 minutes. Each strike has a 20% chance of poisoning the enemy which instantly inflicts 18 Nature damage. 60 charges."
      }
     ],
     "Instant Poison II": [
@@ -27237,7 +27241,7 @@
       "line": "Poisons",
       "icon": "ability_poisons",
       "offgcd": true,
-      "desc": "Coats a weapon with poison that lasts for 30 minutes. Each strike has a 20% chance of poisoning the enemy which instantly inflicts 23 Nature damage. 85 charges."
+      "desc": "Coats a weapon with poison that lasts for 30 minutes. Each strike has a 20% chance of poisoning the enemy which instantly inflicts 28 Nature damage. 85 charges."
      }
     ],
     "Instant Poison III": [
@@ -27248,7 +27252,7 @@
       "line": "Poisons",
       "icon": "ability_poisons",
       "offgcd": true,
-      "desc": "Coats a weapon with poison that lasts for 30 minutes. Each strike has a 20% chance of poisoning the enemy which instantly inflicts 33 Nature damage. 105 charges."
+      "desc": "Coats a weapon with poison that lasts for 30 minutes. Each strike has a 20% chance of poisoning the enemy which instantly inflicts 40 Nature damage. 105 charges."
      }
     ],
     "Instant Poison IV": [
@@ -27259,7 +27263,7 @@
       "line": "Poisons",
       "icon": "ability_poisons",
       "offgcd": true,
-      "desc": "Coats a weapon with poison that lasts for 30 minutes. Each strike has a 20% chance of poisoning the enemy which instantly inflicts 51 Nature damage. 1800 charges."
+      "desc": "Coats a weapon with poison that lasts for 30 minutes. Each strike has a 20% chance of poisoning the enemy which instantly inflicts 61 Nature damage. 1800 charges."
      }
     ],
     "Instant Poison V": [
@@ -27270,7 +27274,7 @@
       "line": "Poisons",
       "icon": "ability_poisons",
       "offgcd": true,
-      "desc": "Coats a weapon with poison that lasts for 30 minutes. Each strike has a 20% chance of poisoning the enemy which instantly inflicts 71 Nature damage. 150 charges."
+      "desc": "Coats a weapon with poison that lasts for 30 minutes. Each strike has a 20% chance of poisoning the enemy which instantly inflicts 85 Nature damage. 150 charges."
      }
     ],
     "Instant Poison VI": [
@@ -27281,7 +27285,7 @@
       "line": "Poisons",
       "icon": "ability_poisons",
       "offgcd": true,
-      "desc": "Coats a weapon with poison that lasts for 30 minutes. Each strike has a 20% chance of poisoning the enemy which instantly inflicts 88 Nature damage. 250 charges."
+      "desc": "Coats a weapon with poison that lasts for 30 minutes. Each strike has a 20% chance of poisoning the enemy which instantly inflicts 106 Nature damage. 250 charges."
      }
     ],
     "Kick": [
@@ -27451,7 +27455,7 @@
       "cost": "60",
       "power": "Energy",
       "icon": "ability_rogue_deadlybrew",
-      "desc": "Instantly attacks with both weapons for 90% weapon damage plus an additional 39.6 with each weapon. Damage increased by 20% against Poisoned targets. Awards 2 Combo Points."
+      "desc": "Instantly attacks with both weapons for 100% weapon damage plus an additional 44 with each weapon. Damage increased by 50% against Poisoned targets. Awards 2 Combo Points."
      },
      {
       "id": 1241582,
@@ -27461,7 +27465,7 @@
       "cost": "60",
       "power": "Energy",
       "icon": "ability_rogue_deadlybrew",
-      "desc": "Instantly attacks with both weapons for 90% weapon damage plus an additional 56.7 with each weapon. Damage increased by 20% against Poisoned targets. Awards 2 Combo Points."
+      "desc": "Instantly attacks with both weapons for 100% weapon damage plus an additional 63 with each weapon. Damage increased by 50% against Poisoned targets. Awards 2 Combo Points."
      },
      {
       "id": 1241584,
@@ -27471,7 +27475,7 @@
       "cost": "60",
       "power": "Energy",
       "icon": "ability_rogue_deadlybrew",
-      "desc": "Instantly attacks with both weapons for 90% weapon damage plus an additional 79.2 with each weapon. Damage increased by 20% against Poisoned targets. Awards 2 Combo Points."
+      "desc": "Instantly attacks with both weapons for 100% weapon damage plus an additional 88 with each weapon. Damage increased by 50% against Poisoned targets. Awards 2 Combo Points."
      }
     ],
     "Numbing Poison": [
@@ -27679,7 +27683,7 @@
       "cost": "25",
       "power": "Energy",
       "icon": "ability_rogue_rupture",
-      "desc": "Finishing move that causes damage over time, increased by your Attack Power. Lasts longer per combo point: 1 point : {(5+1.18)*(4+$<bloodS>/2)} damage over {(8+$<bloodS>)} secs 2 points: {(5+1.18*2)*(5+$<bloodS>/2)} damage over {(10+$<bloodS>)} secs 3 points: {(5+1.18*3)*(6+$<bloodS>/2)} damage over {(12+$<bloodS>)} secs 4 points: {(5+1.18*4)*(7+$<bloodS>/2)} damage over {(14+$<bloodS>)} secs 5 points: {(5+1.18*5)*(8+$<bloodS>/2)} damage over {(16+$<bloodS>)} secs"
+      "desc": "Finishing move that causes damage over time, increased by your Attack Power. Lasts longer per combo point: 1 point : {(6+1.39)*(4+$<bloodS>/2)} damage over {(8+$<bloodS>)} secs 2 points: {(6+1.39*2)*(5+$<bloodS>/2)} damage over {(10+$<bloodS>)} secs 3 points: {(6+1.39*3)*(6+$<bloodS>/2)} damage over {(12+$<bloodS>)} secs 4 points: {(6+1.39*4)*(7+$<bloodS>/2)} damage over {(14+$<bloodS>)} secs 5 points: {(6+1.39*5)*(8+$<bloodS>/2)} damage over {(16+$<bloodS>)} secs"
      },
      {
       "id": 8639,
@@ -27689,7 +27693,7 @@
       "cost": "25",
       "power": "Energy",
       "icon": "ability_rogue_rupture",
-      "desc": "Finishing move that causes damage over time, increased by your Attack Power. Lasts longer per combo point: 1 point : {(7+1.78)*(4+$<bloodS>/2)} damage over {(8+$<bloodS>)} secs 2 points: {(7+1.78*2)*(5+$<bloodS>/2)} damage over {(10+$<bloodS>)} secs 3 points: {(7+1.78*3)*(6+$<bloodS>/2)} damage over {(12+$<bloodS>)} secs 4 points: {(7+1.78*4)*(7+$<bloodS>/2)} damage over {(14+$<bloodS>)} secs 5 points: {(7+1.78*5)*(8+$<bloodS>/2)} damage over {(16+$<bloodS>)} secs"
+      "desc": "Finishing move that causes damage over time, increased by your Attack Power. Lasts longer per combo point: 1 point : {(8+2.1)*(4+$<bloodS>/2)} damage over {(8+$<bloodS>)} secs 2 points: {(8+2.1*2)*(5+$<bloodS>/2)} damage over {(10+$<bloodS>)} secs 3 points: {(8+2.1*3)*(6+$<bloodS>/2)} damage over {(12+$<bloodS>)} secs 4 points: {(8+2.1*4)*(7+$<bloodS>/2)} damage over {(14+$<bloodS>)} secs 5 points: {(8+2.1*5)*(8+$<bloodS>/2)} damage over {(16+$<bloodS>)} secs"
      },
      {
       "id": 8640,
@@ -27699,7 +27703,7 @@
       "cost": "25",
       "power": "Energy",
       "icon": "ability_rogue_rupture",
-      "desc": "Finishing move that causes damage over time, increased by your Attack Power. Lasts longer per combo point: 1 point : {(11+2.37)*(4+$<bloodS>/2)} damage over {(8+$<bloodS>)} secs 2 points: {(11+2.37*2)*(5+$<bloodS>/2)} damage over {(10+$<bloodS>)} secs 3 points: {(11+2.37*3)*(6+$<bloodS>/2)} damage over {(12+$<bloodS>)} secs 4 points: {(11+2.37*4)*(7+$<bloodS>/2)} damage over {(14+$<bloodS>)} secs 5 points: {(11+2.37*5)*(8+$<bloodS>/2)} damage over {(16+$<bloodS>)} secs"
+      "desc": "Finishing move that causes damage over time, increased by your Attack Power. Lasts longer per combo point: 1 point : {(13+2.8)*(4+$<bloodS>/2)} damage over {(8+$<bloodS>)} secs 2 points: {(13+2.8*2)*(5+$<bloodS>/2)} damage over {(10+$<bloodS>)} secs 3 points: {(13+2.8*3)*(6+$<bloodS>/2)} damage over {(12+$<bloodS>)} secs 4 points: {(13+2.8*4)*(7+$<bloodS>/2)} damage over {(14+$<bloodS>)} secs 5 points: {(13+2.8*5)*(8+$<bloodS>/2)} damage over {(16+$<bloodS>)} secs"
      },
      {
       "id": 11273,
@@ -27709,7 +27713,7 @@
       "cost": "25",
       "power": "Energy",
       "icon": "ability_rogue_rupture",
-      "desc": "Finishing move that causes damage over time, increased by your Attack Power. Lasts longer per combo point: 1 point : {(16+2.96)*(4+$<bloodS>/2)} damage over {(8+$<bloodS>)} secs 2 points: {(16+2.96*2)*(5+$<bloodS>/2)} damage over {(10+$<bloodS>)} secs 3 points: {(16+2.96*3)*(6+$<bloodS>/2)} damage over {(12+$<bloodS>)} secs 4 points: {(16+2.96*4)*(7+$<bloodS>/2)} damage over {(14+$<bloodS>)} secs 5 points: {(16+2.96*5)*(8+$<bloodS>/2)} damage over {(16+$<bloodS>)} secs"
+      "desc": "Finishing move that causes damage over time, increased by your Attack Power. Lasts longer per combo point: 1 point : {(19+3.49)*(4+$<bloodS>/2)} damage over {(8+$<bloodS>)} secs 2 points: {(19+3.49*2)*(5+$<bloodS>/2)} damage over {(10+$<bloodS>)} secs 3 points: {(19+3.49*3)*(6+$<bloodS>/2)} damage over {(12+$<bloodS>)} secs 4 points: {(19+3.49*4)*(7+$<bloodS>/2)} damage over {(14+$<bloodS>)} secs 5 points: {(19+3.49*5)*(8+$<bloodS>/2)} damage over {(16+$<bloodS>)} secs"
      },
      {
       "id": 11274,
@@ -27719,7 +27723,7 @@
       "cost": "25",
       "power": "Energy",
       "icon": "ability_rogue_rupture",
-      "desc": "Finishing move that causes damage over time, increased by your Attack Power. Lasts longer per combo point: 1 point : {(22+4.14)*(4+$<bloodS>/2)} damage over {(8+$<bloodS>)} secs 2 points: {(22+4.14*2)*(5+$<bloodS>/2)} damage over {(10+$<bloodS>)} secs 3 points: {(22+4.14*3)*(6+$<bloodS>/2)} damage over {(12+$<bloodS>)} secs 4 points: {(22+4.14*4)*(7+$<bloodS>/2)} damage over {(14+$<bloodS>)} secs 5 points: {(22+4.14*5)*(8+$<bloodS>/2)} damage over {(16+$<bloodS>)} secs"
+      "desc": "Finishing move that causes damage over time, increased by your Attack Power. Lasts longer per combo point: 1 point : {(26+4.89)*(4+$<bloodS>/2)} damage over {(8+$<bloodS>)} secs 2 points: {(26+4.89*2)*(5+$<bloodS>/2)} damage over {(10+$<bloodS>)} secs 3 points: {(26+4.89*3)*(6+$<bloodS>/2)} damage over {(12+$<bloodS>)} secs 4 points: {(26+4.89*4)*(7+$<bloodS>/2)} damage over {(14+$<bloodS>)} secs 5 points: {(26+4.89*5)*(8+$<bloodS>/2)} damage over {(16+$<bloodS>)} secs"
      },
      {
       "id": 11275,
@@ -27729,7 +27733,7 @@
       "cost": "25",
       "power": "Energy",
       "icon": "ability_rogue_rupture",
-      "desc": "Finishing move that causes damage over time, increased by your Attack Power. Lasts longer per combo point: 1 point : {(35+4.73)*(4+$<bloodS>/2)} damage over {(8+$<bloodS>)} secs 2 points: {(35+4.73*2)*(5+$<bloodS>/2)} damage over {(10+$<bloodS>)} secs 3 points: {(35+4.73*3)*(6+$<bloodS>/2)} damage over {(12+$<bloodS>)} secs 4 points: {(35+4.73*4)*(7+$<bloodS>/2)} damage over {(14+$<bloodS>)} secs 5 points: {(35+4.73*5)*(8+$<bloodS>/2)} damage over {(16+$<bloodS>)} secs"
+      "desc": "Finishing move that causes damage over time, increased by your Attack Power. Lasts longer per combo point: 1 point : {(41+5.58)*(4+$<bloodS>/2)} damage over {(8+$<bloodS>)} secs 2 points: {(41+5.58*2)*(5+$<bloodS>/2)} damage over {(10+$<bloodS>)} secs 3 points: {(41+5.58*3)*(6+$<bloodS>/2)} damage over {(12+$<bloodS>)} secs 4 points: {(41+5.58*4)*(7+$<bloodS>/2)} damage over {(14+$<bloodS>)} secs 5 points: {(41+5.58*5)*(8+$<bloodS>/2)} damage over {(16+$<bloodS>)} secs"
      }
     ],
     "Ruthlessness": [
@@ -27848,7 +27852,7 @@
       "power": "Energy",
       "cooldown": "10 sec",
       "icon": "ability_theblackarrow",
-      "desc": "Instantly strike with your off-hand weapon, dealing 50% weapon damage, increasing your Poison damage dealt by 30% and your chance to apply Poisons by 20% for 6 sec, and generating 15 Energy. 100% Chance to award 2 Combo Points. Shank cannot Miss."
+      "desc": "Instantly strike with your off-hand weapon, dealing 50% weapon damage, increasing your Poison damage dealt by 30% and your chance to apply Poisons by 20% for 6 sec, and generating 15 Energy. 100% chance to award 2 Combo Points. Shank cannot Miss."
      },
      {
       "id": 1329549,
@@ -27859,7 +27863,7 @@
       "power": "Energy",
       "cooldown": "10 sec",
       "icon": "ability_theblackarrow",
-      "desc": "Instantly strike with your off-hand weapon, dealing 50% weapon damage, increasing your Poison damage dealt by 30% and your chance to apply Poisons by 20% for 6 sec, and generating 25 Energy. 100% Chance to award 2 Combo Points. Shank cannot Miss."
+      "desc": "Instantly strike with your off-hand weapon, dealing 50% weapon damage, increasing your Poison damage dealt by 30% and your chance to apply Poisons by 20% for 6 sec, and generating 25 Energy. 100% chance to award 2 Combo Points. Shank cannot Miss."
      }
     ],
     "Sinister Strike": [
@@ -28257,7 +28261,7 @@
      "spell": 16120,
      "icon": "spell_nature_callstorm",
      "ranks": [
-      "Increases the critical strike chance of your Lightning Bolt and Chain Lightning spells by 5%."
+      "Increases the critical strike chance of your Lightning Bolt and Chain Lightning spells by 5% and reduces their Mana cost by 50%."
      ],
      "node": 104760,
      "prereq": []
@@ -28647,11 +28651,11 @@
      "spell": 408498,
      "icon": "spell_shaman_maelstromweapon",
      "ranks": [
-      "When you deal damage with a melee attack, you have a chance to reduce the cast time and Mana cost of your next Lightning Bolt spell by 4%. Stacks up to 5 times. Lasts 30 sec.",
-      "When you deal damage with a melee attack, you have a chance to reduce the cast time and Mana cost of your next Lightning Bolt spell by 8%. Stacks up to 5 times. Lasts 30 sec.",
-      "When you deal damage with a melee attack, you have a chance to reduce the cast time and Mana cost of your next Lightning Bolt spell by 12%. Stacks up to 5 times. Lasts 30 sec.",
-      "When you deal damage with a melee attack, you have a chance to reduce the cast time and Mana cost of your next Lightning Bolt spell by 16%. Stacks up to 5 times. Lasts 30 sec.",
-      "When you deal damage with a melee attack, you have a chance to reduce the cast time and Mana cost of your next Lightning Bolt spell by 20%. Stacks up to 5 times. Lasts 30 sec."
+      "Increases your chance to hit with spells by 1% and when you deal damage with a melee attack, you have a {(20ws*6/60)*100}% chance (based on weapon speed) to reduce the cast time and Mana cost of your next Lightning Bolt spell by 20% and to increase its damage by 3%. Stacks up to 5 times. Lasts 30 sec.",
+      "Increases your chance to hit with spells by 3% and when you deal damage with a melee attack, you have a {(20ws*7/60)*100}% chance (based on weapon speed) to reduce the cast time and Mana cost of your next Lightning Bolt spell by 20% and to increase its damage by 6%. Stacks up to 5 times. Lasts 30 sec.",
+      "Increases your chance to hit with spells by 5% and when you deal damage with a melee attack, you have a {(20ws*8/60)*100}% chance (based on weapon speed) to reduce the cast time and Mana cost of your next Lightning Bolt spell by 20% and to increase its damage by 9%. Stacks up to 5 times. Lasts 30 sec.",
+      "Increases your chance to hit with spells by 7% and when you deal damage with a melee attack, you have a {(20ws*9/60)*100}% chance (based on weapon speed) to reduce the cast time and Mana cost of your next Lightning Bolt spell by 20% and to increase its damage by 12%. Stacks up to 5 times. Lasts 30 sec.",
+      "Increases your chance to hit with spells by 9% and when you deal damage with a melee attack, you have a {(20ws*10/60)*100}% chance (based on weapon speed) to reduce the cast time and Mana cost of your next Lightning Bolt spell by 20% and to increase its damage by 15%. Stacks up to 5 times. Lasts 30 sec."
      ],
      "node": 104741,
      "prereq": []
@@ -28665,7 +28669,7 @@
      "spell": 16190,
      "icon": "spell_frost_summonwaterelemental",
      "ranks": [
-      "Summons a Mana Tide Totem with 5 health at the feet of the caster for 12999 sec that restores 88 mana every 3 seconds to group members within 30 yards."
+      "Summons a Mana Tide Totem with 5 health at the feet of the caster for 12 sec that restores 110 mana every 3 seconds to group members within 30 yards."
      ],
      "node": 104728,
      "prereq": []
@@ -28679,9 +28683,9 @@
      "spell": 415140,
      "icon": "spell_nature_mentalquickness",
      "ranks": [
-      "Increases your Attack Power by an amount equal to 50% of your Intellect.",
-      "Increases your Attack Power by an amount equal to 100% of your Intellect.",
-      "Increases your Attack Power by an amount equal to 150% of your Intellect."
+      "Increases your Attack Power by an amount equal to 33% of your Intellect.",
+      "Increases your Attack Power by an amount equal to 66% of your Intellect.",
+      "Increases your Attack Power by an amount equal to 100% of your Intellect."
      ],
      "node": 104755,
      "prereq": []
@@ -28756,11 +28760,11 @@
      "spell": 16178,
      "icon": "spell_frost_wizardmark",
      "ranks": [
-      "Increases the effectiveness of your healing spells by 2%.",
-      "Increases the effectiveness of your healing spells by 4%.",
-      "Increases the effectiveness of your healing spells by 6%.",
-      "Increases the effectiveness of your healing spells by 8%.",
-      "Increases the effectiveness of your healing spells by 10%."
+      "Increases the effectiveness of your healing spells by 2% and reduces the cast time of Healing Wave and Chain Heal by -0.1 sec.",
+      "Increases the effectiveness of your healing spells by 4% and reduces the cast time of Healing Wave and Chain Heal by -0.2 sec.",
+      "Increases the effectiveness of your healing spells by 6% and reduces the cast time of Healing Wave and Chain Heal by -0.3 sec.",
+      "Increases the effectiveness of your healing spells by 8% and reduces the cast time of Healing Wave and Chain Heal by -0.4 sec.",
+      "Increases the effectiveness of your healing spells by 10% and reduces the cast time of Healing Wave and Chain Heal by -0.5 sec."
      ],
      "node": 104725,
      "prereq": []
@@ -28826,7 +28830,7 @@
      "spell": 408521,
      "icon": "spell_nature_riptide",
      "ranks": [
-      "Heals a friendly target for 445 over 15 sec, and increases the effectiveness of your Chain Heal casts directly on that target by 25%."
+      "Heals a friendly target for 445 over 15 sec, and increases the effectiveness of your Chain Heal casts directly on that target by 50%."
      ],
      "node": 104724,
      "prereq": [
@@ -28870,7 +28874,7 @@
      "spell": 17364,
      "icon": "ability_shaman_stormstrike",
      "ranks": [
-      "Instantly strike for 150% weapon damage and increase the damage you deal to the target with your next Lightning Bolt, Chain Lightning, or Earth Shock spell by 20% for 12 sec."
+      "Instantly strike for 100% weapon damage and increase the damage you deal to the target with your next Lightning Bolt, Chain Lightning, or Earth Shock spell by 20% for 12 sec."
      ],
      "node": 104743,
      "prereq": []
@@ -28902,11 +28906,11 @@
      "spell": 16179,
      "icon": "spell_frost_manarecharge",
      "ranks": [
-      "Reduces the Mana cost of your healing spells by 1% and improves your chance to hit by 1%.",
-      "Reduces the Mana cost of your healing spells by 2% and improves your chance to hit by 2%.",
-      "Reduces the Mana cost of your healing spells by 3% and improves your chance to hit by 3%.",
-      "Reduces the Mana cost of your healing spells by 4% and improves your chance to hit by 4%.",
-      "Reduces the Mana cost of your healing spells by 5% and improves your chance to hit by 5%."
+      "Reduces the Mana cost of your healing spells by 2% and improves your chance to hit by 1%.",
+      "Reduces the Mana cost of your healing spells by 4% and improves your chance to hit by 2%.",
+      "Reduces the Mana cost of your healing spells by 6% and improves your chance to hit by 3%.",
+      "Reduces the Mana cost of your healing spells by 8% and improves your chance to hit by 4%.",
+      "Reduces the Mana cost of your healing spells by 10% and improves your chance to hit by 5%."
      ],
      "node": 104729,
      "prereq": []
@@ -29124,7 +29128,7 @@
       "talent": true,
       "line": "Elemental Combat",
       "icon": "spell_nature_callstorm",
-      "desc": "Increases the critical strike chance of your Lightning Bolt and Chain Lightning spells by 5%."
+      "desc": "Increases the critical strike chance of your Lightning Bolt and Chain Lightning spells by 5% and reduces their Mana cost by 50%."
      }
     ],
     "Call of the Ancestors": [
@@ -29783,7 +29787,7 @@
       "cost": "30",
       "power": "Mana",
       "icon": "spell_fire_flametounge",
-      "desc": "Imbue the Shaman's weapon with fire. Each hit causes 3.23 to 13.04 additional Fire damage, based on the speed of the weapon. Slower weapons cause more fire damage per swing. When applied to main hand, disables any benefit you personally receive from Flametongue Totem. Lasts for 60 minutes."
+      "desc": "Imbue the Shaman's weapon with fire. Each hit causes 3 to 13 additional Fire damage, based on the speed of the weapon. Slower weapons cause more fire damage per swing. Lasts for 60 minutes."
      },
      {
       "id": 8027,
@@ -29793,7 +29797,7 @@
       "cost": "55",
       "power": "Mana",
       "icon": "spell_fire_flametounge",
-      "desc": "Imbue the Shaman's weapon with fire. Each hit causes 5.22 to 19.16 additional Fire damage, based on the speed of the weapon. Slower weapons cause more fire damage per swing. When applied to main hand, disables any benefit you personally receive from Flametongue Totem. Lasts for 60 minutes."
+      "desc": "Imbue the Shaman's weapon with fire. Each hit causes 5 to 19 additional Fire damage, based on the speed of the weapon. Slower weapons cause more fire damage per swing. Lasts for 60 minutes."
      },
      {
       "id": 8030,
@@ -29803,7 +29807,7 @@
       "cost": "80",
       "power": "Mana",
       "icon": "spell_fire_flametounge",
-      "desc": "Imbue the Shaman's weapon with fire. Each hit causes 8.3 to 28.64 additional Fire damage, based on the speed of the weapon. Slower weapons cause more fire damage per swing. When applied to main hand, disables any benefit you personally receive from Flametongue Totem. Lasts for 60 minutes."
+      "desc": "Imbue the Shaman's weapon with fire. Each hit causes 8 to 28 additional Fire damage, based on the speed of the weapon. Slower weapons cause more fire damage per swing. Lasts for 60 minutes."
      },
      {
       "id": 16339,
@@ -29813,7 +29817,7 @@
       "cost": "105",
       "power": "Mana",
       "icon": "spell_fire_flametounge",
-      "desc": "Imbue the Shaman's weapon with fire. Each hit causes 13.86 to 45.76 additional Fire damage, based on the speed of the weapon. Slower weapons cause more fire damage per swing. When applied to main hand, disables any benefit you personally receive from Flametongue Totem. Lasts for 60 minutes."
+      "desc": "Imbue the Shaman's weapon with fire. Each hit causes 13 to 45 additional Fire damage, based on the speed of the weapon. Slower weapons cause more fire damage per swing. Lasts for 60 minutes."
      },
      {
       "id": 16341,
@@ -29823,7 +29827,7 @@
       "cost": "130",
       "power": "Mana",
       "icon": "spell_fire_flametounge",
-      "desc": "Imbue the Shaman's weapon with fire. Each hit causes 23.36 to 75.04 additional Fire damage, based on the speed of the weapon. Slower weapons cause more fire damage per swing. When applied to main hand, disables any benefit you personally receive from Flametongue Totem. Lasts for 60 minutes."
+      "desc": "Imbue the Shaman's weapon with fire. Each hit causes 23 to 75 additional Fire damage, based on the speed of the weapon. Slower weapons cause more fire damage per swing. Lasts for 60 minutes."
      },
      {
       "id": 16342,
@@ -29833,7 +29837,7 @@
       "cost": "155",
       "power": "Mana",
       "icon": "spell_fire_flametounge",
-      "desc": "Imbue the Shaman's weapon with fire. Each hit causes 31.44 to 99.92 additional Fire damage, based on the speed of the weapon. Slower weapons cause more fire damage per swing. When applied to main hand, disables any benefit you personally receive from Flametongue Totem. Lasts for 60 minutes."
+      "desc": "Imbue the Shaman's weapon with fire. Each hit causes 31 to 99 additional Fire damage, based on the speed of the weapon. Slower weapons cause more fire damage per swing. Lasts for 60 minutes."
      }
     ],
     "Flurry": [
@@ -30488,7 +30492,7 @@
       "level": 1,
       "talent": true,
       "line": "Elemental Combat",
-      "cooldown": "3 min",
+      "cooldown": "2 min",
       "icon": "spell_nature_unrelentingstorm",
       "offgcd": true,
       "desc": "Gain mastery over Lightning, reducing the cast time of your Lightning Bolt spell by -0.5 sec, and removing the cooldown from your Chain Lightning spell. Lasts 15 sec."
@@ -30749,7 +30753,7 @@
       "power": "Mana",
       "cooldown": "5 min",
       "icon": "spell_frost_summonwaterelemental",
-      "desc": "Summons a Mana Tide Totem with 5 health at the feet of the caster for 12999 sec that restores 88 mana every 3 seconds to group members within 30 yards."
+      "desc": "Summons a Mana Tide Totem with 5 health at the feet of the caster for 12 sec that restores 110 mana every 3 seconds to group members within 30 yards."
      },
      {
       "id": 17354,
@@ -30760,7 +30764,7 @@
       "power": "Mana",
       "cooldown": "5 min",
       "icon": "spell_frost_summonwaterelemental",
-      "desc": "Summons a Mana Tide Totem with 5 health at the feet of the caster for 12999 sec that restores 133 mana every 3 seconds to group members within 30 yards."
+      "desc": "Summons a Mana Tide Totem with 5 health at the feet of the caster for 12 sec that restores 166 mana every 3 seconds to group members within 30 yards."
      },
      {
       "id": 17359,
@@ -30771,7 +30775,7 @@
       "power": "Mana",
       "cooldown": "5 min",
       "icon": "spell_frost_summonwaterelemental",
-      "desc": "Summons a Mana Tide Totem with 5 health at the feet of the caster for 12999 sec that restores 197 mana every 3 seconds to group members within 30 yards."
+      "desc": "Summons a Mana Tide Totem with 5 health at the feet of the caster for 12 sec that restores 246 mana every 3 seconds to group members within 30 yards."
      },
      {
       "id": 1325256,
@@ -30782,7 +30786,7 @@
       "power": "Mana",
       "cooldown": "5 min",
       "icon": "spell_frost_summonwaterelemental",
-      "desc": "Summons a Mana Tide Totem with 5 health at the feet of the caster for 12999 sec that restores 290 mana every 3 seconds to group members within 30 yards."
+      "desc": "Summons a Mana Tide Totem with 5 health at the feet of the caster for 12 sec that restores 363 mana every 3 seconds to group members within 30 yards."
      }
     ],
     "Natural Grace": [
@@ -30909,7 +30913,7 @@
       "talent": true,
       "line": "Restoration",
       "icon": "spell_frost_wizardmark",
-      "desc": "Increases the effectiveness of your healing spells by 10%."
+      "desc": "Increases the effectiveness of your healing spells by 10% and reduces the cast time of Healing Wave and Chain Heal by -0.5 sec."
      }
     ],
     "Rage of the Farseer": [
@@ -30977,9 +30981,9 @@
       "line": "Restoration",
       "cost": "150",
       "power": "Mana",
-      "cooldown": "12 sec",
+      "cooldown": "8 sec",
       "icon": "spell_nature_riptide",
-      "desc": "Heals a friendly target for 445 over 15 sec, and increases the effectiveness of your Chain Heal casts directly on that target by 25%."
+      "desc": "Heals a friendly target for 445 over 15 sec, and increases the effectiveness of your Chain Heal casts directly on that target by 50%."
      },
      {
       "id": 1239242,
@@ -30988,9 +30992,9 @@
       "line": "Restoration",
       "cost": "180",
       "power": "Mana",
-      "cooldown": "12 sec",
+      "cooldown": "8 sec",
       "icon": "spell_nature_riptide",
-      "desc": "Heals a friendly target for 575 over 15 sec, and increases the effectiveness of your Chain Heal casts directly on that target by 25%."
+      "desc": "Heals a friendly target for 575 over 15 sec, and increases the effectiveness of your Chain Heal casts directly on that target by 50%."
      },
      {
       "id": 1239243,
@@ -30999,9 +31003,9 @@
       "line": "Restoration",
       "cost": "230",
       "power": "Mana",
-      "cooldown": "12 sec",
+      "cooldown": "8 sec",
       "icon": "spell_nature_riptide",
-      "desc": "Heals a friendly target for 805 over 15 sec, and increases the effectiveness of your Chain Heal casts directly on that target by 25%."
+      "desc": "Heals a friendly target for 805 over 15 sec, and increases the effectiveness of your Chain Heal casts directly on that target by 50%."
      }
     ],
     "Rockbiter Weapon": [
@@ -31342,9 +31346,9 @@
       "line": "Enhancement",
       "cost": "8%",
       "power": "Mana",
-      "cooldown": "6 sec",
+      "cooldown": "8 sec",
       "icon": "ability_shaman_stormstrike",
-      "desc": "Instantly strike for 150% weapon damage and increase the damage you deal to the target with your next Lightning Bolt, Chain Lightning, or Earth Shock spell by 20% for 12 sec."
+      "desc": "Instantly strike for 100% weapon damage and increase the damage you deal to the target with your next Lightning Bolt, Chain Lightning, or Earth Shock spell by 20% for 12 sec."
      }
     ],
     "Strength of Earth Totem": [
@@ -31639,7 +31643,7 @@
       "cost": "90",
       "power": "Mana",
       "icon": "spell_nature_cyclone",
-      "desc": "Imbue the Shaman's weapon with wind. Each hit has a 20% chance of granting you 2 extra attacks with 46 extra melee attack power. When applied to main hand, disables any benefit you personally receive from Windfury Totem. Lasts for 60 minutes."
+      "desc": "Imbue the Shaman's weapon with wind. Each hit has a 20% chance of granting you 2 extra attacks with 46 extra melee attack power. Lasts for 60 minutes."
      },
      {
       "id": 8235,
@@ -31649,7 +31653,7 @@
       "cost": "115",
       "power": "Mana",
       "icon": "spell_nature_cyclone",
-      "desc": "Imbue the Shaman's weapon with wind. Each hit has a 20% chance of granting you 2 extra attacks with 119 extra melee attack power. When appied to main hand, disables any benefit you personally receive from Windfury Totem. Lasts for 60 minutes."
+      "desc": "Imbue the Shaman's weapon with wind. Each hit has a 20% chance of granting you 2 extra attacks with 119 extra melee attack power. Lasts for 60 minutes."
      },
      {
       "id": 10486,
@@ -31659,7 +31663,7 @@
       "cost": "140",
       "power": "Mana",
       "icon": "spell_nature_cyclone",
-      "desc": "Imbue the Shaman's weapon with wind. Each hit has a 20% chance of granting you 2 extra attacks with 249 extra melee attack power. When applied to main hand, disables any benefit you personally receive from Windfury Totem. Lasts for 60 minutes."
+      "desc": "Imbue the Shaman's weapon with wind. Each hit has a 20% chance of granting you 2 extra attacks with 249 extra melee attack power. Lasts for 60 minutes."
      },
      {
       "id": 16362,
@@ -31669,7 +31673,7 @@
       "cost": "165",
       "power": "Mana",
       "icon": "spell_nature_cyclone",
-      "desc": "Imbue the Shaman's weapon with wind. Each hit has a 20% chance of granting you 2 extra attacks with 333 extra melee attack power. When applied to main hand, disables any benefit you personally receive from Windfury Totem. Lasts for 60 minutes."
+      "desc": "Imbue the Shaman's weapon with wind. Each hit has a 20% chance of granting you 2 extra attacks with 333 extra melee attack power. Lasts for 60 minutes."
      }
     ],
     "Windwall Totem": [
@@ -32494,9 +32498,9 @@
      "spell": 17804,
      "icon": "spell_shadow_lifedrain02",
      "ranks": [
-      "Increases the damage done or health drained by your Drain Life, Drain Soul, and Wrack spells by 4% per each of your other Affliction effects active on the target, up to a maximum increase of 12%.",
-      "Increases the damage done or health drained by your Drain Life, Drain Soul, and Wrack spells by 8% per each of your other Affliction effects active on the target, up to a maximum increase of 24%.",
-      "Increases the damage done or health drained by your Drain Life, Drain Soul, and Wrack spells by 12% per each of your other Affliction effects active on the target, up to a maximum increase of 36%."
+      "Increases the damage done or health drained by your Drain Life, Drain Soul, and Wrack spells by 4% per each of your Corruption, Siphon Life, and Bane of Agony effects active on the target, up to a maximum increase of 12%.",
+      "Increases the damage done or health drained by your Drain Life, Drain Soul, and Wrack spells by 8% per each of your Corruption, Siphon Life, and Bane of Agony effects active on the target, up to a maximum increase of 24%.",
+      "Increases the damage done or health drained by your Drain Life, Drain Soul, and Wrack spells by 12% per each of your Corruption, Siphon Life, and Bane of Agony effects active on the target, up to a maximum increase of 36%."
      ],
      "node": 105911,
      "prereq": []
@@ -32546,7 +32550,7 @@
      "spell": 1316697,
      "icon": "ability_deathknight_hemorrhagicfever",
      "ranks": [
-      "Tears the target apart from within, inflicting 36 Shadow damage every 1 sec and increasing the damage they take from your other Shadow damage over time effects by 10% for 6 sec."
+      "Tears the target apart from within for 6 sec, inflicting 25.2 Shadow damage every 1 sec. While channeling, your Siphon Life, Corruption, and Bane of Agony effects on the target deal their periodic damage 100% faster."
      ],
      "node": 105909,
      "prereq": [
@@ -32707,7 +32711,6 @@
       "cost": "5%",
       "power": "Mana",
       "icon": "ability_warlock_baneofhavoc",
-      "offgcd": true,
       "desc": "Afflicts the target for 5 min, causing 15% of all damage done by the Warlock to other targets to also be dealt to the cursed target. Bane of Havoc is limited to 1 target, and only one Bane per Warlock can be active on any one target."
      }
     ],
@@ -32936,7 +32939,7 @@
       "cost": "95",
       "power": "Mana",
       "icon": "inv_stone_04",
-      "desc": "Creates a Minor Healthstone that can be used to instantly restore 120 health. Conjured items disappear if logged out for more than 15 minutes."
+      "desc": "Creates a Minor Healthstone that can be used to instantly restore 150 health. Conjured items disappear if logged out for more than 15 minutes."
      },
      {
       "id": 6202,
@@ -32946,7 +32949,7 @@
       "cost": "240",
       "power": "Mana",
       "icon": "inv_stone_04",
-      "desc": "Creates a Lesser Healthstone that can be used to instantly restore 300 health. Conjured items disappear if logged out for more than 15 minutes."
+      "desc": "Creates a Lesser Healthstone that can be used to instantly restore 375 health. Conjured items disappear if logged out for more than 15 minutes."
      },
      {
       "id": 5699,
@@ -32956,7 +32959,7 @@
       "cost": "475",
       "power": "Mana",
       "icon": "inv_stone_04",
-      "desc": "Creates a Healthstone that can be used to instantly restore 600 health. Conjured items disappear if logged out for more than 15 minutes."
+      "desc": "Creates a Healthstone that can be used to instantly restore 750 health. Conjured items disappear if logged out for more than 15 minutes."
      },
      {
       "id": 11729,
@@ -32966,7 +32969,7 @@
       "cost": "750",
       "power": "Mana",
       "icon": "inv_stone_04",
-      "desc": "Creates a Greater Healthstone that can be used to instantly restore 960 health. Conjured items disappear if logged out for more than 15 minutes."
+      "desc": "Creates a Greater Healthstone that can be used to instantly restore 1200 health. Conjured items disappear if logged out for more than 15 minutes."
      },
      {
       "id": 11730,
@@ -32976,7 +32979,7 @@
       "cost": "1120",
       "power": "Mana",
       "icon": "inv_stone_04",
-      "desc": "Creates a Major Healthstone that can be used to instantly restore 1440 health. Conjured items disappear if logged out for more than 15 minutes."
+      "desc": "Creates a Major Healthstone that can be used to instantly restore 1800 health. Conjured items disappear if logged out for more than 15 minutes."
      }
     ],
     "Create Soulstone": [
@@ -33438,7 +33441,7 @@
       "cost": "55",
       "power": "Mana",
       "icon": "spell_shadow_lifedrain02",
-      "desc": "Transfers 10 health every 1 second from the target to the caster. Lasts 5 sec."
+      "desc": "Transfers 12 health every 1 second from the target to the caster. Lasts 5 sec."
      },
      {
       "id": 699,
@@ -33448,7 +33451,7 @@
       "cost": "85",
       "power": "Mana",
       "icon": "spell_shadow_lifedrain02",
-      "desc": "Transfers 14 health every 1 second from the target to the caster. Lasts 5 sec."
+      "desc": "Transfers 17 health every 1 second from the target to the caster. Lasts 5 sec."
      },
      {
       "id": 709,
@@ -33458,7 +33461,7 @@
       "cost": "135",
       "power": "Mana",
       "icon": "spell_shadow_lifedrain02",
-      "desc": "Transfers 22 health every 1 second from the target to the caster. Lasts 5 sec."
+      "desc": "Transfers 26 health every 1 second from the target to the caster. Lasts 5 sec."
      },
      {
       "id": 7651,
@@ -33468,7 +33471,7 @@
       "cost": "185",
       "power": "Mana",
       "icon": "spell_shadow_lifedrain02",
-      "desc": "Transfers 28 health every 1 second from the target to the caster. Lasts 5 sec."
+      "desc": "Transfers 34 health every 1 second from the target to the caster. Lasts 5 sec."
      },
      {
       "id": 11699,
@@ -33478,7 +33481,7 @@
       "cost": "240",
       "power": "Mana",
       "icon": "spell_shadow_lifedrain02",
-      "desc": "Transfers 39 health every 1 second from the target to the caster. Lasts 5 sec."
+      "desc": "Transfers 43 health every 1 second from the target to the caster. Lasts 5 sec."
      },
      {
       "id": 11700,
@@ -33695,7 +33698,7 @@
       "cost": "11",
       "power": "-2",
       "icon": "spell_shadow_lifedrain",
-      "desc": "Gives 12 health to the caster's pet every second for 10 sec as long as the caster channels. Generates reduced threat."
+      "desc": "Gives 15 health to the caster's pet every second for 10 sec as long as the caster channels. Generates reduced threat."
      },
      {
       "id": 3698,
@@ -33705,7 +33708,7 @@
       "cost": "15",
       "power": "-2",
       "icon": "spell_shadow_lifedrain",
-      "desc": "Gives 24 health to the caster's pet every second for 10 sec as long as the caster channels. Generates reduced threat."
+      "desc": "Gives 30 health to the caster's pet every second for 10 sec as long as the caster channels. Generates reduced threat."
      },
      {
       "id": 3699,
@@ -33715,7 +33718,7 @@
       "cost": "24",
       "power": "-2",
       "icon": "spell_shadow_lifedrain",
-      "desc": "Gives 43 health to the caster's pet every second for 10 sec as long as the caster channels. Generates reduced threat."
+      "desc": "Gives 54 health to the caster's pet every second for 10 sec as long as the caster channels. Generates reduced threat."
      },
      {
       "id": 3700,
@@ -33725,7 +33728,7 @@
       "cost": "39",
       "power": "-2",
       "icon": "spell_shadow_lifedrain",
-      "desc": "Gives 64 health to the caster's pet every second for 10 sec as long as the caster channels. Generates reduced threat."
+      "desc": "Gives 80 health to the caster's pet every second for 10 sec as long as the caster channels. Generates reduced threat."
      },
      {
       "id": 11693,
@@ -33735,7 +33738,7 @@
       "cost": "45",
       "power": "-2",
       "icon": "spell_shadow_lifedrain",
-      "desc": "Gives 89 health to the caster's pet every second for 10 sec as long as the caster channels. Generates reduced threat."
+      "desc": "Gives 111 health to the caster's pet every second for 10 sec as long as the caster channels. Generates reduced threat."
      },
      {
       "id": 11694,
@@ -33745,7 +33748,7 @@
       "cost": "62",
       "power": "-2",
       "icon": "spell_shadow_lifedrain",
-      "desc": "Gives 119 health to the caster's pet every second for 10 sec as long as the caster channels. Generates reduced threat."
+      "desc": "Gives 149 health to the caster's pet every second for 10 sec as long as the caster channels. Generates reduced threat."
      },
      {
       "id": 11695,
@@ -33755,7 +33758,7 @@
       "cost": "79",
       "power": "-2",
       "icon": "spell_shadow_lifedrain",
-      "desc": "Gives 153 health to the caster's pet every second for 10 sec as long as the caster channels. Generates reduced threat."
+      "desc": "Gives 191.25 health to the caster's pet every second for 10 sec as long as the caster channels. Generates reduced threat."
      }
     ],
     "Hellfire": [
@@ -34282,7 +34285,7 @@
       "level": 6,
       "line": "Affliction",
       "icon": "spell_shadow_burningspirit",
-      "desc": "Converts {(20+20PI*1)*(1+0/100)} Health into {(20+20PI*1)*(1+0/100)} Mana for you. Spirit increases the amount converted."
+      "desc": "Converts {20+20PI*1} Health into {(20+20PI*1)*(1+0/100)} Mana for you. Spirit increases the amount converted."
      },
      {
       "id": 1455,
@@ -34290,7 +34293,7 @@
       "level": 16,
       "line": "Affliction",
       "icon": "spell_shadow_burningspirit",
-      "desc": "Converts {(65+65PI*1)*(1+0/100)} Health into {(65+65PI*1)*(1+0/100)} Mana for you. Spirit increases the amount converted."
+      "desc": "Converts {65+65PI*1} Health into {(65+65PI*1)*(1+0/100)} Mana for you. Spirit increases the amount converted."
      },
      {
       "id": 1456,
@@ -34298,7 +34301,7 @@
       "level": 26,
       "line": "Affliction",
       "icon": "spell_shadow_burningspirit",
-      "desc": "Converts {(130+130PI*1)*(1+0/100)} Health into {(130+130PI*1)*(1+0/100)} Mana for you. Spirit increases the amount converted."
+      "desc": "Converts {130+130PI*1} Health into {(130+130PI*1)*(1+0/100)} Mana for you. Spirit increases the amount converted."
      },
      {
       "id": 11687,
@@ -34306,7 +34309,7 @@
       "level": 36,
       "line": "Affliction",
       "icon": "spell_shadow_burningspirit",
-      "desc": "Converts {(210+210PI*1)*(1+0/100)} Health into {(210+210PI*1)*(1+0/100)} Mana for you. Spirit increases the amount converted."
+      "desc": "Converts {210+210PI*1} Health into {(210+210PI*1)*(1+0/100)} Mana for you. Spirit increases the amount converted."
      },
      {
       "id": 11688,
@@ -34314,7 +34317,7 @@
       "level": 46,
       "line": "Affliction",
       "icon": "spell_shadow_burningspirit",
-      "desc": "Converts {(300+300PI*1)*(1+0/100)} Health into {(300+300PI*1)*(1+0/100)} Mana for you. Spirit increases the amount converted."
+      "desc": "Converts {300+300PI*1} Health into {(300+300PI*1)*(1+0/100)} Mana for you. Spirit increases the amount converted."
      },
      {
       "id": 11689,
@@ -34322,7 +34325,7 @@
       "level": 56,
       "line": "Affliction",
       "icon": "spell_shadow_burningspirit",
-      "desc": "Converts {(420+420PI*1)*(1+0/100)} Health into {(420+420PI*1)*(1+0/100)} Mana for you. Spirit increases the amount converted."
+      "desc": "Converts {420+420PI*1} Health into {(420+420PI*1)*(1+0/100)} Mana for you. Spirit increases the amount converted."
      }
     ],
     "Master Demonologist": [
@@ -34906,7 +34909,7 @@
       "talent": true,
       "line": "Affliction",
       "icon": "spell_shadow_lifedrain02",
-      "desc": "Increases the damage done or health drained by your Drain Life, Drain Soul, and Wrack spells by 12% per each of your other Affliction effects active on the target, up to a maximum increase of 36%."
+      "desc": "Increases the damage done or health drained by your Drain Life, Drain Soul, and Wrack spells by 12% per each of your Corruption, Siphon Life, and Bane of Agony effects active on the target, up to a maximum increase of 36%."
      }
     ],
     "Subjugate Demon": [
@@ -35045,7 +35048,7 @@
       "cost": "200",
       "power": "Mana",
       "icon": "ability_deathknight_hemorrhagicfever",
-      "desc": "Tears the target apart from within, inflicting 36 Shadow damage every 1 sec and increasing the damage they take from your other Shadow damage over time effects by 10% for 6 sec."
+      "desc": "Tears the target apart from within for 6 sec, inflicting 25.2 Shadow damage every 1 sec. While channeling, your Siphon Life, Corruption, and Bane of Agony effects on the target deal their periodic damage 100% faster."
      }
     ]
    },
@@ -35243,49 +35246,49 @@
       "rank": 1,
       "level": 1,
       "pet": "Imp",
-      "desc": "Deals 4.4 to 4.4 Fire damage to a target."
+      "desc": "Deals 6 to 6 Fire damage to a target."
      },
      {
       "id": 7799,
       "rank": 2,
       "level": 8,
       "pet": "Imp",
-      "desc": "Deals 7.7 to 7.7 Fire damage to a target."
+      "desc": "Deals 12 to 12 Fire damage to a target."
      },
      {
       "id": 7800,
       "rank": 3,
       "level": 18,
       "pet": "Imp",
-      "desc": "Deals 13.2 to 13.2 Fire damage to a target."
+      "desc": "Deals 16 to 16 Fire damage to a target."
      },
      {
       "id": 7801,
       "rank": 4,
       "level": 28,
       "pet": "Imp",
-      "desc": "Deals 18.7 to 18.7 Fire damage to a target."
+      "desc": "Deals 19 to 19 Fire damage to a target."
      },
      {
       "id": 7802,
       "rank": 5,
       "level": 38,
       "pet": "Imp",
-      "desc": "Deals 27.5 to 27.5 Fire damage to a target."
+      "desc": "Deals 27 to 27 Fire damage to a target."
      },
      {
       "id": 11762,
       "rank": 6,
       "level": 48,
       "pet": "Imp",
-      "desc": "Deals 38.5 to 38.5 Fire damage to a target."
+      "desc": "Deals 38 to 38 Fire damage to a target."
      },
      {
       "id": 11763,
       "rank": 7,
       "level": 58,
       "pet": "Imp",
-      "desc": "Deals 48.4 to 48.4 Fire damage to a target."
+      "desc": "Deals 48 to 48 Fire damage to a target."
      }
     ],
     "Lash of Pain": [
@@ -35294,14 +35297,14 @@
       "rank": 1,
       "level": 20,
       "pet": "Succubus",
-      "desc": "An instant attack that lashes the target, causing 17.6 Shadow damage."
+      "desc": "An instant attack that lashes the target, causing 17 Shadow damage."
      },
      {
       "id": 7815,
       "rank": 2,
       "level": 28,
       "pet": "Succubus",
-      "desc": "An instant attack that lashes the target, causing 24.2 Shadow damage."
+      "desc": "An instant attack that lashes the target, causing 24 Shadow damage."
      },
      {
       "id": 7816,
@@ -35315,14 +35318,14 @@
       "rank": 4,
       "level": 44,
       "pet": "Succubus",
-      "desc": "An instant attack that lashes the target, causing 39.6 Shadow damage."
+      "desc": "An instant attack that lashes the target, causing 39 Shadow damage."
      },
      {
       "id": 11779,
       "rank": 5,
       "level": 52,
       "pet": "Succubus",
-      "desc": "An instant attack that lashes the target, causing 47.3 Shadow damage."
+      "desc": "An instant attack that lashes the target, causing 47 Shadow damage."
      },
      {
       "id": 11780,
@@ -35829,11 +35832,11 @@
      "spell": 16538,
      "icon": "inv_shield_04",
      "ranks": [
-      "Increases all damage you deal by 2% while a shield is equipped.",
-      "Increases all damage you deal by 4% while a shield is equipped.",
-      "Increases all damage you deal by 6% while a shield is equipped.",
-      "Increases all damage you deal by 8% while a shield is equipped.",
-      "Increases all damage you deal by 10% while a shield is equipped."
+      "Increases all Physical damage you deal by 2% while a shield is equipped.",
+      "Increases all Physical damage you deal by 4% while a shield is equipped.",
+      "Increases all Physical damage you deal by 6% while a shield is equipped.",
+      "Increases all Physical damage you deal by 8% while a shield is equipped.",
+      "Increases all Physical damage you deal by 10% while a shield is equipped."
      ],
      "node": 105962,
      "prereq": []
@@ -36028,11 +36031,11 @@
      "spell": 12317,
      "icon": "spell_shadow_unholyfrenzy",
      "ranks": [
-      "Gives you a 30% chance to deal 2% increased Physical damage for 12 sec after being the victim of any damaging attack.",
-      "Gives you a 30% chance to deal 4% increased Physical damage for 12 sec after being the victim of any damaging attack.",
-      "Gives you a 30% chance to deal 6% increased Physical damage for 12 sec after being the victim of any damaging attack.",
-      "Gives you a 30% chance to deal 8% increased Physical damage for 12 sec after being the victim of any damaging attack.",
-      "Gives you a 30% chance to deal 10% increased Physical damage for 12 sec after being the victim of any damaging attack."
+      "Gives you a 30% chance to deal 2% increased Physical damage after being the victim of any damaging attack, and a 100% chance to deal 5% increased Physical damage after being the victim of a Critical Strike. Lasts 12 sec.",
+      "Gives you a 30% chance to deal 4% increased Physical damage after being the victim of any damaging attack, and a 100% chance to deal 10% increased Physical damage after being the victim of a Critical Strike. Lasts 12 sec.",
+      "Gives you a 30% chance to deal 6% increased Physical damage after being the victim of any damaging attack, and a 100% chance to deal 15% increased Physical damage after being the victim of a Critical Strike. Lasts 12 sec.",
+      "Gives you a 30% chance to deal 8% increased Physical damage after being the victim of any damaging attack, and a 100% chance to deal 20% increased Physical damage after being the victim of a Critical Strike. Lasts 12 sec.",
+      "Gives you a 30% chance to deal 10% increased Physical damage after being the victim of any damaging attack, and a 100% chance to deal 25% increased Physical damage after being the victim of a Critical Strike. Lasts 12 sec."
      ],
      "node": 105931,
      "prereq": []
@@ -36401,15 +36404,13 @@
      "tab": "Protection",
      "row": 1,
      "col": 3,
-     "max": 5,
+     "max": 3,
      "req": 0,
      "spell": 12962,
      "icon": "spell_magic_magearmor",
      "ranks": [
-      "Reduces the duration of Stun and Fear effects inflicted on you by 3%.",
-      "Reduces the duration of Stun and Fear effects inflicted on you by 6%.",
-      "Reduces the duration of Stun and Fear effects inflicted on you by 9%.",
-      "Reduces the duration of Stun and Fear effects inflicted on you by 12%.",
+      "Reduces the duration of Stun and Fear effects inflicted on you by 5%.",
+      "Reduces the duration of Stun and Fear effects inflicted on you by 10%.",
       "Reduces the duration of Stun and Fear effects inflicted on you by 15%."
      ],
      "node": 113570,
@@ -36473,7 +36474,7 @@
      "spell": 12294,
      "icon": "ability_warrior_savageblow",
      "ranks": [
-      "A vicious strike that deals weapon damage plus 85 and wounds the target, reducing the effectiveness of any healing by 50% for 10 sec."
+      "A vicious strike that deals 150% weapon damage plus 85 and wounds the target, reducing the effectiveness of any healing by 50% for 10 sec."
      ],
      "node": 105941,
      "prereq": [
@@ -36551,7 +36552,7 @@
      "spell": 1310222,
      "icon": "inv_spear_01",
      "ranks": [
-      "A brutal attack that deals 75% weapon damage. Deals an additional 75% weapon damage against Giants, Dragonkin, and mounted targets. Mounted targets are dismounted."
+      "A brutal attack that generates 15 Rage and deals 75% weapon damage. Deals an additional 75% weapon damage against Giants, Dragonkin, mounted targets, and targets with an active Physical damage Absorb effect. Mounted targets are dismounted."
      ],
      "node": 105949,
      "prereq": []
@@ -36668,7 +36669,7 @@
       "talent": true,
       "line": "Protection",
       "icon": "inv_shield_04",
-      "desc": "Increases all damage you deal by 10% while a shield is equipped."
+      "desc": "Increases all Physical damage you deal by 10% while a shield is equipped."
      }
     ],
     "Battle Shout": [
@@ -37208,7 +37209,7 @@
       "talent": true,
       "line": "Fury",
       "icon": "spell_shadow_unholyfrenzy",
-      "desc": "Gives you a 30% chance to deal 0% increased Physical damage for 12 sec after being the victim of any damaging attack."
+      "desc": "Gives you a 30% chance to deal 0% increased Physical damage after being the victim of any damaging attack, and a 100% chance to deal 0% increased Physical damage after being the victim of a Critical Strike. Lasts 12 sec."
      }
     ],
     "Execute": [
@@ -38023,7 +38024,7 @@
       "power": "Rage",
       "cooldown": "6 sec",
       "icon": "ability_warrior_savageblow",
-      "desc": "A vicious strike that deals weapon damage plus 85 and wounds the target, reducing the effectiveness of any healing by 50% for 10 sec.",
+      "desc": "A vicious strike that deals 150% weapon damage plus 85 and wounds the target, reducing the effectiveness of any healing by 50% for 10 sec.",
       "shares_cooldown": [
        "Bloodthirst",
        "Shield Slam"
@@ -38038,7 +38039,7 @@
       "power": "Rage",
       "cooldown": "6 sec",
       "icon": "ability_warrior_savageblow",
-      "desc": "A vicious strike that deals weapon damage plus 110 and wounds the target, reducing the effectiveness of any healing by 50% for 10 sec.",
+      "desc": "A vicious strike that deals 150% weapon damage plus 110 and wounds the target, reducing the effectiveness of any healing by 50% for 10 sec.",
       "shares_cooldown": [
        "Bloodthirst",
        "Shield Slam"
@@ -38053,7 +38054,7 @@
       "power": "Rage",
       "cooldown": "6 sec",
       "icon": "ability_warrior_savageblow",
-      "desc": "A vicious strike that deals weapon damage plus 135 and wounds the target, reducing the effectiveness of any healing by 50% for 10 sec.",
+      "desc": "A vicious strike that deals 150% weapon damage plus 135 and wounds the target, reducing the effectiveness of any healing by 50% for 10 sec.",
       "shares_cooldown": [
        "Bloodthirst",
        "Shield Slam"
@@ -38068,7 +38069,7 @@
       "power": "Rage",
       "cooldown": "6 sec",
       "icon": "ability_warrior_savageblow",
-      "desc": "A vicious strike that deals weapon damage plus 160 and wounds the target, reducing the effectiveness of any healing by 50% for 10 sec.",
+      "desc": "A vicious strike that deals 150% weapon damage plus 160 and wounds the target, reducing the effectiveness of any healing by 50% for 10 sec.",
       "shares_cooldown": [
        "Bloodthirst",
        "Shield Slam"
@@ -38665,14 +38666,12 @@
       "level": 1,
       "talent": true,
       "line": "Arms",
-      "cost": "15",
-      "power": "Rage",
-      "cooldown": "20 sec",
+      "cooldown": "15 sec",
       "icon": "inv_spear_01",
       "stances": [
        "Battle Stance"
       ],
-      "desc": "A brutal attack that deals 75% weapon damage. Deals an additional 75% weapon damage against Giants, Dragonkin, and mounted targets. Mounted targets are dismounted."
+      "desc": "A brutal attack that generates 15 Rage and deals 75% weapon damage. Deals an additional 75% weapon damage against Giants, Dragonkin, mounted targets, and targets with an active Physical damage Absorb effect. Mounted targets are dismounted."
      }
     ],
     "Sunder Armor": [
@@ -38921,7 +38920,6 @@
       "level": 1,
       "line": "Arms",
       "icon": "inv_sword_27",
-      "offgcd": true,
       "desc": "Gives you a 0% chance to get an extra attack on the same target after dealing damage with your Sword."
      },
      {
@@ -38930,7 +38928,6 @@
       "level": 1,
       "line": "Arms",
       "icon": "inv_mace_01",
-      "offgcd": true,
       "desc": "Your attacks with Maces and Staves ignore 15% of your target's armor."
      },
      {
@@ -38939,7 +38936,6 @@
       "level": 1,
       "line": "Arms",
       "icon": "inv_axe_06",
-      "offgcd": true,
       "desc": "Increases your chance to get a critical strike with Axes and Polearms by 1%."
      }
     ],
@@ -123885,11 +123881,14 @@
    94843,
    94857,
    94858,
+   94859,
    94861,
+   94862,
    94863,
    94864,
    94872,
    94873,
+   94874,
    94877,
    94879,
    94881,
@@ -123910,11 +123909,19 @@
    94898,
    94901,
    94902,
+   94903,
    94907,
    94911,
    94912,
    94913,
    94914,
+   94915,
+   94916,
+   94917,
+   94918,
+   94919,
+   94921,
+   94922,
    94923,
    94924,
    94925,
@@ -123927,6 +123934,7 @@
    94946,
    94947,
    94948,
+   94949,
    94961,
    94962,
    94963,
@@ -123946,29 +123954,54 @@
    94982,
    94983,
    94984,
+   94985,
+   94986,
+   94987,
+   94988,
+   94989,
    94992,
    94997,
    94998,
    94999,
    95006,
+   95013,
+   95014,
+   95015,
+   95016,
+   95017,
+   95018,
+   95019,
+   95020,
    95025,
    95026,
    95027,
    95032,
    95033,
    95034,
+   95035,
    95036,
    95041,
+   95055,
    95056,
+   95057,
+   95058,
    95059,
+   95060,
    95062,
    95063,
    95064,
    95065,
    95066,
+   95073,
+   95087,
    95107,
    95108,
+   95109,
    95111,
+   95112,
+   95115,
+   95116,
+   95117,
    95118,
    95119,
    95120,
@@ -123980,23 +124013,34 @@
    95126,
    95140,
    95141,
+   95142,
    95143,
    95144,
+   95145,
    95147,
    95148,
+   95153,
    95156,
+   95157,
+   95159,
+   95160,
    95161,
    95162,
    95163,
    95165,
+   95179,
    95181,
    95183,
    95184,
+   95185,
+   95186,
+   95188,
    95189,
    95194,
    95195,
    95196,
    95198,
+   95202,
    95204,
    95212,
    95213,
@@ -124005,9 +124049,14 @@
    95217,
    95218,
    95219,
+   95246,
    95248,
+   95249,
    95250,
    95254,
+   95256,
+   95257,
+   95258,
    95260,
    95261,
    95262,
@@ -124025,6 +124074,8 @@
    95295,
    95296,
    95309,
+   95310,
+   95311,
    95312,
    95314,
    95315,
@@ -124035,6 +124086,7 @@
    95320,
    95321,
    95322,
+   95323,
    95325,
    95326,
    95327,
@@ -124042,10 +124094,30 @@
    95329,
    95330,
    95331,
+   95332,
+   95333,
+   95337,
+   95338,
+   95340,
    95349,
    95350,
    95351,
+   95354,
+   95356,
+   95357,
+   95358,
+   95359,
+   95360,
+   95361,
    95365,
+   95366,
+   95367,
+   95368,
+   95369,
+   95370,
+   95371,
+   95374,
+   95376,
    95377,
    95378,
    95379,
@@ -124053,6 +124125,8 @@
    95383,
    95384,
    95385,
+   95386,
+   95390,
    95417,
    95418,
    95419,
@@ -124062,6 +124136,7 @@
    95426,
    95427,
    95428,
+   95430,
    95431,
    95432,
    95433,
@@ -124544,6 +124619,7 @@
    97264,
    97265,
    97266,
+   97267,
    97268,
    97269,
    97270,
@@ -124929,7 +125005,16 @@
    99582,
    99600,
    99602,
-   99670
+   99670,
+   100246,
+   100360,
+   100361,
+   100362,
+   100363,
+   100486,
+   100487,
+   100488,
+   100489
   ],
   "maps": {
    "947": {
@@ -127062,6 +127147,10 @@
      [
       3070,
       "Lord Valthalak"
+     ],
+     [
+      3761,
+      "Mor Grayhoof"
      ]
     ]
    },
@@ -127083,6 +127172,10 @@
      [
       230,
       "Ring of Law"
+     ],
+     [
+      3758,
+      "Theldren"
      ],
      [
       231,
@@ -127297,6 +127390,10 @@
      [
       2800,
       "Stonespine"
+     ],
+     [
+      3760,
+      "Jarien and Sothos"
      ]
     ]
    },
@@ -127380,6 +127477,10 @@
      [
       346,
       "Alzzin the Wildshaper"
+     ],
+     [
+      3759,
+      "Isalien"
      ],
      [
       350,
@@ -127812,6 +127913,15 @@
      [
       3451,
       "Overseer Mugg"
+     ]
+    ]
+   },
+   "3049": {
+    "name": "Archimonde's Fall",
+    "encounters": [
+     [
+      3462,
+      "Archimonde's Fall"
      ]
     ]
    },
