@@ -2483,6 +2483,7 @@ local function makePopup()
   h:Hide()
   A.cardChrome(h)
   h.label = h:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  h.label.codexHead = 12
   h.label:SetPoint("TOPLEFT", 12, -9)
   h.label:SetWidth(196)
   h.label:SetJustifyH("LEFT")

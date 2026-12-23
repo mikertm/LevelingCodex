@@ -24,17 +24,23 @@ local nodes, byName     -- your faction's flight points
 local pointing          -- Quests > Nearest flight master: the flight point the arrow leads to
 local cache = {}
 
+Q.DRUID_FLIERS = { [62] = true, [63] = true } -- Nighthaven to Rut'theran Village / Thunder Bluff
+
 local function load()
   if nodes then return end
   nodes, byName = {}, {}
   local faction = try(UnitFactionGroup, "player")
   local letter = faction == "Alliance" and "A" or faction == "Horde" and "H"
   if not letter then nodes = nil; return end
+  local druid = select(2, try(UnitClass, "player")) == "DRUID"
   for id, d in pairs(ns.questFlightNodes or {}) do
     local world = ns.questWorld and ns.questWorld[d[3]]
     -- A flight point no flight path links (Powderfuse Port in the Riverglades) has no flight master in game.
-    if d[2]:find(letter, 1, true) and world and type(d[6]) == "table" and #d[6] > 0 then
-      local node = { id = id, name = d[1], map = d[3], x = d[4], y = d[5], links = d[6], continent = world[1],
+    -- The druids' own fliers in Nighthaven only take druids, and only home: for a druid they start a
+    -- flight there (`only`), and nobody flies to them, learns them or changes there.
+    local only = Q.DRUID_FLIERS[id]
+    if d[2]:find(letter, 1, true) and (not only or druid) and world and type(d[6]) == "table" and #d[6] > 0 then
+      local node = { id = id, name = d[1], map = d[3], x = d[4], y = d[5], links = d[6], continent = world[1], only = only,
         wx = world[2] - d[5] / 100 * world[4], wy = world[3] - d[4] / 100 * world[5] }
       nodes[id], byName[node.name] = node, node
     end
@@ -67,7 +73,7 @@ function Q.flightsMissingFrom(seen)
   if not here then return list end
   for id, n in pairs(nodes) do
     -- left out, or DISTANT right beside a flight it offers (a flight path you had there would be REACHABLE)
-    if n.continent == here.continent and not open[n.name] and (seen[n.name] == nil or seen[n.name] == "DISTANT") then
+    if n.continent == here.continent and not n.only and not open[n.name] and (seen[n.name] == nil or seen[n.name] == "DISTANT") then
       for nid in pairs(neighbours(id)) do
         if open[nodes[nid].name] then list[#list + 1] = n.name; break end
       end
@@ -98,7 +104,7 @@ function Q.flightNodeNear(map, x, y, reach)
   if not nodes or not c then return end
   local best, bestYards
   for _, n in pairs(nodes) do
-    if n.continent == c then
+    if n.continent == c and not n.only then
       local d = dist(px, py, n.wx, n.wy)
       if d <= reach and (not best or d < bestYards) then best, bestYards = n, d end
     end
@@ -155,6 +161,7 @@ local function walkSpeed()
   if run == nil or (issecretvalue and issecretvalue(run)) or type(run) ~= "number" then return WALK end
   return math.max(WALK, run)
 end
+Q.walkSpeed = walkSpeed
 
 -- A flight's length: the time you took last time, else the distance at flight speed.
 local function flightSeconds(from, to)
@@ -164,12 +171,44 @@ local function flightSeconds(from, to)
   return dist(from.wx, from.wy, to.wx, to.wy) / FLY + OVERHEAD
 end
 
--- Can you fly from one flight point to another? What its flight map said when you opened it there,
--- else a path through flight points you have.
+-- A flight path learned after a flight map was opened isn't on what that map said: the flight is
+-- open when one learned since links to that flight master (or to a flight it offered) and the flight
+-- points you have lead on from there.
+local function openedSince(from, to, seen)
+  local at = Q.flightMapAt(from.name)
+  if not at then return false end
+  local queue, done, head = {}, { [from.id] = true }, 1
+  for id, n in pairs(nodes) do
+    if Q.knownFlight(n.name) and (Q.flightLearnedAt(n.name) or 0) > at then
+      for nid in pairs(neighbours(id)) do
+        if nid == from.id or seen[nodes[nid].name] == "REACHABLE" then
+          queue[#queue + 1], done[id] = n, true
+          break
+        end
+      end
+    end
+  end
+  while queue[head] do
+    local n = queue[head]
+    head = head + 1
+    if n == to then return true end
+    for nid in pairs(neighbours(n.id)) do
+      if not done[nid] and Q.knownFlight(nodes[nid].name) then
+        done[nid] = true
+        queue[#queue + 1] = nodes[nid]
+      end
+    end
+  end
+  return false
+end
+
+-- Can you fly from one flight point to another? What its flight map said when you opened it there
+-- (and what you learned since), else a path through flight points you have.
 local function reachable(from, to)
-  if from == to then return false end
+  if from == to or to.only then return false end
+  if from.only then return from.links[1] == to.id end
   local seen = Q.flightMapFrom(from.name)
-  if seen then return seen[to.name] == "REACHABLE" end
+  if seen then return seen[to.name] == "REACHABLE" or openedSince(from, to, seen) end
   local queue, done, head = { from }, { [from.id] = true }, 1
   while queue[head] do
     local n = queue[head]
@@ -184,6 +223,12 @@ local function reachable(from, to)
     end
   end
   return false
+end
+
+function Q.flightOpen(from, to)
+  load()
+  local a, b = byName and byName[from], byName and byName[to]
+  return a ~= nil and b ~= nil and reachable(a, b)
 end
 
 -- We know which flight paths you have on a continent once you opened a flight map there (it shows
@@ -254,7 +299,7 @@ local function learnOnTheWay(target, map, x, y)
   local direct = dist(px, py, tx, ty)
   local best, bestExtra
   for _, n in pairs(nodes) do
-    if n.continent == c and not Q.knownFlight(n.name) then
+    if n.continent == c and not n.only and not Q.knownFlight(n.name) then
       local toNode = dist(px, py, n.wx, n.wy)
       local extra = toNode + dist(n.wx, n.wy, tx, ty) - direct
       local zone = n.map == map and n.map == target.map
@@ -274,7 +319,7 @@ neighbours = function(id)
     adjacent = {}
     for nid, n in pairs(nodes) do
       adjacent[nid] = adjacent[nid] or {}
-      for _, l in ipairs(n.links) do
+      for _, l in ipairs(n.only and {} or n.links) do
         if nodes[l] then
           adjacent[nid][l] = true
           adjacent[l] = adjacent[l] or {}
@@ -416,6 +461,24 @@ local function leg(node, to)
   return { map = node.map, x = node.x, y = node.y, leg = true, type = "goto", flight = node.name, to = to }
 end
 
+-- Quests > Nearest flight master: the way there, before anything else the arrow would say (a
+-- Hearthstone, a boat). Over once you're on another continent.
+function Q.pointedLeg(map)
+  if not pointing then return end
+  local _, x, y = Q.position()
+  if not x then return end
+  if not Q.sameContinent(pointing.map, map) then
+    pointing = nil
+    return
+  end
+  local _, yards = Q.worldVector(pointing, map, x, y)
+  local name = short(pointing.name)
+  if yards and yards <= Q.arrived("leg") then
+    return leg(pointing), (Q.knownFlight(pointing.name) and "Flight master at " or "Learn the flight path at ") .. name
+  end
+  return leg(pointing), "Nearest flight master: " .. name
+end
+
 -- The arrow's way to a step on your continent: nil when walking straight there is best.
 -- Returns a waypoint (`leg = true`: the arrow shows its distance) and the caption.
 function Q.travelLeg(step, map)
@@ -423,14 +486,6 @@ function Q.travelLeg(step, map)
   if not nodes or not step or not step.x then return end
   local _, x, y = Q.position()
   if not x then return end
-  if pointing then
-    local _, yards = Q.worldVector(pointing, map, x, y)
-    local name = short(pointing.name)
-    if yards and yards <= Q.arrived("leg") then
-      return leg(pointing), (Q.knownFlight(pointing.name) and "Flight master at " or "Learn the flight path at ") .. name
-    end
-    return leg(pointing), "Nearest flight master: " .. name
-  end
   if ns.db().noFlightPlans then return end
   local key = table.concat({ step.map, step.x, step.y, map, math.floor(x), math.floor(y), Q.flightVersion(),
     ns.db().noFlightLearn and "noLearn" or "learn" }, ":")
@@ -446,31 +501,48 @@ function Q.travelLeg(step, map)
     local missing = Q.flightUnlearned(step)
     if missing and missing ~= trip.to then onward = ", then ride to " .. short(missing.name) end
     local _, yards = Q.worldVector(trip.origin, map, x, y)
+    local origin = trip.origin.only or Q.knownFlight(trip.origin.name) -- (the druids' flier needs no learning)
     if yards and yards <= Q.arrived("leg") then
-      return leg(trip.origin, trip.to.name), Q.knownFlight(trip.origin.name) and ("Fly to " .. to .. ": talk to the flight master" .. onward)
+      return leg(trip.origin, trip.to.name), origin and ("Fly to " .. to .. ": talk to the flight master" .. onward)
         or ("Learn this flight path, then fly to " .. to .. onward)
     end
     local from = short(trip.origin.name)
-    return leg(trip.origin, trip.to.name), Q.knownFlight(trip.origin.name) and ("Fly to " .. to .. " from " .. from .. onward)
+    return leg(trip.origin, trip.to.name), origin and ("Fly to " .. to .. " from " .. from .. onward)
       or ("Learn the " .. from .. " flight path, then fly to " .. to .. onward)
   end
   if cache.learn then return leg(cache.learn), "Learn the " .. short(cache.learn.name) .. " flight path on the way" end
 end
 
+-- What the arrow leads to now: the side trip (a trainer, a farm) if there is one, else the step.
+local function arrowStep()
+  local errand = ns.questErrand and ns.questErrand()
+  if errand then return errand, true end
+  local row = Q.current()
+  return row and row.step
+end
+
 -- The zone-hub flight the arrow names when no trip is planned ("Fly to Menethil Harbor": the trip
 -- planner measures the walk as a straight line, over mountains too): the hub and the flight.
 local function arrowHub()
-  local row = Q.current()
-  local spot = row and Q.waypoint(row.step)
+  local step = arrowStep()
+  local spot = step and Q.waypoint(step)
   local map = Q.position()
   local origin, flight = Q.hubFlight(spot, map)
   if origin and Q.destination(spot, map) == origin then return origin, flight end
 end
 
+-- The flight master the arrow leads to and the flight to take there ({ map, x, y, flight, to }).
+local function arrowLeg()
+  local step = arrowStep()
+  local spot = step and Q.waypoint(step)
+  local goal = spot and Q.destination(spot, Q.position())
+  if type(goal) == "table" and goal.leg and goal.flight and goal.to then return goal end
+end
+
 -- Standing at the flight master the arrow leads to, the trip's or the zone hub's (travel automation
 -- picks its taxi option).
 function Q.atPlannedFlightMaster()
-  local origin = cache.plan and cache.plan.origin or arrowHub()
+  local origin = arrowLeg() or arrowHub()
   if not origin then return false end
   local _, yards = Q.worldVector(origin, Q.position())
   return yards ~= nil and yards <= Q.arrived() * 2
@@ -480,10 +552,8 @@ end
 -- whose arrow says "Fly to Booty Bay: talk to the flight master, then take the boat" flies to the
 -- dock (the quickest flight measures only to the step, on another continent there).
 local function plannedFlight(seen)
-  local row = Q.current()
-  local spot = row and Q.waypoint(row.step)
-  local goal = spot and Q.destination(spot, Q.position())
-  if not (type(goal) == "table" and goal.leg and goal.flight and goal.to and seen) then return end
+  local goal = arrowLeg()
+  if not (goal and seen) then return end
   local here, reach
   for name, state in pairs(seen) do
     if state == "CURRENT" and Q.plain(name) == Q.plain(goal.flight) then here = true end
@@ -497,8 +567,8 @@ end
 local function quickestFlight(seen)
   load()
   if not nodes or ns.db().noFlightPlans then return end
-  local row = Q.current()
-  local spot = row and Q.waypoint(row.step)
+  local step = arrowStep()
+  local spot = step and Q.waypoint(step)
   local tc, tx, ty = world(spot and spot.map, spot and spot.x, spot and spot.y)
   local here
   for name, state in pairs(seen or {}) do
@@ -520,7 +590,8 @@ end
 -- The flight the guide wants from this flight map, the one the arrow names: the current Fly step's,
 -- else the quickest from here, else the zone hub's when this map can reach it.
 function Q.flightTarget(seen)
-  local fly = Q.flightStep()
+  local _, sideTrip = arrowStep()
+  local fly = not sideTrip and Q.flightStep()
   if fly then
     -- The flight map shows what you can reach from here: when the Fly step's flight isn't on it
     -- (a flight path you don't have, or one past a gap), mark the closest flight instead.
@@ -638,7 +709,7 @@ function ns.pointToFlightMaster()
   local c, px, py = world(map, x, y)
   local best, bestYards
   for _, n in pairs(nodes or {}) do
-    if n.continent == c then
+    if n.continent == c and not n.only then
       local yards = dist(px, py, n.wx, n.wy)
       if not bestYards or yards < bestYards then best, bestYards = n, yards end
     end
@@ -666,6 +737,7 @@ local HEARTHSTONE, HEARTH_SPELL = 6948, 8690
 local CAST = 10          -- seconds to cast the Hearthstone or a teleport
 local LOADING = 12       -- the loading screen
 local BOAT = 150         -- seconds waiting for and riding a boat or a zeppelin
+local BORDER = 1.3       -- a walk to a dock in another zone against its straight line
 local HEARTH_GAIN = 180  -- seconds the Hearthstone must save
 local TELEPORT_GAIN = 60 -- seconds a teleport must save
 local PLANNED_AHEAD = 6  -- the guide's own hearth within this many steps keeps the Hearthstone for it
@@ -773,28 +845,42 @@ do
   end)
 end
 
--- The quickest boat from your continent to the step's: a route road whose dock is on your
--- continent, to a map on the step's, with the way back known (its dock is where you land).
-local function boatPlan(c, px, py, tc, tx, ty)
+-- The quickest boat or zeppelin to the step: a route road whose dock is on your continent, to a map
+-- on the step's (another continent, or a zeppelin along your own), with the way back known (its dock
+-- is where you land). Several entries can name one ship: the one written for your map and the
+-- step's gives the caption.
+local planned = {} -- the last answer: the shortcut and the boat leg ask the same question
+local function boatPlan(c, px, py, tc, tx, ty, playerMap, stepMap, limit)
   local roads = Q.roads and Q.roads()
   if type(roads) ~= "table" then return end
+  local key = table.concat({ px, py, tx, ty, playerMap, stepMap, limit or 0, Q.flightVersion(), walkSpeed() }, ":")
+  if planned.key == key then return planned.best end
   local best
   for to, froms in pairs(roads) do
     local wt = ns.questWorld and ns.questWorld[to]
     if wt and wt[1] == tc then
       for from, road in pairs(froms) do
-        local wp = road.waypoint
+        local wp = Q.isRide(road) and not road.class and not road.special and road.waypoint
         local back = roads[from] and roads[from][to]
         local ap = back and back.waypoint
         local dc, dx, dy = world(wp and wp.map, wp and wp.x, wp and wp.y)
         local ac, ax, ay = world(ap and ap.map, ap and ap.x, ap and ap.y)
-        if dc and dc == c and ac == tc then
-          local seconds = tripSeconds(c, px, py, dx, dy) + BOAT + tripSeconds(tc, ax, ay, tx, ty)
-          if not best or seconds < best.seconds then best = { road = road, dock = wp, seconds = seconds } end
+        -- (at 40 yards a second, quicker than any flight, it still couldn't win: not worth timing)
+        local bar = best and best.seconds + 1 or limit
+        if dc and dc == c and ac == tc
+            and not (bar and (dist(px, py, dx, dy) + dist(ax, ay, tx, ty)) / 40 + BOAT > bar) then
+          local toDock = tripSeconds(c, px, py, dx, dy)
+          -- walked over a zone border: longer than the straight line (mountains, water, the one road)
+          local walked = dist(px, py, dx, dy) / walkSpeed()
+          if wp.map ~= playerMap and toDock >= walked then toDock = walked * BORDER end
+          local seconds = toDock + BOAT + tripSeconds(tc, ax, ay, tx, ty)
+          local order = seconds + (from == playerMap and 0 or 0.2) + (to == stepMap and 0 or 0.1) + from / 1e6 + to / 1e7
+          if not best or order < best.order then best = { road = road, dock = wp, seconds = seconds, order = order } end
         end
       end
     end
   end
+  planned.key, planned.best = key, best
   return best
 end
 
@@ -826,14 +912,15 @@ local function minutes(seconds)
   return m <= 1 and "a minute" or (m .. " min")
 end
 
-local function pickShortcut(step, c, px, py, tc, tx, ty, hearthReady, bind, bindName)
+local function pickShortcut(step, map, c, px, py, tc, tx, ty, hearthReady, bind, bindName)
   local current -- seconds the arrow's own way takes; nil = no known way to the step's continent
   if c == tc then
     if dist(px, py, tx, ty) < MIN_TRIP then return end
     current = tripSeconds(c, px, py, tx, ty)
-  else
-    local boat = boatPlan(c, px, py, tc, tx, ty)
-    current = boat and boat.seconds
+  end
+  if c ~= tc or current * SAVE > BOAT then
+    local boat = boatPlan(c, px, py, tc, tx, ty, map, step.map, current and current * SAVE)
+    if boat and (not current or boat.seconds < current * SAVE) then current = boat.seconds end
   end
   local options = {}
   if hearthReady and bind and not routeHearthSoon() then
@@ -895,7 +982,7 @@ function Q.shortcut(step, map)
     tostring(hearthReady), tostring(bindName), bind and (bind.map .. ":" .. bind.x .. ":" .. bind.y) or "" }, ":")
   if shortcutCache.key ~= key then
     shortcutCache.key = key
-    shortcutCache.pick = pickShortcut(step, c, px, py, tc, tx, ty, hearthReady, bind, bindName)
+    shortcutCache.pick = pickShortcut(step, map, c, px, py, tc, tx, ty, hearthReady, bind, bindName)
   end
   local pick = shortcutCache.pick
   choose(pick)
@@ -907,8 +994,9 @@ function Q.shortcutUse()
   if chosen and chosen.at and GetTime() - chosen.at < 3 then return chosen end
 end
 
--- A step on another continent with no road known for this pair of maps: the quickest boat, and
--- the flight to its dock when that is quicker than riding there.
+-- A step on another continent: the quickest boat or zeppelin, and the flight to its dock when that is
+-- quicker than riding there, else the road to it. On your own continent too, when a zeppelin beats
+-- riding and flying (Grom'gol to the Undercity), except for a Fly step.
 function Q.boatLeg(step, map)
   if ns.db().noTravelShortcuts or not step or not step.x then return end
   load()
@@ -916,11 +1004,16 @@ function Q.boatLeg(step, map)
   if not x then return end
   local c, px, py = world(map, x, y)
   local tc, tx, ty = world(step.map, step.x, step.y)
-  if not (c and tc) or c == tc then return end
+  if not (c and tc) or (c == tc and step.type == "fly") then return end
   local key = table.concat({ step.map, step.x, step.y, map, math.floor(x), math.floor(y), Q.flightVersion() }, ":")
   if boatCache.key ~= key then
-    boatCache.key, boatCache.boat, boatCache.leg, boatCache.caption = key, boatPlan(c, px, py, tc, tx, ty), nil, nil
-    local boat = boatCache.boat
+    local boat
+    local own = c == tc and tripSeconds(c, px, py, tx, ty) * SAVE
+    if not own or own > BOAT then
+      boat = boatPlan(c, px, py, tc, tx, ty, map, step.map, own)
+      if own and boat and boat.seconds >= own then boat = nil end
+    end
+    boatCache.key, boatCache.boat, boatCache.leg, boatCache.caption = key, boat, nil, nil
     if boat and not ns.db().noFlightPlans then
       local dock = { map = boat.dock.map, x = boat.dock.x, y = boat.dock.y }
       boatCache.leg, boatCache.caption = Q.travelLeg(dock, map)
@@ -928,7 +1021,14 @@ function Q.boatLeg(step, map)
   end
   local boat = boatCache.boat
   if not boat then return end
-  if boatCache.leg then return boatCache.leg, boatCache.caption .. ", then take the boat" end
+  local onward = ", then take the " .. (boat.road.label:lower():find("zeppelin", 1, true) and "zeppelin" or "boat")
+  if boatCache.leg then return boatCache.leg, boatCache.caption .. onward end
+  -- the dock is in another zone: the road there
+  local road = boat.dock.map ~= map and Q.roadLeg(boat.dock, map, x, y, dist(px, py, select(2, world(boat.dock.map, boat.dock.x, boat.dock.y))))
+  if road then
+    local ship = boat.road.label
+    return road.waypoint, road.label .. (ship:find("^Take ") and (", then t" .. ship:sub(2)) or onward)
+  end
   return { map = boat.dock.map, x = boat.dock.x, y = boat.dock.y, leg = true, type = "goto" }, boat.road.label
 end
 
