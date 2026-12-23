@@ -25,7 +25,10 @@
 - **The farm arrow leads to where the mobs stand.** Many spots sat in the middle of a ring of mobs, up to 157 yards from the nearest one. Every spot is now a real spawn, and the loop takes the shortest way round.
 - **Farms for your faction.** Copper, tin and herb loops list your own faction's zones and shared ones, and the arrow never leads into the other faction's land. Mulgore, Tirisfal Glades, Teldrassil and the Barrens are new.
 - **Gathering loops stay on your list.** Ore and herbs your skill covers show in Your level even after you outlevel the zone.
-- **Better farm figures.** Turtle farms include their leather if you skin, and drop chances, levels and nodes an hour were checked against Forever data.
+- **Better farm figures.** All 46 farms were checked drop by drop. Coin and vendor loot are now measured for each farm instead of guessed from the mobs' level, which showed far too much coin on many humanoid farms. Living Essence, worgen cloth and owlbeast hides were wrong, and kills an hour now fit how many mobs a camp has. Some farms show less gold than before.
+- **Every hide counts.** Farms list each leather and scale you can skin there, by how often a corpse gives it. Rare veins and herbs count once your skill can gather them.
+- **The farm arrow stays with you.** It survives a /reload or a short break. After a trip to a vendor, mailbox or trainer it goes back to the farm by itself, and the Find menu has Back to my farm.
+- **The map pin moves on after a /reload.** A pin left on a farm or a vendor could block the pin for your next step.
 - **Finding a farm by name works.** /codex farm way roc now goes to the rocs in Tanaris, not the Blackrock orcs. Zones and drops work too.
 - The 50-60 routes were walked step by step for both factions, and the parts that sent you back and forth were put in a better order. Your quest progress isn't affected.
 - Alliance: less riding in Searing Gorge, Azshara, Winterspring, the Burning Steppes and the Plaguelands. Without a Maraudon run planned, the guide no longer sends you through Desolace on the way to Feralas.

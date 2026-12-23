@@ -655,7 +655,8 @@ def quest_shop_checks():
 
 def gold_farm_checks():
     """GoldFarmData.lua (hand-written): the fields AuctionFarms.lua reads, ASCII text, an ID on every
-    drop (one ID per item name), skins AuctionFarms.lua knows, gathering farms naming a profession."""
+    drop and skin (one ID per item name), skins that share one corpse, coin and vendor loot in copper,
+    gathering farms naming a profession."""
     errors = []
     path = os.path.join(ROOT, "GoldFarmData.lua")
     lua = lupa.LuaRuntime(unpack_returned_tuples=True, encoding="utf-8")
@@ -665,7 +666,6 @@ def gold_farm_checks():
     farms = ns["GOLD_FARMS"]
     if lupa.lua_type(farms) != "table":
         return ["gold farms: GoldFarmData.lua sets no ns.GOLD_FARMS"]
-    skins = set(re.findall(r'\["([A-Za-z ]+ Leather)"\] = \d+', open(os.path.join(ROOT, "AuctionFarms.lua"), encoding="utf-8").read()))
     keys, names = set(), {}
     for f in farms.values():
         key = f["key"]
@@ -696,12 +696,31 @@ def gold_farm_checks():
             errors.append(where + ": kind %r" % kind)
         if kind != "mobs" and (f["prof"] is None or f["skill"] is None):
             errors.append(where + ": a gathering farm needs prof and skill")
-        if kind != "mobs" and (f["humanoid"] or f["greys"] or f["skin"]):
-            errors.append(where + ": humanoid, greys and skin are for mob farms")
+        if kind != "mobs" and (f["coin"] or f["loot"] or f["skins"]):
+            errors.append(where + ": coin, loot and skins are for mob farms")
+        for old in ("humanoid", "greys", "skin"):
+            if f[old] is not None:
+                errors.append(where + ": %s is no longer read" % old)
+        for field, most in (("coin", 1500), ("loot", 2500)):
+            v = f[field]
+            if v is not None and (not isinstance(v, int) or not 1 <= v <= most):
+                errors.append(where + ": %s %r copper a kill" % (field, v))
+        if kind == "mobs" and f["loot"] is None:
+            errors.append(where + ": no loot (what a vendor pays for the unlisted drops)")
         if not isinstance(f["kills"], int) or not 10 <= f["kills"] <= 300:
             errors.append(where + ": kills an hour %r" % f["kills"])
-        if f["skin"] is not None and f["skin"] not in skins:
-            errors.append(where + ": skin %r has no ID in AuctionFarms.lua's SKIN_IDS" % f["skin"])
+        skins = f["skins"]
+        share = 0
+        for sk in (skins.values() if skins is not None else ()):
+            name, part, id_ = sk[1], sk[2], sk[3]
+            if not isinstance(name, str) or not isinstance(part, (int, float)) or not 0 < part <= 1 or not isinstance(id_, int):
+                errors.append(where + ": bad skin %r" % ([name, part, id_],))
+                continue
+            share += part
+            if names.setdefault(name, id_) != id_:
+                errors.append(where + ": %s has ID %d here and %d elsewhere" % (name, id_, names[name]))
+        if share > 1.001:
+            errors.append(where + ": skins add up to %.2f a corpse" % share)
         drops = f["drops"]
         if lupa.lua_type(drops) != "table" or not len(drops):
             errors.append(where + ": no drops")
@@ -711,6 +730,8 @@ def gold_farm_checks():
             if not isinstance(name, str) or not isinstance(per, (int, float)) or not 0 < per <= 5 or not isinstance(id_, int):
                 errors.append(where + ": bad drop %r" % ([name, per, id_],))
                 continue
+            if d[4] is not None and (kind == "mobs" or not isinstance(d[4], int) or not f["skill"] < d[4] <= 300):
+                errors.append(where + ": %s needs skill %r on a farm for skill %r" % (name, d[4], f["skill"]))
             if names.setdefault(name, id_) != id_:
                 errors.append(where + ": %s has ID %d here and %d elsewhere" % (name, id_, names[name]))
     if len(keys) < 40:
@@ -1424,6 +1445,7 @@ def main():
         runs.append(("WARRIOR/%s/auction-craft-worth" % variant, "WARRIOR", minimal, ["skills:AL;10;75:professions", "auctionCraftWorth"]))
         runs.append(("WARRIOR/%s/auction-farms" % variant, "WARRIOR", minimal, ["auctionFarms"]))
         runs.append(("WARRIOR/%s/farm-guide" % variant, "WARRIOR", minimal, ["farmGuide"]))
+        runs.append(("WARRIOR/%s/farm-way-kept" % variant, "WARRIOR", minimal, ["farmWayKept"]))
         runs.append(("WARRIOR/%s/farm-runs" % variant, "WARRIOR", minimal, ["farmRuns"]))
         runs.append(("WARRIOR/%s/farm-zones" % variant, "WARRIOR", minimal, ["farmZones"]))
         runs.append(("SHAMAN/%s/farm-zones" % variant, "SHAMAN", minimal, ["farmZones"]))

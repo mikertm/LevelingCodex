@@ -2,8 +2,8 @@
 -- tab). Read-only. GoldFarmData.lua lists Forever farms (mobs, ore, herbs, fish) with mob levels,
 -- drops per kill and kills (or nodes) an hour; this prices every drop from your own scans and gives
 -- gold an hour: the drops as the Net worth figures them (the usual price, never more than the lowest
--- listing, after the 5% cut, or what a vendor pays when that's more), plus coin and grey items
--- estimated by mob level, plus a hide a kill with Skinning. Stats.lua's zone record (coin looted and
+-- listing, after the 5% cut, or what a vendor pays when that's more), plus the coin the mobs carry and
+-- what a vendor pays for the rest of their loot, plus their hides with Skinning. Stats.lua's zone record (coin looted and
 -- the time spent there) is shown beside it as a check on the estimate.
 local _, ns = ...
 local GF = {}
@@ -14,7 +14,7 @@ local function try(f, ...) if type(f) ~= "function" then return end; local ok, a
 
 GF.KINDS = {
   { "All", "all", "Every kind of farm." },
-  { "Mobs", "mobs", "Killing for drops, coin and greys." },
+  { "Mobs", "mobs", "Killing for drops, coin and vendor loot." },
   { "Gathering", "gather", "Mining, herb and fishing loops (needs the profession)." },
 }
 GF.SCOPES = {
@@ -48,20 +48,12 @@ function GF.zoneText(f)
 end
 local function myLevel() return tonumber((try(UnitLevel, "player"))) or 1 end
 
--- Coin and grey items a kill, in copper (an estimate by mob level: drop money for humanoids,
--- grey items for every mob unless the farm lists its greys as drops, `greys = true`, which would
--- count them twice). Classic's averages, rounded down.
+-- Copper a kill beside the listed drops: the coin the mobs carry and what a vendor pays for the rest
+-- of their loot (greys, food, green gear), both averages from their loot tables (GoldFarmData.lua).
 function GF.coinPerKill(f)
   if f.kind ~= "mobs" then return 0 end
-  local L = ((tonumber(f.lo) or 1) + (tonumber(f.hi) or 1)) / 2
-  local coin = f.humanoid and 0.3 * L * L or 0
-  local grey = f.greys and 0 or 0.12 * L * L
-  return math.floor(coin + grey)
+  return (tonumber(f.coin) or 0) + (tonumber(f.loot) or 0)
 end
-
--- The leathers a skin gives (their IDs, so a name another item shares never prices them).
-GF.SKIN_IDS = { ["Light Leather"] = 2318, ["Medium Leather"] = 2319, ["Heavy Leather"] = 4234,
-  ["Thick Leather"] = 4304, ["Rugged Leather"] = 8170 }
 
 -- The Skinning skill a mob of level L needs: Classic's rule (level x 10 - 100 up to 20, then x 5).
 function GF.skinSkill(L)
@@ -100,36 +92,46 @@ local function skillFor(prof)
 end
 GF.skillFor = skillFor
 
--- The gold an hour of one farm: { perHour, drops = { { name, id, units, each, how, total } }, coin,
--- skin = { name, id, each, total, have }, missing = { names }, needs = "Needs Mining 125" or nil }
+-- The gold an hour of one farm: { perHour, drops = { { name, id, units, each, how, total, needs } }
+-- (`needs` = the skill a node takes that you don't have yet: not counted), coin (coin and vendor
+-- loot), carries (the mobs carry coin), skin = { items = { { name, id, units, each, how, total } }, total, have, skill, rank },
+-- missing = { names }, needs = "Needs Mining 125" or nil }
 function GF.rate(f)
   local out = { drops = {}, missing = {}, perHour = 0 }
   local kills = tonumber(f.kills) or 90
+  local prank, punknown
+  if f.prof then prank, punknown = skillFor(f.prof) end
   for _, d in ipairs(f.drops or {}) do
     local units = kills * (tonumber(d[2]) or 0)
     local each, how, id = GF.each(d[1], d[3])
     local row = { name = d[1], id = id, units = units, each = each, how = how }
-    if each then row.total = math.floor(units * each + 0.5); out.perHour = out.perHour + row.total
+    if d[4] and prank and prank < d[4] then row.needs = d[4]
+    elseif each then row.total = math.floor(units * each + 0.5); out.perHour = out.perHour + row.total
     else out.missing[#out.missing + 1] = d[1] end
     out.drops[#out.drops + 1] = row
   end
-  out.coin = GF.coinPerKill(f) * kills
+  out.coin, out.carries = GF.coinPerKill(f) * kills, f.coin ~= nil
   out.perHour = out.perHour + out.coin
-  if f.skin then
-    local each, how, id = GF.each(f.skin, GF.SKIN_IDS[f.skin])
+  if f.skins then
     local need = GF.skinSkill(f.lo)
     local rank = skillFor("SKINNING")
     local have = rank ~= nil and rank >= need
-    out.skin = { name = f.skin, id = id, each = each, how = how, total = each and math.floor(kills * each + 0.5) or nil,
-      have = have, skill = need, rank = rank }
+    out.skin = { items = {}, have = have, skill = need, rank = rank }
+    for _, s in ipairs(f.skins) do
+      local each, how, id = GF.each(s[1], s[3])
+      local units = kills * (tonumber(s[2]) or 0)
+      local total = each and math.floor(units * each + 0.5) or nil
+      out.skin.items[#out.skin.items + 1] = { name = s[1], id = id, units = units, each = each, how = how, total = total }
+      if total then out.skin.total = (out.skin.total or 0) + total end
+    end
     if have and out.skin.total then out.perHour = out.perHour + out.skin.total end
   end
   if f.prof then
-    local rank, unknown = skillFor(f.prof)
     local P = ns.P and ns.P[f.prof]
     local pname = P and P.name or f.prof
+    local rank = prank
     if not rank then
-      if not unknown then out.needs = "Needs " .. pname end
+      if not punknown then out.needs = "Needs " .. pname end
     elseif rank < (tonumber(f.skill) or 1) then out.needs = "Needs " .. pname .. " " .. f.skill .. " (you have " .. rank .. ")" end
   end
   local priced = #f.drops - #out.missing
@@ -178,8 +180,8 @@ function GF.sources(r)
   local out, drops = {}, 0
   for _, d in ipairs(r.drops) do drops = drops + (d.total or 0) end
   if drops > 0 then out[#out + 1] = { "Drops", drops, "drops" } end
-  if (r.coin or 0) > 0 then out[#out + 1] = { "Coin", r.coin, "coin" } end
-  if r.skin and r.skin.have and (r.skin.total or 0) > 0 then out[#out + 1] = { "Skin", r.skin.total, "skin" } end
+  if (r.coin or 0) > 0 then out[#out + 1] = { r.carries and "Coin and loot" or "Vendor loot", r.coin, "coin" } end
+  if r.skin and r.skin.have and (r.skin.total or 0) > 0 then out[#out + 1] = { "Skins", r.skin.total, "skin" } end
   table.sort(out, function(a, b) return a[2] > b[2] end)
   return out
 end
@@ -196,7 +198,7 @@ function GF.priceAge(r)
     if at and at > 0 then oldest = math.max(oldest or 0, now - at) end
   end
   for _, d in ipairs(r.drops) do if d.total then look(d.id) end end
-  if r.skin and r.skin.have and r.skin.total then look(r.skin.id) end
+  if r.skin and r.skin.have then for _, s in ipairs(r.skin.items) do if s.total then look(s.id) end end end
   return oldest
 end
 
@@ -219,15 +221,16 @@ GF.SETTLE = 2        -- seconds after a window closes: its last money and items 
 GF.LOAD = 5          -- seconds after a loading screen: the bags may read empty first
 local function charDB() return ns.charDB() end
 local function itemsOf(f)
-  local out = {}
-  for _, d in ipairs(f.drops or {}) do
+  local out, seen = {}, {}
+  local function add(d)
     local id = GF.idOf(d[1], d[3])
-    if id then out[#out + 1] = { id = id, name = d[1] } end
+    if id and not seen[id] then -- a Turtle Scale is both looted and skinned
+      seen[id] = true
+      out[#out + 1] = { id = id, name = d[1] }
+    end
   end
-  if f.skin then
-    local id = GF.idOf(f.skin, GF.SKIN_IDS[f.skin])
-    if id then out[#out + 1] = { id = id, name = f.skin } end
-  end
+  for _, d in ipairs(f.drops or {}) do add(d) end
+  for _, s in ipairs(f.skins or {}) do add(s) end
   return out
 end
 local function count(id) return tonumber((ns.itemCount and ns.itemCount(id))) or 0 end
@@ -689,7 +692,7 @@ function GF.searchList(rows, n)
   for i, row in ipairs(rows or {}) do
     if i > 6 then break end
     for _, d in ipairs(row.f.drops or {}) do add(named(d[1], d[3])) end
-    if row.f.skin then add(named(row.f.skin, GF.SKIN_IDS[row.f.skin])) end
+    for _, s in ipairs(row.f.skins or {}) do add(named(s[1], s[3])) end
   end
   for _, row in ipairs(rows or {}) do
     for _, d in ipairs(row.r.drops) do if not d.each then add(named(d.name, d.id)) end end
@@ -750,6 +753,16 @@ function ns.startAuctionFarms()
     GF.ticking = true
     startWatch()
     ns.every(1, GF.tick)
+    if GF.restoreWay then
+      ns.after(1, GF.restoreWay)
+      local out = CreateFrame("Frame")
+      if ns.perfWatch then ns.perfWatch(out, "AuctionFarms.lua") end
+      pcall(out.RegisterEvent, out, "PLAYER_LOGOUT") -- a /reload too
+      out:SetScript("OnEvent", function()
+        local way = ns.charDB().farmWay
+        if type(way) == "table" then way.at = time() end
+      end)
+    end
   end
 end
 

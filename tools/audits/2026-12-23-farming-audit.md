@@ -68,8 +68,43 @@ https://metabot.gg/en/wow-forever/gold-farming. Which mobs skin: https://forever
 - Which windows Forever's controller interface opens for each NPC (a window it never announces would let
   that gold count).
 
-## Left as is
+## Second pass (same day)
 
-The farm arrow ends at a /reload or when you use Find. Load the farm again.
+Asked for as "do another audit pass on the already done things". All 46 farms were compared again, drop by
+drop, with Forever players' drop records (metabot.gg's zone and mob pages) and Classic's loot tables where
+Forever has none. **Where this section differs from the tables above, it wins.**
 
-Tests: scenarios `farmRuns`, `farmZones` (both factions), `auctionFarms`, `farmGuide`.
+### What was wrong
+
+| Problem | Now |
+|---|---|
+| Coin and greys were a guess from the mob's level: several times too high for humanoids, and beasts' greys were too low | `coin` (copper carried) and `loot` (what a vendor pays for every unlisted drop, greens included), averages per kill from the loot records, per farm |
+| Living Essence on Tar Lurkers at 25% | 3.5%, with Un'Goro Soil 25% and Heart of the Wild 15% beside it |
+| Nightbane worgen listed cloth | They drop none: Sharp Claw and skins |
+| Both owlbeast farms counted a hide | They can't be skinned |
+| One leather a farm, one hide every kill | `skins`: each hide by its share of the corpses, adding up to 1 at most |
+| A loop counted ore and herbs your skill can't gather yet | A node with its own skill counts once you have it |
+| Kills an hour above what the camps hold (Deadwind ogres: about 28 spawns) | Cut to what the spawns allow: Deadwind 35, Kurzen 105, Blackrock 110, Legashi 85, Jadefire 90, Twilight 85 |
+| Herb loops guessed each herb's share | Shares from the Forever spawns of the farm's own zones, two herbs a node |
+| Several `where` lines named the wrong part of a zone | Rewritten from the spawn records |
+
+The first pass called some node rates "logged" Forever runs. They are published figures, not our own logs:
+read every rate as an estimate.
+
+### The arrow
+
+- A /reload ended the farm loop. It is saved per character (`farmWay`) and picked up again, quietly, when you
+  were gone under 30 minutes or a farm run is still being timed.
+- The map pin a farm left behind blocked the Codex's own pin after a /reload: it read as the player's
+  waypoint. The last pin the Codex set is remembered (`questMapPin`).
+- Find, or a trainer or vendor trip, threw the farm away. The loop now waits and takes the arrow back when
+  the trip ends. The Find menu offers "Back to my farm" and "Back to my step".
+
+### Still estimates
+
+- Ore a vein (about 2), rare veins' share (they share spawn points with the common ones, so no record says)
+  and Deviate Fish 0.4 a cast.
+- `loot` prices green gear at a vendor. One that sells at auction is a bonus on top.
+
+Tests: scenarios `farmRuns`, `farmZones` (both factions), `auctionFarms`, `farmGuide`, `farmWayKept`;
+`gold_farm_checks()` holds the data's shape.

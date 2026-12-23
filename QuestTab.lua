@@ -669,7 +669,7 @@ local function renderStepView(current, selected, y)
       local cur = SF.current()
       local third = (w - 16) / 3
       if ns.questErrand and ns.questErrand() then
-        U.btn("Back to my step", x, y, w, SF.stop, false, "The arrow leads to your guide step again.")
+        U.btn("Back to my step", x, y, w, function() SF.stop(true) end, false, "The arrow leads to your guide step again.")
         y = y + 30
       end
       for i, kind in ipairs(SF.kinds()) do

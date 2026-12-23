@@ -3785,7 +3785,7 @@ local function farmDetail(row, x, y, w, h)
   local fit, fk = GF.fitText(f)
   text(fit .. "|cff9a9a9a  -  levels " .. f.lo .. "-" .. f.hi .. "|r", x + 14, y + 54, w - 28, "small", FIT_COLOR[fk] or ns.C.light)
   local cy = y + 70
-  if r.needs then cy = cy + text(r.needs .. ": the estimate counts it once you have it.", x + 14, cy, w - 28, "dim", ORANGE, nil, true) + 2 end
+  if r.needs then cy = cy + text(r.needs .. ": the estimate is what it pays once you have it.", x + 14, cy, w - 28, "dim", ORANGE, nil, true) + 2 end
   cy = cy + text(Q.plain(f.where) .. "." .. (f.note and (" " .. Q.plain(f.note)) or ""), x + 14, cy, w - 28, "dim", ns.C.dim, nil, true) + 6
   -- the figure: gold an hour, and a bar split by where it comes from
   P.cell(x + 14, cy, w - 28, 44)
@@ -3808,7 +3808,7 @@ local function farmDetail(row, x, y, w, h)
   local split = {}
   for _, e in ipairs(src) do split[#split + 1] = e[1] .. ": " .. ns.money(e[2]) .. " (" .. math.floor(e[2] * 100 / math.max(1, total) + 0.5) .. "%)" end
   hit(x + 14, cy, w - 28, 44, "Gold an hour",
-    (#split > 0 and (table.concat(split, "\n") .. "\n\n") or "") .. "Drops at your scans' prices after the 5% cut (or a vendor's, when more), coin and greys estimated by mob level, hides with Skinning.")
+    (#split > 0 and (table.concat(split, "\n") .. "\n\n") or "") .. "Drops at your scans' prices after the 5% cut (or a vendor's, when more), the coin the mobs carry, what a vendor pays for the rest of their loot, and their hides with Skinning.")
   cy = cy + 52
   -- the drops: what one kill (node, cast) gives, an hour of them, and what that's worth
   local unit = f.kind == "mobs" and "kills" or (f.kind == "fish" and "casts" or "nodes")
@@ -3816,7 +3816,7 @@ local function farmDetail(row, x, y, w, h)
   local runTop = bottom - 96
   text("DROP", x + 14, cy, 120, "dim", ns.C.gold)
   text(per, x + w - 14 - 168, cy, 46, "dim", ns.C.gold, "RIGHT")
-  text("AN HOUR", x + w - 14 - 118, cy, 46, "dim", ns.C.gold, "RIGHT")
+  text("AN HOUR", x + w - 14 - 132, cy, 60, "dim", ns.C.gold, "RIGHT")
   text("WORTH", x + w - 14 - 68, cy, 68, "dim", ns.C.gold, "RIGHT")
   hit(x + w - 14 - 118, cy - 2, 118, 14, "An hour", "About " .. f.kills .. " " .. unit .. " an hour; worth = after the 5% auction cut, or what a vendor pays when that's more.")
   cy = cy + 15
@@ -3838,26 +3838,36 @@ local function farmDetail(row, x, y, w, h)
     text(Q.plain(d.name), x + 36, cy + 1, w - 14 - 172 - 36, "small", ns.C.light)
     text(perUnit(e.each), x + w - 14 - 168, cy + 1, 46, "small", ns.C.dim, "RIGHT")
     text(tostring(math.floor(d.units + 0.5)), x + w - 14 - 118, cy + 1, 46, "small", ns.C.light, "RIGHT")
-    text(d.total and shortMoney(d.total) or "no price", x + w - 14 - 68, cy + 1, 68, "small", d.total and ns.C.light or ORANGE, "RIGHT")
+    text(d.total and shortMoney(d.total) or d.needs and ("skill " .. d.needs) or "no price", x + w - 14 - 68, cy + 1, 68, "small",
+      d.total and ns.C.light or ORANGE, "RIGHT")
     if d.id then itemHit(x + 14, cy - 1, w - 28, 17, { id = d.id, name = Q.plain(d.name) },
       (d.each and ((d.how == "vendor" and "A vendor pays " or "Sells for about ") .. ns.money(d.each) .. " each"
-        .. (d.how == "vendor" and "" or " after the 5% cut")) or "No price yet: Check prices (top right) searches it.") .. "\nClick to chart it.",
+        .. (d.how == "vendor" and "" or " after the 5% cut")) or "No price yet: Check prices (top right) searches it.")
+        .. (d.needs and ("\nNot counted: gathering it takes skill " .. d.needs .. ".") or "") .. "\nClick to chart it.",
       function() chartItem(d.id, "movers") end, "Chart " .. Q.plain(d.name)) end
     cy = cy + 18
   end
   if r.coin > 0 then
-    text(f.humanoid and (f.greys and "Coin (estimate)" or "Coin and greys (estimate)") or "Grey items (estimate)", x + 36, cy, w - 28 - 120, "small", ns.C.dim)
+    text(f.coin and "Coin and vendor loot" or "Other loot, to a vendor", x + 36, cy, w - 28 - 120, "small", ns.C.dim)
     text(shortMoney(r.coin), x + w - 14 - 68, cy, 68, "small", ns.C.light, "RIGHT")
-    hit(x + 14, cy - 1, w - 28, 15, "Coin and greys", "Estimated from the mobs' level: money humanoids drop and grey items a vendor buys.")
+    hit(x + 14, cy - 1, w - 28, 15, f.coin and "Coin and vendor loot" or "Other loot, to a vendor",
+      (f.coin and ("On average a kill gives " .. ns.money(f.coin) .. " in coin and ") or "On average a kill gives ")
+        .. ns.money(f.loot or 0) .. " of greys, food and green gear at a vendor's price. A green worth more at auction is a bonus.")
     cy = cy + 15
   end
   if r.skin then
     local sk = r.skin
-    text("Skinning " .. sk.skill .. ": " .. Q.plain(sk.name) .. (sk.have and "" or (sk.rank and ("  (you have " .. sk.rank .. ")") or "  (not learned)")),
+    local names, lines = {}, {}
+    for _, s in ipairs(sk.items) do
+      names[#names + 1] = Q.plain(s.name)
+      lines[#lines + 1] = math.floor(s.units + 0.5) .. " " .. Q.plain(s.name) .. " an hour" .. (s.total and (": " .. ns.money(s.total)) or ": no price yet")
+    end
+    text((sk.have and "Skinning: " or ("Needs Skinning " .. sk.skill .. ": ")) .. table.concat(names, ", "),
       x + 36, cy, w - 28 - 120, "small", sk.have and ns.C.dim or ORANGE)
     text(sk.total and ((sk.have and "" or "+") .. shortMoney(sk.total)) or "no price", x + w - 14 - 68, cy, 68, "small", sk.have and ns.C.light or ns.C.dim, "RIGHT")
-    hit(x + 14, cy - 1, w - 28, 15, "Skinning", sk.have and "One hide a kill, counted in the estimate."
-      or ("Not counted: one hide a kill needs Skinning " .. sk.skill .. ". With it the farm pays this much more an hour."))
+    hit(x + 14, cy - 1, w - 28, 15, "Skinning", table.concat(lines, "\n") .. "\n\n" .. (sk.have and "One skin a corpse, counted in the estimate."
+      or ("Not counted: these mobs need Skinning " .. sk.skill .. " (" .. (sk.rank and ("you have " .. sk.rank) or "you haven't learned it")
+        .. "). With it the farm pays this much more an hour.")))
     cy = cy + 15
   end
   local age = GF.priceAge(r)
