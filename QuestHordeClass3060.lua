@@ -460,7 +460,7 @@ do
         "From level 50, Kaal Soulreaper in the Undercity's Magic Quarter has An Imp's Request. If you are already in Felwood, use Next and take Hot and Itchy from Impsy: same task, same follow-up."),
         { race = UNDEAD }),
       goal(8419, nil,
-        "Get a piece of Felcloth: Jadefire satyrs in Felwood drop it (Jadefire Glen in the south, 36, 67), so do Legashi satyrs in north-east Azshara. You can also buy one.",
+        "Get a piece of Felcloth: Jadefire satyrs in Felwood drop it (Ruins of Constellas in the south-west, 32, 67), so do Legashi satyrs in north-east Azshara. You can also buy one.",
         "Felcloth"),
       action("goto", P.brakkar, toFelwood),
       finish(8419, impsy, "Impsy floats beside Niby the Almighty, a short ride north-east of Bloodvenom Post."),
