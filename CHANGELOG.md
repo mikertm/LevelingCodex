@@ -2,6 +2,7 @@
 
 ## v0.38.30
 
+- **Restart the game after this update.** New art and fonts only load when the game starts, not with /reload.
 - **A new look: your adventurer's journal.** The Codex is now a bound book of dyed leather with brass corners, an engraved title plaque and your portrait in a medallion. What you choose is a slip of vellum written in ink, the page's main action is polished brass, and headings have their own lettering. Every tab, the step window, the level-up banner, the pop-up cards, the loot tracker and the menus share it, in both the teal and the gold theme.
 - **The auction house tabs are a proper trading desk.** Smoked glass boards on a leather desk, clearer figures, and price charts with a filled area. The figures on Crafting, Farms and Shopping no longer run into each other, and Farms shows the skill you need first.
 - **Easier to read.** Progress bars are thicker and lit, chosen tabs and choices stand out, and labels on parchment are dark ink. Long quest lists draw with fewer pieces than before.
@@ -19,7 +20,6 @@
 - **Wonders of the world.** Twelve great sights for each faction, from the Dark Portal to Booty Bay, are written down and drawn the first time you stand before them. Trophies keeps the album, with the ones you haven't seen as shadows.
 - **More of your life on the road.** Meeting a king or a warchief, repaying a foe that once killed you, a stranger's blessing, a proper meal, surviving a long fall, and taking up the road again after days away.
 - **Pages turn softly.** Switching tabs fades the new page in. The trainer's timeline runs through brass studs, search boxes glow while you type, and tick boxes on paper are drawn in ink.
-- **Restart the game after this update.** New art and fonts only load when the game starts, not with /reload.
 - **Winter Frontier Fishery: buy, fish or skip.** Berdun Cliffbrew at Talrendis Point offers a fishing quest for 10 Raw Winter Squid that the guide never mentioned. In Ironforge, before the trip to Azshara, the guide now asks you to buy the squid at the auction house if they're cheap. If you carry them, Berdun's quest joins the route and you hand them in on your way back through the camp. If you'd rather fish, take the quest and the guide tracks your catch. Use Next to skip it.
 - **50-60 audit, both factions.** Every pickup and hand-in from Felwood to Silithus was checked against spots recorded by Forever players, and every hunting spot against where the mobs spawn.
 - **Mission Accomplished! finishes.** The two factions' versions of the last cauldron quest were swapped, so the guide waited for the wrong one.

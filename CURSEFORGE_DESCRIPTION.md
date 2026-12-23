@@ -13,8 +13,11 @@ Built from **The Leveling Codex** guides — one researched leveling spec per cl
 ### The Journey: a storybook of your adventure
 A book that writes itself as you play. Every level is a chapter and every moment a line of the story: quests by name and finished chains, new lands, dungeon runs and bosses, wipes, deaths and who did it, close calls, rares, your first green, blue and epic, gear upgrades, your first mount, a new home, nights at an inn, campfires, resurrections, duels, battlegrounds, trades, crafting late into the night, gathering and fishing, and the gold you made and spent at the auction house.
 - **An open book** that fills your screen: a leather cover with your first and last name, portrait, epithet and chapter, ribbons for each page, parchment sheets with page numbers, flourishes and large initial letters.
-- **Pages:** Overview (today's entry, your journey in numbers, the road to 60), Story, Quest Log, Map, Trophies, Companions and Fellowships.
+- **Pages:** Overview (today's entry, your journey in numbers, the road to 60), Story, Quest Log, Map, Trophies, Bestiary, Companions and Fellowships.
 - **Story:** one chapter per spread, with page turns, a table of contents and HIGHLIGHTS. Each chapter opens with its own prose: where you were, what you did and who with, the foes that killed you or nearly did, whether quests or fighting earned the level, and how it compares with the chapter before. Some open with their mood (hard, busy, wandering, quiet, swift), and busy days fold into one line you can open.
+- **Illustrated throughout:** every chapter has its own woodcut, a short tale about the biggest thing that happened and what people were overheard saying about you. A prologue opens the book, and each ten levels is a part with its own name and emblem.
+- **Bestiary:** a page for every kind of creature you beat, drawn with its lore, your count and the strongest one you met.
+- **Wonders of the world:** great sights such as the Dark Portal are written down and drawn the first time you stand before them.
 - **Your narrator:** Chronicler, Fireside or Bard, each with its own voice and many ways of telling every kind of moment, with special lines at many levels and four lines of lore for every land. The journal works out who you are from what you do (the Wanderer, the Unbroken, the Delver, the Merchant, the Angler...) and chapters build on each other: back to a land you left, a clean chapter after a bad one, a grudge against the foe that killed you twice.
 - **Map:** your trail as a line in your level's colour, with stars where you levelled up, skulls where you fell and round pins for quests, battles, travels, fortunes and fellowship. Layer switches, *What happened here*, a large two-page map, and your trail on the world map. Miles walked and miles flown are counted apart.
 - **Trophies:** your firsts, nemeses, bosses and rares, close calls, gear upgrades, craft milestones, milestones (your 100th quest, 1,000 foes, 25 miles walked), dungeon runs, battlefields and the wilds.
@@ -194,7 +197,7 @@ Alchemy, Blacksmithing, Cooking, Enchanting, Engineering, First Aid, Fishing, He
 WoW: Forever turns **Find Herbs** and **Find Minerals** off when you log in, zone or die. The Codex turns the one you had back on for you (out of combat, never over another tracking such as Track Beasts), and turns it on when you learn Herbalism or Mining. Untick it in Settings if you'd rather do it yourself.
 
 ### Themes and optional UI skins
-**Forever** (teal, the default) or **Codex** (gold and parchment).
+The Codex is drawn as an adventurer's journal: dyed leather, brass corners, vellum and ink. Pick **Forever** (teal, the default) or **Codex** (gold and parchment).
 
 Compatible UI skins can supply the window frame, dark panels, accent colour and font across the Codex's windows and cards. Pick **External skin** in Settings > Theme to use that look, or choose Forever or Codex for the built-in themes.
 
