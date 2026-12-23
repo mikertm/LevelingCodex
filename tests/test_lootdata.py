@@ -61,6 +61,20 @@ class LootDataTests(unittest.TestCase):
         tip['tooltip'] += '<br>Chance on hit: Increases Strength by 200 for 12 sec.'
         self.assertFalse(self.g.parse_tooltip(5, tip, {})['complete']['effects'])
 
+    def test_conditional_attack_power_is_not_a_stat(self):
+        for line in ('Equip: +36 Attack Power Vs Beasts.', 'Equip: +78 Attack Power when fighting Undead.'):
+            stats = {}
+            self.assertFalse(self.g.resolve_equip(line, stats), line)
+            self.assertEqual(stats, {})
+        stats = {}
+        self.assertTrue(self.g.resolve_equip('Equip: +140 Attack Power in Cat, Bear, and Dire Bear forms only.', stats))
+        self.assertEqual(stats, {'feralAp': 140})
+        item = {'stats': {'ap': 72}, 'complete': {'effects': True}}
+        self.assertTrue(self.g.split_conditional_ap(item, {'total': 72, 'vs': 36, 'kind': 'Beasts'}))
+        self.assertEqual(item['stats'], {'ap': 36})
+        self.assertFalse(item['complete']['effects'])
+        self.assertFalse(self.g.split_conditional_ap(item, {'total': 72, 'vs': 36}), 'only once')
+
     def test_forever_identity_wins(self):
         result = self.g.parse_tooltip(1, {'name': 'Forever Name', 'tooltip': '<br>+4 Strength'},
                                       {'name': 'Old Name', 'stats': {'str': 2}})

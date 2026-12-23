@@ -1,5 +1,15 @@
 # Leveling Codex
 
+## v0.38.31
+
+- **Gear ratings rebuilt for every class and spec.** Crit, hit and defensive stats now count for what they are worth at your level, so a low-level character isn't told to trade Strength or Stamina for 1% crit. Raid buffs no longer sit inside the numbers, and your talents count by the points you have spent.
+- **Weapons are judged by the hand they go in.** An off-hand counts for what it really adds, builds that strike with their weapon prefer a slow main hand, Assassination rogues look for daggers, and fishing poles are never an upgrade.
+- **Tanks keep their shield.** A two-hander is no longer offered as an upgrade while you tank with a shield.
+- **Two-hander or one-hander and shield?** The Codex now counts the best partner in your bags, so the comparison is fair both ways.
+- **Trinkets.** Use effects with a clear average are now part of the score, and a trinket you wear for its effect is never swapped out just because another one has stats.
+- **Hit past the cap** no longer makes an item look better.
+- **Item data.** Attack power that only works against beasts, undead or other kinds of enemies no longer counts all the time, and the newest game build's items are in the Loot tab.
+
 ## v0.38.30
 
 - **Restart the game after this update.** New art and fonts only load when the game starts, not with /reload.

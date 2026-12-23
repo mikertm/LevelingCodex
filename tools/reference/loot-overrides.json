@@ -17,5 +17,145 @@
       "evidence": "database-reference",
       "referenceURL": "https://zephras.com/forever/enUS/quest/93617/"
     }
+  },
+  "conditionalAP": {
+    "1465": {
+      "total": 19,
+      "vs": 9,
+      "kind": "Beasts"
+    },
+    "3566": {
+      "total": 31,
+      "vs": 15,
+      "kind": "Beasts"
+    },
+    "6314": {
+      "total": 19,
+      "vs": 9,
+      "kind": "Beasts"
+    },
+    "7683": {
+      "total": 27,
+      "vs": 15
+    },
+    "7731": {
+      "total": 26,
+      "vs": 12
+    },
+    "7756": {
+      "total": 45,
+      "vs": 21,
+      "kind": "Beasts"
+    },
+    "10570": {
+      "total": 57,
+      "vs": 27
+    },
+    "10696": {
+      "total": 33,
+      "vs": 15,
+      "kind": "Demons"
+    },
+    "10697": {
+      "total": 33,
+      "vs": 15,
+      "kind": "Demons"
+    },
+    "10698": {
+      "total": 79,
+      "vs": 39,
+      "kind": "Demons"
+    },
+    "11628": {
+      "total": 24,
+      "vs": 12
+    },
+    "11629": {
+      "total": 24,
+      "vs": 12
+    },
+    "11906": {
+      "total": 31,
+      "vs": 15,
+      "kind": "Beasts"
+    },
+    "11907": {
+      "total": 72,
+      "vs": 36,
+      "kind": "Beasts"
+    },
+    "12709": {
+      "total": 50,
+      "vs": 30
+    },
+    "13017": {
+      "total": 67,
+      "vs": 33,
+      "kind": "Undead"
+    },
+    "13044": {
+      "total": 100,
+      "vs": 48,
+      "kind": "Demons"
+    },
+    "13209": {
+      "total": 78,
+      "vs": 78,
+      "kind": "Undead"
+    },
+    "15782": {
+      "total": 33,
+      "vs": 15,
+      "kind": "Beasts"
+    },
+    "15783": {
+      "total": 33,
+      "vs": 15,
+      "kind": "Beasts"
+    },
+    "18310": {
+      "total": 36,
+      "vs": 18
+    },
+    "18502": {
+      "total": 60,
+      "vs": 36
+    },
+    "18520": {
+      "total": 83,
+      "vs": 33
+    },
+    "18758": {
+      "total": 45,
+      "vs": 21
+    },
+    "21407": {
+      "total": 140,
+      "forms": 140
+    },
+    "22632": {
+      "total": 420,
+      "forms": 420
+    },
+    "23078": {
+      "total": 60,
+      "vs": 30,
+      "kind": "Undead"
+    },
+    "23081": {
+      "total": 60,
+      "vs": 30,
+      "kind": "Undead"
+    },
+    "23082": {
+      "total": 60,
+      "vs": 30,
+      "kind": "Undead"
+    },
+    "23206": {
+      "total": 300,
+      "vs": 300,
+      "kind": "Undead and Demons"
+    }
   }
 }
