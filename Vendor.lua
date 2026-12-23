@@ -539,6 +539,7 @@ local function makeCard()
   h:Hide()
   A.cardChrome(h) -- the tooltip border, flat edges, or external UI's panel behind it (painted in refreshCard)
   h.label = h:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  h.label.codexHead = 12
   h.label:SetPoint("TOPLEFT", 12, -10)
   h.label:SetText("FOR YOUR GUIDE")
   h.rows = {}
@@ -564,6 +565,7 @@ local function makeCard()
   h.buy = A.button(h, 276, 22)
   h.buy:SetScript("OnClick", function() V.buy() end)
   h.snipeHead = h:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  h.snipeHead.codexHead = 12
   h.snipeHead:SetText("SNIPED FOR VENDOR")
   h.snipeRows = {}
   for i = 1, SNIPE_ROWS do

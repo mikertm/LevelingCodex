@@ -22,7 +22,7 @@ do
   local flyHome = "Find Bunthen Plainswind west of Nighthaven. He flies druids to Thunder Bluff."
 
   route.roadTo[m.thunderBluff] = route.roadTo[m.thunderBluff] or {}
-  route.roadTo[m.thunderBluff][glade] = { waypoint = bunthen, label = "Take Bunthen Plainswind's flight to Thunder Bluff" }
+  route.roadTo[m.thunderBluff][glade] = { waypoint = bunthen, label = "Take Bunthen Plainswind's flight to Thunder Bluff", class = "DRUID" }
 
   -- Bear Form (Tauren, level 10). Heeding the Call (5926) already ends at Turak in the Mulgore route.
   q(5922, "Moonglade", 10, 10, nil, nil, druid)

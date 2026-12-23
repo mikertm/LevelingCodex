@@ -873,7 +873,7 @@ CARDS = {  # small things on screen: the Lua that shows one, then its frame's na
     "step-window": ('SHOT.close() local v = LevelingCodexQuestViewer; if not v:IsShown() then MOCK.ns.toggleQuestViewer() end MOCK.advance(1)', "LevelingCodexQuestViewer"),
     "step-window-faded": ('SHOT.close() local v = LevelingCodexQuestViewer; if not v:IsShown() then MOCK.ns.toggleQuestViewer() end MOCK.event("PLAYER_REGEN_DISABLED") MOCK.advance(1)', "LevelingCodexQuestViewer"),
     "find": ('SHOT.close() local v = LevelingCodexQuestViewer; if not v:IsShown() then MOCK.ns.toggleQuestViewer() end v.findButton:Click()', "LevelingCodexServiceMenu"),
-    "routes": ('SHOT.close() local v = LevelingCodexQuestViewer; if not v:IsShown() then MOCK.ns.toggleQuestViewer() end MOCK.ns.routeMenu.toggle()', "LevelingCodexRouteMenu"),
+    "routes": ('SHOT.close() local v = LevelingCodexQuestViewer; if not v:IsShown() then MOCK.ns.toggleQuestViewer() end MOCK.ns.routeMenu.toggle(v.findButton)', "LevelingCodexRouteMenu"),
     "vendor": ('SHOT.close() MOCK.money = 5000 MOCK.openMerchant({ items = { { id = 2320, name = "Coarse Thread", price = 10 }, { id = 2880, name = "Weak Flux", price = 100 }, { id = 2605, name = "Green Dye", price = 100 } }, canRepair = true, repairCost = 0 }) MOCK.advance(2)', "LevelingCodexShopCard"),
     "mail": ('MOCK.openMail({ { sender = "Annika", subject = "Wool", items = { { 2592, "Wool Cloth", 10 } }, money = 1200 } }) MOCK.advance(1)', "LevelingCodexMailCard"),
     "trainer-card": ('MOCK.trainer = { { name = "Rend", rank = "Rank 3", category = "available", cost = 900 }, { name = "Cleave", rank = "Rank 1", category = "available", cost = 800 } } MOCK.event("TRAINER_SHOW") MOCK.advance(1)', "LevelingCodexTrainerHint"),

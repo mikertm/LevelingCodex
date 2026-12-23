@@ -157,6 +157,7 @@ do
   road(M.felwood, M.moonglade, on.felwood(nil, 64.6, 8.2), "Go through Timbermaw Hold and take the Moonglade tunnel")
   road(M.winterspring, M.moonglade, on.winterspring(nil, 27.8, 34.6), "Go into Timbermaw Hold and take the Moonglade tunnel")
   road(M.moonglade, M.felwood, on.moonglade(nil, 35.8, 71.9), "Take the tunnel back through Timbermaw Hold into Felwood")
+  road(M.moonglade, M.winterspring, on.moonglade(nil, 35.8, 71.9), "Take the tunnel back through Timbermaw Hold into Winterspring")
   road(M.tirisfal, M.wpl, on.tirisfal(nil, 83.0, 70.0), "Ride east past the Bulwark into the Western Plaguelands")
   road(M.wpl, M.tirisfal, on.wpl(nil, 26.5, 56.0), "Ride west to the Bulwark")
   road(M.epl, M.wpl, on.epl(nil, 5.2, 36.0), "Ride west along the road into the Western Plaguelands")

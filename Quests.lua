@@ -1048,8 +1048,8 @@ local function state(row, skips, blockedQuests, later, map, x, y)
   -- (a step on another map is neither reached nor in its town: no distance to measure)
   if (s.type == "goto" or s.type == "fly" or s.type == "hearth") and s.map == map then
     local _, dist = Q.vector(s, map, x, y)
-    -- At a Fly step's flight master without its flight path: it waits until you've learned it.
-    if dist and dist <= RADIUS and s.type == "fly" and Q.flightUnlearned and Q.flightUnlearned(s) then
+    -- In a Fly step's town without its flight path: it waits until you've learned it (Q.checkPosition).
+    if dist and (dist <= RADIUS or Q.inTown(s, map, x, y, dist)) and s.type == "fly" and Q.flightUnlearned and Q.flightUnlearned(s) then
       return "pending"
     end
     if dist and dist <= (s.type == "goto" and Q.ARRIVAL.goto or RADIUS) then
@@ -2180,8 +2180,12 @@ local function flightsMissing()
 end
 
 local flightVersion = 0 -- bumps whenever what we know about flights changes (travel plans cache on it)
+local learnedAt, flightMapAt = {}, {} -- the version a flight path was learned at, and a flight map read at
 local function rememberFlight(name, known)
-  if knownFlights[name] ~= (known or nil) then flightVersion = flightVersion + 1 end
+  if knownFlights[name] ~= (known or nil) then
+    flightVersion = flightVersion + 1
+    learnedAt[name] = known and flightVersion or nil
+  end
   knownFlights[name] = known or nil
   flightStore()[name] = known or nil
   if known then flightsMissing()[name] = nil end
@@ -2197,6 +2201,8 @@ end
 function Q.knownFlight(name) return knownFlights[name] == true end
 function Q.flightMapFrom(name) return flightLinks[name] end
 function Q.flightVersion() return flightVersion end
+function Q.flightLearnedAt(name) return learnedAt[name] end
+function Q.flightMapAt(name) return flightMapAt[name] end
 
 -- The client's list (C_TaxiMap) only ever takes a flight path away: on Forever it names flight paths
 -- you never learned as known (Thorium Point 2026-12-12, Feathermoon and Thalanaar 2026-12-16, every
@@ -3438,7 +3444,7 @@ function Q.hubFlight(step, map)
   local origin, target = flightHubs[map], flightHubs[step.map]
   local links = origin and flightLinks[origin.flight]
   if origin and target and network and network[map] and network[map] == network[step.map]
-      and (not links or links[target.flight] == "REACHABLE")
+      and (not links or links[target.flight] == "REACHABLE" or Q.flightOpen(origin.flight, target.flight))
       and knownFlights[origin.flight] and knownFlights[target.flight] and not flyingBack(target, step) then
     return origin, target.flight
   end
@@ -3461,26 +3467,62 @@ end
 local roadsPassed = {}
 local function spotKey(s) return tostring(s.map) .. ":" .. tostring(s.x) .. ":" .. tostring(s.y) end
 
+local ROAD_LOST = 400 -- yards: this far from it on the step's map, a passed road counts again
+
+-- A boat, zeppelin, transporter or flight rather than a road: read off its caption once.
+local RIDES = { "zeppelin", "ship", "boat", "barge", "transporter", "flight", "stay aboard" }
+function Q.isRide(road)
+  if road.ride == nil then
+    local label = road.label:lower()
+    road.ride = false
+    for _, word in ipairs(RIDES) do
+      if label:find(word, 1, true) then road.ride = true end
+    end
+  end
+  return road.ride
+end
+
+-- The road entry from your map to a step's, when it is the way from where you stand. An entry may
+-- carry `class` (only theirs: the druids' flight), `special` (needs an item: never planned as a
+-- trip) and `across = true` (a road north or south that only helps while you and the step are on
+-- different sides of its waypoint: the Hillsbrad crossroads on the way up to Alterac).
 local function roadLeg(step, map, x, y, direct)
   local roads = route.roadTo and route.roadTo[step.map]
   local road = roads and roads[map]
-  if not road then return end
+  if not road or (road.class and road.class ~= select(2, try(UnitClass, "player"))) then return end
   local wp = road.waypoint
   if not (wp and wp.map and Q.sameContinent and Q.sameContinent(wp.map, map) and Q.sameContinent(step.map, map)) then
     return road -- a boat or a portal: the other continent is its own matter
   end
-  local key = spotKey(step) .. ">" .. spotKey(wp)
-  if roadsPassed[key] then return end
+  -- on the pier or the tower the arrow keeps saying what you wait for
+  if Q.isRide(road) then return road end
+  if road.across then
+    local _, mine = Q.onMap(wp.map, map, x, y)
+    local _, theirs = Q.onMap(wp.map, step.map, step.x, step.y)
+    if mine and theirs and (mine < wp.y) == (theirs < wp.y) then return end
+  end
+  local key = spotKey(step)
+  if roadsPassed[key] == wp then return end
   local _, toRoad = Q.vector(wp, map, x, y)
   if not toRoad and Q.worldVector then _, toRoad = Q.worldVector(wp, map, x, y) end
   if toRoad and toRoad <= RADIUS then
-    roadsPassed[key] = true
+    roadsPassed[key] = wp
     return
   end
   -- A road behind you that is farther away than the step itself isn't the way there.
   local onward = Q.worldYards and Q.worldYards(wp, step)
   if toRoad and direct and onward and toRoad > direct and toRoad + onward > direct * 2 then return end
   return road
+end
+Q.roadLeg = roadLeg
+
+-- Well into the step's map the road there has done its job: coming back later (a death, a trip to
+-- town) you take it again.
+local function roadDone(step, map, x, y)
+  local wp = roadsPassed[spotKey(step)]
+  if not (wp and x) then return end
+  local _, yards = Q.worldVector(wp, map, x, y)
+  if yards and yards > ROAD_LOST then roadsPassed[spotKey(step)] = nil end
 end
 
 -- A zone hub's flight is offered when it can beat walking: the walk to the hub, the flight
@@ -3496,13 +3538,20 @@ local function hubPays(origin, step, map, x, y, direct)
   local toHub, flown, fromHub = Q.worldYards(here, origin), target and Q.worldYards(origin, target),
     target and Q.worldYards(target, step)
   if not (toHub and flown and fromHub) then return true end
-  return toHub / 7 + flown / 25 + 20 + fromHub / 7 < direct / 7 * Q.HUB_DETOUR
+  local speed = Q.walkSpeed and Q.walkSpeed() or 7
+  return toHub / speed + flown / 25 + 20 + fromHub / speed < direct / speed * Q.HUB_DETOUR
 end
 
 function Q.destination(step, map)
   if not (step and step.map and map) then return step end
   local _, x, y = Q.position()
   local inside, direct
+  -- Quests > Nearest flight master: that's what the player asked for.
+  if Q.pointedLeg then
+    local leg, label = Q.pointedLeg(map)
+    if leg then return leg, label end
+  end
+  if step.map == map then roadDone(step, map, x, y) end
   if step.map ~= map then
     if Q.nearOtherMap(step, map, x, y) then
       return { map = step.map, x = step.x, y = step.y, leg = true, type = step.type, bind = step.bind, npc = step.npc }
@@ -3522,6 +3571,12 @@ function Q.destination(step, map)
     local spot, label = Q.shortcut(step, map)
     if label then return spot, label end
   end
+  -- Another continent: the quickest boat or zeppelin and the way to its dock, not just the one
+  -- written for this pair of maps (a zeppelin along your own continent too, when it wins).
+  if Q.boatLeg then
+    local boat, label = Q.boatLeg(step, map)
+    if boat then return boat, label end
+  end
   -- A long trip goes through a flight master when that's quicker (QuestTravel.lua), and a flight
   -- path you don't have close to the way there is learned on the way.
   if Q.travelLeg then
@@ -3532,15 +3587,11 @@ function Q.destination(step, map)
   local road = roadLeg(step, map, x, y, direct)
   -- A zone hub's flight only pays for a step well away, with the hub nearer than the step: by the
   -- border of the step's zone it sent you back across your own zone to fly.
-  local origin, flight = Q.hubFlight(step, map)
+  -- Not once you've come through the pass or the gate that leads there either.
+  local origin, flight
+  if not roadsPassed[spotKey(step)] then origin, flight = Q.hubFlight(step, map) end
   if origin and hubPays(origin, step, map, x, y, direct) then return origin, "Fly to " .. flight:match("^[^,]+") end
   if road then return road.waypoint, road.label end
-  -- A step on another continent with no boat known for this pair of maps: the quickest boat
-  -- from your continent to the step's, and a flight to its dock when that is quicker.
-  if Q.boatLeg then
-    local boat, label = Q.boatLeg(step, map)
-    if boat then return boat, label end
-  end
   -- Standing inside the step's zone (the client reported a subzone or a neighbour) the arrow just
   -- points at it with its distance, as on the step's own map. Only here: zone rectangles overlap
   -- (Ironforge lies inside the Wetlands' one), so flights and roads above don't look at it.
@@ -3812,6 +3863,7 @@ function Q.learnFlights(nodes)
     rememberFlight(name, false)
     flightsMissing()[name] = true
   end
+  if current then flightMapAt[current] = flightVersion end
   calcSoon()
 end
 

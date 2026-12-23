@@ -204,6 +204,7 @@ local function make()
   card:Hide()
   A.cardChrome(card)
   card.label = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  card.label.codexHead = 12
   card.label:SetPoint("TOPLEFT", 12, -10)
   card.label:SetText("GEAR UPGRADE IN YOUR BAGS")
   card.count = card:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")

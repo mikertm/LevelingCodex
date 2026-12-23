@@ -11,7 +11,7 @@ local RM = {}
 ns.routeMenu = RM
 
 RM.LIMIT = 10           -- routes listed; the rest are in Quests > Route
-local ROW, WIDTH, PAD = 24, 340, 8
+local ROW, WIDTH, PAD = 24, 400, 8
 local menu, rows = nil, {}
 
 local BOOK = { icon = "Interface\\QuestFrame\\UI-QuestLog-BookIcon", alt = "INV_Misc_Book_09" }

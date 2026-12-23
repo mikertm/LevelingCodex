@@ -927,6 +927,8 @@ function CreateFrame(kind, name, parent, template)
         end
         f._fs = f:CreateFontString(nil, "OVERLAY")
         f._fs:SetPoint("CENTER", f, "CENTER", 0, 0)
+      elseif t == "GameTooltipTemplate" then
+        MOCK.dressTooltip(f, name)
       elseif t == "InputBoxTemplate" then
         -- nothing extra needed
       else
@@ -1064,6 +1066,20 @@ local function itemTooltip(name)
     self:Show()
   end
   return tip
+end
+-- A tooltip of the addon's own from the client's template (LevelingCodexTooltip): it keeps its lines like
+-- the game's, and the game's repeats them, so a scenario reads GameTooltip._lines for either.
+function MOCK.dressTooltip(f,name)
+  local own=itemTooltip(name)
+  for k,v in pairs(own) do if type(v)=="function" then f[k]=v end end
+  _G[name]=f
+  f.NineSlice=CreateFrame("Frame",nil,f)
+  f.TextLeft1=f:CreateFontString(nil,"ARTWORK","GameFontNormal")
+  for _,k in ipairs({"SetOwner","SetText","AddLine","AddDoubleLine"}) do
+    local before=f[k]
+    f[k]=function(self,...) before(self,...);GameTooltip[k](GameTooltip,...) end
+  end
+  f:Hide()
 end
 GameTooltip=itemTooltip("GameTooltip")
 ItemRefTooltip=itemTooltip("ItemRefTooltip")

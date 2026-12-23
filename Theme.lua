@@ -516,7 +516,8 @@ function ns.placeByWindow(h, root, state)
   local hs = select(2, pcall(h.GetEffectiveScale, h))
   hs = type(hs) == "number" and hs > 0 and hs or 1
   local up, down = state.edgeUp or 0, state.edgeDown or 0
-  local need = ((h:GetHeight() or 100) + 12) * hs
+  local pad = tonumber(h.codexPad) or 0 -- the rim drawn outside the card (Art.lua A.CARD_PAD)
+  local need = ((h:GetHeight() or 100) + 12 + 2 * pad) * hs
   local fitsAbove = not (top and screen and top + up + need > screen)
   local fitsBelow = bottom and bottom - down - need > 0
   local where = fitsAbove and "above" or (fitsBelow and "below" or "inside")
@@ -525,8 +526,8 @@ function ns.placeByWindow(h, root, state)
   if state.sideRoot == root and state.side == "below" and fitsBelow then where = "below" end
   state.side, state.sideRoot = where, root
   local ok
-  if where == "above" then ok = pcall(h.SetPoint, h, "BOTTOM", root, "TOP", 0, 6 + up / hs)
-  elseif where == "below" then ok = pcall(h.SetPoint, h, "TOP", root, "BOTTOM", 0, -6 - down / hs)
+  if where == "above" then ok = pcall(h.SetPoint, h, "BOTTOM", root, "TOP", 0, 6 + pad + up / hs)
+  elseif where == "below" then ok = pcall(h.SetPoint, h, "TOP", root, "BOTTOM", 0, -6 - pad - down / hs)
   else ok = pcall(h.SetPoint, h, "TOP", root, "TOP", 0, -44) end
   if not ok then h:ClearAllPoints(); h:SetPoint("TOP", UIParent, "TOP", 0, -80); where = "screen" end
   h.where = where
