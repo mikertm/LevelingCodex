@@ -436,6 +436,17 @@ local function smartName(name)
   return false
 end
 
+-- Two bodies the client runs alike: the same text, but for the letter case of /castsequence lines, which
+-- ns.refreshSequences changes on purpose.
+local function sameBody(a, b)
+  a, b = trim(a), trim(b)
+  if a == b then return true end
+  if #a ~= #b or not a:find("/castsequence", 1, true) then return false end
+  local function flat(body) return (body:gsub("/castsequence[^\n]*", string.lower)) end
+  return flat(a) == flat(b)
+end
+ns.sameMacroBody = sameBody
+
 -- A body the Codex made under this name: any version in any of your class's macro sets (the guide's and
 -- every talent path's, so switching paths still updates them), or one an older Codex shipped.
 local function matchesGuideBody(name, body)
@@ -444,13 +455,13 @@ local function matchesGuideBody(name, body)
   if smartName(name) and ns.isSmartBody(body) then return true end
   for _, set in ipairs(ns.classMacroSets()) do
     for _, m in ipairs(set) do
-      if m.name == name and trim(m.body) == body then return true end
+      if m.name == name and sameBody(m.body, body) then return true end
     end
   end
   local legacy = ns.D == LevelingCodexData.WARRIOR and warriorLegacyBodies[name]
   for _, list in ipairs({ legacy or {}, ns.oldMacroBodies(name) or {} }) do
     for _, oldBody in ipairs(list) do
-      if trim(oldBody) == body then return true end
+      if sameBody(oldBody, body) then return true end
     end
   end
   return false
@@ -506,7 +517,7 @@ function ns.setupMacros(onlyExisting, quiet)
         if not onlyExisting then kept[#kept + 1] = m end
       else
         local current = macroBody(index)
-        if current and trim(current) == trim(m.body) then
+        if current and sameBody(current, m.body) then
           LevelingCodexCharDB.made[m.name] = true -- already right: nothing to do
           same = same + 1
         else
@@ -702,6 +713,112 @@ for _, ev in ipairs({ "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED", "PLAYER_LEVE
 end
 if ns.perfWatch then ns.perfWatch(smartEvents, "Macros.lua") end
 smartEvents:SetScript("OnEvent", queueSmart)
+
+----------------------------------------------------------------------------
+-- Cast sequences after training. The client (Blizzard's CastSequenceManager.lua) looks up a sequence's spell IDs
+-- at its first press and keeps them for the session under the exact text of the sequence. Train a new rank or take
+-- a talent and the old ID never comes back from a cast, so the sequence stays on that step until a /reload. When
+-- one of its spells changes ID, the Codex writes the macro again with other capitals in a spell name: the client
+-- reads names in lower case, so it casts the same, but the text is new and the IDs are looked up again.
+----------------------------------------------------------------------------
+
+local seqSeen, seqTurn = {}, 0 -- [a sequence's exact text] = its steps' IDs when it was first on a macro this session
+
+-- fn(steps) for the step list of every clause of every /castsequence line; what it returns replaces the list.
+local function eachSequence(body, fn)
+  return (body:gsub("(/castsequence%s+)([^\n]*)", function(cmd, rest)
+    return cmd .. rest:gsub("[^;]+", function(clause)
+      local head, steps = clause:match("^(%s*%[.*%]%s*)(.*)$")
+      if not head then head, steps = clause:match("^(%s*)(.*)$") end
+      local reset, after = steps:match("^(reset=%S+%s*)(.*)$")
+      if reset then head, steps = head .. reset, after end
+      return head .. (fn(steps, reset or "") or steps)
+    end)
+  end))
+end
+
+-- The spell IDs the client would keep for these steps now, as text; nil for a sequence of items.
+local function stepIDs(steps)
+  if steps:find("item:", 1, true) then return end
+  local out = {}
+  for step in steps:gmatch("[^,]+") do
+    step = trim(step):gsub("^%s+", ""):lower()
+    local ok, id = pcall(C_Spell.GetSpellIDForSpellIdentifier, step)
+    id = ok and id or 0
+    -- a form or stance may put another spell in its place: the client compares the base spell too
+    if id ~= 0 and C_SpellBook and C_SpellBook.FindBaseSpellByID then
+      local fine, base = pcall(C_SpellBook.FindBaseSpellByID, id)
+      id = fine and base or id
+    end
+    out[#out + 1] = tostring(id)
+  end
+  return table.concat(out, ",")
+end
+
+-- True when the client may hold old IDs for one of this body's sequences; notes the sequences it hasn't seen.
+local function sequencesStale(body)
+  local stale = false
+  eachSequence(body, function(steps, reset)
+    local ids, key = stepIDs(steps), reset .. trim(steps)
+    if ids and seqSeen[key] and seqSeen[key] ~= ids then stale = true end
+    if ids and not seqSeen[key] then seqSeen[key] = ids end
+  end)
+  return stale
+end
+
+-- The same body with the capitals of its sequences' letters set by turn (its bits, lowest first).
+local function recased(body, turn)
+  return eachSequence(body, function(steps)
+    if steps:find("item:", 1, true) then return end
+    local n = turn
+    return (steps:gsub("%a", function(ch)
+      local bit = n % 2
+      n = math.floor(n / 2)
+      if bit == 1 then return ch == ch:upper() and ch:lower() or ch:upper() end
+    end))
+  end)
+end
+
+-- Out of combat only. Returns how many macros were written again.
+function ns.refreshSequences()
+  if not ns.D or ns.db().noAutoMacros or InCombatLockdown() then return 0 end
+  if not (C_Spell and C_Spell.GetSpellIDForSpellIdentifier) then return 0 end
+  local n = 0
+  for _, m in ipairs(ns.macrosFor(UnitLevel("player") or 1)) do
+    if not m.smart and m.body:find("/castsequence", 1, true) then
+      local index = macroIndex(m.name)
+      local current = index > 0 and macroBody(index)
+      if current and sameBody(current, m.body) and sequencesStale(current) then
+        local body
+        repeat
+          seqTurn = seqTurn + 1
+          body = recased(m.body, seqTurn)
+        until not sequencesStale(body)
+        if pcall(EditMacro, index, m.name, ns.QUESTION_ICON, body) then n = n + 1 end
+      end
+    end
+  end
+  return n
+end
+
+local seqQueued
+local function queueSequences()
+  if seqQueued then return end
+  seqQueued = true
+  -- after setupMacros' own refresh at a level-up, and one pass for a visit's worth of trained spells
+  ns.after(1.5, function()
+    seqQueued = nil
+    ns.refreshSequences()
+  end)
+end
+
+local seqEvents = CreateFrame("Frame")
+for _, ev in ipairs({ "SPELLS_CHANGED", "LEARNED_SPELL_IN_SKILL_LINE", "LEARNED_SPELL_IN_TAB", "PLAYER_LEVEL_UP",
+  "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED" }) do
+  pcall(seqEvents.RegisterEvent, seqEvents, ev)
+end
+if ns.perfWatch then ns.perfWatch(seqEvents, "Macros.lua") end
+seqEvents:SetScript("OnEvent", queueSequences)
 
 ----------------------------------------------------------------------------
 -- Action bars: each macro onto the controller button and keyboard key the Macros tab shows, in one click

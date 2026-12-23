@@ -45,12 +45,12 @@ MOCK.knownEvents = {
   PLAYER_LOGIN = true, PLAYER_LOGOUT = true, PLAYER_ENTERING_WORLD = true, PLAYER_LEAVING_WORLD = true, PLAYER_LEVEL_UP = true,
   PLAYER_REGEN_ENABLED = true, PLAYER_REGEN_DISABLED = true, CVAR_UPDATE = true, ADDON_LOADED = true, VARIABLES_LOADED = true,
   -- optional: the minimal client doesn't know these (MOCK.setup removes them)
-  PLAYER_ALIVE = true, PLAYER_UNGHOST = true, MINIMAP_UPDATE_TRACKING = true, LEARNED_SPELL_IN_TAB = true,
+  PLAYER_ALIVE = true, PLAYER_UNGHOST = true, MINIMAP_UPDATE_TRACKING = true, LEARNED_SPELL_IN_TAB = true, LEARNED_SPELL_IN_SKILL_LINE = true,
   SPELLS_CHANGED = true, SKILL_LINES_CHANGED = true, CHAT_MSG_SKILL = true, TRADE_SKILL_SHOW = true,
   TRADE_SKILL_UPDATE = true, TRADE_SKILL_CLOSE = true, TRAINER_SHOW = true, TRAINER_CLOSED = true, TRAINER_UPDATE = true,
   GAME_PAD_ACTIVE_CHANGED = true, ITEM_TEXT_READY = true, ZONE_CHANGED = true, ZONE_CHANGED_INDOORS = true,
 }
-MOCK.optionalEvents = { "ITEM_TEXT_READY", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "GAME_PAD_ACTIVE_CHANGED", "PLAYER_ALIVE", "PLAYER_UNGHOST", "MINIMAP_UPDATE_TRACKING", "LEARNED_SPELL_IN_TAB", "SPELLS_CHANGED",
+MOCK.optionalEvents = { "ITEM_TEXT_READY", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "GAME_PAD_ACTIVE_CHANGED", "PLAYER_ALIVE", "PLAYER_UNGHOST", "MINIMAP_UPDATE_TRACKING", "LEARNED_SPELL_IN_TAB", "LEARNED_SPELL_IN_SKILL_LINE", "SPELLS_CHANGED",
   "SKILL_LINES_CHANGED", "CHAT_MSG_SKILL", "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "TRADE_SKILL_CLOSE", "TRAINER_SHOW",
   "TRAINER_CLOSED", "TRAINER_UPDATE" }
 for _, event in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "QUEST_LOG_UPDATE",
@@ -1412,7 +1412,9 @@ function MOCK.setSoftTarget(t)
   MOCK.event("PLAYER_SOFT_INTERACT_CHANGED", nil, t and "GameObject-0-1-2-3-1731-0" or nil)
 end
 
-C_Spell = { GetSpellName = function(id) return MOCK.spells[id] end }
+-- MOCK.spellIDs[lower name] = the ID your highest rank has now (nil = not learned)
+C_Spell = { GetSpellName = function(id) return MOCK.spells[id] end,
+  GetSpellIDForSpellIdentifier = function(name) return (MOCK.spellIDs or {})[tostring(name)] end }
 BackdropTemplateMixin = {}
 CLASS_ICON_TCOORDS = {}
 for i, c in ipairs({ "WARRIOR", "MAGE", "ROGUE", "DRUID", "HUNTER", "SHAMAN", "PRIEST", "WARLOCK", "PALADIN" }) do

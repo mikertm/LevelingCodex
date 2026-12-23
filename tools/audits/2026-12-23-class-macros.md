@@ -75,6 +75,29 @@ Starfire, Hurricane, Rebirth and Innervate); Barkskin works in every form.
 Blizzard's own macro code (CastSequenceManager in the interface source): `/castsequence` steps over an item by the
 spell it casts, moves on only when that succeeded, and starts over on death or, with `reset=combat`, after the fight.
 
+## Third pass (the same day)
+
+Michael asked for one more pass. This one looked at what the macros take for granted about the game, against
+Blizzard's Forever interface source (CastSequenceManager.lua, SlashCommands.lua) and the public bug reports, and ran
+every macro of all nine classes in every form, stance, stealth, combat and target state in a simulator.
+
+| Found | Now |
+| --- | --- |
+| The wand guard `[nochanneling:Shoot]` never held a press back: Shoot is an auto-repeat spell, not a channel, so a second press switched the wand off. `!Shoot` is no way out: Forever ignores the `!` for Shoot | Mage and warlock Wand (**guide**): `/castsequence reset=target/1 Shoot, null`. Priest Fight (**guide** at 1-19 and in the guide set): one sequence that ends in `Shoot, null` with `[nochanneling]`; it starts over after 3 quiet seconds. `null` is a step that does nothing |
+| `/castsequence` keeps the spell IDs of its exact text for the session, so a sequence went on casting the old rank after training until a /reload | Macros.lua `ns.refreshSequences`: 1.5 s after new spells, out of combat, a stale sequence is written again with the case of a letter changed, which the game reads as a new sequence. Only the Codex's own macros, and not with automatic macros off |
+| Druid, bear: Fight Bear 40-60 had lost its `/cancelform` for length, so from Cat, Travel or Aquatic Form the press could not shift | Back in, in 255 characters. The sequence now starts over on a new target only, no longer at the end of a fight |
+| Warriors who leave Vanguard get "Spell not learned" from Charge (a game bug) | Arms and Fury Fight tips from 10: log out fully and back in |
+
+Left alone: after a quick shift the game can report the wrong form for about 2 seconds (an open bug report from
+December), which is why the tips say to press again to fight. Our macros only leave a form for another one.
+`/cast !Auto Shot` does work. The December hotfixes to potions, food, bandages and healthstones raised every item of a
+kind alike, so the picks stay the same.
+
+Food, potion, bandage and pet food picks: 1,600 random bags at random levels on four classes. Every pick was in the
+bags, usable at that level and place, the strongest there, and the body stayed under 255 characters.
+
 ## Not verified in game
 
 - The Potion button in Bear and Cat Form, and the stone then potion order, on a live character.
+- Tapping the wand buttons for a whole fight, and that the `null` step stays silent.
+- A sequence casting the new rank straight after training, without a /reload.

@@ -215,14 +215,14 @@ ns.PATH_MACROS = {
           "Feral Charge in combat (a caster or a runner) comes from your bear bar. Primal Bite joins this button at 40.",
         } },
       { name = "Fight Bear", title = "Fight - Bear", icon = "ability_racial_cannibalize", lo = 40, hi = 60,
-        body = "#showtooltip\n/dismount\n/cast [noform:1] Dire Bear Form\n/targetenemy [noharm][dead]\n/startattack\n/cast [nocombat] Faerie Fire\n/cast [nocombat] Enrage\n/cast [nocombat] Feral Charge\n/castsequence reset=target/combat Lacerate, Lacerate, Primal Bite\n/cast Maul",
+        body = "#show\n/dismount\n/cancelform [noform:1]\n/use [noform]Dire Bear Form\n/targetenemy [noharm][dead]\n/startattack\n/cast [nocombat]Faerie Fire\n/cast [nocombat]Enrage\n/cast [nocombat]Feral Charge\n/castsequence reset=target Lacerate,Lacerate,Primal Bite\n/cast Maul",
         pad = "RT+A (in Bear Form)", kb = "1 (in Bear Form)",
         tips = {
           "From another form or a mount, press to shift into Bear, then press again to fight.",
           "In combat each press: Lacerate, Lacerate, Primal Bite, then again; Maul rides on your next swing when Rage is left.",
           "Primal Bite has a 6 sec cooldown: in a busy fight the sequence may wait a moment for it, and Maul waits with it.",
           "Out of combat it pulls: Faerie Fire, Enrage, then Feral Charge from 8-25 yards when you already have 5 Rage (from 51 Furor gives you 10 as you shift in).",
-          "A new target or the end of the fight starts the sequence over at Lacerate.",
+          "A new target starts the sequence over at Lacerate.",
         } },
       { name = "Pack Bear", title = "Pack - Bear", icon = "inv_misc_monsterclaw_03", lo = 16, hi = 39,
         body = "#showtooltip Swipe\n/targetenemy [noharm][dead]\n/startattack\n/castsequence reset=combat Demoralizing Roar, Swipe, Swipe, Swipe, Swipe, Swipe\n/cast Maul",
@@ -855,10 +855,10 @@ ns.PATH_MACROS = {
           "While it cools (30 sec) the press only stops your cast.",
         } },
       { name = "Wand", title = "Wand", icon = "inv_wand_01", lo = 1, hi = 60,
-        body = "#showtooltip Shoot\n/targetenemy [noharm][dead]\n/cast [nochanneling:Shoot] Shoot",
+        body = "#showtooltip Shoot\n/targetenemy [noharm][dead]\n/castsequence reset=target/1 Shoot, null",
         pad = "RT+Up", kb = "5",
         tips = {
-          "Needs a wand. One press starts it on your target; pressing again while it shoots does not stop it.",
+          "Needs a wand. One press starts it on your target, and quick presses after that do nothing. Then leave it alone: a press after 2 seconds or more can switch the wand off. Stopped by moving? Wait 2 seconds and press again.",
           "Finish mobs with it and shoot while your mana comes back between casts: every wand kill is mana you don't drink back.",
           "No live enemy selected: the press picks the nearest one first.",
         } },
@@ -1006,10 +1006,10 @@ ns.PATH_MACROS = {
           "While it cools (30 sec) the press only stops your cast.",
         } },
       { name = "Wand", title = "Wand", icon = "inv_wand_01", lo = 1, hi = 60,
-        body = "#showtooltip Shoot\n/targetenemy [noharm][dead]\n/cast [nochanneling:Shoot] Shoot",
+        body = "#showtooltip Shoot\n/targetenemy [noharm][dead]\n/castsequence reset=target/1 Shoot, null",
         pad = "RT+Up", kb = "5",
         tips = {
-          "Needs a wand. One press starts it on your target; pressing again while it shoots does not stop it.",
+          "Needs a wand. One press starts it on your target, and quick presses after that do nothing. Then leave it alone: a press after 2 seconds or more can switch the wand off. Stopped by moving? Wait 2 seconds and press again.",
           "Finish mobs with it and shoot while your mana comes back between casts: every wand kill is mana you don't drink back.",
           "No live enemy selected: the press picks the nearest one first.",
         } },
@@ -1285,35 +1285,35 @@ ns.PATH_MACROS = {
   PRIEST = {
     disc = {
       { name = "Fight", title = "Fight", icon = "spell_holy_holysmite", lo = 1, hi = 3,
-        body = "#showtooltip\n/targetenemy [noharm][dead]\n/castsequence [equipped:Wands,nochanneling:Shoot] reset=target Smite, Shoot\n/cast [noequipped:Wands] Smite",
+        body = "#showtooltip Smite\n/targetenemy [noharm][dead]\n/castsequence [equipped:Wands,nochanneling] reset=target/3 Smite, Shoot, null\n/cast [noequipped:Wands] Smite",
         pad = "RT+A", kb = "1",
         tips = {
-          "Each press: Smite. With a wand on: Smite to pull, then your wand (Shoot). Pressing again while the wand shoots does nothing, so it never switches the wand off.",
+          "Each press: Smite. With a wand on: Smite to pull, then your wand (Shoot). Quick presses while the wand shoots do nothing. After a pause of about 4 seconds the press starts over: that also gets the wand going again after you move.",
           "No living enemy targeted: the press picks the nearest one first, so RT+A / 1 also finds the next mob after a kill.",
         } },
       { name = "Fight", title = "Fight", icon = "spell_shadow_shadowwordpain", lo = 4, hi = 9,
-        body = "#showtooltip\n/targetenemy [noharm][dead]\n/castsequence [equipped:Wands,nochanneling:Shoot] reset=target Smite, Shadow Word: Pain, Shoot\n/castsequence [noequipped:Wands] reset=target Smite, Shadow Word: Pain, Smite, Smite",
+        body = "#showtooltip Smite\n/targetenemy [noharm][dead]\n/castsequence [equipped:Wands,nochanneling] reset=target/3 Smite, Shadow Word: Pain, Shoot, null\n/castsequence [noequipped:Wands] reset=target Smite, Shadow Word: Pain, Smite, Smite",
         pad = "RT+A", kb = "1",
         tips = {
           "Each press, in order: Smite to pull, Shadow Word: Pain (4), then your wand. Without a wand: Smite, Pain, then Smite again.",
-          "A new target starts over at Smite. While the wand shoots a press does nothing, so you can mash RT+A / 1.",
+          "A new target starts over at Smite. Quick presses while the wand shoots do nothing. After a pause of about 4 seconds the press starts over: that also gets the wand going again after you move.",
           "No living enemy targeted: the press picks the nearest one first.",
         } },
       { name = "Fight", title = "Fight", icon = "spell_shadow_unholyfrenzy", lo = 10, hi = 19,
-        body = "#showtooltip\n/targetenemy [noharm][dead]\n/cast [nocombat] Mind Blast\n/castsequence [equipped:Wands,nochanneling:Shoot] reset=target Shadow Word: Pain, Shoot\n/castsequence [noequipped:Wands] reset=target Shadow Word: Pain, Smite, Smite",
+        body = "#showtooltip Mind Blast\n/targetenemy [noharm][dead]\n/cast [nocombat] Mind Blast\n/castsequence [equipped:Wands,nochanneling] reset=target/3 Shadow Word: Pain, Shoot, null\n/castsequence [noequipped:Wands] reset=target Shadow Word: Pain, Smite, Smite",
         pad = "RT+A", kb = "1",
         tips = {
           "Out of combat the first press is Mind Blast (10), your pull. In combat: Shadow Word: Pain, then your wand (Smite without one). A new target starts over.",
           "Mind Blast has an 8 sec cooldown: pull again before it is back and the press waits for it (a few seconds at most).",
           "Mid-fight, cast Mind Blast from your spell book when it lights up.",
-          "While the wand shoots a press does nothing, so it never switches the wand off. In a group let the tank grab the mob first: Mind Blast makes a lot of threat.",
+          "Quick presses while the wand shoots do nothing. After a pause of about 4 seconds the press starts over: that also gets the wand going again after you move. In a group let the tank grab the mob first: Mind Blast makes a lot of threat.",
         } },
       { name = "Fight", title = "Fight", icon = "spell_holy_searinglight", lo = 20, hi = 60,
-        body = "#showtooltip\n/targetenemy [noharm][dead]\n/cast [nocombat] Mind Blast\n/castsequence [equipped:Wands,nochanneling:Shoot] reset=target Holy Fire, Shadow Word: Pain, Shoot\n/castsequence [noequipped:Wands] reset=target Holy Fire, Shadow Word: Pain, Smite",
+        body = "#showtooltip Holy Fire\n/targetenemy [noharm][dead]\n/cast [nocombat] Mind Blast\n/castsequence [equipped:Wands,nochanneling] reset=target/3 Holy Fire, Shadow Word: Pain, Shoot, null; [nochanneling] reset=target Holy Fire, Shadow Word: Pain, Smite",
         pad = "RT+A", kb = "1",
         tips = {
           "Out of combat: Mind Blast to pull. In combat: Holy Fire, Shadow Word: Pain, then your wand (Smite without one). A new target starts over. In a group let the tank grab the mob first.",
-          "While the wand shoots or Penance channels, a press does nothing: it never switches the wand off or cuts Penance short.",
+          "A press never cuts Penance short, and quick presses while the wand shoots do nothing. After a pause of about 4 seconds the press starts over: that also gets the wand going again after you move.",
           "Mind Blast cooling down when you pull: the press waits for it (a few seconds at most). Penance (RT+Y / 4) from 30, Power in Light (54-58) adds up to 10% to Smite and Penance on targets with Holy Fire or Pain.",
         } },
       { name = "Finish", title = "Shadow Word: Death", icon = "spell_shadow_demonicfortitude", lo = 32, hi = 60,
@@ -1404,35 +1404,35 @@ ns.PATH_MACROS = {
     },
     holy = {
       { name = "Fight", title = "Fight", icon = "spell_holy_holysmite", lo = 1, hi = 3,
-        body = "#showtooltip\n/targetenemy [noharm][dead]\n/castsequence [equipped:Wands,nochanneling:Shoot] reset=target Smite, Shoot\n/cast [noequipped:Wands] Smite",
+        body = "#showtooltip Smite\n/targetenemy [noharm][dead]\n/castsequence [equipped:Wands,nochanneling] reset=target/3 Smite, Shoot, null\n/cast [noequipped:Wands] Smite",
         pad = "RT+A", kb = "1",
         tips = {
-          "Each press: Smite. With a wand on: Smite to pull, then your wand (Shoot). Pressing again while the wand shoots does nothing, so it never switches the wand off.",
+          "Each press: Smite. With a wand on: Smite to pull, then your wand (Shoot). Quick presses while the wand shoots do nothing. After a pause of about 4 seconds the press starts over: that also gets the wand going again after you move.",
           "No living enemy targeted: the press picks the nearest one first, so RT+A / 1 also finds the next mob after a kill.",
         } },
       { name = "Fight", title = "Fight", icon = "spell_shadow_shadowwordpain", lo = 4, hi = 9,
-        body = "#showtooltip\n/targetenemy [noharm][dead]\n/castsequence [equipped:Wands,nochanneling:Shoot] reset=target Smite, Shadow Word: Pain, Shoot\n/castsequence [noequipped:Wands] reset=target Smite, Shadow Word: Pain, Smite, Smite",
+        body = "#showtooltip Smite\n/targetenemy [noharm][dead]\n/castsequence [equipped:Wands,nochanneling] reset=target/3 Smite, Shadow Word: Pain, Shoot, null\n/castsequence [noequipped:Wands] reset=target Smite, Shadow Word: Pain, Smite, Smite",
         pad = "RT+A", kb = "1",
         tips = {
           "Each press, in order: Smite to pull, Shadow Word: Pain (4), then your wand. Without a wand: Smite, Pain, then Smite again.",
-          "A new target starts over at Smite. While the wand shoots a press does nothing, so you can mash RT+A / 1.",
+          "A new target starts over at Smite. Quick presses while the wand shoots do nothing. After a pause of about 4 seconds the press starts over: that also gets the wand going again after you move.",
           "No living enemy targeted: the press picks the nearest one first.",
         } },
       { name = "Fight", title = "Fight", icon = "spell_shadow_unholyfrenzy", lo = 10, hi = 19,
-        body = "#showtooltip\n/targetenemy [noharm][dead]\n/cast [nocombat] Mind Blast\n/castsequence [equipped:Wands,nochanneling:Shoot] reset=target Shadow Word: Pain, Shoot\n/castsequence [noequipped:Wands] reset=target Shadow Word: Pain, Smite, Smite",
+        body = "#showtooltip Mind Blast\n/targetenemy [noharm][dead]\n/cast [nocombat] Mind Blast\n/castsequence [equipped:Wands,nochanneling] reset=target/3 Shadow Word: Pain, Shoot, null\n/castsequence [noequipped:Wands] reset=target Shadow Word: Pain, Smite, Smite",
         pad = "RT+A", kb = "1",
         tips = {
           "Out of combat the first press is Mind Blast (10), your pull. In combat: Shadow Word: Pain, then your wand (Smite without one). A new target starts over.",
           "Mind Blast has an 8 sec cooldown: pull again before it is back and the press waits for it (a few seconds at most).",
           "Mid-fight, cast Mind Blast from your spell book when it lights up.",
-          "While the wand shoots a press does nothing, so it never switches the wand off. In a group let the tank grab the mob first: Mind Blast makes a lot of threat.",
+          "Quick presses while the wand shoots do nothing. After a pause of about 4 seconds the press starts over: that also gets the wand going again after you move. In a group let the tank grab the mob first: Mind Blast makes a lot of threat.",
         } },
       { name = "Fight", title = "Fight", icon = "spell_holy_searinglight", lo = 20, hi = 60,
-        body = "#showtooltip\n/targetenemy [noharm][dead]\n/cast [nocombat] Mind Blast\n/castsequence [equipped:Wands,nochanneling:Shoot] reset=target Holy Fire, Shadow Word: Pain, Shoot\n/castsequence [noequipped:Wands] reset=target Holy Fire, Shadow Word: Pain, Smite",
+        body = "#showtooltip Holy Fire\n/targetenemy [noharm][dead]\n/cast [nocombat] Mind Blast\n/castsequence [equipped:Wands,nochanneling] reset=target/3 Holy Fire, Shadow Word: Pain, Shoot, null; [nochanneling] reset=target Holy Fire, Shadow Word: Pain, Smite",
         pad = "RT+A", kb = "1",
         tips = {
           "Out of combat: Mind Blast to pull. In combat: Holy Fire, Shadow Word: Pain, then your wand (Smite without one). A new target starts over. In a group let the tank grab the mob first.",
-          "While the wand shoots a press does nothing, so it never switches the wand off. Mind Blast cooling down when you pull: the press waits for it (a few seconds at most).",
+          "Quick presses while the wand shoots do nothing. After a pause of about 4 seconds the press starts over: that also gets the wand going again after you move. Mind Blast cooling down when you pull: the press waits for it (a few seconds at most).",
           "Packs of weak mobs: Holy Nova (38) from your bar, no threat; with Searing Light (43) Holy Fire ticks can make it free.",
         } },
       { name = "Finish", title = "Shadow Word: Death", icon = "spell_shadow_demonicfortitude", lo = 32, hi = 60,
@@ -1996,10 +1996,10 @@ ns.PATH_MACROS = {
           "Demonology spends shards on every summon, so finish with this whenever you can.",
         } },
       { name = "Wand", title = "Wand", icon = "inv_wand_01", lo = 1, hi = 60,
-        body = "#showtooltip Shoot\n/targetenemy [noharm][dead]\n/petattack\n/cast [nochanneling:Shoot] Shoot",
+        body = "#showtooltip Shoot\n/targetenemy [noharm][dead]\n/petattack\n/castsequence reset=target/1 Shoot, null",
         pad = "RT+Y", kb = "4",
         tips = {
-          "Needs a wand. One press sends your demon and starts the wand on your target; pressing again while it shoots does not stop it.",
+          "Needs a wand. One press sends your demon and starts the wand on your target; quick presses after that do nothing. Then leave it alone: a press after 2 seconds or more can switch the wand off. Stopped by moving? Wait 2 seconds and press again.",
           "Let your DoTs tick and wand instead of casting: it costs no mana. Life Tap the mana back after the fight.",
           "No live enemy selected: the press picks the nearest one first.",
         } },
@@ -2141,10 +2141,10 @@ ns.PATH_MACROS = {
           "Fight sends your demon to the new target; Pet taunt (RT+Up) on the Havoc mob sends it back there.",
         } },
       { name = "Wand", title = "Wand", icon = "inv_wand_01", lo = 1, hi = 60,
-        body = "#showtooltip Shoot\n/targetenemy [noharm][dead]\n/petattack\n/cast [nochanneling:Shoot] Shoot",
+        body = "#showtooltip Shoot\n/targetenemy [noharm][dead]\n/petattack\n/castsequence reset=target/1 Shoot, null",
         pad = "RT+Y", kb = "4",
         tips = {
-          "Needs a wand. One press sends your demon and starts the wand on your target; pressing again while it shoots does not stop it.",
+          "Needs a wand. One press sends your demon and starts the wand on your target; quick presses after that do nothing. Then leave it alone: a press after 2 seconds or more can switch the wand off. Stopped by moving? Wait 2 seconds and press again.",
           "Let your DoTs tick and wand instead of casting: it costs no mana. Life Tap the mana back after the fight.",
           "No live enemy selected: the press picks the nearest one first.",
         } },
@@ -2215,6 +2215,7 @@ ns.PATH_MACROS = {
           "Bloodrage rides along in combat when it is ready (off the global cooldown). Below 15 Rage the Heroic Strike can't queue and the press stops before Bloodrage.",
           "From 30, after Pummel or Intercept (Berserker), one press brings you back to Battle. Put Fight on the same button of every stance bar.",
           "Opener: Fight to Charge, Rend again (RT+Y), then Fight and Overpower (RT+X) when it lights.",
+          "Changed talents away from Vanguard and Charge says \"Spell not learned\"? A game bug: log out fully and back in, a /reload is not enough.",
         } },
       { name = "Fight", title = "Charge / Mortal Strike", icon = "ability_warrior_savageblow", lo = 40, hi = 60,
         body = "#showtooltip\n/targetenemy [noharm][dead]\n/startattack [harm,nodead]\n/cast [nocombat,stance:1,harm,nodead] Charge; [nostance:1] Battle Stance; [harm,nodead] Mortal Strike\n/cast [combat] Bloodrage",
@@ -2223,6 +2224,7 @@ ns.PATH_MACROS = {
           "Out of combat it Charges (the first press switches to Battle if needed). In combat it casts Mortal Strike: 150% weapon damage plus 85 and half healing on the target for 10 sec, 30 Rage, 6-second cooldown.",
           "Bloodrage rides along after a Mortal Strike when it is ready. While Mortal Strike cools down the press only keeps you swinging.",
           "Spare Rage while Mortal Strike cools down? Heroic Strike or Slam (10-second cooldown with Improved Slam) from the spellbook. Mortal Strike comes first.",
+          "Changed talents away from Vanguard and Charge says \"Spell not learned\"? A game bug: log out fully and back in, a /reload is not enough.",
         } },
       { name = "Fight pack", title = "Thunder Clap", icon = "spell_nature_thunderclap", lo = 6, hi = 29,
         body = "#showtooltip Thunder Clap\n/startattack [harm,nodead]\n/cast Thunder Clap",
@@ -2350,6 +2352,7 @@ ns.PATH_MACROS = {
           "Out of combat it Charges from Battle Stance; from another stance the first press switches to Battle. In combat each press queues Heroic Strike (15 Rage).",
           "Bloodrage fires with the Charge (when it is ready), so you arrive with Rage for Heroic Strike. Later it rides along after a Heroic Strike. Below 15 Rage the press stops before it.",
           "Fury levels in Battle Stance until 58: no Rage lost to stance swaps and no 10% extra damage taken. After Intercept or Pummel the next press takes you back to Battle.",
+          "Changed talents away from Vanguard and Charge says \"Spell not learned\"? A game bug: log out fully and back in, a /reload is not enough.",
         } },
       { name = "Fight", title = "Charge / Bloodthirst", icon = "spell_nature_bloodlust", lo = 40, hi = 57,
         body = "#showtooltip\n/targetenemy [noharm][dead]\n/startattack [harm,nodead]\n/cast [nocombat,stance:1,harm,nodead] Charge; [nostance:1] Battle Stance; [harm,nodead] Bloodthirst\n/cast [combat][stance:1,harm,nodead] Bloodrage\n/cast Heroic Strike",
@@ -2358,6 +2361,7 @@ ns.PATH_MACROS = {
           "Charge with Bloodrage on the same press, then Bloodthirst on every press in combat: 45% of your Attack Power plus 30, 30 Rage, 6-second cooldown. Your strongest button. All in Battle Stance.",
           "With under 30 Rage, or while Bloodthirst cools down, the press only keeps you swinging. Start each fight with Reckless; in between use Fight pack (Thunder Clap) and Rage dump above 60 Rage.",
           "Dying fast? Pull one at a time, Demo Shout, Thunder Clap to slow their attacks, Victory Rush after each kill. Death Wish (Burst) makes you take 5% more damage.",
+          "Changed talents away from Vanguard and Charge says \"Spell not learned\"? A game bug: log out fully and back in, a /reload is not enough.",
         } },
       { name = "Fight", title = "Charge dance / Bloodthirst", icon = "spell_nature_bloodlust", lo = 58, hi = 60,
         body = "#showtooltip\n/targetenemy [noharm][dead]\n/startattack [harm,nodead]\n/cast [nocombat,stance:1,harm,nodead] Charge; [nocombat,harm] Battle Stance; [combat,nostance:3] Berserker Stance; [harm,nodead] Bloodthirst\n/cast [combat] Bloodrage\n/cast Heroic Strike",
@@ -2366,6 +2370,7 @@ ns.PATH_MACROS = {
           "From 58 Improved Tactical Mastery keeps more Rage through a swap (25 at 60), so Fury fights in Berserker: press 1 = Battle Stance, press 2 = Charge, press 3 = back to Berserker, then Bloodthirst.",
           "Bloodrage fires on the swap back to Berserker (20 Rage: 10 at once, 10 over 10 sec), else after a Bloodthirst. When it fires, Heroic Strike queues too if you have 15 Rage left.",
           "Berserker makes you take 10% more damage. On a tough pull, stay in Battle: Fight works there too once you are in combat.",
+          "Changed talents away from Vanguard and Charge says \"Spell not learned\"? A game bug: log out fully and back in, a /reload is not enough.",
         } },
       { name = "Fight pack", title = "Thunder Clap", icon = "spell_nature_thunderclap", lo = 6, hi = 29,
         body = "#showtooltip Thunder Clap\n/startattack [harm,nodead]\n/cast Thunder Clap",
@@ -2743,6 +2748,44 @@ do
       ["Battle Shout"] = {
         "#showtooltip\n/cast [combat,harm,nodead,known:1160] Demoralizing Shout; Battle Shout",
         "#showtooltip\n/cast [combat,harm,nodead] Demoralizing Shout; Battle Shout",
+      },
+    },
+  }
+  for cls, names in pairs(before) do
+    ns.OLD_MACRO_BODIES[cls] = ns.OLD_MACRO_BODIES[cls] or {}
+    for name, bodies in pairs(names) do
+      local list = ns.OLD_MACRO_BODIES[cls][name] or {}
+      ns.OLD_MACRO_BODIES[cls][name] = list
+      for _, b in ipairs(bodies) do list[#list + 1] = b end
+    end
+  end
+end
+
+-- Bodies before the 2026-12-23 third audit: [nochanneling:Shoot] never held a press back (the wand is an
+-- auto-attack, not a channel), so a second press switched the wand off or started the DoTs over.
+do
+  local before = {
+    DRUID = {
+      ["Fight Bear"] = { -- from Cat or Travel Form the press could not shift
+        "#showtooltip\n/dismount\n/cast [noform:1] Dire Bear Form\n/targetenemy [noharm][dead]\n/startattack\n/cast [nocombat] Faerie Fire\n/cast [nocombat] Enrage\n/cast [nocombat] Feral Charge\n/castsequence reset=target/combat Lacerate, Lacerate, Primal Bite\n/cast Maul",
+      },
+    },
+    MAGE = {
+      ["Wand"] = {
+        "#showtooltip Shoot\n/targetenemy [noharm][dead]\n/cast [nochanneling:Shoot] Shoot",
+      },
+    },
+    PRIEST = {
+      ["Fight"] = {
+        "#showtooltip\n/targetenemy [noharm][dead]\n/cast [nocombat] Mind Blast\n/castsequence [equipped:Wands,nochanneling:Shoot] reset=target Holy Fire, Shadow Word: Pain, Shoot\n/castsequence [noequipped:Wands] reset=target Holy Fire, Shadow Word: Pain, Smite",
+        "#showtooltip\n/targetenemy [noharm][dead]\n/cast [nocombat] Mind Blast\n/castsequence [equipped:Wands,nochanneling:Shoot] reset=target Shadow Word: Pain, Shoot\n/castsequence [noequipped:Wands] reset=target Shadow Word: Pain, Smite, Smite",
+        "#showtooltip\n/targetenemy [noharm][dead]\n/castsequence [equipped:Wands,nochanneling:Shoot] reset=target Smite, Shadow Word: Pain, Shoot\n/castsequence [noequipped:Wands] reset=target Smite, Shadow Word: Pain, Smite, Smite",
+        "#showtooltip\n/targetenemy [noharm][dead]\n/castsequence [equipped:Wands,nochanneling:Shoot] reset=target Smite, Shoot\n/cast [noequipped:Wands] Smite",
+      },
+    },
+    WARLOCK = {
+      ["Wand"] = {
+        "#showtooltip Shoot\n/targetenemy [noharm][dead]\n/petattack\n/cast [nochanneling:Shoot] Shoot",
       },
     },
   }

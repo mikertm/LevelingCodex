@@ -1319,6 +1319,10 @@ def missing_ranks(train, cls, R):
     return sorted(out)
 
 
+# a last castsequence step that casts nothing: the press does nothing until the sequence resets (the wand)
+NO_STEP = "null"
+
+
 def macro_spells(body):
     """(command, spell) for every spell a macro casts or shows."""
     out = []
@@ -1341,6 +1345,8 @@ def macro_spells(body):
             parts = clause.split(",") if cmd in ("castsequence", "castrandom") else [clause]
             for p in parts:
                 p = p.strip().lstrip("!").strip()
+                if cmd == "castsequence" and p == NO_STEP:
+                    continue
                 if p and not p.isdigit() and not re.match(r"^\d+\s+\d+$", p):
                     out.append((cmd, p))
     return out
@@ -1400,7 +1406,8 @@ def macro_cast_lines(body):
         for clause in rest.split(";"):
             c = re.sub(r"\[[^\]]*\]", "", clause).strip()
             c = re.sub(r"^reset=\S+\s*", "", c)
-            spells.append([p.strip().lstrip("!").strip() for p in (c.split(",") if cmd == "castsequence" else [c]) if p.strip()])
+            spells.append([p.strip().lstrip("!").strip() for p in (c.split(",") if cmd == "castsequence" else [c])
+                           if p.strip() and not (cmd == "castsequence" and p.strip() == NO_STEP)])
         out.append((cmd, "[" in rest, spells))
     return out
 

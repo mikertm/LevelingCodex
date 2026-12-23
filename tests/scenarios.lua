@@ -13170,6 +13170,65 @@ function S.oldMacroBodies()
   MOCK.macros = {}
 end
 
+-- The client keeps a /castsequence's spell IDs for the session, so a rank you train left the sequence stuck on that
+-- step until a /reload. The Codex's macro gets other capitals (the same to the client, but a new sequence), the
+-- Codex still knows it as its own, and nothing is written when no ID changed or in combat.
+function S.sequenceAfterTraining()
+  if not D() or MOCK.minimal then return end
+  local ns = MOCK.ns
+  local want
+  for level = 10, 60 do
+    for _, m in ipairs(ns.macrosFor(level)) do
+      if not want and not m.smart and m.body:find("/castsequence", 1, true) then want, MOCK.level = m, level end
+    end
+    if want then break end
+  end
+  if not want then return end
+  local ids = {}
+  MOCK.spellIDs = setmetatable({}, { __index = function(_, k) if k ~= "null" then return ids[k] or 100 end end })
+  local mine = "#showtooltip\n/castsequence reset=target Mine, Own"
+  MOCK.macros = { { name = want.name, icon = 134400, body = want.body, perChar = true },
+    { name = "Mine", icon = 134400, body = mine, perChar = true } }
+  LevelingCodexCharDB.made = {}
+  local function body() return MOCK.macros[1].body end
+  MOCK.event("SPELLS_CHANGED"); MOCK.advance(3) -- an earlier scenario may have shown it this sequence without the IDs
+  local start = body()
+  check(start:lower() == want.body:lower(), "the first look keeps what the macro casts")
+  MOCK.event("SPELLS_CHANGED"); MOCK.advance(3)
+  check(body() == start, "nothing trained: the macro is left alone")
+  local seen = { [body()] = true }
+  local step = want.body:match("/castsequence%s+(.*)"):gsub("\n.*", ""):gsub("%b[]%s*", ""):gsub("^reset=%S+%s*", "")
+    :match("^[^,;]+"):lower()
+  for i = 1, 3 do
+    ids[step] = 200 + i
+    MOCK.event("SPELLS_CHANGED"); MOCK.advance(3)
+    check(not seen[body()], step .. ": a new rank gives the sequence a new text (" .. i .. ")")
+    seen[body()] = true
+    check(body():lower() == want.body:lower(), "it casts the same as before")
+    check(body():gsub("/castsequence[^\n]*", "") == want.body:gsub("/castsequence[^\n]*", ""), "only the sequence changed")
+    check(not body():find("RESET=", 1, true) and not body():lower():gsub("null", ""):find("%[%u"), "reset= stays lower case")
+  end
+  check(ns.isOurMacro(1, want.name), "the Codex still knows the macro without saved variables")
+  local now = body()
+  ns.setupMacros(true)
+  check(body() == now, "the macro refresh doesn't write the old text back")
+  MOCK.combat = true
+  ids[step] = 300
+  MOCK.event("SPELLS_CHANGED"); MOCK.advance(3)
+  check(body() == now, "nothing is written in combat")
+  MOCK.combat = false
+  MOCK.event("PLAYER_REGEN_ENABLED"); MOCK.advance(3)
+  check(body() ~= now, "it is written after the fight")
+  now = body()
+  LevelingCodexDB.noAutoMacros = true
+  ids[step] = 301
+  MOCK.event("SPELLS_CHANGED"); MOCK.advance(3)
+  check(body() == now, "automatic macros off: left alone")
+  LevelingCodexDB.noAutoMacros = nil
+  check(MOCK.macros[2].body == mine, "your own macro is never touched")
+  MOCK.spellIDs, MOCK.macros = nil, {}
+end
+
 -- Smart macros (PathMacros.lua's COMMON_MACROS): Potion and Eat & drink (Eat for rage and energy users) name the
 -- best consumables in your bags for your level, follow the bags out of combat only, stay the Codex's without saved
 -- variables, and never touch a macro of yours under the same name. /codex macros tidy deletes Codex macros your
@@ -25014,7 +25073,7 @@ function S.perfRecorder()
   if not MOCK.minimal then
     local P = MOCK.ns.perf
     for _, w in ipairs(P.watched) do
-      if w.label == "Macros.lua" then slowFrame = w end
+      if w.label == "Macros.lua" and not slowFrame then slowFrame = w end -- the bag watcher, before the spell watcher
     end
     local names = {}; for _, w in ipairs(P.watched) do names[#names + 1] = w.label .. (w.wrap and "+" or "-") end
     check(slowFrame and slowFrame.wrap and slowFrame.f:GetScript("OnEvent") == slowFrame.wrap, "the Codex event frames are timed while recording: " .. table.concat(names, " "))

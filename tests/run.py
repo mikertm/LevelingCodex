@@ -35,7 +35,7 @@ MAIN = ["makeTalentWindow:name", "talentBeforeLogin", "login", "talentBeforeLogi
         "bannerMouse", "bannerTest", "browse", "everyButton", "settings", "minimap", "compartment", "slash", "macros",
         "macroAutoUpdate", "combatLevelUp", "ownMacroSameName", "talentByName", "talentGuideOff", "talentFinderCost",
         "talentPooledButtons", "talentCloseDirect", "talentPoints", "talentShape", "copyMacro", "scrollMemory",
-        "gamepadClose", "binding", "debugReport", "artUsed", "pagePolish", "sharedPieces", "pageSpare", "talentTree", "talentTreeLayout", "talentPathPick", "pathMacros", "oldMacroBodies", "smartMacros", "macroBars", "macroBarsPath", "smartMacrosForever", "macroMockups",
+        "gamepadClose", "binding", "debugReport", "artUsed", "pagePolish", "sharedPieces", "pageSpare", "talentTree", "talentTreeLayout", "talentPathPick", "pathMacros", "oldMacroBodies", "sequenceAfterTraining", "smartMacros", "macroBars", "macroBarsPath", "smartMacrosForever", "macroMockups",
         "tabGlow", "keycapsLight", "bannerBuiltIn", "talentHintOnScreen", "talentTraceThemed", "controllerSides", "bannerFindsDisplay", "noFalseLostNote"]
 ICON = ["makeTalentWindow:icon:ClassTalentFrame", "login", "talentByIcon", "talentFinderCost", "talentCloseDirect",
         "talentPoints", "talentShape", "lateTalentUI"]
@@ -285,7 +285,7 @@ def data_checks():
                     continue
                 for step in mt.group(1).split(","):
                     step = re.sub(r"^\s*!?", "", step).strip()
-                    if not step or step in INNATE:
+                    if not step or step in INNATE or step == "null":  # null: the press does nothing
                         continue
                     at = learned.get(step)
                     if at is None:
