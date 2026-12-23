@@ -152,6 +152,9 @@ do
   road(M.durotar, M.undercity, at(nil, 50.8, 13.8, M.durotar), "Take the zeppelin to the Undercity")
   road(M.barrens, M.stv, ratchetPier, "Take the Booty Bay boat from the Ratchet dock")
   road(M.stv, M.barrens, bootyBayPier, "Take the Ratchet boat from the Booty Bay docks")
+  -- The skyboat between Mulgore and Zephras Isle (open to every race).
+  road(M.mulgore, M.zephras, at(nil, 34.3, 26.1, M.mulgore), "Take the skyboat to Zephras Isle from Skywatcher Plateau")
+  road(M.zephras, M.mulgore, at(nil, 57.92, 80.78, M.zephras), "Take the skyboat to Mulgore from Valanaar's western dock")
   -- Overland legs out of the Horde towns used by more than one band.
   road(M.barrens, M.dustwallow, at(nil, 56.4, 63.6, M.barrens), "Take the east road out of the Barrens into Dustwallow")
   road(M.needles, M.tanaris, B.on.needles(nil, 75.5, 96.9), "Follow the Shimmering Flats road south into Tanaris")
