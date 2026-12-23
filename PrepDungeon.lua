@@ -76,7 +76,7 @@ local RUNS = {
     Alliance = BRD_ALLIANCE, Horde = BRD_HORDE },
   { name = "Blackmaw Hold", short = "Blackmaw Hold", id = "dungeon-blackmaw-hold",
     instance = 2974, icon = "INV_Misc_MonsterClaw_04", place = "Azshara", level = "55-60", common = BLACKMAW,
-    note = "Enter through the carved bear-head gate (38.5, 33.3). Follow the tunnel north and uphill to the portal.",
+    note = "Enter through the carved bear-head gate (38.5, 33.3). Follow the tunnel north and uphill to the portal. At 60, the portal behind Varrox Bleakhoof leads into the Barrow Deeps raid.",
     Alliance = {
       { id = 92344, name = "Get to the Roots of It", minimum = 45, requires = 92345,
         before = "Take Beneath Nordrassil from Commander Truesong in Azshara to Mathrengyl Bearwalker in Darnassus, then accept the follow-up.",
@@ -90,7 +90,7 @@ local RUNS = {
   },
   { name = "The Shaper's Terrace", short = "Shaper's Terrace", id = "dungeon-shapers-terrace",
     instance = 3001, icon = "INV_Misc_Gem_Crystal_02", place = "Un'Goro Crater", level = "58-60", common = TERRACE,
-    note = "From Marshal's Refuge, take the trail by the Northern Crystal Pylon to the portal.",
+    note = "From Marshal's Refuge, take the trail by the Northern Crystal Pylon to the portal. Keep the Direhorn Matriarch's Heart and the Stone Heart of the Watcher: your Tier 1 chest needs both.",
     Alliance = {
       { id = 95924, name = "Panic at the Digsite", minimum = 55,
         before = "Pick up from Curator Thorius at the Hall of Explorers in Ironforge.",

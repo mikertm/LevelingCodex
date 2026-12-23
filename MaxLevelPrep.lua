@@ -4,6 +4,7 @@ local _, ns = ...
 local Q, C = ns.quests, ns.C
 
 -- Onyxia prerequisites follow Blizzard's Forever raid overview (news/24303009).
+-- Raid tasks follow the raid guides (QuestRaidData.lua, tools/audits/2026-12-23-endgame-raids.md).
 -- Dungeon and zone details follow the corresponding Codex guides.
 -- An Earnest Proposition contacts are from the Forever quest records (8905, 8915).
 local ONYXIA = {
@@ -48,8 +49,36 @@ local function tasksFor(faction)
   local horde = faction == "Horde"
   return {
     { id = "onyxia", title = "Onyxia's Lair", level = 55, priority = "Required for Onyxia",
-      summary = "Start the Drakefire Amulet chain early. Barrow Deeps and Hyjal Summit have no attunement.",
-      guide = onyxia.guide, finish = onyxia.finish, steps = onyxia.steps },
+      summary = "The raid is open: 40 players, one lockout a week. Everyone needs their own Drakefire Amulet, so start the chain early.",
+      raid = "raid-onyxias-lair", guide = onyxia.guide, finish = onyxia.finish, steps = onyxia.steps },
+    { id = "barrow", title = "Barrow Deeps", level = 60, priority = "10 players, no attunement",
+      summary = "The first raid to run at 60. Eight bosses and a hidden ninth, with a prison door that needs a brooch.",
+      guide = "raid-barrow-deeps", steps = {
+        { "Form a group of ten", "Two tanks, two healers and six damage dealers handle every boss; bring a third healer for the hidden one. Pack frost, shadow and fire protection potions, poison cures and someone who removes curses." },
+        { "Clear the five open bosses", "Go in from Winterspring (49.8, 47.2), Mount Hyjal (70.0, 62.0) or the portal at the end of Blackmaw Hold. Chillhowl, Elder Tangleclaw, Khalith, the Well of Sorrow and Amethrax can be done in any order. Loot a corrupted shard from each." },
+        { "Take the gemstone to The Watchers", "Join the five shards into a Corrupted Gemstone and take its quest to Thera Duskwhisper (52.9, 40.4) in Winterspring." },
+        { "Earn the Brooch of the Wardens", "The raid's enemies and bosses give reputation with The Watchers. Once they honor you, buy the Intricate Filigree from Nelanna Keeneye (52.8, 40.4) for 200 gold. The brooch also takes 2 Arcanite Bars and a Greater Eternal Essence." },
+        { "Open Vord'anaar Prison", "One brooch opens the door for the whole raid. Behind it wait Ravus and Darlissa, Del'lynar Songwood and Sonya Darkhallow. Resurrect Sonya's body and talk to her spirit to find Umbrinoth." },
+      } },
+    { id = "summit", title = "Hyjal Summit", level = 60, priority = "20 players, no attunement",
+      summary = "Thirteen bosses in three wings and the Rootspire. The gear from the Barrow Deeps and the dungeons gets you ready.",
+      guide = "raid-hyjal-summit", steps = {
+        { "Learn the Summit flight path", "Quest through Mount Hyjal to the Summit of Eternity and learn the flight path at its camp. The raid entrance is to the east (89.8, 32.7)." },
+        { "Form a group of twenty", "Two tanks and four or five healers for most fights, four tanks for the Council of Thorns. Bring dispels, curse and poison removal and an interrupt order." },
+        { "Beat Bandalar and clear the wings", "Bandalar, Summit Guardian opens the way. Clear the Undergrove, the Southern Peaks and the Verdant Labyrinth in any order." },
+        { "Climb the Rootspire", "It opens once all nine wing bosses are dead. Fight the Council of Thorns, Nythus the Dreambound and The Wild King. Take Jereman's quest after Nythus." },
+      } },
+    { id = "tier1", title = "Tier 1 armor", level = 60, priority = "Raid tokens and dungeon items",
+      summary = "Each piece takes a raid token and an item from a level 60 dungeon. Collect the dungeon items before the raid drops your token.",
+      guide = "raid-hyjal-summit", steps = {
+        { "Know your token", "Harbinger tokens are for warriors, shamans and warlocks, Sentinel for paladins, rogues and priests, Warden for hunters, mages and druids. Hand every piece in to Loren Ravenlock (68.6, 47.6) in Mount Hyjal." },
+        { "Helm: The Eyes of the Spire", "Token: Onyxia. Bring the Eye of Blackhand and the Eye of Drakkisath from Upper Blackrock Spire." },
+        { "Shoulders: The Weight of the World", "Token: Kathris the Haunted in Hyjal Summit. Bring the Mantle of the Grand Crusader and the Shattered Pauldron of Rivendare, one from each side of Stratholme." },
+        { "Chest: Heart of Flesh, Heart of Stone", "Token: The Wild King in Hyjal Summit. Bring the Direhorn Matriarch's Heart and the Stone Heart of the Watcher from Shaper's Terrace." },
+        { "Gloves: Blood Pact", "Token: Ravus and Darlissa in the Barrow Deeps. Bring the Blood of Immol'thar from Dire Maul West." },
+        { "Legs: A Kingly Tribute", "Token: Sonya's Cache of the Wardens in the Barrow Deeps. Bring the Crown Jewels of Eldre'Thalas from the tribute chest in Dire Maul North." },
+        { "Boots: The Path of Frost", "Token: Tracker Stillwind in Hyjal Summit. Bring an Everfrost Sample and Gandling's Signet Ring from Scholomance." },
+      } },
     { id = "dungeon-set", title = "Dungeon Set 1", level = 55, priority = "Gear to save",
       summary = "Save your class set pieces from late-level dungeons for Dungeon Set 2 (Tier 0.5) upgrades.",
       steps = {
@@ -103,8 +132,8 @@ local function tasksFor(faction)
         { "Cross Darkwhisper Gorge", "Ride south from Everlook to the mouth of Darkwhisper Gorge (60.3, 73.0). Use the shrouding potion before the elite demons. Follow the gorge floor to the tunnel at the far west end (51.0, 83.5)." },
         { "Quest in the foothills", "Follow the road west out of the tunnel. Start with " .. (horde and "Thark Gorax" or "Quintus Wainworth") .. " near 79.9, 70.7 and learn the Tainted Foothills flight path." },
       } },
-    { id = "core", title = "Molten Core shortcut", level = 55, priority = "Later content",
-      summary = "Attune with Lothos Riftwaker now, and later he can send you straight into Molten Core.",
+    { id = "core", title = "Molten Core shortcut", level = 55, priority = "Raid not open yet",
+      summary = "Molten Core isn't open yet. Attune with Lothos Riftwaker now, and he can send you straight in once it is.",
       guide = horde and "molten-core-attunement-horde" or "molten-core-attunement", finish = 7848, steps = {
         { "Take Attunement to the Core", "Lothos Riftwaker gives it on the ledge near the Blackrock Depths entrance.", 7848, "accept" },
         { "Pick up the Core Fragment", "Take the fragment near the Molten Core portal inside Blackrock Depths, then return to Lothos.", 7848 },
@@ -142,9 +171,11 @@ local ICONS = {
   scholomance = "INV_Misc_Key_03", seal = "INV_Jewelry_Ring_32",
   ["city-key"] = "INV_Misc_Key_09", crescent = "INV_Misc_Key_10",
   commission = "INV_Jewelry_Talisman_08", hyjal = "INV_Misc_Map_01",
+  barrow = "INV_Misc_Key_13", summit = "Spell_Nature_ResistNature", tier1 = "INV_Helmet_06",
   ["dungeon-set"] = "INV_Chest_Chain_07", core = "Spell_Fire_LavaSpawn",
 }
 local ACCESS = { shadowforge = true, scholomance = true, seal = true, ["city-key"] = true, crescent = true }
+local RAIDS = { barrow = true, summit = true, tier1 = true, core = true }
 local BOOK = "INV_Misc_Book_09"
 
 local function taskProgress(task, saved, gear)
@@ -370,18 +401,20 @@ local function chapterHeading(U, P, title, x, y, w)
   return y + h + Book.ornament(U, P, x + 10, y + h + 1, w - 20) + 5
 end
 
-local function spread(U, P, w, level, featured, access, other, community, recent, viewport)
+local function spread(U, P, w, level, featured, raids, access, other, community, recent, viewport)
   local top = cover(U, w, level, featured, recent, viewport)
   local V = bookLayout(U, P, w, top, 0.5, viewport)
   local leftX, rightX, col = V.lx, V.rx, V.lw
-  local left = chapterHeading(U, P, "DUNGEON KEYS & SHORTCUTS", leftX, top + 17, col)
-  local right = chapterHeading(U, P, "GEAR & OTHER PREP", rightX, top + 17, V.rw)
+  local left = chapterHeading(U, P, "RAIDS", leftX, top + 17, col)
+  local right = chapterHeading(U, P, "DUNGEON KEYS & SHORTCUTS", rightX, top + 17, V.rw)
   local rowHeight
   if viewport then
-    rowHeight = math.max(66, math.min(96, math.floor((viewport - math.max(left, right) - 30) / #access) - 10))
+    rowHeight = math.max(66, math.min(96, math.floor((viewport - math.max(left, right) - 30) / (#raids + #other)) - 10))
   end
-  for _, entry in ipairs(access) do left = entryLine(U, P, leftX, left, col, entry, level, rowHeight) end
-  for _, entry in ipairs(other) do right = entryLine(U, P, rightX, right, V.rw, entry, level, rowHeight) end
+  for _, entry in ipairs(raids) do left = entryLine(U, P, leftX, left, col, entry, level, rowHeight) end
+  left = chapterHeading(U, P, "GEAR & OTHER PREP", leftX, left + 10, col)
+  for _, entry in ipairs(other) do left = entryLine(U, P, leftX, left, col, entry, level, rowHeight) end
+  for _, entry in ipairs(access) do right = entryLine(U, P, rightX, right, V.rw, entry, level, rowHeight) end
   local j = ns.journey
   if j and j.openEndgame then
     local event = j.latestEndgame()
@@ -413,7 +446,9 @@ local function routeActions(U, P, x, y, w, entry, openGuide)
     end, true }
   end
   if openGuide then
-    actions[#actions + 1] = { "View full route", function() openGuide(section) end }
+    local raid = entry.task.raid and Q.section(entry.task.raid)
+    if raid then actions[#actions + 1] = { "Open raid guide", function() openGuide(raid) end } end
+    actions[#actions + 1] = { section.raid and "Open raid guide" or "View full route", function() openGuide(section) end }
   end
   if following and section.side then
     local label = Q.guidanceMode() == "prep" and "Stop step guide" or "Return to leveling"
@@ -576,7 +611,7 @@ function ns.renderMaxLevelPrep(U, W, level, openGuide, viewport)
     if guide.prep then tasks[#tasks + 1] = guide.prep end
   end
   local db, shown, featured, recent = ns.charDB()
-  local access, other, community = {}, {}, {}
+  local raids, access, other, community = {}, {}, {}, {}
   for _, task in ipairs(tasks) do
     if task.id == lastTask then recent = task end
     local gear = task.id == "dungeon-set" and ns.prepGear() or nil
@@ -584,14 +619,14 @@ function ns.renderMaxLevelPrep(U, W, level, openGuide, viewport)
     if task.id == active then shown = entry end
     if task.id == "onyxia" then featured = entry
     else
-      local group = task.id:match("^pack:") and community or ACCESS[task.id] and access or other
+      local group = task.id:match("^pack:") and community or RAIDS[task.id] and raids or ACCESS[task.id] and access or other
       group[#group + 1] = entry
     end
   end
 
   if shown then return taskSpread(U, P, W, shown, db, openGuide, viewport) end
 
-  return spread(U, P, W, level, featured, access, other, community, recent, viewport)
+  return spread(U, P, W, level, featured, raids, access, other, community, recent, viewport)
 end
 
 local gearEvents = CreateFrame("Frame")

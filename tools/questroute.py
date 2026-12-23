@@ -164,7 +164,14 @@ def audit(data, ref, cap=20):
             dungeon = instances.get(str(section.get("instanceID")))
             if "instanceID" in section and instances and not dungeon:
                 fail(label, f"instance {section['instanceID']} is not a dungeon in the client")
-            elif category == "dungeon" and not section.get("instanceID") and instances:
+            # A raid (`raid` = its size) may be missing from the client's tables: matched by name then.
+            raid = section.get("raid")
+            if "raid" in section and (category != "dungeon" or raid not in (10, 20, 40)
+                                      or not (section.get("instanceID") or section.get("instance"))):
+                fail(label, "raid must be 10, 20 or 40 on a dungeon guide with an instance name or ID")
+            if raid and any(not isinstance(boss.get("encounter"), int) for boss in section.get("bosses") or []):
+                fail(label, "every raid boss needs its encounter ID")
+            if not raid and category == "dungeon" and not section.get("instanceID") and instances:
                 warn(label, "no instanceID: entering the dungeon can't open its guide or count its bosses")
             if dungeon and isinstance(section.get("bosses"), list):
                 encounters = {id_: name for id_, name in dungeon["encounters"]}

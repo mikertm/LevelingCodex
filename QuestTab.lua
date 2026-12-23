@@ -23,6 +23,7 @@ local function badge(text, x, y, w, color, paper) return K.badge(U, text, x, y, 
 local function pill(text, x, y, w, color, h) return K.pill(U, text, x, y, w, color, h) end
 
 local function guideStyle(section)
+  if section.raid then return "Raid", "Interface\\Icons\\INV_Misc_Head_Dragon_Black", { 1, 0.62, 0.42 } end
   if section.category == "dungeon" then return "Dungeon", "Interface\\Icons\\INV_Misc_Head_Dragon_01", { 0.75, 0.65, 1 } end
   if section.rep then return "Reputation", "Interface\\Icons\\INV_Scroll_05", C.gold end
   if section.holiday then return "Holiday", "Interface\\Icons\\" .. (Q.HOLIDAY_ICONS[section.holiday] or "INV_Misc_Gift_01"), C.gold end
@@ -151,6 +152,7 @@ local function paceName()
 end
 
 local function sectionInfo(section)
+  if section.raid then return "Level " .. section.levels[1] .. "  |  Up to " .. section.raid .. " players" end
   return (section.category == "dungeon" and "Suggested levels " or "Levels ") .. section.levels[1] .. "-" .. section.levels[2]
 end
 
@@ -670,7 +672,7 @@ local function renderStepView(current, selected, y)
       local cur = SF.current()
       local third = (w - 16) / 3
       if ns.questErrand and ns.questErrand() then
-        U.btn("Back to my step", x, y, w, SF.stop, false, "The arrow leads to your guide step again.")
+        U.btn("Back to my step", x, y, w, function() SF.stop(true) end, false, "The arrow leads to your guide step again.")
         y = y + 30
       end
       for i, kind in ipairs(SF.kinds()) do
@@ -1264,6 +1266,34 @@ local function tileGrid(list, y, dungeon, key)
   return y + math.ceil((last - first + 1) / columns) * (h + gapY)
 end
 
+-- The raids: one wide card each with its size, bosses down and what opens it.
+local function raidBoard(list, y, level)
+  y = y + U.T(level >= 60 and "Raid lockouts reset once a week. Pull a boss in any order: the step window turns to the fight you start."
+    or "Raids open at level 60. Read ahead: every fight has its plan and a line for tanks, healers and damage.", 0, y, W, "small", C.dim) + 10
+  for _, section in ipairs(list) do
+    local status = Q.sectionStatus(section, board.suggestions)
+    local _, file, color = guideStyle(section)
+    local done, total = Q.bossProgress(section)
+    local x, w = 74, W - 86
+    local top = y
+    glyph(file, 16, y + 18, 44)
+    local textY = y + 14
+    textY = textY + U.T(Q.plain(section.title), x, textY, w - 104, "head", C.light) + 3
+    textY = textY + U.T(sectionInfo(section) .. "  |  " .. total .. (total == 1 and " boss" or " bosses"), x, textY, w, "small", C.gold) + 5
+    textY = textY + U.T(section.instanceID and "Needs the Drakefire Amulet. Entrance: " .. areaName(section.zone, section)
+      or "No attunement. Entrance: " .. areaName(section.zone, section), x, textY, w, "small", C.dim) + 8
+    local tag = status == "current" and "Following" or done > 0 and done == total and "Cleared" or done > 0 and done .. "/" .. total .. " down"
+    if tag then badge(tag, W - 102, y + 14, 90, status == "current" and C.gold or color) end
+    progressBar(x, textY, w, done, total, status == "current" and C.gold or C.accent)
+    local h = math.max(86, textY - top + 20)
+    U.box(0, top, W, h, C.panel, status == "current" and C.gold or C.edgeSoft)
+    U.hit(0, top, W, h, section.title, "Open the raid guide: preparation, every boss in order and Tier 1 hand-ins.",
+      function() showGuide(section) end, section.title)
+    y = top + h + 10
+  end
+  return y
+end
+
 local function specialGuideList(list, rows, y)
   local byGuide = {}
   for _, section in ipairs(list) do byGuide[section] = {} end
@@ -1712,16 +1742,18 @@ local function guidePage(rows, section)
     U.btn("Start inside", each + 8, y, each, function() followGuide(section, "inside") end)
     U.btn("After the run", 2 * (each + 8), y, each, function() followGuide(section, "after") end)
     y = y + 34
-    local planned = Q.planned(section.id)
-    U.btn(planned and "Planned: its pickups are in your route" or "Plan this run", 0, y, W, function()
-      Q.setPlanned(section.id, not planned); ns.updateQuestSettings()
-    end, planned)
-    y = y + 30
-    y = y + U.T(runInfo(section), 0, y, W, "small", C.dim) + 10
-    U.btn("Prepare quests", 0, y, W, function()
-      Q.setPlanned(section.id, true); followGuide(section, "prepareOnly")
-    end)
-    y = y + 34
+    if not section.raid then -- raids have no outdoor pickups to plan
+      local planned = Q.planned(section.id)
+      U.btn(planned and "Planned: its pickups are in your route" or "Plan this run", 0, y, W, function()
+        Q.setPlanned(section.id, not planned); ns.updateQuestSettings()
+      end, planned)
+      y = y + 30
+      y = y + U.T(runInfo(section), 0, y, W, "small", C.dim) + 10
+      U.btn("Prepare quests", 0, y, W, function()
+        Q.setPlanned(section.id, true); followGuide(section, "prepareOnly")
+      end)
+      y = y + 34
+    end
   elseif not section.category then
     if onIt then
       y = y + U.T(section.side and "You are following this guide." or "You are on this route.", 0, y, W, "small", C.gold) + 8
@@ -1803,6 +1835,15 @@ local function routeBoard(rows, sections, level, dungeon)
     or guideView == "rep" and "Reputation guides" or guideView == "holiday" and "Holiday guides"
     or guideView == "all" and "Routes by level" or guideView == "class" and "Class quests" or "Routes for your level")
   if dungeon then
+    local raids = Q.dungeons(true)
+    if #raids > 0 then
+      -- Beside the title, so the grid keeps its rows. Raids come first once you're 60.
+      local view = board.groupView or (level >= 60 and "raids" or "dungeons")
+      U.segments(W - 280, 6, 280, { "All dungeons", "Raids" }, view == "raids" and 2 or 1, function(i)
+        board.groupView, board.dungeonPage = i == 2 and "raids" or "dungeons", 1; U.refreshTop()
+      end, { "Every dungeon guide and your dungeon plan.", "Onyxia's Lair, the Barrow Deeps and Hyjal Summit, boss by boss." })
+      if view == "raids" then return raidBoard(raids, y, level) end
+    end
     y = y + dungeonChoices(0, y, W) + 12
     return tileGrid(Q.dungeons(), y, true, "dungeonPage")
   end

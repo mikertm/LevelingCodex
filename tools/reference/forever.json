@@ -127247,6 +127247,15 @@
      ]
     ]
    },
+   "249": {
+    "name": "Onyxia's Lair",
+    "encounters": [
+     [
+      1084,
+      "Onyxia"
+     ]
+    ]
+   },
    "269": {
     "name": "Caverns of Time",
     "encounters": []

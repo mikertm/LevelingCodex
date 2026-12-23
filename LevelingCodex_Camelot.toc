@@ -42,6 +42,7 @@ QuestHordeDungeons.lua
 QuestHordeDungeons3045.lua
 QuestHordeDungeons4560.lua
 QuestForeverDungeons.lua
+QuestRaidData.lua
 QuestHordeClassWarriorPaladin.lua
 QuestHordeClassHunterRogue.lua
 QuestHordeClassCasters.lua

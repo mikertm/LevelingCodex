@@ -2,6 +2,11 @@
 
 ## v0.38.31
 
+- **The first raids are in the Codex.** Onyxia's Lair, the Barrow Deeps and Hyjal Summit have full guides for both factions, with a plan, the abilities to watch for and a tank, healer and damage line for all 23 bosses.
+    - The step window follows the raid from the moment you zone in and turns to whichever boss you pull. Bosses your weekly lockout already has down are skipped.
+    - Quests > Dungeons has a Raids page, shown first at level 60.
+    - Max Level Prep has a Raids chapter: the Barrow Deeps and its brooch, Hyjal Summit, and which dungeon items to collect for each Tier 1 piece.
+- **Endgame dungeons checked against the December hotfixes.** Balnazzar's change at 40% health, Ezra Grimm in Stratholme, Mason's hand-in at Alcaz Prison and who can loot the Dire Maul tribute are now right.
 - Navigation and flight paths were checked with thousands of simulated trips for both factions, and these were fixed:
     - A flight path you just learned is used right away from flight masters you already visited, without opening their map again.
     - Trips across the sea take the quickest ship or zeppelin and fly you to its dock when that's faster. If the dock is a zone away, the arrow follows the road there.
@@ -47,7 +52,10 @@
 - **The farm arrow leads to where the mobs stand.** Many spots sat in the middle of a ring of mobs, up to 157 yards from the nearest one. Every spot is now a real spawn, and the loop takes the shortest way round.
 - **Farms for your faction.** Copper, tin and herb loops list your own faction's zones and shared ones, and the arrow never leads into the other faction's land. Mulgore, Tirisfal Glades, Teldrassil and the Barrens are new.
 - **Gathering loops stay on your list.** Ore and herbs your skill covers show in Your level even after you outlevel the zone.
-- **Better farm figures.** Turtle farms include their leather if you skin, and drop chances, levels and nodes an hour were checked against Forever data.
+- **Better farm figures.** All 46 farms were checked drop by drop. Coin and vendor loot are now measured for each farm instead of guessed from the mobs' level, which showed far too much coin on many humanoid farms. Living Essence, worgen cloth and owlbeast hides were wrong, and kills an hour now fit how many mobs a camp has. Some farms show less gold than before.
+- **Every hide counts.** Farms list each leather and scale you can skin there, by how often a corpse gives it. Rare veins and herbs count once your skill can gather them.
+- **The farm arrow stays with you.** It survives a /reload or a short break. After a trip to a vendor, mailbox or trainer it goes back to the farm by itself, and the Find menu has Back to my farm.
+- **The map pin moves on after a /reload.** A pin left on a farm or a vendor could block the pin for your next step.
 - **Finding a farm by name works.** /codex farm way roc now goes to the rocs in Tanaris, not the Blackrock orcs. Zones and drops work too.
 - The 50-60 routes were walked step by step for both factions, and the parts that sent you back and forth were put in a better order. Your quest progress isn't affected.
 - Alliance: less riding in Searing Gorge, Azshara, Winterspring, the Burning Steppes and the Plaguelands. Without a Maraudon run planned, the guide no longer sends you through Desolace on the way to Feralas.
@@ -55,6 +63,10 @@
 - Horde: Torwa's two follow-up quests, The Bait for Lar'korwi and The Apes of Un'Goro, are now part of the route. You pick them up at 49 and finish them at 54.
 - Horde: shorter loops in Searing Gorge, Azshara, the Plaguelands and Silithus.
 - The Winterspring, Burning Steppes and Western Plaguelands side chapters follow the same shorter order.
+- **50-60 directions checked again.** Several steps named the wrong place: the Jadefire satyrs and their moonwell are in the Ruins of Constellas, Miblon Snarltooth is by the Ruins of Ravenwind, Jes'rimon is in the Drag, and the Skull of Horgus lies at the bottom of Blackwood Lake.
+- **The arrow leads to each target in turn.** Azshara's four rune stones, the four braziers in Shadow Hold and the Ragged Owlbeasts on the road to Everlook used to share one spot.
+- Alliance: Moonglade to Gadgetzan is one flight, and the trips to Pebblebitty in Loch Modan only show while you are on that quest.
+- Alliance side chapters: Azshara now has the step for Lady Sesspira's Key, and Winterspring looks for the Winterfall Runners on the road where they walk.
 - **Gear ratings rebuilt for every class and spec.** Crit, hit and defensive stats now count for what they are worth at your level, so a low-level character isn't told to trade Strength or Stamina for 1% crit. Raid buffs no longer sit inside the numbers, and your talents count by the points you have spent.
 - **Weapons are judged by the hand they go in.** An off-hand counts for what it really adds, builds that strike with their weapon prefer a slow main hand, Assassination rogues look for daggers, and fishing poles are never an upgrade.
 - **Tanks keep their shield.** A two-hander is no longer offered as an upgrade while you tank with a shield.

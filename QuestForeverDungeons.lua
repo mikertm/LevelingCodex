@@ -111,7 +111,7 @@ do
   local secret = {
     accept(96335, mason, "Speak to Mason Connery after Blazeroar. Have everyone accept before returning for the key."),
     objective(96335, nil, "Backtrack to The Questioner and loot the Ornate Shackle Key.", "Ornate Shackle Key"),
-    finish(96335, mason, "Return together and free Mason. He starts leaving once freed."),
+    finish(96335, mason, "Free Mason from his cage by the final boss, then hand in to him there or at the dungeon entrance, where he goes next."),
     accept(96337, mason, "Take Mason's follow-up before he leaves."),
   }
   local buried = {

@@ -246,7 +246,7 @@ function SF.find(key)
   local p = list[index]
   local place = { name = p.name, map = p.map, x = p.x, y = p.y, zone = p.zone,
     label = kind.label .. ": " .. p.name, hint = index > 1 and " (the next closest)" or nil,
-    back = " Pick it again for the next closest; right-click Find to go back to your step." }
+    back = " Pick it again for the next closest; right-click Find to go back to your " .. (ns.questErrand and ns.questErrand() and (ns.questErrand().farm and "farm" or ns.questErrandBack()) or "step") .. "." }
   SF.active = { kind = kind.key, place = place, index = index, label = kind.label, first = key(list[1]) }
   ns.pointArrowTo(place, kind.label:lower())
   SF.refreshMenu()
@@ -254,8 +254,12 @@ function SF.find(key)
 end
 
 -- Back to the step (the Find button's right-click, the menu's first row).
-function SF.stop()
-  if ns.questErrand and ns.questErrand() and ns.pointArrowTo then ns.pointArrowTo(nil) end
+-- Ends the side trip: back to the farm loop it was made from, else to the step (`all`: always the step).
+function SF.stop(all)
+  if ns.questErrand and ns.questErrand() and ns.pointArrowTo then
+    if all == true then ns.questErrand().resume = nil end
+    ns.pointArrowTo(nil)
+  end
   SF.active = nil
   SF.refreshMenu()
 end
@@ -466,8 +470,12 @@ function SF.refreshMenu()
     y = y + ROW
   end
   if ns.questErrand and ns.questErrand() then
+    if ns.questErrandBack() == "farm" then
+      add("Back to my farm", nil, { icon = "Interface\\Icons\\INV_Misc_Coin_02", alt = "INV_Misc_Coin_02" }, false,
+        function() SF.stop(); menu:Hide() end, "Back to my farm", "The arrow leads round the farm's spawn spots again.", nil, "Back to my farm")
+    end
     add("Back to my step", nil, { icon = "Interface\\QuestFrame\\UI-QuestLog-BookIcon", alt = "INV_Misc_Book_08" }, false,
-      function() SF.stop(); menu:Hide() end, "Back to my step", "The arrow leads to your guide step again.", nil, "Back to my step")
+      function() SF.stop(true); menu:Hide() end, "Back to my step", "The arrow leads to your guide step again.", nil, "Back to my step")
     y = y + 4
   end
   for _, kind in ipairs(SF.kinds()) do
@@ -489,7 +497,7 @@ function SF.refreshMenu()
   for i = n + 1, #rows do rows[i]:Hide() end
   menu.foot:ClearAllPoints()
   menu.foot:SetPoint("TOPLEFT", PAD + 2, -(y + 4))
-  menu.foot:SetText("Pick a service again for the next closest. Right-click Find: back to your step.")
+  menu.foot:SetText("Pick a service again for the next closest. Right-click Find: go back.")
   menu:SetHeight(y + 12 + math.ceil(tonumber(try(menu.foot.GetStringHeight, menu.foot)) or 12) + PAD)
   ns.skinSupport.fonts(menu)
 end
@@ -524,7 +532,7 @@ function SF.paintButton(b)
   if b.glowTex then b.glowTex:SetShown(leading) end
   local cur = SF.current()
   b.tipTitle = cur and ("Leading to " .. Q.plain(cur.place.name)) or "Find the nearest..."
-  b.tipText = cur and (cur.label .. ". Click for another service; right-click to go back to your step.")
+  b.tipText = cur and (cur.label .. ". Click for another service; right-click to go back to your " .. ns.questErrandBack() .. ".")
     or "Repair, vendor, innkeeper, mailbox, trainers, bank and more: the arrow leads you there and back."
 end
 
