@@ -1721,7 +1721,8 @@ end
 
 local function bossPage(section, bosses, current, y)
   local done, total = Q.bossProgress(section)
-  y = y + U.sectionTitle("BOSSES IN ORDER  -  " .. done .. "/" .. total .. " bosses", y)
+  y = y + U.sectionTitle("BOSSES IN ORDER  -  " .. done .. "/" .. total .. " bosses"
+    .. (#bosses > total and "  +  " .. #bosses - total .. " optional" or ""), y)
   y = y + 4
   local active
   for i, row in ipairs(bosses) do if row == current then active = i; break end end
