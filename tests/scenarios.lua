@@ -12914,6 +12914,7 @@ function S.smartMacros()
     { id = 4593, name = "Bristle Whisker Catfish", level = 15, itemLevel = 25, count = 3, spell = "Food" },
   }
   MOCK.petDiet = { "Meat" }
+  MOCK.event("BAG_UPDATE_DELAYED") -- the bags changed: an earlier scenario may have had them read at this level
   slash("macros")
   local potion = installedMacroBody("Potion")
   if MOCK.minimal then
