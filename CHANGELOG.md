@@ -8,6 +8,13 @@
 - **Druids can use them in a fight.** Potion and the mana potion on Eat & drink leave Bear, Cat, Travel or Aquatic Form first. Press your form button again after.
 - **Every class's macros checked against the newest game build.** Arms warriors get a Spearing Strike button at 25. Subtlety rogues get Hemorrhage at 30, Ghostly Strike at 25, Premeditation at 27 and Death Mark at 40. Feral druids get Shifting Power at 40 and Primal Bite at 41. Power Infusion goes to a friend you hover or target, now that it empowers you too.
 - **Macro tips updated for class changes:** Stormstrike, Lightning Mastery, Riptide, Holy Shock's mana refund, Mortal Strike, Strider Kick, Wrack, Bane of Havoc, Eclipse and Fire Blast. Hunters are told what to do when a dead pet's body is gone.
+- **Farm runs count only what you farmed.** Selling, buying, training, mail, trades, auctions, the bank, flights and quest rewards no longer change a run's gold an hour. Greys, skins and other loot now count, wearing a drop keeps it in the run, and repairs come off. Your time as a ghost counts too, because a death costs farm time.
+- **A farm run starts when you get there.** Press Start run in town and the clock waits until you reach the farm. It works in every game language.
+- **The farm arrow leads to where the mobs stand.** Many spots sat in the middle of a ring of mobs, up to 157 yards from the nearest one. Every spot is now a real spawn, and the loop takes the shortest way round.
+- **Farms for your faction.** Copper, tin and herb loops list your own faction's zones and shared ones, and the arrow never leads into the other faction's land. Mulgore, Tirisfal Glades, Teldrassil and the Barrens are new.
+- **Gathering loops stay on your list.** Ore and herbs your skill covers show in Your level even after you outlevel the zone.
+- **Better farm figures.** Turtle farms include their leather if you skin, and drop chances, levels and nodes an hour were checked against Forever data.
+- **Finding a farm by name works.** /codex farm way roc now goes to the rocs in Tanaris, not the Blackrock orcs. Zones and drops work too.
 - The 50-60 routes were walked step by step for both factions, and the parts that sent you back and forth were put in a better order. Your quest progress isn't affected.
 - Alliance: less riding in Searing Gorge, Azshara, Winterspring, the Burning Steppes and the Plaguelands. Without a Maraudon run planned, the guide no longer sends you through Desolace on the way to Feralas.
 - Horde: Un'Goro no longer ends with a second ride across the crater. After Feralas you hearth to Orgrimmar instead of riding back to Camp Mojache.
