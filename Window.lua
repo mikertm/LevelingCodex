@@ -1207,12 +1207,13 @@ ns.knownSpells = knownSpells
 
 -- One trainer line against the spellbook: true = learned, false = not yet, nil = can't tell (no
 -- spellbook, or a book that shows no ranks for a rank above 1).
+local REPLACED = { ["bear form"] = "dire bear form" } -- the later form takes the earlier one's place in the book
 local function spellLearned(known, line)
   if not known then return nil end
   local name, rank = plain(line):match("^(.-)%s*%(Rank (%d+)%)%s*$")
   name = (name or plain(line)):lower()
   rank = tonumber(rank)
-  local have = known[name]
+  local have = known[name] or known[REPLACED[name] or ""]
   if have == nil then
     -- a spell the book lists under another heading or hides (some passives): asking by name only
     -- answers for spells you know
@@ -1227,6 +1228,14 @@ local function spellLearned(known, line)
 end
 
 ns.spellLearned = spellLearned
+
+-- Where a spell you haven't learned comes from, when that isn't the trainer (ns.spellSource).
+local SOURCE_TAGS = { quest = " (quest)", book = " (book)", unsure = "" }
+
+-- A folded visit's spell: its name, with "(book)" or "(quest)" while you don't have it.
+local function foldName(t, k, sp)
+  return plain(sp) .. (type(t.state[k]) == "string" and t.state[k] or "")
+end
 
 renderers.trainer = function(V)
   local me = tonumber(UnitLevel("player")) or 1
@@ -1244,6 +1253,8 @@ renderers.trainer = function(V)
     else
       for k, sp in ipairs(t.spells) do
         t.state[k] = spellLearned(known, sp)
+        -- a book or class quest spell you don't have is no trainer visit you owe
+        if t.state[k] == false and ns.spellSource(sp) then t.state[k] = SOURCE_TAGS[ns.spellSource(sp)] end
         if t.state[k] == false then owed = owed + 1 end
       end
     end
@@ -1300,7 +1311,7 @@ renderers.trainer = function(V)
         -- each spell's icon and name, one after the other, on as many lines as they need
         local nx, ny, right = cx + 16, y - 2, W - 16
         for k, sp in ipairs(t.spells) do
-          local _, fs = T(plain(sp), nx + 24, ny + 5, 0, "small", C.dim)
+          local _, fs = T(foldName(t, k, sp), nx + 24, ny + 5, 0, "small", C.dim)
           local need = 24 + (tonumber(fs:GetStringWidth()) or 0)
           if nx > cx + 16 and nx + need > right then
             nx, ny = cx + 16, ny + 24
@@ -1313,7 +1324,7 @@ renderers.trainer = function(V)
         h = ny + 22 - y
       else
         local names = {}
-        for _, sp in ipairs(t.spells) do names[#names + 1] = plain(sp) end
+        for k, sp in ipairs(t.spells) do names[#names + 1] = foldName(t, k, sp) end
         h = T(table.concat(names, ",  "), cx + 16, y, W - cx - 32, "small", C.dim)
       end
       local notes = {}
