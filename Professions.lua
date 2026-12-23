@@ -144,6 +144,15 @@ end
 -- Last confirmed skills for when the classic Skills list hides them.
 local seen = {}
 
+-- A race's profession bonus (a Gnome's Engineering) raises both numbers the game shows: 16 / 90 is
+-- skill 1 of 75. Recipe colours, ranks and this guide use the skill without it. Returns the plain
+-- rank and cap, and the bonus (nil without one).
+function ns.profPlainSkill(rank, cap)
+  local bonus = cap and cap > 75 and cap % 75 or 0
+  if rank and bonus > 0 and bonus <= 25 then return math.max(rank - bonus, 1), cap - bonus, bonus end
+  return rank, cap
+end
+
 function ns.profSkillSnapshot()
   local skills, snapshot = {}, {}
   local retailComplete = readProfessions(skills)
@@ -153,6 +162,7 @@ function ns.profSkillSnapshot()
     if P then
       local reading = skills[P.name]
       if reading then
+        reading.rank, reading.cap, reading.bonus = ns.profPlainSkill(reading.rank, reading.cap)
         seen[key] = reading
       elseif retailComplete or classicComplete then
         seen[key] = nil
@@ -171,7 +181,7 @@ end
 -- Rank and cap, or the reason a rank could not be read.
 function ns.profSkill(key)
   local reading = ns.profSkillSnapshot()[key]
-  if reading then return reading.rank, reading.cap, reading.hidden, reading.unavailable end
+  if reading then return reading.rank, reading.cap, reading.hidden, reading.unavailable, reading.bonus end
 end
 
 -- The step for a skill (nil before 1 and at 300 or above), and its index.
@@ -472,6 +482,32 @@ local function trainerTier(P, learn)
   end
 end
 
+-- Any trainer of a profession for its first rank and the recipes below 50 (P.anyTrainer: for every
+-- rank): the quest module's town trainers, the capital trainers, and the ones only Forever has
+-- (PROF_STARTERS). Trainers who only come up for the higher ranks are left out.
+local function anyTrainers(key, letter)
+  local P, out, seen, high = ns.P[key], {}, {}, {}
+  for _, t in ipairs(P.tiers) do
+    for _, name in ipairs(t.at or {}) do high[name] = t.skill >= 125 and high[name] ~= false end
+  end
+  local function add(p)
+    if p and p.zone and not seen[p.name] and not (high[p.name] and not P.anyTrainer)
+      and (not letter or p.faction:find(letter, 1, true)) then
+      seen[p.name] = true
+      out[#out + 1] = p
+    end
+  end
+  for _, name in ipairs(ns.PROF_TRAINERS and ns.PROF_TRAINERS[key] or {}) do add(placeOf(name)) end
+  for _, name in ipairs(ns.PROF_STARTERS and ns.PROF_STARTERS[key] or {}) do add(placeOf(name)) end
+  local zoneName = ns.services and ns.services.zoneName
+  for _, r in ipairs(zoneName and ns.serviceNPCs or {}) do
+    if r[7] == key then
+      add({ name = r[1], faction = r[5], map = r[2], x = r[3], y = r[4], zone = zoneName(r[2]) })
+    end
+  end
+  return out
+end
+
 local function sortPlaces(list)
   local Q = ns.quests
   local here
@@ -504,13 +540,18 @@ function ns.profPlaces(key, entry)
     end
     return out
   end
-  local out = pick(entry.at)
   local text = (entry.source or entry.where or ""):lower()
+  local trainer = (entry.cap and not entry.action) or (not entry.cap and text:find("trainer", 1, true))
+  if trainer and not text:find("^known when")
+    and (P.anyTrainer and (entry.cap or not entry.at) or entry.cap == 75 or (entry.learn or 50) < 50 and not entry.at) then
+    local any = anyTrainers(key, letter)
+    if #any > 0 then return sortPlaces(any) end
+  end
+  local out = pick(entry.at)
   if #out == 0 and entry.learn and not entry.at and text:find("trainer", 1, true) then
     local tier = trainerTier(P, entry.learn)
     out = pick(tier and tier.at)
   end
-  local trainer = (entry.cap and not entry.action) or (not entry.cap and text:find("trainer", 1, true))
   if #out == 0 and trainer and not text:find("^known when") then out = pick(ns.PROF_TRAINERS and ns.PROF_TRAINERS[key]) end
   return sortPlaces(out)
 end

@@ -51,7 +51,7 @@ def build():
             if not r.get("mats"):
                 continue
             product, n = r["makes"] or (name, 0)
-            mats = ", ".join("%s, %d" % (quote(m), c) for m, c in r["mats"])
+            mats = ", ".join("%s, %d" % (quote(m), c) for m, c in r["mats"] if c > 0)  # a dropped reagent stays as 0 in the client
             lines.append("R(%s, %s, %d, %d, %s, %s, %s)\n" % (
                 quote(name), quote(KEYS[prof]), r["yellow"], n,
                 "false" if product == name else quote(product), quote(r["icon"]), mats))
