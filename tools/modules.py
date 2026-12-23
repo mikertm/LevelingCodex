@@ -15,7 +15,7 @@ FEATURES = {
         QuestData QuestAlternateData QuestData3040 QuestData4050 QuestData5060 QuestDungeonData QuestDungeonData3060
         QuestSpecialData QuestHordeData QuestHordeMulgore QuestHordeTirisfal QuestHordeSkyborne QuestHordeBarrens
         QuestHorde22to30 QuestHorde3040 QuestHorde4050 QuestHorde5060 QuestHordeRiverglades QuestAuditRoutes
-        QuestHyjalData QuestHordeDungeons QuestHordeDungeons3045 QuestHordeDungeons4560 QuestForeverDungeons
+        QuestHyjalData QuestHordeDungeons QuestHordeDungeons3045 QuestHordeDungeons4560 QuestForeverDungeons QuestRaidData
         QuestHordeClassWarriorPaladin QuestHordeClassHunterRogue QuestHordeClassCasters QuestHordeClassDruidShaman
         QuestHordeClass3060 QuestRepData QuestHolidayData DungeonEncounters DungeonRoles QuestClassData QuestMobData QuestNPCData QuestShopData QuestDangerData QuestServiceData
         Quests QuestSupport QuestTravel QuestGuide QuestMap QuestPortrait QuestParty ServiceFinder QuestRouteMenu QuestTab

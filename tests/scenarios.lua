@@ -5579,6 +5579,67 @@ function S.questEliteAsk()
     "Take it goes on to the pickup: " .. allText(frame))
 end
 
+-- The first raids (QuestRaidData.lua): a raid opens its guide by name, turns to the boss you pull in
+-- any order, learns its map from a pull and skips what the weekly lockout already has down.
+function S.questRaidGuides()
+  MOCK.race, MOCK.level, MOCK.questMap = "Human", 60, nil
+  MOCK.instanceName, MOCK.instanceID, MOCK.instanceType = "The Barrow Deeps", 4001, "raid"
+  MOCK.savedInstances = { { name = "The Barrow Deeps", id = 77, bosses = { "Chillhowl", "Khalith" }, down = { Chillhowl = true } } }
+  S.login()
+  MOCK.advance(4)
+  local frame = questViewer()
+  check(questText(frame, "Barrow Deeps") and questText(frame, "Boss - Elder Tangleclaw"),
+    "the raid's guide opens past the boss the lockout has down: " .. allText(frame))
+  MOCK.event("ENCOUNTER_START", 3484, "Amethrax", 3, 10)
+  MOCK.advance(1)
+  check(questText(frame, "Boss - Amethrax"), "pulling another boss turns the guide to that fight")
+  MOCK.event("ENCOUNTER_END", 3484, "Amethrax", 3, 10, 0)
+  check(questText(frame, "Boss - Amethrax"), "a wipe stays on the boss")
+  MOCK.event("ENCOUNTER_END", 3484, "Amethrax", 3, 10, 1)
+  MOCK.advance(1)
+  check(questText(frame, "Boss - ") and not questText(frame, "Boss - Amethrax"), "a kill moves on to a boss still up")
+
+  -- a raid whose name the client words differently is recognised by the first boss pulled
+  MOCK.instanceName, MOCK.instanceID = nil, nil
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.instanceName, MOCK.instanceID = "Another Name", 4002
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.advance(1)
+  check(not questText(frame, "Boss - "), "an unknown raid opens nothing")
+  local Q, first = MOCK.ns.quests
+  for _, section in ipairs(Q.dungeons(true)) do
+    if section.id == "raid-hyjal-summit" then first = section.bosses[1] end
+  end
+  MOCK.event("ENCOUNTER_START", first.encounter, first.name, 3, 20)
+  MOCK.advance(1)
+  check(questText(frame, "Boss - " .. first.name), "its first pull opens the right guide: " .. allText(frame))
+
+  -- raids have a list of their own and stay out of the dungeon plan
+  for _, section in ipairs(Q.dungeons()) do check(not section.raid, section.id .. " is no dungeon") end
+  check(#Q.dungeons(true) == 3, "three raids are out")
+  slash("quests")
+  guidesView("Dungeons")
+  check(questText(win(), "Hyjal Summit") and questText(win(), "Up to 20 players"), "at 60 the raids show first")
+  click(win(), "Onyxia's Lair")
+  check(questText(win(), "Onyxia") and not findButton(win(), function(l) return l == "Plan this run" end),
+    "a raid's page lists its bosses without a dungeon plan")
+end
+
+-- Max Level Prep: the raids and the Tier 1 pieces stand under their own heading.
+function S.questRaidPrep()
+  MOCK.level = 60
+  LevelingCodexDB = { noQuestGuide = true }
+  S.login()
+  slash("prep")
+  check(questText(win(), "RAIDS"), "the checklist has a raid chapter")
+  for _, title in ipairs({ "Barrow Deeps", "Hyjal Summit", "Tier 1 armor" }) do
+    check(findButton(win(), function(l) return l == "Start guide: " .. title end), title .. " has a card")
+  end
+  click(win(), "Start guide: Tier 1 armor")
+  check(questText(win(), "The Eyes of the Spire") and questText(win(), "Loren Ravenlock"), "Tier 1 names its hand-ins")
+  check(findButton(win(), function(l) return l == "Open raid guide" end), "and leads to the raid guide")
+end
+
 -- A quest you already have (or have done) never asks.
 function S.questEliteInLog()
   local frame = eliteAtHogger(true)
@@ -8484,6 +8545,7 @@ local function upperSpireDialoguePickup(quest, name)
   S.login()
   slash("quests")
   guidesView("Dungeons")
+  click(win(), "All dungeons") -- at 60 the raids show first
   click(win(), "Upper Blackrock Spire")
   click(win(), "Start inside")
   local frame = questViewer()

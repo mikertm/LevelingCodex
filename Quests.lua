@@ -616,11 +616,15 @@ local function prerequisitesMet(step)
   return true
 end
 
+-- A raid guide without an instanceID (the client's tables miss Forever's new raids) is known by the
+-- English name, or once one of its bosses is pulled: raidMaps[section] = that instance's map ID.
+local raidMaps = {}
 local function inDungeon(section)
-  if not section.instanceID then return false end
+  if not (section.instanceID or section.raid) then return false end
   local name, kind, _, _, _, _, _, instanceID = try(GetInstanceInfo)
-  if kind ~= "party" then return false end
-  if type(instanceID) == "number" and instanceID > 0 then return instanceID == section.instanceID end
+  if kind ~= (section.raid and "raid" or "party") then return false end
+  local known = section.instanceID or raidMaps[section]
+  if known and type(instanceID) == "number" and instanceID > 0 then return instanceID == known end
   return type(name) == "string" and (name == section.instance or name == section.title)
 end
 
@@ -2627,15 +2631,21 @@ end
 -- already chose. If the client only reports the parent dungeon, a boss event identifies the wing.
 function Q.enteredDungeon()
   local name, kind, _, _, _, _, _, instanceID = try(GetInstanceInfo)
-  if kind ~= "party" then inInstance = nil; return end
+  if kind ~= "party" and kind ~= "raid" then inInstance = nil; return end
   local here = (type(instanceID) == "number" and instanceID > 0) and instanceID or name
   if here == inInstance then return end
   inInstance, dungeonOptOut = here, nil
   if here ~= lastInstance then
     bossResults = {}
-    if ns.stats then ns.stats.count("dungeons") end
+    if kind == "party" and ns.stats then ns.stats.count("dungeons") end
   end
   lastInstance = here
+  if kind == "raid" then
+    -- The lockout may arrive after you do: ask for it, then read it again.
+    Q.readRaidLock()
+    if type(RequestRaidInfo) == "function" then try(RequestRaidInfo) end
+    ns.after(3, function() if Q.readRaidLock() then calcSoon() end end)
+  end
   if not Q.guideEnabled() or ns.db().noDungeonOpen then return end
   if prepDetour then
     if inDungeon(sideSection) then return followDungeon(sideSection) end
@@ -2659,8 +2669,50 @@ function Q.enteredDungeon()
   end
 end
 
+-- Bosses your raid lockout already has down (a second raid night, or a /reload): marked defeated, so
+-- the guide opens at the next one. Returns whether anything changed.
+function Q.readRaidLock()
+  local name, kind, difficulty, _, _, _, _, instanceID = try(GetInstanceInfo)
+  if kind ~= "raid" then return false end
+  local killed, changed = {}, false
+  if type(GetSavedInstanceEncounterInfo) == "function" then
+    for i = 1, tonumber((try(GetNumSavedInstances))) or 0 do
+      local lock, _, _, _, locked, _, _, _, _, _, encounters = try(GetSavedInstanceInfo, i)
+      if lock == name and locked then
+        for n = 1, tonumber(encounters) or 0 do
+          local boss, _, down = try(GetSavedInstanceEncounterInfo, i, n)
+          if down == true and type(boss) == "string" then killed[Q.plain(boss):lower()] = true end
+        end
+      end
+    end
+  end
+  local complete = C_RaidLocks and C_RaidLocks.IsEncounterComplete
+  for section, rows in pairs(bossRows) do
+    if section.raid and inDungeon(section) then
+      for _, row in ipairs(rows) do
+        local s = row.step
+        if bossResults[row.key] ~= "defeated" and (killed[(s.finishName or s.name):lower()]
+            or s.encounter and complete and try(complete, instanceID, s.encounter, difficulty) == true) then
+          bossResults[row.key], changed = "defeated", true
+        end
+      end
+    end
+  end
+  return changed
+end
+
 local function dungeonBoss(encounter, name, npc)
   local wanted = type(name) == "string" and Q.plain(name):lower()
+  local _, kind, _, _, _, _, _, instanceID = try(GetInstanceInfo)
+  if encounter and kind == "raid" and type(instanceID) == "number" and instanceID > 0 then
+    for section, rows in pairs(bossRows) do
+      if section.raid and not section.instanceID and raidMaps[section] ~= instanceID then
+        for _, row in ipairs(rows) do
+          if row.step.encounter == encounter then raidMaps[section] = instanceID end
+        end
+      end
+    end
+  end
   local byName
   for section, rows in pairs(bossRows) do
     if inDungeon(section) then
@@ -2677,7 +2729,15 @@ end
 
 function Q.bossStarted(encounter, name)
   local row = dungeonBoss(encounter, name)
-  return row and followDungeon(row.section)
+  if not row then return end
+  local followed = followDungeon(row.section)
+  -- Raid wings can be cleared in any order: turn to the fight that just started.
+  if row.section.raid and sideSection == row.section and bossResults[row.key] ~= "defeated" then
+    Q.jump(row.section, row)
+    if ns.questRefreshSoon then ns.questRefreshSoon() end
+    return true
+  end
+  return followed
 end
 
 -- Only a completed encounter counts. BOSS_KILL and ENCOUNTER_END can report the same fight.
@@ -2702,7 +2762,7 @@ function Q.dungeonFocus(row)
   if not row or ns.db().noDungeonFocus then return false end
   if row.step.type == "boss" then return true end
   local _, kind = try(GetInstanceInfo)
-  if kind == "party" then return true end
+  if kind == "party" or kind == "raid" then return true end
   return row.section.category == "dungeon" and row.step.phase == "inside"
 end
 
@@ -2920,7 +2980,7 @@ function Q.readyRuns()
   local result = {}
   if sideSection or not level then return result end
   for _, section in ipairs(sections) do
-    if section.category == "dungeon" and Q.planned(section.id) and level >= section.levels[1]
+    if section.category == "dungeon" and not section.raid and Q.planned(section.id) and level >= section.levels[1]
         and level <= section.levels[2] + 3 and not sideHidden(section) and not Q.runRested(section.id) then
       local inLog, left = Q.runReadiness(section)
       if inLog > 0 and left == 0 then
@@ -2948,7 +3008,7 @@ function Q.dungeonOptions()
   local result = {}
   if not level then return result end
   for _, section in ipairs(sections) do
-    if section.category == "dungeon" and not sideHidden(section) and level >= section.levels[1] - 1
+    if section.category == "dungeon" and not section.raid and not sideHidden(section) and level >= section.levels[1] - 1
         and level <= section.levels[2] then
       local done, total = Q.stepProgress(section)
       if not (total > 0 and done == total) then
@@ -2976,7 +3036,7 @@ function Q.recommendedRuns()
   end
   for map in pairs(route and route.flightNetwork or {}) do near[map] = true end
   for _, section in ipairs(sections) do
-    if section.category == "dungeon" and (level or 1) <= section.levels[2] then
+    if section.category == "dungeon" and not section.raid and (level or 1) <= section.levels[2] then
       local classLink = false
       for _, id in ipairs(section.links or {}) do
         local linked = sectionsById[id]
@@ -2990,10 +3050,11 @@ function Q.recommendedRuns()
   return result
 end
 
-function Q.dungeons()
+-- The dungeon guides, or with `raids` the raid guides (never part of the dungeon plan).
+function Q.dungeons(raids)
   local result = {}
   for _, section in ipairs(sections) do
-    if section.category == "dungeon" then result[#result + 1] = section end
+    if section.category == "dungeon" and (section.raid ~= nil) == (raids == true) then result[#result + 1] = section end
   end
   return result
 end
@@ -3008,7 +3069,7 @@ function Q.questKeepReason(id, entry)
     local s, section = row.step, row.section
     if row.state ~= "filtered" then
       if s.quest == id then
-        if section.category == "dungeon" then return "a dungeon guide uses it" end
+        if section.category == "dungeon" then return section.raid and "a raid guide uses it" or "a dungeon guide uses it" end
         if section.class then return "a class quest" end
         if section.category == "special" then return Q.plain(section.title) .. " needs it" end
       elseif s.quest and not row.grey and not turnedIn[s.quest] and s.chain then

@@ -280,6 +280,10 @@ J.FAMOUS_BOSSES = {
   ["chief ukorz sandscalp"] = "Conquered Zul'Farrak by defeating Chief Ukorz Sandscalp",
   ["princess theradras"] = "Lifted Princess Theradras's corruption from Maraudon",
   ["shade of eranikus"] = "Laid the Shade of Eranikus to rest in the Sunken Temple",
+  ["onyxia"] = "Slew Onyxia in her lair beneath the Wyrmbog",
+  ["sonya darkhallow"] = "Broke Sonya Darkhallow's hold on Vord'anaar Prison",
+  ["umbrinoth"] = "Found the Vault of Chains and put Umbrinoth down for good",
+  ["the wild king"] = "Climbed the Rootspire and laid the Wild King of Hyjal to rest",
   ["emperor dagran thaurissan"] = "Toppled Emperor Thaurissan in Blackrock Depths",
 }
 local BOSS = { "Defeated %boss% in %dungeon%", "Brought down %boss% deep in %dungeon%", "Bested %boss% in %dungeon%",

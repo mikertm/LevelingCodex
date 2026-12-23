@@ -652,7 +652,7 @@ do
     uncertain(enter(name, dmDoor, "The Gordok wing's portal is on the north side of the courtyard."),
       "Wing entrance positions from the classic map; check in game."),
   }, {
-    tip("Tribute run", "Leave the guards alive and kill only King Gordok for the biggest tribute chest. Every guard you kill makes it smaller."),
+    tip("Tribute run", "Leave the guards alive and kill only King Gordok for the biggest tribute chest. Every guard you kill makes it smaller. Stay in the wing until he falls: the chest only pays players who were there."),
     accept(5525, nil, "Knot Thimblejack is chained up in the wing. He asks for the Gordok Shackle Key."),
     objective(5525, nil, "Gordok guards drop the Gordok Shackle Key.", "Gordok Shackle Key"),
     finish(5525, nil, "Free Knot with the key."),

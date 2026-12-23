@@ -2,6 +2,11 @@
 
 ## v0.38.31
 
+- **The first raids are in the Codex.** Onyxia's Lair, the Barrow Deeps and Hyjal Summit have full guides for both factions, with a plan, the abilities to watch for and a tank, healer and damage line for all 23 bosses.
+    - The step window follows the raid from the moment you zone in and turns to whichever boss you pull. Bosses your weekly lockout already has down are skipped.
+    - Quests > Dungeons has a Raids page, shown first at level 60.
+    - Max Level Prep has a Raids chapter: the Barrow Deeps and its brooch, Hyjal Summit, and which dungeon items to collect for each Tier 1 piece.
+- **Endgame dungeons checked against the December hotfixes.** Balnazzar's change at 40% health, Ezra Grimm in Stratholme, Mason's hand-in at Alcaz Prison and who can loot the Dire Maul tribute are now right.
 - Navigation and flight paths were checked with thousands of simulated trips for both factions, and these were fixed:
     - A flight path you just learned is used right away from flight masters you already visited, without opening their map again.
     - Trips across the sea take the quickest ship or zeppelin and fly you to its dock when that's faster. If the dock is a zone away, the arrow follows the road there.
