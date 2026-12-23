@@ -83,7 +83,9 @@
 - **Loot from the first raids.** The Loot tab has the boss drops of Onyxia's Lair, the Barrow Deeps and Hyjal Summit, rated for your spec.
 - **Tier 1 armor for every class.** Each piece shows which boss drops its token, who takes it and which dungeon items the trade needs.
 - **New drops from dungeon bosses and rares.** Hundreds of Forever items that were missing are in the Loot tab, with where to get them.
-- **Only gear you can get.** Drops, crafts and quest rewards from raids that aren't open yet are no longer suggested. You can still look them up.
+- **PvP gear is Forever's own.** The Loot tab now suggests the Premier sets, weapons and trinkets your PvP vendors sell, with the vendor, the price and the rank each piece needs. The old rank gear that nobody sells is gone.
+- **Shops on your side only.** Gear from the other faction's vendors and battleground reputations is no longer suggested, and battleground reputation gear names its quartermaster.
+- **Only gear you can get.** Drops, crafts and quest rewards from raids and world bosses that aren't in the game yet are no longer suggested. You can still look them up.
 - **Missing stats found.** Mana and health regeneration and block value were not counted on many items. They are now.
 - **Another round of polish on every page.** Arrows are drawn in brass instead of typed, search boxes say what they look for, long pages fade out at their edges instead of being cut, and the Codex's own tips open on a leather card.
 - **Talents.** Each tree has its own engraving at its head, and the lines between talents are inlaid.
