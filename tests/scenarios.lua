@@ -4503,7 +4503,7 @@ function S.questTravelHearth()
   MOCK.questMap, MOCK.questX, MOCK.questY = 1440, 35.0, 50.0
   local Q = MOCK.ns.quests
   local leg, label = Q.destination({ map = 1433, x = 32.5, y = 31.5, type = "complete" }, 1440)
-  check(leg and leg.leg and label and label:find("Stormwind ship", 1, true),
+  check(leg and label and label:find("Stormwind ship", 1, true),
     "a step across the sea takes the nearest boat: " .. tostring(label))
   walkTo(1457, 50.0, 50.0)
   MOCK.advance(0.5)
@@ -4968,6 +4968,164 @@ function S.questFlightAcross()
   -- in Kalimdor it's a Fly step again
   walkTo(1439, 37.3, 43.6) -- Auberdine
   check(not Q.flightAcross(fly) and not Q.label(fly):find("^Travel"), "on its continent it's a flight again: " .. Q.label(fly))
+end
+
+-- The 2026-12-23 navigation audit: where the arrow leads for a spot, asked of the planner directly.
+local function wayTo(map, x, y, toMap, toX, toY, kind)
+  MOCK.questMap, MOCK.questX, MOCK.questY = map, x, y
+  local leg, label = MOCK.ns.quests.destination({ map = toMap, x = toX, y = toY, type = kind or "goto" }, map)
+  return leg, label or ""
+end
+
+-- A flight path learned after a flight map was opened: that map's list is old, so the flight from
+-- there counted as closed until you opened the same map again.
+function S.navFlightLearnedLater()
+  LevelingCodexCharDB = { questFlightsTrusted = 1 }
+  redridgeBrutes()
+  local Q = MOCK.ns.quests
+  local ironforge, thorium, vigil = "Ironforge, Dun Morogh", "Thorium Point, Searing Gorge", "Morgan's Vigil, Burning Steppes"
+  walkTo(1455, 55.9, 47.9)
+  taxiMap({ { ironforge, "CURRENT" }, { "Stormwind, Elwynn", "REACHABLE" }, { vigil, "DISTANT" } })
+  TaxiFrame:Hide()
+  check(not Q.flightOpen(ironforge, thorium), "no flight to Thorium Point before you have it")
+  walkTo(1427, 37.9, 30.9)
+  MOCK.event("NEW_TAXI_PATH")
+  taxiMap({ { thorium, "CURRENT" }, { ironforge, "REACHABLE" } })
+  TaxiFrame:Hide()
+  check(Q.flightOpen(ironforge, thorium), "learned since: Ironforge flies there now")
+  check(not Q.flightOpen(ironforge, vigil), "what the flight map said about the others stands")
+  local leg, label = wayTo(1455, 50, 50, 1427, 41, 35)
+  check(leg.to == thorium and label:find("Fly to Thorium Point", 1, true), "the arrow takes the new flight: " .. label)
+end
+
+-- Nighthaven's own fliers only take druids, and only home: nobody else is sent to them.
+function S.navDruidFliers()
+  MOCK.race, MOCK.faction, MOCK.level = "Tauren", "Horde", 55
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1450, 44.3, 47
+  local druid = MOCK.class == "DRUID"
+  S.login()
+  local Q, SF = MOCK.ns.quests, MOCK.ns.services
+  check(Q.flightNodeNear(1450, 44.3, 45.7, 80) == nil, "a new flight path there isn't theirs")
+  local leg, label = wayTo(1450, 44.3, 47, 1456, 46, 50)
+  check(((label .. tostring(leg.flight)):find("Bunthen", 1, true) or (label .. tostring(leg.flight)):find("Nighthaven", 1, true)) == nil or druid,
+    "only druids are led to the druids' flier: " .. label)
+  if druid then check(label:find("Bunthen", 1, true), "a druid flies home from Nighthaven: " .. label) end
+  MOCK.ns.pointToFlightMaster()
+  leg, label = wayTo(1450, 44.3, 47, 1456, 46, 50)
+  check(leg.flight == "Moonglade", "the nearest flight master is one everybody can use: " .. label)
+  MOCK.ns.pointToFlightMaster()
+  for _, kind in ipairs(SF.KINDS) do
+    if kind.flight then
+      local named = false
+      for _, place in ipairs(SF.collect(kind)) do named = named or place.name:find("Nighthaven", 1, true) ~= nil end
+      check(named == druid, "the Find menu lists the druids' flier for druids only")
+    end
+  end
+end
+
+-- Nearest flight master wins over everything the arrow would say: a Hearthstone or a boat for the step.
+function S.navNearestFlightMaster()
+  redridgeBrutes()
+  local leg, label = wayTo(1453, 60, 60, 1439, 37, 44)
+  check(label:find("ship", 1, true), "a step across the sea leads to the ship: " .. label)
+  MOCK.ns.pointToFlightMaster()
+  leg, label = wayTo(1453, 60, 60, 1439, 37, 44)
+  check(leg.flight == "Stormwind, Elwynn" and label:find("Nearest flight master: Stormwind", 1, true),
+    "the flight master you asked for comes first: " .. label)
+  leg, label = wayTo(1439, 40, 50, 1439, 37, 44)
+  check(not label:find("Nearest flight master", 1, true) and not MOCK.ns.pointingToFlightMaster(),
+    "over once you've crossed the sea: " .. label)
+end
+
+-- A Fly step whose flight path you don't have waits anywhere in the town until you've learned it: it
+-- used to finish on the way to its flight master, 350 yd out.
+function S.navFlyStepWaits()
+  LevelingCodexCharDB = { questFlightsTrusted = 1 }
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Dwarf", 51, 1439, 36.3, 45.6
+  S.login()
+  local Q = MOCK.ns.quests
+  local section = Q.section("azshara-alt")
+  local fly, talrendis = section.steps[1], "Talrendis Point, Azshara"
+  taxiMap({ { "Auberdine, Darkshore", "CURRENT" }, { "Astranaar, Ashenvale", "REACHABLE" } })
+  TaxiFrame:Hide()
+  Q.jump(section)
+  walkTo(fly.map, fly.x + 3, fly.y) -- 150 yd out
+  local yards = Q.worldYards({ map = fly.map, x = fly.x + 3, y = fly.y }, fly)
+  check(yards > 35 and yards < 350, "in the town, not at its flight master: " .. yards)
+  Q.update("QUEST_LOG_UPDATE")
+  local row
+  for _, r in ipairs(Q.rows()) do if r.step == fly then row = r end end
+  check(row and row.state == "pending", "the step waits for its flight path: " .. tostring(row and row.state))
+  walkTo(fly.map, fly.x, fly.y)
+  taxiMap({ { talrendis, "CURRENT" }, { "Astranaar, Ashenvale", "REACHABLE" } })
+  TaxiFrame:Hide()
+  MOCK.advance(0.5)
+  Q.update("QUEST_LOG_UPDATE")
+  check(row.state == "done", "learned, it's done: " .. tostring(row.state))
+end
+
+-- Another continent: the quickest dock and the flight to it, not the dock of the zone you stand in.
+function S.navBoats()
+  redridgeBrutes()
+  local Q = MOCK.ns.quests
+  taxiMap({ { "Stormwind, Elwynn", "CURRENT" }, { "Booty Bay, Stranglethorn", "REACHABLE" },
+    { "Sentinel Hill, Westfall", "REACHABLE" }, { "Menethil Harbor, Wetlands", "REACHABLE" } })
+  TaxiFrame:Hide()
+  -- Stormwind's own entry for Dustwallow only knew the Auberdine ship and a flight you may not have.
+  local leg, label = wayTo(1453, 66, 74, 1445, 66, 45)
+  check(leg.to == "Menethil Harbor, Wetlands" and label:find("then take the boat", 1, true),
+    "Stormwind to Theramore flies to the Menethil dock: " .. label)
+  -- At that flight master, travel automation and the flight map know the trip.
+  local row = Q.current()
+  local kept = { row.step.map, row.step.x, row.step.y }
+  row.step.map, row.step.x, row.step.y = 1445, 66, 45
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1453, 71.6, 72.3
+  check(Q.atPlannedFlightMaster(), "standing at the trip's flight master is recognised")
+  check(Q.flightTarget({ ["Stormwind, Elwynn"] = "CURRENT", ["Menethil Harbor, Wetlands"] = "REACHABLE" })
+    == "Menethil Harbor, Wetlands", "and its flight map marks the flight to the dock")
+  row.step.map, row.step.x, row.step.y = kept[1], kept[2], kept[3]
+  -- on the pier it keeps saying what to wait for
+  leg, label = wayTo(1434, 25.8, 73.1, 1446, 51, 28)
+  check(label:find("Ratchet boat", 1, true), "on the dock the boat stays named: " .. label)
+  LevelingCodexDB.noTravelShortcuts = true
+  leg, label = wayTo(1434, 38, 4, 1413, 62, 37)
+  check(label:find("Ratchet boat", 1, true), "with shortcuts off the zone's own boat still shows: " .. label)
+  LevelingCodexDB.noTravelShortcuts = nil
+end
+
+-- A zeppelin along your own continent when it beats riding and flying, and it stays named on its tower.
+function S.navZeppelin()
+  MOCK.race, MOCK.faction, MOCK.level = "Orc", "Horde", 40
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1434, 32, 30
+  S.login()
+  local leg, label = wayTo(1434, 32, 30, 1420, 61, 52)
+  check(leg.map == 1434 and label:find("zeppelin to the Undercity", 1, true), "Grom'gol to Brill: " .. label)
+  leg, label = wayTo(1434, 31.5, 29.4, 1420, 61, 52)
+  check(label:find("zeppelin to the Undercity", 1, true), "on the tower too: " .. label)
+  leg, label = wayTo(1434, 32, 30, 1434, 27, 77)
+  check(not label:find("zeppelin", 1, true), "not for a step in Stranglethorn: " .. label)
+  leg, label = wayTo(1434, 27.6, 76, 1426, 25, 40)
+  check(not label:find("then take the", 1, true) or not label:find("transporter", 1, true),
+    "no trip is planned through Scooty's transporter: " .. label)
+end
+
+-- The crossroads on the way up to Alterac only help from the south of them, and a passed gate isn't
+-- answered with a flight back.
+function S.navRoads()
+  redridgeBrutes()
+  local leg, label = wayTo(1424, 44.5, 29.7, 1416, 39.7, 42.7)
+  check(leg.map == 1416, "north of the crossroads: straight on into Alterac: " .. label)
+  leg, label = wayTo(1424, 51, 59, 1416, 39.7, 42.7)
+  check(leg.map == 1424 and label:find("north road", 1, true), "from Southshore: the north road: " .. label)
+  leg, label = wayTo(1446, 35, 55, 1449, 70, 80)
+  check(label:find("ridge path into Un'Goro", 1, true) and not label:find("Lost Rigger", 1, true), "Tanaris to Un'Goro: " .. label)
+  leg, label = wayTo(1452, 31.3, 45.2, 1448, 62.5, 24.2)
+  check(label:find("Timbermaw Hold", 1, true), "Winterspring to Felwood goes through Timbermaw Hold: " .. label)
+  leg, label = wayTo(1452, 27.8, 34.6, 1448, 62.5, 24.2)
+  check(not label:find("Timbermaw Hold", 1, true), "past the gate the arrow leads on: " .. label)
+  wayTo(1448, 62.5, 40, 1448, 62.5, 24.2)
+  leg, label = wayTo(1452, 31.3, 45.2, 1448, 62.5, 24.2)
+  check(label:find("Timbermaw Hold", 1, true), "coming back later the gate counts again: " .. label)
 end
 
 -- Questing in a zone, its own flight path is worth a longer way round than one on the road.

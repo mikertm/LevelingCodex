@@ -702,7 +702,6 @@ ns.PATH_MACROS = {
         tips = {
           "Your melee button: Wing Clip, Lacerate, then Strider Kick (100% weapon damage, 8 sec cooldown) three times, then round again. It shares that cooldown with Aimed Shot and Multi-Shot, so right after one of those it waits. Raptor Strike rides along on each press that casts a step.",
           "\"Not ready\" while Strider Kick cools down. After 10 sec without a press, or on a new target, it starts over at Wing Clip, so a kiting press is still Wing Clip.",
-          "From 40 Improved Wing Clip can root the mob for 5 sec on the first press.",
         } },
       { name = "Bite", title = "Bite: Mongoose Bite", icon = "ability_hunter_swiftstrike", lo = 16, hi = 60,
         body = "#showtooltip Mongoose Bite\n/startattack [harm,nodead]\n/cast [harm,nodead] Mongoose Bite\n/cast [harm,nodead] Raptor Strike",
@@ -710,7 +709,7 @@ ns.PATH_MACROS = {
         tips = {
           "Mongoose Bite only lights up after you dodge (Aspect of the Monkey helps). From 36 Expose Prey also lights it for 10 sec from your hits on a target with Hunter's Mark. Press Bite when it glows; Raptor Strike rides along.",
           "Unlit, the press does nothing. From 45 Lacerating Strikes adds a bleed to every Bite.",
-          "Counterattack (44) lights after a parry: keep it on your bar beside Bite. It has no macro, because a macro stops at an unlit spell. Deterrence (43) makes both light up far more often.",
+          "From 40 Lightning Reflexes adds up to 15% Agility, so you dodge more and Bite lights up more often.",
         } },
       { name = "Trap", title = "Trap", icon = "spell_fire_flameshock", lo = 20, hi = 33,
         body = "#showtooltip\n/cast [combat] Freezing Trap; Immolation Trap",
@@ -1315,7 +1314,7 @@ ns.PATH_MACROS = {
         tips = {
           "Out of combat: Mind Blast to pull. In combat: Holy Fire, Shadow Word: Pain, then your wand (Smite without one). A new target starts over. In a group let the tank grab the mob first.",
           "While the wand shoots or Penance channels, a press does nothing: it never switches the wand off or cuts Penance short.",
-          "Mind Blast cooling down when you pull: the press waits for it (a few seconds at most). Penance (RT+Y / 4) from 30, Power in Light (41-45) adds up to 10% to Smite and Penance on targets with Holy Fire or Pain.",
+          "Mind Blast cooling down when you pull: the press waits for it (a few seconds at most). Penance (RT+Y / 4) from 30, Power in Light (54-58) adds up to 10% to Smite and Penance on targets with Holy Fire or Pain.",
         } },
       { name = "Finish", title = "Shadow Word: Death", icon = "spell_shadow_demonicfortitude", lo = 32, hi = 60,
         body = "#showtooltip\n/cast [harm,nodead] Shadow Word: Death",
@@ -1972,7 +1971,7 @@ ns.PATH_MACROS = {
           "New target: starts over at the first step. No live enemy selected, or yours just died: the press picks the nearest enemy first.",
           "Mob nearly dead: don't loop back (Agony would go out again early). Wand (RT+Y) or Drain Soul (RT+B, 10+) instead.",
         } },
-      { name = "Fight", title = "Fight (DoTs, Shadow Bolt)", icon = "spell_shadow_shadowbolt", lo = 14, hi = 28,
+      { name = "Fight", title = "Fight (DoTs, Shadow Bolt)", icon = "spell_shadow_shadowbolt", lo = 14, hi = 24,
         body = "#showtooltip\n/targetenemy [noharm][dead]\n/petattack\n/castsequence [nochanneling:Drain Life/Drain Soul/Wrack/Health Funnel] reset=target Corruption, Bane of Agony, Immolate, Shadow Bolt, Shadow Bolt, Shadow Bolt, Shadow Bolt",
         pad = "RT+A", kb = "1",
         tips = {
@@ -1980,12 +1979,12 @@ ns.PATH_MACROS = {
           "Your demon does much of the damage (Unholy Power): on a fresh pull let it hit first with Pet taunt (RT+Up), then press Fight.",
           "New target: starts over at the first step. No live enemy selected, or yours just died: the press picks the nearest enemy first.",
         } },
-      { name = "Fight", title = "Fight (DoTs, Searing Pain, Shadow Bolt)", icon = "spell_fire_soulburn", lo = 29, hi = 60,
+      { name = "Fight", title = "Fight (DoTs, Searing Pain, Shadow Bolt)", icon = "spell_fire_soulburn", lo = 25, hi = 60,
         body = "#showtooltip\n/targetenemy [noharm][dead]\n/petattack\n/castsequence [nochanneling:Drain Life/Drain Soul/Wrack/Health Funnel] reset=target Corruption, Bane of Agony, Searing Pain, Shadow Bolt, Shadow Bolt, Shadow Bolt, Shadow Bolt",
         pad = "RT+A", kb = "1",
         tips = {
           "Each press: Corruption, Bane of Agony, Searing Pain, then Shadow Bolt four times, then again.",
-          "Searing Pain brands the target (Demonic Brand): your demon's next 6 attacks deal extra Fire or Shadow damage, and Shadow ones add threat to keep the mob on it. Corruption is instant from 49.",
+          "Searing Pain brands the target (Demonic Brand): your demon's next 6 attacks deal extra Fire or Shadow damage, and Shadow ones add threat to keep the mob on it. Corruption is instant from 45.",
           "New target: starts over at the first step. No live enemy selected, or yours just died: the press picks the nearest enemy first.",
         } },
       { name = "Finisher", title = "Finisher (Drain Soul)", icon = "spell_shadow_haunting", lo = 10, hi = 60,
@@ -2004,7 +2003,7 @@ ns.PATH_MACROS = {
           "Let your DoTs tick and wand instead of casting: it costs no mana. Life Tap the mana back after the fight.",
           "No live enemy selected: the press picks the nearest one first.",
         } },
-      { name = "Pet", title = "Pet (summon / Health Funnel)", icon = "spell_shadow_summonvoidwalker", lo = 1, hi = 25,
+      { name = "Pet", title = "Pet (summon / Health Funnel)", icon = "spell_shadow_summonvoidwalker", lo = 1, hi = 19,
         body = "#showtooltip\n/cast [nopet] Summon Voidwalker\n/cast [nopet] Summon Imp\n/cast [pet,nochanneling:Health Funnel] Health Funnel",
         pad = "LT+Y", kb = "F",
         tips = {
@@ -2012,15 +2011,15 @@ ns.PATH_MACROS = {
           "Demon out: Health Funnel heals it while you channel (12+); pressing again doesn't restart the channel.",
           "No Soul Shard: the summon line can't fire and the press stops there. Get shards with Drain Soul (RT+B), or summon the Imp from the spellbook.",
         } },
-      { name = "Pet", title = "Pet (summon / Health Funnel)", icon = "spell_shadow_summonsuccubus", lo = 26, hi = 60,
+      { name = "Pet", title = "Pet (summon / Health Funnel)", icon = "spell_shadow_summonsuccubus", lo = 20, hi = 60,
         body = "#showtooltip\n/cast [nopet] Summon Succubus\n/cast [nopet] Summon Incubus\n/cast [nopet] Summon Voidwalker\n/cast [nopet] Summon Imp\n/cast [pet,nochanneling:Health Funnel] Health Funnel",
         pad = "LT+Y", kb = "F",
         tips = {
-          "No demon out: summons your Succubus or Incubus (level 20 class quest, a Soul Shard), which Improved Sayaad (26-28) makes your damage demon; else the Voidwalker, else the Imp.",
+          "No demon out: summons your Succubus or Incubus (level 20 class quest, a Soul Shard), which Improved Sayaad (20-22) makes your damage demon; else the Voidwalker, else the Imp.",
           "Demon out: Health Funnel heals it while you channel (12+); pressing again doesn't restart the channel.",
           "No Soul Shard: the summon line can't fire and the press stops there. Get shards with Drain Soul (RT+B), or summon the Imp from the spellbook.",
         } },
-      { name = "Quick pet", title = "Quick pet (Fel Domination)", icon = "spell_nature_removecurse", lo = 33, hi = 60,
+      { name = "Quick pet", title = "Quick pet (Fel Domination)", icon = "spell_nature_removecurse", lo = 28, hi = 60,
         body = "#showtooltip Fel Domination\n/cast [nopet] Fel Domination\n/cast [nopet] Summon Succubus\n/cast [nopet] Summon Incubus\n/cast [nopet] Summon Voidwalker",
         pad = "LT+Down", kb = "Shift+4",
         tips = {
@@ -2028,7 +2027,7 @@ ns.PATH_MACROS = {
           "While Fel Domination cools (5 min) the press does nothing: use Pet (LT+Y). With a demon out it does nothing either, so it never replaces your pet.",
           "It still needs a Soul Shard for the summon.",
         } },
-      { name = "Buffs", title = "Soul Link + Demon Armor", icon = "spell_shadow_gathershadows", lo = 34, hi = 60,
+      { name = "Buffs", title = "Soul Link + Demon Armor", icon = "spell_shadow_gathershadows", lo = 30, hi = 60,
         body = "#showtooltip\n/castsequence reset=30 Soul Link, Demon Armor",
         pad = "LT+Up", kb = "Shift+1",
         tips = {

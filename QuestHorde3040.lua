@@ -164,6 +164,7 @@ do
   road(M.ashenvale, M.azshara, B.on.ashenvale(nil, 94.6, 47.8), "Take the east road out of Ashenvale into Azshara")
   road(M.felwood, M.winterspring, B.on.felwood(nil, 64.6, 8.2), "Go through Timbermaw Hold to Winterspring")
   road(M.hillsbrad, M.alterac, B.on.hillsbrad(nil, 54.6, 40.9), "Climb the north road into the Alterac Mountains")
+  route.roadTo[M.alterac][M.hillsbrad].across = true -- (Tarren Mill is already north of these crossroads)
   road(M.hillsbrad, M.arathi, B.on.hillsbrad(nil, 87.36, 49.62), "Take the east road out of Hillsbrad into Arathi")
   road(M.arathi, M.hillsbrad, B.on.arathi(nil, 17.1, 35.3), "Take the west road into Hillsbrad")
   road(M.hillsbrad, M.hinterlands, B.on.hillsbrad(nil, 86.4, 32.0), "Take the northeast pass into the Hinterlands")
@@ -1426,5 +1427,6 @@ do
   road(M.wetlands, M.badlands, badlands.dunAlgaz, "Ride through Dun Algaz and Loch Modan to the Badlands")
   road(M.lochModan, M.badlands, badlands.lochGate, "Take the south road out of Loch Modan into the Badlands")
   road(M.alterac, M.hillsbrad, on.hillsbrad(nil, 54.6, 40.9), "Ride south out of the Alterac hills into Hillsbrad")
+  route.roadTo[M.hillsbrad][M.alterac].across = true
   road(M.mulgore, M.desolace, on.stonetalon(nil, 29.2, 90.5), "Ride north into Stonetalon and follow the roads west to Desolace")
 end
