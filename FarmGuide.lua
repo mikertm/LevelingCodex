@@ -261,23 +261,26 @@ local function farmPage(U, W, K, C, y, f)
   local r = GF.rate(f)
   local guiding, e = GF.guiding()
   local here = guiding == f.key
-  -- what it is
+  -- what it is and what it pays, on one card with the land's engraving at the right
   local fit, fk = GF.fitText(f)
-  local cy = y
-  U.T(fit .. "  -  levels " .. f.lo .. "-" .. f.hi .. "  -  " .. GF.zoneText(f), 0, cy, W, "body",
-    (fk == "good" and C.green) or (fk == "hard" and C.gold) or C.light)
-  cy = cy + 20
-  cy = cy + U.T(f.where .. "." .. (f.note and (" " .. f.note) or ""), 0, cy, W, "small", C.dim) + 4
-  if r.needs then cy = cy + U.T(r.needs .. ": the figures are what it pays once you have it.", 0, cy, W, "small", C.gold) + 4 end
-  cy = cy + 6
-  -- the figure
-  U.box(0, cy, W, 52, C.panel, C.edgeSoft)
-  U.T("GOLD AN HOUR, AFTER THE AUCTION CUT", 14, cy + 8, W - 200, "label", C.gold)
-  U.T(r.perHour > 0 and ns.money(r.perHour) or "no prices yet", W - 214, cy + 6, 200, "head", r.perHour > 0 and C.gold or C.dim, "RIGHT")
+  local gold, pw = C.gold, 232
+  local land = ns.journey and ns.journey.landPlate
+  local art = land and W >= 520 and ns.art.book.plate(U, land(GF.mapName((GF.spotMaps(f.key)[1] or {}).map, f)) or "road",
+    W - pw - 8, y + 8, pw, { gold[1], gold[2], gold[3], 0.8 }, "border", 0)
+  local tw = art and W - pw - 44 or W - 32
+  local cy = y + 14
+  cy = cy + U.T(fit .. "  -  levels " .. f.lo .. "-" .. f.hi .. "  -  " .. GF.zoneText(f), 16, cy, tw, "small",
+    (fk == "good" and C.green) or (fk == "hard" and gold) or C.light) + 8
+  cy = cy + U.T(r.perHour > 0 and ns.money(r.perHour) or "no prices yet", 16, cy, tw, "head", r.perHour > 0 and gold or C.dim) + 3
+  cy = cy + K.label(U, "GOLD AN HOUR, AFTER THE AUCTION CUT", 16, cy, tw, C.dim) + 6
   local parts = {}
   for _, s in ipairs(GF.sources(r)) do parts[#parts + 1] = s[1] .. " " .. ns.money(s[2]) end
-  U.T(#parts > 0 and table.concat(parts, "  -  ") or "Scan the auction house to price the drops.", 14, cy + 28, W - 28, "small", C.light)
-  cy = cy + 60
+  cy = cy + U.T(#parts > 0 and table.concat(parts, "  -  ") or "Scan the auction house to price the drops.", 16, cy, tw, "small", C.light) + 6
+  cy = cy + U.T(f.where .. "." .. (f.note and (" " .. f.note) or ""), 16, cy, tw, "small", C.dim) + 6
+  if r.needs then cy = cy + U.T(r.needs .. ": the figures are what it pays once you have it.", 16, cy, tw, "small", gold) + 6 end
+  cy = math.max(cy + 8, y + (art and pw / 2 + 16 or 0))
+  U.box(0, y, W, cy - y, C.panel, C.edgeSoft)
+  cy = cy + 10
   -- load it
   local fig = GF.runFigures()
   local timing = fig and fig.key == f.key

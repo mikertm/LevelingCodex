@@ -2147,6 +2147,57 @@ end
 -- combat, compact mode.
 -- Reported from the game (2026-12-23): the brass title plate was empty. A heading font the client
 -- refuses, or that measures nothing, must leave the guide's name on the plate in the game's own font.
+-- Every dungeon and raid guide opens on its own engraving, the pages behind it keep their buttons,
+-- and a long arrow caption never slides behind the step window's title plate.
+function S.guidePageArt()
+  S.login()
+  local ns = MOCK.ns
+  local own = ns.art.kit()
+  local arrow = LevelingCodexQuestArrow
+  local caption
+  for _, r in ipairs({ arrow:GetRegions() }) do if r._type == "FontString" then caption = r end end
+  local function above() local _, _, _, _, y = arrow:GetPoint(1); return y end
+  local onUpdate = arrow:GetScript("OnUpdate")
+  caption:SetText("120 yd"); onUpdate(arrow, 0.01)
+  local low = above()
+  local height = caption.GetStringHeight
+  caption.GetStringHeight = function() return 40 end
+  caption:SetText("Take the barge\nto the port\n4113 yd"); onUpdate(arrow, 0.01)
+  check(above() > low + 10, "a caption on three lines lifts the arrow clear of the title plate")
+  caption.GetStringHeight = height
+  caption:SetText("120 yd"); onUpdate(arrow, 0.01)
+  check(above() == low, "and it comes back down with one line")
+
+  slash("quests")
+  local function plates(file)
+    local n = 0
+    local function walk(frame)
+      for _, r in ipairs(frame._regions or {}) do
+        if r._type == "Texture" and r:IsShown() and r._path == file then n = n + 1 end
+      end
+      for _, c in ipairs(frame._children or {}) do if c._shown then walk(c) end end
+    end
+    walk(win())
+    return n
+  end
+  local Q = ns.quests
+  ns.openQuestGuide(Q.section("raid-barrow-deeps"))
+  if own then check(plates(ns.art.FILES.halls) == 1, "the raid's page opens on its hall") end
+  click(win(), "Inside")
+  check(questText(win(), "Chillhowl"), "the first boss")
+  click(win(), "Boss 3")
+  check(not questText(win(), "Chillhowl"), "a numbered seal opens that fight")
+  click(win(), "Previous boss")
+  click(win(), "Previous boss")
+  check(questText(win(), "Chillhowl"), "the arrows walk the same line")
+  for _, list in ipairs({ Q.dungeons(), Q.dungeons(true) }) do
+    for _, section in ipairs(list) do
+      ns.openQuestGuide(section)
+      check(questText(win(), Q.plain(section.title)), section.id .. " draws its page")
+    end
+  end
+end
+
 function S.stepTitlePlate()
   local own = MOCK.ns.art.FONTS.title
   MOCK.badFonts = { [own] = "refused", [MOCK.ns.art.FONTS.head] = "blank" }
@@ -5871,7 +5922,7 @@ function S.dungeonBossRoles()
   slash("quests")
   guidesView("Dungeons")
   click(win(), "The Deadmines")
-  check(questText(win(), "By role") and questText(win(), "Healer (you)") and questText(win(), "Pull him into the open room")
+  check(questText(win(), "BY ROLE") and questText(win(), "Healer (you)") and questText(win(), "Pull him into the open room")
     and questText(win(), "Wait a few seconds for threat"), "the boss page lists every role, yours marked")
   click(frame, "Post tactics")
   check(chatHas("Tank: Pull him into the open room") and chatHas("Healer: He hits harder")

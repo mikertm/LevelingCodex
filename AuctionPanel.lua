@@ -3696,7 +3696,8 @@ end
 -- figures (your run, the best farms, your best timed run, how fresh the prices are), the ranked list
 -- with a bar against the top farm, and the farm's sheet: the estimate split by source, the drops
 -- with their share, and YOUR RUNS (Start run / Stop run times a farm with your real loot).
-local KIND_COLOR = { mobs = RED, ore = ORANGE, herbs = GREEN, fish = CYAN }
+local KIND_COLOR = { mobs = { 0.74, 0.64, 1 }, -- not red: here red is a loss
+  ore = ORANGE, herbs = GREEN, fish = CYAN }
 local KIND_TAG = { mobs = "MOBS", ore = "MINING", herbs = "HERBS", fish = "FISHING" }
 local FIT_COLOR = { good = GREEN, easy = MINT, hard = ORANGE, grey = { 0.6, 0.6, 0.6 }, gather = CYAN }
 local SOURCE_COLOR = { drops = GREEN, coin = { 1, 0.82, 0.2 }, skin = ORANGE }

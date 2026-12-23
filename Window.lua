@@ -1576,14 +1576,15 @@ local function newOffsetSlider()
   return slider
 end
 
-local function questButtonOptions(y, x, w)
+local function questButtonOptions(y, x, w) -- on a dark card
   local db = ns.db()
+  local ink, soft = C.light, C.dim
   btn(ns.questButtonsUnlocked() and "Lock button dragging" or "Unlock button dragging", x, y, 190, function()
     ns.toggleQuestButtonDragging()
     refresh()
   end, ns.questButtonsUnlocked(), "Show drag handles for both buttons, even when this step has no quest item. Drag outside combat, then lock them here.")
   local h = T("Unlock, drag the Item and Target handles, then lock. Dragging pauses in combat.",
-    x + 202, y + 3, w - 202, "small", C.dim)
+    x + 202, y + 3, w - 202, "small", soft)
   y = y + math.max(30, h + 8)
   local choices = { { "left", "Left" }, { "right", "Right" }, { "top", "Top" }, { "bottom", "Bottom" } }
   local function draw(kind, name, toggleLabel, offKey, tip)
@@ -1598,7 +1599,7 @@ local function questButtonOptions(y, x, w)
     end, false, "Return this button to the left of the step window with no offsets.").codexLabel = "Reset " .. name:lower() .. " position"
     y = y + 30
     local side = ns.questButtonLayout(kind)
-    T("Position", x, y + 5, 86, "body", C.ink)
+    T("Position", x, y + 5, 86, "body", ink)
     local each = math.floor((w - 92 - 12) / 4)
     for i, choice in ipairs(choices) do
       btn(choice[2], x + 92 + (i - 1) * (each + 4), y, each, function()
@@ -1611,13 +1612,24 @@ local function questButtonOptions(y, x, w)
     local function offset(axis, label)
       local _, dx, dy = ns.questButtonLayout(kind)
       local value = axis == "x" and dx or dy
-      T(label, x, y + 4, 86, "small", C.ink)
-      local _, amount = T(value .. " px", x + w - 124, y + 4, 54, "small", C.ink, "CENTER")
+      T(label, x, y + 4, 86, "small", ink)
+      local _, amount = T(value .. " px", x + w - 124, y + 4, 54, "small", ink, "CENTER")
       local slider = take("offsetSlider", newOffsetSlider)
       slider:SetPoint("TOPLEFT", content, "TOPLEFT", x + 98, -y)
       slider:SetSize(w - 238, 24)
-      slider.track:SetColorTexture(rgba(C.edge))
-      slider.thumb:SetColorTexture(rgba(C.gold))
+      local own = ns.art.kit()
+      if own then
+        slice(x + 98, y + 8, w - 238, 8, "track")
+        slider.track:SetColorTexture(0, 0, 0, 0)
+        slider.thumb:SetSize(20, 20)
+        ns.art.setPiece(slider.thumb, "disc")
+      else
+        slider.track:SetColorTexture(rgba(C.edge))
+        slider.thumb:SetSize(12, 20)
+        slider.thumb:SetTexCoord(0, 1, 0, 1)
+        slider.thumb:SetVertexColor(1, 1, 1, 1)
+        slider.thumb:SetColorTexture(rgba(C.gold))
+      end
       slider.codexLabel = name .. " " .. label:lower() .. " offset"
       slider:SetScript("OnValueChanged", nil)
       local limit = ns.questButtonOffsetLimit()
@@ -1647,7 +1659,7 @@ local function questButtonOptions(y, x, w)
   draw("item", "Quest item", "Show the quest item button", "noQuestItem", "Use the current step's quest item.")
   draw("target", "Target", "Show the target button", "noQuestTarget", "Target the step's quest giver or creatures. Key Bindings > AddOns can give it a key.")
   y = y + T("Offsets: positive horizontal moves right; positive vertical moves up. Button changes wait until you leave combat.",
-    x, y, w, "small", C.dim) + 12
+    x, y, w, "small", soft) + 12
   return y
 end
 
@@ -1663,7 +1675,7 @@ end
 -- Group, Helpers), the page right of it, each section in its own tooled card with a gold label.
 local SETTINGS_RAIL = 124
 local SETTINGS_SPINE = {
-  General = { "INV_Misc_Gear_01", "Window and theme", "The window, its look, the level-up banner, messages and journey cards." },
+  General = { "INV_Misc_Gear_01", "Window, theme", "The window, its look, the level-up banner, messages and journey cards." },
   Questing = { "INV_Misc_Book_08", "Route and helpers", "How the quest guide plans your route, and what it does for you at NPCs." },
   ["Map and arrow"] = { "INV_Misc_Map_01", "Arrow, map, step", "The arrow, map pins and lines, and the step window." },
   Group = { "Ability_Warrior_BattleShout", "Party play", "Party steps, quest sharing and party chat lines." },

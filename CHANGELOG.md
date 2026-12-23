@@ -21,6 +21,14 @@
     - Alliance gets the roads back out of Un'Goro, Silithus, Winterspring, Moonglade, the Blasted Lands, Tanaris, Alterac and the Eastern Plaguelands.
     - The road from Tanaris to Un'Goro has the right directions.
 - **Restart the game after this update.** New art only loads when the game starts, not with /reload.
+- **Dungeon and raid guides open on their own engraving.** Eight new woodcuts were drawn for them: a dragon's lair, a barrow den, the World Tree, a crypt, a sunken temple, a thorn maze, a cell block and a sand-worn ziggurat.
+    - The guide's facts, first quests and progress sit on one card with the picture. Its buttons are sorted into two rows, with the main one in brass.
+    - Bosses are a line of numbered seals you can click. Each fight's roles and abilities read as a neat table, with your own role marked.
+    - The dungeon and raid boards, and the reputation, holiday and special lists, show a small engraving for each guide.
+- **Farm guides** show the gold an hour large, beside an engraving of the land.
+- **The arrow's distance no longer hides behind the step window.** Longer directions lift the arrow so every line can be read.
+- **Settings > Questing:** the button position labels were almost black on a dark card. They can be read again, and the sliders match the rest of the window.
+- Status tags on quest cards no longer run out of their frame.
 - **Talent builds for the latest class changes.** Every talent path, talent tree and tooltip was checked against the game's newest update.
 - **Druid Balance has a new path.** The tree was rebuilt: Starlight Wrath comes first, Vengeance starts at 26 and Moonkin Form is still at 40. Restoration follows the same change.
 - **Key talents sooner.** Feral Cat gets Leader of the Pack at 30, Rend and Tear from 35 and Shifting Power at 40. Subtlety gets Ghostly Strike at 25, Hemorrhage at 30 and Death Mark at 40. Elemental takes Call of Thunder at 30.
