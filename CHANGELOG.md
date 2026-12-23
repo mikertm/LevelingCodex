@@ -1,5 +1,13 @@
 # Leveling Codex
 
+## v0.38.31
+
+- **Talent builds for the latest class changes.** Every talent path, talent tree and tooltip was checked against the game's newest update.
+- **Druid Balance has a new path.** The tree was rebuilt: Starlight Wrath comes first, Vengeance starts at 26 and Moonkin Form is still at 40. Restoration follows the same change.
+- **Key talents sooner.** Feral Cat gets Leader of the Pack at 30, Rend and Tear from 35 and Shifting Power at 40. Subtlety gets Ghostly Strike at 25, Hemorrhage at 30 and Death Mark at 40. Elemental takes Call of Thunder at 30.
+- **Arms takes Spearing Strike at 25.** It now gives you 15 Rage instead of costing any.
+- **Corrected numbers for every class.** Talent and tip text now matches the game for Stormstrike, Maelstrom Weapon, Wrack, Mortal Strike, Enrage, Hemorrhage, Mutilate, Penance, Holy Shock, Riptide and many more.
+
 ## v0.38.30
 
 - **Restart the game after this update.** New art and fonts only load when the game starts, not with /reload.
