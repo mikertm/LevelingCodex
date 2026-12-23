@@ -143,17 +143,41 @@ local function drawLink(px, gy, cellWidth, from, to, lit)
   local rect = ns.ui.rect
   local fx, fy = nodeSpot(px, gy, cellWidth, from)
   local tx, ty = nodeSpot(px, gy, cellWidth, to)
-  local color = lit and C.gold or { 0.45, 0.45, 0.45, 0.8 }
+  local color = lit and C.gold or { 0.52, 0.50, 0.44, 0.9 }
   local cx = tx + NODE / 2 - 1
+  local draw = rect
+  if ns.art.kit() then
+    -- inlaid: a dark groove under the line
+    draw = function(x, y, w, h, c, layer, sub)
+      rect(x - 1, y - 1, w + 2, h + 2, { 0, 0, 0, 0.7 }, layer, sub - 1)
+      return rect(x, y, w, h, c, layer, sub)
+    end
+  end
   if from.col == to.col then
-    rect(cx, fy + NODE, 2, math.max(0, ty - fy - NODE), color, "border", 2)
+    draw(cx, fy + NODE, 2, math.max(0, ty - fy - NODE), color, "border", 2)
   else
     -- out of the prerequisite's side, then down into the talent
     local midY = fy + NODE / 2 - 1
-    if from.col < to.col then rect(fx + NODE, midY, math.max(0, cx + 2 - fx - NODE), 2, color, "border", 2)
-    else rect(cx, midY, math.max(0, fx - cx), 2, color, "border", 2) end
-    rect(cx, midY, 2, math.max(0, ty - midY), color, "border", 2)
+    if from.col < to.col then draw(fx + NODE, midY, math.max(0, cx + 2 - fx - NODE), 2, color, "border", 2)
+    else draw(cx, midY, math.max(0, fx - cx), 2, color, "border", 2) end
+    draw(cx, midY, 2, math.max(0, ty - midY), color, "border", 2)
   end
+end
+
+-- The little engraving at the head of each tree, by the tree's name (all from the one thumbnail file).
+local TREE_PLATE = {
+  { "arms", "duel" }, { "fury", "battle" }, { "protection", "armory" }, { "retribution", "captain" },
+  { "beast", "packlord" }, { "marksman", "forest" }, { "survival", "camp" }, { "assassination", "fallen" }, { "combat", "duel" },
+  { "subtlety", "gloom" }, { "discipline", "library" }, { "shadow", "lich" }, { "elemental", "firemount" },
+  { "enhancement", "warcity" }, { "arcane", "portal" }, { "fire", "fire" }, { "frost", "snow" }, { "affliction", "blight" },
+  { "demonology", "fiend" }, { "destruction", "firemount" }, { "balance", "moonwell" }, { "feral", "packlord" },
+  { "holy", "chapel" }, { "restoration", "healer" },
+}
+local function treePlate(name)
+  name = tostring(name):lower()
+  if name:find("feral", 1, true) then return "packlord" end -- (Feral Combat is no swordsman)
+  for _, p in ipairs(TREE_PLATE) do if name:find(p[1], 1, true) then return p[2] end end
+  return "road"
 end
 
 local function drawTrees(m, V, y, sel, editing, onNode)
@@ -163,7 +187,9 @@ local function drawTrees(m, V, y, sel, editing, onNode)
   local top = y
   local rows = 7 -- Forever's trees mostly stop at 7, but Affliction runs to 9
   for _, t in ipairs(m.talents) do rows = math.max(rows, t.row) end
-  local height = 34 + rows * CELL_H + 4
+  local own = ns.art.kit() ~= nil
+  local head = own and 52 or 34
+  local height = head + rows * CELL_H + 4
   local placed = editing and ns.customPoints()
   local last = placed and placed[#placed] -- the editor marks where the last point went
   for tab = 1, 3 do
@@ -173,9 +199,20 @@ local function drawTrees(m, V, y, sel, editing, onNode)
     for _, t in ipairs(m.talents) do
       if t.tab == tab then got = got + rankAt(t, V) end
     end
-    U.T(m.tabs[tab], px + 10, top + 10, treeWidth - 50, "label", C.gold)
-    U.T(tostring(got), px + 10, top + 10, treeWidth - 20, "label", got > 0 and C.light or C.dim, "RIGHT")
-    local gy = top + 34
+    if own then
+      local g = C.gold
+      ns.art.book.plate(U, treePlate(m.tabs[tab]), px + 8, top + 8, 68, { g[1], g[2], g[3], got > 0 and 0.85 or 0.4 }, "border", 1)
+      local room = treeWidth - 84 - 40
+      local _, fs = U.T(m.tabs[tab], px + 84, top + 14, room, "head", got > 0 and C.gold or C.goldDim or C.gold)
+      fs:SetWordWrap(false)
+      U.T(tostring(got), px + treeWidth - 50, top + 14, 38, "head", got > 0 and C.light or C.dim, "RIGHT")
+      local line = U.rect(px + 10, top + 45, treeWidth - 20, 1, { 1, 1, 1, 1 }, "border", nil, "fade")
+      ns.fade(line, "HORIZONTAL", g[1], g[2], g[3], 0.6, 0.05)
+    else
+      U.T(m.tabs[tab], px + 10, top + 10, treeWidth - 50, "label", C.gold)
+      U.T(tostring(got), px + 10, top + 10, treeWidth - 20, "label", got > 0 and C.light or C.dim, "RIGHT")
+    end
+    local gy = top + head
     for _, t in ipairs(m.talents) do
       if t.tab == tab then
         for _, pn in ipairs(t.prereq or {}) do

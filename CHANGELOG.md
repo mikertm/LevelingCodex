@@ -33,6 +33,15 @@
 - Horde: Torwa's two follow-up quests, The Bait for Lar'korwi and The Apes of Un'Goro, are now part of the route. You pick them up at 49 and finish them at 54.
 - Horde: shorter loops in Searing Gorge, Azshara, the Plaguelands and Silithus.
 - The Winterspring, Burning Steppes and Western Plaguelands side chapters follow the same shorter order.
+- **Restart the game after this update.** New art only loads when the game starts, not with /reload.
+- **Another round of polish on every page.** Arrows are drawn in brass instead of typed, search boxes say what they look for, long pages fade out at their edges instead of being cut, and the Codex's own tips open on a leather card.
+- **Talents.** Each tree has its own engraving at its head, and the lines between talents are inlaid.
+- **Trainer and Macros.** Visits you have passed show each spell's icon and name at a glance, and the four macro buttons share one row.
+- **Loot, Max Level Prep and Gold.** Loot opens like the rest of the journal, and the main action on a card is a real button.
+- **Quests.** The step and what's coming up line up side by side, the services on Find the nearest have their own marks, and long route names are no longer cut short.
+- **Pop-up cards have room to breathe.** The mail, vendor, trainer, upgrade and route cards keep their text clear of the border.
+- **Auction house tabs.** Figures no longer crowd each other on Crafting, Farms, Shopping and Net worth, empty boards have a scene, and the price ticker slides out from under a shadow.
+- **Journey.** Companions' details stay on one line with the rest on hover, and your spot on the map is always labelled where it can be read.
 
 ## v0.38.30
 

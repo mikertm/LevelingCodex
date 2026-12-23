@@ -408,7 +408,18 @@ local function drawPlate(V, map, mx, my, mw, mh, pinSize, onlyLevel, all)
     local gold = ns.C.gold
     disc(U, cx - 8, cy - 8, 16, { 0, 0, 0, 0.8 }, nil, "journeyRing", true)
     disc(U, cx - 5, cy - 5, 10, { gold[1], gold[2], gold[3], 1 }, 1, "journeyRing", true)
-    local _, you = U.T("You", cx + 11, cy - 6, 40, "small", { 1, 0.93, 0.72 }, nil, true)
+    -- the word goes on the side no pin stands on
+    local right, leftSide = true, true
+    for _, e in ipairs(J.pinsOn(map, onlyLevel)) do
+      local dx, dy = mx + e.x / 100 * mw - cx, my + e.y / 100 * mh - cy
+      if math.abs(dy) < 15 then
+        if dx > 0 and dx < 44 then right = false elseif dx < 0 and dx > -44 then leftSide = false end
+      end
+    end
+    local _, you
+    if right then _, you = U.T("You", cx + 11, cy - 6, 40, "small", { 1, 0.93, 0.72 }, nil, true)
+    elseif leftSide then _, you = U.T("You", cx - 51, cy - 6, 40, "small", { 1, 0.93, 0.72 }, "RIGHT", true)
+    else _, you = U.T("You", cx - 20, cy - 22, 40, "small", { 1, 0.93, 0.72 }, "CENTER", true) end
     if you then you:SetTextColor(1, 0.93, 0.72, 1); you:SetShadowColor(0, 0, 0, 1); you:SetShadowOffset(1, -1) end
     U.hit(cx - 8, cy - 8, 16, 16, "You are here", nil, nil, "You are here")
   end
@@ -1304,16 +1315,17 @@ local function mapPage(V, y)
       local lay = layerOf(e)
       local c = lay.color or C.gold
       local lit = highlight == e
-      if lit then U.rect(8, ry - 3, W - 16, 30, { C.gold[1], C.gold[2], C.gold[3], 0.18 }) end
-      U.rect(14, ry, 3, 24, { c[1], c[2], c[3], 1 }, "border")
+      local mark = U.rect(14, ry, 3, 24, { c[1], c[2], c[3], 1 }, "border")
       U.icon((J.momentIcon and J.momentIcon(e)) or ICON[e.k] or lay.icon or ICON.quest, 22, ry, 22, e.s, e.d)
       local h = U.T(e.s, 50, ry, W - 64, "small", C.ink or C.light)
-      U.T("Level " .. (e.l or "?") .. ", day " .. dayOf(j, e.t) .. "  -  " .. lay.label:lower(), 50, ry + h + 1, W - 64, "small", C.dim)
+      mark:SetHeight(math.max(24, h + 14))
+      if lit then U.rect(8, ry - 3, W - 16, math.max(28, h + 20), { C.gold[1], C.gold[2], C.gold[3], 0.18 }) end
+      U.T("Level " .. (e.l or "?") .. ", day " .. dayOf(j, e.t) .. "  -  " .. lay.label:lower(), 50, ry + h + 3, W - 64, "small", C.dim)
       U.hit(8, ry - 3, W - 16, math.max(28, h + 18), e.s, "Click to mark it on the map.", function()
         highlight = (highlight ~= e) and e or nil
         U.refresh()
       end, "Moment " .. e.s)
-      ry = ry + math.max(30, h + 20)
+      ry = ry + math.max(32, h + 24)
     end
     ry = ry + 4
     U.box(0, top, W, ry - top, C.panel, C.edge)
