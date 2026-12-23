@@ -24396,7 +24396,7 @@ function S.perfRecorder()
     local inner = orig
     -- swap the timed handler's inner call for a slow one (the wrapper calls the original it kept)
     slowFrame.f:SetScript("OnEvent", function(self, ev, ...)
-      return P.timedEventForTest("Macros.lua " .. ev, function(...) local t = os.clock() + 0.003; while os.clock() < t do end; return inner(...) end, self, ev, ...)
+      return P.timedEventForTest("Macros.lua " .. ev, function(...) local t = os.clock() + 0.03; while os.clock() < t do end; return inner(...) end, self, ev, ...)
     end)
     slowFrame.orig = orig
   end
