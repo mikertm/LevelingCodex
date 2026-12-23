@@ -314,7 +314,10 @@ local function page(V, snapshot, learned, others, hidden, unavailable)
     local status = crafting and "Not learned  |  " or ""
     T("WHERE TO START", 68, y, W - 90, "label", C.gold)
     local h = T(status .. plain(P.tiers[1].where) .. ".", 68, y + 18, W - 90, "small", C.light)
+    local near, place = ns.profWhereText(key, P.tiers[1])
+    if place then h = h + 4 + T("Closest: " .. near:gsub("^Trainer: ", "") .. ".", 68, y + 22 + h, W - 90, "small", C.dim) end
     y = y + math.max(44, 24 + h)
+    if place then y = y + wayButton(ui, key, P.tiers[1], "Learn " .. P.name, y, 68) + 4 end
   end
   if crafting then
     y = y + 6

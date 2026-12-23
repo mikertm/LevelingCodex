@@ -20,6 +20,10 @@
 - **Alchemy 265-300.** The Superior Mana Potion option had the wrong herbs. It takes one Sungrass, one Blindweed and one Crystal Vial.
 - **Herbalism.** Azshara is now listed for the herbs it is full of, and the guide mentions that high-level herbs can give a Black Lotus.
 - **Recipes you already know** no longer show a Buy or Quest tag in the route.
+- **Starting-area trainers.** New Miners, Herbalists and Skinners are sent to the junior trainer beside their starting zone. Those only teach Apprentice, so later ranks lead to a trainer who can teach them.
+- **More profession trainers and vendors on the arrow.** Added: Annora (Artisan Enchanting, by Uldaman's back entrance), Kaylaena Springwhisper (Artisan Engineering, Mount Hyjal), the vendors for Runecloth Cuffs, Runic Leather Headband and Thorium Tube, and more trainers for Expert Alchemy and Leatherworking.
+- **Safer directions.** The profession guides no longer send a low-level character to a trainer in a zone far above their level when another one teaches the same.
+- **Guides you haven't learned** show the closest trainer, with a Show the way button.
 - **Farm runs count only what you farmed.** Selling, buying, training, mail, trades, auctions, the bank, flights and quest rewards no longer change a run's gold an hour. Greys, skins and other loot now count, wearing a drop keeps it in the run, and repairs come off. Your time as a ghost counts too, because a death costs farm time.
 - **A farm run starts when you get there.** Press Start run in town and the clock waits until you reach the farm. It works in every game language.
 - **The farm arrow leads to where the mobs stand.** Many spots sat in the middle of a ring of mobs, up to 157 yards from the nearest one. Every spot is now a real spawn, and the loop takes the shortest way round.

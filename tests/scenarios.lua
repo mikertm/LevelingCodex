@@ -13810,6 +13810,39 @@ function S.profAudit()
   check(p and (p.map == 2521 or not ns.quests.position()), "a new Skyborne is sent to the isle's mining trainer")
   p = first("BLACKSMITHING", "Orc", 1411, 52, 43)
   check(p and (p.map == 1411 or not ns.quests.position()), "a new Orc is sent to Durotar's blacksmithing trainer, not a city")
+  -- the starting areas' junior trainers teach Apprentice only
+  local function has(key, tier, name)
+    for _, q in ipairs(ns.profPlaces(key, ns.P[key].tiers[tier])) do if q.name == name then return true end end
+    return false
+  end
+  for key, name in pairs({ MINING = "Norzsh", HERBALISM = "Zor'la", SKINNING = "Kagil" }) do
+    check(has(key, 1, name), name .. " teaches Apprentice " .. key)
+    for tier = 2, 4 do check(not has(key, tier, name), name .. " never comes up for rank " .. tier) end
+  end
+  -- a trainer in a zone far above your level waits until you can get there
+  local level = MOCK.level
+  local eng, tail = "ENGINEERING", "LEATHERWORKING"
+  MOCK.level = 20
+  check(has(eng, 3, "Roxxik") and not has(eng, 3, "Buzzek Bracketswing") and not has(eng, 3, "Kaylaena Springwhisper"),
+    "Expert Engineering at 20 stays out of Tanaris and Hyjal")
+  check(has(tail, 3, "Una") and not has(tail, 3, "Hahrana Ironhide"), "Expert Leatherworking at 20 is Una's")
+  MOCK.level = 36
+  check(has(eng, 4, "Buzzek Bracketswing") and not has(eng, 4, "Kaylaena Springwhisper"), "Artisan Engineering at 36 is Buzzek's")
+  check(has(tail, 4, "Hahrana Ironhide"), "the only Artisan trainer shows whatever your level")
+  MOCK.level = 60
+  check(has(eng, 4, "Kaylaena Springwhisper") and has("ENCHANTING", 4, "Annora"), "Hyjal's engineer at 60, and Annora's way in")
+  -- a guide you haven't learned: the closest trainer, and the arrow there
+  click(win(), "Other guides"); click(win(), "Fishing")
+  check(profText():find("Closest: ", 1, true) and findButton(win(), function(l) return l == "Show the way" end),
+    "an unlearned guide points at its closest trainer")
+  for key, item in pairs({ TAILORING = "Pexmit", LEATHERWORKING = "Jase Farlane", ENGINEERING = "Kor'gar" }) do
+    local found
+    for _, s in ipairs(ns.P[key].steps) do
+      if s.item then for _, q in ipairs(ns.profPlaces(key, s)) do found = found or q.name == item end end
+    end
+    check(found, item .. " has a spot for the arrow")
+  end
+  MOCK.level = level
   MOCK.race, MOCK.faction, MOCK.mapInfo = "Gnome", "Alliance", nil
   click(win(), "Blacksmithing")
   local function buys() return select(2, profText():gsub("%f[%w]BUY%f[^%w]", "")) end

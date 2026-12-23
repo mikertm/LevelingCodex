@@ -758,6 +758,15 @@ def prof_shape_checks():
         if key not in PROF_KEYS:
             errors.append("professions: PROF_STARTERS has an unknown profession %s" % key)
         trainers.setdefault(key, []).extend(list(pns.PROF_STARTERS[key].values()))
+    for key in (pns.PROF_JUNIORS or {}):
+        juniors = list(pns.PROF_JUNIORS[key].values())
+        sides = [places[n][1] for n in juniors if n in places]
+        if key not in PROF_KEYS or sides.count("A") != 3 or sides.count("H") != 3:
+            errors.append("professions: PROF_JUNIORS %s needs a known profession and three trainers a side" % key)
+        for e in (data.get(key) or {}).get("tiers") or []:
+            if set(e.get("at") or []) & set(juniors):
+                errors.append("professions %s: %s names a junior trainer, who only teaches Apprentice" % (key, e.get("name")))
+        trainers.setdefault(key, []).extend(juniors)
     for key in PROF_KEYS:
         P = data.get(key)
         if not isinstance(P, dict):
