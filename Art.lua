@@ -50,6 +50,7 @@ A.FILES = {
   deeds       = "Interface\\AddOns\\LevelingCodex\\media\\deeds.tga",
   foes        = "Interface\\AddOns\\LevelingCodex\\media\\foes.tga",
   sagas       = "Interface\\AddOns\\LevelingCodex\\media\\sagas.tga",
+  thumbs      = "Interface\\AddOns\\LevelingCodex\\media\\thumbs.tga",
   wonders     = "Interface\\AddOns\\LevelingCodex\\media\\wonders.tga",
   marvels     = "Interface\\AddOns\\LevelingCodex\\media\\marvels.tga",
   beasts      = "Interface\\AddOns\\LevelingCodex\\media\\beasts.tga",
@@ -79,6 +80,9 @@ A.PLATES = {
   heroes = { "marvels", 0, 0, 4 }, greatforge = { "marvels", 1, 0, 4 }, moonwell = { "marvels", 0, 1, 4 }, harbor = { "marvels", 1, 1, 4 },
   warcity = { "marvels", 0, 2, 4 }, bluffs = { "marvels", 1, 2, 4 }, ruins = { "marvels", 0, 3, 4 }, crossroads = { "marvels", 1, 3, 4 },
 }
+-- media/thumbs.tga (tools/uithumbs.py): the plates in small, 8 x 8 cells, each file's from this one on. A list
+-- of small pictures then needs one file and not nine of 4 MB. `under` = the widest one drawn from it.
+A.THUMBS = { under = 96, tales = 0, deeds = 8, foes = 16, sagas = 24, wonders = 32, marvels = 40, scenes = 48, plates = 56 }
 -- The other sheets of tools/uitales.py: { cells across, cells down, the cells in order }.
 A.SHEETS = {
   beasts = { 4, 4, { "beast", "dragonkin", "demon", "elemental", "giant", "undead", "humanoid", "mechanical", "murloc", "kobold",
@@ -217,7 +221,7 @@ function Slice:SetPiece(name, three)
   local file = A.kit()
   self.version = ns.themeVersion
   if not file then self.piece = nil; self:Hide(); self.missing = true; return end
-  if self.missing then self.missing = nil; self:Show() end
+  if self.missing then self.missing = nil; self.shown = false; self:Show() end
   self.piece, self.three = name, three
   local p, n, k = ns.artAtlas[name], ns.artAtlasSize, ns.artAtlasScale
   local l, r, tp, b = p[5] * k, p[6] * k, p[7] * k, p[8] * k
@@ -241,21 +245,30 @@ function Slice:SetPiece(name, three)
   end
 end
 
+-- (the colour is remembered by value: a theme switch changes its palette tables in place)
 function Slice:SetColor(c)
+  local r, g, b, a = rgba(c)
+  local q = self.tint
+  if not q then q = {}; self.tint = q end
+  if self.color and q[1] == r and q[2] == g and q[3] == b and q[4] == a then self.color = c; return end
+  q[1], q[2], q[3], q[4] = r, g, b, a
   self.color = c
   for i, t in pairs(self.tex) do if not self.empty[i] then t:SetVertexColor(rgba(c)) end end
 end
 
 function Slice:SetShown(on)
   on = on and true or false
-  if self.shown == on and not on then return end
+  if self.shown == on and not self.missing then return end
   self.shown = on
   for i, t in pairs(self.tex) do t:SetShown(on and not self.missing and not (self.empty and self.empty[i])) end
 end
 function Slice:Show() self:SetShown(true) end
 function Slice:Hide() self:SetShown(false) end
 function Slice:IsShown() return self.shown and not self.missing end
-function Slice:SetAlpha(a) for _, t in pairs(self.tex) do t:SetAlpha(a) end end
+function Slice:SetAlpha(a)
+  self.tint = nil -- a texture keeps one alpha for both: the next SetColor sets it again
+  for _, t in pairs(self.tex) do t:SetAlpha(a) end
+end
 function Slice:SetDesaturated(on) for _, t in pairs(self.tex) do if t.SetDesaturated then t:SetDesaturated(on) end end end
 function Slice:SetBlendMode(mode) for _, t in pairs(self.tex) do t:SetBlendMode(mode) end end
 function Slice:ClearAllPoints() end -- the pool clears points; Place sets every one it moves
@@ -1405,8 +1418,18 @@ do
   -- only that band of it. nil without the art.
   local function plate(U, name, x, y, w, color, layer, sub, top, bottom)
     local at = A.PLATES[name]
-    if not at or not A.kit() or not A.hasFile(A.FILES[at[1]]) then return nil end
+    if not at or not A.kit() then return nil end
     top, bottom = top or 0, bottom or 1
+    local first = w <= A.THUMBS.under and A.THUMBS[at[1]]
+    if first and A.hasFile(A.FILES.thumbs) then
+      local i = first + at[3] * 2 + at[2]
+      local t = U.rect(x, y, w, w / 2 * (bottom - top), color, layer, sub or L_SHADE + 1, "engraving")
+      t:SetTexture(A.FILES.thumbs)
+      t:SetTexCoord(i % 8 / 8, (i % 8 + 1) / 8, (math.floor(i / 8) + top) / 8, (math.floor(i / 8) + bottom) / 8)
+      t:SetVertexColor(ns.rgba(color))
+      return t
+    end
+    if not A.hasFile(A.FILES[at[1]]) then return nil end
     local t = U.rect(x, y, w, w / 2 * (bottom - top), color, layer, sub or L_SHADE + 1, "engraving")
     if t:SetTexture(A.FILES[at[1]]) == false then t:Hide(); return nil end
     t:SetTexCoord(at[2] / 2, (at[2] + 1) / 2, (at[3] + top) / at[4], (at[3] + bottom) / at[4])

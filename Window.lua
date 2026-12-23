@@ -37,7 +37,11 @@ local refresh   -- defined below; the renderers' click handlers call it
 local pools = {}
 local function take(kind, make)
   local p = pools[kind]
-  if not p then p = { list = {}, used = 0, make = make }; pools[kind] = p end
+  if not p then
+    p = { list = {}, used = 0, shown = 0, make = make }
+    p.lazy = kind:find("^tex") or kind:find("^fs") or kind:find("^slice")
+    pools[kind] = p
+  end
   p.used = p.used + 1
   local w = p.list[p.used]
   if not w then w = p.make(); p.list[p.used] = w end
@@ -45,10 +49,22 @@ local function take(kind, make)
   w:Show()
   return w
 end
+-- Before a page is drawn every widget goes back to its pool. Text and textures (most of a page: a nine
+-- slice alone is nine) stay shown for the new page to take over, and hideSpare hides those it left.
 local function releaseAll()
   for _, p in pairs(pools) do
-    for i = 1, #p.list do p.list[i]:Hide() end
+    p.shown = math.max(p.shown, p.used)
+    if not p.lazy then
+      for i = 1, p.shown do p.list[i]:Hide() end
+      p.shown = 0
+    end
     p.used = 0
+  end
+end
+local function hideSpare()
+  for _, p in pairs(pools) do
+    for i = p.used + 1, p.shown do p.list[i]:Hide() end
+    p.shown = p.used
   end
 end
 
@@ -2542,6 +2558,7 @@ refresh = function(professionSnapshot)
     A.book.leather(ns.ui, C, 0, 0, W, math.max(h, viewport or 0))
   end
   bookMode = false
+  hideSpare()
   frame.fitLayoutHeight = nil
   if ns.windowFitsPage() then frame:SetHeight(ns.windowHeight(scale, h + pageChrome())) end
   content:SetHeight(math.max(h, 10))

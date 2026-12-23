@@ -35,13 +35,13 @@ MAIN = ["makeTalentWindow:name", "talentBeforeLogin", "login", "talentBeforeLogi
         "bannerMouse", "bannerTest", "browse", "everyButton", "settings", "minimap", "compartment", "slash", "macros",
         "macroAutoUpdate", "combatLevelUp", "ownMacroSameName", "talentByName", "talentGuideOff", "talentFinderCost",
         "talentPooledButtons", "talentCloseDirect", "talentPoints", "talentShape", "copyMacro", "scrollMemory",
-        "gamepadClose", "binding", "debugReport", "artUsed", "pagePolish", "talentTree", "talentTreeLayout", "talentPathPick", "pathMacros", "oldMacroBodies", "smartMacros", "macroBars", "macroBarsPath", "smartMacrosForever", "macroMockups",
+        "gamepadClose", "binding", "debugReport", "artUsed", "pagePolish", "pageSpare", "talentTree", "talentTreeLayout", "talentPathPick", "pathMacros", "oldMacroBodies", "smartMacros", "macroBars", "macroBarsPath", "smartMacrosForever", "macroMockups",
         "tabGlow", "keycapsLight", "bannerBuiltIn", "talentHintOnScreen", "talentTraceThemed", "controllerSides", "bannerFindsDisplay", "noFalseLostNote"]
 ICON = ["makeTalentWindow:icon:ClassTalentFrame", "login", "talentByIcon", "talentFinderCost", "talentCloseDirect",
         "talentPoints", "talentShape", "lateTalentUI"]
 # The client has every API but none of the Blizzard art files: everything falls back.
 NOART = ["skills:BS;97;150,MI;140;225:professions", "makeTalentWindow:name", "login", "profTab", "levelups", "browse", "everyButton", "settings", "talentByName",
-         "talentPoints", "talentShape", "copyMacro", "debugReport", "artUsed", "pagePolish", "talentTree", "macroMockups"]
+         "talentPoints", "talentShape", "copyMacro", "debugReport", "artUsed", "pagePolish", "pageSpare", "talentTree", "macroMockups"]
 PERSISTED = ["persist", "login", "browse", "settings", "bannerTest", "minimap", "talentPathSaved", "euiDebug"]
 # external UI installed ("eui" makes it before the addon loads; "eui:off" = its skin turned off for the
 # Codex, "eui:manual" = its callback runs only at the euiDispatch step).

@@ -543,8 +543,17 @@ local function legend(V, x, y, w, counts, per)
   return 20 + math.ceil(#LAYERS / per) * 30
 end
 
--- Chapters by level, newest first; each with its moments newest first.
+-- Chapters by level, newest first; each with its moments newest first. A draw asks for them several times
+-- and a long journal holds 2,000 moments, so the unfiltered lists are kept until a moment is written or
+-- struck out (`whole`: read-only, with what else is worked out from them: asc, spreads).
+local whole = {}
+local function sorted(j)
+  local ev = j.events
+  local n = #ev
+  return whole.events == ev and whole.n == n and whole.first == ev[1] and whole.last == ev[n]
+end
 local function chapterData(j)
+  if filter == 1 and sorted(j) then return whole.chapters, whole.byLevel end
   local kinds = FILTER_KINDS[filter]
   local chapters, byLevel = {}, {}
   for i = #j.events, 1, -1 do
@@ -555,6 +564,10 @@ local function chapterData(j)
         or (filter == ENDGAME_FILTER and J.isEndgame(e)) then table.insert(byLevel[l], e) end
   end
   table.sort(chapters, function(a, b) return a > b end)
+  if filter == 1 then
+    local ev = j.events
+    whole = { events = ev, n = #ev, first = ev[1], last = ev[#ev], chapters = chapters, byLevel = byLevel, spreads = {} }
+  end
   return chapters, byLevel
 end
 
@@ -1343,6 +1356,13 @@ end
 -- turns at the bottom. Turning back past the first chapter opens the contents and the preface.
 local CONTENTS = "contents"
 local function allChapters(j)
+  if sorted(j) then
+    if not whole.asc then
+      whole.asc = {}
+      for i = #whole.chapters, 1, -1 do whole.asc[#whole.asc + 1] = whole.chapters[i] end
+    end
+    return whole.asc
+  end
   local seen, list = {}, {}
   for _, e in ipairs(j.events) do
     local l = tonumber(e.l) or 1
@@ -1534,6 +1554,7 @@ local function momentRows(V, rows, x, y, w, band, first, last)
       U.hit(x - 4, y - 2, w + 8, rowH + 2, text, open and "Click to fold these moments into one line."
         or "Click to read each of these moments.", function()
         unfolded[run.key] = not open or nil
+        whole.spreads = {}
         U.refresh()
       end, "Fold " .. text)
       y = y + rowH + 6
@@ -1928,12 +1949,23 @@ local function chapterLeaf(V, y, l, events, leaf, before)
   return ly, ry
 end
 
+-- How many spreads a chapter takes. Finished ones are remembered: the page numbers count every one before.
+local function spreadsOf(j, l, events)
+  local kept = filter == 1 and l < J.level() and sorted(j) and whole.spreads or nil
+  local n = kept and kept[l]
+  if not n then
+    n = select(2, chapterRows(j, l, events))
+    if kept then kept[l] = n end
+  end
+  return n
+end
+
 -- How many spreads come before chapter l (the contents take one).
 local function pagesBefore(j, list, byLevel, l)
   local n = 1
   for _, c in ipairs(list) do
     if c == l then break end
-    n = n + (isEntry(c) and 1 or select(2, chapterRows(j, c, byLevel[c] or {})))
+    n = n + (isEntry(c) and 1 or spreadsOf(j, c, byLevel[c] or {}))
   end
   return n
 end
@@ -1948,7 +1980,7 @@ local function storyPage(V, y)
     return contentsSpread(V, y, chapters, byLevel)
   end
   local events = byLevel[at] or {}
-  local leaves = isEntry(at) and 1 or select(2, chapterRows(j, at, events))
+  local leaves = isEntry(at) and 1 or spreadsOf(j, at, events)
   local before = byLevel[chapters[(chapterIndex(chapters, at) or 1) - 1]]
   if storyLeaf > leaves then storyLeaf = leaves end
   if storyLeaf < 1 then storyLeaf = 1 end

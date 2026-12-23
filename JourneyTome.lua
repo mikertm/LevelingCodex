@@ -57,7 +57,10 @@ local WEIGHT = { flight = 2, craft = 3, skill = 3, fish = 2.5, mine = 2.5, aucti
   revenge = 6, streak = 5, rampage = 7, letter = 4, knack = 3, signed = 5, toast = 3, thanks = 3, jubilee = 5, roll = 2, breath = 4,
   repair = 1.5, broken = 2, spotless = 7, deeper = 7, regular = 4, atlast = 9, beast = 1.5 }
 
-local function ranked(events)
+-- (kept while the list is the same one and as long: the contents ask twice for every chapter, and
+-- JourneyBook.lua hands out the same lists until a moment is written)
+local rankedOf = setmetatable({}, { __mode = "k" })
+local function rank(events)
   local best, order = {}, {}
   for i, e in ipairs(type(events) == "table" and events or {}) do
     local scene = To.SCENE[e.k]
@@ -75,6 +78,15 @@ local function ranked(events)
     return a.scene < b.scene
   end)
   return order
+end
+local function ranked(events)
+  if type(events) ~= "table" then return {} end
+  local kept = rankedOf[events]
+  if not kept or kept.n ~= #events then
+    kept = { n = #events, order = rank(events) }
+    rankedOf[events] = kept
+  end
+  return kept.order
 end
 -- A scene's own pictures: a foe is drawn in its shape, a wonder as itself, and the everyday scenes have two
 -- or three woodcuts each. A dungeon always shows the same door; the rest turn with the level, so two

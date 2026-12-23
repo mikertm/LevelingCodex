@@ -11888,6 +11888,39 @@ end
 -- Blizzard art is used when the client has it, and its absence never breaks anything.
 -- The second visual round: the header's progress bar, the page that fades in, the engraving at the
 -- foot of a short page (none without the Codex's art, none in a page that is full).
+-- Text and art pieces stay shown between two pages for the next one to take over: none may be left behind,
+-- and a page looks the same whichever page came before it. The Story's kept lists follow the journal.
+function S.pageSpare()
+  if not win():IsShown() then slash("") end
+  local ns = MOCK.ns
+  local function shown()
+    local n = 0
+    local function walk(frame)
+      for _, r in ipairs(frame._regions or {}) do if r:IsShown() then n = n + 1 end end
+      for _, c in ipairs(frame._children or {}) do if c._shown then walk(c) end end
+    end
+    walk(win())
+    return n
+  end
+  ns.openTab("settings"); MOCK.advance(1); ns.refresh()
+  local before = shown()
+  for _, tab in ipairs({ "macros", "journey", "stats" }) do ns.openTab(tab); MOCK.advance(1) end
+  ns.openTab("settings"); MOCK.advance(1); ns.refresh()
+  check(shown() == before, "a page leaves nothing behind for the next: " .. before .. " pieces, then " .. shown())
+  local J = ns.journey
+  if not (J and J.openChapter) then return end
+  local l = J.level()
+  ns.openTab("journey"); J.openChapter(l); MOCK.advance(1)
+  J.add("rare", "You brought down the sparetest.")
+  ns.refresh()
+  check(MOCK.textUnder(win()):find("sparetest", 1, true), "a moment written while the Story is open shows at once")
+  local ev = J.data().events
+  table.remove(ev)
+  ns.refresh()
+  check(not MOCK.textUnder(win()):find("sparetest", 1, true), "and one struck out is gone")
+  check(not J.pageError, "the Story draws: " .. tostring(J.pageError))
+end
+
 function S.pagePolish()
   local f = win()
   if not f:IsShown() then slash("") end

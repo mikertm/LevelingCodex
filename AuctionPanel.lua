@@ -345,7 +345,11 @@ end
 local pools = {}
 local function take(kind, make)
   local p = pools[kind]
-  if not p then p = { list = {}, used = 0, make = make }; pools[kind] = p end
+  if not p then
+    p = { list = {}, used = 0, shown = 0, make = make }
+    p.lazy = kind:find("^fs:") or kind:find("^rect:") or kind == "slice"
+    pools[kind] = p
+  end
   p.used = p.used + 1
   local w = p.list[p.used]
   if not w then w = p.make(); p.list[p.used] = w end
@@ -353,9 +357,14 @@ local function take(kind, make)
   w:Show()
   return w
 end
+-- Text, flat colours and slices stay shown for the new page to take over (P.hideSpare hides the rest).
 local function releaseAll()
   for _, p in pairs(pools) do
-    for i = 1, #p.list do p.list[i]:Hide() end
+    p.shown = math.max(p.shown, p.used)
+    if not p.lazy then
+      for i = 1, p.shown do p.list[i]:Hide() end
+      p.shown = 0
+    end
     p.used = 0
   end
   if lookupBox then lookupBox:Hide() end
@@ -363,6 +372,13 @@ local function releaseAll()
   -- hiding an edit box drops its focus: the shopping box stays up while you type into it
   if shopBox and page ~= "shopping" then shopBox:Hide() end
   if page ~= "shopping" then for _, b in pairs(numBoxes) do b:Hide() end end
+end
+
+function P.hideSpare()
+  for _, p in pairs(pools) do
+    for i = p.used + 1, p.shown do p.list[i]:Hide() end
+    p.shown = p.used
+  end
 end
 
 local FONTS = { title = "GameFontNormalLarge", head = "GameFontNormal", body = "GameFontHighlight",
@@ -4258,6 +4274,7 @@ function P.refresh()
     P.lastError = tostring(err)
     text("The Codex couldn't draw this page: " .. Q.plain(tostring(err)), 16, top, W - 32, "small", RED, nil, true)
   end
+  P.hideSpare()
   if ns.gamepad then ns.gamepad.refresh(panel) end
 end
 
