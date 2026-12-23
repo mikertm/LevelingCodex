@@ -54,13 +54,14 @@ local function copy(step)
 end
 
 -- Copies of a main chapter's quest steps for the given quests, in route order.
--- `part` = "accept" keeps only the pickups, "rest" everything after them.
+-- `part` = "accept" keeps only the pickups, "rest" everything after them, "complete" or "turnin"
+-- only that kind of step.
 local function from(id, ids, part)
   local wanted, result = {}, {}
   for _, quest in ipairs(ids) do wanted[quest] = true end
   for _, step in ipairs(byId[id].steps) do
     local kind = step.type == "accept" and "accept" or "rest"
-    if step.quest and wanted[step.quest] and not step.optional and (not part or part == kind) then
+    if step.quest and wanted[step.quest] and not step.optional and (not part or part == kind or part == step.type) then
       result[#result + 1] = copy(step)
     end
   end
@@ -199,14 +200,14 @@ do
     negolash,
     action("collect", sprogger, "Bring ten Barbecued Buzzard Wings and five Junglevine Wine. Check the Auction House for the cooked wings and wine.",
       { items = { { 4457, 10 }, { 4595, 5 } }, name = "Bait for Negolash", ifOnQuest = 8554 }),
-    objective(8554, stv("Ruined Lifeboat", 32.48, 81.98), "Put the food and wine into the ruined lifeboat to lure Negolash out. Kill him and loot Smotts' Cutlass.",
-      "Smotts' Cutlass"),
     B.objectivePart(608, 2, stv("Captain Keelhaul", 29.32, 88.29), "Swim to the western Bloodsail ship for Captain Keelhaul. Clear the deck before pulling.",
       "Captain Keelhaul"),
     B.objectivePart(608, 3, stv("Fleet Master Firallon", 30.58, 90.63), "Board the southern ship and kill Fleet Master Firallon.",
       "Fleet Master Firallon"),
     B.objectivePart(608, 1, stv("Captain Stillwater", 32.87, 88.2), "Board the eastern ship and kill Captain Stillwater.",
       "Captain Stillwater"),
+    objective(8554, stv("Ruined Lifeboat", 32.48, 81.98), "Swim north-west to the ruined lifeboat on the shore and put the food and wine in it to lure Negolash out. Kill him and loot Smotts' Cutlass.",
+      "Smotts' Cutlass"),
     action("collect", stv("Half-Buried Bottle", 36.56, 77.09),
       "Look for a Half-Buried Bottle on the eastern mainland shore opposite Jaguero Isle. Open it for the Carefully Folded Note.",
       { item = 4098, name = "Carefully Folded Note", unlessDone = 594 }),
@@ -307,10 +308,10 @@ do
     finish(3454, sg("Torch of Retribution", 39.06, 39.07), "Take the Torch of Retribution from beside him."),
     accept(3462, windblade), finish(3462, maltrake), accept(3463, maltrake),
     along(objective(7723, sg(nil, 33.2, 43.6), "Finish the Heavy War Golems on the roads around the Cauldron.", "20 Heavy War Golems"), 7728),
-    along(objective(3463, sg(nil, 50.1, 54.7), "Equip the Torch of Retribution, then click the Sentry Brazier on each of the four tower platforms around the Cauldron. Kill Steamsmiths and Lookouts on the way for Scrange's tools.",
+    B.objectivePart(7728, 1, sg(nil, 39.9, 50.1), "On the way to the towers, kill Dark Iron Steamsmiths on the south-west side of the Cauldron floor. One of them carries the Smithing Tuyere.", "Smithing Tuyere"),
+    along(objective(3463, sg(nil, 50.1, 54.7), "Equip the Torch of Retribution, then click the Sentry Brazier on each of the four tower platforms around the Cauldron. Kill the Lookouts you meet for Scrange's spyglass.",
       "North Sentry Tower", "South Sentry Tower", "East Sentry Tower", "West Sentry Tower"), 7728),
     B.objectivePart(7728, 2, sg(nil, 52.1, 58.0), "Dark Iron Lookouts stand near the towers. One of them carries the Lookout's Spyglass.", "Lookout's Spyglass"),
-    B.objectivePart(7728, 1, sg(nil, 39.9, 50.1), "Dark Iron Steamsmiths work on the Cauldron floor, on its south-west side. One of them carries the Smithing Tuyere.", "Smithing Tuyere"),
     finish(4451, outhouse, "Open the outhouse at Grimesilt Dig Site in the south-east."),
     accept(4449, outhouse),
     objective(4449, sg(nil, 63.1, 60.9), "Kill Dark Iron Geologists around the dig site, then hand in the 15 Silk Cloth with them.",
@@ -373,11 +374,11 @@ do
     action("note", bl(nil, 62.5, 28.0), "Hunt basilisks, vultures, scorpoks, boars and Snickerfang hyenas through the valleys south of the keep. Hand in to the bloodmages whenever a recipe is ready.",
       { name = "Blasted Lands hunt" }),
     objective(87295, bl(nil, 54.4, 29.8), "Take the scales from the same Redstone Basilisks that give the brains.", "10 Redstone Basilisk Scale"),
-    finish(2601, lynnore), finish(2603, lynnore), finish(2585, drazial), finish(2583, drazial), finish(2581, drazial),
     B.ifItems({ { 10593, 1 } }, optional(accept(3501, bl("Kum'isha the Collector", 51.98, 35.65), "You carry a Draenethyst fragment from the Dreadmaul ogres: Kum'isha, near the Dark Portal, pays for it."))),
     B.ifReady(optional(finish(3501, bl("Kum'isha the Collector", 51.98, 35.65)))),
     B.ifItems({ { 8244, 1 } }, optional(accept(2521, bl("Kum'isha the Collector", 51.98, 35.65), "You carry a Flawless Draenethyst Sphere: Kum'isha takes it too."))),
     B.ifReady(optional(finish(2521, bl("Kum'isha the Collector", 51.98, 35.65)))),
+    finish(2601, lynnore, "Ride back north to the bloodmages with the parts you have."), finish(2603, lynnore), finish(2585, drazial), finish(2583, drazial), finish(2581, drazial),
     finish(87295, bernie, "Back in Nethergarde, give Bernie his scales in the north-west storeroom before you fly."),
     taxi("fly", B.at("Ariena Stormfeather", 25.5, 59.3, 1433), LAKESHIRE, "Fly to Lakeshire."),
     action("goto", on.steppes(nil, 77.5, 68.0), "Take the north road out of Redridge into the Burning Steppes."),
@@ -429,7 +430,6 @@ do
     "https://www.wowhead.com/forever/zone=28/western-plaguelands",
     "Cached quest records (revision 0f7d8ad)",
   }, {
-    accept(5090, ironforge("Courier Hammerfall", 55.9, 81.4), "Courier Hammerfall rides a circuit through Ironforge. Stop him when he passes to take his call to arms."),
     finish(3182, thorius, "Curator Thorius stands in the Hall of Explorers."), accept(3201, thorius),
     finish(3368, thorius),
     accept(3448, ironforge("Historian Karnik", 77.5, 11.8)),
@@ -445,6 +445,7 @@ do
     optional(accept(7802, mistina, "If you carry spare cloth, Mistina Steelshield in the Great Forge takes donations for reputation and experience.")),
     B.ifReady(optional(finish(7802, mistina))), optional(accept(7803, mistina)), B.ifReady(optional(finish(7803, mistina))),
     optional(accept(7804, mistina)), B.ifReady(optional(finish(7804, mistina))),
+    accept(5090, ironforge("Courier Hammerfall", 55.9, 81.4), "Courier Hammerfall rides a circuit through Ironforge. Stop him when he passes to take his call to arms."),
     finish(3450, xiggs, "Xiggs Fuselighter waits in Tinker Town."), accept(3451, xiggs),
     finish(3451, xiggs, "Ask Xiggs for the flare gun you will use in Azshara."),
     taxi("fly", B.at("Thorgrum Borrelson", 33.9, 51, 1432), THELSAMAR, "Fly to Thelsamar for Pebblebitty."),
@@ -638,9 +639,10 @@ do
     action("hearth", shaussiy, "Hearth to Auberdine.", auberdine),
     taxi("fly", B.at("Vesprystus", 58.4, 94.02, 1438), RUTTHERAN, "Fly to Rut'theran Village."),
     finish(978, erelas),
-    taxi("fly", B.at("Baritanas Skyriver", 64.7, 10.5, 1443), NIJEL, "Fly to Nijel's Point in Desolace."),
+    -- The Desolace stop only pays with a Maraudon run planned; everyone else flies straight to Feathermoon.
+    forDungeon(taxi("fly", B.at("Baritanas Skyriver", 64.7, 10.5, 1443), NIJEL, "Fly to Nijel's Point in Desolace."), "dungeon-maraudon"),
     forDungeon(accept(7065, on.desolace("Keeper Marandis", 63.83, 10.67), "Keeper Marandis wants Princess Theradras dead, at the bottom of Maraudon."), "dungeon-maraudon"),
-    action("sethearth", on.desolace("Innkeeper Lyshaerya", 66.3, 6.5), "Bind at Nijel's Point.", { bind = "Nijel's Point" }),
+    forDungeon(action("sethearth", on.desolace("Innkeeper Lyshaerya", 66.3, 6.5), "Bind at Nijel's Point.", { bind = "Nijel's Point" }), "dungeon-maraudon"),
     forDungeon(accept(7041, on.desolace("Talendria", 68.5, 8.88), "Talendria's Maraudon task is also a dungeon quest."), "dungeon-maraudon"),
     forDungeon(accept(7028, on.desolace("Willow", 62.2, 39.63), "Willow camps in the middle of Desolace. Her crystal carvings drop inside Maraudon."), "dungeon-maraudon"),
     taxi("fly", B.at("Fyldren Moonfeather", 30.2, 43.2, 1444), FEATHERMOON, "Fly to Feathermoon Stronghold."),
@@ -699,18 +701,19 @@ do
     finish(2845, rockbiter),
     note(objective(3909, gregan, "Bring the Evoroot back to Gregan for the Videre Elixir.", "Videre Elixir"),
       "Gregan's own Evoroot quest (4041) is not in the Forever client list; check how he hands the elixir out."),
-    action("goto", on.desolace(nil, 50.4, 86.7), "Follow the road north out of Feralas into southern Desolace."),
+    forDungeon(action("goto", on.desolace(nil, 50.4, 86.7), "Follow the road north out of Feralas into southern Desolace."), "dungeon-maraudon"),
     forDungeon(accept(7067, on.desolace("Centaur Pariah", 50.42, 86.65), "The Centaur Pariah wanders south of the Kolkar camps. His amulet quest is done inside Maraudon."),
       "dungeon-maraudon"),
-    withGuide("dungeon-maraudon", action("note", on.desolace(nil, 29.1, 62.6),
-      "Maraudon is open for a group around this level. Plan it from the Quests tab, or skip it and continue.", { name = "Maraudon" })),
+    withGuide("dungeon-maraudon", forDungeon(action("note", on.desolace(nil, 29.1, 62.6),
+      "Meet your group at Maraudon and open its guide, or use Next to skip the run and continue.", { name = "Maraudon" }), "dungeon-maraudon")),
     forDungeon(finish(7067, on.desolace("Centaur Pariah", 50.42, 86.65), "After the run, bring the Amulet of Union back to the Pariah."), "dungeon-maraudon"),
     forDungeon(finish(7028, on.desolace("Willow", 62.2, 39.63), "Give Willow the crystal carvings on your way north."), "dungeon-maraudon"),
-    action("hearth", on.desolace("Innkeeper Lyshaerya", 66.3, 6.5), "Hearth to Nijel's Point, or ride north from Willow's camp.", nijel),
+    forDungeon(action("hearth", on.desolace("Innkeeper Lyshaerya", 66.3, 6.5), "Hearth to Nijel's Point, or ride north from Willow's camp.", nijel), "dungeon-maraudon"),
     forDungeon(finish(7065, on.desolace("Keeper Marandis", 63.83, 10.67), "Hand in Theradras if your group killed her."), "dungeon-maraudon"),
     forDungeon(finish(7041, on.desolace("Talendria", 68.5, 8.88)), "dungeon-maraudon"),
-    taxi("fly", B.at("Fyldren Moonfeather", 30.2, 43.2, 1444), FEATHERMOON, "Fly to Feathermoon Stronghold."),
-    finish(2942, troyas), finish(7733, pratt),
+    forDungeon(taxi("fly", B.at("Fyldren Moonfeather", 30.2, 43.2, 1444), FEATHERMOON, "Fly to Feathermoon Stronghold."), "dungeon-maraudon"),
+    finish(2942, troyas, "Troyas is in Feathermoon Stronghold. From Gregan's camp, ride south to Zorbin's dock and take the ferry across."),
+    finish(7733, pratt),
   })
 end
 
@@ -794,8 +797,6 @@ do
     finish(5158, at("Islen Waterseer", 65.83, 43.78, M.barrens), "Islen Waterseer stands outside Ratchet to the south-east."),
     accept(5159, at("Islen Waterseer", 65.83, 43.78, M.barrens), "Take the purified water back to Greta in Felwood."),
     accept(4502, at("Liv Rizzlefix", 62.45, 38.73, M.barrens), "Liv Rizzlefix in Ratchet wants ash from Un'Goro's fire elementals."),
-    withGuide("dungeon-sunken-temple", carried(finish(3444, at("Marvon Rivetseeker", 52.71, 45.92, M.tanaris),
-      "Hand in the Stone Circle on your way through Tanaris if you carry it. Marvon's next tasks are inside the Sunken Temple."))),
   })
 end
 
@@ -855,6 +856,8 @@ do
     "Cached quest records (revision 0f7d8ad)",
   }, {
     taxi("fly", B.at("Bera Stonehammer", 51, 29.3, 1446), GADGETZAN, "Fly to Gadgetzan."),
+    withGuide("dungeon-sunken-temple", carried(finish(3444, at("Marvon Rivetseeker", 52.71, 45.92, M.tanaris),
+      "If you carry the Stone Circle, ride south to Marvon at the Broken Pillar and back. Marvon's next tasks are inside the Sunken Temple."))),
     action("note", tan("Gimblethorn", 52.3, 28.9),
       "At the Gadgetzan bank, take out the Mithril Casing for A-Me 01, and leave Laris's filled ooze jars there until you are back in Ironforge at 56.",
       { name = "Gadgetzan bank" }),
@@ -921,10 +924,10 @@ do
     taxi("fly", B.at("Vesprystus", 58.4, 94.02, 1438), RUTTHERAN, "Fly to Rut'theran Village."),
     action("goto", at(nil, 55.9, 89.5, M.teldrassil), "Take the portal up to Darnassus."),
     withItem(11682, objective(4441, dar(nil, 39.3, 84.7), "Fill Eridan's vial at the fountain inside the Temple of the Moon.", "Vial of Blessed Water")),
-    accept(3763, dar("Innkeeper Saelienne", 67.4, 15.7), "Innkeeper Saelienne has a note for the Arch Druid."),
     B.with({ nearest = true, points = { { 62.1, 40.6 }, { 53.9, 40.9 }, { 46.2, 41.2 }, { 39.3, 35.8 }, { 34.0, 41.6 }, { 38.6, 52.9 },
       { 38.9, 66.2 }, { 41.9, 74.8 }, { 47.1, 81.9 }, { 50.5, 75.9 }, { 56.9, 70.1 }, { 64.1, 71.3 } } },
       accept(1047, dar("Herald Moonstalker", 47.8, 82.0), "Herald Moonstalker walks a long loop through Darnassus. The arrow leads to the nearest stretch of his path.")),
+    accept(3763, dar("Innkeeper Saelienne", 67.4, 15.7), "Innkeeper Saelienne, in the north-east of the city, has a note for the Arch Druid."),
     finish(3763, fandral, "Fandral Staghelm stands at the top of the Cenarion Enclave."), accept(3764, fandral),
     finish(1047, fandral), accept(6761, fandral),
     B.ifReady(finish(3764, dar("Jenal", 31.49, 8.23), "Give Jenal the 20 Un'Goro Soil.")),
@@ -943,8 +946,6 @@ do
   local greta = fw("Greta Mosshoof", 51.21, 82.11)
   local jessir = fw("Jessir Moonbow", 51.35, 82.01)
   local donova = ws("Donova Snowden", 31.27, 45.16)
-  local wynd = ws("Wynd Nightchaser", 51.97, 30.39)
-  local jaron = ws("Jaron Stoneshaper", 52.14, 30.43)
   local nafien = fw("Nafien", 64.77, 8.13)
   local remains = fw("Remains of Trey Lightforge", 38.5, 50.41)
   local collie = on.ungoro("J.D. Collie", 41.92, 2.7)
@@ -1016,15 +1017,11 @@ do
       "8 Winterfall Pathfinders", "8 Winterfall Den Watchers", "8 Winterfall Totemics"),
     withItem(12771, accept(5083, nil, "Winterfall furbolgs drop an Empty Firewater Flask. Use it from your bags.")),
     finish(5082, donova), finish(5083, donova), accept(5084, donova),
-    finish(5250, wynd, "Ride east to Starfall Village. Wynd Nightchaser stands in the lodge."),
-    accept(5244, wynd), finish(5244, jaron),
-    accept(5245, jaron, "Jaron gives you a pick for the relic fragments frozen into Lake Kel'Theril. You pass the lake on your next ride to Everlook."),
-    accept(4861, jaron, "Jaron's supply wagon was lost in the south. Look for it on your next pass."),
     withItem(20742, accept(8471, fw("Kernda", 65.5, 3.52), "Go back into Timbermaw Hold. If a Winterfall furbolg dropped a Winterfall Ritual Totem, use it and give it to Kernda.")),
     finish(8471, fw("Kernda", 65.5, 3.52)),
-    finish(5084, fw("Deadwood Cauldron", 60.2, 5.84), "Go back through Timbermaw Hold. Search the cauldron in the Deadwood camp at the Felwood end."),
+    finish(5084, fw("Deadwood Cauldron", 60.2, 5.84), "Carry on through Timbermaw Hold. Search the cauldron in the Deadwood camp at the Felwood end."),
     accept(5085, fw("Deadwood Cauldron", 60.2, 5.84)),
-    finish(5085, donova, "Take the goo back to Donova."), accept(5086, donova, "Toxic Horrors live in Felwood. You will pass them again."),
+    finish(5085, donova, "Go back through Timbermaw Hold to Donova with the goo."), accept(5086, donova, "Toxic Horrors live in the poisoned pools of northern Felwood, near Irontree Woods."),
     action("hearth", at("Innkeeper Wiley", 62.0, 39.4, M.barrens), "Hearth to Ratchet.", ratchet),
     taxi("fly", B.at("Bera Stonehammer", 51, 29.3, 1446), GADGETZAN, "Fly to Gadgetzan."),
     withItem(11243, objective(3912, on.tanaris(nil, 54.0, 28.6), "Drink the Videre Elixir in the graveyard outside town. You die and appear as a ghost.",
@@ -1061,6 +1058,7 @@ do
   local evie = ws("Evie Whirlbrew", 60.75, 37.78)
   local umi = ws("Umi Rumplesnicker", 60.88, 37.62)
   local gregor = ws("Gregor Greystone", 61.35, 38.97)
+  local wynd = ws("Wynd Nightchaser", 51.97, 30.39)
   local jaron = ws("Jaron Stoneshaper", 52.14, 30.43)
   local donova = ws("Donova Snowden", 31.27, 45.16)
   local everlook = { bind = "Everlook" }
@@ -1088,6 +1086,10 @@ do
   }, {
     B.with({ sticky = true }, objective(5087, ws(nil, 28.1, 35.1),
       "A group of three Winterfall Runners walks the road from the Timbermaw exit past Donova and on toward Everlook. Kill them when you meet them on your ride.", "Winterfall Crate")),
+    finish(5250, wynd, "Ride east to Starfall Village. Wynd Nightchaser stands in the lodge."),
+    accept(5244, wynd), finish(5244, jaron),
+    accept(5245, jaron, "Jaron gives you a pick for the relic fragments frozen into Lake Kel'Theril. The lake is just south, on your way to Everlook."),
+    accept(4861, jaron, "Jaron's supply wagon was lost in the south. You ride there from Everlook."),
     withItem(12891, B.with({ points = { { 50.9, 41.8 }, { 52.4, 41.5 }, { 53.2, 43.4 }, { 55.1, 42.9 } } }, objective(5245, ws("Highborne Relic Fragment", 52.4, 41.5),
       "Stop at frozen Lake Kel'Theril, just south of the road. Use Jaron's Pick at each of the four relic fragments in the ice.",
       "First Relic Fragment", "Second Relic Fragment", "Third Relic Fragment", "Fourth Relic Fragment"))),
@@ -1193,10 +1195,10 @@ do
     accept(3702, archesonus, "Royal Historian Archesonus stands beside King Magni in the High Seat."),
     objective(3702, archesonus, "Tell Archesonus you are ready to listen, then continue through all her dialogue about Thaurissan.", "The Smoldering Ruins of Thaurissan"),
     finish(3702, archesonus), accept(3701, archesonus),
+    action("note", ironforge("Bailey Stonemantle", 35.9, 60.1), "Take Laris's ooze jars out of the bank in the Commons.", { name = "Ooze jars from the bank", ifOnQuest = 4512 }),
     action("sethearth", ironforge("Innkeeper Firebrew", 18.1, 51.5), "Bind at the Stonefire Tavern.", ironforgeBind),
     finish(3461, ironforge("Tymor", 30.96, 4.83), "Return Tymor's drawing kit to him in the Mystic Ward."),
     accept(3371, thorius, "Curator Thorius in the Hall of Explorers has news of Dorius's dig team."),
-    action("note", ironforge("Bailey Stonemantle", 35.9, 60.1), "Take Laris's ooze jars out of the bank in the Commons.", { name = "Ooze jars from the bank", ifOnQuest = 4512 }),
     finish(4512, ironforge("Laris Geardawdle", 75.77, 23.38), "Give Laris Geardawdle the filled ooze jars."),
     taxi("fly", B.at("Lanie Reed", 37.9, 30.9, 1427), THORIUM, "Fly to Thorium Point."),
     finish(3371, archaeologist, "Go down into the Slag Pit. The dying archaeologist lies near its upper entrance."),
@@ -1214,18 +1216,18 @@ do
       "Helendis also wants the worg Halycon in Lower Blackrock Spire put down."), "dungeon-lower-blackrock-spire")),
     accept(4726, tinkee, "Ride north-west to Flame Crest. Tinkee Steamboil gives you a device for the broodlings."),
     accept(4296, maxwort),
-    accept(4022, cyrus, "Ride east along the northern cliffs to Cyrus Therepentous."),
+    along(objective(3701, bs(nil, 57.4, 36.4), "Ride south-west from Flame Crest into the Ruins of Thaurissan and search the relics scattered there.", "Thaurissan Relic"), 4283),
+    along(objective(4296, bs("Tablet of the Seven", 54.1, 40.8), "Ride west to the Tablet of the Seven at the edge of the Ruins of Thaurissan. Interact with it and choose to transcribe it for the Tablet Transcript.", "Tablet Transcript"), 3701, 4283),
+    along(objective(3824, bs("Gor'tesh", 39.3, 55.3), "Gor'tesh holds the Blackrock camp south-west of the mountain.", "Gor'tesh's Lopped Off Head"), 4283),
+    objective(4283, bs(nil, 48.8, 59.6), "Finish the medallions in the Blackrock camps of the southern Steppes.", "50 Blackrock Medallion"),
+    accept(4022, cyrus, "Ride east across the Steppes to Cyrus Therepentous, in the cliffs of the far north-east."),
     objective(4022, cyrus, "With the Black Dragonflight Molt from the Searing Gorge hoard in your bags, talk to Cyrus and choose to present your proof.", "Black Dragonflight Molt"),
     finish(4022, cyrus),
     along(withItem(12284, objective(4726, bs(nil, 90.6, 43.6), "Use the Draco-Incarcinatrix 900 on Black Broodlings in the east, then kill them for their essence.",
       "8 Broodling Essence")), 4182),
     along(objective(4182, bs(nil, 90.6, 43.6), "Kill the black dragonkin around the eastern spires.",
       "15 Black Broodlings", "10 Black Dragonspawn", "4 Black Wyrmkin", "Black Drake"), 4726),
-    along(objective(4296, bs("Tablet of the Seven", 54.1, 40.8), "Ride west to the Tablet of the Seven at the edge of the Ruins of Thaurissan. Interact with it and choose to transcribe it for the Tablet Transcript.", "Tablet Transcript"), 3701, 4283),
-    along(objective(3701, bs(nil, 57.4, 36.4), "Search the Thaurissan Relics scattered through the ruins.", "Thaurissan Relic"), 4283),
-    along(objective(3824, bs("Gor'tesh", 39.3, 55.3), "Gor'tesh holds the Blackrock camp south-west of the mountain.", "Gor'tesh's Lopped Off Head"), 4283),
-    objective(4283, bs(nil, 48.8, 59.6), "Finish the medallions in the Blackrock camps of the southern Steppes.", "50 Blackrock Medallion"),
-    finish(4283, oralius, "Ride back east to Morgan's Vigil."), finish(3824, oralius), accept(3825, oralius),
+    finish(4283, oralius, "Ride south to Morgan's Vigil."), finish(3824, oralius), accept(3825, oralius),
     finish(4182, helendis), accept(4183, helendis),
     taxi("fly", B.at("Ariena Stormfeather", 25.5, 59.3, 1433), LAKESHIRE, "Fly to Lakeshire."),
     finish(4183, solomon, "Magistrate Solomon is in the Lakeshire town hall."), accept(4184, solomon),
@@ -1385,10 +1387,10 @@ do
     finish(6030, epl("Duke Nicholas Zverenhoff", 71.63, 50.09), "Give Duke Nicholas Zverenhoff, beside the flight master, the book from Everlook."),
     accept(6021, alen),
     finish(8152, hopeMedic, "Show the scrap of cloth to the Argent Medic at the chapel."), accept(97986, hopeMedic),
-    withItem(15042, objective(5903, epl(nil, 26.6, 22.9), "Use the termite jar on the termite mounds in the north-west.", "100 Plagueland Termites")),
-    finish(97986, lakeMedic, "Ride east to the Argent Medic's camp west of Blackwood Lake."),
+    B.objectivePart(5542, 3, epl(nil, 44.2, 30.7), "Ride north-west. Frenzied Plaguehounds roam the northern hills.", "5 Frenzied Plaguehound"),
+    finish(97986, lakeMedic, "The Argent Medic's camp is just south-west of the hounds, west of Blackwood Lake."),
     accept(98109, lakeMedic, "The medic sends you to Adon, north of Northdale. You ride up there at 58."),
-    B.objectivePart(5542, 3, epl(nil, 44.2, 30.7), "Frenzied Plaguehounds roam the northern hills.", "5 Frenzied Plaguehound"),
+    withItem(15042, objective(5903, epl(nil, 26.6, 22.9), "Ride on north-west and use the termite jar on the termite mounds there.", "100 Plagueland Termites")),
     note(accept(6164, epl("Augustus the Touched", 11.36, 26.37), "Ride west to the ruins of Terrordale on your way back to Tirion. Augustus the Touched lost his receipt book."),
       "Augustus' quest is only in the reference guide B Forever list (quest-ID check); check he offers it to the Alliance."),
     objective(6164, epl("Augustus' Receipt Book", 14.0, 24.2), "The book lies in the ruins a little north-east of him.", "Augustus' Receipt Book"),
@@ -1457,11 +1459,11 @@ do
     action("sethearth", chambers, "Bind at Light's Hope Chapel.", lightsHope),
     finish(5210, carlin), accept(5181, carlin), accept(5168, carlin),
     withGuide("dungeon-stratholme", finish(6021, alen, "Give Caretaker Alen Zaeldarr's head. His Stratholme task, The Restless Souls, is in the Stratholme guide.")),
-    objective(5845, epl(nil, 62.5, 26.8), "Ride north to Northdale and search the ruined house for the Symbol of Lost Honor.", "Symbol of Lost Honor"),
+    B.objectivePart(5211, 1, epl(nil, 57.7, 31.5), "Ride north-west and kill ghouls and flayers on the way to Northdale, then talk to each Darrowshire Spirit that rises from them to free it and receive credit.", "15 Darrowshire Spirits"),
+    objective(5845, epl(nil, 62.5, 26.8), "Go on to Northdale, just north-east, and search the ruined house for the Symbol of Lost Honor.", "Symbol of Lost Honor"),
     objective(6024, epl("Infiltrator Hameya", 62.0, 11.1), "Infiltrator Hameya roams the far north. Kill him for his key.", "Hameya's Key"),
     finish(98109, adon, "Ride west along the northern road to Adon, a high elf beside the road to Quel'Thalas. He also offers Stormwind's High Order for Stormwind; this route doesn't go back there, so take it only if you will."),
     finish(5245, epl("Aurora Skycaller", 46.49, 16.03), "Ride a little further west to Aurora Skycaller and give her Jaron's four relic fragments."),
-    B.objectivePart(5211, 1, epl(nil, 57.7, 31.5), "Kill ghouls and flayers across the zone, then talk to each Darrowshire Spirit that rises from them to free it and receive credit.", "15 Darrowshire Spirits"),
     B.objectivePart(5181, 1, epl(nil, 44.3, 41.2), "Horgus's skull lies at the Infectis Scar.", "Skull of Horgus"),
     B.objectivePart(5181, 2, epl(nil, 46.9, 55.4), "Marduk's broken sword lies in the Pestilent Scar to the south.", "Shattered Sword of Marduk"),
     finish(6024, epl("Mound of Dirt", 23.58, 73.79), "Use Hameya's key on the mound of dirt behind the Undercroft."),
@@ -1712,8 +1714,12 @@ do
   }, from("searing-50", { 7722, 7723, 7724, 7727, 7728, 7729, 7701, 3441, 3442, 3443, 3452, 3453, 3454, 3462, 3463, 3481,
     4451, 4449 }), {
     taxi("fly", B.at("Borgus Stoutarm", 84.3, 68.3, 1428), MORGANS, "Fly to Morgan's Vigil. Without that flight path, fly to Lakeshire and ride north."),
-  }, from("blasted-51", { 3823 }, "accept"), from("steppes-56", { 4283, 4182, 4726, 4296, 4022 }, "accept"),
-    from("steppes-56", { 4022 }, "rest"), from("blasted-51", { 3823 }, "rest"), from("steppes-56", { 4283, 4182, 4726, 4296 }, "rest")),
+  }, from("blasted-51", { 3823 }, "accept"), from("steppes-56", { 4283, 4182 }, "accept"),
+    -- North past Dreadmaul Rock to Flame Crest, west through the ruins, then back along the eastern cliffs.
+    from("blasted-51", { 3823 }, "complete"), from("steppes-56", { 4726, 4296 }, "accept"),
+    from("steppes-56", { 4296, 4283 }, "complete"), from("steppes-56", { 4022 }),
+    from("steppes-56", { 4726, 4182 }, "complete"), from("steppes-56", { 4726, 4296 }, "turnin"),
+    from("steppes-56", { 4283, 4182 }, "turnin"), from("blasted-51", { 3823 }, "turnin")),
     with(alt, { "steppes-56", "winterspring-alt", "silithus-alt" }))
 
   chapter("winterspring-alt", "Winterspring: Everlook and the Winterfall", M.winterspring, 55, 60, {
@@ -1721,16 +1727,21 @@ do
   }, join({
     taxi("fly", B.at("Maethrya", 62.3, 36.6, 1452), EVERLOOK,
       "Fly to Everlook. Without that flight path, ride through Timbermaw Hold from northern Felwood."),
-  }, from("felwood-52", { 6603 }), from("winterspring-55", { 3783 }, "accept"),
-    from("winterspring-54", { 6603, 5082, 5083, 5084, 5085, 5086, 5087, 4861 }),
-    from("winterspring-55", { 5087, 4861, 4863, 4864, 969, 975 }), {
-      accept(5121, on.winterspring("Donova Snowden", 31.27, 45.16), "Donova wants High Chief Winterfall dead. Bring a friend for his cave."),
+  -- Everlook's pickups and the first yetis, west to Donova for the whole Winterfall chain, then the southern
+  -- valleys, High Chief Winterfall with the yeti caves beside him, and one last ride west.
+  }, from("felwood-52", { 6603 }), from("winterspring-55", { 969 }, "accept"), from("winterspring-55", { 3783 }),
+    from("winterspring-55", { 977 }, "accept"), from("winterspring-55", { 4861 }, "accept"),
+    from("winterspring-54", { 6603, 5082, 5083, 5084, 5085, 5086, 5087 }), from("winterspring-55", { 5087 }), {
+      accept(5121, on.winterspring("Donova Snowden", 31.27, 45.16), "Donova wants High Chief Winterfall dead. Bring a friend for his cave. You go there after the southern valleys."),
+    }, from("winterspring-55", { 4861 }, "turnin"), from("winterspring-55", { 4863 }), from("winterspring-55", { 4864 }, "accept"),
+    from("winterspring-55", { 4864, 969 }, "complete"), from("winterspring-55", { 969 }, "turnin"), from("winterspring-55", { 975 }), {
       objective(5121, on.winterspring("High Chief Winterfall", 69.6, 38.3), "Fight into Winterfall Village, north-east of Everlook. High Chief Winterfall waits in the back cave.",
         "High Chief Winterfall"),
       withItem(12842, accept(5123, on.winterspring(nil, 69.8, 38.2), "The High Chief drops a Crudely-written Log. Use it from your bags.")),
-      finish(5121, on.winterspring("Donova Snowden", 31.27, 45.16), "Ride back west to Donova."),
+    }, from("winterspring-55", { 977 }, "rest"), from("winterspring-55", { 4864 }, "turnin"), {
+      finish(5121, on.winterspring("Donova Snowden", 31.27, 45.16), "Follow the road west to Donova."),
       finish(5123, on.winterspring("Donova Snowden", 31.27, 45.16)),
-    }, from("winterspring-55", { 3783 }, "rest"), from("winterspring-55", { 977 })),
+    }),
     with(alt, { "silithus-alt", "silithus-60" }))
 
   chapter("silithus-alt", "Silithus: Cenarion Hold", M.silithus, 55, 60, {
