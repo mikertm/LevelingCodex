@@ -5109,6 +5109,82 @@ function S.navZeppelin()
     "no trip is planned through Scooty's transporter: " .. label)
 end
 
+-- Second audit: Stormwind to Ironforge without a flight pointed straight over the mountains, or to
+-- Thorium Point. The Deeprun Tram joins the two, and a flight you have still wins when it's quicker.
+function S.navTram()
+  MOCK.race, MOCK.level = "Human", 20
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1429, 42, 65
+  LevelingCodexCharDB = { questFlightsTrusted = 1 }
+  S.login()
+  local Q = MOCK.ns.quests
+  Q.learnFlights({ ["Stormwind, Elwynn"] = "REACHABLE", ["Thorium Point, Searing Gorge"] = "REACHABLE" })
+  for name, from in pairs({ Goldshire = { 1429, 42, 65 }, Stormwind = { 1453, 71, 72 }, Westfall = { 1436, 56, 52 } }) do
+    for where, to in pairs({ Ironforge = { 1455, 55, 48 }, Kharanos = { 1426, 47, 52 }, Thelsamar = { 1432, 35, 48 } }) do
+      local leg, label = wayTo(from[1], from[2], from[3], to[1], to[2], to[3])
+      check(leg.map == 1453 and label:find("Deeprun Tram to Ironforge", 1, true) or label:find("fly to Stormwind, then take the tram", 1, true), name .. " to " .. where .. ": " .. label)
+    end
+  end
+  local leg, label = wayTo(1432, 35, 48, 1453, 60, 34)
+  check(leg.map == 1455 and label:find("Learn the Ironforge flight path, then fly to Stormwind", 1, true), "Thelsamar to Stormwind: " .. label)
+  LevelingCodexDB.noFlightPlans = true
+  leg, label = wayTo(1432, 35, 48, 1453, 60, 34)
+  LevelingCodexDB.noFlightPlans = nil
+  check(leg.map == 1455 and label:find("Deeprun Tram to Stormwind", 1, true), "without flights: " .. label)
+  Q.learnFlights({ ["Ironforge, Dun Morogh"] = "REACHABLE" })
+  leg, label = wayTo(1453, 71, 72, 1432, 35, 48)
+  check(label:find("Fly to Ironforge", 1, true) or label:find("Deeprun Tram", 1, true), "with the flight: " .. label)
+  leg, label = wayTo(1453, 71, 72, 1426, 47, 52)
+  check(label:find("Fly to Ironforge", 1, true), "beside the flight master, the flight wins: " .. label)
+end
+
+-- The Horde has no tram.
+function S.navNoTramHorde()
+  MOCK.race, MOCK.faction, MOCK.level = "Orc", "Horde", 40
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1434, 32, 30
+  S.login()
+  local _, label = wayTo(1429, 42, 65, 1426, 47, 52)
+  check(not label:find("Tram", 1, true), "no tram for the Horde: " .. label)
+  _, label = wayTo(1412, 40, 30, 2521, 50, 60)
+  check(label:find("Skywatcher Plateau", 1, true), "Mulgore to Zephras Isle: " .. label)
+  _, label = wayTo(2521, 50, 60, 1420, 61, 52)
+  check(label:find("skyboat to Mulgore", 1, true), "Zephras Isle to Tirisfal starts with the skyboat: " .. label)
+end
+
+-- Zephras Isle is a continent of its own: its skyboat, then the rest of the way. Teldrassil has its ferry.
+function S.navSkyboatAndFerry()
+  redridgeBrutes()
+  local leg, label = wayTo(2521, 50, 60, 1453, 60, 34)
+  check(leg.map == 2521 and label:find("skyboat to Dalaran", 1, true), "Zephras Isle to Stormwind: " .. label)
+  leg, label = wayTo(2521, 50, 60, 1439, 36, 45)
+  check(leg.map == 2521 and label:find("skyboat to Dalaran", 1, true), "to Kalimdor, two rides away: " .. label)
+  leg, label = wayTo(1416, 20, 50, 2521, 50, 60)
+  check(leg.map == 1416 and label:find("skyboat to Zephras Isle", 1, true), "and back: " .. label)
+  leg, label = wayTo(1439, 36, 44, 1457, 50, 50)
+  check(leg.map == 1439 and label:find("Rut'theran ferry", 1, true), "Auberdine to Darnassus: " .. label)
+  leg, label = wayTo(1457, 50, 50, 1439, 36, 44)
+  check(label:find("Auberdine ferry", 1, true), "Darnassus to Auberdine: " .. label)
+end
+
+-- A long flight is timed along the flight points it passes, and a mount seen this session counts on foot.
+function S.navTimes()
+  redridgeBrutes()
+  local Q = MOCK.ns.quests
+  MOCK.runSpeed = 7
+  local foot = Q.walkSpeed()
+  MOCK.mounted, MOCK.runSpeed = true, 11.2
+  local riding = Q.walkSpeed()
+  MOCK.mounted, MOCK.runSpeed = false, 7
+  -- Stormwind to Menethil Harbor with only Booty Bay and Ironforge between: longer than straight there.
+  local nodes = {}
+  for id, d in pairs(MOCK.ns.questFlightNodes) do nodes[d[1]] = { id = id, map = d[3], x = d[4], y = d[5] } end
+  local from, to, via = nodes["Stormwind, Elwynn"], nodes["Menethil Harbor, Wetlands"], nodes["Ironforge, Dun Morogh"]
+  Q.learnFlights({ ["Stormwind, Elwynn"] = "REACHABLE", ["Menethil Harbor, Wetlands"] = "REACHABLE", ["Ironforge, Dun Morogh"] = "REACHABLE" })
+  local yards = Q.flownYards("Stormwind, Elwynn", "Menethil Harbor, Wetlands")
+  check(yards > Q.worldYards(from, to) + 100 and yards <= Q.worldYards(from, via) + Q.worldYards(via, to) + 1,
+    "Stormwind to Menethil Harbor is flown over Ironforge: " .. yards .. " against " .. Q.worldYards(from, to))
+  check(foot == 7 and riding == 11.2 and Q.walkSpeed() == 11.2, "the mount's speed is kept: " .. foot .. ", " .. riding .. ", " .. Q.walkSpeed())
+end
+
 -- The crossroads on the way up to Alterac only help from the south of them, and a passed gate isn't
 -- answered with a flight back.
 function S.navRoads()

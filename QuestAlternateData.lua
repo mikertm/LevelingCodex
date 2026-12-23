@@ -757,9 +757,9 @@ local southDarkshore = at(nil, 43.05, 93.5, M.darkshore)
 local dunAlgaz = at(nil, 25.44, 10.38, M.lochModan)
 local stormwindPier = at(nil, 21.8, 56.8, M.stormwind)
 
-local function road(from, to, waypoint, label)
+local function road(from, to, waypoint, label, seconds)
   route.roadTo[to] = route.roadTo[to] or {}
-  route.roadTo[to][from] = { waypoint = waypoint, label = label }
+  route.roadTo[to][from] = { waypoint = waypoint, label = label, seconds = seconds }
 end
 
 route.extents[ashenvale] = { 5766.666, 3843.75 }
@@ -767,12 +767,15 @@ route.extents[stonetalon] = { 4883.333, 3256.25 }
 route.extents[hillsbrad] = { 3200, 2133.333 }
 route.flightNetwork[ashenvale], route.flightNetwork[stonetalon], route.flightNetwork[hillsbrad] = 2, 2, 1
 
+-- The west-pier ship sails a ring, one way: Auberdine, Menethil Harbor, Southshore, Auberdine. Staying
+-- aboard past a harbor adds its minute at the dock and another crossing.
+local TWO_LEGS = 415
 road(M.darkshore, ashenvale, southDarkshore, "Follow the south road through Maestra's Post to Astranaar")
-road(M.wetlands, M.darkshore, menethilPier, "Board at the north pier and stay aboard to Auberdine")
+road(M.wetlands, M.darkshore, menethilPier, "Board at the north pier and stay aboard to Auberdine", TWO_LEGS)
 road(M.darkshore, M.wetlands, auberdinePier, "Take the Menethil ship from Auberdine's west pier")
 road(M.wetlands, hillsbrad, menethilPier, "Take the north-pier ship and get off at Southshore")
-road(M.darkshore, hillsbrad, auberdinePier, "Take the west-pier ship and get off at Southshore")
-road(hillsbrad, M.wetlands, southshorePier, "Board south of town and stay aboard to Menethil Harbor")
+road(M.darkshore, hillsbrad, auberdinePier, "Take the west-pier ship and get off at Southshore", TWO_LEGS)
+road(hillsbrad, M.wetlands, southshorePier, "Board south of town and stay aboard to Menethil Harbor", TWO_LEGS)
 road(hillsbrad, M.darkshore, southshorePier, "Board south of town and stay aboard to Auberdine")
 road(M.stormwind, M.darkshore, stormwindPier, "Take the Auberdine ship from the south pier")
 road(M.stormwind, ashenvale, stormwindPier, "Take the Auberdine ship, then follow the Darkshore road south")

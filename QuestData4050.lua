@@ -349,7 +349,7 @@ do
     "https://github.com/Questie/QuestieDB/tree/0f37b70d070470d50560b1f7d035136ed8a9666f",
     qdb,
   }, { "tanaris-43", "shendralas" }, {
-    action("goto", nil, "Take the tram to Stormwind."),
+    action("goto", B.at(nil, 73.0, 50.2, 1455), "Take the Deeprun Tram to Stormwind.", { name = "Deeprun Tram to Stormwind", skipOn = 1453 }),
     B.optional(finish(3636, sw("Archbishop Benedictus", 50.3, 45.5), "If you killed Amnennar in Razorfen Downs, report to Archbishop Benedictus in the Cathedral of Light.")),
     accept(1477, sw("High Sorcerer Andromath", 48.71, 87.62), "High Sorcerer Andromath, in the Wizard's Sanctum, sends supplies toward Nethergarde."),
     taxi("fly", B.at("Gyll", 27.5, 77.8, 1434), "Booty Bay, Stranglethorn", "Fly to Booty Bay."),

@@ -276,7 +276,8 @@ do
     "https://www.wowhead.com/forever/zone=51/searing-gorge",
     "Cached quest records (revision 0f7d8ad)",
   }, {
-    action("goto", at(nil, 69.0, 31.0, M.stormwind), "Take the Deeprun Tram from the Dwarven District to Ironforge."),
+    action("goto", at(nil, 66.6, 34.7, M.stormwind), "Take the Deeprun Tram from the Dwarven District to Ironforge.",
+      { name = "Deeprun Tram to Ironforge", skipOn = M.ironforge }),
     taxi("fly", B.at("Lanie Reed", 37.9, 30.9, 1427), THORIUM,
       "Fly to Thorium Point. If you have never been there, fly to Thelsamar instead and use Next."),
     note(action("goto", sg(nil, 78.6, 16.4), "From western Loch Modan, follow the mountain path into the north-east corner of the Searing Gorge, then head west to Thorium Point."),

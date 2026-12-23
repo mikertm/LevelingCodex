@@ -59,9 +59,10 @@ function B.note(step, text)
 end
 
 -- Boats and roads the arrow uses when no known flight path connects two maps.
-function B.road(from, to, waypoint, label)
+-- `seconds` = the wait and the ride, when they differ from most boats' (QuestTravel.lua's BOAT).
+function B.road(from, to, waypoint, label, seconds)
   route.roadTo[to] = route.roadTo[to] or {}
-  route.roadTo[to][from] = route.roadTo[to][from] or { waypoint = waypoint, label = label }
+  route.roadTo[to][from] = route.roadTo[to][from] or { waypoint = waypoint, label = label, seconds = seconds }
 end
 
 do
@@ -81,6 +82,24 @@ do
   road(M.darkshore, M.stormwind, auberdineSouth, "Take the Stormwind ship from Auberdine's south pier")
   road(M.stormwind, M.dustwallow, stormwindPier, "Take the Auberdine ship, then fly south to Theramore")
   road(M.stormwind, M.darkshore, stormwindPier, "Take the Auberdine ship from Stormwind Harbor")
+  -- The Deeprun Tram: a minute's ride, one about every 70 seconds.
+  local tram = 120
+  local stormwindTram, ironforgeTram = on.stormwind(nil, 66.6, 34.7), on.ironforge(nil, 73.0, 50.2)
+  for _, to in ipairs({ M.ironforge, M.dunMorogh, M.lochModan }) do
+    road(M.stormwind, to, stormwindTram, "Take the Deeprun Tram to Ironforge", tram)
+  end
+  for _, to in ipairs({ M.stormwind, M.elwynn, M.westfall, M.redridge, M.duskwood }) do
+    road(M.ironforge, to, ironforgeTram, "Take the Deeprun Tram to Stormwind", tram)
+  end
+  -- The Teldrassil ferry (Rut'theran is reached from Darnassus by its portal only).
+  local ruttheranPier, auberdineNorth = on.teldrassil(nil, 54.8, 97.2), on.darkshore(nil, 33.3, 39.8)
+  road(M.darkshore, M.teldrassil, auberdineNorth, "Take the Rut'theran ferry from Auberdine's north pier")
+  road(M.darkshore, M.darnassus, auberdineNorth, "Take the Rut'theran ferry from Auberdine's north pier")
+  road(M.teldrassil, M.darkshore, ruttheranPier, "Take the Auberdine ferry from Rut'theran Village, below Darnassus's portal")
+  road(M.darnassus, M.darkshore, ruttheranPier, "Take the portal in the Temple Gardens to Rut'theran Village for the Auberdine ferry")
+  -- The skyboat between Dalaran and Zephras Isle (open to every race).
+  road(M.alterac, M.zephras, on.alterac(nil, 12.8, 51.2), "Take the skyboat to Zephras Isle from Dalaran's north dock")
+  road(M.zephras, M.alterac, on.zephras(nil, 65.9, 83.5), "Take the skyboat to Dalaran from Valanaar's eastern pier")
   -- Overland legs out of the Alliance towns.
   road(M.westfall, M.stv, on.westfall(nil, 68, 63), "Take the east bridge into Duskwood, then follow the south road to Stranglethorn")
   road(M.westfall, M.duskwood, on.westfall(nil, 68, 63), "Take the east bridge into Duskwood")
@@ -318,8 +337,9 @@ do
     "https://bindonforever.com/zones/hillsbrad-foothills",
     "Cached quest records (revision 0f7d8ad)",
   }, {
-    withGuide("dungeon-gnomeregan", action("goto", nil,
-      "Take the Deeprun Tram from Stormwind's Dwarven District to Ironforge. Use Next when you arrive. The tram stops in Tinker Town, where the Gnomeregan quests are.")),
+    withGuide("dungeon-gnomeregan", action("goto", B.on.stormwind(nil, 66.6, 34.7),
+      "Take the Deeprun Tram from Stormwind's Dwarven District to Ironforge. The tram stops in Tinker Town, where the Gnomeregan quests are.",
+      { name = "Deeprun Tram to Ironforge", skipOn = M.ironforge })),
     accept(683, ifg("Sara Balloo", 63.5, 67.3), "Sara Balloo in the Mystic Ward has a plea for the king."),
     finish(683, magni, "Bring her note to King Magni in the High Seat."), accept(686, magni),
     action("collect", ifg("Auctioneer Lympkin", 25.8, 75.5),
@@ -1463,7 +1483,7 @@ do
     "https://forever-xp.com/quests/602/",
     "Cached quest records (revision 0f7d8ad)",
   }, {
-    action("goto", nil, "Take the Deeprun Tram from Stormwind's Dwarven District to Ironforge.", { skipOn = M.ironforge }),
+    action("goto", B.on.stormwind(nil, 66.6, 34.7), "Take the Deeprun Tram from Stormwind's Dwarven District to Ironforge.", { skipOn = M.ironforge }),
     finish(1457, ifg("Roetten Stonehammer", 69.95, 21.26), "Give Karnitol's satchel to Roetten Stonehammer in the Hall of Explorers."),
     accept(525, ifg("Prospector Stormpike", 74.64, 11.74), "Prospector Stormpike has decoded the Syndicate letter. Take it to Southshore."),
     action("collect", ifg("Auctioneer Lympkin", 25.8, 75.5),
@@ -1565,7 +1585,7 @@ do
     forDungeon(accept(1050, ifg("Librarian Mae Paledust", 74.97, 12.48), "Librarian Mae Paledust, beside Stormpike, wants a book from the Scarlet Monastery library."),
       "dungeon-scarlet-monastery-library"),
     finish(653, ifg("Gerrig Bonegrip", 50.83, 5.62), "Gerrig Bonegrip is in the Forlorn Cavern."),
-    action("goto", nil, "Take the Deeprun Tram from Tinker Town to Stormwind.", { skipOn = M.stormwind }),
+    action("goto", ifg(nil, 73.0, 50.2), "Take the Deeprun Tram from Tinker Town to Stormwind.", { skipOn = M.stormwind }),
     finish(543, at("Count Remington Ridgewell", 76.94, 47.83, M.stormwind)),
     finish(542, at("Milton Sheaf", 77.07, 30.21, M.stormwind)),
   }, { suggest = { "riverglades-farholde", "riverglades-shroud" } })

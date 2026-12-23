@@ -8,6 +8,9 @@
     - Max Level Prep has a Raids chapter: the Barrow Deeps and its brooch, Hyjal Summit, and which dungeon items to collect for each Tier 1 piece.
 - **Endgame dungeons checked against the December hotfixes.** Balnazzar's change at 40% health, Ezra Grimm in Stratholme, Mason's hand-in at Alcaz Prison and who can loot the Dire Maul tribute are now right.
 - Navigation and flight paths were checked with thousands of simulated trips for both factions, and these were fixed:
+    - The arrow knows the Deeprun Tram. Without a flight path between Stormwind and Ironforge it used to point straight over the mountains, or send you to Thorium Point.
+    - Zephras Isle has its skyboats, to Dalaran and to Mulgore, and trips that need two rides start with the right one. Auberdine and Teldrassil have their ferry.
+    - Travel times are closer to the game: ships and zeppelins count their full wait, long flights count every stop on the way, and once you've ridden your mount the arrow plans with its speed.
     - A flight path you just learned is used right away from flight masters you already visited, without opening their map again.
     - Trips across the sea take the quickest ship or zeppelin and fly you to its dock when that's faster. If the dock is a zone away, the arrow follows the road there.
     - The arrow offers a zeppelin along your own continent (Grom'gol to the Undercity) when it beats riding and flying.
