@@ -99,6 +99,9 @@ do
   local scooty = on.stv("Scooty", 27.6, 77.48)
   H.road(M.stv, M.dunMorogh, scooty, "Use Scooty's transporter in Booty Bay (needs his Goblin Transponder)")
   H.road(M.dunMorogh, M.stv, on.dunMorogh("Transporter pad", 21.36, 37.14), "Step on the transporter pad back to Booty Bay")
+  -- (only with the transponder, so no trip is planned through it)
+  local pads = LevelingCodexQuests.HORDE.roadTo
+  pads[M.dunMorogh][M.stv].special, pads[M.stv][M.dunMorogh].special = true, true
   H.road(M.arathi, M.wetlands, on.arathi(nil, 43.4, 92.1), "Cross the Thandol Span south into the Wetlands")
   H.road(M.wetlands, M.arathi, on.wetlands(nil, 50.2, 13.6), "Cross the Thandol Span north into Arathi")
 end
