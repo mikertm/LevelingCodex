@@ -308,13 +308,14 @@ function M.isOpen() return mailOpen end
 local function makeCard()
   local A = ns.art
   local h = A.frame("Frame", "LevelingCodexMailCard", UIParent)
-  h:SetSize(240, 84)
+  h:SetSize(240, 90)
   h:SetFrameStrata("FULLSCREEN_DIALOG")
   h:SetClampedToScreen(true)
   h:EnableMouse(true)
   h:Hide()
   A.cardChrome(h)
   h.label = h:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  h.label.codexHead = 12
   h.label:SetPoint("TOPLEFT", 12, -10)
   h.label:SetText("MAILBOX")
   h.line = h:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")

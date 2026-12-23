@@ -3031,7 +3031,7 @@ function A.renderGoldSection(y)
     b.codexLabel = "Forget prices"
     y = y + 34
   end
-  y = y + 4
+  y = y + 10
   U.box(0, top, W, y - top, C.panel, C.edge)
   return y + 12
 end

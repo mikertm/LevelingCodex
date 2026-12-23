@@ -546,13 +546,12 @@ local function makeViewer()
     local passed, total = Q.stepProgress(row.section)
     local done, quests = Q.turninProgress(row.section)
     local pct = total > 0 and math.floor(passed * 100 / total) or 0
-    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-    GameTooltip:SetText(Q.plain(row.section.title .. ": " .. passed .. " of " .. total .. " steps done (" .. pct .. "%)"))
+    local GameTooltip = ns.art.openTip(self, "ANCHOR_BOTTOM", Q.plain(row.section.title .. ": " .. passed .. " of " .. total .. " steps done (" .. pct .. "%)"))
     GameTooltip:AddLine(done .. " of " .. quests .. " quests turned in", 0.8, 0.8, 0.8)
     GameTooltip:AddLine("Click to see the route.", 1, 1, 1)
     GameTooltip:Show()
   end)
-  bar:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+  bar:SetScript("OnLeave", function() ns.art.hideTip() end)
   bar:Hide()
 
   -- No box: a rotating arrow over the world with the distance under it, like the game's own pointers.
@@ -645,8 +644,7 @@ local function makeViewer()
   arrow:SetScript("OnEnter", function(self)
     self.hovered = true
     if not GameTooltip then return end
-    GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:SetText("Quest arrow")
+    local GameTooltip = ns.art.openTip(self, "ANCHOR_TOP", "Quest arrow")
     GameTooltip:AddLine("Drag to move it. Ctrl+mouse wheel changes its size.", 1, 1, 1)
     GameTooltip:Show()
   end)
@@ -654,7 +652,7 @@ local function makeViewer()
     self.hovered = false
     wheel = false
     try(self.EnableMouseWheel, self, false)
-    if GameTooltip then GameTooltip:Hide() end
+    ns.art.hideTip()
   end)
   ns.placeQuestArrow()
 end
@@ -1533,17 +1531,16 @@ local function makeButtonMover(kind)
   mover.label:SetPoint("CENTER")
   mover.label:SetText(kind == "item" and "Item" or "Target")
   mover:SetScript("OnEnter", function(self)
-    GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:SetText(name .. " button position")
+    local GameTooltip = ns.art.openTip(self, "ANCHOR_TOP", name .. " button position")
     GameTooltip:AddLine("Drag to move it. Lock button dragging in Settings or Quests > Setup when finished.", 1, 1, 1, true)
     GameTooltip:Show()
   end)
-  mover:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  mover:SetScript("OnLeave", function() ns.art.hideTip() end)
   mover:SetScript("OnDragStart", function(self)
     if not buttonDragging or inCombat or try(InCombatLockdown) ~= false then return end
     self.dragging = true
     self:StartMoving()
-    GameTooltip:Hide()
+    ns.art.hideTip()
   end)
   mover:SetScript("OnDragStop", function(self)
     if not self.dragging then return end
@@ -1567,7 +1564,7 @@ local function makeButtonMover(kind)
   mover:SetScript("OnHide", function(self)
     self.dragging = nil
     self:StopMovingOrSizing()
-    if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+    if ns.art.tip():IsOwned(self) then ns.art.hideTip() end
   end)
   return mover
 end
@@ -1627,9 +1624,8 @@ local function targetMacro(names)
 end
 
 local function targetTooltip(self)
-  GameTooltip:SetOwner(self, "ANCHOR_LEFT")
   local names = self.targets or {}
-  GameTooltip:SetText(#names > 1 and "Target the nearest of" or ("Target " .. tostring(names[1])))
+  local GameTooltip = ns.art.openTip(self, "ANCHOR_LEFT", #names > 1 and "Target the nearest of" or ("Target " .. tostring(names[1])))
   if #names > 1 then GameTooltip:AddLine(table.concat(names, ", "), 1, 1, 1, true) end
   GameTooltip:Show()
 end
@@ -1648,7 +1644,7 @@ local function makeTargetButton()
     try(b.SetHighlightTexture, b, "Interface\\Buttons\\ButtonHilight-Square", "ADD")
   end
   b:SetScript("OnEnter", targetTooltip)
-  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  b:SetScript("OnLeave", function() ns.art.hideTip() end)
   -- After the secure macro has targeted: a skull on an enemy, a star on a friend.
   b:HookScript("OnClick", function() ns.markQuestTarget() end)
   b:Hide()

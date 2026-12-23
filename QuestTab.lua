@@ -293,7 +293,7 @@ local function drawRow(row, y, title, status, secondary, secondaryWidth, active,
   U.rect(0, y, W, height, (active or (index or 0) % 2 == 0) and C.panel or C.wash)
   U.rect(0, y + height - 1, W, 1, C.edgeSoft, "border")
   if active then U.rect(0, y, 3, height, C.edge, "border") end
-  if clickable then U.T(">", W - 20, y + math.floor((height - 12) / 2), 12, "body", C.gold, "CENTER") end
+  if clickable then U.chev(W - 20, y + math.floor((height - 12) / 2), 12, C.gold) end
   U.hit(0, y, W, height, title, tip or row.step.text, clickable and function() openStep(row, follow) end or nil)
   return y + height + 3
 end
@@ -641,7 +641,8 @@ local function renderStepView(current, selected, y)
     end)
   end
   y = toolCard(y, "FIND YOUR WAY", "INV_Misc_Map_01", function(x, y, w)
-    local half = (w - 8) / 2
+    local half, first = (w - 8) / 2, x
+    if ns.art.kit() then half = (w - 16) / 3 end -- three in a row
     if selected and selected.side then
       U.btn("Return to leveling", x, y, half, function()
         Q.returnToRoute()
@@ -656,12 +657,12 @@ local function renderStepView(current, selected, y)
     local pointing = ns.pointingToFlightMaster()
     U.btn(pointing and "Back to the step" or "Nearest flight master", x + half + 8, y, half, ns.pointToFlightMaster, pointing,
       "Point the arrow at the closest flight master on your continent, until you open a flight map or press this again.")
-    y = y + 34
-    U.btn("Find my place", x, y, w, ns.questResync, false,
+    if ns.art.kit() then x = x + 2 * (half + 8) else y, half = y + 34, w end
+    U.btn("Find my place", x, y, half, ns.questResync, false,
       "The guide keeps your step between sessions. If it doesn't match your quests, this works your place out again from your quest log and where you stand.")
     y = y + 30
     return y + U.T("Lost your place after a break? Find my place works it out again from your quest log and where you stand.",
-      x, y + 2, w, "small", C.dim) + 2
+      first, y + 2, w, "small", C.dim) + 2
   end)
   if ns.services then
     y = toolCard(y, "FIND THE NEAREST", "INV_Misc_Spyglass_02", function(x, y, w)
@@ -675,7 +676,18 @@ local function renderStepView(current, selected, y)
       for i, kind in ipairs(SF.kinds()) do
         local col = (i - 1) % 3
         local lit = cur and cur.kind == kind.key
-        local b = U.btn(kind.label, x + col * (third + 8), y, third, function() SF.find(kind) end, lit,
+        local bx, bw = x + col * (third + 8), third
+        if ns.art.kit() then
+          -- each with its own mark, set in a rim before the button
+          local mark = U.icon(kind.alt or "INV_Misc_Map_01", bx, y, 22)
+          mark:EnableMouse(false)
+          if kind.icon and ns.art.hasFile(kind.icon) and mark.tex:SetTexture(kind.icon) ~= false then
+            mark.tex:SetTexCoord(0, 1, 0, 1)
+            mark.wholeArt = true -- (a map symbol has no border to trim; the next use trims again)
+          end
+          bx, bw = bx + 27, third - 27
+        end
+        local b = U.btn(kind.label, bx, y, bw, function() SF.find(kind) end, lit,
           (kind.tip and (kind.tip .. " ") or "") .. "The arrow leads to the closest one; press again for the next closest.")
         if b then b.codexLabel = "Find " .. kind.label end
         if col == 2 then y = y + 30 end
@@ -873,7 +885,7 @@ local function menuCards(cards, y, onPick, h)
     local gold = C.gold
     Book.frame(U, x + 11, top + 11, 34, 34, { gold[1], gold[2], gold[3], 0.6 })
     if card[5] then U.T(tostring(card[5]), x + each - 94, top + 14, 66, "head", C.gold, "RIGHT") end
-    U.T(">", x + each - 24, top + 16, 12, "body", C.gold, "CENTER")
+    U.chev(x + each - 24, top + 16, 12, C.gold)
     lineText(card[2], x + 14, top + h - 54, each - 28, "head", C.light)
     lineText(card[3], x + 14, top + h - 28, each - 28, "small", C.dim)
     U.hit(x, top, each, h, card[2], card[6], function() onPick(card[1]) end, card[7] or card[2])
@@ -1120,6 +1132,7 @@ local function journey(rows, selected, current)
     if not row and candidate.state == "pending" then row = candidate end
   end
   row = row or (leg and leg.rows[1])
+  local finish -- closes the step's sheet once we know how tall COMING UP beside it is
   local y, left = top + height + 14, math.floor(W * 0.63)
   local bottom = y + 150
   if row then
@@ -1136,14 +1149,16 @@ local function journey(rows, selected, current)
     local textY = y + 38 + titleHeight
     local detailHeight = U.T(excerpt(Q.detail(row.step, row.requiredFor, row == current), 80), 14, textY, wide, "small", C.ink)
     local actionY = math.max(y + 114, textY + detailHeight + 10)
-    U.btn(preview and "View this step" or "Continue guide", 14, actionY, left - 28, function()
-      if preview then openStep(row) else Q.leaveReview(); ns.showQuestViewer(); U.refresh() end
-    end, true, style.label .. ": " .. Q.plain(row.step.text or ""))
     bottom = math.max(bottom, actionY + 34)
-    U.box(0, y, left, bottom - y, C.parch, C.edge)
+    finish = function()
+      U.btn(preview and "View this step" or "Continue guide", 14, bottom - 36, left - 28, function()
+        if preview then openStep(row) else Q.leaveReview(); ns.showQuestViewer(); U.refresh() end
+      end, true, style.label .. ": " .. Q.plain(row.step.text or ""))
+      U.box(0, y, left, bottom - y, C.parch, C.edge)
+    end
   else
     U.T("This route is complete.", 14, y + 18, left - 28, "head", C.ink)
-    U.box(0, y, left, 150, C.parch, C.edge)
+    finish = function() U.box(0, y, left, bottom - y, C.parch, C.edge) end
   end
   local rx = left + (own and 22 or 14)
   if own then
@@ -1168,8 +1183,9 @@ local function journey(rows, selected, current)
   if count == 0 then
     nextY = nextY + U.T("Next area follows when this one is finished.", rx, nextY, W - left - 28, "small", C.dim)
   end
-  U.surface(left + 8, y, W - left - 8, math.max(bottom, nextY + 6) - y, C.panel, C.edgeSoft)
   bottom = math.max(bottom, nextY + 6)
+  U.surface(left + 8, y, W - left - 8, bottom - y, C.panel, C.edgeSoft)
+  finish()
   y = bottom + 12
   y = y + stepButtons(current, 0, y, W) + 12
   local state, n = dungeonState()
@@ -1204,7 +1220,7 @@ local function guideTile(section, x, y, w, dungeon)
   end
   local tag = dungeon and (total > 0 and done == total and "Complete" or status == "current" and "Following" or Q.planned(section.id) and "Planned" or "Not planned") or guideTag(section, status, done, total)
   if tag then badge(tag, x + w - 104, y + 14, 90, (status == "done" or status == "outleveled") and C.dim or color) end
-  U.T(excerpt(section.title, 48), x + 12, y + (own and (dungeon and 62 or 76) or 58), w - 24, "body", status == "outleveled" and C.dim or C.light)
+  U.T(excerpt(section.title, own and 72 or 48), x + 12, y + (own and (dungeon and 62 or 76) or 58), w - 24, "body", status == "outleveled" and C.dim or C.light)
   U.T("Levels " .. section.levels[1] .. "-" .. section.levels[2], x + 12, y + (dungeon and (own and 93 or 92) or own and 108 or 97), w - 24, "small", C.dim)
   local barY = y + (dungeon and 108 or 151)
   if own then K.bar(U, x + 12, dungeon and barY or y + 142, w - 24, done, total, status == "current" and C.gold or C.accent) else
@@ -1277,7 +1293,7 @@ local function specialGuideList(list, rows, y)
     U.T(guideTag(section, status, done, total) or "Available", W - 124, y + 9, 91, "small",
       status == "current" and C.gold or finished and C.green or status == "suggested" and C.accent or C.dim)
     progressBar(W - 124, y + 26, 84, done, total, status == "current" and C.gold or C.accent)
-    U.T(">", W - 24, y + 9, 16, "body", C.gold, "CENTER")
+    U.chev(W - 24, y + 9, 16, C.gold)
     U.hit(0, y, W, h, section.title, section.pack and Q.plain(section.pack),
       function() showGuide(section) end, section.title)
     y = y + h + 2
@@ -1325,7 +1341,7 @@ local function repGuideList(list, rows, y)
       U.T("Not met yet", W - 236, y + 8, 140, "small", C.dim)
     end
     U.T(goal and Q.STANDINGS[goal] or "-", W - 84, y + 8, 60, "small", reached and C.green or C.gold)
-    U.T(">", W - 24, y + 9, 16, "body", C.gold, "CENTER")
+    U.chev(W - 24, y + 9, 16, C.gold)
     local tip = st and ("You are " .. st.label .. " with " .. st.name .. ".") or "The game hasn't shown this faction to you yet."
     U.hit(0, y, W, h, section.title, tip .. "\n" .. done .. " of " .. total .. " steps done.",
       function() showGuide(section) end, section.title)
@@ -1382,7 +1398,7 @@ local function holidayGuideList(list, rows, y)
     U.T(guideTag(section, status, done, total) or "Available", W - 124, y + 9, 91, "small",
       status == "current" and C.gold or finished and C.green or C.dim)
     progressBar(W - 124, y + 26, 84, done, total, status == "current" and C.gold or C.accent)
-    U.T(">", W - 24, y + 9, 16, "body", C.gold, "CENTER")
+    U.chev(W - 24, y + 9, 16, C.gold)
     local event = Q.HOLIDAY_NAMES[section.holiday] or "the event"
     local tip = state == "On now" and ("The game's calendar has " .. event .. " on today.")
       or state == "Not on today" and ("Its quests are only offered while " .. event .. " is on.")
@@ -1467,7 +1483,7 @@ local function packCard(entry, facts, x, y, w)
   local h = 118
   U.box(x, y, w, h, C.panel, facts.current and C.accent or C.edgeSoft)
   glyph(PACK_ICON, x + 14, y + 14, 28)
-  U.T(">", x + w - 24, y + 16, 12, "body", C.gold, "CENTER")
+  U.chev(x + w - 24, y + 16, 12, C.gold)
   if facts.current then badge("Following", x + w - 134, y + 13, 100) end
   lineText(entry.title, x + 52, y + 18, w - (facts.current and 196 or 90), "body", C.light)
   local about = facts.total .. (facts.total == 1 and " guide" or " guides") .. "  -  " .. facts.done .. " done"
@@ -2115,7 +2131,7 @@ local function logBoard(missed, ready)
   local grey = #Q.greyPickups()
   local gossip = "Interface\\GossipFrame\\"
   local cards = { { "ready", "Ready to turn in", "Route quests you can hand in", gossip .. "ActiveQuestIcon", #ready },
-    { "active", "In progress", "Every quest in your log", gossip .. "AvailableQuestIcon", count },
+    { "active", "In progress", "Every quest in your log", ns.art.kit() and "INV_Misc_Book_08" or gossip .. "AvailableQuestIcon", count },
     { "missed", "Missed pickups", "Earlier pickups and grey ones", gossip .. "AvailableQuestIcon", #missed + grey },
     { "cleanup", "Clean up", "Quests outside your route", gossip .. "VendorGossipIcon" } }
   local titles = {}
