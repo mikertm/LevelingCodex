@@ -453,6 +453,28 @@ function A.dressEdit(eb)
   end
 end
 
+-- What an empty text box is for, in faint ink behind the cursor, and a magnifier at its right end when
+-- it searches. Call it after each draw and from the box's OnTextChanged (without words: the last ones).
+function A.ghost(eb, words, search)
+  if words then
+    eb.codexGhost, eb.codexSearch = words, search or false
+    if not eb.ghost then
+      eb.ghost = eb:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+      eb.ghost:SetPoint("LEFT", 1, 0)
+      eb.ghost:SetPoint("RIGHT", -18, 0)
+      eb.ghost:SetJustifyH("LEFT")
+      eb.ghost:SetWordWrap(false)
+      eb.lens = eb:CreateTexture(nil, "ARTWORK")
+      eb.lens:SetSize(14, 14)
+      eb.lens:SetPoint("RIGHT", 1, 0)
+    end
+    eb.ghost:SetText(words)
+    eb.ghost:SetTextColor(C.dim[1], C.dim[2], C.dim[3], 0.75)
+    eb.lens:SetShown(eb.codexSearch and A.setPiece(eb.lens, "lens", { C.gold[1], C.gold[2], C.gold[3], 0.7 }))
+  end
+  if eb.ghost then eb.ghost:SetShown(eb.codexGhost ~= nil and (eb:GetText() or "") == "") end
+end
+
 -- The leather's tints: the binding, the page inside it, the small cards.
 function A.hideTint(kind)
   local t = C.leather or C.bg
@@ -533,7 +555,7 @@ local function eui() return ns.skinSupport and ns.skinSupport.on() end
 
 -- Returns true when the Blizzard border was applied. In the external UI theme it takes off a border
 -- it put on earlier (a frame made before a theme switch) and returns false.
-function A.backdrop(f, kind, bg, edge, notch)
+function A.backdrop(f, kind, bg, edge, notch, pad)
   if eui() then
     if f.codexBackdrop and f.SetBackdrop then pcall(f.SetBackdrop, f, nil) end
     f.codexBackdrop = nil
@@ -544,7 +566,8 @@ function A.backdrop(f, kind, bg, edge, notch)
   if A.kit() then
     if f.codexBackdrop and f.SetBackdrop then pcall(f.SetBackdrop, f, nil) end
     f.codexBackdrop = nil
-    A.skin(f, "frame", { tile = A.hideTint("note"), tileInset = 3, notch = notch })
+    pad = pad or 0
+    A.skin(f, "frame", { tile = A.hideTint("note"), tileInset = 3 - pad, notch = notch, x = pad, y = pad })
     note("backdrop " .. kind, "Codex")
     return true
   end
@@ -568,12 +591,17 @@ end
 -- border, else a flat fill with 1 px edges (h.bg, h.edges: always made, so painting them is safe); in
 -- the external UI theme its panel on a backing frame instead. Call it again before each paint: it
 -- follows a theme switch (h.blizz = the tooltip border is on) and puts the card's text in the theme's
--- fonts (a heading marks itself with fs.codexHead = its size).
+-- fonts (a heading marks itself with fs.codexHead = its size). The Codex's own rim is wider than the
+-- old borders, so it is drawn A.CARD_PAD units outside the card: every card's text keeps clear of it.
+A.CARD_PAD = 7
 function A.cardChrome(h)
   if h.chromeFor ~= ns.themeVersion then
     h.chromeFor = ns.themeVersion
     local skinned = ns.skinSupport.backing(h, "Panel")
-    h.blizz = A.backdrop(h, "tooltip")
+    local pad = A.kit() and A.CARD_PAD or 0
+    h.blizz = A.backdrop(h, "tooltip", nil, nil, nil, pad)
+    h.codexPad = pad -- (ns.placeByWindow leaves room for it)
+    if h.SetClampRectInsets then h:SetClampRectInsets(-pad, pad, pad, -pad) end
     if not h.bg then
       h.bg = h:CreateTexture(nil, "BACKGROUND"); h.bg:SetAllPoints()
       h.edges = {}
@@ -661,10 +689,45 @@ end
 -- Tooltips on hover
 ----------------------------------------------------------------------------
 
+-- The Codex's own tooltip for its own words (an item, a spell or a player keeps the game's): the game's
+-- template on a card of leather with a gold line. Without the art, or without the template, the game's.
+local codexTip
+function A.tip()
+  if not A.kit() then return GameTooltip end
+  if codexTip == nil then
+    codexTip = false
+    local ok, t = pcall(CreateFrame, "GameTooltip", "LevelingCodexTooltip", UIParent, "GameTooltipTemplate")
+    if ok and type(t) == "table" and t.AddLine and t.SetOwner then
+      codexTip = t
+      if type(t.NineSlice) == "table" and t.NineSlice.SetAlpha then t.NineSlice:SetAlpha(0) end
+      if t.SetBackdrop then pcall(t.SetBackdrop, t, nil) end
+      t:SetFrameStrata("TOOLTIP")
+    end
+  end
+  local t = codexTip
+  if not t then return GameTooltip end
+  if t.codexTheme ~= ns.themeVersion then
+    t.codexTheme = ns.themeVersion
+    A.skin(t, "card", { tile = A.hideTint("cover"), tileInset = 1 })
+  end
+  return t
+end
+
+-- The Codex's tooltip on `owner`, its title in the heading face: add lines, then Show.
+function A.openTip(owner, anchor, title)
+  local t = A.tip()
+  t:SetOwner(owner, anchor or "ANCHOR_RIGHT")
+  t:SetText(title, 1, 0.82, 0)
+  if t == codexTip then
+    local fs = t.TextLeft1 or _G.LevelingCodexTooltipTextLeft1
+    if type(fs) == "table" and fs.SetFont then fs:SetFont(A.font("head") or ns.headFont(), 15, "") end
+  end
+  return t
+end
+
 function A.showTip(self)
   if not self.tipTitle or not GameTooltip then return end
-  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-  GameTooltip:SetText(self.tipTitle, 1, 0.82, 0)
+  local GameTooltip = A.openTip(self, "ANCHOR_RIGHT", self.tipTitle)
   if self.tipText and self.tipText ~= "" then GameTooltip:AddLine(self.tipText, 1, 1, 1, true) end
   -- label / value rows: { left, right, leftColour, rightColour }, or { left } for a wrapped note
   for _, r in ipairs(self.tipRows or {}) do
@@ -677,7 +740,10 @@ function A.showTip(self)
   end
   GameTooltip:Show()
 end
-function A.hideTip() if GameTooltip then GameTooltip:Hide() end end
+function A.hideTip()
+  if codexTip then codexTip:Hide() end
+  if GameTooltip then GameTooltip:Hide() end
+end
 
 local function hoverTips(b)
   if b.HookScript then
@@ -731,6 +797,42 @@ local function paintState(b)
   b.skin:SetPiece(look[i])
   local ink = b.codexInk
   if ink then b.label:SetTextColor(rgba(ink)) end
+  if ink and b.chevron then b.chevron:SetVertexColor(rgba(ink)) end
+end
+
+-- "Next >", "< Back" and a bare ">" on one of the Codex's buttons: the arrow is drawn, not typed.
+-- b.codexText keeps the words as they were written.
+local function setLabel(b, s)
+  b.codexText = nil
+  local text, dir = s, nil
+  if type(s) == "string" then
+    if s == ">" or s:sub(-2) == " >" then text, dir = s:sub(1, -3), 1
+    elseif s == "<" or s:sub(1, 2) == "< " then text, dir = s:sub(3), -1 end
+  end
+  local c = b.chevron
+  if not dir then
+    if c then c:Hide() end
+    b.label:SetPoint("CENTER")
+    b.label:SetText(s)
+    return
+  end
+  if not c then
+    c = b:CreateTexture(nil, "OVERLAY")
+    c:SetSize(11, 11)
+    b.chevron = c
+  end
+  b.codexText = s
+  A.setPiece(c, "chev", b.codexInk)
+  if dir < 0 then
+    local l, r, t, d = A.pieceCoords("chev")
+    c:SetTexCoord(r, l, t, d)
+  end
+  b.label:SetPoint("CENTER", text == "" and 0 or -7 * dir, 0)
+  b.label:SetText(text)
+  c:ClearAllPoints()
+  if text == "" then c:SetPoint("CENTER", b, "CENTER", 0, 0)
+  else c:SetPoint(dir > 0 and "LEFT" or "RIGHT", b.label, dir > 0 and "RIGHT" or "LEFT", 4 * dir, 0) end
+  c:Show()
 end
 function A.setLook(b, look, ink)
   b.codexLook, b.codexInk = look, ink
@@ -745,9 +847,9 @@ function A.kitButton(parent, w, h, label)
   b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   b.label:SetPoint("CENTER")
   if b.SetFontString then pcall(b.SetFontString, b, b.label) end
-  b.SetLabel = function(self, s) self.label:SetText(s) end
-  b.SetText = b.SetLabel
-  b.GetText = function(self) return self.label:GetText() end
+  b.SetLabel = setLabel
+  b.SetText = setLabel
+  b.GetText = function(self) return self.codexText or self.label:GetText() end
   b.GetFontString = function(self) return self.label end
   b.SetLook = function(self, on)
     self.codexOver, self.codexHeld = nil, nil
@@ -760,8 +862,8 @@ function A.kitButton(parent, w, h, label)
     self.codexHeld = true; paintState(self)
   end)
   b:SetScript("OnMouseUp", function(self) self.codexHeld = nil; paintState(self) end)
-  b:SetScript("OnDisable", function(self) self.skin:SetDesaturated(true); self.label:SetAlpha(0.45) end)
-  b:SetScript("OnEnable", function(self) self.skin:SetDesaturated(false); self.label:SetAlpha(1) end)
+  b:SetScript("OnDisable", function(self) self.skin:SetDesaturated(true); self.label:SetAlpha(0.45); if self.chevron then self.chevron:SetAlpha(0.45) end end)
+  b:SetScript("OnEnable", function(self) self.skin:SetDesaturated(false); self.label:SetAlpha(1); if self.chevron then self.chevron:SetAlpha(1) end end)
   b:SetLook(false)
   if label then b:SetLabel(label) end
   return b
@@ -954,7 +1056,7 @@ end
 function A.primaryButton(parent)
   if A.kit() then
     local b = A.kitButton(parent, 120, 24)
-    b.SetLabel = function(self, text, arrow) self.label:SetText(arrow and (text .. " >") or text) end
+    b.SetLabel = function(self, text, arrow) setLabel(self, arrow and (text .. " >") or text) end
     b.Repaint = function(self)
       if not A.kit() then self.skin:SetPiece("gold") end
       self:SetLook(true)
@@ -1667,7 +1769,7 @@ do
     for key, value in pairs(U) do out[key] = value end
     out.W = width
     out.T = function(s, a, b, ...) return U.T(s, x + a, y + b, ...) end
-    for _, key in ipairs({ "rect", "plate", "hit", "segments", "slice" }) do
+    for _, key in ipairs({ "rect", "plate", "hit", "segments", "slice", "chev" }) do
       local method = U[key]
       if method then out[key] = function(a, b, ...) return method(x + a, y + b, ...) end end
     end

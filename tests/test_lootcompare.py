@@ -203,5 +203,76 @@ class LootCompareTests(unittest.TestCase):
           assert(L.compare(axe,x).verdict=="cannotEquip","a mage still can't use a two-handed axe")
         ''')
 
+    def test_weapon_hands_speed_and_daggers(self):
+        self.lua.execute('''
+          local function weapon(id,dps,speed,slot,sub) local w=item(id,0,slot or "INVTYPE_WEAPON")
+            w.classID=2; w.subclassID=sub or 7; w.stats={}; w.damage=dps; w.speed=speed; return w end
+          local p={weights={},weapon={melee=10,ranged=0,off=0.4,share=0.5,ref=2.5}}
+          local function v(it,hand) return L.score(it,p,hand).value end
+          local function near(a,b,why) assert(math.abs(a-b)<1e-6,why..": "..a) end
+          near(v(weapon(1,20,2.5),16),200,"reference speed")
+          assert(v(weapon(1,20,3),16)>v(weapon(2,20,2),16),"a slow main hand hits harder")
+          near(v(weapon(1,20,1.5),17),80,"an off-hand hits for its share, whatever its speed")
+          p.weapon.dagger=0.6; near(v(weapon(1,20,2.5),16),120,"a dagger build")
+          near(v(weapon(1,20,2.5,nil,15),16),200,"a dagger for it")
+          p.weapon.dagger=nil; p.weapon.twoHand=1.1; near(v(weapon(1,20,2.5,"INVTYPE_2HWEAPON",8),16),220,"two-handed talent")
+          near(v(weapon(1,20,2.5,"INVTYPE_2HWEAPON",20),16),0,"a fishing pole is no weapon")
+        ''')
+
+    def test_shield_tank_keeps_the_shield(self):
+        self.lua.execute('''
+          local c=ctx(); c.profile.role="Tank"; c.proficiencies.weapons[8]=true
+          local big=item(30,400,"INVTYPE_2HWEAPON"); big.classID=2; big.subclassID=8; big.damage=40; big.speed=3
+          local r=L.compare(big,c)
+          assert(r.verdict=="downgrade" and r.reason=="Your build fights with a shield",tostring(r.verdict).." "..tostring(r.reason))
+          c.profile.role="Melee damage"; assert(L.compare(big,c).verdict=="upgrade")
+        ''')
+
+    def test_two_hands_against_one_and_the_bag_partner(self):
+        self.lua.execute('''
+          local c=ctx(); c.proficiencies.weapons[8]=true
+          local function w(id,dps,slot,sub) local x=item(id,0,slot); x.classID=2; x.subclassID=sub; x.damage=dps; x.speed=2.5; x.stats={}; return x end
+          local two=w(40,100,"INVTYPE_2HWEAPON",8); local one=w(41,70,"INVTYPE_WEAPONMAINHAND",7)
+          local shield=item(42,50,"INVTYPE_SHIELD"); shield.name="Old Shield"
+          local all={[tostring(41)]=one,[tostring(42)]=shield}; L.item=function(k) return all[k] end
+          c.snapshot.slots[16]=two; c.snapshot.slots[17]=false; c.snapshot.bagLinks={["41"]=1,["42"]=1}
+          local r=L.compare(one,c)
+          assert(r.verdict=="upgrade" and r.delta==20,"one-hander plus the bag's shield: "..tostring(r.delta))
+          c.partners=nil; r=L.compare(shield,c); assert(r.verdict=="upgrade" and r.delta==20,"the shield plus the bag's one-hander")
+          -- the other way round never swaps back
+          c=ctx(); c.proficiencies.weapons[8]=true; c.snapshot.slots[16]=one; c.snapshot.slots[17]=false
+          c.snapshot.bagLinks={["42"]=1}
+          r=L.compare(two,c); assert(r.verdict=="downgrade","two-hander against the pair: "..tostring(r.delta))
+          c=ctx(); c.snapshot.slots[16]=two; c.snapshot.slots[17]=false
+          r=L.compare(shield,c); assert(r.confidence=="provisional","nothing to pair the shield with")
+        ''')
+
+    def test_effects_over_time_and_effect_only_gear(self):
+        self.lua.execute('''
+          local c=ctx(); c.profile.weights={str=1,ap=0.5}
+          local function trinket(id,line,str) local t=item(id,str or 0,"INVTYPE_TRINKET"); t.name="Trinket "..id
+            t.warnings={line}; t.complete.effects=false; return t end
+          local use=trinket(50,"Use: Increases your Attack Power by 120 for 20 sec. (2 Min Cooldown)")
+          assert(math.abs(L.score(use,c.profile).value-10)<1e-6,"20 of 120 seconds of 120 attack power")
+          use.warnings[2]="Use: Increases your Attack Power by 120 for 20 sec. (2 min cooldown)"
+          assert(math.abs(L.score(use,c.profile).value-10)<1e-6,"the same line twice counts once")
+          local worn=trinket(51,"Use: Dispels magic. (5 Min Cooldown)")
+          c.snapshot.slots[13]=worn; c.snapshot.slots[14]=worn
+          local r=L.compare(item(52,5,"INVTYPE_TRINKET"),c)
+          assert(r.confidence=="provisional" and r.reason:find("worn for its effect",1,true),tostring(r.reason))
+          c.snapshot.slots[14]=false; r=L.compare(item(52,5,"INVTYPE_TRINKET"),c)
+          assert(r.verdict=="upgrade" and r.confidence=="complete" and r.replacedSlots[1]==14,"the empty slot takes it")
+        ''')
+
+    def test_hit_past_the_cap(self):
+        self.lua.execute('''
+          L.slotOrder={5,11,12,16,17}
+          local c=ctx(); c.profile.weights={str=1,hit=10}; c.snapshot.slots[5].stats.hit=8
+          local ring=item(60,60,"INVTYPE_FINGER"); ring.stats.hit=2
+          local r=L.compare(ring,c); assert(math.abs(r.delta-18)<1e-6,"past 8% a melee keeps 40%: "..r.delta)
+          c.profile.weights={str=1,hit=10,sp=1}; r=L.compare(ring,c); assert(math.abs(r.delta-30)<1e-6,"a caster's cap is 16%")
+          c.level=50; r=L.compare(ring,c); assert(math.abs(r.delta-10)<1e-6,"below 60 the cap is 6%: "..r.delta)
+        ''')
+
 if __name__=='__main__':
     unittest.main()

@@ -94,6 +94,13 @@ local function compareSig(ctx, s)
   local function put(v) n = n + 1; sigParts[n] = tostring(v) end
   put(ctx.level); put(ctx.class); put(L.dataVersion)
   put(p and p.key); put(p and p.label); put(p and p.version); put(p and p.role)
+  -- The weights follow your spent talents too: a sum over the names stands for all of them.
+  local w = 0
+  for key, v in pairs(p and p.weights or {}) do w = w + v * (#key + key:byte(1) + key:byte(#key) * 3) end
+  for key, v in pairs(p and p.weapon or {}) do
+    if type(v) == "number" then w = w + v * (#key + key:byte(1) * 3 + key:byte(#key)) end
+  end
+  put(string.format("%.3f", w))
   if pr then
     put(pr.armor); put(pr.armorKnown)
     local w = 0
@@ -103,6 +110,11 @@ local function compareSig(ctx, s)
   for _, slot in ipairs(L.slotOrder) do
     local it = s.slots and s.slots[slot]
     put(it and (it.key or it.id) or "-")
+  end
+  -- Changing between a two-hander and two hands counts the best partner in your bags.
+  for _, hand in ipairs({ 16, 17 }) do
+    local partner = L.bagPartner and L.bagPartner(ctx, hand, {})
+    put(partner and partner.item.key or "-")
   end
   for i = n + 1, #sigParts do sigParts[i] = nil end
   return table.concat(sigParts, "|")
@@ -192,6 +204,7 @@ local function make()
   card:Hide()
   A.cardChrome(card)
   card.label = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  card.label.codexHead = 12
   card.label:SetPoint("TOPLEFT", 12, -10)
   card.label:SetText("GEAR UPGRADE IN YOUR BAGS")
   card.count = card:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
