@@ -72,7 +72,8 @@ end
 
 -- Lead the arrow, the minimap and the map pin round a farm's spawn spots on one map (`map`, else
 -- GF.pickMap), a spot at a time: the closest first, then on in a loop. The same farm again stops.
-function GF.showWay(key, map)
+-- `quiet` says nothing (after a /reload).
+function GF.showWay(key, map, quiet)
   local f = GF.find(key)
   if not f then return false end
   if not ns.pointArrowTo then
@@ -99,9 +100,33 @@ function GF.showWay(key, map)
     reach = GF.SPOT_REACH, stay = true, farm = key, label = f.name,
     hint = #points > 1 and (" (" .. #points .. " spawn spots in a loop)") or nil,
     back = " Pick it again to go back to your step." }
-  ns.pointArrowTo(place, f.kind == "mobs" and "gold farm" or "gathering loop")
+  ns.pointArrowTo(place, f.kind == "mobs" and "gold farm" or "gathering loop", quiet)
   GF.refreshPages()
   return true
+end
+
+-- The farm the arrow leads round is kept per character, so a /reload or a short break doesn't lose
+-- it: taken up again quietly when you were gone under GF.WAY_KEEP seconds, or while a farm run is
+-- still being timed. (QuestGuide.lua calls this at every change of the side trip.)
+GF.WAY_KEEP = 1800
+
+function ns.farmWayChanged(e)
+  ns.charDB().farmWay = e and { key = e.farm, map = e.map, at = time() } or nil
+end
+
+function GF.restoreWay()
+  local saved = ns.charDB().farmWay
+  if type(saved) ~= "table" or not ns.pointArrowTo or (ns.questErrand and ns.questErrand()) then return false end
+  local run = ns.charDB().farmRun
+  local gone = time() - (tonumber(saved.at) or 0)
+  local f = GF.find(saved.key)
+  local q = Q()
+  if not f or not (q and q.guideEnabled and q.guideEnabled())
+    or (gone > GF.WAY_KEEP and not (type(run) == "table" and run.key == saved.key)) then
+    ns.charDB().farmWay = nil
+    return false
+  end
+  return GF.showWay(f.key, saved.map, true)
 end
 
 function GF.stopWay()
@@ -177,7 +202,7 @@ local function farmList(U, W, K, C, y)
       y = y + 48
     end
   end
-  U.T("Gold an hour uses your auction prices after the 5% cut, plus the coin the mobs drop. Pick a farm to see its drops and load it as navigation.",
+  U.T("Gold an hour uses your auction prices after the 5% cut, plus coin and vendor loot. Pick a farm to see its drops and load it as navigation.",
     0, y, W, "small", C.dim)
   y = y + 30
   if #rows == 0 then
@@ -243,7 +268,7 @@ local function farmPage(U, W, K, C, y, f)
     (fk == "good" and C.green) or (fk == "hard" and C.gold) or C.light)
   cy = cy + 20
   cy = cy + U.T(f.where .. "." .. (f.note and (" " .. f.note) or ""), 0, cy, W, "small", C.dim) + 4
-  if r.needs then cy = cy + U.T(r.needs .. ": the figures count it once you have it.", 0, cy, W, "small", C.gold) + 4 end
+  if r.needs then cy = cy + U.T(r.needs .. ": the figures are what it pays once you have it.", 0, cy, W, "small", C.gold) + 4 end
   cy = cy + 6
   -- the figure
   U.box(0, cy, W, 52, C.panel, C.edgeSoft)
@@ -279,25 +304,28 @@ local function farmPage(U, W, K, C, y, f)
   local _, sorted = bestDrops(r, 99)
   local unpriced = {}
   for _, d in ipairs(r.drops) do if not d.total then unpriced[#unpriced + 1] = d end end
-  local function dropRow(name, id, units, each, total, how)
+  local function dropRow(name, id, units, each, total, how, needs)
     U.rect(0, cy, W, 30, C.wash)
     local ic = U.icon(itemIcon(id), 6, cy + 4, 22, name,
       (each and (ns.money(each) .. " each after the cut" .. (how == "vendor" and " (a vendor pays more)" or "")) or "No price yet"))
     ic.codexLabel = "Drop " .. name
-    U.T(name, 36, cy + 8, W - 330, "body", total and C.light or C.dim)
+    U.T(name .. (needs and (" (" .. needs .. ")") or ""), 36, cy + 8, W - 330, "body", total and C.light or C.dim)
     U.T(units and (string.format("%.0f", units) .. " an hour") or "", W - 290, cy + 9, 90, "small", C.dim, "RIGHT")
     U.T(each and (ns.money(each) .. " each") or "no price", W - 196, cy + 9, 90, "small", C.dim, "RIGHT")
     U.T(total and ns.money(total) or "-", W - 100, cy + 8, 92, "body", total and C.gold or C.dim, "RIGHT")
     cy = cy + 32
   end
   for _, d in ipairs(sorted) do dropRow(d.name, d.id, d.units, d.each, d.total, d.how) end
-  for _, d in ipairs(unpriced) do dropRow(d.name, d.id, d.units, nil, nil) end
+  for _, d in ipairs(unpriced) do dropRow(d.name, d.id, d.units, d.each, nil, d.how, d.needs and ("skill " .. d.needs)) end
   if r.skin then
     local s = r.skin
-    dropRow(s.name .. (s.have and "" or (" (Skinning " .. s.skill .. ")")), s.id, nil, s.each, s.have and s.total or nil, s.how)
+    for _, it in ipairs(s.items) do
+      dropRow(it.name, it.id, it.units, it.each, s.have and it.total or nil, it.how, s.have and "skinned" or ("Skinning " .. s.skill))
+    end
   end
   if (r.coin or 0) > 0 then
-    U.T("Coin from the mobs: about " .. ns.money(r.coin) .. " an hour.", 0, cy + 2, W, "small", C.dim)
+    U.T((f.coin and "Coin, greys and other loot sold to a vendor: about " or "Greys and other loot sold to a vendor: about ")
+      .. ns.money(r.coin) .. " an hour.", 0, cy + 2, W, "small", C.dim)
     cy = cy + 20
   end
   cy = cy + 8

@@ -807,12 +807,22 @@ function ns.questArrowGoal() return arrowGoal end
 
 -- A side trip the arrow leads to instead of the step (a profession trainer or book vendor):
 -- { map, x, y, type = "goto", npc, name, why }. Ends at that NPC (talking to anyone within reach
--- of it), a minute after arriving, or when pointed again.
+-- of it), a minute after arriving, or when pointed again. A farm's loop (`farm`) waits under a trip
+-- made from it (`resume`: a vendor, a mailbox) and takes the arrow back when that trip ends.
 local errand
 
 function ns.questErrand() return errand end
+-- Where ending the side trip leads: "farm" (its loop waits under it) or "step".
+function ns.questErrandBack() return errand and errand.resume and "farm" or "step" end
 
-function ns.pointArrowTo(place, why)
+-- FarmGuide.lua keeps the farm for after a /reload.
+function ns.setQuestErrand(to)
+  errand = to
+  if ns.farmWayChanged then ns.farmWayChanged(to and (to.farm and to or to.resume) or nil) end
+end
+
+-- `quiet`: no chat line, and a closed step window stays closed (a farm picked up after a /reload).
+function ns.pointArrowTo(place, why, quiet)
   if not Q.guideEnabled() then
     if place then ns.sayAs("quests", Q.plain(place.name .. (place.zone and (" in " .. place.zone) or "")
       .. string.format(" (%.1f, %.1f).", place.x, place.y))) end
@@ -820,17 +830,18 @@ function ns.pointArrowTo(place, why)
   end
   if errand and (not place or (place.name == errand.npc and place.map == errand.map
       and (place.x == nil or (place.x == errand.x and place.y == errand.y)))) then
-    errand = nil
-    ns.sayAs("quests", "the arrow leads to your step again.")
+    ns.setQuestErrand(errand.resume)
+    ns.sayAs("quests", errand and Q.plain("the arrow leads round " .. errand.npc .. " again.") or "the arrow leads to your step again.")
     ns.questRefresh()
     return
   end
   if not place then return end
   -- `points` (a gold farm's spawn spots, AuctionFarms.lua) make a loop the arrow walks in turn:
   -- `reach` yards to pass a spot, and `stay` keeps it until pointed again (no minute after arriving).
-  errand = { map = place.map, x = place.x, y = place.y, type = "goto", npc = place.name, name = place.name,
+  ns.setQuestErrand({ map = place.map, x = place.x, y = place.y, type = "goto", npc = place.name, name = place.name,
     why = why, errand = true, label = place.label, points = place.points, reach = place.reach, stay = place.stay,
-    farm = place.farm }
+    farm = place.farm, resume = not place.farm and errand and (errand.farm and errand or errand.resume) or nil })
+  if quiet then ns.questRefresh(); return end
   ns.showQuestViewer()
   if viewer and viewer:IsShown() and not ns.db().noQuestArrow then
     ns.sayAs("quests", Q.plain("the arrow points to " .. place.name .. (place.hint or "") .. (place.zone and (" in " .. place.zone) or "") ..
@@ -847,7 +858,7 @@ local function errandDone()
   local map, x, y = Q.position()
   local _, yards = Q.vector(errand, map, x, y)
   if yards and yards <= 15 then
-    errand = nil
+    ns.setQuestErrand(errand.resume)
     ns.questRefresh()
   end
 end
@@ -860,7 +871,7 @@ local function paintArrow()
     if arrow then arrow:Hide() end
     return
   end
-  if errand and not errand.stay and errand.arrivedAt and GetTime() - errand.arrivedAt > 60 then errand = nil end
+  if errand and not errand.stay and errand.arrivedAt and GetTime() - errand.arrivedAt > 60 then ns.setQuestErrand(errand.resume) end
   local row = Q.current()
   local goal = row and row.step
   if errand then
@@ -1841,6 +1852,10 @@ end
 local routeSpot = { key = nil, hit = false } -- the last waypoint checked, and the answer
 local function onRoute(map, x, y)
   local key = map .. ":" .. x .. ":" .. y
+  -- the pin the Codex set last before the /reload, on any side trip (a farm's spot, a vendor)
+  local last = ns.charDB().questMapPin
+  if type(last) == "table" and last.map == map and tonumber(last.x) and tonumber(last.y)
+    and math.abs(last.x - x) < 0.0005 and math.abs(last.y - y) < 0.0005 then return true end
   if routeSpot.key == key then return routeSpot.hit end
   local hit = false
   local function near(m, px, py) return m == map and px and math.abs(px / 100 - x) < 0.0005 and math.abs(py / 100 - y) < 0.0005 end
@@ -1887,6 +1902,7 @@ local function updateMapPin()
   end
   try(M.SetUserWaypoint, point)
   pinned = { map = step.map, x = x, y = y }
+  ns.charDB().questMapPin = { map = step.map, x = x, y = y }
   try(C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint, true)
 end
 
@@ -3159,7 +3175,8 @@ function ns.setQuestGuidanceMode(mode)
   if mode == "normal" then
     dismissed, quiet = false, true
   else
-    errand, lastRow, flight.suggested = nil, nil, nil
+    ns.setQuestErrand(nil)
+    lastRow, flight.suggested = nil, nil
     local section = select(5, Q.rows())
     if section and section.side and (mode == "off" or not Q.followingPrep(section)) then Q.returnToRoute() end
     ns.markTaxi()
