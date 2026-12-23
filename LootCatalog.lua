@@ -161,7 +161,7 @@ function L.catalogRank(item,ctx,result)
   return rank
 end
 local function sourceCategory(s,raids)
-  if s.type=="boss" then return raids[s.instance] and "raidTrash" or "dungeonTrash" end
+  if s.type=="boss" then return (s.raid or raids[s.instance]) and "raidTrash" or "dungeonTrash" end
   return s.type
 end
 local function sourceAllowed(s,f,c,raids)
@@ -172,14 +172,14 @@ local function sourceAllowed(s,f,c,raids)
   if f.dungeon and f.dungeon~="" and not (s.dungeon or ""):lower():find(f.dungeon:lower(),1,true) then return false end
   if f.profession and f.profession~="" and s.profession~=f.profession then return false end
   if f.style=="solo" and (s.type=="boss" or s.type=="dungeonTrash" or s.type=="raidTrash" or s.group) then return false end
-  if f.style=="group" and not (s.instance or s.group) then return false end
+  if f.style=="group" and not (s.instance or s.raid or s.group) then return false end
   if f.style=="buy" and not (s.type=="vendor" or s.type=="craft" or s.type=="reputation" or s.type=="pvp") then return false end
   return true
 end
 
 local function sourceLevel(source,item,ctx,access)
   local required=source.requiredLevel
-  if source.type=="raidTrash" or (access.raids or {})[source.instance] then
+  if source.type=="raidTrash" or source.raid or (access.raids or {})[source.instance] then
     return math.max(60,required or 0)
   end
   local enemyLevel=(access.creatures or {})[source.npc]
@@ -219,6 +219,9 @@ function L.sources(id,filters,ctx)
     if s and sourceAllowed(s,filters,ctx,raids) then
       if not filters.accessLevel then
         out[#out+1]=s
+      elseif s.closed then
+        -- Its raid isn't open yet (s.closed names it): never suggested, only listed as unverified.
+        unknown=true
       else
         local level=sourceLevel(s,it,ctx,access)
         if level==nil then unknown=true

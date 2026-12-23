@@ -120,6 +120,45 @@ class LootDataTests(unittest.TestCase):
         s=ref['sources']['boss']
         self.assertEqual((s['map'],s['x'],s['locationKind']),(1436,42,'entrance'))
 
+    def test_closed_raids_are_flagged(self):
+        g = self.g
+        self.assertEqual(g.closed_raid({'type': 'boss', 'instance': 409}), 'Molten Core')
+        self.assertEqual(g.closed_raid({'type': 'raidTrash', 'zone': 'Naxxramas', 'raid': True}), 'Naxxramas')
+        self.assertEqual(g.closed_raid({'type': 'craft', 'materials': {'Fiery Core': 2}}), 'Molten Core')
+        self.assertEqual(g.closed_raid({'type': 'quest', 'quest': 9038}), 'Naxxramas')
+        for open_ in ({'type': 'boss', 'instance': 249}, {'type': 'boss', 'raid': True, 'zone': 'Hyjal Summit'},
+                      {'type': 'quest', 'quest': 7509}, {'type': 'quest', 'quest': 8952}, {'type': 'craft'}):
+            self.assertIsNone(g.closed_raid(open_))
+        ref = {'sources': {'a': {'type': 'boss', 'instance': 249, 'closed': 'x'}, 'b': {'type': 'boss', 'instance': 533}}}
+        self.assertEqual(g.mark_closed(ref), 1)
+        self.assertNotIn('closed', ref['sources']['a'])
+
+    def test_new_loot_is_added_once(self):
+        ref = copy.deepcopy(self.fixture)
+        new = {'items': {'7': {'id': 7, 'name': 'Raid Helm', 'evidence': 'new-loot', 'stats': {}, 'sourceIDs': []}},
+               'sources': {'drop:x:7': {'id': 'drop:x:7', 'item': 7, 'type': 'boss', 'raid': True, 'name': 'X'},
+                           'drop:x:1': {'id': 'drop:x:1', 'item': 1, 'type': 'boss', 'raid': True, 'name': 'X'}}}
+        ref['access'] = {'raids': {}}
+        self.g.add_new(ref, copy.deepcopy(new))
+        self.g.add_new(ref, copy.deepcopy(new))
+        self.assertEqual(ref['items']['7']['sourceIDs'], ['drop:x:7'])
+        self.assertEqual(sorted(ref['items']['1']['sourceIDs']), ['drop:x:1', 'quest:1', 'vendor:2'])
+        self.g.add_new(ref, {'items': {}, 'sources': {}})
+        self.assertEqual(sorted(ref['items']['1']['sourceIDs']), ['quest:1', 'vendor:2'])
+
+    def test_shipped_catalog_has_the_open_raids(self):
+        ref = json.loads((ROOT/'tools/reference/loot.json').read_text(encoding='utf-8'))
+        guide = (ROOT/'QuestRaidData.lua').read_text(encoding='utf-8')
+        raids = {}
+        for s in ref['sources'].values():
+            if s.get('raid') and s['id'].startswith(('drop:', 'tier:')):
+                raids.setdefault(s['zone'], []).append(s)
+                self.assertNotIn('closed', s)
+                if s['type'] == 'boss':
+                    self.assertIn('"%s"' % s['name'].split(' from ')[-1], guide, 'a boss the raid guide does not name')
+        self.assertEqual(sorted(raids), ['Hyjal Summit', "Onyxia's Lair", 'The Barrow Deeps'])
+        self.assertEqual(sum(s['id'].startswith('tier:') for rows in raids.values() for s in rows), 108)
+
 
 if __name__ == '__main__':
     unittest.main()

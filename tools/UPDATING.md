@@ -36,6 +36,12 @@ python tools/lootdata.py --check
 python tools/lootdata.py coverage
 ```
 
+Drops the quest database doesn't know (the December 2026 raids, Tier 1, Forever's new dungeon and rare
+drops) are the tables in `tools/newloot.py`; `make` writes `tools/reference/loot-new.json`, which `build`
+and `resolve` add. When a raid opens, take it out of `CLOSED_RAIDS` in `tools/lootdata.py` and run
+`python tools/lootdata.py resolve`: until then its gear is never suggested. `clientstats --cache DIR` fills
+stats a tooltip reading lost from the client's ItemSparse table.
+
 `fetch` is the explicit network command. `build` requires cached inputs; audit/check/coverage
 read committed references offline. Commit `LootData.lua`, `tools/reference/loot.json`,
 `loot-manifest.json`, any evidence-backed `loot-overrides.json` changes, and the updated coverage

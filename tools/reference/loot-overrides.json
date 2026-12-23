@@ -1,7 +1,20 @@
 {
   "schema": 1,
-  "unobtainable": [4996],
-  "items": {},
+  "unobtainable": [
+    4996
+  ],
+  "items": {
+    "10510": {
+      "stats": {
+        "rap": 14
+      }
+    },
+    "11307": {
+      "stats": {
+        "blockValue": 9
+      }
+    }
+  },
   "sources": {
     "quest:93617:276339": {
       "type": "quest",
@@ -35,6 +48,11 @@
       "vs": 9,
       "kind": "Beasts"
     },
+    "7506": {
+      "total": 18,
+      "vs": 18,
+      "kind": "Mechanicals"
+    },
     "7683": {
       "total": 27,
       "vs": 15
@@ -51,6 +69,11 @@
     "10570": {
       "total": 57,
       "vs": 27
+    },
+    "10659": {
+      "total": 21,
+      "vs": 21,
+      "kind": "Demons"
     },
     "10696": {
       "total": 33,
@@ -114,6 +137,11 @@
       "vs": 15,
       "kind": "Beasts"
     },
+    "16658": {
+      "total": 19,
+      "vs": 9,
+      "kind": "Beasts"
+    },
     "18310": {
       "total": 36,
       "vs": 18
@@ -126,9 +154,19 @@
       "total": 83,
       "vs": 33
     },
+    "18715": {
+      "total": 45,
+      "vs": 45,
+      "kind": "Demons"
+    },
     "18758": {
       "total": 45,
       "vs": 21
+    },
+    "20487": {
+      "total": 45,
+      "vs": 45,
+      "kind": "Demons"
     },
     "21407": {
       "total": 140,
@@ -157,6 +195,31 @@
       "total": 300,
       "vs": 300,
       "kind": "Undead and Demons"
+    },
+    "217314": {
+      "total": 9,
+      "vs": 9,
+      "kind": "Beasts"
+    },
+    "275296": {
+      "total": 14,
+      "vs": 6,
+      "kind": "Beasts"
+    },
+    "275700": {
+      "total": 15,
+      "vs": 15,
+      "kind": "Mechanicals"
+    },
+    "275742": {
+      "total": 83,
+      "vs": 45,
+      "kind": "Demons"
+    },
+    "276338": {
+      "total": 34,
+      "vs": 24,
+      "kind": "Beasts"
     }
   }
 }

@@ -113,3 +113,31 @@ this one is right.
 - 1,230 items have no stats in the data: random "of the ..." bonuses, and 243 level 60 items (mostly raid
   sets) the public databases have no Forever tooltip for. In game the client's tooltip fills them in.
 - Set bonuses, enchants and all other effects are still not scored and still say so.
+
+## The first raids (same day)
+Raids open on Forever: Onyxia's Lair, The Barrow Deeps, Hyjal Summit (since December 9). Molten Core, Blackwing Lair,
+Zul'Gurub, both Ahn'Qiraj raids and Naxxramas have no date yet (theforeverguides.com/raids/schedule, warcraftmaps.com/roadmap).
+
+### Added
+- `tools/newloot.py` (hand-written tables) -> `tools/reference/loot-new.json` -> `loot.json`: 943 items and 955 sources.
+  Hyjal Summit 273 boss drops + 6 shared, Barrow Deeps 142 + 4, Onyxia 35, and the rest new drops of dungeon bosses and
+  outdoor rares. Drop lists come from published loot tables, checked against the "Dropped by" line of each tooltip.
+- Boss names and raid entrances match QuestRaidData.lua (a test compares them).
+- Tier 1: 18 sets, 6 pieces each. The source names the Corrupted token and its boss; the note gives Loren
+  Ravenlock's place, the quest and the dungeon items it takes. The 18 tokens themselves are not gear and are not listed.
+- 39 creatures' drops are left out because nobody has published where the creature stands (Jade, Sabella No-Eyes,
+  Tor'Rel, The Lost One and others). Their items still rate in game through the tooltip.
+
+### Fixed on the way
+- Raids that aren't open no longer suggest gear. 1,529 sources (drops, quests, crafts, reputation) are flagged `closed` with
+  the raid's name. An item's page still lists the source and says the raid isn't open. **When a raid opens: take it out of
+  `CLOSED_RAIDS` in tools/lootdata.py and run `resolve`.**
+- Stats the stored tooltips had lost (mana and health regeneration, block value, class-specific lines, negative stats) are
+  back. The client's own tables (`clientstats`) agree with all 943 new tooltips: 0 differences.
+- Attack power against one kind of enemy: ten more items.
+
+### Left out of the score on purpose
+Haste, effects that need a condition and spell procs without a published rate. The item says so.
+
+### To confirm in game
+- PvP rank gear, Alterac Valley and world boss drops are still suggested: no source says whether they are open.

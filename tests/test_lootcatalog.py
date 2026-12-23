@@ -137,4 +137,36 @@ class LootCatalogTests(unittest.TestCase):
           assert(L.candidates({sources={raidTrash=true},maxLevel=60}).total==2,"raid filtering includes raid bosses")
         ''')
 
+    def test_raids_need_level_60_and_unopened_raids_are_not_suggested(self):
+        lua = LuaRuntime(unpack_returned_tuples=True)
+        lua.execute('''
+          ns={loot={},lootData={items={},sources={},bySlot={},access={raids={}}}}
+          local L=ns.loot; level=60
+          L.call=function(f,...) if f then return f(...) end end
+          L.context=function() return {level=level,faction="Alliance"} end
+          L.compare=function() return {verdict="upgrade",confidence="complete",delta=1} end
+          L.version=1
+          function load_module(s) assert(loadstring(s))("LevelingCodex",ns) end
+          function add(id,source)
+            source.id="source"..id;source.item=id;ns.lootData.sources[source.id]=source
+            ns.lootData.items[id]={id=id,name="Item "..id,slot="INVTYPE_WEAPON",level=66,requiredLevel=1,sourceIDs={source.id}}
+          end
+          add(1,{type="boss",raid=true,dungeon="Hyjal Summit"})
+          add(2,{type="boss",raid=true,dungeon="Molten Core",closed="Molten Core"})
+          add(3,{type="quest",requiredLevel=60,closed="Naxxramas"})
+        ''')
+        lua.globals().load_module((ROOT/'LootCatalog.lua').read_text())
+        lua.execute('''
+          local L=ns.loot
+          local now=L.candidates({})
+          assert(now.total==1 and now.rows[1].item.id==1,"only the open raid's drop is suggested")
+          assert(L.candidates({style="group"}).total==1,"a raid without a map ID is group content")
+          assert(L.candidates({style="solo"}).total==0,"raid drops are not solo gear")
+          assert(L.candidates({showUnverified=true}).total==3,"gear of closed raids can still be looked up")
+          assert(#L.sources(2)==1,"an item's page still names its raid")
+          level=59; L.version=2
+          assert(L.candidates({}).total==0,"raids start at 60")
+        ''')
+
+
 if __name__=='__main__': unittest.main()

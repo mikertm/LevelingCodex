@@ -79,6 +79,11 @@
 - **Rogues can take one-handed axes and druids polearms**, as Forever allows.
 - **Shared gear profiles** keep every weapon setting, so a friend's import rates gear exactly like yours.
 - **Item data.** Attack power that only works against beasts, undead or other kinds of enemies no longer counts all the time, and the newest game build's items are in the Loot tab.
+- **Loot from the first raids.** The Loot tab has the boss drops of Onyxia's Lair, the Barrow Deeps and Hyjal Summit, rated for your spec.
+- **Tier 1 armor for every class.** Each piece shows which boss drops its token, who takes it and which dungeon items the trade needs.
+- **New drops from dungeon bosses and rares.** Hundreds of Forever items that were missing are in the Loot tab, with where to get them.
+- **Only gear you can get.** Drops, crafts and quest rewards from raids that aren't open yet are no longer suggested. You can still look them up.
+- **Missing stats found.** Mana and health regeneration and block value were not counted on many items. They are now.
 - **Another round of polish on every page.** Arrows are drawn in brass instead of typed, search boxes say what they look for, long pages fade out at their edges instead of being cut, and the Codex's own tips open on a leather card.
 - **Talents.** Each tree has its own engraving at its head, and the lines between talents are inlaid.
 - **Trainer and Macros.** Visits you have passed show each spell's icon and name at a glance, and the four macro buttons share one row.

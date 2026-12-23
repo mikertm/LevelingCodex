@@ -20,6 +20,7 @@ from datetime import date
 
 ROOT = Path(__file__).resolve().parents[1]
 REF = ROOT / 'tools/reference/loot.json'
+NEW = ROOT / 'tools/reference/loot-new.json'
 OUT = ROOT / 'LootData.lua'
 KINDS = {'quest', 'boss', 'dungeonTrash', 'raidTrash', 'creature', 'rare',
          'object', 'world', 'vendor', 'craft', 'reputation', 'pvp'}
@@ -335,7 +336,7 @@ def atomic_write(path, text):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('command', nargs='?', choices=['fetch', 'build', 'audit', 'coverage', 'resolve'])
+    p.add_argument('command', nargs='?', choices=['fetch', 'build', 'audit', 'coverage', 'resolve', 'clientstats'])
     p.add_argument('--check', action='store_true')
     p.add_argument('--build')
     p.add_argument('--cache', type=Path)
@@ -346,12 +347,22 @@ def main():
     if not REF.exists():
         p.error('missing committed loot reference; run build from pinned cached inputs')
     ref = json.loads(REF.read_text(encoding='utf-8'))
+    if args.command == 'clientstats':
+        # --cache DIR holds the build's ItemSparse.csv.
+        for stat, ids in sorted(fill_client_stats(ref, read_csv(args.cache, 'ItemSparse')).items()):
+            print(stat, len(ids), ids[:8])
+        atomic_write(REF, json.dumps(ref, sort_keys=True, separators=(',', ':')) + '\n')
+        atomic_write(OUT, render(ref))
     if args.command == 'resolve':
+        add_new(ref, json.loads(NEW.read_text(encoding='utf-8')))
         n = resolve_reference(ref)
         rules = json.loads((ROOT/'tools/reference/loot-overrides.json').read_text(encoding='utf-8'))
         n += sum(split_conditional_ap(ref['items'][k], r)
                  for k, r in rules.get('conditionalAP', {}).items() if k in ref['items'])
         n += drop_sources(ref, rules.get('unobtainable', []))
+        for key, patch in rules.get('items', {}).items():
+            ref['items'][key].update(patch)
+        print('closed raid sources:', mark_closed(ref))
         atomic_write(REF, json.dumps(ref, sort_keys=True, separators=(',', ':')) + '\n')
         atomic_write(OUT, render(ref))
         print('resolved', n, 'effect lines')
@@ -450,10 +461,12 @@ def build_command(args):
     from questroute import ROUTES
     routes = load_lua_global(ROUTES, 'LevelingCodexQuests')
     add_entrances(ref, routes)
+    add_new(ref, json.loads(NEW.read_text(encoding='utf-8')))
     overrides = ROOT/'tools/reference/loot-overrides.json'
     if overrides.exists():
         apply_overrides(ref, json.loads(overrides.read_text(encoding='utf-8')))
     add_access_levels(ref, routes)
+    mark_closed(ref)
     errors = validate(ref)
     if errors:
         raise SystemExit('\n'.join(errors[:20]))
@@ -467,7 +480,77 @@ def build_command(args):
     return 0
 
 
-def add_entrances(ref, routes):
+def add_new(ref, new):
+    """Put tools/newloot.py's items and sources in; replaces what an earlier run added."""
+    old = {k for k in ref['sources'] if k.startswith(('drop:', 'tier:'))}
+    # Onyxia's few database drops carry no raid; her full table replaces them.
+    old |= {k for k in ref['sources'] if k.startswith('creature:10184:')}
+    for key in old:
+        del ref['sources'][key]
+    for key, item in list(ref['items'].items()):
+        if item.get('evidence') == 'new-loot' and key not in new['items']:
+            del ref['items'][key]
+        else:
+            item['sourceIDs'] = [s for s in item['sourceIDs'] if s not in old]
+    for key, item in new['items'].items():
+        ref['items'][key] = dict(item, sourceIDs=[])
+    for key, source in sorted(new['sources'].items()):
+        ref['sources'][key] = source
+        ref['items'][str(source['item'])]['sourceIDs'].append(key)
+        if source.get('raid') and source.get('instance') and 'access' in ref:
+            ref['access']['raids'][str(source['instance'])] = True
+
+
+# Raids of the original game that aren't open on Forever (checked 2026-12-23): Molten Core, Blackwing
+# Lair, Zul'Gurub, both Ahn'Qiraj raids, Naxxramas. When one opens, take it out of here and run `resolve`.
+CLOSED_RAIDS = {409: 'Molten Core', 469: 'Blackwing Lair', 309: "Zul'Gurub", 509: "Ruins of Ahn'Qiraj",
+                531: "Temple of Ahn'Qiraj", 533: 'Naxxramas'}
+CLOSED_ZONES = {"Ahn'Qiraj": 531, 'Blackwing Lair': 469, 'Molten Core': 409, "Zul'Gurub": 309, 'Naxxramas': 533}
+# Raid enemies the database gives no place for.
+CLOSED_NPCS = {'Flamewaker Elite': 409, 'Flamewaker Healer': 409, 'Ragnaros': 409, 'Ouro': 531, 'Sapphiron': 533,
+               "Gahz'ranka": 309, "Gri'lek": 309, "Hazza'rah": 309, 'High Priestess Arlokk': 309, 'Renataki': 309,
+               'Wushoolay': 309, 'Runed Demonic Blade': 533}
+# Materials only those raids give.
+CLOSED_MATERIALS = {'Fiery Core': 409, 'Lava Core': 409, 'Core Leather': 409, 'Sulfuron Ingot': 409,
+                    'Blood of the Mountain': 409, 'Brilliant Chromatic Scale': 469, 'Bloodvine': 309,
+                    'Primal Bat Leather': 309, 'Primal Tiger Leather': 309, 'Large Obsidian Shard': 509,
+                    'Small Obsidian Shard': 509, 'Frozen Rune': 533}
+# Quests that ask for one of their drops: (first quest, last quest, raid).
+CLOSED_QUESTS = ((7782, 7784, 469), (7786, 7787, 409), (8041, 8148, 309), (8183, 8183, 309), (8201, 8201, 309),
+                 (8447, 8447, 469), (8556, 8558, 509), (8579, 8579, 531), (8620, 8620, 469), (8689, 8712, 509), (8728, 8736, 469),
+                 (8745, 8745, 531), (8747, 8766, 531), (8789, 8791, 531), (8801, 8802, 531), (9034, 9120, 533),
+                 (9229, 9246, 533), (9250, 9271, 533))
+
+
+def closed_raid(source):
+    """The raid a source needs that isn't open yet, or None."""
+    raid = source.get('instance') if source.get('type') in ('boss', 'raidTrash') else None
+    if raid not in CLOSED_RAIDS:
+        raid = CLOSED_ZONES.get(source.get('zone')) if source.get('type') != 'boss' else None
+    if not raid and source.get('type') in ('creature', 'object'):
+        raid = CLOSED_NPCS.get(source.get('name'))
+    if not raid and source.get('type') == 'craft':
+        raid = next((CLOSED_MATERIALS[m] for m in sorted(source.get('materials', {})) if m in CLOSED_MATERIALS), None)
+    if not raid and source.get('type') == 'quest':
+        raid = next((r for low, high, r in CLOSED_QUESTS if low <= source['quest'] <= high), None)
+    if not raid and source.get('reputation') == 910:  # Brood of Nozdormu
+        raid = 531
+    return CLOSED_RAIDS.get(raid)
+
+
+def mark_closed(ref):
+    """Flag the sources that need a raid that isn't open: the catalog doesn't suggest them."""
+    n = 0
+    for source in ref['sources'].values():
+        source.pop('closed', None)
+        raid = closed_raid(source)
+        if raid:
+            source['closed'] = raid
+            n += 1
+    return n
+
+
+def dungeon_entrances(routes):
     entrances={}
     for faction in ('ALLIANCE','HORDE'):
         for section in routes.get(faction,{}).get('sections',[]):
@@ -479,6 +562,11 @@ def add_entrances(ref, routes):
                     entrances.setdefault(instance, {'map':step['map'],'x':step['x'],'y':step['y'],
                                                    'locationKind':'entrance','locationEvidence':'Codex dungeon route'})
                     break
+    return entrances
+
+
+def add_entrances(ref, routes):
+    entrances = dungeon_entrances(routes)
     for s in ref['sources'].values():
         if not s.get('map') and s.get('instance') in entrances:
             s.update(entrances[s['instance']])
@@ -522,7 +610,7 @@ NUM = r'(\d+(?:\.\d+)?)'
 # Equip lines that are plain stats. Forever writes percentages with a decimal ("1.0%") and
 # spell power as "healing done by up to X and damage done by up to Y".
 # A bonus against one kind of enemy ("+36 Attack Power Vs Beasts") or in one place is no gear stat.
-CONDITIONAL = re.compile(r'\b(?:vs\.?|when fighting|against)\s+[A-Z]|\bin (?:Forest|Cavernous|Underground)\b', re.I)
+CONDITIONAL = re.compile(r'\b(?:vs\.?|when fighting|against)\s+[A-Z]|\bin (?:Forest|Cavernous|Underground|Snowy|Swamp|Wasteland|Mountainous|Haunted|Grassland)\b', re.I)
 EQUIP_PATTERNS = [
     (r'\+\s*(\d+) Attack Power in Cat, Bear', ('feralAp',)),
     (r'Increases attack power by (\d+) in Cat, Bear', ('feralAp',)),
@@ -533,12 +621,13 @@ EQUIP_PATTERNS = [
     (r'Increases healing done by (?:magical )?spells and effects by up to (\d+)', ('heal',)),
     (r'Increases damage done by magical spells and effects by up to (\d+)', ('sp',)),
     (r'Increases your spell damage by up to (\d+)', ('sp',)),
+    (r'\+\s*(\d+) Block Value', ('blockValue',)),
     (r'\+\s*(\d+) Ranged Attack Power', ('rap',)),
     (r'\+\s*(\d+) Attack Power', ('ap',)),
     (r'Increases attack power by (\d+)', ('ap',)),
     (r'Increases ranged attack power by (\d+)', ('rap',)),
-    (r'Restores (\d+) mana per 5 sec', ('mp5',)),
-    (r'Restores (\d+) health per 5 sec', ('hp5',)),
+    (r'Restores \+?(\d+) mana per 5 sec', ('mp5',)),
+    (r'Restores \+?(\d+) health per 5 sec', ('hp5',)),
     (r'Improves your chance to hit with spells by ' + NUM + '%', ('spellHit',)),
     (r'Improves your chance to get a critical strike with spells by ' + NUM + '%', ('spellCrit',)),
     (r'Improves your chance to hit with ranged weapons by ' + NUM + '%', ('hit',)),
@@ -590,12 +679,16 @@ def resolve_reference(ref):
     return changed
 
 
+# Forever writes some stats as green lines without "Equip:".
+GREEN = re.compile(r'(?:Restores \+?\d+ (?:mana|health) per 5 sec\.?|\+\d+ (?:Block Value|Ranged Attack Power|Attack Power))')
+
+
 def parse_tooltip(id_, tip, base):
     item = dict(base)
     item.update(id=id_, name=ascii_text(tip['name']), icon=tip.get('icon', base.get('icon')),
                 quality=tip.get('quality', base.get('quality', 1)))
     raw = tip.get('tooltip', '').replace('\\"', '"')
-    text = html.unescape(re.sub('<[^>]*>', '', re.sub(r'<br\s*/?>|</tr>|</td>', '\n', raw, flags=re.I)))
+    text = html.unescape(re.sub('<[^>]*>', '', re.sub(r'<br\s*/?>|</tr>|</t[dh]>|</?div\b[^>]*>|</?table\b[^>]*>', '\n', raw, flags=re.I)))
     lines = [re.sub(r'\s+', ' ', s).strip() for s in text.splitlines() if s.strip()]
     stats, unresolved = {}, []
     for line in lines:
@@ -603,10 +696,12 @@ def parse_tooltip(id_, tip, base):
             unresolved.append(line)
             continue
         for label, key in STAT_NAMES.items():
-            m = re.fullmatch(r'\+?\s*(\d+) '+label, line)
+            m = re.fullmatch(r'\+?\s*(-?\d+) '+label, line)
             if m:
                 stats[key] = stats.get(key, 0) + int(m[1])
-        if line.startswith('Equip:') and not resolve_equip(line, stats):
+        if GREEN.fullmatch(line):
+            resolve_equip(line, stats)
+        elif line.startswith('Equip:') and not resolve_equip(line, stats):
             unresolved.append(line)
     item['stats'] = stats
     item['complete'] = {'stats': bool(raw), 'restrictions': bool(raw), 'effects': not unresolved and bool(raw)}
@@ -639,6 +734,63 @@ def parse_tooltip(id_, tip, base):
     item['evidence'] = 'forever-tooltip'
     item['sourceIDs'] = base.get('sourceIDs', [])
     return item
+
+
+# ItemSparse's stat types that are plain numbers (percentages use other scales), and the
+# budget column each inventory type draws from.
+CLIENT_STATS = {3: 'agi', 4: 'str', 5: 'int', 6: 'spi', 7: 'sta', 39: 'rap', 43: 'mp5', 46: 'hp5', 48: 'blockValue'}
+PRIMARY = ('agi', 'str', 'int', 'spi', 'sta')
+BUDGET = {1: 0, 5: 0, 7: 0, 17: 0, 20: 0, 3: 1, 6: 1, 8: 1, 10: 1, 12: 1, 2: 2, 9: 2, 11: 2, 14: 2, 16: 2,
+          22: 2, 23: 2, 13: 3, 21: 3, 15: 4, 25: 4, 26: 4}
+
+
+def client_stats(rows, items):
+    """{item: {stat: n}} the client gives an item. ItemSparse stores each stat as a share (1/10000)
+    of a budget set by item level, quality and slot; the budget comes from the stats already known."""
+    def group(row):
+        return row['ItemLevel'], row['OverallQualityID'], BUDGET.get(int(row['InventoryType']), 9)
+
+    def shares(row):
+        out = {}
+        for n in range(10):
+            stat = CLIENT_STATS.get(int(row['StatModifier_bonusStat_%d' % n]))
+            share = float(row['StatPercentEditor_%d' % n])
+            if stat and share:
+                out[stat] = out.get(stat, 0) + share
+        return out
+
+    rows = [r for r in rows if r['ID'] in items]
+    budgets = {}
+    for row in rows:
+        known = items[row['ID']].get('stats', {})
+        low, high = budgets.get(group(row), (0, math.inf))
+        for stat, share in shares(row).items():
+            if stat in PRIMARY and share > 0 and known.get(stat, 0) > 0:
+                a, b = (known[stat] - .5) / share * 1e4, (known[stat] + .5) / share * 1e4
+                if a <= high and b >= low:
+                    low, high = max(a, low), min(b, high)
+        budgets[group(row)] = low, high
+    out = {}
+    for row in rows:
+        low, high = budgets[group(row)]
+        if high == math.inf:
+            continue
+        found = {stat: int(math.copysign(math.floor(abs(share) * (low + high) / 2e4 + .5), share))
+                 for stat, share in shares(row).items()}
+        out[row['ID']] = {stat: n for stat, n in found.items() if n}
+    return out
+
+
+def fill_client_stats(ref, rows):
+    """Add the stats an item's stored tooltip reading left out; never changes one it has."""
+    filled = {}
+    for key, stats in client_stats(rows, ref['items']).items():
+        item = ref['items'][key]
+        for stat, n in stats.items():
+            if item['complete'].get('stats') and stat not in item['stats']:
+                item['stats'][stat] = n
+                filled.setdefault(stat, []).append(int(key))
+    return filled
 
 
 def read_csv(cache, name):
