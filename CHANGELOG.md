@@ -25,6 +25,10 @@
 - **Druid Balance has a new path.** The tree was rebuilt: Starlight Wrath comes first, Vengeance starts at 26 and Moonkin Form is still at 40. Restoration follows the same change.
 - **Key talents sooner.** Feral Cat gets Leader of the Pack at 30, Rend and Tear from 35 and Shifting Power at 40. Subtlety gets Ghostly Strike at 25, Hemorrhage at 30 and Death Mark at 40. Elemental takes Call of Thunder at 30.
 - **Arms takes Spearing Strike at 25.** It now gives you 15 Rage instead of costing any.
+- **Demonology Warlock reordered.** Points go into Demonology from level 10: Soul Link at 30 and Demonic Pact at 40, both 4 levels sooner. The Demonic Pact step now tells you to sacrifice your Imp and keep the +15% Shadow damage with your next demon out.
+- **Survival Hunter takes Lightning Reflexes** (+15% Agility) from 40 to 44, in place of Improved Wing Clip, Deterrence and Counterattack.
+- **Priests take Holy Specialization.** Discipline gets +5% Holy crit from 41 to 45 and Divine Fury by 50. Holy takes two points at 41.
+- **Affliction Warlock gets Siphon Life at 30,** one level sooner, and the Fight macro follows.
 - **Corrected numbers for every class.** Talent and tip text now matches the game for Stormstrike, Maelstrom Weapon, Wrack, Mortal Strike, Enrage, Hemorrhage, Mutilate, Penance, Holy Shock, Riptide and many more.
 - **Potion macro, rebuilt.** With a healthstone and a healing potion in your bags, the first press now uses the stone and the second the potion, instead of both at once. It picks what heals you the most at your level, and leaves battleground and dungeon items alone anywhere else.
 - **Eat & drink, rebuilt.** Food and water are now chosen by what they restore, conjured first. Bandages check your First Aid skill and your level.
@@ -44,7 +48,10 @@
 - **The farm arrow leads to where the mobs stand.** Many spots sat in the middle of a ring of mobs, up to 157 yards from the nearest one. Every spot is now a real spawn, and the loop takes the shortest way round.
 - **Farms for your faction.** Copper, tin and herb loops list your own faction's zones and shared ones, and the arrow never leads into the other faction's land. Mulgore, Tirisfal Glades, Teldrassil and the Barrens are new.
 - **Gathering loops stay on your list.** Ore and herbs your skill covers show in Your level even after you outlevel the zone.
-- **Better farm figures.** Turtle farms include their leather if you skin, and drop chances, levels and nodes an hour were checked against Forever data.
+- **Better farm figures.** All 46 farms were checked drop by drop. Coin and vendor loot are now measured for each farm instead of guessed from the mobs' level, which showed far too much coin on many humanoid farms. Living Essence, worgen cloth and owlbeast hides were wrong, and kills an hour now fit how many mobs a camp has. Some farms show less gold than before.
+- **Every hide counts.** Farms list each leather and scale you can skin there, by how often a corpse gives it. Rare veins and herbs count once your skill can gather them.
+- **The farm arrow stays with you.** It survives a /reload or a short break. After a trip to a vendor, mailbox or trainer it goes back to the farm by itself, and the Find menu has Back to my farm.
+- **The map pin moves on after a /reload.** A pin left on a farm or a vendor could block the pin for your next step.
 - **Finding a farm by name works.** /codex farm way roc now goes to the rocs in Tanaris, not the Blackrock orcs. Zones and drops work too.
 - The 50-60 routes were walked step by step for both factions, and the parts that sent you back and forth were put in a better order. Your quest progress isn't affected.
 - Alliance: less riding in Searing Gorge, Azshara, Winterspring, the Burning Steppes and the Plaguelands. Without a Maraudon run planned, the guide no longer sends you through Desolace on the way to Feralas.
@@ -57,7 +64,12 @@
 - **Tanks keep their shield.** A two-hander is no longer offered as an upgrade while you tank with a shield.
 - **Two-hander or one-hander and shield?** The Codex now counts the best partner in your bags, so the comparison is fair both ways.
 - **Trinkets.** Use effects with a clear average are now part of the score, and a trinket you wear for its effect is never swapped out just because another one has stats.
-- **Hit past the cap** no longer makes an item look better.
+- **Hit past the cap** no longer makes an item look better, hit from your talents counts toward the cap, and giving up hit you were wasting costs nothing.
+- **Feral druids: your weapon matters.** In Forever, Cat and Bear Form hit with your equipped weapon's damage. The Codex now rates weapons that way for both forms.
+- **Stat values checked again** against three independent simulators for the newest build. Healers value Intellect and mana more, and casters aren't told to chase crit and hit at low levels.
+- **"Chance on hit" weapons** use rates measured on Forever for 120+ of them. Bleeds, poisons, stolen life, extra attacks and attack power or Strength procs count now too.
+- **Rogues can take one-handed axes and druids polearms**, as Forever allows.
+- **Shared gear profiles** keep every weapon setting, so a friend's import rates gear exactly like yours.
 - **Item data.** Attack power that only works against beasts, undead or other kinds of enemies no longer counts all the time, and the newest game build's items are in the Loot tab.
 - **Another round of polish on every page.** Arrows are drawn in brass instead of typed, search boxes say what they look for, long pages fade out at their edges instead of being cut, and the Codex's own tips open on a leather card.
 - **Talents.** Each tree has its own engraving at its head, and the lines between talents are inlaid.

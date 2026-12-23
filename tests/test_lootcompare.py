@@ -105,8 +105,8 @@ class LootCompareTests(unittest.TestCase):
 
     def test_feral_weapon_and_set(self):
         self.lua.execute('''
-          local c=ctx(); c.profile.weapon.feral=true
-          local i=item(9,100); i.damage=10000
+          local c=ctx()
+          local i=item(9,100)
           assert(L.compare(i,c).verdict=="sidegrade")
           i.restrictions.set=1
           local r=L.compare(i,c)
@@ -264,14 +264,55 @@ class LootCompareTests(unittest.TestCase):
           assert(r.verdict=="upgrade" and r.confidence=="complete" and r.replacedSlots[1]==14,"the empty slot takes it")
         ''')
 
+    def test_chance_on_hit_reads_the_damage(self):
+        self.lua.execute('''
+          local function one(text,id) return L.effectParts({"Chance on hit: "..text},id or 1) end
+          local function dps(text,want) local r=one(text); local n=(r.procDps or 0)*60/1.9
+            assert(math.abs(n-want)<0.01,text.." -> "..n.." not "..want) end
+          dps("Wounds the target for 75 damage.",75)
+          dps("Blasts a target for 90 to 110 Fire damage.",100)
+          dps("Delivers a fatal wound for 100 to 200 Physical damage. Deals 75% increased damage to targets below 25% health.",150)
+          dps("Wounds the target causing them to bleed for 70 damage over 7 sec.",70)
+          dps("Poisons target for 10 Nature damage every 2 sec for 20 sec.",100)
+          dps("Hurls a fiery ball that causes 80 Fire damage and an additional 18 damage over 6 sec.",98)
+          dps("Inflict 42 Fire and 14 Frost damage, slow the target by 50% for 5 sec.",56)
+          dps("Steals 56 life from target enemy.",56)
+          dps("Heals wielder of 42 damage.",0)
+          dps("Shields the wielder from physical damage, absorbing 83 to 128 damage. Lasts 20 sec.",0)
+          local ap=one("Increases attack power by 84 for 10 sec.").stats.ap
+          assert(ap and ap>20 and ap<27,"a buff counts the time it's up")
+          assert(not one("Reduces target enemy's attack power by 84 for 30 sec.").stats.ap)
+          assert(L.PROC_RATE[19019]==6,"measured rates by item")
+          assert(one("Blasts a target for 60 Frost damage.",19019).procDps==6)
+          local c=ctx(); local w=item(9,10,"INVTYPE_WEAPONMAINHAND"); w.classID=2;w.subclassID=7;w.damage=40;w.speed=2
+          c.profile.weapon={melee=10}
+          local base=L.score(w,c.profile).value
+          w.warnings={"Chance on hit: Grants an extra attack on your next swing."}
+          local up=L.score(w,c.profile).value-base; assert(up>5 and up<30,"extra attacks: "..up)
+          c.profile.weapon={melee=0}
+          w.warnings={"Chance on hit: Wounds the target for 75 damage."}; base=L.score(w,c.profile).value
+          w.warnings={}; assert(L.score(w,c.profile).value==base,"a caster never swings it")
+        ''')
+
     def test_hit_past_the_cap(self):
         self.lua.execute('''
           L.slotOrder={5,11,12,16,17}
           local c=ctx(); c.profile.weights={str=1,hit=10}; c.snapshot.slots[5].stats.hit=8
           local ring=item(60,60,"INVTYPE_FINGER"); ring.stats.hit=2
-          local r=L.compare(ring,c); assert(math.abs(r.delta-18)<1e-6,"past 8% a melee keeps 40%: "..r.delta)
-          c.profile.weights={str=1,hit=10,sp=1}; r=L.compare(ring,c); assert(math.abs(r.delta-30)<1e-6,"a caster's cap is 16%")
+          local r=L.compare(ring,c); assert(math.abs(r.delta-10)<1e-6,"past 8% hit is worth nothing: "..r.delta)
+          local both=item(61,60,"INVTYPE_FINGER"); both.stats.hit=2; both.stats.spellHit=2
+          local r2=L.compare(both,c); assert(math.abs(r2.delta-r.delta)<1e-6,"one Hit listed twice counts once: "..r2.delta)
+          c.profile.weights={str=1,hit=10,sp=1}; r=L.compare(ring,c); assert(math.abs(r.delta-30)<1e-6,"a caster's cap is 17%")
+          c.profile.hitTalent=6; c.snapshot.slots[5].stats.hit=10
+          r=L.compare(ring,c); assert(math.abs(r.delta-20)<1e-6,"talents fill 6 of the 17: "..r.delta)
+          c.profile.hitTalent=nil; c.snapshot.slots[5].stats.hit=8
           c.level=50; r=L.compare(ring,c); assert(math.abs(r.delta-10)<1e-6,"below 60 the cap is 6%: "..r.delta)
+          -- Giving up hit you were wasting costs nothing.
+          c.level=60; c.profile.weights={str=1,hit=10}; c.snapshot.slots[5].stats.hit=8
+          local worn=item(62,20,"INVTYPE_FINGER"); worn.stats.hit=2
+          c.snapshot.slots[11]=worn; c.snapshot.slots[12]=worn
+          local plain=item(63,30,"INVTYPE_FINGER"); r=L.compare(plain,c)
+          assert(r.verdict=="upgrade" and math.abs(r.delta-10)<1e-6,"wasted hit isn't missed: "..r.delta)
         ''')
 
 if __name__=='__main__':
