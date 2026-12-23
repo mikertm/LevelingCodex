@@ -711,6 +711,18 @@ for l = 1, 24 do
   j.points = (j.points or 0) + 60
 end
 j.walked, j.deaths = 96000, 7
+j.trials = { run = 143, best = 261, stand = 6, giant = 5, giantName = "Mor'Ladim", stride = 5, sitting = 17000, walk = 380, returns = 3, books = 7 }
+j.shores = { [0] = now - 40 * 86400, [1] = now - 9 * 86400, last = 0, n = 6 }
+j.library = { ["The Old Hatreds"] = { t = now - 86400, l = 23, z = "Westfall" }, ["Ode to the Grey Coast"] = { t = now - 5 * 86400, l = 20, z = "Darkshore" },
+  ["A Miner's Letter Home"] = { t = now - 9 * 86400, l = 18, z = "Loch Modan" }, ["On the Keeping of Bees"] = { t = now - 12 * 86400, l = 16, z = "Elwynn Forest" } }
+if J.bestiary then
+  local hist = J.add; J.add = function() end
+  for name, n in pairs({ ["Defias Pillager"] = 74, ["Defias Trapper"] = 51, ["Defias Looter"] = 38, ["Defias Highwayman"] = 22, ["Venture Co. Laborer"] = 9, ["Young Wolf"] = 41,
+    ["Coyote Packleader"] = 26, ["Goretusk Boar"] = 33, ["Murloc Coastrunner"] = 47, ["Murloc Tidehunter"] = 12, ["Kobold Vermin"] = 36, ["Kobold Tunneler"] = 21,
+    ["Riverpaw Gnoll"] = 29, ["Skeletal Warrior"] = 44, ["Rotting Zombie"] = 18, ["Black Widow Hatchling"] = 23, ["Harvest Golem"] = 31, ["Fleshripper Vulture"] = 14,
+    ["Black Bear Patriarch"] = 8, ["Splinter Fist Ogre"] = 6 }) do for _ = 1, n do J.bestiary.killed(name) end end
+  J.add = hist
+end
 j.pals = { Annika = { seconds = 21600, class = "PRIEST", first = now - 12 * 86400, level = 24 }, Borin = { seconds = 9200, class = "HUNTER", first = now - 8 * 86400, level = 23 },
   Thessaly = { seconds = 5400, class = "MAGE", first = now - 5 * 86400, level = 25 }, Garrick = { seconds = 1900, class = "ROGUE", first = now - 2 * 86400, level = 22 } }
 j.fellows = {}
@@ -810,6 +822,9 @@ PAGES = {  # name -> the Lua that opens it; every page of the window
     "journey": 'SHOT.tab("journey") SHOT.click("Overview")', "journey-story": 'SHOT.tab("journey") SHOT.click("Story")',
     "journey-contents": 'SHOT.tab("journey") SHOT.click("Story") SHOT.click("Contents")',
     "journey-early": 'SHOT.tab("journey") SHOT.click("Story") MOCK.ns.journey.openChapter(12) MOCK.advance(1)',
+    "journey-prologue": 'SHOT.tab("journey") SHOT.click("Story") MOCK.ns.journey.openChapter(0.5) MOCK.advance(1)',
+    "journey-interlude": 'SHOT.tab("journey") SHOT.click("Story") MOCK.ns.journey.openChapter(19.5) MOCK.advance(1)',
+    "journey-bestiary": 'SHOT.tab("journey") SHOT.click("Bestiary")',
     "journey-map": 'SHOT.tab("journey") SHOT.click("Map")', "journey-log": 'SHOT.tab("journey") SHOT.click("Quest Log")',
     "journey-trophies": 'SHOT.tab("journey") SHOT.click("Trophies")', "journey-companions": 'SHOT.tab("journey") SHOT.click("Companions")',
     "journey-arms": 'SHOT.tab("journey") SHOT.click("Arms")', "journey-then": 'SHOT.tab("journey") SHOT.click("Then and Now")',
@@ -870,6 +885,7 @@ def main():
     ap.add_argument("--theme")
     ap.add_argument("--cls", default="WARRIOR")
     ap.add_argument("--scale", type=float, default=1.5)
+    ap.add_argument("--tall", type=int, metavar="PIXELS", help="a screen this tall, to see a long page whole")
     ap.add_argument("--icons", help="a folder of PNGs to stand in for spell icons")
     ap.add_argument("--font", action="append", default=[], metavar="GAME.TTF=FILE", help="a better stand-in for a game font")
     a = ap.parse_args()
@@ -880,6 +896,8 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     ah = any(n in AH_PAGES for n in a.names)
     lua, shot = make(a.cls, a.theme, AUCTION if ah else "", steps=["skills:BS;87;150,MI;140;225:professions", "login"])
+    if a.tall:
+        lua.execute(("UIParent:SetSize(1920, %d) UIParent._top = %d MOCK.screenHeight = %d LevelingCodexDB.windowHeight = %d" % (a.tall, a.tall, a.tall, a.tall)).encode())
     for name in a.names or list(PAGES) + ["step-window"]:
         print(name)
         if name in AH_PAGES or name in CARDS:

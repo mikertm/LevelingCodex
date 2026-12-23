@@ -19503,7 +19503,7 @@ function S.journeyLore()
     check(questText(win(), t), "the book's Overview spread has " .. t)
   end
   click(win(), "Story")
-  check(questText(win(), "- 4 -") and questText(win(), "WHAT HAPPENED"), "the Story opens on your chapter, with its page numbers")
+  check(questText(win(), "- 6 -") and questText(win(), "WHAT HAPPENED"), "the Story opens on your chapter, with its page numbers")
   click(win(), "Contents")
   check(questText(win(), "THE STORY SO FAR") and questText(win(), "THE NARRATOR"), "the contents open with the preface and the narrator")
   check(J.lore.preface(j, { className = "Warrior", race = "Human", totals = {} }):find("Tester", 1, true), "the preface names you")
@@ -22727,6 +22727,199 @@ function S.journeyMirth()
     local today = J.deeds.today()
     check(not today:find("%%"), style .. " tells the day")
   end
+end
+
+-- The storybook: prologue, interludes, pictures and captions (JourneyTome.lua).
+function S.journeyTome()
+  MOCK.mapInfo = STATS_MAPS
+  S.login()
+  local J = MOCK.ns.journey
+  local j = LevelingCodexCharDB.journey
+  local To = J.tome
+  local function clean(s) return type(s) == "string" and s ~= "" and not s:find("[\128-\255]") and not s:find("%%") and not s:find("  ", 1, true) end
+  local t0 = j.events[1] and j.events[1].t or 1700000000
+  for l = 2, 21 do
+    table.insert(j.events, { t = t0 + l * 3600, k = "level", l = l, m = 1429, s = "Reached level " .. l })
+    table.insert(j.events, { t = t0 + l * 3600 + 60, k = l % 3 == 0 and "boss" or l % 3 == 1 and "fish" or "death", l = l, m = 1429, s = "Moment of " .. l, who = "Hogger" })
+  end
+  MOCK.level = 21
+  -- every picture has words in every voice, and every kind that names a picture names a real one
+  for kind, scene in pairs(To.SCENE) do check(MOCK.ns.art.PLATES == nil or MOCK.ns.art.PLATES[scene], kind .. " has a real picture: " .. scene) end
+  for _, voice in ipairs(J.voice.STYLES) do
+    j.voice = voice
+    for scene in pairs(To.CAPTIONS) do
+      check(clean(To.caption(scene, { k = "boss", who = "Hogger", s = "x", l = 5, m = 1429 }, 5)), voice .. " caption for " .. scene)
+      check(clean(To.caption(scene, nil, 7)), voice .. " caption without a name for " .. scene)
+    end
+    for _, r in ipairs({ "Human", "Dwarf", "NightElf", "Gnome", "Orc", "Troll", "Tauren", "Scourge", "Skyborne" }) do
+      local was = UnitRace
+      rawset(_G, "UnitRace", function() return r, r end)
+      check(clean((To.prologue())), voice .. " prologue for " .. r)
+      rawset(_G, "UnitRace", was)
+    end
+  end
+  slash("")
+  click(win(), "Journey")
+  click(win(), "Story")
+  check(questText(win(), "CHAPTER " .. J.roman(21)), "the Story opens on the latest chapter")
+  -- turning back from 21 passes 20 and then the interlude before it or after it, down to the prologue
+  local inter, steps = 0, 0
+  while steps < 40 do
+    local back = findButton(win(), function(l) return l == "< Previous chapter" end)
+    if not back or not back:IsEnabled() then break end
+    if questText(win(), "PROLOGUE") then break end
+    back:Click()
+    steps = steps + 1
+    if questText(win(), "THE MOMENTS THAT MADE PART") then inter = inter + 1 end
+    check(not J.pageError, "a page of the story draws: " .. tostring(J.pageError))
+  end
+  check(inter == 2, "two interludes stand between three parts (" .. inter .. ")")
+  check(questText(win(), "PROLOGUE"), "the book begins with a prologue")
+  click(win(), "Contents")
+  check(questText(win(), "CONTENTS"), "the contents draw with their parts")
+end
+
+-- Tests of the road (JourneyTrials.lua).
+function S.journeyTrials()
+  MOCK.mapInfo = STATS_MAPS
+  MOCK.level = 20
+  S.login()
+  local J = MOCK.ns.journey
+  MOCK.advance(5)
+  if MOCK.minimal then return end
+  local j = LevelingCodexCharDB.journey
+  local Tr = J.trials
+  local function clean(s) return type(s) == "string" and s ~= "" and not s:find("[\128-\255]") and not s:find("%%") and not s:find("  ", 1, true) end
+  local function count(kind)
+    local n = 0
+    for _, e in ipairs(j.events) do if e.k == kind then n = n + 1; check(clean(e.s), kind .. " reads well: " .. tostring(e.s)) end end
+    return n
+  end
+  local function kill(name) MOCK.event("CHAT_MSG_COMBAT_XP_GAIN", name .. " dies, you gain 40 experience.") end
+  -- books: once each, three moments a day, never a player's letter
+  for _, title in ipairs({ "The Old Hatreds", "The Old Hatreds", "Ode to Bees", "A Miner's Lament", "On Rope" }) do
+    MOCK.book = { title = title }
+    MOCK.event("ITEM_TEXT_READY")
+  end
+  MOCK.book = { title = "Dear friend", by = "Annabel" }
+  MOCK.event("ITEM_TEXT_READY")
+  check(count("reading") == 3 and j.library["On Rope"] and not j.library["Dear friend"], "books are read once, letters are private (" .. count("reading") .. ")")
+  -- a stand of five, one of them far above you
+  MOCK.combat = true
+  MOCK.event("PLAYER_REGEN_DISABLED")
+  MOCK.target = { name = "Hogger", hostile = true, level = 26, creature = "Humanoid" }
+  MOCK.event("PLAYER_TARGET_CHANGED")
+  for _ = 1, 4 do kill("Riverpaw Runt") end
+  kill("Hogger")
+  MOCK.combat, MOCK.target = false, nil
+  MOCK.event("PLAYER_REGEN_ENABLED")
+  MOCK.advance(1)
+  check(count("giant") == 1 and journeyHas("giant").who == "Hogger" and journeyHas("giant").n == 6, "a foe six levels up is a giant")
+  check(count("stand") == 1 and journeyHas("stand").n == 5, "five in one fight is a stand")
+  for _ = 1, 95 do kill("Riverpaw Runt") end
+  check(count("unbroken") == 1 and j.trials.run == 100, "a hundred foes without a fall")
+  -- a fall ends the run; a long walk back is told
+  MOCK.event("PLAYER_DEAD")
+  check(j.trials.run == 0 and j.trials.best == 100, "a fall ends the run")
+  MOCK.ghost = true
+  MOCK.event("PLAYER_ALIVE")
+  MOCK.advance(300)
+  MOCK.ghost = false
+  MOCK.event("PLAYER_UNGHOST")
+  check(count("ghostwalk") == 1, "a five minute walk as a ghost is told")
+  -- lands and shores
+  local here = J.here
+  local map, land = 1429, "Elwynn Forest"
+  J.here = function() return map, land, map end
+  Tr.lookRound()
+  check(count("crossing") == 0 and count("homecoming") == 0, "the shore and land you are on are no news")
+  map, land = 1411, "Durotar"
+  Tr.lookRound()
+  check(count("crossing") == 1, "a first step on another continent is told")
+  MOCK.level = 34
+  map, land = 1429, "Elwynn Forest"
+  Tr.lookRound()
+  check(count("crossing") == 1 and count("homecoming") == 1 and journeyHas("homecoming").n == 14, "an old land after fourteen levels is a homecoming")
+  Tr.lookRound()
+  check(count("homecoming") == 1, "and it is told once")
+  J.here = here
+  -- three levels in a day, a long sitting
+  for _ = 1, 3 do MOCK.level = MOCK.level + 1; MOCK.event("PLAYER_LEVEL_UP", MOCK.level) end
+  check(count("stride") == 1 and journeyHas("stride").n == 3, "three levels in a day is a stride")
+  j.trials.sitAt, j.trials.sitSeen = time() - 4 * 3600 - 5, time()
+  Tr.watch()
+  check(count("vigil") == 1, "four hours at one sitting is a vigil")
+  j.trials.sitSeen = time() - 700
+  Tr.watch()
+  check(count("vigil") == 1 and time() - j.trials.sitAt < 5, "a break of over ten minutes starts a new sitting")
+  -- each kind's every line, with every value it is given
+  local vars = { zone = "Westfall", title = "X", n = "five", N = "Five", who = "the ogre", Who = "The ogre", gap = "six", levels = "ten", time = "an hour", Time = "An hour",
+    hours = "four", Hours = "Four", nth = "third" }
+  for kind, lines in pairs(Tr.LINES) do for _, l in ipairs(lines) do check(clean(J.fill(l, vars)), kind .. ": " .. l) end end
+  -- a chapter tells them, and the Trophies page has both cards
+  local sum = {}
+  for _, voice in ipairs(J.voice.STYLES) do j.voice = voice; sum[#sum + 1] = J.voice.chapterProse(20, j.events, nil, false) end
+  for _, p in ipairs(sum) do check(clean(p), "the chapter's prose is clean: " .. tostring(p)) end
+  slash("")
+  click(win(), "Journey")
+  click(win(), "Trophies")
+  check(questText(win(), "TRIALS OF THE ROAD") and questText(win(), "THE LIBRARY") and questText(win(), "Ode to Bees"), "the trophies keep the trials and the library")
+  slash("debug")
+end
+
+-- The bestiary (JourneyBestiary.lua).
+function S.journeyBestiary()
+  MOCK.mapInfo = STATS_MAPS
+  S.login()
+  local J = MOCK.ns.journey
+  local Be = J.bestiary
+  local j = LevelingCodexCharDB.journey
+  local function clean(s) return type(s) == "string" and s ~= "" and not s:find("[\128-\255]") and not s:find("%%") and not s:find("  ", 1, true) end
+  for name, want in pairs({ ["Murloc Forager"] = "murloc", ["Kobold Vermin"] = "kobold", ["Owlbeast"] = "bird", ["Young Wolf"] = "beast", ["Harvest Golem"] = "mechanical",
+    ["Splinter Fist Ogre"] = "giant", ["Rotting Zombie"] = "undead", ["Defias Thug"] = "humanoid", ["Bowler"] = false, ["Green Sludge"] = false }) do
+    check((Be.kindOf(name) or false) == want, name .. " is " .. tostring(want) .. ", got " .. tostring(Be.kindOf(name)))
+  end
+  check(Be.kindOf("Green Hills Stalker", "Beast", "Cat") == "beast" and Be.kindOf("Old Greypaw", "Beast", "Bear") == "bear", "the game's type and family decide")
+  check(Be.kindOf("Boulderfist Ogre", "Humanoid") == "giant" and Be.kindOf("Murloc Raider", "Humanoid") == "murloc", "a kind with a page of its own wins over the type")
+  check(Be.kindOf("Secret", MOCK.SECRET, MOCK.SECRET) == nil, "a hidden type is no type")
+  slash("")
+  click(win(), "Journey")
+  click(win(), "Bestiary")
+  check(questText(win(), "THE PAGES ARE EMPTY") and questText(win(), "0 of 16 kinds met"), "an empty bestiary says so")
+  if not MOCK.minimal then
+    MOCK.target = { name = "Weird Thing", hostile = true, level = 9, creature = "Demon" }
+    MOCK.event("PLAYER_TARGET_CHANGED")
+    MOCK.target = nil
+    MOCK.event("CHAT_MSG_COMBAT_XP_GAIN", "Weird Thing dies, you gain 40 experience.")
+    local r = j.bestiary.kinds.demon
+    check(r and r.n == 1 and r.big == "Weird Thing" and r.bigL == 9, "the target's type files the kill")
+  else
+    Be.killed("Lesser Felguard")
+  end
+  check(journeyHas("beast") and clean(journeyHas("beast").s), "a first kind is a moment")
+  for _ = 1, 100 do Be.killed("Murloc Forager") end
+  local n = 0
+  for _, e in ipairs(j.events) do if e.k == "beast" then n = n + 1; check(clean(e.s), e.s) end end
+  check(n == 3, "a first murloc and the hundredth are moments (" .. n .. ")")
+  for i = 1, 60 do Be.killed("Kobold Number " .. i) end
+  local names = 0
+  for _ in pairs(j.bestiary.kinds.kobold.names) do names = names + 1 end
+  check(names <= Be.NAMES_KEPT and j.bestiary.kinds.kobold.n == 60, "names are capped, the count is not")
+  local vars = { zone = "Westfall", who = "the wolf", Who = "The wolf", many = "wolves", n = "5", N = "5", nth = "5th" }
+  for _, k in ipairs(Be.ORDER) do
+    local K = Be.KINDS[k]
+    check(K and #K.first >= 3, k .. " has its first lines")
+    for _, l in ipairs(K.first) do check(clean(J.fill(l, vars)), l) end
+    for _, voice in ipairs(J.voice.STYLES) do check(#K.lore[voice] == 2 and clean(K.lore[voice][1]) and clean(K.lore[voice][2]), k .. " lore, " .. voice) end
+  end
+  click(win(), "Overview")
+  click(win(), "Bestiary")
+  check(questText(win(), "MURLOCS") and questText(win(), "3 of 16 kinds met"), "the most beaten kind's page is open")
+  findButton(win(), function(l) return l == "Beast demon" end):Click()
+  check(questText(win(), "DEMONS"), "a click opens a kind's page")
+  local ghost = findButton(win(), function(l) return l == "Beast ooze" end)
+  if ghost then ghost:Click() end
+  check(questText(win(), "DEMONS") and not J.pageError, "an unmet kind stays shut")
 end
 
 -- The Journey's summaries and the new moments (JourneyChronicle.lua, JourneyMoments.lua): Today's entry,

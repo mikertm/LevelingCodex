@@ -577,11 +577,38 @@ local function chapterMap(j, l, events)
   return best
 end
 
--- A paragraph opened by a large initial (the rest hangs beside it); returns its height.
+-- A paragraph opened by a large initial; returns its height. With the storybook's letters
+-- (tools/uitales.py) the initial is an illuminated square three lines tall, and the words run on under it.
+local INITIAL_LINES = 3
 local function initialed(U, C, text, x, y, w, kind, color)
   text = Q.plain(text or "")
   local first, rest = text:match("^(%a)(.+)$")
   if not first then return U.T(text, x, y, w, kind or "body", color or C.ink) end
+  kind, color = kind or "body", color or C.ink
+  if C.book and #rest > 60 then
+    -- how tall three lines are, then as many words as fit in them beside the letter
+    local _, fs = U.T("A", x, y, w, kind, color)
+    local one = fs:GetStringHeight()
+    fs:SetText("A\nA\nA")
+    local size = math.floor(math.max(one * INITIAL_LINES, fs:GetStringHeight())) + 2
+    local g = C.gold
+    if one > 0 and Book.cell(U, "letters", first:upper(), x, y, size, size, { g[1], g[2], g[3], 1 }) then
+      fs:Hide()
+      local _, side = U.T("", x + size + 7, y, w - size - 7, kind, color)
+      local words, ends = {}, {}
+      for a, b in rest:gmatch("()%S+()") do words[#words + 1] = a; ends[#ends + 1] = b - 1 end
+      local lo, hi = 1, #words
+      while lo < hi do
+        local m = math.ceil((lo + hi) / 2)
+        side:SetText(rest:sub(1, ends[m]))
+        if side:GetStringHeight() <= size then lo = m else hi = m - 1 end
+      end
+      side:SetText(rest:sub(1, ends[lo]))
+      if lo == #words then return size + 4 end
+      return size + 2 + U.T(rest:sub(words[lo + 1]), x, y + size + 2, w, kind, color)
+    end
+    fs:SetText("")
+  end
   local ch, fs = U.T(first, x, y - 3, 34, "title", C.gold)
   local cw = math.max(14, math.min(30, tonumber(fs and fs.GetStringWidth and fs:GetStringWidth()) or 18))
   local h = U.T(rest, x + cw + 3, y + 1, w - cw - 3, kind or "body", color or C.ink)
@@ -1035,6 +1062,10 @@ local function overviewPage(V, y)
     ry = ry + 80
   end
   ry = ry + 8
+  if l and J.tome then
+    local scene, e = J.tome.sceneOf(byLevel[l], byLevel[chapters[2]])
+    ry = ry + J.tome.picture(R, scene, e, l, ry, 300)
+  end
   R.U.btn("Read the story", 0, ry, 150, function() storyLevel, storyLeaf = l, 1; openPage(P_STORY, R.U) end, false,
     "Turn to your chapter; every level of your story is its own page.")
   if #chapters > 1 then R.U.T(plural(#chapters, "chapter") .. " so far", 160, ry + 6, R.W - 160, "small", R.C.dim) end
@@ -1320,6 +1351,13 @@ local function allChapters(j)
   table.sort(list)
   return list -- oldest first
 end
+-- The Story's pages in order: the chapters, with the prologue and the interludes between the parts of the
+-- book (JourneyTome.lua: keys half a level before the part they open).
+local function allEntries(j)
+  local chapters = allChapters(j)
+  return J.tome and J.tome.entries(chapters) or chapters, chapters
+end
+local function isEntry(l) return J.tome and J.tome.isEntry(l) or false end
 local function chapterIndex(list, l)
   for i, v in ipairs(list) do if v == l then return i end end
 end
@@ -1347,7 +1385,9 @@ local function turnTo(U, l)
   U.refreshTop()
 end
 
-local function chapterLabel(l) return "Chapter " .. roman(l) end
+local function chapterLabel(l) return isEntry(l) and J.tome.entryName(l) or ("Chapter " .. roman(l)) end
+-- "Chapter IV, level 4", "Part II"
+local function turnTip(l) return chapterLabel(l) .. (isEntry(l) and "" or (", level " .. l)) .. "." end
 
 -- The top of the Story: the filters, then the turning bar (Contents, back, where you are, on).
 local function storyFilters(V, y)
@@ -1371,7 +1411,7 @@ local function storyFilters(V, y)
   else
     y = y + U.segments(EDGE, y, V.W - 2 * EDGE, FILTERS, filter, function(i) filter = i; U.refresh() end, FILTER_TIPS) + 6
   end
-  local list = allChapters(V.j)
+  local list, chapters = allEntries(V.j)
   local at = storyAt(list)
   local i = at ~= CONTENTS and chapterIndex(list, at) or 0
   local prev = i > 1 and list[i - 1] or (i == 1 and CONTENTS) or nil
@@ -1379,13 +1419,14 @@ local function storyFilters(V, y)
   local x = EDGE
   U.btn("Contents", x, y, 96, function() turnTo(U, CONTENTS) end, at == CONTENTS, "The preface and every chapter of your story.")
   U.btn("< Previous chapter", x + 104, y, 150, function() if prev then turnTo(U, prev) end end, false,
-    prev and (prev == CONTENTS and "Back to the contents." or ("Turn back to " .. chapterLabel(prev) .. ", level " .. prev .. "."))
+    prev and (prev == CONTENTS and "Back to the contents." or ("Turn back to " .. turnTip(prev)))
     or "This is the first page.")
-  local mid = at == CONTENTS and "THE CONTENTS" or ("CHAPTER " .. roman(at) .. "  -  " .. i .. " OF " .. #list
+  local mid = at == CONTENTS and "THE CONTENTS" or isEntry(at) and chapterLabel(at):upper()
+    or ("CHAPTER " .. roman(at) .. "  -  " .. (chapterIndex(chapters, at) or 1) .. " OF " .. #chapters
     .. (storyLeaf > 1 and ("  -  PAGE " .. storyLeaf) or ""))
   U.T(mid, x + 262, y + 6, V.W - 2 * EDGE - 524, "label", V.C.gold, "CENTER")
   U.btn("Next chapter >", V.W - EDGE - 254, y, 150, function() if nxt then turnTo(U, nxt) end end, false,
-    nxt and ("Turn to " .. chapterLabel(nxt) .. ", level " .. nxt .. ".") or "The page after this one is still blank.")
+    nxt and ("Turn to " .. turnTip(nxt)) or "The page after this one is still blank.")
   U.btn("Latest", V.W - EDGE - 96, y, 96, function() turnTo(U, list[#list] or CONTENTS) end, at == list[#list],
     "Your chapter: the one being written now.")
   return y + 32
@@ -1543,14 +1584,17 @@ local function highlights(list, n)
     return (tonumber(a.e.t) or 0) > (tonumber(b.e.t) or 0)
   end)
   local out = {}
-  for i = 1, math.min(n, #pick) do out[i] = pick[i].e end
+  local told = {} -- the same line twice (a boss beaten on two visits) is one highlight
+  for _, p in ipairs(pick) do
+    if #out < n and not told[p.e.s] then told[p.e.s] = true; out[#out + 1] = p.e end
+  end
   return out
 end
-local function highlightCards(CV, list, y)
+local function highlightCards(CV, list, y, title, n)
   local U, C, W = CV.U, CV.C, CV.W
-  local best = highlights(list, 3)
+  local best = highlights(list, n or 3)
   if #best == 0 then return y end
-  y = y + U.sectionTitle("HIGHLIGHTS", y)
+  y = y + U.sectionTitle(title or "HIGHLIGHTS", y)
   for _, e in ipairs(best) do
     local top = y
     momentIcon(U, e, 10, y + 8, 32)
@@ -1570,7 +1614,7 @@ local function highlightCards(CV, list, y)
 end
 
 -- One chapter across the spread.
-local function chapterSpread(V, y, l, events, leaf)
+local function chapterSpread(V, y, l, events, before)
   local L, R, j, lvl = V.L, V.R, V.j, V.lvl
   local LU, LC = L.U, L.C
   local list, opening = {}, nil
@@ -1615,7 +1659,8 @@ local function chapterSpread(V, y, l, events, leaf)
   end
   ly = ly + LU.T("Level " .. l .. (best and ("  -  " .. best) or ""), 0, ly, L.W, "head", LC.ink, "CENTER") + 8
   if days then ly = ly + LU.T(days, 0, ly, L.W, "small", LC.inkSoft, "CENTER") + 2 end
-  ly = ly + ornament(LU, LC, 0, ly + 2, L.W) + 10
+  local bh = J.tome and J.tome.border(LU, LC, best, ly + 4, L.W) or 0
+  ly = ly + (bh > 0 and bh + 14 or ornament(LU, LC, 0, ly + 2, L.W) + 10)
   if best then
     local reached
     for _, z in pairs(j.zones) do
@@ -1629,6 +1674,11 @@ local function chapterSpread(V, y, l, events, leaf)
   end
   local prose = J.lore and J.lore.chapterProse and J.lore.chapterProse(l, events, rec, l == lvl)
   if prose and prose ~= "" then ly = ly + initialed(LU, LC, prose, 0, ly, L.W, "body", LC.ink) + 12 end
+  -- the chapter's woodcut: the weightiest thing that happened, captioned by the narrator
+  if J.tome then
+    local scene, e = J.tome.sceneOf(events, before)
+    ly = ly + J.tome.picture(L, scene, e, l, ly)
+  end
   if rec then
     local function cell(n, one, many)
       n = tonumber(n) or 0
@@ -1682,7 +1732,14 @@ local function chapterSpread(V, y, l, events, leaf)
         R.C.inkSoft, "CENTER") + 8
     end
   end
-  ly = highlightCards(L, list, ly + 6)
+  -- the shorter sheet takes the highlights, then a second picture if there is still a blank half page
+  if ry < ly then ry = highlightCards(R, list, ry + 6) else ly = highlightCards(L, list, ly + 6) end
+  local other = J.tome and select(3, J.tome.sceneOf(events, before))
+  if other then
+    local room = math.floor(L.W / 2) + 40
+    if ly - ry > room then ry = ry + J.tome.picture(R, other.scene, other.e, l + 0.25, ry + 6) + 6
+    elseif ry - ly > room then ly = ly + J.tome.picture(L, other.scene, other.e, l + 0.25, ly + 6) + 6 end
+  end
   return ly, ry
 end
 
@@ -1726,7 +1783,17 @@ end
 -- The contents: the preface on the left, every chapter listed on both sheets.
 local function contentsSpread(V, y, list, byLevel)
   local L, R, j = V.L, V.R, V.j
-  local ly = y + L.U.sectionTitle("THE STORY SO FAR", y)
+  local ly = y
+  -- the frontispiece: your calling's arms over your name
+  local _, class = try(UnitClass, "player")
+  if J.tome and class and J.tome.crest(L.U, L.C, class, math.floor((L.W - 156) / 2), ly - 4, 156) then
+    ly = ly + 152
+    ly = ly + L.U.T("The Tale of " .. V.name, 0, ly, L.W, "title", L.C.gold, "CENTER") + 4
+    local epithet = J.voice and J.voice.epithet and J.voice.epithet(j)
+    if type(epithet) == "string" and epithet ~= "" then ly = ly + L.U.T(epithet, 0, ly, L.W, "body", L.C.inkSoft, "CENTER") + 4 end
+    ly = ly + J.tome.border(L.U, L.C, nil, ly + 2, L.W, "laurel") + 14
+  end
+  ly = ly + L.U.sectionTitle("THE STORY SO FAR", ly)
   local lines = J.lore and J.lore.preface and J.lore.preface(j, V) or nil
   if lines then ly = ly + initialed(L.U, L.C, lines, 0, ly, L.W, "body", L.C.ink) + 16 end
   ly = narratorCard(L, ly)
@@ -1740,26 +1807,60 @@ local function contentsSpread(V, y, list, byLevel)
     return ly, y
   end
   local ry = y + R.U.sectionTitle("CONTENTS", y, plural(#list, "chapter") .. " written")
-  -- the list runs down the right sheet, then carries on under the preface
-  local rowH = 24
-  local room = math.max(8, math.floor((ly - ry) / rowH) + 12)
+  -- the list runs down the right sheet, then carries on under the preface; each part of the book opens
+  -- with its emblem and name, each chapter shows its title and a thumbnail of its picture
+  local tome = J.tome
+  local ROW, HEAD = 36, 46
+  local total, lastPart = 0, nil
+  for _, l in ipairs(list) do
+    local p = tome and tome.partOf(l)
+    if p ~= lastPart then lastPart = p; total = total + HEAD end
+    total = total + ROW
+  end
+  local rightEnd = ry + math.max(ROW * 8, math.ceil((total + math.max(0, ly - ry)) / 2))
+  lastPart = nil
+  local spilled = false -- the list has run on to the left sheet
   for n, l in ipairs(list) do
-    local CV = n <= room and R or L
+    local CV = ry < rightEnd and R or L
+    local U, C = CV.U, CV.C
+    if CV == L and not spilled then
+      spilled = true
+      ly = ly + 6 + U.sectionTitle("CONTENTS, CONTINUED", ly + 6)
+    end
     local cy = CV == R and ry or ly
     local events = byLevel[l] or {}
+    local band = J.bandColor(l)
+    local p = tome and tome.partOf(l)
+    if p and p ~= lastPart then
+      lastPart = p
+      local x = 0
+      if tome.crest(U, C, tome.EMBLEM[p], 0, cy, 40) then x = 48 end
+      U.T(tome.partTitle(p), x, cy + 3, CV.W - x, "head", C.gold)
+      U.T("Part " .. roman(p) .. "  -  levels " .. J.BANDS[p][1] .. " to " .. J.BANDS[p][2], x, cy + 23, CV.W - x, "small", C.inkSoft)
+      U.rect(x, cy + 40, CV.W - x, 1, { band[1], band[2], band[3], 0.6 }, "border", 3)
+      local key = n == 1 and 0.5 or J.BANDS[p][1] - 0.5
+      U.hit(0, cy, CV.W, HEAD - 4, chapterLabel(key), n == 1 and "Click to read the prologue."
+        or "Click to read the interlude that opens this part.", function() turnTo(U, key) end, "Part " .. p)
+      cy = cy + HEAD
+    end
     local zn
     for _, e in ipairs(events) do if e.m then zn = J.landOf(e.m); if zn then break end end end
-    local band = J.bandColor(l)
-    CV.U.rect(0, cy + 4, 3, 14, { band[1], band[2], band[3], 0.9 }, "border", 3)
-    CV.U.T(roman(l), 10, cy + 4, 50, "label", CV.C.gold)
-    CV.U.T("Level " .. l .. (zn and ("  -  " .. zn) or ""), 62, cy + 4, CV.W - 150, "body", CV.C.ink)
-    CV.U.T(plural(#events, "moment"), CV.W - 90, cy + 5, 90, "small", CV.C.inkSoft, "RIGHT")
     local ctitle = J.chapterTitle and select(2, pcall(J.chapterTitle, l, events, l == V.lvl))
-    CV.U.hit(0, cy, CV.W, rowH - 2, chapterLabel(l) .. ": level " .. l,
-      (type(ctitle) == "string" and (ctitle .. ". ") or "") .. "Click to turn to this chapter.", function()
-      turnTo(CV.U, l)
+    if type(ctitle) ~= "string" or ctitle == "" then ctitle = "Level " .. l end
+    local thumb = 0
+    local scene = tome and tome.sceneOf(events, byLevel[list[n - 1]])
+    if scene and C.book and Book.plate(U, scene, CV.W - 60, cy + 2, 60, { C.ink[1], C.ink[2], C.ink[3], 0.75 }) then thumb = 66 end
+    U.rect(0, cy + 5, 3, 24, { band[1], band[2], band[3], 0.9 }, "border", 3)
+    U.T(roman(l), 10, cy + 5, 50, "label", C.gold)
+    local _, fs = U.T(ctitle, 62, cy + 3, CV.W - 66 - thumb, "body", C.ink)
+    if fs and fs.SetWordWrap then fs:SetWordWrap(false) end
+    U.T("Level " .. l .. (zn and ("  -  " .. zn) or "") .. "  -  " .. plural(#events, "moment"), 62, cy + 19, CV.W - 66 - thumb,
+      "small", C.inkSoft)
+    U.hit(0, cy, CV.W, ROW - 2, chapterLabel(l) .. ": level " .. l, ctitle .. ". Click to turn to this chapter.", function()
+      turnTo(U, l)
     end, "Chapter level " .. l)
-    if CV == R then ry = ry + rowH else ly = ly + rowH end
+    cy = cy + ROW
+    if CV == R then ry = cy else ly = cy end
   end
   return ly, ry
 end
@@ -1777,7 +1878,7 @@ local function chapterRows(j, l, events)
 end
 
 -- A later spread of a chapter: its moments on both sheets.
-local function chapterLeaf(V, y, l, events, leaf)
+local function chapterLeaf(V, y, l, events, leaf, before)
   local L, R, j = V.L, V.R, V.j
   local rows, leaves, plate = chapterRows(j, l, events)
   local band = J.bandColor(l)
@@ -1796,6 +1897,8 @@ local function chapterLeaf(V, y, l, events, leaf)
   else
     ry = ry + R.U.T(l == V.lvl and "The rest of this page is still blank: your next moments will be written here."
       or "The chapter ends here.", 10, ry + 10, R.W - 20, "body", R.C.inkSoft, "CENTER") + 20
+    local other = J.tome and select(3, J.tome.sceneOf(events, before))
+    if other then ry = ry + J.tome.picture(R, other.scene, other.e, l + 0.25, ry) end
   end
   return ly, ry
 end
@@ -1805,29 +1908,39 @@ local function pagesBefore(j, list, byLevel, l)
   local n = 1
   for _, c in ipairs(list) do
     if c == l then break end
-    n = n + select(2, chapterRows(j, c, byLevel[c] or {}))
+    n = n + (isEntry(c) and 1 or select(2, chapterRows(j, c, byLevel[c] or {})))
   end
   return n
 end
 
 local function storyPage(V, y)
   local j = V.j
-  local list = allChapters(j)
+  local list, chapters = allEntries(j)
   local _, byLevel = chapterData(j)
   local at = storyAt(list)
   if at == CONTENTS then
     V.pageNo = 2
-    return contentsSpread(V, y, list, byLevel)
+    return contentsSpread(V, y, chapters, byLevel)
   end
   local events = byLevel[at] or {}
-  local leaves = select(2, chapterRows(j, at, events))
+  local leaves = isEntry(at) and 1 or select(2, chapterRows(j, at, events))
+  local before = byLevel[chapters[(chapterIndex(chapters, at) or 1) - 1]]
   if storyLeaf > leaves then storyLeaf = leaves end
   if storyLeaf < 1 then storyLeaf = 1 end
   local leaf = storyLeaf
   V.pageNo = 2 * (pagesBefore(j, list, byLevel, at) + leaf)
   local ly, ry
-  if leaf == 1 then ly, ry = chapterSpread(V, y, at, events)
-  else ly, ry = chapterLeaf(V, y, at, events, leaf) end
+  if isEntry(at) then
+    local all = byLevel
+    if filter ~= 1 then -- an interlude looks back on everything, whatever the filter
+      local kept = filter
+      filter = 1
+      all = select(2, chapterData(j))
+      filter = kept
+    end
+    ly, ry = J.tome.page(V, y, at, all, chapters)
+  elseif leaf == 1 then ly, ry = chapterSpread(V, y, at, events, before)
+  else ly, ry = chapterLeaf(V, y, at, events, leaf, before) end
   -- the page turns at the foot of each sheet: through the chapter's pages, then to the next chapter
   local by = math.max(ly, ry) + 8
   local i = chapterIndex(list, at) or 1
@@ -1838,14 +1951,14 @@ local function storyPage(V, y)
       "Turn back a page in this chapter.")
   else
     V.L.U.btn(prev and ("< " .. chapterLabel(prev)) or "< Contents", 0, by, 150, function() turnTo(V.L.U, prev or CONTENTS) end,
-      false, prev and ("Turn back to level " .. prev .. ".") or "Back to the preface and the contents.")
+      false, prev and ("Turn back to " .. turnTip(prev)) or "Back to the preface and the contents.")
   end
   if leaf < leaves then
     V.R.U.btn("Page " .. (leaf + 1) .. " of " .. leaves .. " >", V.R.W - 150, by, 150, function() storyLeaf = leaf + 1; V.R.U.refreshTop() end,
       false, "Turn the page: this chapter goes on.")
   elseif nxt then
     V.R.U.btn(chapterLabel(nxt) .. " >", V.R.W - 150, by, 150, function() turnTo(V.R.U, nxt) end, false,
-      "Turn the page to level " .. nxt .. ".")
+      "Turn the page to " .. turnTip(nxt))
   else
     V.R.U.T("To be continued...", 0, by + 6, V.R.W, "small", V.R.C.inkSoft, "RIGHT")
   end
@@ -2120,6 +2233,6 @@ end
 -- Drawing helpers for the pages other files add (JourneyQuestLog.lua, JourneyTales.lua).
 J.draw = { page = page, cardTitle = cardTitle, dayOf = dayOf, plural = plural, duration = duration, roman = roman,
   listCard = listCard, itemIcon = itemIcon, qualityIcon = qualityIcon, DEATH_INK = DEATH_INK, flow = flow, initialed = initialed,
-  readable = readable, ornament = ornament, mapArt = mapArt }
+  readable = readable, ornament = ornament, mapArt = mapArt, highlightCards = highlightCards }
 
 ns.addTab("journey", "Journey", render)

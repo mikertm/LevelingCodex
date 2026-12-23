@@ -476,7 +476,8 @@ function Ch.today()
     local tier = J.explore and J.explore.TIERS and J.explore.TIERS[n0(e.n)]
     if tier and type(e.who) == "string" and n0(e.n) >= 5 then cand(4, e.t, voiced(X.standing, seed .. "st", { tier = tier, f = plain(e.who) })) end
   end
-  for _, k in ipairs({ "jubilee", "first", "milestone", "tame", "knack", "streak", "revenge", "rampage", "clutch", "record", "fellowship", "bond", "signed", "toast", "reunion" }) do
+  for _, k in ipairs({ "jubilee", "first", "milestone", "tame", "knack", "streak", "revenge", "rampage", "clutch", "record", "fellowship", "bond", "signed", "toast", "reunion",
+    "crossing", "homecoming", "stand", "giant", "unbroken", "stride", "vigil", "ghostwalk", "reading", "beast" }) do
     if by[k] then
       local e = by[k][#by[k]]
       local s = strip(e.s or "")

@@ -42,6 +42,14 @@ local function killXP(text)
   return digits and tonumber((digits:gsub("[,%.]", ""))) or nil
 end
 
+-- The foe a kill line names, or nil (the Journey's trials and bestiary).
+function ns.killName(text)
+  if type(text) ~= "string" or issecretvalue and issecretvalue(text) or not killXP(text) then return end
+  local x, y = text:match(killPattern)
+  local name = numberFirst and y or x
+  return type(name) == "string" and name ~= "" and name or nil
+end
+
 -- Every XP change: the gain since the last reading, across a level-up.
 local function onXP()
   local cur, max = readXP()

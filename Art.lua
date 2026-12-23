@@ -46,6 +46,12 @@ A.FILES = {
   plates      = "Interface\\AddOns\\LevelingCodex\\media\\plates.tga",
   lands       = "Interface\\AddOns\\LevelingCodex\\media\\lands.tga",
   scenes      = "Interface\\AddOns\\LevelingCodex\\media\\scenes.tga",
+  tales       = "Interface\\AddOns\\LevelingCodex\\media\\tales.tga",
+  deeds       = "Interface\\AddOns\\LevelingCodex\\media\\deeds.tga",
+  beasts      = "Interface\\AddOns\\LevelingCodex\\media\\beasts.tga",
+  crests      = "Interface\\AddOns\\LevelingCodex\\media\\crests.tga",
+  letters     = "Interface\\AddOns\\LevelingCodex\\media\\letters.tga",
+  borders     = "Interface\\AddOns\\LevelingCodex\\media\\borders.tga",
 }
 -- The engraved scenes (tools/uiplates.py): { file, column, row, rows in the file }, two across.
 A.PLATES = {
@@ -54,6 +60,22 @@ A.PLATES = {
   desert = { "lands", 0, 2, 4 }, jungle = { "lands", 1, 2, 4 }, swamp = { "lands", 0, 3, 4 }, city = { "lands", 1, 3, 4 },
   coast = { "scenes", 0, 0, 4 }, fire = { "scenes", 1, 0, 4 }, blight = { "scenes", 0, 1, 4 }, armory = { "scenes", 1, 1, 4 },
   trophies = { "scenes", 0, 2, 4 }, desk = { "scenes", 1, 2, 4 }, tavern = { "scenes", 0, 3, 4 },
+  -- the storybook's woodcuts (tools/uitales.py): what happened, not where
+  boss = { "tales", 0, 0, 4 }, fallen = { "tales", 1, 0, 4 }, descent = { "tales", 0, 1, 4 }, flight = { "tales", 1, 1, 4 },
+  ride = { "tales", 0, 2, 4 }, forge = { "tales", 1, 2, 4 }, angler = { "tales", 0, 3, 4 }, duel = { "tales", 1, 3, 4 },
+  market = { "deeds", 0, 0, 4 }, treasure = { "deeds", 1, 0, 4 }, summit = { "deeds", 0, 1, 4 }, battle = { "deeds", 1, 1, 4 },
+  library = { "deeds", 0, 2, 4 }, ship = { "deeds", 1, 2, 4 }, lode = { "deeds", 0, 3, 4 }, hearthlight = { "deeds", 1, 3, 4 },
+}
+-- The other sheets of tools/uitales.py: { cells across, cells down, the cells in order }.
+A.SHEETS = {
+  beasts = { 4, 4, { "beast", "dragonkin", "demon", "elemental", "giant", "undead", "humanoid", "mechanical", "murloc", "kobold",
+    "gnoll", "spider", "boar", "bird", "bear", "ooze" } },
+  crests = { 4, 4, { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID", "lantern", "compass",
+    "sword", "tower", "wyrm", "crown", "quill" } },
+  letters = { 8, 4, { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V",
+    "W", "X", "Y", "Z", "star" } },
+  borders = { 1, 16, { "forest", "snow", "gloom", "plains", "desert", "jungle", "swamp", "city", "coast", "fire", "blight", "road",
+    "chain", "laurel", "stars", "ink" } },
 }
 A.FONTS = {
   head  = "Interface\\AddOns\\LevelingCodex\\media\\codex-head.ttf",
@@ -1296,6 +1318,26 @@ do
     return t
   end
 
+  -- One cell of a storybook sheet (A.SHEETS: beasts, crests, letters, borders) at (x, y, w, h), tinted.
+  -- nil without the art, so the caller keeps its plain drawing.
+  local cellAt = {}
+  local function cell(U, sheet, name, x, y, w, h, color, layer, sub, onTop)
+    local s = A.SHEETS[sheet]
+    if not s or ns.C.eui or not A.kit() or not A.hasFile(A.FILES[sheet]) then return nil end
+    if not cellAt[sheet] then
+      cellAt[sheet] = {}
+      for i, n in ipairs(s[3]) do cellAt[sheet][n] = i - 1 end
+    end
+    local i = cellAt[sheet][name]
+    if not i then return nil end
+    local t = U.rect(x, y, w, h, color, layer, sub or L_SHADE + 1, "engraving", onTop)
+    if t:SetTexture(A.FILES[sheet]) == false then t:Hide(); return nil end
+    local col, row = i % s[1], math.floor(i / s[1])
+    t:SetTexCoord(col / s[1], (col + 1) / s[1], row / s[2], (row + 1) / s[2])
+    t:SetVertexColor(ns.rgba(color))
+    return t
+  end
+
   -- The scene at the foot of a page whose writing ends early: in the room from y to `bottom`, centred
   -- in (x, w). Nothing in under SCENE_MIN, so a nearly full page stays as it is.
   local SCENE_MIN, SCENE_MAX_W = 130, 420
@@ -1409,7 +1451,7 @@ do
   end
 
   A.book = { art = art, frame = frame, palette = palette, ornament = ornament, sheet = sheet, leather = leather, gutter = gutter,
-    piece = piece, plate = plate, scene = scene,
+    piece = piece, plate = plate, scene = scene, cell = cell,
     paperLayer = L_PAPER, fibreLayer = L_FIBRE }
 end
 

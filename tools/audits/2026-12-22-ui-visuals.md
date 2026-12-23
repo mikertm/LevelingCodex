@@ -78,3 +78,12 @@ Cost: 2 MB of textures.
 - This Level's talent sheet has an armory in its empty corner; Loot's mismatched backdrop is gone.
 
 Cost: 8 MB of textures (two sheets of 4 MB, loaded when a page first shows one). No per-frame work.
+
+## Fourth round (2026-12-23): the storybook
+
+Asked for: more unique graphics in the storybook, more flavor text, events and variety.
+
+- `tools/uitales.py` paints six new sheets: `tales` and `deeds` (16 woodcut scenes), `beasts` (16 creature portraits), `crests` (nine class shields, seven emblems), `letters` (an illuminated alphabet) and `borders` (16 bands). White on clear, tinted in game, drawn through `Book.plate` and `Book.cell`; without them the pages are as they were.
+- Story: a picture with a caption for each chapter's weightiest moment (never the one its neighbour shows), a border for the land, illuminated capitals, a prologue by race and class, an interlude before every later part, a contents page in parts with thumbnails. Page numbers moved: the prologue is pages 4 and 5.
+- New page: Bestiary. New moments: reading, crossing, homecoming, stand, giant, unbroken, ghostwalk, vigil, stride, beast. All from events the client sends; the kind of a foe comes from your target, else its name (English).
+- Limits: only foes that give experience count (the client's kill line is the source), so grey foes don't. Not checked in game: ITEM_TEXT_READY and the creature type calls on Forever, and the art at small UI scales.

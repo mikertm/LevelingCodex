@@ -48,9 +48,9 @@ MOCK.knownEvents = {
   PLAYER_ALIVE = true, PLAYER_UNGHOST = true, MINIMAP_UPDATE_TRACKING = true, LEARNED_SPELL_IN_TAB = true,
   SPELLS_CHANGED = true, SKILL_LINES_CHANGED = true, CHAT_MSG_SKILL = true, TRADE_SKILL_SHOW = true,
   TRADE_SKILL_UPDATE = true, TRADE_SKILL_CLOSE = true, TRAINER_SHOW = true, TRAINER_CLOSED = true, TRAINER_UPDATE = true,
-  GAME_PAD_ACTIVE_CHANGED = true,
+  GAME_PAD_ACTIVE_CHANGED = true, ITEM_TEXT_READY = true,
 }
-MOCK.optionalEvents = { "GAME_PAD_ACTIVE_CHANGED", "PLAYER_ALIVE", "PLAYER_UNGHOST", "MINIMAP_UPDATE_TRACKING", "LEARNED_SPELL_IN_TAB", "SPELLS_CHANGED",
+MOCK.optionalEvents = { "ITEM_TEXT_READY", "GAME_PAD_ACTIVE_CHANGED", "PLAYER_ALIVE", "PLAYER_UNGHOST", "MINIMAP_UPDATE_TRACKING", "LEARNED_SPELL_IN_TAB", "SPELLS_CHANGED",
   "SKILL_LINES_CHANGED", "CHAT_MSG_SKILL", "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "TRADE_SKILL_CLOSE", "TRAINER_SHOW",
   "TRAINER_CLOSED", "TRAINER_UPDATE" }
 for _, event in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "QUEST_LOG_UPDATE",
@@ -1169,6 +1169,7 @@ function UnitLevel(unit)
   if u then return u.level end
   local m = MOCK.partyMember(unit)
   if m then return m.level end
+  if unit == "target" and MOCK.target and MOCK.target.level then return MOCK.target.level end
   return MOCK.level
 end
 function UnitName(unit)
@@ -1627,6 +1628,11 @@ function UnitIsDead(unit)
 end
 function UnitClassification(unit) return unit == "target" and MOCK.target and MOCK.target.kind or "normal" end
 function UnitIsTapDenied(unit) return unit == "target" and MOCK.target and MOCK.target.tapDenied or false end
+-- MOCK.target.creature / family / level: UnitCreatureType, UnitCreatureFamily, UnitLevel. An open book: MOCK.book = { title, by }.
+function UnitCreatureType(unit) return unit == "target" and MOCK.target and MOCK.target.creature or nil end
+function UnitCreatureFamily(unit) return unit == "target" and MOCK.target and MOCK.target.family or nil end
+function ItemTextGetItem() return MOCK.book and MOCK.book.title end
+function ItemTextGetCreator() return MOCK.book and MOCK.book.by end
 -- MOCK.target.player / race / class: another player; MOCK.guild (GetGuildInfo), MOCK.bgWinner (0 Horde, 1 Alliance).
 function UnitIsPlayer(unit)
   if unit == "softinteract" then return MOCK.softTarget and MOCK.softTarget.player or false end
@@ -2719,7 +2725,7 @@ local OPTIONAL = { "C_GamepadUI", "SetBindingMacro", "C_NamePlate", "SetUnitCurs
   "GetPhysicalScreenSize",
   "C_ClassTalents", "C_Traits", "GetBuildInfo", "C_AddOns", "C_AddOnProfiler", "UpdateAddOnMemoryUsage", "GetAddOnMemoryUsage", "GetFileIDFromPath", "EnumerateFrames", "hooksecurefunc",
   "CreateColor", "GetMinimapShape", "PlaySound", "GetMacroInfo", "GetNumMacros", "C_Minimap", "UnitIsDeadOrGhost",
-  "UnitHealth", "UnitHealthMax", "UnitClassification", "UnitIsTapDenied", "GetInventoryItemQuality",
+  "UnitHealth", "UnitHealthMax", "UnitClassification", "UnitIsTapDenied", "UnitCreatureType", "UnitCreatureFamily", "ItemTextGetItem", "ItemTextGetCreator", "GetInventoryItemQuality",
   "UnitIsPlayer", "GetGuildInfo", "GetBattlefieldWinner", "IsMounted", "IsResting",
   "GetProfessions", "GetProfessionInfo", "GetItemCount", "C_Container", "GetItemInfo", "GetItemSpell", "GetPetFoodTypes", "GetQuestLogSpecialItemInfo", "GetItemIcon",
   "GetTradeSkillLine", "GetNumTradeSkills", "GetTradeSkillInfo", "SelectTradeSkill", "GetTradeSkillSelectionIndex",
