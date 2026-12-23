@@ -318,16 +318,61 @@ function Slice:Place(anchor, x, y, w, h, scale)
   return self
 end
 
+-- Leave a skin's border and leather out from under a title plate on its top edge: a window that fades
+-- draws each piece see-through, so whatever lies behind the plate shows in it. notch = { rim, body,
+-- depth }: the top edge stops `rim` units in from either side (at the plate's points), the leather
+-- `body` units in, down to `depth`.
+local function notchTop(frame, s, notch, inset)
+  local p, k = ns.artAtlas[s.piece], ns.artAtlasScale
+  local n, out, side = ns.artAtlasSize, p[9], p[5] - p[9]
+  local edge = s.tex[2]
+  if not (edge and s.tile) then return end
+  local right = cell(s, 10) -- one of the slice's own, so it shows, hides and fades with the others
+  local file = A.kit()
+  right:SetTexture(file)
+  right:SetTexCoord((p[1] + p[5] * k) / n, (p[1] + p[3] - p[6] * k) / n, p[2] / n, (p[2] + p[7] * k) / n)
+  right:SetShown(s.shown)
+  for t, dir in pairs({ [edge] = 1, [right] = -1 }) do
+    t:ClearAllPoints()
+    local corner = dir == 1 and "TOPLEFT" or "TOPRIGHT"
+    t:SetPoint(corner, frame, corner, dir * side, out)
+    t:SetSize(math.max(0.01, notch.rim - side), p[7])
+  end
+  if not s.strips then
+    s.strips = {}
+    for i = 1, 2 do s.strips[i] = frame:CreateTexture(nil, s.layer, nil, s.sub - 1) end
+  end
+  for i, t in ipairs(s.strips) do
+    local dir, corner = i == 1 and 1 or -1, i == 1 and "TOPLEFT" or "TOPRIGHT"
+    t:ClearAllPoints()
+    t:SetPoint(corner, frame, corner, dir * inset, -inset)
+    t:SetSize(notch.body - inset, notch.depth - inset)
+  end
+  s.tile:SetPoint("TOPLEFT", inset, -notch.depth)
+  s.sizeTile = function()
+    local w = math.max(1, (tonumber(frame:GetWidth()) or 256) - 2 * inset) / 256
+    local h = math.max(1, (tonumber(frame:GetHeight()) or 256) - 2 * inset) / 256
+    local strip, top = (notch.body - inset) / 256, (notch.depth - inset) / 256
+    s.tile:SetTexCoord(0, w, top, math.max(top, h))
+    s.strips[1]:SetTexCoord(0, strip, 0, top)
+    s.strips[2]:SetTexCoord(w - strip, w, 0, top)
+  end
+end
+
 -- Dress a frame in a piece (kept on frame.codexSkins[key]; nil without the art, and hidden then).
 -- opts: key, layer, sub, scale, x, y (grow it), color, tile = the leather's tint under it (inset by
--- `tileInset` units).
+-- `tileInset` units), notch = see notchTop.
 function A.skin(frame, piece, opts)
   opts = opts or {}
   local key = opts.key or "main"
   frame.codexSkins = frame.codexSkins or {}
   local s = frame.codexSkins[key]
   if not A.kit() then
-    if s then s:Hide(); if s.tile then s.tile:Hide() end end
+    if s then
+      s:Hide()
+      if s.tile then s.tile:Hide() end
+      for _, t in ipairs(s.strips or {}) do t:Hide() end
+    end
     return nil
   end
   if not s then
@@ -344,13 +389,18 @@ function A.skin(frame, piece, opts)
           0, math.max(1, (tonumber(frame:GetHeight()) or 256) - 2 * i) / 256)
       end
       s.sizeTile = size
-      if frame.HookScript then pcall(frame.HookScript, frame, "OnSizeChanged", size) end
+      if frame.HookScript then pcall(frame.HookScript, frame, "OnSizeChanged", function() s.sizeTile() end) end
     end
   end
   s:SetPiece(piece)
   s:Fit(frame, opts.scale, opts.x, opts.y)
   if opts.color then s:SetColor(opts.color) end
   s:Show()
+  if opts.notch then notchTop(frame, s, opts.notch, opts.tileInset or 0) end
+  for _, t in ipairs(s.strips or {}) do
+    A.setTile(t, opts.tileArt or "hide", opts.tile)
+    t:Show()
+  end
   if s.tile then
     A.setTile(s.tile, opts.tileArt or "hide", opts.tile)
     s.tile.codexTile = 256
@@ -397,6 +447,39 @@ function A.hideTint(kind)
   return { t[1] * k, t[2] * k, t[3] * k, 1 }
 end
 
+-- Can the client draw with this font file? A face it refuses, or measures as nothing where the game's
+-- own font has a width, draws blank text. A yes or a refusal is kept; no width yet is asked again.
+local fontProbe
+local faces = {}
+local function drawsFont(kind)
+  local f = faces[kind] or {}
+  faces[kind] = f
+  if f.known ~= nil then return f.known end
+  local now = type(GetTime) == "function" and GetTime() or 0
+  if f.at and now - f.at < 1 then return false end
+  f.at = now
+  if not fontProbe then
+    local holder = CreateFrame("Frame")
+    holder:Hide()
+    fontProbe = holder:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  end
+  local function width(path)
+    local ok, took = pcall(fontProbe.SetFont, fontProbe, path, 14, "")
+    if not ok or took == false then return nil end
+    fontProbe:SetText("Leveling Codex")
+    local read, w = pcall(fontProbe.GetStringWidth, fontProbe)
+    return read and tonumber(w) or 0
+  end
+  local own = width(A.FONTS[kind])
+  if own and own <= 0 and (width("Fonts\\MORPHEUS.TTF") or 0) > 0 then
+    note("font " .. kind, "no width yet, using the game's")
+    return false
+  end
+  f.known = own ~= nil
+  note("font " .. kind, f.known and "ok" or "refused, using the game's")
+  return f.known
+end
+
 -- The heading faces, where the player's language has its letters in them (nil = keep the game's font).
 local ownLetters
 function A.font(kind)
@@ -406,7 +489,7 @@ function A.font(kind)
     ownLetters = loc ~= "koKR" and loc ~= "zhCN" and loc ~= "zhTW" and A.kit() ~= nil
   end
   if not ownLetters or (kind == "title" and type(GetLocale) == "function" and GetLocale() == "ruRU") then return nil end
-  return A.FONTS[kind]
+  return drawsFont(kind) and A.FONTS[kind] or nil
 end
 
 ----------------------------------------------------------------------------
@@ -437,7 +520,7 @@ local function eui() return ns.skinSupport and ns.skinSupport.on() end
 
 -- Returns true when the Blizzard border was applied. In the external UI theme it takes off a border
 -- it put on earlier (a frame made before a theme switch) and returns false.
-function A.backdrop(f, kind, bg, edge)
+function A.backdrop(f, kind, bg, edge, notch)
   if eui() then
     if f.codexBackdrop and f.SetBackdrop then pcall(f.SetBackdrop, f, nil) end
     f.codexBackdrop = nil
@@ -448,7 +531,7 @@ function A.backdrop(f, kind, bg, edge)
   if A.kit() then
     if f.codexBackdrop and f.SetBackdrop then pcall(f.SetBackdrop, f, nil) end
     f.codexBackdrop = nil
-    A.skin(f, "frame", { tile = A.hideTint("note"), tileInset = 3 })
+    A.skin(f, "frame", { tile = A.hideTint("note"), tileInset = 3, notch = notch })
     note("backdrop " .. kind, "Codex")
     return true
   end
@@ -533,11 +616,11 @@ function A.header(parent, text, width)
     -- the brass title plate, engraved
     h:Hide()
     local plate = A.newSlice(parent, "ARTWORK", 0)
-    plate:SetPiece("plaque")
     local holder = CreateFrame("Frame", nil, parent)
     holder:SetSize(width or 320, 46)
     holder:SetPoint("TOP", 0, 24)
     plate.parent = holder
+    plate:SetPiece("plaque")
     plate:Fit(holder)
     h.plate, h.holder = plate, holder
     fs = holder:CreateFontString(nil, "OVERLAY", "GameFontNormal")

@@ -58,13 +58,28 @@ function ns.makeQuestPortrait(parent)
     p.icon:Show()
   end
 
+  -- The 3D model doesn't follow the window's fade (a glowing creature stays at full brightness), so
+  -- while the window is faded the step's icon, which does, stands in for it.
+  local function showModel()
+    if p.faded then return showIcon(p.step) end
+    p.model:Show()
+    p.icon:Hide()
+  end
+
+  function p:SetFaded(on)
+    on = on and true or false
+    if (self.faded or false) == on then return end
+    self.faded = on
+    if not (self.model and self.creature and self:IsShown()) then return end
+    if on or self.askedAt or loaded(self.model) then showModel() end
+  end
+
   -- The NPC is the one you talk to or your target: draw it from that unit, which is always loaded.
   local function fromTarget()
     if not (p.model and p.creature and type(p.model.SetUnit) == "function") then return false end
     for _, unit in ipairs({ "npc", "target" }) do
       if unitCreature(unit) == p.creature and pcall(p.model.SetUnit, p.model, unit) then
-        p.model:Show()
-        p.icon:Hide()
+        showModel()
         return true
       end
     end
@@ -82,8 +97,7 @@ function ns.makeQuestPortrait(parent)
     local waited = now - p.askedAt
     if loaded(p.model) then
       p.askedAt = nil
-      p.model:Show()
-      p.icon:Hide()
+      showModel()
       return
     end
     if waited >= WAIT and not p.icon:IsShown() then
@@ -136,8 +150,7 @@ function ns.makeQuestPortrait(parent)
       self.model:SetCreature(id)
       if type(self.model.SetPortraitZoom) == "function" then pcall(self.model.SetPortraitZoom, self.model, 1) end
       self.askedAt = GetTime()
-      self.model:Show()
-      self.icon:Hide()
+      showModel()
       fromTarget()
     end
     return true

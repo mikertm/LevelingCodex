@@ -2145,6 +2145,51 @@ end
 
 -- Step window comfort: size (down to half for small screens, Ctrl+wheel), background, fading in
 -- combat, compact mode.
+-- Reported from the game (2026-12-23): the brass title plate was empty. A heading font the client
+-- refuses, or that measures nothing, must leave the guide's name on the plate in the game's own font.
+function S.stepTitlePlate()
+  local own = MOCK.ns.art.FONTS.title
+  MOCK.badFonts = { [own] = "refused", [MOCK.ns.art.FONTS.head] = "blank" }
+  S.login()
+  local plate
+  for _, child in ipairs({ questViewer():GetChildren() }) do
+    for _, r in ipairs({ child:GetRegions() }) do if r.codexFace == "title" then plate = r end end
+  end
+  check(plate and (plate:GetText() or "") ~= "" and plate:IsShown(), "the plate carries the guide's name")
+  check(plate._w >= 200, "the name gets the plate's width, whatever it measures")
+  check(plate._font == "Fonts\\MORPHEUS.TTF", "a font that can't draw gives way to the game's")
+  -- Nothing of the panel lies behind the plate, where a faded window showed it through.
+  local skin = questViewer().codexSkins.main
+  check(skin.strips and #skin.strips == 2 and skin.strips[1]:IsShown() and skin.tex[10]:IsShown(),
+    "the leather and the brass edge stop at the plate's sides")
+  slash("")
+  click(win(), "Settings")
+  for _ = 1, 3 do click(win(), "Step window background -") end
+  check(math.abs((skin.tile:GetAlpha() or 1) - 0.7) < 0.01 and math.abs((skin.strips[2]:GetAlpha() or 1) - 0.7) < 0.01,
+    "the background setting thins the leather too")
+  -- A font that only needed time to load comes back; a refused one stays out.
+  MOCK.badFonts = nil
+  MOCK.advance(1.5)
+  check(MOCK.ns.art.font("head") == MOCK.ns.art.FONTS.head, "a late font is used once it measures")
+  check(MOCK.ns.art.font("title") == nil, "a refused font isn't asked for again")
+end
+
+-- Reported from the game (2026-12-23): a glowing creature's model stayed bright while the window faded.
+function S.stepPortraitFade()
+  MOCK.ns.questNPCs[783] = { start = 197, finish = 823 }
+  S.login()
+  local p = questViewer().portrait
+  MOCK.advance(0.5)
+  check(p.model:IsShown(), "the model shows out of combat")
+  MOCK.event("PLAYER_REGEN_DISABLED"); MOCK.advance(0.5)
+  check(p.icon:IsShown() and not p.model:IsShown(), "the step's icon stands in while the window is faded")
+  MOCK.ns.questNPCs[783].start = 199
+  MOCK.event("QUEST_LOG_UPDATE"); MOCK.advance(1)
+  check(p.creature == 199 and p.icon:IsShown() and not p.model:IsShown(), "a new NPC in combat keeps the icon")
+  MOCK.event("PLAYER_REGEN_ENABLED"); MOCK.advance(0.5)
+  check(p.model:IsShown() and not p.icon:IsShown(), "after combat the model is back")
+end
+
 function S.stepComfort()
   S.login()
   local frame = questViewer()

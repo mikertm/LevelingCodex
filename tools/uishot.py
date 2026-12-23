@@ -870,6 +870,8 @@ AH_PAGES = {"ah-codex": "Codex", "ah-market": "Market", "ah-deals": "Deals", "ah
 CARDS = {  # small things on screen: the Lua that shows one, then its frame's name
     "banner": ('MOCK.ns.showToast(24, true, true) MOCK.advance(1)', "LevelingCodexToast"),
     "card": ('MOCK.ns.showCard("A NEW LINE IN YOUR JOURNEY", "Chapter 24", { { "inv_misc_book_11", "DUSKWOOD", "Fell to Stitches on the road to Darkshire." } }) MOCK.advance(1)', "LevelingCodexToast"),
+    "step-window": ('SHOT.close() local v = LevelingCodexQuestViewer; if not v:IsShown() then MOCK.ns.toggleQuestViewer() end MOCK.advance(1)', "LevelingCodexQuestViewer"),
+    "step-window-faded": ('SHOT.close() local v = LevelingCodexQuestViewer; if not v:IsShown() then MOCK.ns.toggleQuestViewer() end MOCK.event("PLAYER_REGEN_DISABLED") MOCK.advance(1)', "LevelingCodexQuestViewer"),
     "find": ('SHOT.close() local v = LevelingCodexQuestViewer; if not v:IsShown() then MOCK.ns.toggleQuestViewer() end v.findButton:Click()', "LevelingCodexServiceMenu"),
     "routes": ('SHOT.close() local v = LevelingCodexQuestViewer; if not v:IsShown() then MOCK.ns.toggleQuestViewer() end MOCK.ns.routeMenu.toggle()', "LevelingCodexRouteMenu"),
     "vendor": ('SHOT.close() MOCK.money = 5000 MOCK.openMerchant({ items = { { id = 2320, name = "Coarse Thread", price = 10 }, { id = 2880, name = "Weak Flux", price = 100 }, { id = 2605, name = "Green Dye", price = 100 } }, canRepair = true, repairCost = 0 }) MOCK.advance(2)', "LevelingCodexShopCard"),

@@ -144,7 +144,24 @@ end
 -- longer still is cut off.
 local PLATE = 0.45
 local function fitHeader(text)
-  header:SetText(Q.plain(text))
+  text = Q.plain(text)
+  if headerArt and headerArt.holder then
+    -- The brass plate keeps its size, so the name gets the plate's width and only its letters shrink.
+    -- Never a width taken from the text: a font that measures 0 left the plate empty.
+    local room = 236
+    try(header.SetWidth, header, room)
+    for _, size in ipairs({ 15, 13, 11 }) do
+      header.codexHead = size
+      try(header.SetFont, header, A.font(header.codexFace) or ns.headFont(), size, "")
+      header:SetText(text)
+      local measure = header.GetUnboundedStringWidth or header.GetStringWidth
+      local wide = tonumber((try(measure, header))) or 0
+      A.report["title plate"] = ("size %d, text %d of %d px"):format(size, wide, room) -- /codex debug
+      if wide <= room - 4 then break end
+    end
+    return
+  end
+  header:SetText(text)
   header.codexHead = 14
   try(header.SetFont, header, ns.headFont(), 14, "")
   try(header.SetWidth, header, 0)
@@ -197,6 +214,11 @@ local function applyComfort()
   local a = math.max(0.2, math.min(1, tonumber(db.questViewerAlpha) or 1))
   viewer.background:SetAlpha(a)
   for _, skin in pairs(viewer.codexSkins or {}) do skin:SetAlpha(a) end
+  local leather = viewer.codexSkins and viewer.codexSkins.main
+  if leather and leather.tile then
+    leather.tile:SetAlpha(a)
+    for _, t in ipairs(leather.strips or {}) do t:SetAlpha(a) end
+  end
   if viewer.euiSkin then viewer.euiSkin:SetAlpha(a) end -- the external UI panel behind it
   if type(viewer.SetBackdropColor) == "function" then
     local r, g, b = ns.rgba(C.parch)
@@ -279,6 +301,7 @@ local function makeViewer()
       local move = (tonumber(elapsed) or 0) / FADE_TIME * (1 - FADED)
       self:SetAlpha(a < goal and math.min(goal, a + move) or math.max(goal, a - move))
     end
+    self.portrait:SetFaded(goal < 1)
     local wheel = hovered and try(IsControlKeyDown) and true or false
     if wheel ~= self.wheelOn then
       self.wheelOn = wheel
@@ -296,7 +319,7 @@ local function makeViewer()
     LevelingCodexDB.questCompact = not LevelingCodexDB.questCompact
     ns.questRefresh()
   end)
-  headerArt, header = A.header(viewer, "Quest Guide", 300)
+  headerArt, header = A.header(viewer, "Quest Guide", 284)
   try(header.SetWordWrap, header, false)
   levels = viewer:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   levels:SetPoint("TOPRIGHT", -16, -30)
@@ -2714,7 +2737,9 @@ function ns.questRefresh()
     if not viewer then makeViewer() end
     place()
     if theme ~= ns.themeVersion then
-      local backdrop = A.backdrop(viewer, "dialog", C.parch, C.edge)
+      -- Nothing of the panel is drawn behind the 284 px title plate on the 350 px window (it showed
+      -- through the plate whenever the window faded).
+      local backdrop = A.backdrop(viewer, "dialog", C.parch, C.edge, { rim = 44, body = 52, depth = 13 })
       -- the external UI theme: its panel on a backing frame (never on the window, skin adapter)
       local skinned = ns.skinSupport.backing(viewer, "Panel")
       flatBackground:SetColorTexture(ns.rgba(C.parch))

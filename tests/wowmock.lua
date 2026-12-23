@@ -538,6 +538,7 @@ function FontString:SetFormattedText(fmt, ...) self:SetText(string.format(fmt, .
 function FontString:GetText() return self._text end
 function FontString:SetFont(path, size, flags)
   if type(path) ~= "string" or type(size) ~= "number" then error("SetFont: bad args", 2) end
+  if MOCK.badFonts and MOCK.badFonts[path] == "refused" then return false end
   self._font, self._fontStale = path, false
   return true
 end
@@ -562,7 +563,11 @@ function FontString:SetNonSpaceWrap() end
 function FontString:SetMaxLines() end
 function FontString:SetJustifyH(j) if j ~= "LEFT" and j ~= "RIGHT" and j ~= "CENTER" then error("SetJustifyH: " .. tostring(j), 2) end end
 function FontString:SetJustifyV() end
-function FontString:GetStringWidth() return #(self._text or "") * 6 end
+-- MOCK.badFonts[path] = "refused" (SetFont returns false) or "blank" (loads, but measures and draws nothing)
+function FontString:GetStringWidth()
+  if MOCK.badFonts and MOCK.badFonts[self._font] then return 0 end
+  return #(self._text or "") * 6
+end
 function FontString:GetStringHeight()
   local t = self._text or ""
   if t == "" then return 0 end
