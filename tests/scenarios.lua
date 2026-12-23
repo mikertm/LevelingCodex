@@ -2147,6 +2147,57 @@ end
 -- combat, compact mode.
 -- Reported from the game (2026-12-23): the brass title plate was empty. A heading font the client
 -- refuses, or that measures nothing, must leave the guide's name on the plate in the game's own font.
+-- Every dungeon and raid guide opens on its own engraving, the pages behind it keep their buttons,
+-- and a long arrow caption never slides behind the step window's title plate.
+function S.guidePageArt()
+  S.login()
+  local ns = MOCK.ns
+  local own = ns.art.kit()
+  local arrow = LevelingCodexQuestArrow
+  local caption
+  for _, r in ipairs({ arrow:GetRegions() }) do if r._type == "FontString" then caption = r end end
+  local function above() local _, _, _, _, y = arrow:GetPoint(1); return y end
+  local onUpdate = arrow:GetScript("OnUpdate")
+  caption:SetText("120 yd"); onUpdate(arrow, 0.01)
+  local low = above()
+  local height = caption.GetStringHeight
+  caption.GetStringHeight = function() return 40 end
+  caption:SetText("Take the barge\nto the port\n4113 yd"); onUpdate(arrow, 0.01)
+  check(above() > low + 10, "a caption on three lines lifts the arrow clear of the title plate")
+  caption.GetStringHeight = height
+  caption:SetText("120 yd"); onUpdate(arrow, 0.01)
+  check(above() == low, "and it comes back down with one line")
+
+  slash("quests")
+  local function plates(file)
+    local n = 0
+    local function walk(frame)
+      for _, r in ipairs(frame._regions or {}) do
+        if r._type == "Texture" and r:IsShown() and r._path == file then n = n + 1 end
+      end
+      for _, c in ipairs(frame._children or {}) do if c._shown then walk(c) end end
+    end
+    walk(win())
+    return n
+  end
+  local Q = ns.quests
+  ns.openQuestGuide(Q.section("raid-barrow-deeps"))
+  if own then check(plates(ns.art.FILES.halls) == 1, "the raid's page opens on its hall") end
+  click(win(), "Inside")
+  check(questText(win(), "Chillhowl"), "the first boss")
+  click(win(), "Boss 3")
+  check(not questText(win(), "Chillhowl"), "a numbered seal opens that fight")
+  click(win(), "Previous boss")
+  click(win(), "Previous boss")
+  check(questText(win(), "Chillhowl"), "the arrows walk the same line")
+  for _, list in ipairs({ Q.dungeons(), Q.dungeons(true) }) do
+    for _, section in ipairs(list) do
+      ns.openQuestGuide(section)
+      check(questText(win(), Q.plain(section.title)), section.id .. " draws its page")
+    end
+  end
+end
+
 function S.stepTitlePlate()
   local own = MOCK.ns.art.FONTS.title
   MOCK.badFonts = { [own] = "refused", [MOCK.ns.art.FONTS.head] = "blank" }
@@ -5109,6 +5160,82 @@ function S.navZeppelin()
     "no trip is planned through Scooty's transporter: " .. label)
 end
 
+-- Second audit: Stormwind to Ironforge without a flight pointed straight over the mountains, or to
+-- Thorium Point. The Deeprun Tram joins the two, and a flight you have still wins when it's quicker.
+function S.navTram()
+  MOCK.race, MOCK.level = "Human", 20
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1429, 42, 65
+  LevelingCodexCharDB = { questFlightsTrusted = 1 }
+  S.login()
+  local Q = MOCK.ns.quests
+  Q.learnFlights({ ["Stormwind, Elwynn"] = "REACHABLE", ["Thorium Point, Searing Gorge"] = "REACHABLE" })
+  for name, from in pairs({ Goldshire = { 1429, 42, 65 }, Stormwind = { 1453, 71, 72 }, Westfall = { 1436, 56, 52 } }) do
+    for where, to in pairs({ Ironforge = { 1455, 55, 48 }, Kharanos = { 1426, 47, 52 }, Thelsamar = { 1432, 35, 48 } }) do
+      local leg, label = wayTo(from[1], from[2], from[3], to[1], to[2], to[3])
+      check(leg.map == 1453 and label:find("Deeprun Tram to Ironforge", 1, true) or label:find("fly to Stormwind, then take the tram", 1, true), name .. " to " .. where .. ": " .. label)
+    end
+  end
+  local leg, label = wayTo(1432, 35, 48, 1453, 60, 34)
+  check(leg.map == 1455 and label:find("Learn the Ironforge flight path, then fly to Stormwind", 1, true), "Thelsamar to Stormwind: " .. label)
+  LevelingCodexDB.noFlightPlans = true
+  leg, label = wayTo(1432, 35, 48, 1453, 60, 34)
+  LevelingCodexDB.noFlightPlans = nil
+  check(leg.map == 1455 and label:find("Deeprun Tram to Stormwind", 1, true), "without flights: " .. label)
+  Q.learnFlights({ ["Ironforge, Dun Morogh"] = "REACHABLE" })
+  leg, label = wayTo(1453, 71, 72, 1432, 35, 48)
+  check(label:find("Fly to Ironforge", 1, true) or label:find("Deeprun Tram", 1, true), "with the flight: " .. label)
+  leg, label = wayTo(1453, 71, 72, 1426, 47, 52)
+  check(label:find("Fly to Ironforge", 1, true), "beside the flight master, the flight wins: " .. label)
+end
+
+-- The Horde has no tram.
+function S.navNoTramHorde()
+  MOCK.race, MOCK.faction, MOCK.level = "Orc", "Horde", 40
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1434, 32, 30
+  S.login()
+  local _, label = wayTo(1429, 42, 65, 1426, 47, 52)
+  check(not label:find("Tram", 1, true), "no tram for the Horde: " .. label)
+  _, label = wayTo(1412, 40, 30, 2521, 50, 60)
+  check(label:find("Skywatcher Plateau", 1, true), "Mulgore to Zephras Isle: " .. label)
+  _, label = wayTo(2521, 50, 60, 1420, 61, 52)
+  check(label:find("skyboat to Mulgore", 1, true), "Zephras Isle to Tirisfal starts with the skyboat: " .. label)
+end
+
+-- Zephras Isle is a continent of its own: its skyboat, then the rest of the way. Teldrassil has its ferry.
+function S.navSkyboatAndFerry()
+  redridgeBrutes()
+  local leg, label = wayTo(2521, 50, 60, 1453, 60, 34)
+  check(leg.map == 2521 and label:find("skyboat to Dalaran", 1, true), "Zephras Isle to Stormwind: " .. label)
+  leg, label = wayTo(2521, 50, 60, 1439, 36, 45)
+  check(leg.map == 2521 and label:find("skyboat to Dalaran", 1, true), "to Kalimdor, two rides away: " .. label)
+  leg, label = wayTo(1416, 20, 50, 2521, 50, 60)
+  check(leg.map == 1416 and label:find("skyboat to Zephras Isle", 1, true), "and back: " .. label)
+  leg, label = wayTo(1439, 36, 44, 1457, 50, 50)
+  check(leg.map == 1439 and label:find("Rut'theran ferry", 1, true), "Auberdine to Darnassus: " .. label)
+  leg, label = wayTo(1457, 50, 50, 1439, 36, 44)
+  check(label:find("Auberdine ferry", 1, true), "Darnassus to Auberdine: " .. label)
+end
+
+-- A long flight is timed along the flight points it passes, and a mount seen this session counts on foot.
+function S.navTimes()
+  redridgeBrutes()
+  local Q = MOCK.ns.quests
+  MOCK.runSpeed = 7
+  local foot = Q.walkSpeed()
+  MOCK.mounted, MOCK.runSpeed = true, 11.2
+  local riding = Q.walkSpeed()
+  MOCK.mounted, MOCK.runSpeed = false, 7
+  -- Stormwind to Menethil Harbor with only Booty Bay and Ironforge between: longer than straight there.
+  local nodes = {}
+  for id, d in pairs(MOCK.ns.questFlightNodes) do nodes[d[1]] = { id = id, map = d[3], x = d[4], y = d[5] } end
+  local from, to, via = nodes["Stormwind, Elwynn"], nodes["Menethil Harbor, Wetlands"], nodes["Ironforge, Dun Morogh"]
+  Q.learnFlights({ ["Stormwind, Elwynn"] = "REACHABLE", ["Menethil Harbor, Wetlands"] = "REACHABLE", ["Ironforge, Dun Morogh"] = "REACHABLE" })
+  local yards = Q.flownYards("Stormwind, Elwynn", "Menethil Harbor, Wetlands")
+  check(yards > Q.worldYards(from, to) + 100 and yards <= Q.worldYards(from, via) + Q.worldYards(via, to) + 1,
+    "Stormwind to Menethil Harbor is flown over Ironforge: " .. yards .. " against " .. Q.worldYards(from, to))
+  check(foot == 7 and riding == 11.2 and Q.walkSpeed() == 11.2, "the mount's speed is kept: " .. foot .. ", " .. riding .. ", " .. Q.walkSpeed())
+end
+
 -- The crossroads on the way up to Alterac only help from the south of them, and a passed gate isn't
 -- answered with a flight back.
 function S.navRoads()
@@ -5871,7 +5998,7 @@ function S.dungeonBossRoles()
   slash("quests")
   guidesView("Dungeons")
   click(win(), "The Deadmines")
-  check(questText(win(), "By role") and questText(win(), "Healer (you)") and questText(win(), "Pull him into the open room")
+  check(questText(win(), "BY ROLE") and questText(win(), "Healer (you)") and questText(win(), "Pull him into the open room")
     and questText(win(), "Wait a few seconds for threat"), "the boss page lists every role, yours marked")
   click(frame, "Post tactics")
   check(chatHas("Tank: Pull him into the open room") and chatHas("Healer: He hits harder")

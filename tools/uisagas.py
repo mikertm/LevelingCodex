@@ -1,8 +1,8 @@
 """Draw the storybook's second set of woodcuts: the foes that made a chapter, a second look at the scenes
-that come round most often, and the wonders of the world. White on clear, tinted by the game, in the hand of
+that come round most often, the wonders of the world, and the halls the dungeon and raid guides lead to. White on clear, tinted by the game, in the hand of
 tools/uitales.py (its Cut pen, its people, its gryphon).
 
-    python tools/uisagas.py              writes media/foes.tga, sagas.tga, wonders.tga and marvels.tga
+    python tools/uisagas.py              writes media/foes.tga, sagas.tga, wonders.tga, marvels.tga and halls.tga
     python tools/uisagas.py --sheet DIR  also saves each as it looks on paper and on leather
     python tools/uisagas.py --only FILE  draws one of them
 
@@ -1223,6 +1223,343 @@ def w_crossroads():
     return p.done()
 
 
+# ---------------------------------------------------------------- halls.tga
+
+def cave(p, mouth, teeth, seed=3):
+    """Rock all round, a hollow in the middle of it."""
+    p.d.rectangle([0, 0, W * S, H * S], fill=235)
+    p.r.seed(seed)
+    clear(p, mouth, True)
+    p.pen(mouth + [mouth[0]], 1.8)
+    for x, y, h, w in teeth:
+        p.mass([(x - w, y - 14), (x + w, y - 14), (x + 1.4, y + h), (x - 1.4, y + h)], 255, False, 1.4)
+        p.carve([(x - w * .3, y), (x - 1, y + h * .7)], 1, False)
+    for i in range(30):
+        x, y = p.r.uniform(6, 506), p.r.uniform(4, 252)
+        if abs(x - 256) > 190 or y < 14: p.carve([(x - 14, y + p.r.uniform(-6, 6)), (x, y), (x + 14, y + p.r.uniform(-6, 6))], 1.1)
+
+
+def egg(p, x, y, r):
+    p.mass([(x, y - r * 1.5), (x - r * .8, y - r * .8), (x - r, y), (x, y + r * .4), (x + r, y), (x + r * .8, y - r * .8)], 255, True, 1.6)
+    p.carve([(x - r * .5, y - r * .9), (x - r * .1, y - r * .5), (x - r * .45, y - r * .1)], 1.1)
+    p.disc(x + r * .35, y - r * .6, r * .16, 0)
+
+
+def h_lair():
+    p = Cut(81)
+    cave(p, [(10, 200), (30, 110), (90, 40), (180, 16), (256, 10), (332, 16), (422, 40), (482, 110), (502, 200), (470, 262), (42, 262)],
+         [(84, 48, 40, 10), (128, 32, 62, 12), (172, 24, 30, 9), (340, 24, 34, 9), (386, 34, 58, 12), (430, 52, 38, 10)])
+    # fire light behind her
+    p.rays(256, 150, 60, 150, 60, math.pi * 1.02, math.pi * 1.98, 130)
+    for s in (-1, 1): # wings, folded half open
+        g = lambda a, b: (256 + s * a, b)
+        p.mass([g(20, 150), g(44, 96), g(70, 46), g(98, 62), g(150, 76), g(186, 118), g(160, 122), g(150, 150), g(120, 142), g(104, 176), g(76, 160), g(54, 192)], 255, True, 2.4)
+        for q in ((g(38, 140), g(66, 100), g(72, 54)), (g(46, 146), g(100, 110), g(144, 84)), (g(50, 152), g(110, 134), g(176, 118)), (g(50, 164), g(82, 158), g(104, 170))): p.carve(q, 1.7)
+        for q in ((g(74, 78), g(94, 92), g(112, 80)), (g(116, 100), g(130, 112), g(152, 98)), (g(94, 124), g(106, 134), g(124, 128))): p.carve(q, .9)
+    # the body heaped on the floor, the tail round it
+    p.limb([(330, 206, 20), (396, 214, 14), (438, 200, 8), (452, 176, 4), (440, 160, 1.4)])
+    p.mass([(256, 134), (210, 150), (180, 186), (176, 218), (210, 228), (302, 228), (336, 218), (332, 186), (302, 150)], 255, True, 2.4)
+    for i in range(6): p.carve([(224 + i * 2, 162 + i * 10), (256, 170 + i * 10), (288 - i * 2, 162 + i * 10)], 1.5)
+    for s in (-1, 1): # scales down her flanks
+        for i in range(5):
+            for k in range(3): p.carve(arc(256 + s * (42 + i * 7 - k * 3), 158 + k * 9 + i * 3, 4.2, 20, 160, 6, 3.4), 1.1)
+    for i in range(7): t = i / 6; p.carve(arc(334 + 84 * t, 200 + 8 * math.sin(t * 3), 6.4 * (1 - t * .5), 100, 260, 6), 1.2)
+    for s in (-1, 1):
+        p.limb([(256 + s * 52, 190, 17), (256 + s * 72, 210, 11), (256 + s * 60, 226, 7)])
+        for k in range(3): p.limb([(256 + s * (50 + k * 9), 226, 3), (256 + s * (46 + k * 11), 236, .8)], 255, .9)
+    # the neck and the head looking down at whoever came
+    p.limb([(256, 168, 21), (272, 128, 16), (262, 96, 13), (250, 80, 12)])
+    for i in range(6): p.carve([(262 + (i % 3) * 2, 104 + i * 9), (270, 108 + i * 9), (280, 104 + i * 9)], 1.2)
+    for s in (-1, 1):
+        p.limb([(252 + s * 8, 66, 5), (252 + s * 24, 52, 3.4), (252 + s * 30, 32, .7)])
+        p.limb([(252 + s * 12, 74, 3.4), (252 + s * 28, 70, 2), (252 + s * 36, 60, .6)])
+    p.mass([(252, 58), (236, 66), (232, 82), (240, 98), (244, 116), (252, 121), (260, 116), (264, 98), (272, 82), (268, 66)], 255, True, 2)
+    for s in (-1, 1): p.d.polygon(p.pts([(252 + s * 4, 86), (252 + s * 14, 78), (252 + s * 13, 86)]), fill=0); p.disc(252 + s * 4, 111, 1.6, 0)
+    p.carve([(252, 66), (252, 100)], 1.2)
+    # eggs, and three who should have knocked
+    for x, y, r in ((74, 226, 13), (98, 236, 15), (54, 240, 11), (124, 226, 10), (398, 238, 14), (424, 230, 12), (448, 240, 13), (372, 240, 10)): egg(p, x, y, r)
+    p.pen([(40, 246), (190, 240), (330, 242), (472, 248)], 1.3)
+    p.cloak(218, 252, 24, staff=-1); p.cloak(248, 254, 27, sword=True, shield=True); p.cloak(280, 252, 24, hood=True)
+    return p.done()
+
+
+def h_barrow():
+    p = Cut(82)
+    moon(p, 398, 46, 24); stars(p, 46, 100, 5)
+    p.ridge([(0, 120), (70, 78), (130, 108), (200, 70), (300, 104), (370, 82), (450, 112), (512, 92)], 200, .9, True, 130)
+    for x, h in ((26, 90), (52, 110), (80, 78), (438, 84), (466, 112), (492, 92)): p.pine(x, 190, h, 190)
+    # the mound
+    hill = [(40, 230), (90, 176), (150, 130), (214, 106), (256, 100), (300, 106), (364, 130), (424, 176), (474, 230)]
+    p.mass(hill, 240, True, 2.4)
+    p.r.seed(4)
+    for i in range(80):
+        a = p.r.uniform(math.pi * 1.04, math.pi * 1.96); r = p.r.uniform(.62, .96)
+        x, y = 256 + math.cos(a) * 206 * r, 232 + math.sin(a) * 124 * r
+        p.carve([(x, y), (x + p.r.uniform(-4, 4), y - p.r.uniform(6, 11))], 1.1)
+    p.fur([(70, 200), (150, 132), (256, 101), (364, 132), (444, 200)], 9, 6, .2, 255, 1)
+    # the old tree on it, whose roots hold the door
+    p.limb([(256, 128, 20), (252, 92, 14), (262, 58, 9), (254, 30, 5)])
+    for q in (((254, 80, 7), (222, 54, 5), (196, 48, 3), (172, 26, 1)), ((258, 72, 6), (292, 50, 4), (322, 48, 3), (344, 28, 1)), ((258, 48, 4), (280, 26, 2.4), (284, 8, .8)), ((222, 54, 3), (210, 30, 2), (214, 10, .7)), ((256, 40, 4), (238, 22, 2), (234, 6, .8))): p.limb(q)
+    for i in range(70):
+        a, r = p.r.uniform(math.pi, TAU), p.r.uniform(.6, 1)
+        x, y = 256 + math.cos(a) * 98 * r, 48 + math.sin(a) * 40 * r
+        uitales.leaf(p, x, y, p.r.uniform(0, TAU), 9, .4, 255, False)
+    for s in (-1, 1):
+        g = lambda a, b, r: (256 + s * a, b, r)
+        p.limb([g(6, 116, 13), g(40, 118, 12), g(70, 150, 11), g(76, 196, 10), g(104, 234, 6), g(140, 240, 2)])
+        p.limb([g(50, 126, 8), g(100, 146, 7), g(118, 190, 6), g(152, 226, 3), g(170, 232, 1)])
+        for k in range(3): p.carve([(256 + s * (34 + k * 4), 118 + k * 3), (256 + s * (66 + k * 4), 152), (256 + s * (74 + k * 3), 200)], 1.1)
+    # the round door, an owl's eyes over it
+    p.disc(256, 190, 53, 0); p.disc(256, 190, 49, 255); p.disc(256, 190, 42, 0)
+    for i in range(18):
+        a = i / 18 * TAU; p.carve([(256 + math.cos(a) * 42, 190 + math.sin(a) * 42), (256 + math.cos(a) * 50, 190 + math.sin(a) * 50)], 1.4, False)
+    p.rays(256, 200, 6, 38, 34, math.pi, TAU, 150)
+    p.disc(256, 172, 15, 255); p.disc(263, 168, 13, 0)
+    for i in range(4): p.pen([(222 + i * 5, 226 - i * 7), (290 - i * 5, 226 - i * 7)], 1.7, 255 - i * 40, False)
+    for s in (-1, 1): p.disc(256 + s * 11, 134, 8.4, 0); p.disc(256 + s * 11, 134, 6.4, 255); p.disc(256 + s * 11, 134, 2.6, 0)
+    p.mass([(256, 136), (251, 143), (256, 151), (261, 143)], 255, False, 1.4)
+    floor(p, 234, 26); p.pen([(24, 235), (488, 235)], 1.3)
+    for s in (-1, 1): p.disc(256 + s * 92, 203, 15, 0); p.pen([(256 + s * 92, 238), (256 + s * 92, 212)], 4.6, 0, False); p.pen([(256 + s * 92, 240), (256 + s * 92, 212)], 2.4, 255, False); fire(p, 256 + s * 92, 213, 20)
+    p.cloak(238, 252, 34, hood=True); p.cloak(272, 254, 37, sword=True)
+    p.grass(30, 210, 240, 18, 7); p.grass(310, 482, 240, 18, 7)
+    return p.done()
+
+
+def h_summit():
+    p = Cut(83)
+    stars(p, 60, 120, 9)
+    # the world tree: a crown wide as weather
+    p.rays(256, 78, 60, 170, 70, math.pi * .92, math.pi * 2.08, 110)
+    p.r.seed(12)
+    crown = [(110, 104), (92, 80), (120, 56), (150, 58), (168, 30), (206, 32), (230, 10), (268, 8), (300, 24), (340, 24), (356, 50), (394, 56), (420, 82), (400, 106), (360, 100), (330, 116), (290, 104), (256, 114), (222, 104), (184, 116), (150, 100)]
+    p.mass(crown, 255, True, 3)
+    for row in range(8):
+        y = 22 + row * 12
+        half = 150 * math.sqrt(max(.1, 1 - ((y - 62) / 56) ** 2))
+        x = 256 - half + p.r.uniform(0, 10)
+        while x < 256 + half - 6:
+            k = p.r.uniform(8, 13)
+            p.carve(arc(x, y + p.r.uniform(-3, 3), k, 185, 355, 8, k * .75), 1.4)
+            if p.r.random() < .4: p.carve(arc(x, y + 4, k * .5, 200, 340, 6, k * .4), 1)
+            x += k * p.r.uniform(1.7, 2.3)
+    p.mass([(232, 112), (240, 150), (228, 186), (196, 206), (316, 206), (284, 186), (272, 150), (282, 112), (268, 104), (256, 118), (244, 104)], 255, True, 2.4)
+    for q in (((246, 112), (250, 150), (240, 192)), ((258, 118), (260, 156), (262, 196)), ((270, 110), (266, 150), (280, 190))): p.carve(q, 1.5)
+    for s in (-1, 1): p.limb([(256 + s * 12, 122, 7), (256 + s * 40, 102, 5), (256 + s * 78, 96, 3)])
+    # the mountain it stands on
+    p.mass([(20, 256), (70, 226), (104, 206), (140, 210), (176, 186), (206, 192), (232, 180), (280, 180), (304, 192), (338, 184), (372, 208), (410, 204), (446, 228), (494, 256)], 240, False, 2.4)
+    for q in ([(176, 190), (160, 220), (150, 256), (196, 256), (188, 222)], [(338, 188), (350, 218), (340, 256), (384, 256), (372, 220)], [(104, 210), (96, 232), (70, 256), (118, 256), (112, 232)], [(410, 208), (424, 232), (410, 256), (450, 256), (436, 234)]): p.shade(q, 66, 4, 1.4, False)
+    # the way up, and the camp fires along it
+    way = [(286, 262), (240, 244), (288, 228), (240, 214), (272, 200), (256, 184)]
+    p.carve(way, 6); p.pen(way, 1.1, 170)
+    for x, y, h in ((226, 236, 15), (302, 222, 13), (224, 206, 11)): p.disc(x, y - h * .5, h * .7, 0); fire(p, x, y, h)
+    for x, y, h in ((262, 250, 18), (274, 247, 17), (252, 230, 13)): p.disc(x, y - h * .5, h * .6, 0); p.cloak(x, y, h)
+    # what came for it: riders of the storm
+    for x, y, k in ((74, 58, 13), (102, 40, 10), (436, 44, 14), (462, 66, 10)):
+        p.mass([(x, y), (x - k * .8, y - k * .6), (x - k * 1.8, y - k * .3), (x - k, y + k * .1), (x, y + k * .7), (x + k, y + k * .1), (x + k * 1.8, y - k * .3), (x + k * .8, y - k * .6)], 230, True, 1)
+    for q in ([(60, 104), (84, 132), (74, 136), (96, 172)], [(452, 104), (430, 134), (442, 138), (418, 174)]): p.pen(q, 1.7, 230, False)
+    for x in (40, 128, 384, 470): uiplates.cloud(p, x, 118 + (x % 3) * 14, 90, 140)
+    return p.done()
+
+
+def h_crypt():
+    p = Cut(84)
+    p.d.rectangle([0, 0, W * S, 214 * S], fill=235)
+    p.r.seed(3)
+    for y in range(10, 214, 17):
+        p.carve([(0, y), (512, y)], 1.1, False)
+        for x in range((y // 17 % 2) * 20 - 20, 520, 42): p.carve([(x, y), (x, y + 17)], 1, False)
+    # vaults one behind another
+    for r, base in ((112, 110), (84, 116), (56, 122), (30, 126)):
+        clear(p, [(256 - r * 1.25, 216), (256 - r * 1.25, base)] + arc(256, base, r * 1.25, 180, 360, 30, r) + [(256 + r * 1.25, 216)])
+        p.pen([(256 - r * 1.25, 216), (256 - r * 1.25, base)] + arc(256, base, r * 1.25, 180, 360, 30, r) + [(256 + r * 1.25, 216)], 1 + r / 40, 255, False)
+        if r > 30: p.pen([(256 - r * 1.12, 214), (256 - r * 1.12, base + 4)] + arc(256, base + 4, r * 1.12, 180, 360, 30, r * .9) + [(256 + r * 1.12, 214)], .9, 170, False)
+    p.rays(256, 170, 6, 46, 30, math.pi, TAU, 170)
+    p.mass([(236, 200), (240, 176), (272, 176), (276, 200)], 255, False, 1.4)
+    p.mass([(245, 164), (244, 150), (249, 141), (256, 138), (263, 141), (268, 150), (267, 164), (262, 175), (250, 175)], 255, True, 1.4)
+    for s in (-1, 1): p.disc(256 + s * 5, 157, 3.2, 0); p.limb([(256 + s * 11, 146, 2.6), (256 + s * 20, 136, 1.8), (256 + s * 19, 126, .5)], 255, 0)
+    for s in (-1, 1): # shelves of the dead in the walls
+        for y in (52, 104, 156):
+            x = 256 + s * 196
+            clear(p, [(x - 40, y + 34), (x - 40, y + 8), (x - 26, y), (x + 26, y), (x + 40, y + 8), (x + 40, y + 34)])
+            for k in (-26, -9, 8, 25):
+                p.disc(x + k, y + 21, 7.4, 230, 7); p.mass([(x + k - 4, y + 25), (x + k + 4, y + 25), (x + k + 3, y + 32), (x + k - 3, y + 32)], 230, False, 0)
+                p.disc(x + k - 2.7, y + 21, 1.9, 0); p.disc(x + k + 2.7, y + 21, 1.9, 0)
+    p.d.polygon(p.pts([(0, 214), (512, 214), (512, 256), (0, 256)]), fill=0); p.pen([(16, 215), (496, 215)], 1.4, 255, False)
+    for i in range(-7, 8): p.pen([(256 + i * 24, 216), (256 + i * 58, 256)], .7, 140, False)
+    # two tombs with their owners in stone
+    for s in (-1, 1):
+        g = lambda a, b: (256 + s * a, b)
+        p.mass([g(66, 226), g(156, 236), g(158, 204), g(70, 198)], 255, False, 2.4); p.mass([g(62, 200), g(164, 208), g(166, 198), g(66, 190)], 255, False, 1.4)
+        p.mass([g(76, 192), g(84, 183), g(150, 187), g(158, 198)], 255, True, 1.2); p.disc(256 + s * 80, 184, 6)
+        for k in range(4): p.carve([g(80 + k * 21, 206 + k * 1.6), g(80 + k * 21, 224 + k * 2)], 1.6, False)
+        p.pen([(256 + s * 50, 236), (256 + s * 50, 206)], 2.4, 255, False); fire(p, 256 + s * 50, 206, 20); p.pen([(256 + s * 50 - 7, 236), (256 + s * 50 + 7, 236)], 2, 255, False)
+    p.cloak(256, 250, 40, hood=True, staff=1)
+    return p.done()
+
+
+def h_drowned():
+    p = Cut(85)
+    p.r.seed(8)
+    # light coming down through the water
+    for x0, x1, a in ((120, 60, 90), (190, 150, 120), (262, 262, 140), (330, 372, 120), (400, 462, 90)):
+        p.hatch([(x0 - 16, 26), (x0 + 16, 26), (x1 + 42, 214), (x1 - 42, 214)], 90 + (256 - x0) * .16, 5, .8, a)
+    clear(p, [(0, 0), (512, 0), (512, 24), (0, 24)])
+    p.wave(0, 512, 26, 7, 30, 255, 1.6); p.wave(14, 512, 36, 4, 24, 160, .9)
+    # the temple: a stepped front, its face a serpent's
+    p.mass([(136, 214), (146, 150), (172, 150), (178, 116), (200, 116), (206, 86), (306, 86), (312, 116), (334, 116), (340, 150), (366, 150), (376, 214)], 255, False, 2.6)
+    for y, a, b in ((116, 178, 334), (150, 146, 366), (182, 142, 370)): p.carve([(a, y), (b, y)], 2, False)
+    for x in range(160, 360, 16): p.carve([(x, 158), (x + 8, 158), (x + 8, 166), (x + 3, 166)], 1.3, False)
+    for s in (-1, 1): # the serpent's eyes, slit and slanting
+        x = 256 + s * 38
+        clear(p, [(x - s * 17, 142), (x - s * 4, 126), (x + s * 17, 121), (x + s * 9, 138)], True); p.disc(x + s * 1, 131, 6.4, 255, 7.4); p.disc(x + s * 1, 131, 1.5, 0, 6)
+        p.carve([(x - s * 22, 138), (x - s * 2, 119), (x + s * 24, 113 + 6)], 2)
+    for s in (-1, 1): p.disc(256 + s * 8, 146, 2.2, 0)
+    for x in range(214, 304, 12): p.carve([(x, 94), (x + 6, 108), (x + 12, 94)], 1.4, False)
+    clear(p, [(226, 216), (230, 162), (282, 162), (286, 216)]); p.rays(256, 214, 6, 42, 20, math.pi, TAU, 170)
+    for x in range(234, 282, 9): p.d.polygon(p.pts([(x, 162), (x + 8, 162), (x + 4, 173)]), fill=255)
+    # broken columns
+    for x, top, w, lean in ((56, 96, 15, 4), (104, 132, 13, -2), (412, 118, 14, 3), (462, 84, 16, -5)):
+        p.mass([(x - w, 216), (x - w + lean, top + 6), (x - w * .3 + lean, top - 4), (x + w * .3 + lean, top + 8), (x + w + lean, top), (x + w, 216)], 255, False, 2)
+        for k in (-.5, 0, .5): p.carve([(x + k * w * 1.1, 212), (x + k * w * 1.1 + lean, top + 14)], 1.3, False)
+        p.mass([(x - w - 5, 218), (x - w - 5, 208), (x + w + 5, 208), (x + w + 5, 218)], 255, False, 1)
+    floor(p, 217, 30); p.pen([(14, 218), (498, 218)], 1.3)
+    # weed, fish, something longer than a fish
+    for x, h in ((30, 60), (80, 42), (128, 34), (388, 38), (436, 52), (488, 66), (150, 26), (364, 28)):
+        for k in (-5, 0, 5): p.pen([(x + k, 226), (x + k * 1.6 + 5, 226 - h * .4), (x + k - 4, 226 - h * .7), (x + k * 2 + 3, 226 - h * (1 - abs(k) * .04))], 1.8, 230)
+    for x, y, k in ((160, 66, 1), (178, 74, 1), (150, 80, 1), (352, 62, -1), (370, 72, -1), (402, 58, -1)):
+        p.mass([(x + 8 * k, y), (x, y - 3.4), (x - 7 * k, y), (x - 12 * k, y - 4), (x - 12 * k, y + 4), (x - 7 * k, y), (x, y + 3.4)], 255, True, 1.2)
+    p.limb([(76, 60, 1), (106, 76, 4), (128, 100, 6), (98, 118, 6.4), (78, 104, 5), (96, 88, 5), (140, 122, 6), (168, 118, 7)])
+    p.mass([(162, 110), (178, 110), (190, 118), (178, 125), (162, 125)], 255, True, 1); p.disc(178, 116, 1.6, 0)
+    for x, y, r in ((214, 60, 3), (220, 50, 2), (210, 44, 1.6), (300, 70, 2.6), (306, 58, 2), (302, 46, 1.4)): p.ring(x, y, r, 1)
+    p.cloak(246, 246, 30, staff=-1); p.cloak(270, 247, 32, sword=True)
+    return p.done()
+
+
+def bramble(p, joints, n, ln, side=0):
+    """A stem thick as a tower, and its thorns."""
+    p.limb(joints, 255, 2)
+    path = spline([(x, y) for x, y, _ in joints], False, 14)
+    m = len(path) - 1
+    for i in range(n):
+        k = int((i + .6) / n * m)
+        (ax, ay), (bx, by) = path[k], path[min(m, k + 1)]
+        d = math.hypot(bx - ax, by - ay) or 1
+        tx, ty = (bx - ax) / d, (by - ay) / d
+        f = k / m * (len(joints) - 1); j = min(len(joints) - 2, int(f)); r = joints[j][2] + (joints[j + 1][2] - joints[j][2]) * (f - j)
+        s = side or (1 if i % 2 else -1)
+        nx, ny, q = -ty * s, tx * s, ln * (.6 + r / 26)
+        p.d.polygon(p.pts([(ax + nx * r * .7 - tx * q * .24, ay + ny * r * .7 - ty * q * .24), (ax + nx * (r + q) + tx * q * .7, ay + ny * (r + q) + ty * q * .7), (ax + nx * r * .7 + tx * q * .3, ay + ny * r * .7 + ty * q * .3)]), fill=255)
+    for o in (-.4, .3): p.carve([(x + o * joints[min(len(joints) - 1, i)][2], y) for i, (x, y, _) in enumerate(joints)], 1.3)
+
+
+def h_thorns():
+    p = Cut(86)
+    p.sun(256, 104, 26, 50, 90)
+    p.ridge([(60, 176), (130, 140), (190, 164), (250, 146), (330, 166), (400, 138), (460, 176)], 210, .9, True, 130)
+    # huts of hide and tusk at the end of the way
+    for x, y, k in ((226, 204, 1), (290, 206, 1.1)):
+        p.mass([(x - 24 * k, y), (x - 16 * k, y - 22 * k), (x, y - 34 * k), (x + 16 * k, y - 22 * k), (x + 24 * k, y)], 255, True, 1.8)
+        clear(p, [(x - 7 * k, y), (x - 5 * k, y - 14 * k), (x + 5 * k, y - 14 * k), (x + 7 * k, y)])
+        for s in (-1, 1): p.pen([(x, y - 30 * k), (x + s * 10 * k, y - 44 * k)], 2, 255, False)
+    floor(p, 206, 30, 150)
+    p.pen([(150, 206), (362, 206)], 1.2)
+    # the brambles, meeting overhead
+    bramble(p, [(96, 262, 24), (74, 190, 21), (96, 112, 17), (160, 54, 13), (238, 38, 8), (290, 52, 3), (300, 74, .8)], 17, 16)
+    bramble(p, [(420, 262, 26), (446, 180, 22), (420, 96, 17), (352, 40, 13), (270, 22, 8), (212, 30, 4), (196, 56, .8)], 18, 16)
+    bramble(p, [(14, 262, 20), (24, 170, 17), (4, 90, 14), (50, 20, 10), (120, 4, 6)], 11, 15)
+    bramble(p, [(502, 262, 20), (492, 170, 17), (510, 90, 14), (466, 24, 10), (400, 6, 6)], 11, 15)
+    bramble(p, [(128, 260, 12), (150, 206, 10), (128, 160, 8), (150, 120, 5), (182, 118, 1)], 9, 11)
+    bramble(p, [(388, 260, 12), (362, 212, 10), (384, 166, 8), (360, 128, 5), (330, 128, 1)], 9, 11)
+    # tusk totems and the ones who go in
+    for x in (196, 322):
+        p.pen([(x, 236), (x, 186)], 3, 255, False)
+        p.mass([(x - 9, 192), (x - 8, 178), (x, 172), (x + 8, 178), (x + 9, 192), (x, 200)], 255, True, 1.6); p.disc(x - 3.4, 184, 1.8, 0); p.disc(x + 3.4, 184, 1.8, 0)
+        for s in (-1, 1): p.limb([(x + s * 6, 194, 2), (x + s * 14, 190, 1.6), (x + s * 15, 180, .5)], 255, 0)
+    p.cloak(244, 250, 36, sword=True); p.cloak(274, 252, 34, hood=True, staff=1)
+    p.grass(150, 370, 240, 22, 7, 200)
+    return p.done()
+
+
+def h_bars():
+    p = Cut(87)
+    p.d.rectangle([0, 0, W * S, H * S], fill=235)
+    vx, vy = 256, 112
+    def at(x, y, t): return (vx + (x - vx) * t, vy + (y - vy) * t)
+    # floor, far wall
+    clear(p, [at(60, 262, 1), at(452, 262, 1), at(452, 262, .24), at(60, 262, .24)])
+    clear(p, [at(20, -30, .24), at(492, -30, .24), at(492, 262, .24), at(20, 262, .24)])
+    p.pen([at(20, -30, .24), at(492, -30, .24), at(492, 262, .24), at(20, 262, .24), at(20, -30, .24)], 1.4, 255, False)
+    clear(p, [(238, 146), (238, 108)] + arc(256, 108, 18, 180, 360, 12) + [(274, 146)]); p.rays(256, 118, 4, 26, 20, 0, TAU, 170); p.mass([(246, 146), (246, 112)] + arc(256, 112, 10, 180, 360, 10) + [(266, 146)], 255, False, 0)
+    for x in (251, 256, 261): p.carve([(x, 104), (x, 144)], 1.2, False)
+    # courses of stone on both walls and the vault
+    for s in (-1, 1):
+        wall = lambda y, t: at(256 + s * 236, y, t)
+        for y in range(-30, 263, 32): p.carve([wall(y, 1.1), wall(y, .24)], 1.3, False)
+        for t, off in ((.94, 0), (.72, 1), (.55, 0), (.42, 1), (.33, 0)):
+            for j, y in enumerate(range(-30, 230, 32)):
+                if (j + off) % 2: p.carve([wall(y, t), wall(y + 32, t)], 1.1, False)
+        # the cells
+        for t0, t1 in ((1.0, .72), (.62, .46), (.4, .31)):
+            q = [wall(238, t0), wall(20, t0), wall(20, t1), wall(238, t1)]
+            clear(p, q); p.pen(q + [q[0]], 2.6 * t0, 255, False)
+            n = 6
+            for i in range(1, n):
+                t = t0 + (t1 - t0) * i / n; p.pen([wall(20, t), wall(238, t)], 3.4 * t, 255, False)
+            for y in (84, 164): p.pen([wall(y, t0), wall(y, t1)], 2.6 * t0, 255, False)
+            t = t0 + (t1 - t0) * .34; x, y = wall(142, t); p.mass([(x - 6 * t, y - 9 * t), (x + 6 * t, y - 9 * t), (x + 6 * t, y + 9 * t), (x - 6 * t, y + 9 * t)], 255, False, 1.6); p.disc(x, y, 2 * t, 0)
+        # hands at the nearest bars
+        for y in (118, 128):
+            x, yy = wall(y, .9); p.disc(x, yy, 4.4, 255); p.pen([(x, yy), (x - s * 16, yy + 5)], 3, 255, False)
+    for i in range(12):
+        t = .24 + .76 * (i / 11) ** 1.7; a, b = at(60, 262, t), at(452, 262, t); p.pen([a, b], .6 + t, 120, False)
+    for x in (120, 188, 256, 324, 392): p.pen([at(x, 262, .24), at(x, 262, 1)], .8, 120, False)
+    # the lamp on its chain
+    clear(p, [(236, 0), (276, 0), (280, 70), (232, 70)]); p.rays(256, 52, 18, 40, 26, 0, TAU, 150)
+    p.pen([(256, 0), (256, 34)], 1.8, 255, False); p.mass([(244, 40), (256, 30), (268, 40)], 255, False, 0); p.shape([(246, 41), (266, 41), (264, 62), (248, 62)], 1.8); p.disc(256, 53, 5); p.pen([(244, 63), (268, 63)], 2.6, 255, False)
+    p.cloak(240, 236, 58, sword=True, shield=True); p.cloak(282, 228, 48, hood=True)
+    return p.done()
+
+
+def h_ziggurat():
+    p = Cut(88)
+    p.sun(388, 62, 26, 48, 80)
+    for q in ([(0, 176), (90, 158), (180, 172), (300, 160), (400, 170), (512, 156)],): p.pen(q, 1, 150)
+    # the steps of it
+    tiers = ((92, 420, 218, 186), (122, 390, 186, 156), (152, 360, 156, 128), (180, 332, 128, 102), (204, 308, 102, 80))
+    for a, b, y0, y1 in tiers:
+        p.mass([(a, y0), (a + 9, y1), (b - 9, y1), (b, y0)], 255, False, 1.8)
+        p.carve([(a + 6, y1 + 7), (b - 6, y1 + 7)], 1.6, False)
+        n = int((b - a) / 20)
+        for i in range(n):
+            x = a + 14 + i * 20
+            if abs(x + 5 - 256) > 30: p.carve([(x, y0 - 5), (x, y1 + 13), (x + 9, y1 + 13), (x + 9, y0 - 9), (x + 4, y0 - 9), (x + 4, y1 + 18)], 1.1, False)
+        p.shade([(256 + (b - 256) * .55, y1), (b - 9, y1), (b, y0), (256 + (b - 256) * .55, y0)], 74, 4.4, .9, False)
+    # the shrine on top, with a face for a door
+    p.mass([(222, 80), (226, 48), (286, 48), (290, 80)], 255, False, 1.8); p.mass([(214, 50), (222, 36), (290, 36), (298, 50)], 255, False, 1.4)
+    for s in (-1, 1): p.limb([(256 + s * 36, 40, 4), (256 + s * 52, 32, 3), (256 + s * 54, 16, .7)]); p.disc(256 + s * 13, 59, 5, 0); p.disc(256 + s * 13, 59, 2)
+    clear(p, [(244, 80), (247, 67), (265, 67), (268, 80)])
+    for k in range(4): p.d.polygon(p.pts([(247 + k * 5, 67), (251 + k * 5, 67), (249 + k * 5, 73)]), fill=255)
+    # the stair
+    clear(p, [(226, 220), (242, 80), (270, 80), (286, 220)])
+    p.mass([(230, 219), (244, 82), (268, 82), (282, 219)], 255, False, 0)
+    for i in range(24):
+        t = (i / 24) ** .9; y = 84 + 134 * t; h = 12 + 13 * t; p.carve([(256 - h, y), (256 + h, y)], 1.1 + t * .8, False)
+    for s in (-1, 1):
+        for y, d in ((214, 44), (182, 40), (152, 36)):
+            x = 256 + s * d; p.disc(x, y - 12, 8, 0); p.pen([(x, y), (x, y - 12)], 2.4, 255, False); fire(p, x, y - 11, 13)
+    # sand, bones, palms, and the way in
+    p.r.seed(5)
+    p.d.polygon(p.pts([(0, 210)] + [(x, 218 + 6 * math.sin(x / 46)) for x in range(0, 513, 16)] + [(512, 256), (0, 256)]), fill=0)
+    p.pen([(x, 218 + 6 * math.sin(x / 46)) for x in range(0, 513, 16)], 1.5)
+    for k in range(9): p.pen([(x, 226 + k * 4 + 5 * math.sin(x / 40 + k)) for x in range(20 + k * 13 % 60, 490 - k * 17 % 70, 18)], .8, 130)
+    for x, y, h, l in ((58, 226, 92, .2), (84, 230, 70, -.12), (456, 228, 86, -.2)): uiplates.palm(p, x, y, h, l)
+    p.mass([(116, 236), (118, 224), (130, 219), (141, 226), (140, 236), (128, 240)], 255, True, 1.4); p.disc(124, 230, 2.6, 0); p.disc(134, 230, 2.6, 0)
+    for k in range(4): p.pen([(152 + k * 9, 239), (154 + k * 9, 226), (162 + k * 9, 221)], 1.8, 230)
+    p.cloak(238, 246, 34, staff=-1); p.cloak(264, 249, 37, sword=True, shield=True); p.cloak(290, 246, 33, hood=True)
+    for x, y, s in ((120, 54, 7), (142, 44, 6), (108, 78, 5)): p.bird(x, y, s)
+    return p.done()
+
+
 SHEETS = {
     "foes.tga": (("wyrm", wyrm), ("lich", lich), ("packlord", packlord), ("weaver", weaver),
                  ("colossus", colossus), ("captain", captain), ("sorcerer", sorcerer), ("fiend", fiend)),
@@ -1232,6 +1569,8 @@ SHEETS = {
                     ("firemount", w_blackrock), ("lift", w_lift), ("chapel", w_chapel), ("crater", w_crater)),
     "marvels.tga": (("heroes", w_heroes), ("greatforge", w_forge), ("moonwell", w_moonwell), ("harbor", w_harbor),
                     ("warcity", w_orgrimmar), ("bluffs", w_bluffs), ("ruins", w_ruins), ("crossroads", w_crossroads)),
+    "halls.tga": (("lair", h_lair), ("barrow", h_barrow), ("worldtree", h_summit), ("crypt", h_crypt),
+                  ("drowned", h_drowned), ("thorns", h_thorns), ("cells", h_bars), ("ziggurat", h_ziggurat)),
 }
 
 

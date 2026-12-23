@@ -10,6 +10,9 @@
     - Max Level Prep has a Raids chapter: the Barrow Deeps and its brooch, Hyjal Summit, and which dungeon items to collect for each Tier 1 piece.
 - **Endgame dungeons checked against the December hotfixes.** Balnazzar's change at 40% health, Ezra Grimm in Stratholme, Mason's hand-in at Alcaz Prison and who can loot the Dire Maul tribute are now right.
 - Navigation and flight paths were checked with thousands of simulated trips for both factions, and these were fixed:
+    - The arrow knows the Deeprun Tram. Without a flight path between Stormwind and Ironforge it used to point straight over the mountains, or send you to Thorium Point.
+    - Zephras Isle has its skyboats, to Dalaran and to Mulgore, and trips that need two rides start with the right one. Auberdine and Teldrassil have their ferry.
+    - Travel times are closer to the game: ships and zeppelins count their full wait, long flights count every stop on the way, and once you've ridden your mount the arrow plans with its speed.
     - A flight path you just learned is used right away from flight masters you already visited, without opening their map again.
     - Trips across the sea take the quickest ship or zeppelin and fly you to its dock when that's faster. If the dock is a zone away, the arrow follows the road there.
     - The arrow offers a zeppelin along your own continent (Grom'gol to the Undercity) when it beats riding and flying.
@@ -23,6 +26,14 @@
     - Alliance gets the roads back out of Un'Goro, Silithus, Winterspring, Moonglade, the Blasted Lands, Tanaris, Alterac and the Eastern Plaguelands.
     - The road from Tanaris to Un'Goro has the right directions.
 - **Restart the game after this update.** New art only loads when the game starts, not with /reload.
+- **Dungeon and raid guides open on their own engraving.** Eight new woodcuts were drawn for them: a dragon's lair, a barrow den, the World Tree, a crypt, a sunken temple, a thorn maze, a cell block and a sand-worn ziggurat.
+    - The guide's facts, first quests and progress sit on one card with the picture. Its buttons are sorted into two rows, with the main one in brass.
+    - Bosses are a line of numbered seals you can click. Each fight's roles and abilities read as a neat table, with your own role marked.
+    - The dungeon and raid boards, and the reputation, holiday and special lists, show a small engraving for each guide.
+- **Farm guides** show the gold an hour large, beside an engraving of the land.
+- **The arrow's distance no longer hides behind the step window.** Longer directions lift the arrow so every line can be read.
+- **Settings > Questing:** the button position labels were almost black on a dark card. They can be read again, and the sliders match the rest of the window.
+- Status tags on quest cards no longer run out of their frame.
 - **Talent builds for the latest class changes.** Every talent path, talent tree and tooltip was checked against the game's newest update.
 - **Druid Balance has a new path.** The tree was rebuilt: Starlight Wrath comes first, Vengeance starts at 26 and Moonkin Form is still at 40. Restoration follows the same change.
 - **Key talents sooner.** Feral Cat gets Leader of the Pack at 30, Rend and Tear from 35 and Shifting Power at 40. Subtlety gets Ghostly Strike at 25, Hemorrhage at 30 and Death Mark at 40. Elemental takes Call of Thunder at 30.

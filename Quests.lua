@@ -3532,7 +3532,7 @@ local function spotKey(s) return tostring(s.map) .. ":" .. tostring(s.x) .. ":" 
 local ROAD_LOST = 400 -- yards: this far from it on the step's map, a passed road counts again
 
 -- A boat, zeppelin, transporter or flight rather than a road: read off its caption once.
-local RIDES = { "zeppelin", "ship", "boat", "barge", "transporter", "flight", "stay aboard" }
+local RIDES = { "zeppelin", "ship", "boat", "barge", "transporter", "flight", "stay aboard", "deeprun tram", "ferry" }
 function Q.isRide(road)
   if road.ride == nil then
     local label = road.label:lower()
@@ -3546,8 +3546,9 @@ end
 
 -- The road entry from your map to a step's, when it is the way from where you stand. An entry may
 -- carry `class` (only theirs: the druids' flight), `special` (needs an item: never planned as a
--- trip) and `across = true` (a road north or south that only helps while you and the step are on
--- different sides of its waypoint: the Hillsbrad crossroads on the way up to Alterac).
+-- trip), `seconds` (a ride that takes longer or shorter than most) and `across = true` (a road north
+-- or south that only helps while you and the step are on different sides of its waypoint: the
+-- Hillsbrad crossroads on the way up to Alterac).
 local function roadLeg(step, map, x, y, direct)
   local roads = route.roadTo and route.roadTo[step.map]
   local road = roads and roads[map]

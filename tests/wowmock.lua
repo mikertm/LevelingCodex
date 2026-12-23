@@ -815,7 +815,7 @@ function Slider:GetValue() return self._value or 0 end
 function Slider:SetValueStep() end
 function Slider:SetObeyStepOnDrag() end
 function Slider:SetOrientation() end
-function Slider:SetThumbTexture() end
+function Slider:SetThumbTexture(t) if type(t) == "table" and t.SetPoint then t:SetPoint("CENTER", self, "CENTER", 0, 0) end end
 
 -- EditBox
 inherit(EditBox, Frame)

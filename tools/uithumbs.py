@@ -2,7 +2,7 @@
 
 The contents page shows a picture beside each chapter, 60 units wide. Out of the full sheets that took up to
 nine files of 4 MB each into memory, shrunk eightfold by the game with their fine lines broken up. This one
-holds them all at 128 x 64, shrunk with care: 1024 x 512, 8 x 8 cells.
+holds them all at 128 x 64, shrunk with care: 1024 x 1024, 8 x 16 cells.
 
     python tools/uithumbs.py             after tools/uiplates.py, uitales.py or uisagas.py changed a sheet
     python tools/uithumbs.py --check     fails when it no longer matches them
@@ -16,8 +16,9 @@ import sys
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FILES = (("tales", 8), ("deeds", 8), ("foes", 8), ("sagas", 8), ("wonders", 8), ("marvels", 8), ("scenes", 8), ("plates", 4))
-W, H, ACROSS, DOWN = 128, 64, 8, 8
+FILES = (("tales", 8), ("deeds", 8), ("foes", 8), ("sagas", 8), ("wonders", 8), ("marvels", 8), ("scenes", 8), ("plates", 4),
+         ("halls", 8), ("lands", 8))
+W, H, ACROSS, DOWN = 128, 64, 8, 16
 INK = 1.3  # thin lines go grey when they shrink; this much ink back
 
 

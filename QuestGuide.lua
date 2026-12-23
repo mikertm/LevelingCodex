@@ -572,7 +572,7 @@ local function makeViewer()
   if A.hasFile(ARROW_TEXTURE) then arrowFile = ARROW_TEXTURE; arrowArt:SetTexture(arrowFile) end
   arrowText = arrow:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   arrowText:SetPoint("TOP", arrow, "BOTTOM", 0, -2)
-  arrowText:SetWidth(320)
+  arrowText:SetWidth(380)
   arrowText:SetJustifyH("CENTER")
   arrowText:SetWordWrap(true)
   try(arrowText.SetShadowColor, arrowText, 0, 0, 0, 1)
@@ -614,8 +614,18 @@ local function makeViewer()
     arrow.pulse:SetScript("OnFinished", function() arrow.ring:Hide() end)
   end
   -- The wheel is the arrow's only while Ctrl is held over it.
-  local wheel = false
+  local wheel, said = false, nil
   arrow:SetScript("OnUpdate", function()
+    -- a caption on more lines lifts the arrow, so its last line stays clear of the title plate
+    local text = arrowText:GetText()
+    if text ~= said then
+      said = text
+      local lift = math.max(0, math.floor((arrowText:GetStringHeight() or 0) - (A.kit() and 18 or 27)))
+      if lift ~= (arrow.lift or 0) then
+        arrow.lift = lift
+        if type(ns.db().questArrowPos) ~= "table" then ns.placeQuestArrow() end
+      end
+    end
     local want = arrow.hovered and try(IsControlKeyDown) and true or false
     if want ~= wheel then
       wheel = want
@@ -682,7 +692,7 @@ function ns.placeQuestArrow()
     arrow:SetPoint(p[1], UIParent, type(p[2]) == "string" and p[2] or p[1], x, y)
     try(viewer.SetClampRectInsets, viewer, 0, 0, 0, 0)
   else
-    arrow:SetPoint("BOTTOM", viewer, "TOP", 0, A.kit() and 40 or 28)
+    arrow:SetPoint("BOTTOM", viewer, "TOP", 0, (A.kit() and 40 or 28) + (arrow.lift or 0))
     try(viewer.SetClampRectInsets, viewer, 0, 0, arrowRoom(), 0)
   end
 end

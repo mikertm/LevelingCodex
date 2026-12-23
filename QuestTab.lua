@@ -32,7 +32,55 @@ local function guideStyle(section)
   return section.alternate and "Alternate route" or "Leveling route", "Interface\\Icons\\INV_Misc_Map_01", C.accent
 end
 
-local function areaName(map, section)
+-- The engraving a guide opens on: a hall for a dungeon or raid, else the land it is in.
+local HALLS = {
+  ["raid-onyxias-lair"] = "lair", ["raid-barrow-deeps"] = "barrow", ["raid-hyjal-summit"] = "worldtree",
+  ["alcaz-prison"] = "cells", ["blackfathom-deeps"] = "drowned", ["blackmaw-hold"] = "packlord",
+  ["blackrock-depths"] = "greatforge", ["city-of-dalaran"] = "sorcerer", deadmines = "bay",
+  ["dire-maul-east"] = "forest", ["dire-maul-north"] = "colossus", ["dire-maul-west"] = "library",
+  ["drowned-city"] = "drowned", ["excavation-site"] = "lode", gnomeregan = "forge", ["hall-of-thanes"] = "doors",
+  ["krol-dok-stronghold"] = "bridge", ["lower-blackrock-spire"] = "firemount", ["upper-blackrock-spire"] = "wyrm",
+  maraudon = "chasm", ["ragefire-chasm"] = "fire", ["razorfen-downs"] = "lich", ["razorfen-kraul"] = "thorns",
+  ["ruins-of-lordaeron"] = "ruins", ["scarlet-monastery-armory"] = "armory", ["scarlet-monastery-cathedral"] = "chapel",
+  ["scarlet-monastery-graveyard"] = "crypt", ["scarlet-monastery-library"] = "library", scholomance = "crypt",
+  ["shadowfang-keep"] = "oldtower", ["shapers-terrace"] = "portal", stockade = "cells", stratholme = "blight",
+  ["sunken-temple"] = "drowned", uldaman = "doors", ["wailing-caverns"] = "thorns", ["zul-farrak"] = "ziggurat",
+  -- the factions and the feasts
+  ["rep-timbermaw"] = "forest", ["rep-cenarion-circle"] = "moonwell", ["rep-thorium"] = "greatforge",
+  ["rep-steamwheedle"] = "harbor", ["rep-bloodsail"] = "ship", ["rep-ravenholdt"] = "oldtower",
+  ["rep-argent-dawn"] = "chapel", ["rep-gelkis"] = "marchers", ["rep-magram"] = "battle", ["rep-wintersaber"] = "snow",
+  ["rep-stormwind"] = "heroes", ["rep-ironforge"] = "doors", ["rep-gnomeregan"] = "forge", ["rep-darnassus"] = "worldtree",
+  ["rep-orgrimmar"] = "warcity", ["rep-thunder-bluff"] = "bluffs", ["rep-undercity"] = "crypt", ["rep-darkspear"] = "coast",
+  lunar = "moonwell", love = "market", children = "ride", midsummer = "fire", harvest = "plains", hallow = "gloom",
+  winter = "hearthlight", darkmoon = "crossroads",
+  -- the special chains
+  ["seeking-caitlin"] = "lode", ["cozy-sleeping-bag"] = "camp", ["onyxia-attunement"] = "lair", ["ubrs-seal"] = "wyrm",
+  ["molten-core-attunement"] = "firemount", ["scholomance-key"] = "crypt", ["shadowforge-key"] = "greatforge",
+  ["argent-dawn-commission"] = "chapel", ["the-orphan"] = "oldtower",
+}
+local areaName, guidePlate
+-- A list row's small engraving (the scroll or the feast's icon without the art); rowWords is where
+-- the words start beside it.
+local function rowPlate(section, y, h, file)
+  local g = C.gold
+  if ns.art.kit() and Book.plate(U, guidePlate(section), 8, y + math.floor((h - 34) / 2), 68, { g[1], g[2], g[3], 0.8 }, "border", 0) then return end
+  K.glyph(U, file, 9, y + 10, 20)
+end
+local function rowWords() return ns.art.kit() and 88 or 40 end
+
+function guidePlate(section)
+  local id = (section.id or ""):gsub("^dungeon%-", ""):gsub("%-horde$", "")
+  local hall = HALLS[id] or section.holiday and HALLS[section.holiday]
+  if hall then return hall end
+  if section.category == "dungeon" then return "descent" end
+  if section.holiday then return "hearthlight" end
+  if section.rep then return "gavel" end
+  if section.class or section.side and not section.category then return "maptable" end
+  local lands = ns.journey and ns.journey.landPlate
+  return lands and lands(areaName(section.zone, section)) or "road"
+end
+
+function areaName(map, section)
   local info = map and Q.try(C_Map and C_Map.GetMapInfo, map)
   if type(info) == "table" and info.name then return Q.plain(info.name) end
   local _, sections = Q.rows()
@@ -1026,6 +1074,16 @@ local function specialSteps(rows, section, y, preview)
   return y
 end
 
+-- Two arrows round "3 / 9" at the right end of a line; key names what they turn.
+local function turner(y, at, n, onTurn, previous, following)
+  if n < 2 then return 0 end
+  local w = 108
+  if at > 1 then U.btn("<", W - w, y, 28, function() onTurn(at - 1) end).codexLabel = previous end
+  U.T(at .. " / " .. n, W - w + 28, y + 5, w - 56, "small", C.dim, "CENTER")
+  if at < n then U.btn(">", W - 28, y, 28, function() onTurn(at + 1) end).codexLabel = following end
+  return w + 10
+end
+
 local function areaCards(rows, section, y, preview)
   if section.category == "special" then
     if not preview then
@@ -1042,14 +1100,20 @@ local function areaCards(rows, section, y, preview)
     end, allSteps).codexLabel = allSteps and "Hide finished" or "Show all steps"
     y = y + U.T(Q.plain(section.title), 0, y + 4, W - BACK_W - 12, "small", C.dim) + 18
   else
-    y = y + U.T(leg and ("Area: " .. leg.name) or "Area steps", 0, y, W, "head", C.gold) + 8
+    local used = turner(y, selected, #legs, function(i) board.leg, board.stepPage = i, 1; U.refreshTop() end,
+      "Previous guide area", "Next guide area")
+    y = y + math.max(26, U.T(leg and ("Area: " .. leg.name) or "Area steps", 0, y, W - used, "head", C.gold) + 8)
   end
   local list = {}
   for _, row in ipairs(leg and leg.rows or {}) do
     if allSteps or preview or row.state == "pending" or row == Q.current() then list[#list + 1] = row end
   end
-  local first, ph = pager(y, #list, 6, "stepPage", "steps")
-  y = y + ph
+  -- the page turns under the cards, so they stay where they are from page to page
+  local pages = math.max(1, math.ceil(#list / 6))
+  board.stepPage = math.max(1, math.min(board.stepPage or 1, pages))
+  local first = (board.stepPage - 1) * 6 + 1
+  local cards = math.max(1, math.ceil(math.min(6, #list - first + 1) / 2)) * 108
+  local _, ph = pager(y + cards, #list, 6, "stepPage", "steps")
   local each = (W - 12) / 2
   for i = first, math.min(first + 5, #list) do
     local row, index = list[i], i - first
@@ -1066,12 +1130,12 @@ local function areaCards(rows, section, y, preview)
     local status = row.step.quest and Q.questStatus(row) or STATUS[row.state] or "Details"
     local statusColor = (row.state == "done" or status == "Ready to turn in") and C.green
       or (row.state == "blocked" or status == "Pick up quest first") and C.gold or C.dim
-    pill(status, x + 14, top + 70, math.min(each - 28, 150), statusColor)
+    pill(status, x + 14, top + 70, math.min(each - 28, math.max(64, #status * 6 + 20)), statusColor)
     local why = Q.reason(row)
     U.hit(x, top, each, 96, Q.label(row.step), (why and why .. "\n" or "") .. Q.detail(row.step), not preview and function() openStep(row) end or nil)
   end
   if #list == 0 then U.T("No remaining steps in this area. Show finished to review it.", 0, y, W, "body", C.dim) end
-  return y + math.max(1, math.ceil(math.min(6, #list) / 2)) * 108
+  return y + cards + ph
 end
 
 local function journey(rows, selected, current)
@@ -1210,7 +1274,12 @@ local function guideTile(section, x, y, w, dungeon)
   local own = ns.art.kit()
   U.box(x, y, w, h, C.panel, status == "current" and (own and C.gold or C.accent) or C.edgeSoft)
   local ax, mh = own and 9 or 5, own and not dungeon and 58 or 46 -- the land's picture, set into the card
-  if own then U.slice(x + ax, y + ax, w - 2 * ax, mh, "icon", { 0.82, 0.76, 0.68, 1 }, "border", 1) end
+  -- a dungeon's own engraving beside its name; the map's strip only where the art isn't there
+  local hall = own and dungeon and Book.plate(U, guidePlate(section), x + 10, y + 11, 96,
+    { C.gold[1], C.gold[2], C.gold[3], status == "outleveled" and 0.45 or 0.85 }, "border", 0)
+  local tx = hall and x + 114 or x + 12
+  if own and not hall then U.slice(x + ax, y + ax, w - 2 * ax, mh, "icon", { 0.82, 0.76, 0.68, 1 }, "border", 1) end
+  if not hall then
   local art = U.rect(x + ax, y + ax, w - 2 * ax, mh, C.panel, nil, 0, "questTileFade")
   ns.fade(art, "HORIZONTAL", color[1], color[2], color[3], 0.22, 0.03)
   if not mapPreview(section.zone, x + ax, y + ax, w - 2 * ax, mh) then
@@ -1220,11 +1289,20 @@ local function guideTile(section, x, y, w, dungeon)
     U.rect(x + ax, y + ax, w - 2 * ax, mh, { 0.02, 0.05, 0.08, 0.40 }, "border", -1)
     U.T("Entrance area", x + 12, y + 34, w - 24, "small", C.light)
   end
+  end
   local tag = dungeon and (total > 0 and done == total and "Complete" or status == "current" and "Following" or Q.planned(section.id) and "Planned" or "Not planned") or guideTag(section, status, done, total)
+  if hall then
+    local quiet = tag == "Not planned" or status == "outleveled"
+    local th = U.T(excerpt(section.title, 60), tx, y + 14, w - 126, "body", status == "outleveled" and C.dim or C.light)
+    U.T("Levels " .. section.levels[1] .. "-" .. section.levels[2], tx, y + 17 + th, w - 126, "small", C.gold)
+    badge(tag, x + w - 104, y + 72, 90, tag == "Complete" and C.green or quiet and C.dim or tag == "Following" and C.gold or color)
+    U.T(done .. " of " .. total .. (total == 1 and " step done" or " steps done"), x + 12, y + 77, w - 126, "small", C.dim)
+  else
   if tag then badge(tag, x + w - 104, y + 14, 90, (status == "done" or status == "outleveled") and C.dim or color) end
   U.T(excerpt(section.title, own and 72 or 48), x + 12, y + (own and (dungeon and 62 or 76) or 58), w - 24, "body", status == "outleveled" and C.dim or C.light)
   U.T("Levels " .. section.levels[1] .. "-" .. section.levels[2], x + 12, y + (dungeon and (own and 93 or 92) or own and 108 or 97), w - 24, "small", C.dim)
-  local barY = y + (dungeon and 108 or 151)
+  end
+  local barY = y + (hall and 101 or dungeon and 108 or 151)
   if own then K.bar(U, x + 12, dungeon and barY or y + 142, w - 24, done, total, status == "current" and C.gold or C.accent) else
   U.rect(x + 12, barY, w - 24, 3, TRACK)
   if total > 0 and done > 0 then U.rect(x + 12, barY, (w - 24) * done / total, 3, C.accent) end
@@ -1274,10 +1352,14 @@ local function raidBoard(list, y, level)
     local status = Q.sectionStatus(section, board.suggestions)
     local _, file, color = guideStyle(section)
     local done, total = Q.bossProgress(section)
-    local x, w = 74, W - 86
     local top = y
-    glyph(file, 16, y + 18, 44)
-    local textY = y + 14
+    -- the raid's own hall, engraved across the left of its card
+    local pw = 232
+    local hall = Book.plate(U, guidePlate(section), 8, y + 8, pw, { C.gold[1], C.gold[2], C.gold[3], 0.85 }, "border", 0)
+    local x = hall and pw + 24 or 74
+    local w = W - x - 16
+    if not hall then glyph(file, 16, y + 18, 44) end
+    local textY = y + (hall and 20 or 14)
     textY = textY + U.T(Q.plain(section.title), x, textY, w - 104, "head", C.light) + 3
     textY = textY + U.T(sectionInfo(section) .. "  |  " .. total .. (total == 1 and " boss" or " bosses"), x, textY, w, "small", C.gold) + 5
     textY = textY + U.T(section.instanceID and "Needs the Drakefire Amulet. Entrance: " .. areaName(section.zone, section)
@@ -1285,7 +1367,8 @@ local function raidBoard(list, y, level)
     local tag = status == "current" and "Following" or done > 0 and done == total and "Cleared" or done > 0 and done .. "/" .. total .. " down"
     if tag then badge(tag, W - 102, y + 14, 90, status == "current" and C.gold or color) end
     progressBar(x, textY, w, done, total, status == "current" and C.gold or C.accent)
-    local h = math.max(86, textY - top + 20)
+    local h = math.max(hall and pw / 2 + 16 or 86, textY - top + 20)
+    if hall then U.chev(W - 26, top + h - 26, 12, C.gold) end
     U.box(0, top, W, h, C.panel, status == "current" and C.gold or C.edgeSoft)
     U.hit(0, top, W, h, section.title, "Open the raid guide: preparation, every boss in order and Tier 1 hand-ins.",
       function() showGuide(section) end, section.title)
@@ -1302,22 +1385,23 @@ local function specialGuideList(list, rows, y)
     if guide then guide[#guide + 1] = row end
   end
   U.rect(0, y, W, 26, C.panel)
-  U.T("GUIDE", 40, y + 6, W - 248, "label", C.gold)
+  U.T("GUIDE", rowWords(), y + 6, W - 292, "label", C.gold)
   U.T("LEVELS", W - 196, y + 6, 58, "label", C.gold)
   U.T("PROGRESS", W - 124, y + 6, 91, "label", C.gold)
   y = y + 28
   for i, section in ipairs(list) do
     local status, done, total = Q.sectionStatus(section, board.suggestions, byGuide[section])
     local _, file = guideStyle(section)
-    local h = U.T(Q.plain(section.title), 40, y + 8, W - 252, "body", C.light) + 16
+    local tx = rowWords()
+    local h = U.T(Q.plain(section.title), tx, y + 8, W - 212 - tx, "body", C.light) + 16
     if section.reward then
-      h = h + U.T(Q.plain(section.reward), 40, y + h - 4, W - 252, "small", C.dim)
+      h = h + U.T(Q.plain(section.reward), tx, y + h - 4, W - 212 - tx, "small", C.dim)
     end
-    h = math.max(36, h)
+    h = math.max(ns.art.kit() and 40 or 36, h)
     U.rect(0, y, W, h, (status == "current" or i % 2 == 0) and C.panel or C.wash)
     U.rect(0, y + h - 1, W, 1, C.edgeSoft, "border")
     if status == "current" then U.rect(0, y, 3, h, C.gold, "border", 1) end
-    glyph(file, 9, y + 8, 20)
+    rowPlate(section, y, h, file)
     U.T(section.levels[1] .. "-" .. section.levels[2], W - 196, y + 10, 58, "small", C.dim)
     local finished = status == "done" or done == total and total > 0
     U.T(guideTag(section, status, done, total) or "Available", W - 124, y + 9, 91, "small",
@@ -1341,7 +1425,7 @@ local function repGuideList(list, rows, y)
     if guide then guide[#guide + 1] = row end
   end
   U.rect(0, y, W, 26, C.panel)
-  U.T("FACTION", 40, y + 6, W - 288, "label", C.gold)
+  U.T("FACTION", rowWords(), y + 6, W - 288, "label", C.gold)
   U.T("YOUR STANDING", W - 236, y + 6, 140, "label", C.gold)
   U.T("GOAL", W - 84, y + 6, 60, "label", C.gold)
   y = y + 28
@@ -1353,14 +1437,15 @@ local function repGuideList(list, rows, y)
     end
     local st = Q.standing(section.rep)
     local _, file = guideStyle(section)
-    local h = U.T(Q.plain(section.title), 40, y + 6, W - 292, "body", C.light) + 12
+    local tx = rowWords()
+    local h = U.T(Q.plain(section.title), tx, y + 6, W - 252 - tx, "body", C.light) + 12
     h = h + U.T("Levels " .. section.levels[1] .. "-" .. section.levels[2] .. (section.reward and ("  -  " .. Q.plain(section.reward)) or ""),
-      40, y + h - 4, W - 292, "small", C.dim)
+      tx, y + h - 4, W - 252 - tx, "small", C.dim)
     h = math.max(44, h)
     U.rect(0, y, W, h, (status == "current" or i % 2 == 0) and C.panel or C.wash)
     U.rect(0, y + h - 1, W, 1, C.edgeSoft, "border")
     if status == "current" then U.rect(0, y, 3, h, C.gold, "border", 1) end
-    glyph(file, 9, y + 10, 20)
+    rowPlate(section, y, h, file)
     local reached = st and goal and Q.repReached(st, goal)
     if st then
       local text = st.standing == 8 and "Exalted" or (st.label .. "  " .. ns.thousands(st.value) .. " / " .. ns.thousands(st.size))
@@ -1406,7 +1491,7 @@ local function holidayGuideList(list, rows, y)
     return a.i < b.i
   end)
   U.rect(0, y, W, 26, C.panel)
-  U.T("HOLIDAY", 40, y + 6, W - 288, "label", C.gold)
+  U.T("HOLIDAY", rowWords(), y + 6, W - 288, "label", C.gold)
   U.T("TODAY", W - 236, y + 6, 110, "label", C.gold)
   U.T("PROGRESS", W - 124, y + 6, 91, "label", C.gold)
   y = y + 28
@@ -1414,14 +1499,15 @@ local function holidayGuideList(list, rows, y)
     local section = entry.section
     local status, done, total = Q.sectionStatus(section, board.suggestions, byGuide[section])
     local _, file = guideStyle(section)
-    local h = U.T(Q.plain(section.title), 40, y + 6, W - 292, "body", C.light) + 12
+    local tx = rowWords()
+    local h = U.T(Q.plain(section.title), tx, y + 6, W - 252 - tx, "body", C.light) + 12
     h = h + U.T("Levels " .. section.levels[1] .. "-" .. section.levels[2] .. (section.reward and ("  -  " .. Q.plain(section.reward)) or ""),
-      40, y + h - 4, W - 292, "small", C.dim)
+      tx, y + h - 4, W - 252 - tx, "small", C.dim)
     h = math.max(44, h)
     U.rect(0, y, W, h, (status == "current" or i % 2 == 0) and C.panel or C.wash)
     U.rect(0, y + h - 1, W, 1, C.edgeSoft, "border")
     if status == "current" then U.rect(0, y, 3, h, C.gold, "border", 1) end
-    glyph(file, 9, y + 10, 20)
+    rowPlate(section, y, h, file)
     local state, colour = holidayState(section)
     U.T(state, W - 236, y + 10, 110, "small", colour)
     local finished = total > 0 and done == total
@@ -1634,37 +1720,61 @@ local function packPage(entry, rows, by, level, y)
 end
 
 local function bossPage(section, bosses, current, y)
-  y = y + U.sectionTitle("BOSSES IN ORDER", y)
   local done, total = Q.bossProgress(section)
+  y = y + U.sectionTitle("BOSSES IN ORDER  -  " .. done .. "/" .. total .. " bosses"
+    .. (#bosses > total and "  +  " .. #bosses - total .. " optional" or ""), y)
+  y = y + 4
   local active
   for i, row in ipairs(bosses) do if row == current then active = i; break end end
   local i = board.bossPreview or active or (total > 0 and done == total and #bosses or 1)
   local row = bosses[i]
-  local each = (W - 16) / 3
+  -- the run as a line of numbered seals between the two arrows: green once down, vellum for the one you read
+  local side = 124
   if i > 1 then
-    U.btn("Previous boss", 0, y, each, function() board.bossPreview = i - 1; U.refreshTop() end)
-  end
-  if board.bossPreview and active then
-    U.btn("Current boss", each + 8, y, each, function() board.bossPreview = nil; U.refreshTop() end)
+    U.btn("< Previous boss", 0, y, side, function() board.bossPreview = i - 1; U.refreshTop() end).codexLabel = "Previous boss"
   end
   if i < #bosses then
-    U.btn("Next boss", W - each, y, each, function() board.bossPreview = i + 1; U.refreshTop() end)
+    U.btn("Next boss >", W - side, y, side, function() board.bossPreview = i + 1; U.refreshTop() end).codexLabel = "Next boss"
   end
-  local top = y + 32
-  y = top + 12
+  local each = math.min(38, (W - 2 * side - 24) / #bosses)
+  local bx = (W - each * #bosses) / 2
+  for n, boss in ipairs(bosses) do
+    local x, down = bx + (n - 1) * each, boss.state == "done"
+    local lit = n == i
+    if lit and ns.art.kit() then K.slip(U, x + 2, y, each - 4, 24)
+    else U.box(x + 2, y, each - 4, 24, lit and C.btnOn or C.wash, n == active and C.gold or C.edgeSoft) end
+    U.T(tostring(n), x + 2, y + 6, each - 4, "small",
+      lit and (ns.art.kit() and C.slipInk or C.btnOnInk) or down and C.green or n == active and C.gold or C.light, "CENTER")
+    U.hit(x + 2, y, each - 4, 24, Q.plain(boss.step.name), down and "Defeated." or n == active and "The fight you are on." or "Read this fight.",
+      function() board.bossPreview = n; U.refreshTop() end, "Boss " .. n)
+  end
+  if board.bossPreview and active and active ~= i then
+    U.btn("Current boss", (W - 130) / 2, y + 30, 130, function() board.bossPreview = nil; U.refreshTop() end)
+    y = y + 30
+  end
+  local top = y + 34
+  y = top + 14
   local status = row.state == "done" and "Defeated" or row.state == "skipped" and "Skipped" or i == active and "Current"
-  if status then badge(status, W - 102, y, 90, row.state == "done" and C.green or C.gold) end
-  y = y + U.T(done .. "/" .. total .. " bosses", 12, y, W - 124, "label", C.gold) + 8
-  y = y + U.T(Q.plain(row.step.name), 12, y, W - 24, "head", C.light) + 8
+  if status then badge(status, W - 104, y, 90, row.state == "done" and C.green or C.gold) end
+  y = y + U.T("BOSS " .. i .. (row.step.optionalBoss and "  -  OPTIONAL" or " OF " .. #bosses), 16, y, W - 134, "label", C.gold) + 4
+  y = y + U.T(Q.plain(row.step.name), 16, y, W - 134, "head", C.light) + 8
+  local name = 132 -- the column the names stand in, their advice beside them
   for _, block in ipairs(Q.detailBlocks(row.step)) do
     if block.kind == "tactic" then
-      y = y + U.T(Q.plain(block.name), 12, y, W - 24, "label", C.gold) + 2
-      y = y + U.T(Q.plain(block.text), 20, y, W - 32, "body", C.light) + 8
+      U.rect(16, y - 1, W - 32, 1, C.edgeSoft, "border")
+      local mine = Q.plain(block.name):find("%(you%)$")
+      local h = math.max((U.T(Q.plain(block.name), 16, y + 5, name - 8, "small", C.gold)),
+        (U.T(Q.plain(block.text), 16 + name, y + 4, W - 32 - name, "body", C.light)))
+      if mine then U.rect(8, y + 2, 3, h + 6, C.gold, "border", 1) end
+      y = y + h + 11
+    elseif block.kind == "heading" then
+      y = y + 6
+      y = y + K.label(U, Q.plain(block.text):upper(), 16, y, W - 32) + 4
     else
-      local color = (block.kind == "heading" or block.tone == "warn") and C.gold or C.light
-      y = y + U.T(Q.plain(block.text), 12, y, W - 24, "small", color) + 5
+      y = y + U.T(Q.plain(block.text), 16, y, W - 32, block.kind == "text" and "body" or "small", block.tone == "warn" and C.gold or block.tone == "head" and C.dim or C.light) + 6
     end
   end
+  y = y + 6
   -- share this fight: the group's chat, or one player
   local half = (W - 32) / 2
   U.btn("Post tactics", 12, y, half, function() ns.postBossTactics(row.step) end, false,
@@ -1715,75 +1825,109 @@ local function guidePage(rows, section)
   local kind = guideStyle(section)
   local y = header((preview and "PREVIEW: " or "FOLLOWING THIS GUIDE: ") .. kind:upper(), section.title,
     not special and backLabel or nil, goBack, total > 0 and done == total and "Complete" or onIt and "Following" or "Preview")
-  y = y + U.T("Area: " .. areaName(section.zone, section) .. "  |  " .. sectionInfo(section), 0, y, W, "small", C.dim) + 10
+  -- What this guide is, on one card with its engraving at the right.
+  local top, pw = y, W >= 520 and 232 or 0
+  local hall = pw > 0 and Book.plate(U, guidePlate(section), W - pw - 8, y + 8, pw, { C.gold[1], C.gold[2], C.gold[3], 0.8 }, "border", 0)
+  local tw = hall and W - pw - 44 or W - 32
+  y = y + 14
+  local function line(text, kind, color, gap) y = y + U.T(text, 16, y, tw, kind or "small", color or C.dim) + (gap or 6) end
+  line("Area: " .. areaName(section.zone, section) .. "  |  " .. sectionInfo(section), "small", C.light, 8)
   if section.pack then
-    y = y + U.T("Guide pack: " .. Q.plain(section.pack), 0, y, W, "small", C.dim) + 8
-    if section.summary then y = y + U.T(Q.plain(section.summary), 0, y, W, "body", C.light) + 8 end
+    line("Guide pack: " .. Q.plain(section.pack))
+    if section.summary then line(Q.plain(section.summary), "body", C.light) end
     local after = Q.nextGuide and Q.nextGuide(section)
-    if after then y = y + U.T("Next guide: " .. Q.plain(after.title) .. " (it starts by itself)", 0, y, W, "small", C.dim) + 8 end
+    if after then line("Next guide: " .. Q.plain(after.title) .. " (it starts by itself)") end
   end
-  if section.reward then y = y + U.T("You get: " .. Q.plain(section.reward), 0, y, W, "small", C.gold) + 10 end
+  if section.reward then line("You get: " .. Q.plain(section.reward), "small", C.gold) end
   if section.holiday then
     local on, event = Q.holidayOn(section), Q.HOLIDAY_NAMES[section.holiday] or "the event"
-    y = y + U.T(on and ("On now: the game's calendar has " .. event .. " on today.")
+    line(on and ("On now: the game's calendar has " .. event .. " on today.")
       or on == false and ("Not on today: its quests are only offered while " .. event .. " is on.")
       or ("Check the game's calendar: its quests are only offered while " .. event .. " is on."),
-      0, y, W, "small", on and C.green or C.dim) + 10
+      "small", on and C.green or C.dim)
   end
   local minimum = Q.guideMinimum(section)
-  if minimum then y = y + U.T("Available at level " .. minimum, 0, y, W, "body", C.dim) + 12
-  elseif Q.guidanceMode() == "prep" then
-    y = y + U.T("Start live guidance from Max Level Prep.", 0, y, W, "body", C.dim) + 12
-  elseif not enabled then
-    y = y + U.T("The Codex quest guide is off. You can browse its steps here.", 0, y, W, "body", C.dim) + 12
+  local live = not minimum and enabled and Q.guidanceMode() ~= "prep"
+  local leveling, finished = not section.category, total > 0 and done == total
+  if minimum then line("Available at level " .. minimum, "body")
+  elseif Q.guidanceMode() == "prep" then line("Start live guidance from Max Level Prep.", "body")
+  elseif not enabled then line("The Codex quest guide is off. You can browse its steps here.", "body")
   elseif dungeon then
-    local each = (W - 16) / 3
-    U.btn("Follow this guide", 0, y, each, function() followGuide(section) end)
-    U.btn("Start inside", each + 8, y, each, function() followGuide(section, "inside") end)
-    U.btn("After the run", 2 * (each + 8), y, each, function() followGuide(section, "after") end)
-    y = y + 34
-    if not section.raid then -- raids have no outdoor pickups to plan
-      local planned = Q.planned(section.id)
-      U.btn(planned and "Planned: its pickups are in your route" or "Plan this run", 0, y, W, function()
-        Q.setPlanned(section.id, not planned); ns.updateQuestSettings()
-      end, planned)
-      y = y + 30
-      y = y + U.T(runInfo(section), 0, y, W, "small", C.dim) + 10
-      U.btn("Prepare quests", 0, y, W, function()
-        Q.setPlanned(section.id, true); followGuide(section, "prepareOnly")
-      end)
-      y = y + 34
-    end
-  elseif not section.category then
-    if onIt then
-      y = y + U.T(section.side and "You are following this guide." or "You are on this route.", 0, y, W, "small", C.gold) + 8
-      U.btn("First open step", 0, y, (W - 8) / 2, function() startGuide(section) end)
-      U.btn("See your step", (W + 8) / 2, y, (W - 8) / 2, function() show("step") end)
-    elseif not section.side and total > 0 and done == total then
-      U.T("Completed: all " .. total .. " steps of this route are done (100%).", 0, y + 4, W, "body", C.green)
-    else
-      U.btn(section.side and "Start this guide" or "Start this route", 0, y, W, function() startGuide(section) end, true)
-    end
-    y = y + 32
-    if not onIt and total > 0 and done < total and done > 0 then
-      y = y + U.T(done .. " of " .. total .. " steps done (" .. math.floor(done * 100 / total) .. "%).", 0, y, W, "small", C.gold) + 8
-    end
+    if not section.raid then line(runInfo(section)) end
+  elseif leveling then
+    if onIt then line(section.side and "You are following this guide." or "You are on this route.", "small", C.gold)
+    elseif not section.side and finished then line("Completed: all " .. total .. " steps of this route are done (100%).", "body", C.green)
+    elseif done > 0 and not finished then line(done .. " of " .. total .. " steps done (" .. math.floor(done * 100 / total) .. "%).", "small", C.gold) end
     local _, _, _, level, selected = Q.rows()
-    if not onIt and selected and not (total > 0 and done == total) then y = y + U.T("You are on " .. Q.plain(selected.title) .. " until you start this one.", 0, y, W, "small", C.dim) + 10 end
-    if status == "later" then y = y + U.T("It starts at level " .. section.levels[1] .. "; you are " .. level .. ".", 0, y, W, "small", C.gold) + 10 end
-  elseif special and onIt then
-    U.btn("See current step", 0, y, W, function()
-      Q.leaveReview()
-      ns.showQuestViewer()
-    end)
-    y = y + 34
-  else
-    U.btn("Follow this guide", 0, y, W, function() followGuide(section) end)
-    y = y + 34
+    if not onIt and selected and not finished then line("You are on " .. Q.plain(selected.title) .. " until you start this one.") end
+    if status == "later" then line("It starts at level " .. section.levels[1] .. "; you are " .. level .. ".", "small", C.gold) end
   end
+  -- a taste of its quests where the card has room
+  local names, seen = {}, {}
+  for _, row in ipairs(total > 0 and not section.raid and not section.summary and Q.sectionRows(section) or {}) do
+    local title = row.step.type == "accept" and row.state ~= "filtered" and row.step.name
+    if title and not seen[title] then seen[title] = true; names[#names + 1] = Q.plain(title) end
+  end
+  if #names > 0 and y < top + 66 then
+    local shown = {}
+    for i = 1, math.min(#names, 5) do shown[i] = names[i] end
+    line("Quests: " .. table.concat(shown, ", ") .. (#names > 5 and " and " .. #names - 5 .. " more." or "."))
+  end
+  y = math.max(y + 24, top + (hall and pw / 2 + 16 or 0))
+  if total > 0 then
+    -- the bar runs along the card's foot, under the words
+    U.T(math.floor(done * 100 / total + 0.5) .. "%", 16 + tw - 40, y - 22, 40, "small", done > 0 and C.gold or C.dim, "RIGHT")
+    K.bar(U, 16, y - 20, tw - 50, 7, done / total, finished and C.green or C.accent)
+  end
+  U.box(0, top, W, y - top, C.panel, onIt and C.gold or C.edgeSoft)
+  y = y + 10
+  -- What you can do with it.
+  if live then
+    if dungeon then
+      y = y + actions(y, {
+        { "Follow this guide", function() followGuide(section) end, not onIt },
+        { "Start inside", function() followGuide(section, "inside") end },
+        { "After the run", function() followGuide(section, "after") end },
+      })
+      if not section.raid then -- raids have no outdoor pickups to plan
+        local planned = Q.planned(section.id)
+        y = y + actions(y, {
+          { planned and "Planned (in your route)" or "Plan this run", function()
+            Q.setPlanned(section.id, not planned); ns.updateQuestSettings()
+          end, planned, planned and "Its pickups are in your route. Click to take them out." or "Puts its quest pickups in your leveling route.",
+            planned and "Planned: its pickups are in your route" or "Plan this run" },
+          { "Prepare quests", function() Q.setPlanned(section.id, true); followGuide(section, "prepareOnly") end, false,
+            "Follow only its pickups for now." },
+        })
+      end
+    elseif leveling and onIt then
+      y = y + actions(y, { { "First open step", function() startGuide(section) end }, { "See your step", function() show("step") end } })
+    elseif leveling then
+      if section.side or not finished then
+        y = y + actions(y, { { section.side and "Start this guide" or "Start this route", function() startGuide(section) end, true } })
+      end
+    elseif special and onIt then
+      y = y + actions(y, { { "See current step", function() Q.leaveReview(); ns.showQuestViewer() end } })
+    else
+      y = y + actions(y, { { "Follow this guide", function() followGuide(section) end, true } })
+    end
+    y = y + 4
+  end
+  -- Guides that belong with this one, two to a row.
+  local also = {}
   for _, id in ipairs(section.links or {}) do
     local linked = Q.section(id)
-    if linked then U.btn(linked.title, 0, y, W, function() showGuide(linked) end); y = y + 28 end
+    if linked then also[#also + 1] = { linked.title, function() showGuide(linked) end, false, "Opens that guide's page." } end
+  end
+  if #also > 0 then
+    local x, across = 104, 3
+    local each = (W - x - (across - 1) * 8) / across
+    for i, entry in ipairs(also) do
+      local col = (i - 1) % across
+      if i == 1 then K.label(U, "ALSO READ", 0, y + 6, x) elseif col == 0 then y = y + 30 end
+      U.btn(entry[1], x + col * (each + 8), y, each, entry[2], false, entry[4])
+    end
+    y = y + 34
   end
   local list = rows
   if section.category == "special" then return specialSteps(list, section, y, true) end
@@ -1802,11 +1946,11 @@ local function guidePage(rows, section)
     local bosses = Q.bossRows(section)
     if bosses then
       local showing = board.bosses == true or (board.bosses == nil and phase == "inside")
-      U.btn(showing and "Quest checklist" or "Bosses in order", 0, y, W, function()
+      -- beside the page's heading, so the list starts a row higher
+      U.btn(showing and "Quest checklist" or "Bosses in order", W - 150, y - 2, 150, function()
         board.bosses, board.bossPreview = not showing, nil
         U.refreshTop()
       end)
-      y = y + 30
       if showing then return bossPage(section, bosses, current, y) end
     end
     list = {}
@@ -1815,14 +1959,7 @@ local function guidePage(rows, section)
         list[#list + 1] = row
       end
     end
-    U.T(({ prepare = "BEFORE YOU GO", inside = "INSIDE", after = "AFTER THE RUN" })[phases[lit]], 0, y, W, "label", C.gold)
-    y = y + 24
-  end
-  local legs, chosen = prepareBoard(list, section)
-  if #legs > 1 then
-    if chosen > 1 then U.btn("<", 0, y, 28, function() board.leg, board.stepPage = chosen - 1, 1; U.refreshTop() end).codexLabel = "Previous guide area" end
-    U.T("Area " .. chosen .. " / " .. #legs, 36, y + 5, W - 72, "small", C.dim, "CENTER")
-    if chosen < #legs then U.btn(">", W - 28, y, 28, function() board.leg, board.stepPage = chosen + 1, 1; U.refreshTop() end).codexLabel = "Next guide area" end
+    U.T(({ prepare = "BEFORE YOU GO", inside = "INSIDE", after = "AFTER THE RUN" })[phases[lit]], 0, y + 4, W - 160, "label", C.gold)
     y = y + 30
   end
   return areaCards(list, section, y, true)
@@ -1830,8 +1967,9 @@ end
 
 local function routeBoard(rows, sections, level, dungeon)
   if librarySection then return guidePage(rows, librarySection) end
-  local y = header(dungeon and "YOUR DUNGEON BOARD" or "CHOOSE YOUR ADVENTURE",
-    dungeon and "Prepare. Group up. Go." or guideView == "special" and "Special guides"
+  local raiding = dungeon and #Q.dungeons(true) > 0 and (board.groupView or (level >= 60 and "raids" or "dungeons")) == "raids"
+  local y = header(raiding and "YOUR RAID BOARD" or dungeon and "YOUR DUNGEON BOARD" or "CHOOSE YOUR ADVENTURE",
+    raiding and "Gather your raid" or dungeon and "Prepare. Group up. Go." or guideView == "special" and "Special guides"
     or guideView == "rep" and "Reputation guides" or guideView == "holiday" and "Holiday guides"
     or guideView == "all" and "Routes by level" or guideView == "class" and "Class quests" or "Routes for your level")
   if dungeon then
@@ -2150,7 +2288,7 @@ local function optionsBoard()
     if not lit then y = y + U.T(ahead .. " steps: see Settings", 0, y, W, "small", C.dim) + 12 end
     local top = y
     y = U.questButtonOptions(y + 12, 16, W - 32)
-    U.box(0, top, W, y - top + 8, C.parch, C.edge)
+    U.box(0, top, W, y - top + 8, C.panel, C.edgeSoft)
     y = y + 20
   elseif group == "party" then
     check("Party steps", "noPartySteps", true, ns.questRefresh)

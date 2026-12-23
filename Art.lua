@@ -53,6 +53,7 @@ A.FILES = {
   thumbs      = "Interface\\AddOns\\LevelingCodex\\media\\thumbs.tga",
   wonders     = "Interface\\AddOns\\LevelingCodex\\media\\wonders.tga",
   marvels     = "Interface\\AddOns\\LevelingCodex\\media\\marvels.tga",
+  halls       = "Interface\\AddOns\\LevelingCodex\\media\\halls.tga",
   beasts      = "Interface\\AddOns\\LevelingCodex\\media\\beasts.tga",
   crests      = "Interface\\AddOns\\LevelingCodex\\media\\crests.tga",
   letters     = "Interface\\AddOns\\LevelingCodex\\media\\letters.tga",
@@ -79,10 +80,13 @@ A.PLATES = {
   firemount = { "wonders", 0, 2, 4 }, lift = { "wonders", 1, 2, 4 }, chapel = { "wonders", 0, 3, 4 }, crater = { "wonders", 1, 3, 4 },
   heroes = { "marvels", 0, 0, 4 }, greatforge = { "marvels", 1, 0, 4 }, moonwell = { "marvels", 0, 1, 4 }, harbor = { "marvels", 1, 1, 4 },
   warcity = { "marvels", 0, 2, 4 }, bluffs = { "marvels", 1, 2, 4 }, ruins = { "marvels", 0, 3, 4 }, crossroads = { "marvels", 1, 3, 4 },
+  -- the halls the dungeon and raid guides lead to
+  lair = { "halls", 0, 0, 4 }, barrow = { "halls", 1, 0, 4 }, worldtree = { "halls", 0, 1, 4 }, crypt = { "halls", 1, 1, 4 },
+  drowned = { "halls", 0, 2, 4 }, thorns = { "halls", 1, 2, 4 }, cells = { "halls", 0, 3, 4 }, ziggurat = { "halls", 1, 3, 4 },
 }
--- media/thumbs.tga (tools/uithumbs.py): the plates in small, 8 x 8 cells, each file's from this one on. A list
+-- media/thumbs.tga (tools/uithumbs.py): the plates in small, 8 x 16 cells, each file's from this one on. A list
 -- of small pictures then needs one file and not nine of 4 MB. `under` = the widest one drawn from it.
-A.THUMBS = { under = 96, tales = 0, deeds = 8, foes = 16, sagas = 24, wonders = 32, marvels = 40, scenes = 48, plates = 56 }
+A.THUMBS = { under = 96, down = 16, tales = 0, deeds = 8, foes = 16, sagas = 24, wonders = 32, marvels = 40, scenes = 48, plates = 56, halls = 60, lands = 68 }
 -- The other sheets of tools/uitales.py: { cells across, cells down, the cells in order }.
 A.SHEETS = {
   beasts = { 4, 4, { "beast", "dragonkin", "demon", "elemental", "giant", "undead", "humanoid", "mechanical", "murloc", "kobold",
@@ -1527,7 +1531,8 @@ do
       local i = first + at[3] * 2 + at[2]
       local t = U.rect(x, y, w, w / 2 * (bottom - top), color, layer, sub or L_SHADE + 1, "engraving")
       t:SetTexture(A.FILES.thumbs)
-      t:SetTexCoord(i % 8 / 8, (i % 8 + 1) / 8, (math.floor(i / 8) + top) / 8, (math.floor(i / 8) + bottom) / 8)
+      local row, down = math.floor(i / 8), A.THUMBS.down
+      t:SetTexCoord(i % 8 / 8, (i % 8 + 1) / 8, (row + top) / down, (row + bottom) / down)
       t:SetVertexColor(ns.rgba(color))
       return t
     end
@@ -1851,7 +1856,9 @@ do
     local r, g, b = color[1], color[2], color[3]
     if A.kit() then
       U.slice(x, y, w, h, "pill", { r, g, b, 0.85 }, "border", 0)
-      return U.T(text, x + 3, y + math.floor((h - 10) / 2), w - 6, "small", color, "CENTER")
+      local th, fs = U.T(text, x + 3, y + math.floor((h - 10) / 2), w - 6, "small", color, "CENTER")
+      if fs and fs.SetWordWrap then fs:SetWordWrap(false) end
+      return math.min(th, 14), fs
     end
     U.rect(x, y, w, h, { r, g, b, 0.16 }, "border")
     local edge = { r, g, b, 0.55 }
@@ -2030,13 +2037,13 @@ do
         if fs and fs.SetWordWrap then fs:SetWordWrap(false) end
       end
       if entry[8] then
-        line(entry[2], y + 5, on and lit or c.light)
-        line(entry[8], y + 19, on and lit or c.dim)
+        line(entry[2], y + 7, on and lit or c.light)
+        line(entry[8], y + 20, on and lit or c.dim)
       else
         line(entry[2], y + 11, on and lit or c.light)
       end
       local n = entry[6]
-      if n and n ~= 0 and n ~= "" and K.count(U, type(n) == "number" and (n > 9 and "9+" or tostring(n)) or n, 19, y + 1, entry[7]) then
+      if n and n ~= 0 and n ~= "" and K.count(U, type(n) == "number" and (n > 9 and "9+" or tostring(n)) or n, 4, y - 1, entry[7]) then
         n = nil
       end
       if n and n ~= 0 and n ~= "" then
