@@ -62,8 +62,10 @@ def mobs_for(quest, maps, npcs, items):
     objectives = quest.get("objectives") or {}
     areas = quest_areas(quest, maps)
     names = []
+    renamed = {"Fras Siabi": "Ezra Grimm"}  # the quest database still has the name Forever changed
 
     def add(name):
+        name = renamed.get(name, name)
         if name and name not in names:
             names.append(name)
 

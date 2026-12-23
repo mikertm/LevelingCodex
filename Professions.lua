@@ -472,7 +472,19 @@ end
 -- yards, then the list's order). Each { name, faction, map, x, y, zone }.
 local function placeOf(name)
   local p = ns.PROF_PLACES and ns.PROF_PLACES[name]
-  if p then return { name = name, faction = p[1], map = p[2], x = p[3], y = p[4], zone = p[5] } end
+  if p then return { name = name, faction = p[1], map = p[2], x = p[3], y = p[4], zone = p[5], level = p[6] } end
+end
+
+-- Without the ones in a zone too dangerous for your level (a place's `level`). When every one is,
+-- the ones in the least dangerous zone.
+local function safeFor(list)
+  local level, lowest = UnitLevel and tonumber((UnitLevel("player"))) or 60, nil
+  for _, p in ipairs(list) do lowest = math.min(lowest or 99, p.level or 1) end
+  local out = {}
+  for _, p in ipairs(list) do
+    if (p.level or 1) <= math.max(level, lowest) then out[#out + 1] = p end
+  end
+  return out
 end
 
 local function trainerTier(P, learn)
@@ -484,8 +496,9 @@ end
 
 -- Any trainer of a profession for its first rank and the recipes below 50 (P.anyTrainer: for every
 -- rank): the quest module's town trainers, the capital trainers, and the ones only Forever has
--- (PROF_STARTERS). Trainers who only come up for the higher ranks are left out.
-local function anyTrainers(key, letter)
+-- (PROF_STARTERS). Trainers who only come up for the higher ranks are left out. `first` (the
+-- Apprentice rank) adds the starting areas' junior trainers.
+local function anyTrainers(key, letter, first)
   local P, out, seen, high = ns.P[key], {}, {}, {}
   for _, t in ipairs(P.tiers) do
     for _, name in ipairs(t.at or {}) do high[name] = t.skill >= 125 and high[name] ~= false end
@@ -499,13 +512,15 @@ local function anyTrainers(key, letter)
   end
   for _, name in ipairs(ns.PROF_TRAINERS and ns.PROF_TRAINERS[key] or {}) do add(placeOf(name)) end
   for _, name in ipairs(ns.PROF_STARTERS and ns.PROF_STARTERS[key] or {}) do add(placeOf(name)) end
+  for _, name in ipairs(first and ns.PROF_JUNIORS and ns.PROF_JUNIORS[key] or {}) do add(placeOf(name)) end
   local zoneName = ns.services and ns.services.zoneName
   for _, r in ipairs(zoneName and ns.serviceNPCs or {}) do
     if r[7] == key then
-      add({ name = r[1], faction = r[5], map = r[2], x = r[3], y = r[4], zone = zoneName(r[2]) })
+      add({ name = r[1], faction = r[5], map = r[2], x = r[3], y = r[4], zone = zoneName(r[2]),
+        level = (ns.PROF_PLACES[r[1]] or {})[6] })
     end
   end
-  return out
+  return safeFor(out)
 end
 
 local function sortPlaces(list)
@@ -538,13 +553,13 @@ function ns.profPlaces(key, entry)
       local p = placeOf(name)
       if p and (not letter or p.faction:find(letter, 1, true)) then out[#out + 1] = p end
     end
-    return out
+    return safeFor(out)
   end
   local text = (entry.source or entry.where or ""):lower()
   local trainer = (entry.cap and not entry.action) or (not entry.cap and text:find("trainer", 1, true))
   if trainer and not text:find("^known when")
     and (P.anyTrainer and (entry.cap or not entry.at) or entry.cap == 75 or (entry.learn or 50) < 50 and not entry.at) then
-    local any = anyTrainers(key, letter)
+    local any = anyTrainers(key, letter, entry.cap == 75)
     if #any > 0 then return sortPlaces(any) end
   end
   local out = pick(entry.at)
@@ -577,7 +592,7 @@ function ns.profWhereText(key, entry)
   else
     text = (entry.cap and "Trainer: " or "Learn from ") .. spot(p)
   end
-  if places[2] and (places[2].yards or 0) - (p.yards or 0) < 2000 and not entry.item and not entry.action then
+  if places[2] and (places[2].yards or 0) - (p.yards or 0) < 2000 and not entry.action and not (entry.source or ""):find("^Quest") then
     text = text .. ", or " .. places[2].name .. " in " .. places[2].zone
   end
   return ns.plain(text), p

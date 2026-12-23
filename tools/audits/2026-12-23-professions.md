@@ -22,13 +22,34 @@ the crafting window guide, the trainer card and the disenchant table.
 | Purple Lotus, Sungrass, Golden Sansam, Dreamfoil, Mountain Silversage | No Azshara | Azshara added (95-130 spawns for most) |
 | Route rows | BUY / QUEST on known recipes | No tag once known |
 
-Dalaran's trainers are marked Alliance only: the route data shows the town as hostile to the Horde.
+Dalaran's trainers are marked Alliance only: the route data shows the town as hostile to the Horde, and
+every Dalaran vendor recorded on foreverdb.net is an Alliance one.
 
 ## Checked and kept
 Every step's recipe, colours, reagents and ranks match the newest data. The routes were compared with other
 published routes and with every cheaper recipe in the same skill range; none was clearly better.
 
 ## Not settled
-- Annora, Jase Farlane, Pexmit and Kor'gar: no confirmed spot, so the guide names them without an arrow.
+- Annora's spot comes from published guides, not player records. Pexmit is a rare spawn seen at six spots.
+- Whether Patricia Egan and Jarael teach past Apprentice is unknown, so they are left out.
 - Forever-only trainer spots come from player records. Check a few in game.
 - The camping recipes (Incense Candle, Greenhouse) now give no skill points past the level that teaches them.
+
+## Second pass (the same day)
+Every alternative, note and source line naming a recipe was compared with the reference by script (all correct), and
+the "where" line of every rank, step, part and rod was printed for both factions and read.
+
+| Where | Change |
+|---|---|
+| Jase Farlane 1423 70.8, 48.2; Kor'gar 2548 77.6, 51.0; Pexmit 2482 58.6, 34.0; Annora 1418 65.3, 42.6 | Spots added, so the arrow leads there |
+| Kaylaena Springwhisper 2482 60.2, 61.4 | Added to Expert and Artisan Engineering |
+| Rogvar, Master Mycologist Shurome | Added to Expert Alchemy |
+| Drakk Stonehand, Hahrana Ironhide | Added to Expert Leatherworking |
+| Angus Hammerhand | Added to Journeyman Blacksmithing |
+| Lawrence Schneider | Removed from Journeyman and Expert Tailoring: published guides list him as an Apprentice trainer only |
+| `ns.PROF_JUNIORS` | 18 starting-area Mining, Herbalism and Skinning trainers, who stop at 75: first rank only |
+| Place `level` | A trainer in a zone far above your level is passed over while another teaches the same |
+| Thorium Widget to 300, Heavy Mithril Boots to 250 | The craft counts are now stated (about 60 for ten points, about 42 for four) |
+| Unlearned guide | Closest trainer and Show the way |
+
+Extra sources: rankedboost.com and warcrafttavern.com Forever trainer lists, conquestcapped.com (Enchanting).

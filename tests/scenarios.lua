@@ -5579,6 +5579,67 @@ function S.questEliteAsk()
     "Take it goes on to the pickup: " .. allText(frame))
 end
 
+-- The first raids (QuestRaidData.lua): a raid opens its guide by name, turns to the boss you pull in
+-- any order, learns its map from a pull and skips what the weekly lockout already has down.
+function S.questRaidGuides()
+  MOCK.race, MOCK.level, MOCK.questMap = "Human", 60, nil
+  MOCK.instanceName, MOCK.instanceID, MOCK.instanceType = "The Barrow Deeps", 4001, "raid"
+  MOCK.savedInstances = { { name = "The Barrow Deeps", id = 77, bosses = { "Chillhowl", "Khalith" }, down = { Chillhowl = true } } }
+  S.login()
+  MOCK.advance(4)
+  local frame = questViewer()
+  check(questText(frame, "Barrow Deeps") and questText(frame, "Boss - Elder Tangleclaw"),
+    "the raid's guide opens past the boss the lockout has down: " .. allText(frame))
+  MOCK.event("ENCOUNTER_START", 3484, "Amethrax", 3, 10)
+  MOCK.advance(1)
+  check(questText(frame, "Boss - Amethrax"), "pulling another boss turns the guide to that fight")
+  MOCK.event("ENCOUNTER_END", 3484, "Amethrax", 3, 10, 0)
+  check(questText(frame, "Boss - Amethrax"), "a wipe stays on the boss")
+  MOCK.event("ENCOUNTER_END", 3484, "Amethrax", 3, 10, 1)
+  MOCK.advance(1)
+  check(questText(frame, "Boss - ") and not questText(frame, "Boss - Amethrax"), "a kill moves on to a boss still up")
+
+  -- a raid whose name the client words differently is recognised by the first boss pulled
+  MOCK.instanceName, MOCK.instanceID = nil, nil
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.instanceName, MOCK.instanceID = "Another Name", 4002
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.advance(1)
+  check(not questText(frame, "Boss - "), "an unknown raid opens nothing")
+  local Q, first = MOCK.ns.quests
+  for _, section in ipairs(Q.dungeons(true)) do
+    if section.id == "raid-hyjal-summit" then first = section.bosses[1] end
+  end
+  MOCK.event("ENCOUNTER_START", first.encounter, first.name, 3, 20)
+  MOCK.advance(1)
+  check(questText(frame, "Boss - " .. first.name), "its first pull opens the right guide: " .. allText(frame))
+
+  -- raids have a list of their own and stay out of the dungeon plan
+  for _, section in ipairs(Q.dungeons()) do check(not section.raid, section.id .. " is no dungeon") end
+  check(#Q.dungeons(true) == 3, "three raids are out")
+  slash("quests")
+  guidesView("Dungeons")
+  check(questText(win(), "Hyjal Summit") and questText(win(), "Up to 20 players"), "at 60 the raids show first")
+  click(win(), "Onyxia's Lair")
+  check(questText(win(), "Onyxia") and not findButton(win(), function(l) return l == "Plan this run" end),
+    "a raid's page lists its bosses without a dungeon plan")
+end
+
+-- Max Level Prep: the raids and the Tier 1 pieces stand under their own heading.
+function S.questRaidPrep()
+  MOCK.level = 60
+  LevelingCodexDB = { noQuestGuide = true }
+  S.login()
+  slash("prep")
+  check(questText(win(), "RAIDS"), "the checklist has a raid chapter")
+  for _, title in ipairs({ "Barrow Deeps", "Hyjal Summit", "Tier 1 armor" }) do
+    check(findButton(win(), function(l) return l == "Start guide: " .. title end), title .. " has a card")
+  end
+  click(win(), "Start guide: Tier 1 armor")
+  check(questText(win(), "The Eyes of the Spire") and questText(win(), "Loren Ravenlock"), "Tier 1 names its hand-ins")
+  check(findButton(win(), function(l) return l == "Open raid guide" end), "and leads to the raid guide")
+end
+
 -- A quest you already have (or have done) never asks.
 function S.questEliteInLog()
   local frame = eliteAtHogger(true)
@@ -8484,6 +8545,7 @@ local function upperSpireDialoguePickup(quest, name)
   S.login()
   slash("quests")
   guidesView("Dungeons")
+  click(win(), "All dungeons") -- at 60 the raids show first
   click(win(), "Upper Blackrock Spire")
   click(win(), "Start inside")
   local frame = questViewer()
@@ -14047,6 +14109,39 @@ function S.profAudit()
   check(p and (p.map == 2521 or not ns.quests.position()), "a new Skyborne is sent to the isle's mining trainer")
   p = first("BLACKSMITHING", "Orc", 1411, 52, 43)
   check(p and (p.map == 1411 or not ns.quests.position()), "a new Orc is sent to Durotar's blacksmithing trainer, not a city")
+  -- the starting areas' junior trainers teach Apprentice only
+  local function has(key, tier, name)
+    for _, q in ipairs(ns.profPlaces(key, ns.P[key].tiers[tier])) do if q.name == name then return true end end
+    return false
+  end
+  for key, name in pairs({ MINING = "Norzsh", HERBALISM = "Zor'la", SKINNING = "Kagil" }) do
+    check(has(key, 1, name), name .. " teaches Apprentice " .. key)
+    for tier = 2, 4 do check(not has(key, tier, name), name .. " never comes up for rank " .. tier) end
+  end
+  -- a trainer in a zone far above your level waits until you can get there
+  local level = MOCK.level
+  local eng, tail = "ENGINEERING", "LEATHERWORKING"
+  MOCK.level = 20
+  check(has(eng, 3, "Roxxik") and not has(eng, 3, "Buzzek Bracketswing") and not has(eng, 3, "Kaylaena Springwhisper"),
+    "Expert Engineering at 20 stays out of Tanaris and Hyjal")
+  check(has(tail, 3, "Una") and not has(tail, 3, "Hahrana Ironhide"), "Expert Leatherworking at 20 is Una's")
+  MOCK.level = 36
+  check(has(eng, 4, "Buzzek Bracketswing") and not has(eng, 4, "Kaylaena Springwhisper"), "Artisan Engineering at 36 is Buzzek's")
+  check(has(tail, 4, "Hahrana Ironhide"), "the only Artisan trainer shows whatever your level")
+  MOCK.level = 60
+  check(has(eng, 4, "Kaylaena Springwhisper") and has("ENCHANTING", 4, "Annora"), "Hyjal's engineer at 60, and Annora's way in")
+  -- a guide you haven't learned: the closest trainer, and the arrow there
+  click(win(), "Other guides"); click(win(), "Fishing")
+  check(profText():find("Closest: ", 1, true) and findButton(win(), function(l) return l == "Show the way" end),
+    "an unlearned guide points at its closest trainer")
+  for key, item in pairs({ TAILORING = "Pexmit", LEATHERWORKING = "Jase Farlane", ENGINEERING = "Kor'gar" }) do
+    local found
+    for _, s in ipairs(ns.P[key].steps) do
+      if s.item then for _, q in ipairs(ns.profPlaces(key, s)) do found = found or q.name == item end end
+    end
+    check(found, item .. " has a spot for the arrow")
+  end
+  MOCK.level = level
   MOCK.race, MOCK.faction, MOCK.mapInfo = "Gnome", "Alliance", nil
   click(win(), "Blacksmithing")
   local function buys() return select(2, profText():gsub("%f[%w]BUY%f[^%w]", "")) end
@@ -24120,17 +24215,23 @@ function S.auctionFarms()
     if row.key == "goretusk" or row.key == "venture-barrens" then low = row end
   end
   check(dune and not low, "level 46 lists Tanaris's ogres, not the starting zones' farms")
-  local want = 75 * math.floor(200 * 0.95 + 0.5) + GF.coinPerKill(dune.f) * 100
+  local cloth = dune.f.drops[1]
+  local want = math.floor(dune.f.kills * cloth[2] * math.floor(200 * 0.95 + 0.5) + 0.5) + (dune.f.coin + dune.f.loot) * dune.f.kills
   check(MOCK.minimal or dune.r.perHour == want, "drops after the cut plus coin an hour (" .. tostring(dune.r.perHour) .. " vs " .. want .. ")")
   check(#dune.r.missing >= 1, "unpriced drops are listed as missing")
   for _, row in ipairs(rows) do
     check(row.f.faction ~= "H", "no Horde-only farm for an Alliance character (" .. row.key .. ")")
   end
   check(GF.yours(dune.f) == nil or true, "your own figures read without errors")
-  check(GF.coinPerKill(GF.find("rocs")) == 0, "a farm that lists its greys gets no grey estimate on top")
+  check(GF.coinPerKill(GF.find("rocs")) == GF.find("rocs").loot and not GF.find("rocs").coin, "beasts carry no coin, only loot a vendor buys")
+  check(GF.coinPerKill(GF.find("mine-mithril")) == 0, "a vein drops no coin")
   check(GF.skinSkill(15) == 50 and GF.skinSkill(33) == 165 and GF.skinSkill(5) == 1, "the Skinning skill a mob's level needs")
-  local owl = GF.rate(GF.find("owlbeasts-hinterlands"))
-  check(owl.skin and owl.skin.skill == 210 and not owl.skin.have, "no Skinning: the hide isn't counted (" .. tostring(owl.skin and owl.skin.skill) .. ")")
+  check(not GF.rate(GF.find("owlbeasts-hinterlands")).skin, "owlbeasts can't be skinned")
+  local hides
+  for _, f in ipairs(MOCK.ns.GOLD_FARMS) do if f.skins and #f.skins > 1 and f.lo >= 30 then hides = f break end end
+  local bare = GF.rate(hides)
+  check(bare.skin and bare.skin.skill == GF.skinSkill(hides.lo) and not bare.skin.have and #bare.skin.items == #hides.skins,
+    "no Skinning: the hides are listed, not counted (" .. hides.key .. ")")
   for _, f in ipairs(MOCK.ns.GOLD_FARMS) do
     for _, d in ipairs(f.drops) do check(GF.idOf(d[1], d[3]) == d[3], "the data's ID wins for " .. d[1]) end
   end
@@ -24139,9 +24240,24 @@ function S.auctionFarms()
   local real = MOCK.ns.profSkill
   MOCK.ns.profSkill = function() return nil, nil, true end
   check(GF.rate(GF.find("mine-mithril")).needs == nil, "a skill the game didn't say isn't read as missing")
-  MOCK.ns.profSkill = function(key) if key == "SKINNING" then return 230, 300 end end
-  local owl2 = GF.rate(GF.find("owlbeasts-hinterlands"))
-  check(owl2.skin.have, "Skinning 230 skins level 42 owlbeasts")
+  check(GF.rate(GF.find("mine-mithril")).drops[2].needs == nil, "nor its rare vein")
+  MOCK.ns.profSkill = function(key) if key == "SKINNING" then return 300, 300 end end
+  local store = LevelingCodexDB.auction.realms.Mockrealm.items
+  store[hides.skins[1][3]] = hist(hides.skins[1][1], 1000, 20)
+  store[7911] = hist("Truesilver Ore", 4000, 20)
+  MOCK.ns.auction.version = (MOCK.ns.auction.version or 0) + 1
+  local skinned = GF.rate(hides)
+  check(skinned.skin.have and (MOCK.minimal or (skinned.skin.total == math.floor(hides.kills * hides.skins[1][2] * 950 + 0.5)
+    and skinned.perHour - bare.perHour == skinned.skin.total)), "Skinning counts each hide by its share of the corpses ("
+    .. tostring(skinned.skin.total) .. ")")
+  MOCK.ns.profSkill = function(key) if key == "MINING" then return 200, 225 end end
+  local vein = GF.rate(GF.find("mine-mithril"))
+  check(not vein.needs and vein.drops[2].needs == 230 and not vein.drops[2].total, "Mining 200 mines Mithril, not Truesilver")
+  MOCK.ns.profSkill = function(key) if key == "MINING" then return 240, 300 end end
+  local both = GF.rate(GF.find("mine-mithril"))
+  check(both.drops[2].needs == nil and (MOCK.minimal or both.drops[2].total > 0), "Mining 240 mines both")
+  store[hides.skins[1][3]], store[7911] = nil, nil
+  MOCK.ns.auction.version = MOCK.ns.auction.version + 1
   MOCK.ns.profSkill = real
   -- a timed run: the money made and the farm's drops in your bags, only time online
   check(GF.fitText(dune.f, 46) == "Right for your level" and GF.fitText(dune.f, 60):find("^Grey"), "how a farm fits your level")
@@ -24458,7 +24574,7 @@ function S.farmGuide()
   slash("quests")
   click(win(), "Farms")
   check(questText(win(), "Farms for level 46"), "Quests > Farms lists the farms for your level")
-  check(questText(win(), "1. Dunemaul ogres"), "the best farm is listed first")
+  check(questText(win(), MOCK.minimal and "Dunemaul ogres" or "1. Dunemaul ogres") or (MOCK.minimal and questTextStarts(win(), "1. ")), "the best farm is listed first")
   check(MOCK.minimal or questTextStarts(win(), "Best: Mageweave Cloth"), "each row names its best drops after the cut")
   click(win(), "Farm guide Dunemaul ogres")
   check(questText(win(), "BEST DROPS AFTER THE CUT") and questText(win(), "WHERE THE MOBS ARE"), "a farm's page: its drops and where they spawn")
@@ -24505,6 +24621,64 @@ function S.farmGuide()
     MOCK.closeAuction()
   end
 end
+
+-- The farm loop survives a /reload (saved per character) and a trip made from it: Find, a trainer.
+function S.farmWayKept()
+  MOCK.level = 46
+  LevelingCodexCharDB = LevelingCodexCharDB or {}
+  LevelingCodexCharDB.farmWay = { key = "dunemaul", map = 1446, at = time() - 60 }
+  LevelingCodexCharDB.questMapPin = { map = 1446, x = 0.4, y = 0.55 }
+  MOCK.userWaypoint = { uiMapID = 1446, position = { x = 0.4, y = 0.55 } }
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1446, 50, 30
+  S.login()
+  MOCK.advance(2)
+  local GF, ns = MOCK.ns.auctionFarms, MOCK.ns
+  local saved = function() return LevelingCodexCharDB.farmWay end
+  check(GF.guiding() == "dunemaul", "after a /reload the arrow still leads round the farm")
+  check(not chatHas("the arrow points to Dunemaul"), "and says nothing about it")
+  local wp = MOCK.userWaypoint
+  check(MOCK.minimal or (wp and math.abs(wp.position.x - 0.4) > 0.0001), "the map pin the last session left moves on with the loop")
+  check(saved() and saved().key == "dunemaul" and saved().map == 1446, "the farm stays saved")
+  if MOCK.minimal then return end -- without the client's distances Find has nothing to lead to
+  -- a repair trip from the farm: the loop waits and takes the arrow back
+  check(ns.services.find("repair"), "a repair vendor is found from Tanaris")
+  local trip = ns.questErrand()
+  check(not GF.guiding() and trip and trip.resume and trip.resume.farm == "dunemaul", "Find leads the arrow, the farm waits")
+  check(saved() and saved().key == "dunemaul", "a /reload on the way there goes back to the farm")
+  check(ns.questErrandBack() == "farm", "the way back is the farm")
+  ns.services.find("repair") -- the next closest: the farm still waits
+  check(ns.questErrand().resume and ns.questErrand().resume.farm == "dunemaul", "the next closest keeps the farm waiting")
+  trip = ns.questErrand()
+  walkTo(trip.map, trip.x, trip.y)
+  MOCK.advance(1)
+  ns.questErrandReached()
+  check(GF.guiding() == "dunemaul", "at the vendor the arrow goes back to the farm")
+  ns.services.find("repair")
+  ns.services.stop()
+  check(GF.guiding() == "dunemaul", "right-click Find: back to the farm")
+  ns.services.find("repair")
+  ns.services.toggleMenu()
+  click(_G.LevelingCodexServiceMenu, "Back to my farm")
+  check(GF.guiding() == "dunemaul", "Back to my farm")
+  ns.services.find("repair")
+  ns.services.toggleMenu()
+  click(_G.LevelingCodexServiceMenu, "Back to my step")
+  check(not ns.questErrand() and not saved(), "Back to my step ends the farm too, and forgets it")
+  -- gone too long: the step, unless a farm run is still being timed
+  LevelingCodexCharDB.farmWay = { key = "dunemaul", map = 1446, at = time() - GF.WAY_KEEP - 60 }
+  check(not GF.restoreWay() and not GF.guiding() and not saved(), "a farm from hours ago isn't taken up again")
+  LevelingCodexCharDB.farmWay = { key = "no-such-farm", map = 1446, at = time() }
+  check(not GF.restoreWay() and not saved(), "a farm the data no longer has is forgotten")
+  LevelingCodexCharDB.farmWay = "broken"
+  check(not GF.restoreWay(), "a broken save does nothing")
+  GF.startRun("dunemaul")
+  LevelingCodexCharDB.farmWay = { key = "dunemaul", map = 1446, at = time() - GF.WAY_KEEP - 60 }
+  check(GF.restoreWay() and GF.guiding() == "dunemaul", "a farm run still timed brings its loop back")
+  ns.setQuestGuidanceMode("off")
+  check(not GF.guiding() and not saved(), "the quest guide turned off forgets it")
+  ns.setQuestGuidanceMode("normal")
+end
+
 -- A turn-in fires QUEST_TURNED_IN, QUEST_REMOVED and QUEST_LOG_UPDATEs in one frame: the route is
 -- recalculated once at once and once after the burst, not for every event (a hitch on every turn-in).
 -- The client fires QUEST_TURNED_IN while the quest is still in its log and takes it out at

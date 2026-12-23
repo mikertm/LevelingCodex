@@ -1029,7 +1029,7 @@ do
     uncertain(enter(name, dmDoor, "Ride to the ruined city in central Feralas. The Gordok wing's portal is on the north side of the courtyard."),
       "Wing entrance positions from the classic map; check in game."),
   }, {
-    tip("Tribute run", "Leave the guards alive and kill only King Gordok for the tribute chest. Any guard you kill makes the chest smaller."),
+    tip("Tribute run", "Leave the guards alive and kill only King Gordok for the tribute chest. Any guard you kill makes the chest smaller. Stay in the wing until he falls: the chest only pays players who were there."),
     accept(5525, nil, "Knot Thimblejack sits in chains in the wing and wants the Gordok Shackle Key."),
     objective(5525, nil, "The Gordok guards carry the Gordok Shackle Key; loot it as you clear.", "Gordok Shackle Key"),
     finish(5525, nil, "Unlock Knot's shackles with the key."),
@@ -1150,7 +1150,7 @@ do
   local argentHold = epl("The Argent Hold", 71.96, 48.41)
   need(5212, "The Flesh Does Not Lie", 60, 55)
   need(5213, "The Active Agent", 60, 55, 5212)
-  need(5214, "The Great Fras Siabi", 60, 55)
+  need(5214, "The Great Ezra Grimm", 60, 55)
   need(5243, "Houses of the Holy", 60, 55)
   need(5848, "Of Love and Family", 60, 52, 5846)
   local prep = join(copy("plaguelands-57", { 5542, 5543, 5544, 5742, 5781, 5845 }),
@@ -1159,7 +1159,7 @@ do
     accept(5281, alen, "Caretaker Alen at Light's Hope wants Egan found."),
     accept(5251, zverenhoff, "Duke Nicholas Zverenhoff wants Archivist Galford dead."),
     accept(5212, betina, "Betina wants plagued flesh samples."),
-    accept(5214, smokey, "Smokey LaRue wants Fras Siabi's tobacco."),
+    accept(5214, smokey, "Smokey LaRue wants a box of Ezra Grimm's tobacco."),
     accept(5243, leonid, "Leonid wants Stratholme's holy water."),
     finish(5281, egan, "Egan waits outside Stratholme's gate."), accept(5282, egan, "He gives you a blaster for the restless souls."),
     enter(name, at("Stratholme gate", 26.5, 10.4, M.epl),
@@ -1189,7 +1189,7 @@ do
       { name = "Crimson Hammersmith", encounter = 2796, npc = 11120,
         tip = "Spawns when someone clicks the pattern on the floor. Click it only between pulls and only if a blacksmith needs him." },
       { name = "Balnazzar", encounter = 478, npc = 10813,
-        tip = "Grand Crusader Dathrohan turns into Balnazzar at half health. Tank him mid-room; dispel Deep Sleep, outrange Psychic Scream and control any charmed player." },
+        tip = "Grand Crusader Dathrohan turns into Balnazzar at 40% health. Tank him mid-room; dispel Deep Sleep, outrange Psychic Scream and control any charmed player." },
       { name = "Jarien and Sothos (summoned)", npc = 16101, targets = { "Jarien", "Sothos" },
         tip = "Two spirits called with the Brazier of Beckoning in Balnazzar's room (Dungeon Set 2 quest). Tank both; Mortal Strike is the main threat." },
       { name = "Magistrate Barthilas", encounter = 482,
@@ -1213,7 +1213,7 @@ do
     withItem(13289, objective(5282, nil, "Use Egan's Blaster on ghostly citizens, then again on the souls that break free.", "15 Restless Souls freed")),
     objective(5212, nil, "Any creature in the city can drop plagued flesh.", "10 Plagued Flesh Samples"),
     objective(5243, nil, "Search the supply crates through the streets for holy water.", "5 Stratholme Holy Water"),
-    objective(5214, nil, "Fras Siabi's smoke shop is on the living side. Open the box to fight him, then loot the tobacco.", "Siabi's Premium Tobacco"),
+    objective(5214, nil, "Ezra Grimm's smoke shop is on the living side. Open the tobacco box to call him, kill him and loot the tobacco.", "Grimm's Premium Tobacco"),
     objective(5848, nil, "In the Scarlet Bastion, the painting hangs behind the twin moons painting.", "Of Love and Family"),
     objective(5251, nil, "Kill Archivist Galford and burn the Scarlet Archive.", "Archivist Galford", "Scarlet Archive"),
     tip("Head of Balnazzar", "Loot the Head of Balnazzar and keep it. It starts its quest once The Archivist is handed in."),

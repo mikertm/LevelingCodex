@@ -575,12 +575,17 @@ def build_quests(tables):
 _map_types = {}
 
 
+# Raids with a guide whose map is in the client tables. The Barrow Deeps and Hyjal Summit (December 2026)
+# aren't: the server sends them, so QuestRaidData.lua carries their encounter IDs from public combat logs.
+RAID_MAPS = {"249"}
+
+
 def build_instances(tables):
-    """Dungeons (Map InstanceType 1): the name GetInstanceInfo gives and the boss encounters ENCOUNTER_END
+    """Dungeons (Map InstanceType 1) and RAID_MAPS: the name GetInstanceInfo gives and the boss encounters ENCOUNTER_END
     reports, normal difficulty (0 and 1; Season of Discovery's 198/201 left out), in the game's order."""
     out = {}
     for row in tables.Map:
-        if row["InstanceType"] == "1":
+        if row["InstanceType"] == "1" or row["ID"] in RAID_MAPS:
             out[row["ID"]] = {"name": row["MapName_lang"], "encounters": []}
     for row in sorted(tables.DungeonEncounter, key=lambda r: (float(r["OrderIndex"]), int(r["ID"]))):
         dungeon = out.get(row["MapID"])

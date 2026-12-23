@@ -323,10 +323,10 @@ do
     finish(3367, sg("Singed Letter", 74.45, 19.29), "Read the letter left where Dorius fell."),
     accept(3368, sg("Singed Letter", 74.45, 19.29), "Read the Singed Letter again to accept the follow-up for Curator Thorius in Ironforge."),
     withItem(10000, accept(3181, nil, "If you killed Margol the Rager for his horn, use it from your bags.")),
-    taxi("fly", B.at("Thorgrum Borrelson", 33.9, 51, 1432), THELSAMAR, "Fly to Thelsamar for Pebblebitty, or use Next if you have no horn."),
+    B.with({ ifOnQuest = 3181 }, taxi("fly", B.at("Thorgrum Borrelson", 33.9, 51, 1432), THELSAMAR, "Fly to Thelsamar to take Margol's horn to Pebblebitty.")),
     finish(3181, at("Mountaineer Pebblebitty", 18.18, 84.01, M.lochModan), "Pebblebitty guards the Badlands gate at the south end of Loch Modan."),
     accept(3182, at("Mountaineer Pebblebitty", 18.18, 84.01, M.lochModan)),
-    taxi("fly", B.at("Lanie Reed", 37.9, 30.9, 1427), THORIUM, "Fly back to Thorium Point."),
+    B.with({ ifOnQuest = 3182 }, taxi("fly", B.at("Lanie Reed", 37.9, 30.9, 1427), THORIUM, "Fly back to Thorium Point.")),
     finish(7701, lolo), finish(7723, hansel), finish(7724, hansel), finish(7727, hansel),
     finish(7722, burninate), finish(7729, scrange), finish(7728, scrange),
     finish(3463, maltrake, "Walk back down to Squire Maltrake."),
@@ -448,7 +448,7 @@ do
     accept(5090, ironforge("Courier Hammerfall", 55.9, 81.4), "Courier Hammerfall rides a circuit through Ironforge. Stop him when he passes to take his call to arms."),
     finish(3450, xiggs, "Xiggs Fuselighter waits in Tinker Town."), accept(3451, xiggs),
     finish(3451, xiggs, "Ask Xiggs for the flare gun you will use in Azshara."),
-    taxi("fly", B.at("Thorgrum Borrelson", 33.9, 51, 1432), THELSAMAR, "Fly to Thelsamar for Pebblebitty."),
+    B.with({ ifOnQuest = 3201 }, taxi("fly", B.at("Thorgrum Borrelson", 33.9, 51, 1432), THELSAMAR, "Fly to Thelsamar for Pebblebitty.")),
     finish(3201, at("Mountaineer Pebblebitty", 18.18, 84.01, M.lochModan), "Bring the Proof of Deed to Pebblebitty at the Badlands gate."),
     taxi("fly", B.at("Guthrum Thunderfist", 11.1, 46.2, 1425), AERIE, "Fly to Aerie Peak in the Hinterlands."),
     carried(finish(2989, on.hinterlands("Gryphon Master Talonaxe", 9.75, 44.47), "Hand in the Altar of Zul report if you still carry it.")),
@@ -596,9 +596,9 @@ do
       "8 Putrescent Bear Organs", "10 Putrescent Wolf Organs"), 8460),
     finish(8460, grazle), accept(8462, grazle), finish(86577, kelek),
     accept(5155, greta), accept(5156, taronn), accept(4421, eridan),
-    B.objectivePart(4512, 1, fw(nil, 41.0, 67.1), "On the way west, kill Cursed Oozes in the marsh east of Shadow Hold. Use Laris's empty cursed jars on their corpses to fill them.",
+    B.objectivePart(4512, 1, fw(nil, 41.0, 67.1), "On the way west, kill Cursed Oozes in the marsh east of the Ruins of Constellas. Use Laris's empty cursed jars on their corpses to fill them.",
       "6 Filled Cursed Ooze Jar"),
-    objective(4421, fw(nil, 32.2, 67.1), "Go west to the Jadefire satyr camps at Shadow Hold. Xavathras commands the camp.",
+    objective(4421, fw(nil, 32.2, 67.1), "Go west into the Ruins of Constellas, a Jadefire satyr camp. Xavathras commands it.",
       "11 Jadefire Felsworns", "9 Jadefire Shadowstalkers", "9 Jadefire Rogues", "Xavathras"),
     objective(5155, fw(nil, 36.5, 61.4), "Fight into Jaedenar for hounds, guardsmen, adepts and cultists.",
       "4 Jaedenar Hounds", "4 Jaedenar Guardsmen", "6 Jaedenar Adepts", "6 Jaedenar Cultists"),
@@ -631,7 +631,7 @@ do
       objective(978, on.winterspring(nil, 43.1, 44.1), "Ride east along the road to Everlook and pick up the Moontouched Feathers lying in the snow on both sides of it. No need to kill the owlbeasts.",
         "10 Moontouched Feather")),
     taxi("getfp", on.winterspring("Maethrya", 62.3, 36.6), EVERLOOK, "Ride on the road to Everlook and learn its flight path."),
-    accept(6603, on.winterspring("Meggi Peppinrocker", 60.66, 38.17), "Meggi Peppinrocker in Everlook sends you to Donova. You will see her on your next Winterspring visit."),
+    accept(6603, on.winterspring("Meggi Peppinrocker", 60.66, 38.17), "Meggi Peppinrocker in Everlook sends you to Donova. You will see Donova on your next Winterspring visit."),
     taxi("fly", B.at("Mishellena", 62.5, 24.2, 1448), TALONBRANCH, "Fly back to Talonbranch Glade, then ride south to the sanctuary."),
     finish(4101, arathandris), finish(5157, greta), accept(5158, greta, "Greta wants the water taken to Islen Waterseer in the Barrens."),
     finish(4906, eridan), finish(939, eridan), accept(4441, eridan, "Take Eridan's vial to the Temple of the Moon on a later Darnassus visit."),
@@ -695,7 +695,7 @@ do
     finish(2879, monolith),
     accept(2942, monolith, "Interact with the Equinex Monolith again for the Sparkling Stone. Take the stone and the charged stave back to Troyas."),
     note(action("collect", fe("Evoroot", 44.6, 10.2),
-      "Ride east to the Ruins of Isildien. Set the Bait down beside Miblon Snarltooth and take the Evoroot while he eats.",
+      "Ride east to Miblon's spot at the eastern edge of the Ruins of Ravenwind. Set the Bait down beside Miblon Snarltooth and take the Evoroot while he eats.",
       { item = 11242, count = 1, ifOnQuest = 3909 }), "Reference guide A uses the Bait this way; the Evoroot is an object in the ruins (quest database)."),
     objective(2845, rockbiter, "Stay close to Shay on the walk back to Rockbiter. Ring Shay's Bell whenever she wanders off.", "Shay's Bell"),
     finish(2845, rockbiter),
@@ -766,12 +766,15 @@ do
     objective(5534, az(nil, 46.0, 52.8), "Ride south-west into the Ruins of Eldarath. Spitelash Myrmidons and Sirens carry Some Rune.", "Some Rune"),
     B.optional(B.objectivePart(88809, 1, az(nil, 45.95, 53.46),
       "Loot Eldarath Relics from Spitelash Serpent Guards, Sirens and Myrmidons.", "12 Eldarath Relic")),
-    withItem(10445, objective(3449, az(nil, 42.3, 64.1), "Use Tymor's Drawing Kit at each of the four rune stones in the southern ruins.",
-      "Rubbing: Rune of Beth'Amara", "Rubbing: Rune of Jin'yael", "Rubbing: Rune of Markri", "Rubbing: Rune of Sael'hai")),
+    withItem(10445, B.objectivePart(3449, 4, az("Rune of Sael'hai", 42.38, 64.15), "Four rune stones stand in the ruins. Start with the southern one and use Tymor's Drawing Kit on it.",
+      "Rubbing: Rune of Sael'hai")),
+    withItem(10445, B.objectivePart(3449, 3, az("Rune of Markri", 39.36, 55.48), "Ride north-west to the second rune stone.", "Rubbing: Rune of Markri")),
     B.optional(B.objectivePart(88809, 2, az("Lord Sarthiss", 37.10, 56.70),
       "Look for Lord Sarthiss patrolling the western ruins. Kill him and loot his head.", "Lord Sarthiss' Head")),
+    withItem(10445, B.objectivePart(3449, 1, az("Rune of Beth'Amara", 36.91, 53.17), "The third rune stone stands in the western ruins.", "Rubbing: Rune of Beth'Amara")),
     action("collect", az("Lady Sesspira", 36.8, 51.0), "Lady Sesspira, a rare naga, walks the north-west ruins. Kill her for her key.",
       { item = 238345, name = "Lady Sesspira's Key", forQuest = 88917 }),
+    withItem(10445, B.objectivePart(3449, 2, az("Rune of Jin'yael", 39.56, 50.25), "The last rune stone is on the way back east.", "Rubbing: Rune of Jin'yael")),
     objective(88917, az("Sesspira's Hoard", 41.0, 50.57), "Open Sesspira's Hoard inside the ruined building and take the staff.", "Staff of Archmage Selwyn"),
     finish(88917, saria, "Ride back north-east to Saria."),
     accept(88884, saria, "Saria now wants three Highborne tablets from the ruins south of her."),
@@ -780,7 +783,7 @@ do
     B.objectivePart(88884, 3, az("Highborne Tablet", 50.0, 63.79), "The third tablet is at the southern end of the ruins.", "Tablet of Power"),
     finish(88884, saria),
     finish(5534, kimjael, "Ride north up the cliff path to Kim'jael."),
-    action("grind", az(nil, 56.6, 28.4), "Kill blood elves and satyrs on the way back if you are short of level 54.", { level = 54 }),
+    action("grind", az(nil, 56.6, 28.4), "Kill blood elves and satyrs near the Thalassian camp if you are short of level 54.", { level = 54 }),
     B.optional(withItem(238449, B.objectivePart(88812, 3, az(nil, 66.04, 76.94), "Use the Nullifying Ward at the first power stone.", "First Power Stone"))),
     B.optional(withItem(238449, B.objectivePart(88812, 4, az(nil, 70.57, 81.35), "Use the ward at the second power stone.", "Second Power Stone"))),
     B.optional(withItem(238449, B.objectivePart(88812, 5, az(nil, 65.98, 91.50), "Use the ward at the third power stone near Ravencrest Monument.", "Third Power Stone"))),
@@ -875,7 +878,7 @@ do
     accept(4501, ug("Beware of Pterrordax", 43.53, 8.44), "Read the warning sign beside Spraggle."),
     accept(4492, spraggle, "Spraggle Frock's friend Ringo is lost near Fire Plume Ridge."), accept(4503, shizzle),
     accept(4243, karna, "Karna Remtravel, just south of the refuge, lost her robot A-Me 01 in the north-east."),
-    action("note", ug(nil, 50, 30), "Diemetradons drop bones and scales, pterrordaxes drop scales. Kill them whenever they are on your way, and loot 25 Un'Goro Soil from the dirt piles: 5 for Pestlezugg, 20 for Darnassus.",
+    action("note", ug(nil, 46.6, 17.0), "Diemetradons drop bones and scales, pterrordaxes drop scales. Kill them whenever they are on your way, and loot 25 Un'Goro Soil from the dirt piles: 5 for Pestlezugg, 20 for Darnassus.",
       { name = "Un'Goro dinosaurs" }),
     objective(4504, ug(nil, 46.6, 17.0), "The Lakkari Tar Pits are just south of Karna. Tar beasts, lurkers and lords drop Super Sticky Tar.",
       "12 Super Sticky Tar"),
@@ -996,8 +999,8 @@ do
     withItem(13140, accept(5202, nil, "Jaedenar's demons can drop a Blood Red Key. Use it from your bags if you find one.")),
     finish(5202, fw("Captured Arko'narin", 36.21, 55.47), "Arko'narin is chained in the first cave of Shadow Hold."),
     accept(5203, fw("Captured Arko'narin", 36.21, 55.47)),
-    withItem(12906, objective(5165, fw(nil, 37.7, 52.7), "Inside Shadow Hold, douse the four braziers with the purified water as you go.",
-      "Brazier of Pain", "Brazier of Malice", "Brazier of Suffering", "Brazier of Hatred")),
+    withItem(12906, B.with({ points = { { 36.27, 56.3 }, { 36.48, 55.19 }, { 36.73, 53.27 }, { 37.68, 52.69 } } }, objective(5165, fw(nil, 36.5, 55.2), "Inside Shadow Hold, douse the four braziers with the purified water as you go.",
+      "Brazier of Pain", "Brazier of Malice", "Brazier of Suffering", "Brazier of Hatred"))),
     objective(5203, fw(nil, 35.4, 59.0), "Let Arko'narin collect her gear, then guard her as she fights her way out. Trey Lightforge's spirit attacks near the exit.",
       "Arko'narin escorted"),
     withItem(11445, accept(4261, fw("Arei", 49.6, 30.4), "Ride north to the Irontree Woods. The ancient spirit Arei asks for help.")),
@@ -1101,7 +1104,7 @@ do
     accept(92859, evie, "If heading to Mount Hyjal, ask Evie for a potion to help you get past the demons in Darkwhisper Gorge."),
     objective(3783, ws(nil, 67.0, 43.0), "Ice Thistle yetis live in the hills just east of Everlook.", "10 Thick Yeti Fur"),
     finish(3783, umi), accept(977, umi),
-    objective(977, ws(nil, 69.9, 41.7), "The Ice Thistle Matriarch and Patriarch live in the yeti caves east of the village. They are a level or two above you.",
+    objective(977, ws(nil, 67.2, 41.6), "The Ice Thistle Matriarch and Patriarch live in the yeti cave just south of Winterfall Village. They are a level or two above you.",
       "2 Pristine Yeti Horn"),
     finish(4861, ws("Damaged Crate", 58.99, 59.79), "Follow the road south to Jaron's wrecked camp."),
     accept(4863, ws("Damaged Crate", 58.99, 59.79)),
@@ -1218,7 +1221,7 @@ do
     accept(4296, maxwort),
     along(objective(3701, bs(nil, 57.4, 36.4), "Ride south-west from Flame Crest into the Ruins of Thaurissan and search the relics scattered there.", "Thaurissan Relic"), 4283),
     along(objective(4296, bs("Tablet of the Seven", 54.1, 40.8), "Ride west to the Tablet of the Seven at the edge of the Ruins of Thaurissan. Interact with it and choose to transcribe it for the Tablet Transcript.", "Tablet Transcript"), 3701, 4283),
-    along(objective(3824, bs("Gor'tesh", 39.3, 55.3), "Gor'tesh holds the Blackrock camp south-west of the mountain.", "Gor'tesh's Lopped Off Head"), 4283),
+    along(objective(3824, bs("Gor'tesh", 39.3, 55.3), "Ride south-west. Gor'tesh holds the camp just south of Blackrock Stronghold.", "Gor'tesh's Lopped Off Head"), 4283),
     objective(4283, bs(nil, 48.8, 59.6), "Finish the medallions in the Blackrock camps of the southern Steppes.", "50 Blackrock Medallion"),
     accept(4022, cyrus, "Ride east across the Steppes to Cyrus Therepentous, in the cliffs of the far north-east."),
     objective(4022, cyrus, "With the Black Dragonflight Molt from the Searing Gorge hoard in your bags, talk to Cyrus and choose to present your proof.", "Black Dragonflight Molt"),
@@ -1370,7 +1373,7 @@ do
     accept(7790, skyborne, "Follow the road east to the Thondroril River on the border. A fallen Skyborne lies on the river bank: search the body."),
     finish(7790, wayfinder, "Follow the river north, just past Tirion's hut, and search the remains on the bank."),
     accept(8152, wayfinder, "Keep the scrap of cloth for Light's Hope Chapel."),
-    action("goto", epl(nil, 5.2, 35.6), "Follow the road east into the Eastern Plaguelands. Tirion Fordring's hut is on the hill north of the road."),
+    action("goto", epl(nil, 5.2, 35.6), "Tirion Fordring's hut stands on the hill just south-east of the remains."),
     accept(5542, tirion), accept(5543, tirion), accept(5544, tirion),
     along(B.objectivePart(6185, 2, epl(nil, 22.9, 63.7), "Search the dead SI:7 agents around the Undercroft area for their insignias.", "SI:7 Insignia (Fredo)"), 5542, 5543, 5544),
     B.objectivePart(6185, 3, epl(nil, 24.3, 63.6), "The second agent lies nearby.", "SI:7 Insignia (Turyen)"),
@@ -1464,11 +1467,11 @@ do
     objective(6024, epl("Infiltrator Hameya", 62.0, 11.1), "Infiltrator Hameya roams the far north. Kill him for his key.", "Hameya's Key"),
     finish(98109, adon, "Ride west along the northern road to Adon, a high elf beside the road to Quel'Thalas. He also offers Stormwind's High Order for Stormwind; this route doesn't go back there, so take it only if you will."),
     finish(5245, epl("Aurora Skycaller", 46.49, 16.03), "Ride a little further west to Aurora Skycaller and give her Jaron's four relic fragments."),
-    B.objectivePart(5181, 1, epl(nil, 44.3, 41.2), "Horgus's skull lies at the Infectis Scar.", "Skull of Horgus"),
-    B.objectivePart(5181, 2, epl(nil, 46.9, 55.4), "Marduk's broken sword lies in the Pestilent Scar to the south.", "Shattered Sword of Marduk"),
+    B.objectivePart(5181, 1, epl(nil, 44.3, 41.2), "Ride south to Blackwood Lake and dive: Horgus's skull lies on the lake bed.", "Skull of Horgus"),
+    B.objectivePart(5181, 2, epl(nil, 46.9, 55.4), "Ride on south. Marduk's broken sword lies in the Infectis Scar, the gorge west of Corin's Crossing.", "Shattered Sword of Marduk"),
     finish(6024, epl("Mound of Dirt", 23.58, 73.79), "Use Hameya's key on the mound of dirt behind the Undercroft."),
     finish(5845, tirion), accept(5846, tirion, "Tirion asks you to look for a painting on Caer Darrow."),
-    action("goto", wpl(nil, 63.8, 57.2), "Ride west into the Western Plaguelands toward Gahrron's Withering."),
+    action("goto", wpl(nil, 63.8, 57.2), "Follow the river south along the border, then cross into the Western Plaguelands toward Gahrron's Withering."),
     B.objectivePart(5168, 2, wpl(nil, 63.8, 57.2), "Redpath's Shield lies at Gahrron's Withering.", "Redpath's Shield"),
     objective(5225, wpl(nil, 62.6, 58.9), "Kill the last Cauldron Lord at Gahrron's Withering.", "Gahrron's Withering Cauldron Key"),
     finish(5225, wpl("Scourge Cauldron", 62.54, 58.47)), accept(5226, wpl("Scourge Cauldron", 62.54, 58.47)),
@@ -1583,7 +1586,6 @@ do
     accept(1124, rabine), accept(5527, rabine,
       "Ask Rabine about Dire Maul and finish every dialogue page to reveal this quest. If that topic is missing, visit Dire Maul first and return; you can skip this detour for now."),
     taxi("getfp", mg("Sindrayl", 48.1, 67.3), MOONGLADE, "Learn the Moonglade flight path from Sindrayl."),
-    taxi("fly", B.at("Daelyshia", 34.41, 47.99, 1440), ASTRANAAR, "Fly to Astranaar."),
     taxi("fly", B.at("Bera Stonehammer", 51, 29.3, 1446), GADGETZAN, "Fly to Gadgetzan."),
     accept(4507, pestlezugg),
     withItem(12928, B.objectivePart(5163, 2, on.tanaris("Sprinkle", 51.06, 26.87), "Scare Sprinkle with the mechanical yeti next door.", "Sprinkle")),
@@ -1614,7 +1616,7 @@ do
     finish(8277, beetix), accept(8278, beetix),
     finish(8285, ortell, "Ride south-east to Hermit Ortell's cave."), accept(8279, ortell),
     along(objective(8281, sil(nil, 37.3, 54.7), "Kill Dredge Crushers on your way west.", "20 Dredge Crusher"), 8278),
-    along(B.objectivePart(8278, 2, sil(nil, 40.0, 60.6), "Stonelash Pincers live among the crushers in the middle of the zone, not in the south.", "3 Stonelash Pincer Stinger"), 8281),
+    along(B.objectivePart(8278, 2, sil(nil, 40.0, 60.6), "Stonelash Pincers live among the crushers here, in the middle of the zone.", "3 Stonelash Pincer Stinger"), 8281),
     B.objectivePart(8278, 1, sil(nil, 34.8, 75.7), "Ride south. Stonelash Flayers roam the southern hills.", "3 Stonelash Flayer Stinger"),
     B.objectivePart(8278, 3, sil(nil, 34.8, 75.7), "Rock Stalkers share the hills with the flayers.", "3 Rock Stalker Fang"),
     B.objectivePart(8279, 2, sil("Twilight Keeper Exeter", 16.1, 86.4), "Twilight Keeper Exeter holds the camp in the far south-west.", "Twilight Lexicon - Chapter 2"),
@@ -1697,12 +1699,25 @@ do
     return result
   end
 
+  local donova = on.winterspring("Donova Snowden", 31.27, 45.16)
+
+  -- Lady Sesspira's key is a collect step without a quest ID, so from() leaves it out: it goes before the hoard.
+  local sariaSteps = {}
+  for _, step in ipairs(from("azshara-53", { 88821, 86746, 3601, 5534, 88917, 88884 })) do
+    if step.quest == 88917 and step.type == "complete" then
+      sariaSteps[#sariaSteps + 1] = action("collect", on.azshara("Lady Sesspira", 36.8, 51.0),
+        "Lady Sesspira, a rare naga, walks the north-west ruins. Kill her for her key.",
+        { item = 238345, name = "Lady Sesspira's Key", forQuest = 88917 })
+    end
+    sariaSteps[#sariaSteps + 1] = step
+  end
+
   chapter("azshara-alt", "Azshara: Loh'atu and Kim'jael", M.azshara, 50, 54, {
     "https://www.wowhead.com/forever/zone=16/azshara",
   }, join({
     taxi("fly", B.at(nil, 11.9, 77.5, 1447), TALRENDIS,
       "Fly to Talrendis Point, or ride east from Astranaar along the road into Azshara."),
-  }, from("felwood-52", { 5535, 5536, 88807, 89001, 89013, 89228, 88857 }), from("azshara-53", { 88821, 86746, 3601, 5534, 88917, 88884 }), {
+  }, from("felwood-52", { 5535, 5536, 88807, 89001, 89013, 89228, 88857 }), sariaSteps, {
     action("grind", on.azshara(nil, 56.6, 28.4), "The blood elves and satyrs here are good experience until 54.", { level = 54 }),
   }), with(alt, { "ungoro-53", "searing-alt" }))
 
@@ -1719,7 +1734,9 @@ do
     from("blasted-51", { 3823 }, "complete"), from("steppes-56", { 4726, 4296 }, "accept"),
     from("steppes-56", { 4296, 4283 }, "complete"), from("steppes-56", { 4022 }),
     from("steppes-56", { 4726, 4182 }, "complete"), from("steppes-56", { 4726, 4296 }, "turnin"),
-    from("steppes-56", { 4283, 4182 }, "turnin"), from("blasted-51", { 3823 }, "turnin")),
+    {
+      finish(4283, on.steppes("Oralius", 84.6, 68.7), "Ride south-east to Morgan's Vigil."),
+    }, from("steppes-56", { 4182 }, "turnin"), from("blasted-51", { 3823 }, "turnin")),
     with(alt, { "steppes-56", "winterspring-alt", "silithus-alt" }))
 
   chapter("winterspring-alt", "Winterspring: Everlook and the Winterfall", M.winterspring, 55, 60, {
@@ -1729,18 +1746,26 @@ do
       "Fly to Everlook. Without that flight path, ride through Timbermaw Hold from northern Felwood."),
   -- Everlook's pickups and the first yetis, west to Donova for the whole Winterfall chain, then the southern
   -- valleys, High Chief Winterfall with the yeti caves beside him, and one last ride west.
-  }, from("felwood-52", { 6603 }), from("winterspring-55", { 969 }, "accept"), from("winterspring-55", { 3783 }),
+    accept(6603, on.winterspring("Meggi Peppinrocker", 60.66, 38.17), "Meggi Peppinrocker in Everlook sends you to Donova, at the hot springs in the west."),
+  }, from("winterspring-55", { 969 }, "accept"), from("winterspring-55", { 3783 }),
     from("winterspring-55", { 977 }, "accept"), from("winterspring-55", { 4861 }, "accept"),
-    from("winterspring-54", { 6603, 5082, 5083, 5084, 5085, 5086, 5087 }), from("winterspring-55", { 5087 }), {
-      accept(5121, on.winterspring("Donova Snowden", 31.27, 45.16), "Donova wants High Chief Winterfall dead. Bring a friend for his cave. You go there after the southern valleys."),
-    }, from("winterspring-55", { 4861 }, "turnin"), from("winterspring-55", { 4863 }), from("winterspring-55", { 4864 }, "accept"),
+    from("winterspring-54", { 6603, 5082, 5083 }), {
+      accept(5084, donova),
+      finish(5084, on.felwood("Deadwood Cauldron", 60.2, 5.84), "Go through Timbermaw Hold into Felwood and search the cauldron in the Deadwood camp at its far end."),
+    }, from("winterspring-54", { 5085, 5086 }), {
+      accept(5087, donova),
+      objective(5087, on.winterspring(nil, 27.9, 34.5), "A group of three Winterfall Runners walks the road from the Timbermaw exit past Donova and on toward Everlook. Follow it until you meet them.", "Winterfall Crate"),
+      finish(5087, donova),
+      accept(5121, donova, "Donova wants High Chief Winterfall dead. Bring a friend for his cave. You go there after the southern valleys."),
+      finish(4861, on.winterspring("Damaged Crate", 58.99, 59.79), "Take the road east toward Everlook, then ride south to Jaron's wrecked camp."),
+    }, from("winterspring-55", { 4863 }), from("winterspring-55", { 4864 }, "accept"),
     from("winterspring-55", { 4864, 969 }, "complete"), from("winterspring-55", { 969 }, "turnin"), from("winterspring-55", { 975 }), {
       objective(5121, on.winterspring("High Chief Winterfall", 69.6, 38.3), "Fight into Winterfall Village, north-east of Everlook. High Chief Winterfall waits in the back cave.",
         "High Chief Winterfall"),
       withItem(12842, accept(5123, on.winterspring(nil, 69.8, 38.2), "The High Chief drops a Crudely-written Log. Use it from your bags.")),
     }, from("winterspring-55", { 977 }, "rest"), from("winterspring-55", { 4864 }, "turnin"), {
-      finish(5121, on.winterspring("Donova Snowden", 31.27, 45.16), "Follow the road west to Donova."),
-      finish(5123, on.winterspring("Donova Snowden", 31.27, 45.16)),
+      finish(5121, donova, "Follow the road west to Donova."),
+      finish(5123, donova),
     }),
     with(alt, { "silithus-alt", "silithus-60" }))
 

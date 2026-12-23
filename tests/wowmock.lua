@@ -235,6 +235,16 @@ function GetRealZoneText() return MOCK.zoneText end
 function GetInstanceInfo()
   return MOCK.instanceName, MOCK.instanceName and (MOCK.instanceType or "party") or "none", nil, nil, nil, nil, nil, MOCK.instanceID
 end
+-- Raid lockouts: MOCK.savedInstances = { { name, id, down = { ["Boss"] = true }, bosses = { "Boss", ... } } }.
+function GetNumSavedInstances() return MOCK.savedInstances and #MOCK.savedInstances or 0 end
+function GetSavedInstanceInfo(i)
+  local lock = MOCK.savedInstances[i]
+  return lock.name, lock.id, 1000, 3, true, false, 0, true, 10, "10 Player", #lock.bosses, 1
+end
+function GetSavedInstanceEncounterInfo(i, n)
+  local lock = MOCK.savedInstances[i]
+  return lock.bosses[n], nil, lock.down[lock.bosses[n]] == true
+end
 function UnitOnTaxi() return MOCK.onTaxi or false end
 -- XP: MOCK.xp / MOCK.xpMax / MOCK.rested; MOCK.rewardXP[questID] for GetQuestLogRewardXP.
 function UnitXP() return MOCK.xp or 0 end

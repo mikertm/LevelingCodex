@@ -97,7 +97,7 @@ local function wayButton(ui, key, entry, why, y, x)
   if not place then return 0 end
   local pointing = ns.questErrand and ns.questErrand()
   local on = pointing and pointing.npc == place.name
-  ui.btn(on and "Back to my step" or "Show the way", x or 16, y, 150, function()
+  ui.btn(on and ("Back to my " .. ns.questErrandBack()) or "Show the way", x or 16, y, 150, function()
     ns.profShowWay(place, why)
     ui.refresh()
   end, on, "Point the arrow at " .. place.name .. " in " .. place.zone .. ".")
@@ -314,7 +314,10 @@ local function page(V, snapshot, learned, others, hidden, unavailable)
     local status = crafting and "Not learned  |  " or ""
     T("WHERE TO START", 68, y, W - 90, "label", C.gold)
     local h = T(status .. plain(P.tiers[1].where) .. ".", 68, y + 18, W - 90, "small", C.light)
+    local near, place = ns.profWhereText(key, P.tiers[1])
+    if place then h = h + 4 + T("Closest: " .. near:gsub("^Trainer: ", "") .. ".", 68, y + 22 + h, W - 90, "small", C.dim) end
     y = y + math.max(44, 24 + h)
+    if place then y = y + wayButton(ui, key, P.tiers[1], "Learn " .. P.name, y, 68) + 4 end
   end
   if crafting then
     y = y + 6
@@ -602,7 +605,7 @@ local function page(V, snapshot, learned, others, hidden, unavailable)
       if place and not (r.known or past) then
         local pointing = ns.questErrand and ns.questErrand()
         local on = pointing and pointing.npc == place.name
-        btn(on and "Back to step" or "Show the way", W - 140, y, 124, function()
+        btn(on and ("Back to " .. ns.questErrandBack()) or "Show the way", W - 140, y, 124, function()
           ns.profShowWay(place, (r.kind == "quest" and "Quest for " or "Buy ") .. r.item)
           ns.ui.refresh()
         end, on, "Point the arrow at " .. place.name .. " in " .. place.zone .. ".", true).codexLabel = "Way to " .. r.item
