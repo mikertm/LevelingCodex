@@ -1,5 +1,14 @@
 # Leveling Codex
 
+## v0.38.31
+
+- **Potion macro, rebuilt.** With a healthstone and a healing potion in your bags, the first press now uses the stone and the second the potion, instead of both at once. It picks what heals you the most at your level, and leaves battleground and dungeon items alone anywhere else.
+- **Eat & drink, rebuilt.** Food and water are now chosen by what they restore, conjured first. Bandages check your First Aid skill and your level.
+- **Feed pet knows what your pet eats.** It reads each item's real food group, and remembers your pet's diet while it is dismissed.
+- **Druids can use them in a fight.** Potion and the mana potion on Eat & drink leave Bear, Cat, Travel or Aquatic Form first. Press your form button again after.
+- **Every class's macros checked against the newest game build.** Arms warriors get a Spearing Strike button at 25. Subtlety rogues get Hemorrhage at 30, Ghostly Strike at 25, Premeditation at 27 and Death Mark at 40. Feral druids get Shifting Power at 40 and Primal Bite at 41. Power Infusion goes to a friend you hover or target, now that it empowers you too.
+- **Macro tips updated for class changes:** Stormstrike, Lightning Mastery, Riptide, Holy Shock's mana refund, Mortal Strike, Strider Kick, Wrack, Bane of Havoc, Eclipse and Fire Blast. Hunters are told what to do when a dead pet's body is gone.
+
 ## v0.38.30
 
 - **Restart the game after this update.** New art and fonts only load when the game starts, not with /reload.

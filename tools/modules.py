@@ -9,7 +9,7 @@ TOKEN = b"@project-version@"
 
 FEATURES = {
     "Leveling": ("Talent Codex", """
-        Data TalentTreeData TalentPaths PathMacros Guide Talents Macros TalentTab TalentGuide
+        Data TalentTreeData TalentPaths PathMacros MacroItemData Guide Talents Macros TalentTab TalentGuide
     """),
     "QuestGuide": ("Quest Codex", """
         QuestData QuestAlternateData QuestData3040 QuestData4050 QuestData5060 QuestDungeonData QuestDungeonData3060
