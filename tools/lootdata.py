@@ -351,6 +351,7 @@ def main():
         rules = json.loads((ROOT/'tools/reference/loot-overrides.json').read_text(encoding='utf-8'))
         n += sum(split_conditional_ap(ref['items'][k], r)
                  for k, r in rules.get('conditionalAP', {}).items() if k in ref['items'])
+        n += drop_sources(ref, rules.get('unobtainable', []))
         atomic_write(REF, json.dumps(ref, sort_keys=True, separators=(',', ':')) + '\n')
         atomic_write(OUT, render(ref))
         print('resolved', n, 'effect lines')
@@ -391,7 +392,22 @@ def split_conditional_ap(item, rule):
     return True
 
 
+def drop_sources(ref, ids):
+    """Items the client's tables name but no player can get (its own test items): no sources,
+    so the catalog never lists or recommends them."""
+    n = 0
+    for key in ids:
+        item = ref['items'].get(str(key))
+        for source in item['sourceIDs'] if item else []:
+            ref['sources'].pop(source, None)
+            n += 1
+        if item:
+            item['sourceIDs'] = []
+    return n
+
+
 def apply_overrides(ref, overrides):
+    drop_sources(ref, overrides.get('unobtainable', []))
     for key, rule in overrides.get('conditionalAP', {}).items():
         if key in ref['items']:
             split_conditional_ap(ref['items'][key], rule)

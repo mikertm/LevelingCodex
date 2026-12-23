@@ -65,3 +65,27 @@ The "86 Shadow per second at 60" figure for Wrack was removed: the client only s
 
 The game's own tables (build 1.60.1.71619), Blizzard's Forever hotfix notes (news 24315281), the community change list at
 wowforever.wclbox.com, and the published Forever leveling builds per spec (November and December 2026). Not play-tested.
+
+## Second pass (2026-12-23)
+
+All 27 paths, their reasons and the macro tips read again line by line against the max-rank tooltips and spell sheets of
+build 71619, and the published order per spec compared where one exists. Changes (this section wins over the ones above):
+
+| Path | Before | After | Why |
+|---|---|---|---|
+| Warlock Demonology | Suppression 10-13 first, Soul Link 34, Demonic Pact 44 | Unholy Power 10-14, Demonic Energies 15-16, Fel Vitality 17-19, Improved Sayaad 20-22, Master Summoner 23-24, Demonic Brand 25-27, Fel Domination 28, Demonic Sacrifice 29, Soul Link 30, Demonic Knowledge 31-33, Demonic Embrace 34, Master Demonologist 35-39, Demonic Pact 40, Improved Corruption 41-45, Suppression 46-50 | Same talents at 60; four Affliction points first held every key talent back. Macros follow (Searing Pain 25, Succubus 20, Quick pet 28, Soul Link 30) |
+| Hunter Survival | Improved Wing Clip 40-42, Deterrence 43, Counterattack 44 | Lightning Reflexes 40-44 | It was believed hidden; it is a real talent (+15% Agility) and still opens Lacerating Strikes at 45 |
+| Priest Discipline | Power in Light 41-45, Twilight Focus 46-48, Improved Renew, Divine Fury 51-55, Improved Inner Fire | Holy Specialization 41-45, Divine Fury 46-50, Twilight Focus 51-53, Power in Light 54-58, Holy Precision 59-60 | Same reason: +5% Holy crit feeds Divine Aegis, and Divine Fury comes 5 levels sooner |
+| Priest Holy | Spell Warding 41-42 | Holy Specialization 41-42 | Same reason |
+| Warlock Affliction (Data.lua) | Pandemic 28-30, Siphon Life 31 | Pandemic 28-29, Siphon Life 30, Pandemic 31 | Siphon Life opens at 30; the Fight macro starts at 30 and the tip chapter says 30 |
+
+Wrong text fixed: Cataclysm (3/6/10%, not 10% a rank), Fel Vitality (you gain mana, not health), Endurance Training and
+Unleashed Fury (no later ranks follow), Protection Paladin's Divine Intellect (5/5, not 4/5), Fire Power's cap (4/8/12%),
+Twin Disciplines (Renew, not Penance), Penance (a channel), Restoration Druid's Heart of the Wild (no spell power),
+Demonic Sacrifice and Demonic Pact (what to do with them), two "every guide" lines. In Data.lua also: update dates taken
+out of Sniper Shot, Fire Blast, Ice Lance, Defensive Stance and the two-hander talent, Seal of Command's Judgement
+(49 at rank 1, 77 at rank 2), and the unproven "Drain Life lost 28%".
+
+Compared with a published order and left: Elemental, Balance, Feral Cat, Subtlety (a different, Combat-heavy split), Holy
+Paladin (Retribution first is faster solo), Affliction. Lone Wolf stays out of Survival: the path keeps its pet.
+Not in the client data: Riposte's 6 sec disarm (its tooltip prints 0 sec). Not play-tested.
