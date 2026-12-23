@@ -30,10 +30,11 @@
 - **Priests take Holy Specialization.** Discipline gets +5% Holy crit from 41 to 45 and Divine Fury by 50. Holy takes two points at 41.
 - **Affliction Warlock gets Siphon Life at 30,** one level sooner, and the Fight macro follows.
 - **Corrected numbers for every class.** Talent and tip text now matches the game for Stormstrike, Maelstrom Weapon, Wrack, Mortal Strike, Enrage, Hemorrhage, Mutilate, Penance, Holy Shock, Riptide and many more.
-- **Potion macro, rebuilt.** With a healthstone and a healing potion in your bags, the first press now uses the stone and the second the potion, instead of both at once. It picks what heals you the most at your level, and leaves battleground and dungeon items alone anywhere else.
-- **Eat & drink, rebuilt.** Food and water are now chosen by what they restore, conjured first. Bandages check your First Aid skill and your level.
-- **Feed pet knows what your pet eats.** It reads each item's real food group, and remembers your pet's diet while it is dismissed.
-- **Druids can use them in a fight.** Potion and the mana potion on Eat & drink leave Bear, Cat, Travel or Aquatic Form first. Press your form button again after.
+- **Potion macro, rebuilt.** With a healthstone and a healing potion in your bags, the first press now uses the stone and the second the potion, instead of both at once. While the stone is still cooling down from the last fight, the first press goes to the potion. It picks what heals you the most at your level, and leaves battleground and dungeon items alone anywhere else.
+- **Eat & drink, rebuilt.** Food and water are now chosen by what they restore, conjured first. Bandages check your First Aid skill and your level. Food a quest in your log asks for is left alone, and raw fish and meat are only eaten when you have nothing else.
+- **Feed pet knows what your pet eats.** It reads each item's real food group, and remembers your pet's diet while it is dismissed. It never feeds away what a quest in your log needs.
+- **Druids keep their form.** Forever lets every form use potions and healthstones, so Potion and the mana potion on Eat & drink work in Bear, Cat or Moonkin Form. Only sitting down to eat leaves it.
+- **Item Book: food and drink show the right amounts.** 286 foods and drinks were listed with a fraction of what they really restore.
 - **Every class's macros checked against the newest game build.** Arms warriors get a Spearing Strike button at 25. Subtlety rogues get Hemorrhage at 30, Ghostly Strike at 25, Premeditation at 27 and Death Mark at 40. Feral druids get Shifting Power at 40 and Primal Bite at 41. Power Infusion goes to a friend you hover or target, now that it empowers you too.
 - **Macro tips updated for class changes:** Stormstrike, Lightning Mastery, Riptide, Holy Shock's mana refund, Mortal Strike, Strider Kick, Wrack, Bane of Havoc, Eclipse and Fire Blast. Hunters are told what to do when a dead pet's body is gone.
 - **All twelve profession guides audited, both factions.** Every recipe, colour, reagent, trainer and vendor was checked against the newest game data.

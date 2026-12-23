@@ -264,7 +264,7 @@ ns.PATH_MACROS = {
         pad = "LT+X (in Bear Form)", kb = "F (in Bear Form)",
         tips = {
           "Dismounts and shifts into Bear or Dire Bear if needed. In Bear, press for Frenzied Regeneration to turn Rage into health for 10 sec and Enrage to feed it.",
-          "Frenzied Regeneration has a 3 min cooldown. While it cools down, try Barkskin (44) or Heal up.",
+          "Frenzied Regeneration has a 3 min cooldown. While it cools down, try Barkskin (44) or your Potion button: both work in Bear Form.",
           "Where: Bear Form bar, LT+X. Also place it on your caster and Cat bars for emergencies.",
         } },
       { name = "Cancel Form", title = "Cancel Form", icon = "spell_nature_wispsplode", lo = 10, hi = 60,
@@ -364,7 +364,7 @@ ns.PATH_MACROS = {
         pad = "LT+X (in Bear Form)", kb = "F (in Bear Form)",
         tips = {
           "Dismounts and shifts into Bear or Dire Bear if needed. In Bear, press for Frenzied Regeneration to turn Rage into health for 10 sec and Enrage to feed it.",
-          "Frenzied Regeneration has a 3 min cooldown. While it cools down, try Barkskin (44) or Heal up.",
+          "Frenzied Regeneration has a 3 min cooldown. While it cools down, try Barkskin (44) or your Potion button: both work in Bear Form.",
           "Where: Bear Form bar, LT+X. Also place it on your caster and Cat bars for emergencies.",
         } },
       { name = "Fight Cat", title = "Fight - Cat", icon = "ability_druid_rake", lo = 20, hi = 23,
@@ -1251,7 +1251,7 @@ ns.PATH_MACROS = {
         pad = "LT+X", kb = "F",
         tips = {
           "A pull went wrong: an absorb shield as big as your max health for 8 sec (off the global cooldown), and you start a Holy Light on yourself behind it. Move to cancel the heal if you'd rather swing. Out of combat it only heals you.",
-          "5 min cooldown, 4 with Sacred Duty (24), and Forbearance blocks Divine Shield for a minute. While it cools down the press only stops your cast.",
+          "5 min cooldown, 4 with Sacred Duty (24), and Forbearance keeps you from using Divine Shield for up to a minute. While it cools down the press only stops your cast.",
         } },
       { name = "Stun", title = "Hammer of Justice + Judgement", icon = "spell_holy_sealofmight", lo = 8, hi = 60,
         body = "#showtooltip Hammer of Justice\n/cast [@mouseover,harm,nodead][harm,nodead] Hammer of Justice\n/cast [@mouseover,harm,nodead][harm,nodead] Judgement",
@@ -2364,7 +2364,7 @@ ns.PATH_MACROS = {
         pad = "RT+A", kb = "1",
         tips = {
           "From 58 Improved Tactical Mastery keeps more Rage through a swap (25 at 60), so Fury fights in Berserker: press 1 = Battle Stance, press 2 = Charge, press 3 = back to Berserker, then Bloodthirst.",
-          "Bloodrage fires on the swap back to Berserker (20 Rage, so the next press can Bloodthirst), else after a Bloodthirst. When it fires, Heroic Strike queues too if you have 15 Rage left.",
+          "Bloodrage fires on the swap back to Berserker (20 Rage: 10 at once, 10 over 10 sec), else after a Bloodthirst. When it fires, Heroic Strike queues too if you have 15 Rage left.",
           "Berserker makes you take 10% more damage. On a tough pull, stay in Battle: Fight works there too once you are in combat.",
         } },
       { name = "Fight pack", title = "Thunder Clap", icon = "spell_nature_thunderclap", lo = 6, hi = 29,
@@ -2523,22 +2523,23 @@ ns.COMMON_MACROS = {
     tips = {
       "In a fight, press 1 uses your best healthstone and press 2 your best healing potion. With only one of them in your bags, every press uses that one.",
       "It always names the best you carry for your level, rewritten when your bags change out of combat. Items that only work in a battleground or a dungeon are picked only there.",
-      "A mana gem, a rune or Thistle Tea can share the healthstone's cooldown: with one in your bags, one press uses healthstone and potion together, so the potion is never held back.",
-      "Druids leave Bear, Cat, Travel or Aquatic Form first: press the form button again after. Empty bags show a grey Minor Healing Potion.",
+      "A mana gem, a rune or Thistle Tea can share the healthstone's cooldown: with one in your bags, or while the healthstone still cools down from the last fight, one press uses both, so the potion is never held back.",
+      "Druids stay in their form: Forever lets every form use potions and healthstones. Empty bags show a grey Minor Healing Potion.",
     } },
   { name = "Eat & drink", title = "Eat & drink", icon = "inv_drink_07", lo = 1, hi = 60, smart = "eat",
     classes = { DRUID = true, HUNTER = true, MAGE = true, PALADIN = true, PRIEST = true, SHAMAN = true, WARLOCK = true },
     body = "#showtooltip\n/use [nocombat] item:159", pad = "LT+RT+Up", kb = "Shift+V",
     tips = {
-      "Out of combat: eat and drink at once, the best food and water in your bags for your level (conjured first). In combat: your best mana potion.",
-      "The Codex rewrites it when your bags change out of combat, so a new stack of better water takes over on its own.",
-      "Druids leave their form first. In combat they only do so when you carry a mana potion: press the form button again after.",
+      "Out of combat: eat and drink at once, the best food and water in your bags for your level (conjured first). In combat: your best mana potion. Most cooked meals also give 5% more experience from kills for 15 min.",
+      "The Codex rewrites it when your bags change out of combat, so a new stack of better water takes over on its own. It leaves alone what a quest in your log wants, and takes raw fish only when you have nothing else.",
+      "Druids leave their form to sit down and eat. In a fight they stay in it: the mana potion works in every form.",
     } },
   { name = "Eat", title = "Eat", icon = "inv_misc_food_14", lo = 1, hi = 60, smart = "eat",
     classes = { WARRIOR = true, ROGUE = true },
     body = "#showtooltip\n/use [nocombat] item:4540", pad = "LT+RT+Up", kb = "Shift+V",
     tips = {
-      "Out of combat: eat the best food in your bags for your level. The Codex rewrites it from your bags after every fight, so better food takes over on its own.",
+      "Out of combat: eat the best food in your bags for your level. The Codex rewrites it from your bags after every fight, so better food takes over on its own. Most cooked meals also give 5% more experience from kills for 15 min.",
+      "It leaves alone what a quest in your log wants, and takes raw fish only when you have nothing else.",
       "In combat it bandages you with your best bandage for your First Aid skill: stand clear first (a hit stops it), say after a Gouge or a Hamstring. Your Potion button (LT+RT+Down) is the faster heal.",
     } },
 }
