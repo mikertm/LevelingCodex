@@ -326,6 +326,8 @@ do
     objective(7722, sg(nil, 40.5, 35.7), "With Maltorius dead, take the Secret Plans: Fiery Flux from the table beside him.", "Secret Plans: Fiery Flux"),
     along(objective(7729, sg(nil, 44.6, 35.5), "Back on the Cauldron floor, kill Taskmasters and Slavers.", "15 Dark Iron Taskmaster", "15 Dark Iron Slaver"),
       3443),
+    objective(7723, sg(nil, 46.3, 38.7), "Finish the Heavy War Golems on the north-east side of the Cauldron before you ride south.", "20 Heavy War Golem"),
+    part(7728, 1, sg(nil, 39.9, 50.1), "Dark Iron Steamsmiths work on the Cauldron floor, on its south-west side, on your way to the slaves. One of them carries the Smithing Tuyere.", "Smithing Tuyere"),
     along(objective(3443, sg(nil, 42.6, 53.6), "Dark Iron dwarves and slave workers drop Thorium Plated Daggers.", "8 Thorium Plated Dagger"), 7729),
     finish(3443, P.kalaran), accept(3452, P.kalaran),
     objective(3452, sg(nil, 23.1, 37.1), "Ride west to the Twilight camp on Firewatch Ridge. The cultists there drop the Symbol of Ragnaros.",
@@ -335,10 +337,8 @@ do
     finish(3454, P.torch, "Take the Torch of Retribution from beside him."),
     accept(3462, P.kalaran), finish(3462, P.maltrake), accept(3463, P.maltrake),
     along(objective(3463, sg(nil, 33.3, 54.5), "Equip the Torch of Retribution, then click the Sentry Brazier atop each of the four towers around the Cauldron: north and west first, then south and east.",
-      "Northern Tower", "Western Tower", "Southern Tower", "Eastern Tower"), 7723, 7728),
+      "Northern Tower", "Western Tower", "Southern Tower", "Eastern Tower"), 7728),
     part(7728, 2, sg(nil, 52.1, 58.0), "Dark Iron Lookouts stand near the towers. One of them carries the Lookout's Spyglass.", "Lookout's Spyglass"),
-    part(7728, 1, sg(nil, 39.9, 50.1), "Dark Iron Steamsmiths work on the Cauldron floor, on its south-west side. One of them carries the Smithing Tuyere.", "Smithing Tuyere"),
-    objective(7723, sg(nil, 46.3, 38.7), "Finish the Heavy War Golems along the roads around the Cauldron.", "20 Heavy War Golem"),
     finish(3463, P.maltrake, "Ride back to Squire Maltrake on the ridge."),
     accept(3481, P.hoard, "Open the Hoard of the Black Dragonflight beside him."), finish(3481, P.hoard),
     action("goto", P.lolo, "Ride north to Thorium Point."), finish(7701, P.lolo), finish(7723, P.hansel), finish(7724, P.hansel), finish(7727, P.hansel),
@@ -416,7 +416,6 @@ do
     B.ifReady(finish(4300, P.jesrimon, "Jes'rimon, in the Cleft of Shadow, takes the eight White Ravasaur Claws from Un'Goro.")),
     B.optional(accept(91735, P.jesrimon, "Take Jes'rimon's message to Jediga in Valormok.")),
     accept(3504, P.belgrom, "Belgrom Rockmaul in the Valley of Honor gives you a sealed letter for Azshara."),
-    accept(4494, P.zilzibin, "Zilzibin Drumlore sends you to an alchemist in Gadgetzan. Keep it for your Tanaris trip."),
     taxi("fly", B.at("Vhulgra", 73.18, 61.59, 1440), F.splintertree, "Fly to Splintertree Post in Ashenvale."),
     action("goto", P.lohatu, "Ride east along the road out of Ashenvale into Azshara. Loh'atu, a centaur spirit, stands just past the border."),
     accept(5535, P.lohatu), accept(5536, P.lohatu),
@@ -434,7 +433,9 @@ do
       "5 Mosshoof Hide")),
     finish(3504, P.agtor, "Ag'tor Bloodfist waits in the Valormok camp."), accept(3505, P.agtor),
     accept(3517, P.jediga, "Jediga, next to him, wants four stone tablets from the Ruins of Eldarath."),
-    accept(86746, P.ekkal, "On the ride north-east, Ekkal, a Timbermaw furbolg, wants the Legashi satyrs north of the blood elf camp thinned."),
+    objective(3517, az(nil, 36.6, 54.0), "Ride east down to the Ruins of Eldarath on the Bay of Storms. The four tablets lie among the ruins and the naga camps.",
+      "Tablet of Beth'Amara", "Tablet of Jin'yael", "Tablet of Markri", "Tablet of Sael'hai"),
+    accept(86746, P.ekkal, "Ride north-east out of the ruins. Ekkal, a Timbermaw furbolg, wants the Legashi satyrs north of the blood elf camp thinned."),
     action("goto", P.kimjael, "Ride north-east across Azshara to the cliff above the Thalassian Base Camp."),
     accept(3601, P.kimjael, "Kim'jael, a goblin, lost his gear to the blood elves below."),
     objective(86746, az(nil, 57.8, 21.2), "The Legashi camps sit on the hills east of Kim'jael. Kill satyrs, rogues and hellcallers.",
@@ -459,10 +460,8 @@ do
     accept(91538, P.tome, "The tome itself is worth taking: Jediga wants to see it."),
     action("goto", P.kimjael, "Climb back up the cliff to Kim'jael."),
     finish(3601, P.kimjael), accept(5534, P.kimjael),
-    action("goto", az(nil, 37.2, 54.6), "Ride south-west to the Ruins of Eldarath on the Bay of Storms."),
-    along(objective(3517, az(nil, 36.6, 54.0), "The four tablets lie among the ruins and the naga camps.",
-      "Tablet of Beth'Amara", "Tablet of Jin'yael", "Tablet of Markri", "Tablet of Sael'hai"), 5534),
-    along(objective(5534, az(nil, 45.3, 54.4), "Spitelash Sirens and Myrmidons in the ruins carry Some Rune.", "Some Rune"), 3517),
+    action("goto", az(nil, 45.3, 54.4), "Ride south-west to the naga side of the Ruins of Eldarath, on the Bay of Storms."),
+    objective(5534, az(nil, 45.3, 54.4), "Spitelash Sirens and Myrmidons in the ruins carry Some Rune.", "Some Rune"),
     along(objective(91568, az(nil, 47.5, 55.0), "On the Shattered Strand east of the ruins, dig in the loose sand and kill Makrinni Burrowers for Highborne treasure.",
       "10 Highborne Treasure Fragment"), 5534),
     B.optional(withItem(10687, B.objectivePart(3568, 1, az(nil, 47.70, 61.05), "If you carry Chemist Cuely's Box of Empty Vials, open it and fill the first vial at the tide pool at the south end of the strand.",
@@ -552,7 +551,6 @@ do
       "2 Entropic Beast", "2 Entropic Horror"),
     action("goto", P.nafien, "Follow the road north to Nafien outside Timbermaw Hold."),
     finish(8462, P.nafien),
-    accept(8461, P.nafien, "Nafien also wants the Deadwood camp beside the tunnel cleared. Do it when you come back this way from Winterspring."),
     action("goto", P.salfa, "Walk through the Timbermaw tunnels into Winterspring. The furbolgs let you pass now."),
     finish(3908, P.donova, "Donova Snowden camps by the hot springs. Give her Linken's sword if you carry it."),
     accept(3909, P.donova, "Donova asks about the Videre Elixir. Gregan Brewspewer in Feralas can help."),
@@ -566,7 +564,8 @@ do
       "8 Winterfall Pathfinder", "8 Winterfall Den Watcher", "8 Winterfall Totemic"),
     withItem(12771, accept(5083, ws(nil, 32.3, 36.3), "Winterfall furbolgs drop an Empty Firewater Flask. Use it from your bags.")),
     finish(5082, P.donova), finish(5083, P.donova), accept(5084, P.donova),
-    action("goto", P.cauldron, "Go back through Timbermaw Hold into Felwood. The Deadwood camp sits just outside the tunnel."),
+    accept(8461, P.nafien, "Go back through Timbermaw Hold into Felwood. Nafien, at the tunnel mouth, now wants the Deadwood camp beside it cleared."),
+    action("goto", P.cauldron, "Walk west into the Deadwood camp just outside the tunnel."),
     finish(5084, P.cauldron, "Search the cauldron in the middle of the Deadwood camp."), accept(5085, P.cauldron, "Keep the goo for Donova's next visit."),
     objective(8461, fw(nil, 62.0, 8.0), "Kill den watchers, avengers and shamans around the camp as you walk back east to the tunnel.",
       "6 Deadwood Den Watcher", "6 Deadwood Avenger", "6 Deadwood Shaman"),
@@ -582,9 +581,9 @@ do
     finish(4102, P.maybess, "Maybess waits on the sanctuary's west side."),
     action("hearth", P.gryshka, "Hearth to Orgrimmar.", ORGRIMMAR_BIND),
     finish(3541, P.jesrimon, "Give Jes'rimon the Tablet of Jin'yael."),
-    accept(3563, P.jesrimon, "Take Jes'rimon's note back to Jediga on your next Azshara visit."),
     finish(91547, P.zevrost, "Give Zevrost, in the Cleft of Shadow, the Sin'dorei tome."),
     finish(91531, P.belgrom, "Give Belgrom, in the Valley of Honor, Magus Rimtori's head."),
+    accept(4494, P.zilzibin, "Zilzibin Drumlore sends you to an alchemist in Gadgetzan, your next stop."),
   })
 end
 
@@ -617,7 +616,6 @@ do
   need(980, "The New Springs", 55, 51, 974)
   need(4289, "The Apes of Un'Goro", 55, 47)
   need(4292, "The Bait for Lar'korwi", 56, 48, 4291)
-  need(4301, "The Mighty U'cha", 55, 50, 4289)
   need(1000, "The New Frontier", 55, 54)
   need(1123, "Rabine Saturna", 55, 54, 1000)
   need(5095, "A Call to Arms: The Plaguelands!", 50, 50)
@@ -650,20 +648,21 @@ do
       "For the pylon quests, open Collie's side route. It starts with Crystals of Power.", { name = "The Three Pylons" })),
     accept(4492, P.spraggle, "Spraggle Frock's friend Ringo is lost near the volcano."),
     accept(4501, P.pterrordaxSign, "Read the warning sign next to Spraggle."),
-    accept(4145, P.larion, "Larion wants the bloodpetal plants culled."), accept(4503, P.shizzle),
+    accept(4145, P.larion, "Larion wants the bloodpetal plants culled."),
     accept(4243, P.karna, "Karna Remtravel lost her robot A-Me 01 in the north-east."),
     action("note", nil,
       "Loot 25 Un'Goro Soil from the dirt piles as you cross the crater: 5 for Pestlezugg and 20 for Thunder Bluff.",
       { name = "Un'Goro Soil" }),
     objective(4285, ug("Northern Crystal Pylon", 56.52, 12.54), "Ride east along the northern cliffs to the Northern Crystal Pylon. Click it and choose the examine dialogue.",
       "Northern Pylon"),
-    objective(4289, ug(nil, 66.1, 16.1), "If Torwa gave you the ape pelts, kill gorillas in the cave valley in the north-east.",
+    objective(4289, ug(nil, 66.1, 16.1), "The gorillas in the cave valley around A-Me are Torwa's apes: kill Gorillas, Stompers and Thunderers for two pelts of each. U'cha's cave is here too: leave him alone.",
       "2 Un'Goro Gorilla Pelt", "2 Un'Goro Stomper Pelt", "2 Un'Goro Thunderer Pelt"),
     finish(4243, P.ame, "A-Me 01 waits beside the gorilla caves."), accept(4244, P.ame),
     note(B.ifReady(finish(4244, P.ame, "Give A-Me the Mithril Casing from Clunk or the auction house. Without one this and the escort stay out of your route.")),
       "Mithril Casing source: quest database lists Clunk; engineers craft it, so the auction house sells it too."),
     accept(4245, P.ame, "Walk A-Me back to Karna at the refuge. Gorillas and dinosaurs attack on the way."),
     finish(4245, P.karna),
+    accept(4503, P.shizzle, "Shizzle, just west of Karna, wants scales for his flying machine."),
     objective(4504, ug(nil, 46.6, 17.0), "Ride just south of the refuge into the Lakkari Tar Pits. Tar beasts, lurkers and lords drop Super Sticky Tar.",
       "12 Super Sticky Tar"),
     along(part(4145, 1, ug(nil, 65.7, 32.8), "Ride east from the refuge. Bloodpetal Lashers grow in the eastern jungle.", "5 Bloodpetal Lashers"), 3882, 4503),
@@ -671,11 +670,11 @@ do
     objective(3881, ug("Crate of Foodstuffs", 68.54, 36.54), "The Crate of Foodstuffs lies in a small camp in the east.", "Crate of Foodstuffs"),
     objective(4287, ug("Eastern Crystal Pylon", 77.16, 49.98), "The Eastern Crystal Pylon stands on the east side of the crater. Click it and choose the examine dialogue.", "Eastern Pylon"),
     withItem(11568, objective(4292, ug("Lar'korwi's bait site", 79.6, 49.8), "If you carry Torwa's Pouch, open it. On the flat rock east of the Eastern Pylon, use the Preserved Threshadon Meat, then the Preserved Pheromone Mixture. Kill Lar'korwi and take his head.", "Lar'korwi's Head")),
-    onQuest(accept(87492, P.torwa, "Torwa also wants a damaged crystal looked at."), 4289),
     finish(4289, P.torwa, "Torwa Pathfinder stands at the crater's south-east entrance."),
-    finish(4292, P.torwa), accept(4301, P.torwa, "Torwa wants the pelt of U'cha, the gorilla king in the north-east."),
-    onQuest(objective(87492, ug("Damaged Blue Crystal", 66.19, 75.16), "The damaged blue crystal sits just west of Torwa. Take a piece.", "Damaged Blue Crystal"), 87492),
-    onQuest(finish(87492, P.torwa), 87492),
+    finish(4292, P.torwa),
+    accept(87492, P.torwa, "Torwa also wants a damaged crystal looked at."),
+    objective(87492, ug("Damaged Blue Crystal", 66.19, 75.16), "The damaged blue crystal sits just west of Torwa. Take a piece.", "Damaged Blue Crystal"),
+    finish(87492, P.torwa),
     part(4145, 3, ug(nil, 51.1, 62.6), "Ride west. Bloodpetal Flayers grow between here and the hive, south of Fire Plume Ridge.", "5 Bloodpetal Flayers"),
     action("goto", ug(nil, 46.1, 75.9), "Ride on to the Gorishi hive in the south of the crater."),
     along(withItem(11132, objective(3883, ug("Gorishi Hive Hatchery", 48.69, 85.32),
@@ -703,10 +702,7 @@ do
     finish(4321, P.collie, "Wait for Collie to study the readings."),
     finish(4503, P.shizzle), finish(4145, P.larion),
     accept(4147, P.larion, "Larion sends you to Marvon's workshop in Ratchet."),
-    objective(4301, ug("U'cha", 68.14, 12.56), "If you took Torwa's last task, U'cha lives at the back of the north-east gorilla cave.", "U'cha's Pelt"),
-    onQuest(action("goto", P.torwa, "Ride south through the crater to Torwa at the south-east entrance."), 4301),
-    finish(4301, P.torwa),
-    action("goto", P.pestlezugg, "Fly from Marshal's Refuge to Gadgetzan, or leave the crater by the south-east path."),
+    taxi("fly", B.at("Bulkrek Ragefist", 51.6, 25.4, 1446), F.gadgetzan, "Fly from Marshal's Refuge to Gadgetzan."),
     finish(4496, P.pestlezugg), finish(4504, P.tranrek, "Give Tran'rek the tar next door."),
     onQuest(taxi("fly", B.at("Shyn", 75.5, 44.4, 1444), F.mojache, "Fly to Camp Mojache in Feralas."), 4120),
     finish(4120, P.talo, "Talo Thornhoof waits in Camp Mojache."),
@@ -717,7 +713,9 @@ do
       { item = 11242, count = 1 }), 3909), "Reference guide A uses the Bait this way; the Evoroot is an object in the ruins."),
     note(objective(3909, P.gregan, "Bring the Evoroot back to Gregan for the Videre Elixir.", "Videre Elixir"),
       "Gregan's own Evoroot quest (4041) is not in the Forever client list; check how he hands the elixir out."),
-    taxi("fly", B.at("Tal", 47, 49.82, 1456), F.bluff, "Fly to Thunder Bluff (from Camp Mojache if you went to Feralas)."),
+    action("hearth", P.gryshka, "Hearth to Orgrimmar. It saves the long ride back to Camp Mojache.", ORGRIMMAR_BIND),
+    accept(3563, P.jesrimon, "Jes'rimon, in the Cleft of Shadow, has a note for Jediga in Azshara. You fly there from Ratchet."),
+    taxi("fly", B.at("Tal", 47, 49.82, 1456), F.bluff, "Fly to Thunder Bluff."),
     accept(1000, P.windstrider, "Bluff Runner Windstrider by the lift has two calls for you."), accept(5095, P.windstrider),
     accept(3762, P.pala, "Innkeeper Pala has a note for the Arch Druid."),
     finish(3762, P.hamuul, "Arch Druid Hamuul Runetotem stands on the Elder Rise."), accept(3761, P.hamuul),
@@ -927,6 +925,8 @@ do
   need(5281, "The Restless Souls", 60, 55)
   need(6164, "Augustus' Receipt Book", 55, 50)
   need(6024, "Hameya's Plea", 60, 54)
+  need(7790, "River Ends", 57, 53)
+  local skyborne, wayfinder = wpl("Fallen Skyborne", 70.1, 44.2), epl("Argent Wayfinder", 4.0, 33.1)
 
   chapter("plaguelands-56", "Plaguelands: the Bulwark and Tirion Fordring", M.wpl, 56, 57, {
     "https://www.wowhead.com/forever/zone=28/western-plaguelands",
@@ -980,12 +980,8 @@ do
     objective(4972, wpl(nil, 43.1, 68.1), "Open the small lockboxes in Andorhal's rubble for the watches.", "5 Andorhal Watch"),
     finish(4972, P.chromie),
     finish(5232, P.vandis, "Ride back to the Bulwark."), accept(5233, P.vandis),
-    finish(5098, P.derrington), accept(838, P.derrington), finish(838, P.dithers), accept(964, P.dithers),
+    finish(5098, P.derrington),
     accept(5901, P.mickey, "Mickey Levine wants 100 termites from the Eastern Plaguelands. Keep his jar for later."),
-    action("goto", wpl(nil, 37.5, 56.3), "Ride east to Felstone Field."),
-    objective(964, wpl(nil, 37.5, 56.3), "Skeletal Flayers and Sorcerers around Felstone Field drop Skeletal Fragments.", "15 Skeletal Fragments"),
-    B.withGuide("scholomance-key-horde", finish(964, P.dithers,
-      "Ride back to the Bulwark. Dithers' next task starts the Skeleton Key for Scholomance: open the key guide if you plan to run it.")),
     action("goto", wpl(nil, 53.0, 65.6), "Ride east along the road to the Writhing Haunt."),
     objective(5233, wpl(nil, 53.0, 65.6), "Kill Cauldron Lord Razarch beside the cauldron for the key.", "Writhing Haunt Cauldron Key"),
     finish(5233, P.haunt), accept(5234, P.haunt),
@@ -1000,24 +996,26 @@ do
     finish(6023, P.kirsta),
     finish(4984, P.mulgris, "Ride south to Mulgris."), accept(4985, P.mulgris),
     objective(4985, wpl(nil, 56.1, 54.0), "Diseased Grizzlies roam east of the Haunt.", "8 Diseased Grizzly"),
-    action("goto", P.tirion, "Follow the road east into the Eastern Plaguelands. Tirion Fordring's hut is on the hill north of the road."),
+    accept(7790, skyborne, "Follow the road east to the Thondroril River on the border. A fallen Skyborne lies on the river bank: search the body."),
+    finish(7790, wayfinder, "Follow the river north, just past Tirion's hut, and search the remains on the bank."),
+    action("goto", P.tirion, "Tirion Fordring's hut is on the hill just south-east of the remains."),
     accept(5542, P.tirion), accept(5543, P.tirion), accept(5544, P.tirion),
     finish(5961, P.nathanos, "Ride south-east to Marris Stead and report to Nathanos Blightcaller."),
     accept(6022, P.nathanos, "Nathanos has two tasks for you."), accept(6042, P.nathanos),
-    along(objective(5543, epl(nil, 13.9, 66.4), "Plaguebats, plaguehound runts and carrion grubs crowd the fields west of Marris Stead.", "30 Plaguebat"),
-      5542, 5544),
-    objective(5544, epl(nil, 15.4, 65.2), "Carrion Grubs and Devourers drop the worm meat.", "15 Slab of Carrion Worm Meat"),
-    part(5542, 1, epl(nil, 14.8, 66.6), "Plaguehound Runts roam the same fields.", "20 Plaguehound Runt"),
     finish(5601, P.pamela, "Ride east to ruined Darrowshire. Pamela Redpath's ghost plays there."),
     pre(accept(5149, P.pamela), 5601),
     note(objective(5149, epl(nil, 32.5, 78.5), "Search the ruined houses around Pamela for the doll's head, left side and right side, then put the doll together.",
       "Pamela's Doll"), "The doll pieces' spots are not in the quest data."),
     finish(5149, P.pamela), accept(5152, P.pamela), accept(5241, P.pamela),
-    withItem(15454, objective(6022, epl(nil, 52.6, 57.6),
-      "Ride north-east to Corin's Crossing. Kill its Scourge for Living Rot and grind seven pieces with the Mortar and Pestle within ten minutes.",
-      "Coagulated Rot")),
-    part(6042, 1, epl(nil, 43.7, 52.7), "Noxious Plaguebats circle the middle of the zone, on both sides of Corin's Crossing.", "20 Noxious Plaguebat"),
+    along(objective(5543, epl(nil, 38.4, 61.0), "Ride north out of Darrowshire. Plaguebats fly over the fields on both sides of the road.", "30 Plaguebat"),
+      5542, 5544),
+    along(part(5542, 1, epl(nil, 38.6, 61.2), "Plaguehound Runts roam the same fields.", "20 Plaguehound Runt"), 5543, 5544),
+    along(part(6042, 1, epl(nil, 43.7, 52.7), "Noxious Plaguebats circle the middle of the zone, on both sides of Corin's Crossing.", "20 Noxious Plaguebat"), 5544),
+    along(objective(5544, epl(nil, 43.5, 49.3), "Carrion Grubs and Devourers drop the worm meat.", "15 Slab of Carrion Worm Meat"), 5542),
     part(5542, 2, epl(nil, 47.0, 47.4), "Plaguehounds hunt the central hills.", "5 Plaguehound"),
+    withItem(15454, objective(6022, epl(nil, 52.6, 57.6),
+      "Ride south-east to Corin's Crossing. Kill its Scourge for Living Rot and grind seven pieces with the Mortar and Pestle within ten minutes.",
+      "Coagulated Rot")),
     taxi("getfp", P.georgia, F.lightsHope, "Ride east to Light's Hope Chapel and learn the flight path from Georgia."),
     finish(6030, P.zverenhoff, "Give Duke Nicholas Zverenhoff Gregor's book."),
     finish(5241, P.carlin), accept(5211, P.carlin, "Carlin Redpath wants the spirits of Darrowshire's defenders freed."),
@@ -1051,6 +1049,8 @@ do
       "The book's spot is not in the quest data."),
     finish(5154, P.chromie), accept(5210, P.chromie, "Chromie sends the extended annals to Carlin Redpath at Light's Hope."),
     finish(5234, P.vandis, "Ride west to the Bulwark."), accept(5235, P.vandis),
+    accept(838, P.derrington), finish(838, P.dithers),
+    accept(964, P.dithers, "Dithers wants skeletal fragments. You pass the skeletons at Felstone Field in the next chapter."),
     finish(5901, P.mickey), accept(5902, P.mickey, "Mickey wants the termites let loose in the Northridge lumber camp."),
   })
 end
@@ -1070,12 +1070,11 @@ do
   need(97000, "Grain of Memory", 57, 55, nil, true)
   need(5051, "Two Halves Become One", 54, 50, 5050)
   need(3564, "Andron's Payment to Jediga", 52, 45, 3542)
-  need(7790, "River Ends", 57, 53)
   need(8152, "Rapid Escape", 57, 53, 7790)
   need(97986, "Argent Arbiter", 57, 53, 8152)
   need(98109, "Bleeding Edge", 57, 53, 97986)
   need(97988, "Orgrimmar's Windshapers", 57, 53, 98109)
-  local skyborne, wayfinder = wpl("Fallen Skyborne", 70.1, 44.2), epl("Argent Wayfinder", 4.0, 33.1)
+  local wayfinder = epl("Argent Wayfinder", 4.0, 33.1)
   local hopeMedic, lakeMedic = epl("Argent Medic", 70.9, 48.3), epl("Argent Medic", 40.6, 35.4)
   local adon = epl("Adon", 50.9, 11.6)
 
@@ -1088,7 +1087,6 @@ do
     finish(5023, P.bauhaus, "Ask Bauhaus about the Felstone family."), accept(5049, P.bauhaus),
     finish(5049, P.payson, "Jeremiah Payson stands a few steps away. Give him Janice's parcel."),
     pre(accept(5050, P.payson, "Jeremiah sends half of a good luck charm back to Janice. You ride past Felstone Farm later in this chapter."), 5049),
-    B.optional(accept(97000, B.at("Abigail Sawyer", 54.72, 38.74, M.undercity), "Abigail Sawyer, in the Magic Quarter, wants her family's old wardrobe found in Mount Hyjal. Keep it for the Hyjal chapter.")),
     taxi("fly", B.at("Georgia", 70.53, 47.55, 1423), F.lightsHope, "Fly from Michael Garrett, the bat handler, to Light's Hope Chapel."),
     accept(6021, P.alen, "Caretaker Alen wants Zaeldarr the Outcast dead. You pass his lair at the Undercroft on this trip."),
     finish(5210, P.carlin), accept(5181, P.carlin), accept(5168, P.carlin),
@@ -1105,9 +1103,7 @@ do
     finish(6024, P.mound, "Use Hameya's key on the mound of dirt behind the Undercroft."),
     action("goto", P.tirion, "Ride north to Tirion's hut."),
     finish(5845, P.tirion), accept(5846, P.tirion, "Tirion asks you to look for a painting on Caer Darrow."),
-    accept(7790, skyborne, "Ride down to the Thondroril River south of the hut. A fallen Skyborne lies on the river bank: search the body."),
-    finish(7790, wayfinder, "Follow the river north, just past Tirion's hut, and search the remains on the bank."),
-    accept(8152, wayfinder, "Keep the scrap of cloth for Light's Hope Chapel, where this chapter ends."),
+    accept(8152, wayfinder, "Go back to the remains on the river bank north of the hut and take the scrap of cloth. It goes to Light's Hope Chapel, where this chapter ends."),
     action("goto", P.renfray, "Ride west into the Western Plaguelands and south to the lake around Caer Darrow."),
     finish(5846, P.renfray, "Artist Renfray's ghost stands on the island."),
     part(5168, 2, wpl("Redpath's Shield", 63.8, 57.2), "Ride north to Gahrron's Withering. Redpath's Shield lies there.", "Redpath's Shield"),
@@ -1122,11 +1118,16 @@ do
     objective(5051, P.jabberingGhoul, "A Jabbering Ghoul at the edge of Felstone Field carries the other half. Kill it, then join the two halves.",
       "Good Luck Charm"),
     finish(5051, P.janice),
+    objective(964, wpl(nil, 37.5, 56.3), "Skeletal Flayers and Sorcerers around Felstone Field drop Skeletal Fragments.", "15 Skeletal Fragments"),
     finish(5236, P.vandis, "Ride west to the Bulwark."),
     accept(5238, P.derrington, "Ask High Executor Derrington about closing out the cauldron campaign. Use Next if he has no follow-up."),
-    finish(5238, P.derrington), finish(6390, P.mickey),
+    finish(5238, P.derrington),
+    B.withGuide("scholomance-key-horde", finish(964, P.dithers,
+      "Dithers' next task starts the Skeleton Key for Scholomance: open the key guide if you plan to run it.")),
+    finish(6390, P.mickey),
     action("goto", P.andron, "Ride west to the Undercity and take the lift down to Andron Gant."),
     accept(3564, P.andron, "Andron has a payment for Jediga in Azshara. You fly past Valormok in the next chapter."),
+    B.optional(accept(97000, B.at("Abigail Sawyer", 54.72, 38.74, M.undercity), "Abigail Sawyer, in the Magic Quarter, wants her family's old wardrobe found in Mount Hyjal. Keep it for the Hyjal chapter.")),
     taxi("fly", B.at("Georgia", 70.53, 47.55, 1423), F.lightsHope, "Fly from Michael Garrett to Light's Hope Chapel."),
     finish(5211, P.carlin), finish(5181, P.carlin), finish(5168, P.carlin),
     finish(6021, P.alen, "Give Caretaker Alen Zaeldarr's head."),
@@ -1272,9 +1273,9 @@ do
     accept(8284, P.larksbane),
     accept(8280, P.proudhorn), accept(8277, P.beetix),
     B.optional(accept(8283, P.poster, "The Deathclasp poster by the inn is a hard kill. Take it if you have help.")),
-    along(objective(8280, sil(nil, 54.8, 15.6), "Ride north of the hold. Kill Dredge Strikers.", "15 Dredge Striker"), 8277),
-    objective(8277, sil(nil, 57.2, 25.3), "Stonelash Scorpids drop stingers and Sand Skitterers drop fangs in the same hills.",
-      "8 Stonelash Scorpid Stinger", "8 Sand Skitterer Fang"),
+    along(objective(8277, sil(nil, 57.2, 25.3), "Stonelash Scorpids drop stingers and Sand Skitterers drop fangs in the hills north-east of the hold.",
+      "8 Stonelash Scorpid Stinger", "8 Sand Skitterer Fang"), 8280),
+    objective(8280, sil(nil, 54.8, 15.6), "Ride on north. Dredge Strikers dig in the hills there.", "15 Dredge Striker"),
     action("goto", sil(nil, 23.5, 13.7), "Ride west across Silithus to the Twilight Base Camp in the north-west."),
     objective(8284, sil(nil, 23.5, 13.7), "Pick up Twilight Tablet Fragments around the base camp.", "8 Twilight Tablet Fragment"),
     withItem(20461, accept(8308, sil(nil, 23.5, 13.7), "If a Twilight cultist dropped Brann's letter, use it from your bags.")),
@@ -1401,10 +1402,10 @@ do
   }, { "winterspring-55", "plaguelands-alt" }, join({
     taxi("fly", nil, F.gadgetzan, "Fly to Gadgetzan in Tanaris."),
   }, (function()
-    -- The main chapter flies on to Thunder Bluff before Ratchet; the alternate goes straight to Ratchet.
+    -- The main chapter goes on to Orgrimmar and Thunder Bluff before Ratchet; the alternate flies straight to Ratchet.
     local steps = {}
     for _, step in ipairs(from("ungoro-54", { 4496, 4504, 3883, 3881, 3882, 4492, 4491, 4501, 4145, 4147, 4503, 4243, 4244, 4245, 974 }, true)) do
-      if step.flight ~= F.bluff then steps[#steps + 1] = step end
+      if step.flight ~= F.bluff and step.type ~= "hearth" then steps[#steps + 1] = step end
     end
     return steps
   end)()))
@@ -1496,8 +1497,7 @@ do
     finish(5098, P.derrington), accept(838, P.derrington), finish(838, P.dithers), accept(964, P.dithers),
     action("goto", wpl(nil, 37.5, 56.3), "Ride east to Felstone Field."),
     objective(964, wpl(nil, 37.5, 56.3), "Skeletal Flayers and Sorcerers drop Skeletal Fragments.", "15 Skeletal Fragments"),
-    finish(964, P.dithers, "Ride back to the Bulwark."),
-    action("goto", wpl(nil, 53.0, 65.6), "Ride east along the road to the Writhing Haunt."),
+    action("goto", wpl(nil, 53.0, 65.6), "Ride on east along the road to the Writhing Haunt."),
     objective(5233, wpl(nil, 53.0, 65.6), "Kill Cauldron Lord Razarch for the key.", "Writhing Haunt Cauldron Key"),
     finish(5233, P.haunt), accept(5234, P.haunt),
     accept(4984, P.mulgris, "Mulgris Deepriver wants the diseased wildlife put down."),
@@ -1515,7 +1515,7 @@ do
     objective(4985, wpl(nil, 56.1, 54.0), "Diseased Grizzlies roam east of the Haunt.", "8 Diseased Grizzly"),
     finish(4985, P.mulgris),
     action("goto", P.vandis, "Ride west to the Bulwark."),
-    finish(5234, P.vandis), accept(5235, P.vandis),
+    finish(5234, P.vandis), accept(5235, P.vandis), finish(964, P.dithers),
     action("goto", wpl(nil, 62.6, 58.9), "Ride east to Gahrron's Withering."),
     objective(5235, wpl(nil, 62.6, 58.9), "Kill Cauldron Lord Soulwrath for the last key.", "Gahrron's Withering Cauldron Key"),
     finish(5235, P.gahrron), accept(5236, P.gahrron),
@@ -1543,16 +1543,14 @@ do
     accept(5054, P.storm, "Storm Shadowhoof wants Ursius, a great Shardtooth bear, dead."),
     objective(3783, ws(nil, 67.0, 43.0), "Ice Thistle yetis live in the hills east of Everlook.", "10 Thick Yeti Fur"),
     objective(5054, ws("Ursius", 64.01, 24.14), "Ursius prowls the snow north of Everlook.", "Ursius"),
-    finish(3783, P.umi, "Ride back to Everlook."), accept(977, P.umi), finish(5054, P.storm), accept(5055, P.storm),
-    objective(977, ws(nil, 67.2, 41.6), "The Ice Thistle Matriarch and Patriarch live in the yeti cave east of Everlook.", "2 Pristine Yeti Horn"),
+    finish(3783, P.umi, "Ride back to Everlook."), accept(977, P.umi, "Umi's next task is in the yeti cave beside Winterfall Village. You raid both later."),
+    finish(5054, P.storm), accept(5055, P.storm),
     objective(5055, ws("Brumeran", 62.54, 57.90), "Ride south into the valleys below Everlook for Brumeran.", "Brumeran"),
-    finish(977, P.umi, "Ride back to Everlook."), finish(5055, P.storm), accept(5056, P.storm),
-    action("goto", ws(nil, 52.1, 13.2), "Ride north to Frostsaber Rock."),
+    finish(5055, P.storm, "Ride back to Everlook."), accept(5056, P.storm),
+    action("goto", ws(nil, 52.1, 13.2), "Ride north-west to Frostsaber Rock, on your way to Donova."),
     note(objective(5056, ws(nil, 52.1, 13.2), "Place Storm's meat to call Shy-Rotam and kill her.", "Shy-Rotam"),
       "The summoning spot is not in the quest data."),
-    action("goto", P.storm, "Ride back south to Everlook."),
-    finish(5056, P.storm),
-    action("goto", P.donova, "Ride west along the road to Donova Snowden at the hot springs."),
+    action("goto", P.donova, "Ride south-west to the road and follow it west to Donova Snowden at the hot springs."),
     finish(6603, P.donova), accept(5082, P.donova, "Donova wants the Winterfall furbolgs around the springs thinned out."),
     objective(5082, ws(nil, 32.3, 36.3), "The Winterfall camps lie north and east of the springs.",
       "8 Winterfall Pathfinder", "8 Winterfall Den Watcher", "8 Winterfall Totemic"),
@@ -1574,7 +1572,9 @@ do
     objective(5121, ws("High Chief Winterfall", 69.56, 38.31), "High Chief Winterfall waits in the cave at the back of the village.",
       "High Chief Winterfall"),
     withItem(12842, accept(5123, ws(nil, 69.56, 38.31), "The High Chief drops a Crudely-written Log. Use it from your bags.")),
-    action("goto", P.donova, "Ride back west to Donova."),
+    objective(977, ws(nil, 67.2, 41.6), "The Ice Thistle Matriarch and Patriarch live in the yeti cave just south of the village.", "2 Pristine Yeti Horn"),
+    finish(977, P.umi, "Ride west to Everlook."), finish(5056, P.storm),
+    action("goto", P.donova, "Ride west along the road to Donova."),
     finish(5121, P.donova), finish(5123, P.donova), finish(8464, P.salfa),
   })
 end
