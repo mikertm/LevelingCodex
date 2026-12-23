@@ -2,8 +2,6 @@
 
 ## v0.38.31
 
-**Quest Codex**
-
 - Navigation and flight paths were checked with thousands of simulated trips for both factions, and these were fixed:
     - A flight path you just learned is used right away from flight masters you already visited, without opening their map again.
     - Trips across the sea take the quickest ship or zeppelin and fly you to its dock when that's faster. If the dock is a zone away, the arrow follows the road there.
@@ -17,6 +15,12 @@
     - After you pass a gate or a pass, the arrow no longer tells you to turn round for a flight.
     - Alliance gets the roads back out of Un'Goro, Silithus, Winterspring, Moonglade, the Blasted Lands, Tanaris, Alterac and the Eastern Plaguelands.
     - The road from Tanaris to Un'Goro has the right directions.
+- The 50-60 routes were walked step by step for both factions, and the parts that sent you back and forth were put in a better order. Your quest progress isn't affected.
+- Alliance: less riding in Searing Gorge, Azshara, Winterspring, the Burning Steppes and the Plaguelands. Without a Maraudon run planned, the guide no longer sends you through Desolace on the way to Feralas.
+- Horde: Un'Goro no longer ends with a second ride across the crater. After Feralas you hearth to Orgrimmar instead of riding back to Camp Mojache.
+- Horde: Torwa's two follow-up quests, The Bait for Lar'korwi and The Apes of Un'Goro, are now part of the route. You pick them up at 49 and finish them at 54.
+- Horde: shorter loops in Searing Gorge, Azshara, the Plaguelands and Silithus.
+- The Winterspring, Burning Steppes and Western Plaguelands side chapters follow the same shorter order.
 
 ## v0.38.30
 
