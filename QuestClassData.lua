@@ -2259,7 +2259,6 @@ do
     -- Un'Goro Crater: the Gorishi hive's hatchery.
     { map = 1449, quest = 3883, kinds = { complete = true }, path = { { 49.95, 81.7 } } },
     -- Un'Goro Crater: U'cha upstairs in Fungal Rock.
-    { map = 1449, quest = 4301, kinds = { complete = true }, path = { { 63.88, 16.44 }, { 69.07, 17.62 } } },
     -- Felwood: Shadow Hold above Jaedenar.
     { map = 1448, quest = 5165, kinds = { complete = true }, path = { { 38.4, 59.74 }, { 35.41, 58.69 } } },
     -- Stranglethorn Vale: the Kurzen Stockpile's lower level.

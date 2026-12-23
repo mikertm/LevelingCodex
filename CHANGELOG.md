@@ -7,6 +7,25 @@
 - **Key talents sooner.** Feral Cat gets Leader of the Pack at 30, Rend and Tear from 35 and Shifting Power at 40. Subtlety gets Ghostly Strike at 25, Hemorrhage at 30 and Death Mark at 40. Elemental takes Call of Thunder at 30.
 - **Arms takes Spearing Strike at 25.** It now gives you 15 Rage instead of costing any.
 - **Corrected numbers for every class.** Talent and tip text now matches the game for Stormstrike, Maelstrom Weapon, Wrack, Mortal Strike, Enrage, Hemorrhage, Mutilate, Penance, Holy Shock, Riptide and many more.
+- **Potion macro, rebuilt.** With a healthstone and a healing potion in your bags, the first press now uses the stone and the second the potion, instead of both at once. It picks what heals you the most at your level, and leaves battleground and dungeon items alone anywhere else.
+- **Eat & drink, rebuilt.** Food and water are now chosen by what they restore, conjured first. Bandages check your First Aid skill and your level.
+- **Feed pet knows what your pet eats.** It reads each item's real food group, and remembers your pet's diet while it is dismissed.
+- **Druids can use them in a fight.** Potion and the mana potion on Eat & drink leave Bear, Cat, Travel or Aquatic Form first. Press your form button again after.
+- **Every class's macros checked against the newest game build.** Arms warriors get a Spearing Strike button at 25. Subtlety rogues get Hemorrhage at 30, Ghostly Strike at 25, Premeditation at 27 and Death Mark at 40. Feral druids get Shifting Power at 40 and Primal Bite at 41. Power Infusion goes to a friend you hover or target, now that it empowers you too.
+- **Macro tips updated for class changes:** Stormstrike, Lightning Mastery, Riptide, Holy Shock's mana refund, Mortal Strike, Strider Kick, Wrack, Bane of Havoc, Eclipse and Fire Blast. Hunters are told what to do when a dead pet's body is gone.
+- **Farm runs count only what you farmed.** Selling, buying, training, mail, trades, auctions, the bank, flights and quest rewards no longer change a run's gold an hour. Greys, skins and other loot now count, wearing a drop keeps it in the run, and repairs come off. Your time as a ghost counts too, because a death costs farm time.
+- **A farm run starts when you get there.** Press Start run in town and the clock waits until you reach the farm. It works in every game language.
+- **The farm arrow leads to where the mobs stand.** Many spots sat in the middle of a ring of mobs, up to 157 yards from the nearest one. Every spot is now a real spawn, and the loop takes the shortest way round.
+- **Farms for your faction.** Copper, tin and herb loops list your own faction's zones and shared ones, and the arrow never leads into the other faction's land. Mulgore, Tirisfal Glades, Teldrassil and the Barrens are new.
+- **Gathering loops stay on your list.** Ore and herbs your skill covers show in Your level even after you outlevel the zone.
+- **Better farm figures.** Turtle farms include their leather if you skin, and drop chances, levels and nodes an hour were checked against Forever data.
+- **Finding a farm by name works.** /codex farm way roc now goes to the rocs in Tanaris, not the Blackrock orcs. Zones and drops work too.
+- The 50-60 routes were walked step by step for both factions, and the parts that sent you back and forth were put in a better order. Your quest progress isn't affected.
+- Alliance: less riding in Searing Gorge, Azshara, Winterspring, the Burning Steppes and the Plaguelands. Without a Maraudon run planned, the guide no longer sends you through Desolace on the way to Feralas.
+- Horde: Un'Goro no longer ends with a second ride across the crater. After Feralas you hearth to Orgrimmar instead of riding back to Camp Mojache.
+- Horde: Torwa's two follow-up quests, The Bait for Lar'korwi and The Apes of Un'Goro, are now part of the route. You pick them up at 49 and finish them at 54.
+- Horde: shorter loops in Searing Gorge, Azshara, the Plaguelands and Silithus.
+- The Winterspring, Burning Steppes and Western Plaguelands side chapters follow the same shorter order.
 
 ## v0.38.30
 

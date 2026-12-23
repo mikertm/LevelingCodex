@@ -18,20 +18,27 @@ function GF.spots(key) return (ns.GOLD_FARM_SPOTS and ns.GOLD_FARM_SPOTS[key]) o
 function GF.mapName(map, f)
   local info = type(C_Map) == "table" and try(C_Map.GetMapInfo, map)
   if type(info) == "table" and type(info.name) == "string" and info.name ~= "" then return info.name end
-  return f and f.zone or ("map " .. tostring(map))
+  return f and GF.zoneText(f) or ("map " .. tostring(map))
 end
 
--- The maps a farm's spots are on, in the order they first appear (busiest first per map).
+-- The maps a farm's spots are on, in the order they first appear (busiest first per map): your
+-- faction's and the contested ones, or every map when none is left (the other faction's farm).
 function GF.spotMaps(key)
   local out, seen = {}, {}
+  local mine = false
+  for _, s in ipairs(GF.spots(key)) do mine = mine or GF.mapOK(s[1]) end
   for _, s in ipairs(GF.spots(key)) do
-    if not seen[s[1]] then
+    if mine and not GF.mapOK(s[1]) then
+      -- the other faction's zone: never the way there
+    elseif not seen[s[1]] then
       seen[s[1]] = { map = s[1], spots = {}, n = 0 }
       out[#out + 1] = seen[s[1]]
     end
     local m = seen[s[1]]
-    m.spots[#m.spots + 1] = s
-    m.n = m.n + (tonumber(s[4]) or 0)
+    if m then
+      m.spots[#m.spots + 1] = s
+      m.n = m.n + (tonumber(s[4]) or 0)
+    end
   end
   return out
 end
@@ -164,7 +171,7 @@ local function farmList(U, W, K, C, y)
     if f then
       U.box(0, y, W, 40, C.panel, C.accent)
       U.T("THE ARROW LEADS YOU ROUND", 14, y + 6, W - 150, "label", C.gold)
-      U.T(f.name .. "  -  " .. f.zone, 14, y + 20, W - 150, "small", C.light)
+      U.T(f.name .. "  -  " .. GF.zoneText(f), 14, y + 20, W - 150, "small", C.light)
       local b = U.btn("Stop", W - 124, y + 7, 110, function() GF.stopWay() end)
       b.codexLabel = "Stop farm guide"
       y = y + 48
@@ -194,7 +201,7 @@ local function farmList(U, W, K, C, y)
     K.glyph(U, farmIcon(f, r), 10, y + 9, 26)
     oneLine(U.T(i .. ". " .. f.name, 46, y + 6, W - 250, "body", dim and C.dim or C.light))
     local fit = GF.fitText(f)
-    oneLine(U.T(f.zone .. "  -  levels " .. f.lo .. "-" .. f.hi .. "  -  " .. (r.needs or fit), 46, y + 22, W - 250, "small", C.dim))
+    oneLine(U.T(GF.zoneText(f) .. "  -  levels " .. f.lo .. "-" .. f.hi .. "  -  " .. (r.needs or fit), 46, y + 22, W - 250, "small", C.dim))
     local best = bestDrops(r, 2)
     oneLine(U.T(#best > 0 and ("Best: " .. table.concat(best, ", ") .. " an hour") or "No drop prices yet: scan the auction house",
       46, y + 36, W - 190, "small", #best > 0 and C.light or C.dim))
@@ -226,7 +233,7 @@ local function farmPage(U, W, K, C, y, f)
   -- what it is
   local fit, fk = GF.fitText(f)
   local cy = y
-  U.T(fit .. "  -  levels " .. f.lo .. "-" .. f.hi .. "  -  " .. f.zone, 0, cy, W, "body",
+  U.T(fit .. "  -  levels " .. f.lo .. "-" .. f.hi .. "  -  " .. GF.zoneText(f), 0, cy, W, "body",
     (fk == "good" and C.green) or (fk == "hard" and C.gold) or C.light)
   cy = cy + 20
   cy = cy + U.T(f.where .. "." .. (f.note and (" " .. f.note) or ""), 0, cy, W, "small", C.dim) + 4
@@ -248,7 +255,7 @@ local function farmPage(U, W, K, C, y, f)
       here and "The arrow goes back to your quest step." or "The arrow, minimap and map pin lead you to the spawns, then round them in a loop.",
       here and "Stop farm guide" or "Load farm " .. f.name },
     { timing and "Stop run" or "Start run", function() if timing then GF.stopRun() else GF.startRun(f.key) end; U.refreshTop() end,
-      false, timing and "Ends the run and keeps it in this farm's record." or "Times what this farm really pays you: money and drops in your bags.",
+      false, timing and "Ends the run and keeps it in this farm's record." or "Times what this farm really pays you: the loot and coin as they come in. It starts by itself when you get there.",
       timing and "Stop farm run" or "Start farm run" },
   }
   cy = cy + K.actions(U, W, cy, list) + 4
@@ -256,7 +263,7 @@ local function farmPage(U, W, K, C, y, f)
     cy = cy + U.T("Guiding you round " .. #(e.points or {}) .. " spawn spots in " .. GF.mapName(e.map, f) .. ".", 0, cy, W, "small", C.accent) + 4
   end
   if timing then
-    cy = cy + U.T("Timing: " .. math.floor(fig.seconds / 60) .. " min, " .. ns.money(math.max(0, fig.value))
+    cy = cy + U.T(fig.waiting and "The run starts by itself when you get there." or "Timing: " .. math.floor(fig.seconds / 60) .. " min, " .. ns.money(math.max(0, fig.value))
       .. (fig.perHour and (", about " .. ns.money(math.max(0, fig.perHour)) .. " an hour") or "") .. ".", 0, cy, W, "small", C.gold) + 4
   end
   cy = cy + 8
@@ -338,6 +345,33 @@ function GF.questBoard(U, W)
   return farmList(U, W, K, C, y)
 end
 
+-- The farm a typed name means: its key or a word of its name before a piece of one ("roc" = the Rocs,
+-- not the Blackrock orcs), then its zone or drops; your faction's and your level's first.
+function GF.search(text)
+  local want = (text or ""):lower()
+  if want == "" then return end
+  local word = want:gsub("%p", "%%%0")
+  local best, bestScore
+  for _, f in ipairs(ns.GOLD_FARMS or {}) do
+    local name = " " .. f.name:lower()
+    local score
+    if f.key == want or name == " " .. want then score = 100
+    elseif name:find("%f[%w]" .. word .. "s?%f[%W]") then score = 90
+    elseif name:find("%f[%w]" .. word) then score = 70
+    elseif name:find(want, 1, true) or f.key:find(want, 1, true) then score = 40
+    elseif GF.zoneText(f):lower():find(want, 1, true) or f.where:lower():find(want, 1, true) then score = 30
+    else
+      for _, d in ipairs(f.drops) do if d[1]:lower():find(want, 1, true) then score = 20 end end
+    end
+    if score then
+      if not GF.factionOK(f) then score = score - 60 end
+      if GF.fits(f) then score = score + 5 end
+      if not bestScore or score > bestScore then best, bestScore = f, score end
+    end
+  end
+  return best
+end
+
 function GF.wayslash(rest)
   rest = (rest or ""):gsub("^%s+", ""):gsub("%s+$", "")
   if rest == "" then
@@ -348,9 +382,7 @@ function GF.wayslash(rest)
     else ns.sayAs("auction", "no farm suits your level yet: see Quests > Farms.") end
     return
   end
-  local want = rest:lower()
-  for _, f in ipairs(ns.GOLD_FARMS or {}) do
-    if f.key == want or f.name:lower():find(want, 1, true) then GF.showWay(f.key); return end
-  end
+  local f = GF.search(rest)
+  if f then GF.showWay(f.key); return end
   ns.sayAs("auction", "no farm called " .. rest .. ": see Quests > Farms.")
 end

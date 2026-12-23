@@ -297,7 +297,7 @@ def data_checks():
     game_errors, game_warnings = game_checks()
     choice_errors, choice_warnings = quest_choice_checks()
     return (errors + prof_errors + game_errors + quest_mob_checks() + quest_npc_checks() + quest_shop_checks() + quest_danger_checks() + quest_service_checks() + farm_spot_checks()
-            + quest_flight_checks() + recipe_data_checks() + choice_errors + quest_reward_checks() + release_notes_checks() + talent_tree_checks()
+            + quest_flight_checks() + recipe_data_checks() + macro_item_checks() + choice_errors + quest_reward_checks() + release_notes_checks() + talent_tree_checks()
             + talent_path_checks() + path_macro_checks() + gold_farm_checks(),
             warnings + prof_warnings + game_warnings + choice_warnings)
 
@@ -376,6 +376,39 @@ def recipe_data_checks():
     if open(path, encoding="utf-8").read().replace("\r\n", "\n") != recipedata.build():
         return ["recipe data: RecipeData.lua is out of date: run tools/recipedata.py"]
     return []
+
+
+def macro_item_checks():
+    """MacroItemData.lua (tools/macroitems.py): the shape Macros.lua's smart macros read, and one item of each list."""
+    path = os.path.join(ROOT, "MacroItemData.lua")
+    if not os.path.exists(path):
+        return ["macro items: MacroItemData.lua missing"]
+    lua = lupa.LuaRuntime(unpack_returned_tuples=True, encoding="utf-8")
+    ns = lua.table()
+    lua.execute("local f = ...; f('LevelingCodex', select(2, ...))",
+                lua.eval("loadstring")(open(path, encoding="utf-8").read()), ns)
+    data, errors = ns["macroItems"], []
+    if lupa.lua_type(data) != "table":
+        return ["macro items: MacroItemData.lua sets no ns.macroItems"]
+    known = {"potions": (929, 7), "stones": (5512, 7), "bandages": (1251, 4), "meals": (4540, 7)}
+    for name, (item, size) in known.items():
+        rows = data[name]
+        if lupa.lua_type(rows) != "table":
+            errors.append(f"macro items: {name} missing")
+            continue
+        if rows[item] is None:
+            errors.append(f"macro items: {name} doesn't list item {item}")
+        for key, row in rows.items():
+            values = [row[i] for i in range(1, size + 1)]
+            where = values.pop()
+            if any(not isinstance(v, (int, float)) or v < 0 for v in values):
+                errors.append(f"macro items: {name}[{key}] needs {size - 1} numbers of 0 or more")
+            elif not (where is False or where == "pvp" or type(where) is int):
+                errors.append(f"macro items: {name}[{key}] names no place it works ({where!r})")
+    for name in ("stoneLocks", "petFood"):
+        if lupa.lua_type(data[name]) != "table":
+            errors.append(f"macro items: {name} missing")
+    return errors
 
 
 def quest_flight_checks():
@@ -649,6 +682,13 @@ def gold_farm_checks():
         lo, hi = f["lo"], f["hi"]
         if not (isinstance(lo, int) and isinstance(hi, int) and 1 <= lo <= hi <= 60):
             errors.append(where + ": levels %r-%r" % (lo, hi))
+        sides = f["sides"]
+        if sides is not None:
+            whole = str(f["zone"]).lower()
+            for side in ("A", "H"):
+                for part in re.split(r", | or ", str(sides[side])):
+                    if part.lower() not in whole:
+                        errors.append(where + ": sides.%s names %s, which zone doesn't" % (side, part))
         if f["faction"] not in ("A", "H", "AH"):
             errors.append(where + ": faction %r" % f["faction"])
         kind = f["kind"]
@@ -999,8 +1039,8 @@ def game_checks():
             ("Tailoring", "Runecloth Belt", 225, 255, [["Bolt of Runecloth", 3], ["Rune Thread", 1]]),
             ("Enchanting", "Dust to Motes", 10, 15, [["Strange Dust", 1]]),
             ("Enchanting", "Enchant Shield - Greater Stamina", 285, 325, [["Dream Dust", 6]]),
-            ("Herbalism", "Incense Candle", 20, 25, [["Peacebloom", 1], ["Silverleaf", 1]]),
-            ("Herbalism", "Greenhouse", 140, 145, [["Simple Wood", 2], ["Arthas' Tears", 1], ["Purple Lotus", 1]]),
+            ("Herbalism", "Incense Candle", 20, 20, [["Peacebloom", 1], ["Silverleaf", 1]]),
+            ("Herbalism", "Greenhouse", 140, 140, [["Simple Wood", 2], ["Arthas' Tears", 1], ["Purple Lotus", 1]]),
             ("Herbalism", "Seed Hybridizer", 300, 300, [["Mountain Silversage", 4], ["Crystal Vial", 1], ["Runecloth", 2]])]
     for prof, name, y, g, mats in want:
         r = (profs.get(prof) or {}).get("recipes", {}).get(name)
@@ -1380,6 +1420,9 @@ def main():
         runs.append(("WARRIOR/%s/auction-craft-worth" % variant, "WARRIOR", minimal, ["skills:AL;10;75:professions", "auctionCraftWorth"]))
         runs.append(("WARRIOR/%s/auction-farms" % variant, "WARRIOR", minimal, ["auctionFarms"]))
         runs.append(("WARRIOR/%s/farm-guide" % variant, "WARRIOR", minimal, ["farmGuide"]))
+        runs.append(("WARRIOR/%s/farm-runs" % variant, "WARRIOR", minimal, ["farmRuns"]))
+        runs.append(("WARRIOR/%s/farm-zones" % variant, "WARRIOR", minimal, ["farmZones"]))
+        runs.append(("SHAMAN/%s/farm-zones" % variant, "SHAMAN", minimal, ["farmZones"]))
         if not minimal:
             runs.append(("WARRIOR/full/auction-relist", "WARRIOR", False, ["auctionRelist"]))
         if not minimal:
