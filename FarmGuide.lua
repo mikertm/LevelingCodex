@@ -208,7 +208,7 @@ local function farmList(U, W, K, C, y)
   if #rows == 0 then
     U.box(0, y, W, 56, C.panel, C.edgeSoft)
     U.T(view.scope == "level" and "No farm suits your level yet." or "No farms of this kind.", 14, y + 12, W - 28, "body", C.light)
-    U.T("Killing farms start at level 11; gathering loops need the profession.", 14, y + 30, W - 28, "small", C.dim)
+    U.T(GF.startText():gsub("^k", "K") .. "; gathering loops need the profession.", 14, y + 30, W - 28, "small", C.dim)
     return y + 64
   end
   local pages = math.max(1, math.ceil(#rows / GF.QUEST_PAGE))
@@ -310,7 +310,7 @@ local function farmPage(U, W, K, C, y, f)
       (each and (ns.money(each) .. " each after the cut" .. (how == "vendor" and " (a vendor pays more)" or "")) or "No price yet"))
     ic.codexLabel = "Drop " .. name
     U.T(name .. (needs and (" (" .. needs .. ")") or ""), 36, cy + 8, W - 330, "body", total and C.light or C.dim)
-    U.T(units and (string.format("%.0f", units) .. " an hour") or "", W - 290, cy + 9, 90, "small", C.dim, "RIGHT")
+    U.T(units and (GF.unitText(units) .. " an hour") or "", W - 290, cy + 9, 90, "small", C.dim, "RIGHT")
     U.T(each and (ns.money(each) .. " each") or "no price", W - 196, cy + 9, 90, "small", C.dim, "RIGHT")
     U.T(total and ns.money(total) or "-", W - 100, cy + 8, 92, "body", total and C.gold or C.dim, "RIGHT")
     cy = cy + 32
@@ -320,7 +320,7 @@ local function farmPage(U, W, K, C, y, f)
   if r.skin then
     local s = r.skin
     for _, it in ipairs(s.items) do
-      dropRow(it.name, it.id, it.units, it.each, s.have and it.total or nil, it.how, s.have and "skinned" or ("Skinning " .. s.skill))
+      dropRow(it.name, it.id, it.units, it.each, s.have and it.total or nil, it.how, s.have and (s.share < 1 and ("skinned, to level " .. s.top) or "skinned") or ("Skinning " .. s.skill))
     end
   end
   if (r.coin or 0) > 0 then

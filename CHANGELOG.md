@@ -3,6 +3,8 @@
 ## v0.38.31
 
 - **The first raids are in the Codex.** Onyxia's Lair, the Barrow Deeps and Hyjal Summit have full guides for both factions, with a plan, the abilities to watch for and a tank, healer and damage line for all 23 bosses.
+    - Every boss plan was then checked a second time against other raiders' findings and the hotfixes up to December 18. The Wild King, Khalith, Sylvestris Dusksong, Amethrax and the Time-Lost Battalion got the biggest corrections.
+    - The guides say how to earn The Watchers' reputation for the brooch, and what to do with Sonya's Darkened Glaive.
     - The step window follows the raid from the moment you zone in and turns to whichever boss you pull. Bosses your weekly lockout already has down are skipped.
     - Quests > Dungeons has a Raids page, shown first at level 60.
     - Max Level Prep has a Raids chapter: the Barrow Deeps and its brooch, Hyjal Summit, and which dungeon items to collect for each Tier 1 piece.
@@ -48,6 +50,10 @@
 - **More profession trainers and vendors on the arrow.** Added: Annora (Artisan Enchanting, by Uldaman's back entrance), Kaylaena Springwhisper (Artisan Engineering, Mount Hyjal), the vendors for Runecloth Cuffs, Runic Leather Headband and Thorium Tube, and more trainers for Expert Alchemy and Leatherworking.
 - **Safer directions.** The profession guides no longer send a low-level character to a trainer in a zone far above their level when another one teaches the same.
 - **Guides you haven't learned** show the closest trainer, with a Show the way button.
+- **Every campsite blueprint now has its source.** The level 300 ones that said "unconfirmed" name the boss that drops them, such as Nanaya in Shaper's Terrace for the Arcane Forge and Tendris Warpwood for the Seed Hybridizer. Most also say which boss drops the rare part they need.
+- **Tailoring.** The Runecloth step now says how much to stock up: about 650 bolts for the rest of the route, not 300.
+- **Engineering 285-300.** Thorium Shells are listed as a cheaper way to finish, with a third of the Thorium Bars.
+- **Skinning.** The beasts named for Loch Modan, Duskwood and Rage Scar Hold now match where they stand and their levels.
 - **Farm runs count only what you farmed.** Selling, buying, training, mail, trades, auctions, the bank, flights and quest rewards no longer change a run's gold an hour. Greys, skins and other loot now count, wearing a drop keeps it in the run, and repairs come off. Your time as a ghost counts too, because a death costs farm time.
 - **A farm run starts when you get there.** Press Start run in town and the clock waits until you reach the farm. It works in every game language.
 - **The farm arrow leads to where the mobs stand.** Many spots sat in the middle of a ring of mobs, up to 157 yards from the nearest one. Every spot is now a real spawn, and the loop takes the shortest way round.
@@ -57,6 +63,11 @@
 - **Every hide counts.** Farms list each leather and scale you can skin there, by how often a corpse gives it. Rare veins and herbs count once your skill can gather them.
 - **The farm arrow stays with you.** It survives a /reload or a short break. After a trip to a vendor, mailbox or trainer it goes back to the farm by itself, and the Find menu has Back to my farm.
 - **The map pin moves on after a /reload.** A pin left on a farm or a vendor could block the pin for your next step.
+- **Ore and herb farms use Forever's own numbers.** Ore, stone and rare veins now come from hundreds of thousands of recorded gathers on Forever. Iron, tin and copper loops give more ore than the Codex said, and stone counts too. The new Pyrite, Bauxite, Pitchblende, Frilled Lichen, Rosecap and Stranglevine are listed. Rich thorium veins count from Mining 275.
+- **Deviate Fish pay about twice what the farm said** when you fish the schools, and you can start with any Fishing skill.
+- **Skinning counts what you can skin.** With skill for only some of a farm's mobs, only their hides are in the estimate.
+- **Farm runs, odd cases fixed.** An opened clam no longer counts as both the clam and its meat, greys are worth what a vendor pays whatever they're listed for, loot from a long trip away no longer counts, and flying over a farm doesn't start the clock.
+- Check prices on the Farms tab searches the farm you're looking at first.
 - **Finding a farm by name works.** /codex farm way roc now goes to the rocs in Tanaris, not the Blackrock orcs. Zones and drops work too.
 - The 50-60 routes were walked step by step for both factions, and the parts that sent you back and forth were put in a better order. Your quest progress isn't affected.
 - Alliance: less riding in Searing Gorge, Azshara, Winterspring, the Burning Steppes and the Plaguelands. Without a Maraudon run planned, the guide no longer sends you through Desolace on the way to Feralas.

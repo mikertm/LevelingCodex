@@ -62,6 +62,13 @@ function GF.skinSkill(L)
   if L <= 20 then return (L - 10) * 10 end
   return L * 5
 end
+-- The share of a farm's mobs you can skin at a skill (1 = all of them), and the highest level of them.
+function GF.skinShare(f, rank)
+  local lo, hi = tonumber(f.lo) or 1, tonumber(f.hi) or 60
+  local top
+  for L = lo, hi do if rank and rank >= GF.skinSkill(L) then top = L end end
+  return top and (top - lo + 1) / (hi - lo + 1) or 0, top
+end
 
 -- The item's ID: the data's (checked against the game's database), else the name in your scans.
 function GF.idOf(name, hint)
@@ -76,7 +83,12 @@ function GF.each(name, hint)
   if not id then return nil, nil, nil end
   local NW = ns.auctionWorth
   local v, how
-  if NW and NW.each then v, how = NW.each(id) end
+  if NW and NW.each then
+    -- greys and gear bound to you only go to a vendor, whatever somebody once asked for one
+    local quality = tonumber((select(3, ns.itemInfo(id))))
+    local bind = tonumber((select(14, ns.itemInfo(id))))
+    v, how = NW.each(id, quality == 0 or bind == 1)
+  end
   if not v or v <= 0 then return nil, nil, id end
   return v, how, id
 end
@@ -92,9 +104,17 @@ local function skillFor(prof)
 end
 GF.skillFor = skillFor
 
--- The gold an hour of one farm: { perHour, drops = { { name, id, units, each, how, total, needs } }
--- (`needs` = the skill a node takes that you don't have yet: not counted), coin (coin and vendor
--- loot), carries (the mobs carry coin), skin = { items = { { name, id, units, each, how, total } }, total, have, skill, rank },
+-- How many an hour as text: "38", or "0.4" for a drop that doesn't come every hour.
+function GF.unitText(n)
+  n = tonumber(n) or 0
+  if n > 0 and n < 0.95 then return string.format("%.1f", math.max(0.1, n)) end
+  return tostring(math.floor(n + 0.5))
+end
+
+-- The gold an hour of one farm: { perHour, drops = { { name, id, per, units, each, how, total, needs } }
+-- (`per` = from one kill or node, with what a higher skill adds (the data's `up`); `needs` = the skill
+-- a node takes that you don't have yet: not counted), coin (coin and vendor loot), carries (the mobs
+-- carry coin), skin = { items = { { name, id, units, each, how, total } }, total, have, skill, rank, share, top, full } (you skin `share` of the mobs, up to level `top`; `full` = the skill for all),
 -- missing = { names }, needs = "Needs Mining 125" or nil }
 function GF.rate(f)
   local out = { drops = {}, missing = {}, perHour = 0 }
@@ -102,9 +122,11 @@ function GF.rate(f)
   local prank, punknown
   if f.prof then prank, punknown = skillFor(f.prof) end
   for _, d in ipairs(f.drops or {}) do
-    local units = kills * (tonumber(d[2]) or 0)
+    local per = tonumber(d[2]) or 0
+    if d.up and not (prank and prank < d.up[1]) then per = d.up[2] end
+    local units = kills * per
     local each, how, id = GF.each(d[1], d[3])
-    local row = { name = d[1], id = id, units = units, each = each, how = how }
+    local row = { name = d[1], id = id, per = per, units = units, each = each, how = how }
     if d[4] and prank and prank < d[4] then row.needs = d[4]
     elseif each then row.total = math.floor(units * each + 0.5); out.perHour = out.perHour + row.total
     else out.missing[#out.missing + 1] = d[1] end
@@ -115,11 +137,12 @@ function GF.rate(f)
   if f.skins then
     local need = GF.skinSkill(f.lo)
     local rank = skillFor("SKINNING")
-    local have = rank ~= nil and rank >= need
-    out.skin = { items = {}, have = have, skill = need, rank = rank }
+    local share, top = GF.skinShare(f, rank)
+    local have = share > 0
+    out.skin = { items = {}, have = have, skill = need, rank = rank, share = share, top = top, full = GF.skinSkill(f.hi) }
     for _, s in ipairs(f.skins) do
       local each, how, id = GF.each(s[1], s[3])
-      local units = kills * (tonumber(s[2]) or 0)
+      local units = kills * (tonumber(s[2]) or 0) * (have and share or 1)
       local total = each and math.floor(units * each + 0.5) or nil
       out.skin.items[#out.skin.items + 1] = { name = s[1], id = id, units = units, each = each, how = how, total = total }
       if total then out.skin.total = (out.skin.total or 0) + total end
@@ -350,11 +373,39 @@ local function observe()
   local old = base
   base = { bags = bags, money = m }
   if not old or r.waiting or blocked() or (tonumber(r.away) or 0) >= GF.AWAY_GRACE then return end
+  -- what comes in away from the farm is kept apart: it goes again if you stay away
+  local out = (tonumber(r.away) or 0) > 0 and (type(r.out) == "table" and r.out or { coin = 0, gained = {} }) or nil
+  r.out = out
+  if clock() <= lootUntil then
+    -- a clam or a box opened from the bags: it became what was in it
+    for id, n in pairs(old.bags) do
+      local d = n - (bags[id] or 0)
+      if d > 0 and r.gained[id] then
+        r.gained[id] = math.max(0, (tonumber(r.gained[id]) or 0) - d)
+        if out and out.gained[id] then out.gained[id] = math.max(0, out.gained[id] - d) end
+      end
+    end
+  end
   for id, n in pairs(bags) do
     local d = n - (old.bags[id] or 0)
-    if d > 0 then r.gained[id] = (tonumber(r.gained[id]) or 0) + d end
+    if d > 0 then
+      r.gained[id] = (tonumber(r.gained[id]) or 0) + d
+      if out then out.gained[id] = (tonumber(out.gained[id]) or 0) + d end
+    end
   end
-  if m > old.money then r.coin = (tonumber(r.coin) or 0) + m - old.money end
+  if m > old.money then
+    r.coin = (tonumber(r.coin) or 0) + m - old.money
+    if out then out.coin = (tonumber(out.coin) or 0) + m - old.money end
+  end
+end
+
+-- Away past the grace: that time isn't counted, so neither is what came in during it.
+local function dropAway(r)
+  local out = r.out
+  r.out = nil
+  if type(out) ~= "table" then return end
+  for id, n in pairs(out.gained or {}) do r.gained[id] = math.max(0, (tonumber(r.gained[id]) or 0) - (tonumber(n) or 0)) end
+  r.coin = (tonumber(r.coin) or 0) - (tonumber(out.coin) or 0)
 end
 local silent = false -- the client lacks the money or bag event: every flush reads
 local function flush() if dirty or silent then observe() end end
@@ -371,7 +422,7 @@ function GF.onEvent(event)
   open.windows = open.windows or {}
   local kind = WINDOWS[event]
   if event == "PLAYER_ENTERING_WORLD" then
-    open.windows, open.loadUntil, base = {}, clock() + GF.LOAD, nil
+    open.windows, open.loadUntil, base, lootUntil = {}, clock() + GF.LOAD, nil, 0
   elseif event == "PLAYER_REGEN_DISABLED" then
     -- walking off can close a window without its event; a fight says none of them is open
     if next(open.windows) then
@@ -388,6 +439,7 @@ function GF.onEvent(event)
     settle = math.max(settle, clock() + GF.SETTLE)
   elseif kind and kind:sub(1, 1) ~= "-" then
     if GF.run() then flush() end
+    lootUntil = 0 -- a corpse the game never said was closed is, once you talk to somebody
     open.windows[kind] = true
     if kind == "merchant" then repairCost = tonumber((try(GetRepairAllCost))) end
   elseif kind then
@@ -563,7 +615,8 @@ function GF.tick()
   end
   local f = GF.find(r.key)
   local inside = GF.inZone(f)
-  if r.waiting and inside ~= false then
+  -- (a flight over the farm's zone isn't there yet)
+  if r.waiting and inside ~= false and not try(UnitOnTaxi, "player") then
     r.waiting, r.away = nil, 0
     observe()
     ns.sayAs("auction", "You're at the farm: timing " .. f.name .. " from now.")
@@ -572,7 +625,9 @@ function GF.tick()
   end
   if not r.waiting then r.secs = (tonumber(r.secs) or 0) + step end
   if inside == false then
-    r.away = (tonumber(r.away) or 0) + step
+    local before = tonumber(r.away) or 0
+    r.away = before + step
+    if before < GF.AWAY_GRACE and r.away >= GF.AWAY_GRACE and not r.waiting then dropAway(r) end
     if r.away >= GF.AWAY_STOP then
       GF.stopRun(r.waiting and (math.floor(GF.AWAY_STOP / 60) .. " minutes have passed.")
         or "You left the farm " .. math.floor(GF.AWAY_STOP / 60) .. " minutes ago, so the run stopped itself (time away not counted).")
@@ -582,7 +637,7 @@ function GF.tick()
   elseif inside then
     local away = tonumber(r.away) or 0
     if away >= GF.AWAY_GRACE then r.lost = (tonumber(r.lost) or 0) + away end
-    r.away = 0
+    r.away, r.out = 0, nil
   end
   if now - lastDraw >= 5 then drawRun(now) end
 end
@@ -682,17 +737,31 @@ function GF.yours(f)
   return best
 end
 
--- Names to search for fresh prices: the items of the farms at the top, then any without a price.
+-- "Killing farms start at level 12": the first level one of your faction's suits.
+function GF.startText()
+  local first = 60
+  for _, f in ipairs(ns.GOLD_FARMS or {}) do
+    if f.kind == "mobs" and GF.factionOK(f) then first = math.min(first, (tonumber(f.lo) or 60) - GF.LEVEL_BELOW) end
+  end
+  return "killing farms start at level " .. first
+end
+
+-- Names to search for fresh prices: the items of the farm you're looking at (`key`), those of the
+-- farms at the top, then any without a price.
 -- In the client's language (the auction house only finds those), else the data's English name.
-function GF.searchList(rows, n)
+function GF.searchList(rows, n, key)
   local out, seen = {}, {}
   local a = A()
   local function named(name, id) return id and a and a.nameOf and a.nameOf(id) or name end
   local function add(name) if name and not seen[name] and #out < (n or 15) then seen[name] = true; out[#out + 1] = name end end
-  for i, row in ipairs(rows or {}) do
-    if i > 6 then break end
+  local function farm(row)
     for _, d in ipairs(row.f.drops or {}) do add(named(d[1], d[3])) end
     for _, s in ipairs(row.f.skins or {}) do add(named(s[1], s[3])) end
+  end
+  for _, row in ipairs(rows or {}) do if row.key == key then farm(row) end end
+  for i, row in ipairs(rows or {}) do
+    if i > 6 then break end
+    farm(row)
   end
   for _, row in ipairs(rows or {}) do
     for _, d in ipairs(row.r.drops) do if not d.each then add(named(d.name, d.id)) end end
@@ -738,7 +807,7 @@ function GF.renderGoldSection(y)
     end
   end
   if shown == 0 then
-    y = y + U.T("No farm on the list suits your level yet: killing farms start at level 11, gathering loops sooner with the profession.", 14, y, W - 28, "small", C.dim) + 6
+    y = y + U.T("No farm on the list suits your level yet: " .. GF.startText() .. ", gathering loops sooner with the profession.", 14, y, W - 28, "small", C.dim) + 6
   end
   y = y + U.T("Prices come from your auction scans. The auction house's Farms tab lists every farm with its drops, what each is worth and how your own time there compares.",
     14, y, W - 28, "small", C.dim) + 14

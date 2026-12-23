@@ -14151,6 +14151,23 @@ function S.profAudit()
   if IsPlayerSpell then
     check(before > 0 and buys() < before, "a plan you know loses its BUY tag in the route")
   end
+  -- the bolts the route still uses, as its note says
+  local bolts, said = 0, nil
+  for _, s in ipairs(ns.P.TAILORING.steps) do
+    if s.name == "Bolt of Runecloth" then said = tonumber((s.note or ""):match("uses about (%d+)")) end
+    for _, m in ipairs(s.mats) do
+      if m[1] == "Bolt of Runecloth" then bolts = bolts + m[2] * ns.expectedCrafts(s) end
+    end
+  end
+  check(said and math.abs(bolts - said) <= said * 0.05, "the Runecloth note says how many bolts the route uses (" .. math.floor(bolts) .. ")")
+  -- every camp object says where its blueprint comes from
+  for key, P in pairs(ns.P) do
+    for _, c in ipairs(P.camp or {}) do
+      local src = (c.source or ""):lower()
+      check(src ~= "" and not src:find("confirmed", 1, true) and not src:find("not known", 1, true),
+        key .. ": " .. c.name .. " names its source")
+    end
+  end
 end
 
 function S.firstAidTab()
@@ -24240,7 +24257,8 @@ function S.auctionFarms()
   local real = MOCK.ns.profSkill
   MOCK.ns.profSkill = function() return nil, nil, true end
   check(GF.rate(GF.find("mine-mithril")).needs == nil, "a skill the game didn't say isn't read as missing")
-  check(GF.rate(GF.find("mine-mithril")).drops[2].needs == nil, "nor its rare vein")
+  local function truesilver(r) for _, d in ipairs(r.drops) do if d.id == 7911 then return d end end end
+  check(truesilver(GF.rate(GF.find("mine-mithril"))).needs == nil, "nor its rare vein")
   MOCK.ns.profSkill = function(key) if key == "SKINNING" then return 300, 300 end end
   local store = LevelingCodexDB.auction.realms.Mockrealm.items
   store[hides.skins[1][3]] = hist(hides.skins[1][1], 1000, 20)
@@ -24252,10 +24270,27 @@ function S.auctionFarms()
     .. tostring(skinned.skin.total) .. ")")
   MOCK.ns.profSkill = function(key) if key == "MINING" then return 200, 225 end end
   local vein = GF.rate(GF.find("mine-mithril"))
-  check(not vein.needs and vein.drops[2].needs == 230 and not vein.drops[2].total, "Mining 200 mines Mithril, not Truesilver")
+  check(not vein.needs and truesilver(vein).needs == 230 and not truesilver(vein).total, "Mining 200 mines Mithril, not Truesilver")
   MOCK.ns.profSkill = function(key) if key == "MINING" then return 240, 300 end end
   local both = GF.rate(GF.find("mine-mithril"))
-  check(both.drops[2].needs == nil and (MOCK.minimal or both.drops[2].total > 0), "Mining 240 mines both")
+  check(truesilver(both).needs == nil and (MOCK.minimal or truesilver(both).total > 0), "Mining 240 mines both")
+  -- rich veins open at 275: more ore a node, not another drop
+  MOCK.ns.profSkill = function(key) if key == "MINING" then return 260, 300 end end
+  local small = GF.rate(GF.find("mine-thorium")).drops[1]
+  MOCK.ns.profSkill = function(key) if key == "MINING" then return 275, 300 end end
+  local rich = GF.rate(GF.find("mine-thorium")).drops[1]
+  check(small.id == 10620 and rich.per > small.per and math.abs(rich.units - GF.find("mine-thorium").kills * rich.per) < 0.01,
+    "Mining 275 adds the rich veins (" .. small.per .. " to " .. rich.per .. ")")
+  -- a skill for the lowest mobs only skins those
+  local wide
+  for _, f in ipairs(MOCK.ns.GOLD_FARMS) do if f.skins and f.hi - f.lo >= 2 and f.lo >= 21 then wide = f break end end
+  MOCK.ns.profSkill = function(key) if key == "SKINNING" then return GF.skinSkill(wide.lo), 300 end end
+  local part = GF.rate(wide).skin
+  MOCK.ns.profSkill = function(key) if key == "SKINNING" then return GF.skinSkill(wide.hi), 300 end end
+  local full = GF.rate(wide).skin
+  check(part.have and part.top == wide.lo and math.abs(part.share - 1 / (wide.hi - wide.lo + 1)) < 0.001 and full.share == 1
+    and math.abs(part.items[1].units - full.items[1].units * part.share) < 0.01, "only the mobs your Skinning covers count")
+  check(GF.unitText(0.42) == "0.4" and GF.unitText(38.4) == "38" and GF.unitText(0) == "0" and GF.unitText(0.01) == "0.1", "a rare drop isn't shown as 0 an hour")
   store[hides.skins[1][3]], store[7911] = nil, nil
   MOCK.ns.auction.version = MOCK.ns.auction.version + 1
   MOCK.ns.profSkill = real
@@ -24379,6 +24414,12 @@ function S.farmRuns()
   -- the zone by its map: a client in another language, a cave inside it
   MOCK.zoneText = MOCK.minimal and "Tanaris" or "Die Sandwueste"
   walkTo(9001, 50, 50)
+  if not MOCK.minimal then
+    MOCK.onTaxi = true
+    MOCK.advance(5)
+    check(GF.run().waiting, "a flight over the farm doesn't start the clock")
+    MOCK.onTaxi = nil
+  end
   MOCK.advance(2)
   check(GF.run() and not GF.run().waiting and GF.inZone(GF.find("dunemaul")), "it starts in the farm's zone, by map in any language")
   MOCK.advance(300)
@@ -24408,6 +24449,49 @@ function S.farmRuns()
   MOCK.event("QUEST_FINISHED")
   MOCK.advance(5)
   check(GF.runFigures().value == before, "a quest's reward never counts")
+  -- a clam opened from the bags (or a drop disenchanted): it became what was in it
+  local clam = { id = 91002, name = "Odd Clam", level = 1, sell = 60, count = 2 }
+  MOCK.bagItems[3] = clam
+  loot(0)
+  check(GF.runFigures().value == before + 120, "two clams looted")
+  MOCK.event("LOOT_OPENED")
+  clam.count = 1
+  MOCK.bagItems[4] = { id = 91003, name = "Clam Meat", level = 1, sell = 25, count = 1 }
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.event("LOOT_CLOSED")
+  MOCK.advance(1.1)
+  check(GF.runFigures().value == before + 85, "an opened clam counts as its meat, not both (" .. GF.runFigures().value - before .. ")")
+  -- somebody's auction price for a grey doesn't make it gold
+  LevelingCodexDB.auction.realms.Mockrealm.items[91001] = { name = "Chipped Tusk", low = 9990000, med = 9990000, n = 1, at = 1700000000, days = { [day] = { low = 9990000, med = 9990000 } } }
+  MOCK.ns.auction.version = (MOCK.ns.auction.version or 0) + 1
+  check(GF.runFigures().value == before + 85, "a grey is worth what a vendor pays, whatever it is listed for")
+  LevelingCodexDB.auction.realms.Mockrealm.items[91001] = nil
+  before = before + 85
+  -- a loot window the game never closed doesn't make a vendor's gold loot
+  MOCK.event("LOOT_OPENED")
+  MOCK.event("MERCHANT_SHOW")
+  MOCK.setMoney(MOCK.money + 4000)
+  MOCK.advance(1.1)
+  check(GF.runFigures().value == before, "a vendor's gold isn't loot after a corpse left open")
+  MOCK.event("MERCHANT_CLOSED")
+  MOCK.advance(5)
+  -- loot on the way out: kept when you come back soon, gone with the time when you don't
+  walkTo(1453, 50, 50)
+  MOCK.advance(20)
+  loot(3, 90)
+  walkTo(9001, 50, 50)
+  MOCK.advance(5)
+  before = before + 3 * each + 90
+  check(GF.runFigures().value == before, "a short step outside keeps its loot")
+  walkTo(1453, 50, 50)
+  MOCK.advance(20)
+  loot(7, 800)
+  check(GF.runFigures().value == before + 7 * each + 800, "still counted while you may come back")
+  MOCK.advance(GF.AWAY_GRACE)
+  check(GF.runFigures().value == before, "away too long: neither the time nor its loot counts (" .. GF.runFigures().value - before .. ")")
+  walkTo(9001, 50, 50)
+  MOCK.advance(5)
+  check(GF.runFigures().value == before, "and it stays out")
   -- a vendor: selling the drops and stock from before the run changes nothing, a repair costs
   MOCK.openMerchant({ items = {}, canRepair = true, repairCost = 300 })
   bags(20)
@@ -24426,7 +24510,7 @@ function S.farmRuns()
   -- a trade window left without its event doesn't stop the next kill from counting
   MOCK.event("BANKFRAME_OPENED")
   loot(5)
-  check(GF.runFigures().items[1].n == 15, "a corpse's loot counts whatever window the game forgot to close")
+  check(GF.runFigures().items[1].n == 18, "a corpse's loot counts whatever window the game forgot to close")
   -- dead on the farm: the walk back is part of it
   local secs = GF.runFigures().seconds
   MOCK.ghost = true
