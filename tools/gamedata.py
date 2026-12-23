@@ -1276,8 +1276,47 @@ def first_level(rows):
 
 
 def is_sentence(s):
-    """Guide text in a spell list rather than a spell name (also "New level-20 spells", the race-spell slot)."""
-    return s.rstrip().endswith(".") or len(s.split()) > 5 or bool(re.match(r"New level-\d+ spells$", s.strip()))
+    """Guide text in a spell list rather than a spell name ("Train new ranks every visit.")."""
+    name = re.sub(r"\s*\(Rank \d+\)\s*$", "", s.rstrip())
+    return name.endswith(".") or len(name.split()) > 5 or bool(re.match(r"New level-\d+ spells$", name))
+
+
+# Trainer lines the game's tables hold that no trainer teaches: starting skills, internal rows, and
+# rows Forever left from other seasons (no source in the spell databases, 2026-12-23).
+UNTAUGHT = {
+    "DRUID": {"Abolish Poison Effect"},
+    "HUNTER": {"Aspect of the Falcon", "Aspect of the Viper", "Black Arrow", "Heart of the Lion",
+               "Call Pet", "Dismiss Pet", "Feed Pet", "Revive Pet"},  # the pet kit is one line with Tame Beast
+    "MAGE": {"Arcane Focus", "Chilled", "Clearcasting", "Felfire", "Magic Attunement", "Piercing Ice", "Study",
+             "Polymorph: Cow", "Conjure Water (Rank 8)"},
+    "PALADIN": {"One-Handed Weapon Specialization"},
+    "PRIEST": {"Lightwell", "Lightwell Renew", "Shadowfiend"},
+    "ROGUE": {"Atrophic Poison", "Fist Weapon Specialization", "Numbing Poison", "Occult Poison I", "Occult Poison II",
+              "Pick Lock", "Poisons", "Redirect", "Rogue Passive (DND)", "Sebacious Poison"},
+    "SHAMAN": {"Shield Specialization", "Totemic Mastery", "Weapon Mastery"},
+    "WARLOCK": {"Bane of Doom Effect", "Explorer Imp", "Metamorphosis : Demon Charge", "Portal of Summoning",
+                "Summon Incubus"},
+    "WARRIOR": {"Toughness"},
+}
+
+
+def missing_ranks(train, cls, R):
+    """Every rank a trainer, book or class quest gives by 60 that the trainer list never names: (level, line)."""
+    have = {s for v in train for s in v["spells"]}
+    out, no = [], UNTAUGHT.get(cls, set())
+    for n, rows in R["spells"].items():
+        if n in R["talents"] or n in no or "Passive" in n or (cls == "WARRIOR" and n.startswith("Improved ")):
+            continue
+        rows = [r for r in rows if 0 < r["level"] <= 60 and r.get("line") != "Beast Training"]
+        ranks = {}
+        for r in rows:
+            ranks.setdefault(r["rank"] or 1, r["level"])
+        for rank, level in sorted(ranks.items()):
+            line = "%s (Rank %d)" % (n, rank)
+            if line in have or line in no or (n in have and (len(ranks) == 1 or rank == 1)):
+                continue
+            out.append((level, line if len(ranks) > 1 else n))
+    return sorted(out)
 
 
 def macro_spells(body):
@@ -1711,26 +1750,22 @@ def audit(data, ref, only=None, paths=None, path_macros=None, draft=False):
         spell_level, rows_of = spell_lookup(R, learned)
 
         # --- trainer visits
-        mentioned = set()
         for v in d["train"]:
             for s in v["spells"]:
                 if is_sentence(s):
-                    for n in spells:
-                        if re.search(r"\b%s\b" % re.escape(n), s):
-                            mentioned.add(n)
+                    add("error", "trainer %d: '%s' is a sentence, not a spell: it can never read as learned" %
+                        (v["level"], s))
                     continue
                 name, rank = split_rank(s)
                 low = name.lower()
                 if low in sl:
                     n = sl[low]
-                    mentioned.add(n)
                     rows = spells[n]
                     if rank:
                         rr = [r for r in rows if r["rank"] == rank]
                         roman = "%s %s" % (n, ROMAN[rank]) if rank < len(ROMAN) else None
                         if not rr and roman in spells:
                             add("warn", "trainer %d: the game calls %s '%s'" % (v["level"], s, roman))
-                            mentioned.add(roman)
                             rr = spells[roman]
                         if not rr:
                             add("error", "trainer %d: %s has no Rank %d (ranks %s)" %
@@ -1749,17 +1784,10 @@ def audit(data, ref, only=None, paths=None, path_macros=None, draft=False):
                     lv = first_level(pets[pl[low]])
                     if lv > v["level"]:
                         add("error", "trainer %d: pet spell %s is level %d in game" % (v["level"], name, lv))
-                elif low.endswith("s") and any(n.lower().startswith(low[:-1]) for n in spells):
-                    pass  # "Teleports", "Portals": shorthand for a family of spells
                 else:
                     add("warn", "trainer %d: '%s' is not a %s spell in game" % (v["level"], s, cls))
-        # new abilities (rank 1 or unranked) the trainer list never mentions
-        for n, rows in spells.items():
-            real = [r for r in rows if r["level"] > 0]
-            if not real or real[0].get("talent") or real[0]["level"] > 60 or (real[0]["rank"] or 1) != 1:
-                continue
-            if n not in mentioned and n.lower() not in tl:
-                add("info", "trainer: %s (level %d) is never listed" % (n, real[0]["level"]))
+        for level, line in missing_ranks(d["train"], cls, R):
+            add("error", "trainer: %s (level %d) is never listed" % (line, level))
 
         # --- macros: the guide's (Data.lua), or a draft's `guide` set in its place
         guide_macros = (path_macros.get(cls) or {}).get("guide") if draft else None

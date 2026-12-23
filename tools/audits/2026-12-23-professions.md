@@ -53,3 +53,24 @@ the "where" line of every rank, step, part and rod was printed for both factions
 | Unlearned guide | Closest trainer and Show the way |
 
 Extra sources: rankedboost.com and warcrafttavern.com Forever trainer lists, conquestcapped.com (Enchanting).
+
+## Third pass (the same day)
+Every guide was run at every skill from 1 to 300 for four race and faction pairs (step, rank due, shopping list,
+where to go). Craft counts in notes, camp reagents and beast levels were compared with the game reference and the
+quest database's spawns.
+
+| Where | Change |
+|---|---|
+| Bolt of Runecloth 205-210 | The rest of the route uses about 650 bolts (Belt 81, Gloves 64, Cuffs 180, Shoulders 322), not 300 |
+| Thorium Tube 285-300, alternative | Thorium Shells: orange to 305, 15 crafts, 30 bars and 15 Dense Blasting Powder against 96 bars. Schematic 16051 drops from Mijan and the Vilebranch Aman'zasi Guards and trades on the Auction House |
+| Level 300 blueprints | Alchemy Laboratory, Molten Foundry, Master Forge, Fishing Hut, Trapper's Workbench: drops recorded by players on foreverdb.net. Arcane Forge (Nanaya), Seed Hybridizer (Tendris Warpwood), Sewing Machine (Vectus), Anarchist's Workbench (Ezra Grimm), Expert Campfire (Slavecrusher Grox): wow-professions.com, wowforever.be and leprestore.com agree; foreverdb.net records the matching reagents for the first, third and fourth |
+| Greenhouse | Reagents named (two herbs of skill 220 and 210) |
+| Skinning | Loch Modan: Elder Mountain Boars and Black Bear Patriarchs (16-17) stand in the east; Elder Black Bears are 11-12. Rotting Orchard worgen are 28-30. Elder Rage Scars reach 49 (skill 245) |
+
+Left out on purpose: Happy Camper, who sells thirteen blueprints for 15s outside Ironforge and Orgrimmar on some
+sites. The wiki lists the vendor as PTR only, and the same blueprints cost up to 27g at auction, so they aren't on live realms.
+
+Vein zones were left as they are. The quest database gives one list of shared node spots for most ores, so its
+counts don't show which ore really appears there; the lists follow what players mined.
+
+Still open: Annora and Pexmit in game, and what Patricia Egan and Jarael teach (foreverdb.net only records "Alchemy" for her).

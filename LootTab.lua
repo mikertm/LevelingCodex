@@ -998,7 +998,7 @@ local function acquisition(it,y,ctx,detail,routeTop)
         local location=questPlace(finish)
         y=text("Turn in to "..finish.name..(location and (" / "..location) or ""),y,"small",C.light,17)
       end
-      if s.closed then y=text("Not available yet: "..s.closed.." isn't open.",y,"small",C.gold,17) end
+      if s.closed then y=text("Not available yet: "..s.closed.." isn't in the game.",y,"small",C.gold,17) end
       if s.note then y=text(s.note,y,"small",C.light,17) end
       if s.locationKind=="entrance" then y=text("Map pin shows the dungeon entrance.",y,"small",C.dim,17) end
       if s.prerequisites and #s.prerequisites>0 then

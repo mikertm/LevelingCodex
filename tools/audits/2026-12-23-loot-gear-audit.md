@@ -125,8 +125,7 @@ Zul'Gurub, both Ahn'Qiraj raids and Naxxramas have no date yet (theforeverguides
 - Boss names and raid entrances match QuestRaidData.lua (a test compares them).
 - Tier 1: 18 sets, 6 pieces each. The source names the Corrupted token and its boss; the note gives Loren
   Ravenlock's place, the quest and the dungeon items it takes. The 18 tokens themselves are not gear and are not listed.
-- 39 creatures' drops are left out because nobody has published where the creature stands (Jade, Sabella No-Eyes,
-  Tor'Rel, The Lost One and others). Their items still rate in game through the tooltip.
+- 39 creatures' drops were left out for want of a place; the third pass found them.
 
 ### Fixed on the way
 - Raids that aren't open no longer suggest gear. 1,529 sources (drops, quests, crafts, reputation) are flagged `closed` with
@@ -140,4 +139,41 @@ Zul'Gurub, both Ahn'Qiraj raids and Naxxramas have no date yet (theforeverguides
 Haste, effects that need a condition and spell procs without a published rate. The item says so.
 
 ### To confirm in game
-- PvP rank gear, Alterac Valley and world boss drops are still suggested: no source says whether they are open.
+- PvP gear and world bosses: answered in the third pass below.
+
+## Third pass (same day)
+
+### Fixed
+- **PvP gear.** The catalog suggested the original game's rank gear (441 items such as Grand Marshal's Claymore, item level 78).
+  Forever's PvP vendors don't sell it. They sell "Premier" gear, which was in the catalog without a source. New
+  `tools/pvploot.py` (called by `resolve` and `build`) drops the old sources and gives 531 items theirs: faction, vendor,
+  rank and price. Blue pieces need level 55, Honor and battleground marks but no rank; each epic is the blue piece plus
+  a seal that needs PvP rank 8 to 13; weapons and shields need rank 14.
+- **The other faction's shops.** Vendor and reputation sources had no faction, so a Horde character was offered gear from
+  Alliance vendors and the reverse. 3,498 vendor sources now have a side (from QuestServiceData.lua and a short table).
+- **Battleground reputation gear.** Warsong Gulch and Alterac Valley rewards were hidden as unverified, and other sources
+  read "Faction 509". 414 sources now name the reputation and standing, and for battlegrounds the quartermaster and place.
+- **World bosses** (Kazzak, Azuregos, the four dragons) aren't in the game: marked `closed` (`CLOSED_BOSSES`).
+- **The 39 creatures left out** now have a place, and so do ten rares whose drops were in the catalog without a source: 46 new
+  items, 57 sources. Six are dungeon enemies (Dalaran, Drowned City, Alcaz Prison, Krol'dok, Shaper's Terrace, Blackmaw
+  Hold). Jade's spot is unpublished: zone only. Skipped: a mount and an item that only starts a quest.
+- **Wrong stats:** Eskhandar's Pelt and Collar counted attack power against Humanoids all the time; Shard of the Scale had
+  lost its mana regeneration.
+
+### Checked and right
+- Every raid drop and Tier 1 piece: 1,044 tooltips read again against the catalog (only the three items above differed), about
+  30 items against the published numbers of the December raid loot buff, boss lists against three published tables.
+- Best gear for all 29 paths at 28, 42 and 60 on both sides, and 60 random weapon bags a path at 25 and 60: nothing swaps
+  back and forth. No weights changed.
+
+### Not settled
+- Barrow Deeps glove and leg tokens: published pages disagree or say unconfirmed. The bosses stay as they were.
+- Argent Dawn's "Armaments of Battle" quests: no source shows them on Forever, none rules them out. Left alone.
+- The boots' battleground marks: two pages say Darkspear Islands, one says Alterac Valley. The Codex says Darkspear Islands.
+
+### Sources
+PvP: icy-veins.com/wow-forever/pvp-rank-system, wowforever.be/guides/pvp, gamingcy.com/blog/wow-forever-pvp,
+dving.net/guides/wow-forever-pvp-gear-costs-guide, warcrafttavern.com/forever/guides/pvp-vendors, wowhandbook.com/pvp/vendors.
+World bosses: gamertagmythras.com/blog/world-of-warcraft/wow-forever-world-bosses, warcraftmaps.com/guides/world-bosses.
+Rares: talentsforever.com/zones (one page a zone), 60.tools/guides/rares, warcraft.wiki.gg, outof.games.
+Raids: wowhandbook.com, frostyboost.com, conquestcapped.com, method.gg, wowtbc.gg.

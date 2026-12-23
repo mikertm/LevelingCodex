@@ -484,7 +484,6 @@ do
   local lohatu = on.azshara("Loh'atu", 11.37, 78.17)
   local truesong, berdun = on.azshara("Commander Truesong", 11.78, 78.3), on.azshara("Berdun Cliffbrew", 12.58, 77.33)
   local keldara = on.azshara("Sentinel Keldara Sunblade", 20.62, 61.96)
-  local TALRENDIS_NOTE = "Forever quest with no quest database record: places converted from reference guide A, level 48 from Wowhead Forever. Check in game."
   local arathandris = fw("Arathandris Silversky", 54.15, 86.83)
   local grazle = fw("Grazle", 50.93, 85.01)
   local greta = fw("Greta Mosshoof", 51.21, 82.11)
@@ -561,30 +560,27 @@ do
     taxi("fly", B.at(nil, 11.9, 77.5, 1447), TALRENDIS,
       "Fly to Talrendis Point. If you have not learned it, fly to Astranaar and follow the east road into Azshara."),
     accept(5535, lohatu, "Loh'atu, a centaur spirit, stands just past the Ashenvale border."), accept(5536, lohatu),
-    note(accept(88807, truesong, "Commander Truesong, beside Loh'atu, wants the Spitelash naga east of the ruins thinned."), TALRENDIS_NOTE),
-    note(accept(89001, berdun, "Berdun Cliffbrew, at the Talrendis camp, wants hides from the Mosshoof stags."), TALRENDIS_NOTE),
+    accept(88807, truesong, "Commander Truesong, beside Loh'atu, wants the Spitelash naga east of the ruins thinned."),
+    accept(89001, berdun, "Berdun Cliffbrew, at the Talrendis camp, wants hides from the Mosshoof stags."),
     along(objective(5535, on.azshara(nil, 17.1, 69.0), "Ride north-east to the Shadowsong Shrine ruins and kill the Highborne ghosts.",
       "6 Highborne Apparitions", "6 Highborne Lichlings"), 89001),
-    along(note(objective(89001, on.azshara(nil, 19.9, 68.3), "Mosshoof Runners graze around the ruins. Kill them for their hides.", "5 Mosshoof Hide"),
-      TALRENDIS_NOTE), 5535),
+    along(B.with({ points = { { 19.2, 67.2 }, { 23.0, 63.4 }, { 19.1, 58.7 }, { 22.4, 58.5 } } },
+      objective(89001, on.azshara(nil, 19.2, 67.2), "Mosshoof Runners graze around the ruins and to the north. Kill them for their hides.", "5 Mosshoof Hide")), 5535),
     finish(89001, berdun, "Ride back to Berdun with the hides."),
-    note(B.ifItems({ { 13755, 10 } }, accept(89228, berdun, "You carry 10 Raw Winter Squid: take Berdun's Winter Frontier Fishery. You hand them in when you are back here.")),
-      TALRENDIS_NOTE),
+    B.ifItems({ { 13755, 10 } }, accept(89228, berdun, "You carry 10 Raw Winter Squid: take Berdun's Winter Frontier Fishery. You hand them in when you are back here.")),
     note(B.optional(objective(89228, berdun,
       "You took Berdun's fishing quest without the squid: fish 10 Raw Winter Squid from open water along the Azshara coast while you work here. Abandon it if the squid won't bite.",
       "10 Winter Squid")), "Where Winter Squid bite near Talrendis is not recorded (foreverdb has no objective pins); the quest text says the Azshara coasts."),
-    note(accept(89013, berdun, "Berdun hands you his pellet gun for the honey in the wasp nests north of the Haldarr camp."), TALRENDIS_NOTE),
+    accept(89013, berdun, "Berdun hands you his pellet gun for the honey in the wasp nests north of the Haldarr camp."),
     along(objective(5536, on.azshara(nil, 20.6, 60.9), "Clear the Haldarr satyrs in the ruins north-east of the camp.",
       "6 Haldarr Satyrs", "2 Haldarr Tricksters", "2 Haldarr Felsworns"), 89013),
-    note(accept(88857, keldara, "Sentinel Keldara Sunblade is held captive in the Haldarr ruins. Clear the satyrs near her before you talk to her."),
-      TALRENDIS_NOTE),
-    note(objective(88857, on.azshara(nil, 18.61, 64.13), "Walk Keldara out of the camp to the south-west. Satyrs ambush you on the way: keep them off her. If she dies, use Next.",
-      "Keldara Sunblade escaped"), TALRENDIS_NOTE),
-    note(withItem("Berdun's Pellet Gun", objective(89013, on.azshara(nil, 20.3, 52.2),
+    accept(88857, keldara, "Sentinel Keldara Sunblade is held captive in the Haldarr ruins. Clear the satyrs near her before you talk to her."),
+    objective(88857, on.azshara(nil, 18.61, 64.13), "Walk Keldara out of the camp to the south-west. Satyrs ambush you on the way: keep them off her. If she dies, use Next.",
+      "Keldara Sunblade escaped"),
+    withItem("Berdun's Pellet Gun", objective(89013, on.azshara(nil, 19.2, 54.4),
       "Shoot down the wasp nests in the trees just north of the satyrs with the pellet gun. Jump into water if the wasps swarm you.", "5 Wild Honey")),
-      TALRENDIS_NOTE),
-    note(objective(88807, on.azshara(nil, 27.2, 55.7), "Ride east to the Spitelash camp and kill Warriors and Screamers.",
-      "8 Spitelash Warriors", "8 Spitelash Screamers"), TALRENDIS_NOTE),
+    objective(88807, on.azshara(nil, 26.2, 54.0), "Ride east to the Spitelash camp and kill Warriors and Screamers.",
+      "8 Spitelash Warriors", "8 Spitelash Screamers"),
     finish(5535, lohatu, "Ride back to Talrendis Point."), finish(5536, lohatu),
     finish(88807, truesong), B.ifReady(finish(88857, truesong)), finish(89013, berdun),
     B.ifReady(finish(89228, berdun, "Hand Berdun the 10 Raw Winter Squid.")),
@@ -1123,8 +1119,7 @@ do
     finish(969, mauari), accept(975, mauari), finish(975, mauari, "Give Mau'ari a moment to prepare the lucky charm, then speak to her again."),
     finish(977, umi),
     accept(5163, umi, "Umi has one last job: scare three of her friends with her mechanical yeti. Sprinkle in Gadgetzan and Quixxil in Un'Goro wait for your trip south at 59."),
-    note(withItem(12928, B.objectivePart(5163, 1, ws("Legacki", 61.5, 38.6), "Use the mechanical yeti on Legacki, right here in Everlook.", "Legacki")),
-      "Objective order (Legacki, Sprinkle, Quixxil) taken from quest database; check the quest log order in game."),
+    withItem(12928, B.objectivePart(5163, 1, ws("Legacki", 61.5, 38.6), "Use the mechanical yeti on Legacki, right here in Everlook.", "Legacki")),
     finish(4864, jaron, "Take Jaron his supplies and amulet at Starfall Village."),
     objective(5087, ws(nil, 40.0, 41.0), "Follow the road west to Donova. If you haven't met the three Winterfall Runners yet, look for them along it, up to the Timbermaw exit.", "Winterfall Crate"),
     finish(4842, donova), finish(5087, donova),
@@ -1238,8 +1233,7 @@ do
     taxi("fly", B.at("Dungar Longdrink", 71, 72.5, 1453), SW_FLIGHT, "Fly to Stormwind."),
     finish(5022, at("Royal Factor Bathrilor", 57.17, 48.07, M.stormwind), "Bring Janice's parcel to Royal Factor Bathrilor, the census officer in the city hall."),
     accept(5048, at("Royal Factor Bathrilor", 57.17, 48.07, M.stormwind)),
-    note(finish(5048, at("Ol' Emma", 60.2, 57.03, M.stormwind), "Find Ol' Emma in the streets a little south and give her the parcel."),
-      "quest database has one spot for Ol' Emma; she may walk a path through the city."),
+    finish(5048, at("Ol' Emma", 60.2, 57.03, M.stormwind), "Find Ol' Emma in the streets a little south and give her the parcel."),
     accept(5050, at("Ol' Emma", 60.2, 57.03, M.stormwind), "Emma sends half of a good luck charm back to Janice. You pass Felstone Farm early at 57."),
     finish(4184, bolvar, "Highlord Bolvar is in the throne room of Stormwind Keep."), accept(4185, bolvar),
     objective(4185, bolvar, "Talk to Lady Katrana Prestor beside Bolvar and continue through all her dialogue about his request. Return to Bolvar once the objective completes.", "Lady Prestor's counsel"),
@@ -1554,7 +1548,7 @@ do
   q(8279, "The Twilight Lexicon", 60, 54, 8285)
   q(8287, "A Terrible Purpose", 60, 54, 8279)
   q(8323, "True Believers", 59, 54, 8279)
-  q(8304, "Dearest Natalia", 60, 60)
+  q(8304, "Dearest Natalia", 60, 59)
   q(8308, "Brann Bronzebeard's Lost Letter", 60, 58)
   quest[8308].startItem = 20461
   q(7066, "Seed of Life", 51, 45)
@@ -1630,8 +1624,7 @@ do
     finish(8313, calandrath, "Ride back to Cenarion Hold."), finish(8281, proudhorn), finish(8278, beetix),
     accept(8282, noggle, "Noggle lost his satchel in the southern mountains, next to Bronzebeard's Encampment."),
     finish(8318, bor),
-    note(accept(8304, maralith, "Commander Mar'alith asks you to question the dwarves at Bronzebeard's Encampment, far to the south."),
-      "quest database gives Dearest Natalia a minimum level of 60; check whether Mar'alith offers it at 59."),
+    accept(8304, maralith, "Commander Mar'alith asks you to question the dwarves at Bronzebeard's Encampment, far to the south."),
     action("goto", frankal, "Ride south to Bronzebeard's Encampment."),
     B.objectivePart(8304, 1, frankal, "Talk to Frankal Stonebridge about Natalia and continue through his whole dialogue until his objective completes.", "Frankal Invisible Trigger"),
     B.objectivePart(8304, 2, rutgar, "Talk to Rutgar Glyphshaper beside Frankal about Natalia and continue through his whole dialogue until his objective completes.", "Rutgar Invisible Trigger"),

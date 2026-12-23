@@ -732,6 +732,9 @@ def gold_farm_checks():
                 continue
             if d[4] is not None and (kind == "mobs" or not isinstance(d[4], int) or not f["skill"] < d[4] <= 300):
                 errors.append(where + ": %s needs skill %r on a farm for skill %r" % (name, d[4], f["skill"]))
+            up = d["up"]
+            if up is not None and not (kind != "mobs" and isinstance(up[1], int) and (d[4] or f["skill"]) < up[1] <= 300 and per < up[2] <= 5):
+                errors.append(where + ": %s's `up` must give more from a higher skill" % name)
             if names.setdefault(name, id_) != id_:
                 errors.append(where + ": %s has ID %d here and %d elsewhere" % (name, id_, names[name]))
     if len(keys) < 40:
@@ -1009,6 +1012,13 @@ def path_macro_checks():
     for what, ms, want in broken:
         if not any(want in m for m in errs(ms)):
             errors.append("path macros: the audit misses %s" % what)
+    # the trainer list: a rank left out and a sentence in place of a spell are both errors
+    visits = [dict(v, spells=[("Train new ranks." if s == "Rend (Rank 3)" else s) for s in v["spells"]])
+              for v in data["WARRIOR"]["train"]]
+    res = gamedata.audit({"WARRIOR": dict(data["WARRIOR"], train=visits)}, ref, "WARRIOR", paths=paths)
+    said = " ".join(m for _, lvl, m in res if lvl == "error")
+    if "Rend (Rank 3) (level" not in said or "is a sentence" not in said:
+        errors.append("trainer list: the audit misses a rank left out or a sentence: %s" % said[:200])
     return errors
 
 
@@ -1341,7 +1351,7 @@ def main():
                              "questCarriedTurninNotTaken", "questCarriedTurninCarried",
                              "questStepTypes", "questTrainStep", "questTrainVisit", "questTrainPassed", "questPrereqPassed", "questLevelTooLow", "questBuyItems", "questBuyUsedUp", "questBuyNotSkipped", "questUiHidden", "questFreshProgress", "arrowMove", "arrowArrival", "arrowColor", "minimapPins", "questArrowInstance", "minimapRoute", "minimapPath", "guideRowsLong", "guideRowsFade", "worldMapPins", "worldMapLine", "guideRewards", "questDuskwoodFlanks", "stepProgress", "stepPolish", "questTabViews", "questWaypoints", "questWindowExtras",
                              "questArrowTimes", "questTracker", "questSetup", "questPreviewAhead", "questDanger", "questParty", "questPartySync", "questPartyGoal", "questPartyChat", "questPartyChatSteps", "questPartyHeartbeat", "questPartyTab", "questPartyShare", "questPartyCatchUp", "questPartyTogether", "questPartySurnames", "questPartyHelp",
-                             "questFlightPlan", "questFlightToBoat", "questTravelHearth", "serviceFinder", "questFlightLearn", "questFlightGap", "questFlightListedWrong", "questFlightClientList", "questFlightOldSave", "questFlightDistant", "questFlightAcross", "questFlightZone", "navFlightLearnedLater", "navDruidFliers", "navNearestFlightMaster", "navFlyStepWaits", "navBoats", "navZeppelin", "navRoads", "navTram", "navNoTramHorde", "navSkyboatAndFerry", "navTimes", "questBoatNotNeeded", "questTeleportArrival", "questFlightHub", "questFlightBack", "questFlightMorbent", "questNearOtherMap", "questKodoRoundupAccept", "questFavorForKrazek", "questWinterSquid", "repGuides", "repKillBurst", "questTurninBurst", "questKillNoRecalc", "questTurninOnce", "questSlicedPlan", "holidayGuides", "questStayInDesolace", "questTalrendisResume", "questOutleveledZonePass", "questFinishedChapter", "questStayInDesolaceLogin", "questLoginSameChapter", "questRouteMenu", "questPlaceRestore", "questPlaceShifted", "questPlaceResync", "questArrowInsideZone", "questRoadPassed",
+                             "questFlightPlan", "questFlightToBoat", "questTravelHearth", "serviceFinder", "questFlightLearn", "questFlightGap", "questFlightListedWrong", "questFlightClientList", "questFlightOldSave", "questFlightDistant", "questFlightAcross", "questFlightZone", "navFlightLearnedLater", "navDruidFliers", "navNearestFlightMaster", "navFlyStepWaits", "navBoats", "navZeppelin", "navRoads", "navTram", "navNoTramHorde", "navSkyboatAndFerry", "navTimes", "questBoatNotNeeded", "questTeleportArrival", "questFlightHub", "questFlightBack", "questFlightMorbent", "questNearOtherMap", "questKodoRoundupAccept", "questFavorForKrazek", "questWinterSquid", "repGuides", "repKillBurst", "questTurninBurst", "questKillNoRecalc", "questTurninOnce", "questSlicedPlan", "holidayGuides", "questStayInDesolace", "questTalrendisResume", "questBloodmageParts", "questOutleveledZonePass", "questFinishedChapter", "questStayInDesolaceLogin", "questLoginSameChapter", "questRouteMenu", "questPlaceRestore", "questPlaceShifted", "questPlaceResync", "questArrowInsideZone", "questRoadPassed",
                              "questDarkshireStranglethornHandoff", "questDarkshirePantherSuggestion", "questDarkshireSouthshorePreview", "questDungeonChoice",
                              "questBossSteps", "questRaidGuides", "questRaidPrep", "dungeonFocusShare", "dungeonBossRoles", "questStockadeBossGuide", "questDungeonEncounterGuides",
                              "questEntrancePath", "questPathIndoors", "questEliteAsk", "questEliteInLog", "questEliteModes",
@@ -1407,6 +1417,8 @@ def main():
         runs.append(("WARRIOR/%s/prof" % variant, "WARRIOR", minimal, PROF))
         runs.append(("WARRIOR/%s/class-trainer" % variant, "WARRIOR", minimal, ["login", "classTrainer"]))
         runs.append(("WARRIOR/%s/trainer-known" % variant, "WARRIOR", minimal, ["login", "trainerKnown"]))
+        for cls in ("DRUID", "PRIEST", "SHAMAN", "MAGE"):
+            runs.append(("%s/%s/trainer-sources" % (cls, variant), cls, minimal, ["login", "trainerSources"]))
         runs.append(("WARRIOR/%s/prof-trainer" % variant, "WARRIOR", minimal, ["login", "profTrainer"]))
         runs.append(("WARRIOR/%s/vendor-junk" % variant, "WARRIOR", minimal, ["vendorJunk"]))
         runs.append(("WARRIOR/%s/vendor-repair" % variant, "WARRIOR", minimal, ["vendorRepair"]))
