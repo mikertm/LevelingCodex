@@ -1,5 +1,14 @@
 # Leveling Codex
 
+## v0.38.31
+
+- The 50-60 routes were walked step by step for both factions, and the parts that sent you back and forth were put in a better order. Your quest progress isn't affected.
+- Alliance: less riding in Searing Gorge, Azshara, Winterspring, the Burning Steppes and the Plaguelands. Without a Maraudon run planned, the guide no longer sends you through Desolace on the way to Feralas.
+- Horde: Un'Goro no longer ends with a second ride across the crater. After Feralas you hearth to Orgrimmar instead of riding back to Camp Mojache.
+- Horde: Torwa's two follow-up quests, The Bait for Lar'korwi and The Apes of Un'Goro, are now part of the route. You pick them up at 49 and finish them at 54.
+- Horde: shorter loops in Searing Gorge, Azshara, the Plaguelands and Silithus.
+- The Winterspring, Burning Steppes and Western Plaguelands side chapters follow the same shorter order.
+
 ## v0.38.30
 
 - **Restart the game after this update.** New art and fonts only load when the game starts, not with /reload.

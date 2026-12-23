@@ -1195,6 +1195,8 @@ do
   B.q(3444, "The Stone Circle", 51, 46, 3380)
   need(4290, "The Fare of Lar'korwi", 53, 48)
   need(4291, "The Scent of Lar'korwi", 53, 48, 4290)
+  need(4292, "The Bait for Lar'korwi", 56, 48, 4291)
+  need(4289, "The Apes of Un'Goro", 55, 47)
   need(3844, "It's a Secret to Everybody", 52, 47)
   need(3845, "It's a Secret to Everybody", 52, 47, 3844)
   need(3884, "Williden's Journal", 50, 48)
@@ -1261,6 +1263,8 @@ do
     note(objective(4291, ug(nil, 63.2, 77.4), "Kill the Lar'korwi mates west of Torwa for their pheromone glands.", "2 Ravasaur Pheromone Gland"),
       "The mates' spawns are not in the quest data."),
     finish(4291, torwa),
+    accept(4292, torwa, "Torwa's next task calls Lar'korwi himself, a level 56 beast. Keep the pouch: you summon him on your next Un'Goro visit."),
+    accept(4289, torwa, "Torwa also wants gorilla pelts. The gorillas live in the north-east: you hunt them on your next visit too."),
     withItem(11116, accept(3884, nil, "If a crater beast dropped a mangled journal, read it.")),
     action("goto", linken, "Ride north through the crater to Marshal's Refuge."),
     finish(3845, linken, "Give Linken his things."),
@@ -1466,6 +1470,8 @@ do
     note(objective(4291, ug(nil, 63.2, 77.4), "Kill the Lar'korwi mates west of Torwa for their pheromone glands.", "2 Ravasaur Pheromone Gland"),
       "The mates' spawns are not in the quest data."),
     finish(4291, torwa),
+    accept(4292, torwa, "Torwa's next task calls Lar'korwi himself, a level 56 beast. Keep the pouch: you summon him on your next Un'Goro visit."),
+    accept(4289, torwa, "Torwa also wants gorilla pelts. The gorillas live in the north-east: you hunt them on your next visit too."),
     withItem(11116, accept(3884, nil, "If a crater beast dropped a mangled journal, read it.")),
     action("goto", linken, "Ride north through the crater to Marshal's Refuge."),
     finish(3845, linken, "Give Linken his things."),
