@@ -23,7 +23,7 @@ local function chatHas(pat)
 end
 
 local function labelOf(b)
-  return b.codexLabel or (b.label and b.label._text) or b._text
+  return b.codexLabel or b.codexText or (b.label and b.label._text) or b._text
 end
 
 local function findButton(root, pred)
@@ -11890,6 +11890,56 @@ end
 -- foot of a short page (none without the Codex's art, none in a page that is full).
 -- Text and art pieces stay shown between two pages for the next one to take over: none may be left behind,
 -- and a page looks the same whichever page came before it. The Story's kept lists follow the journal.
+-- The shared pieces of the Codex's look: drawn arrows on buttons, the words in an empty text box, the
+-- scroll view's soft edges, the Codex's own tooltip, and a pooled icon giving back a map symbol's cut.
+function S.sharedPieces()
+  if not win():IsShown() then slash("") end
+  local ns = MOCK.ns
+  local A = ns.art
+  local own = A.kit()
+  if not own then check(A.tip() == GameTooltip, "without the art the game's tooltip is used"); return end
+  local b = A.kitButton(UIParent, 90, 22, "Go")
+  check(b.label:GetText() == "Go" and not b.chevron, "a plain button types its words")
+  b:SetLabel("Next >")
+  check(b.label:GetText() == "Next" and b.chevron:IsShown(), "'Next >' draws its arrow")
+  check(b:GetText() == "Next >", "and still reads as written")
+  b:SetLabel("Go")
+  check(b.label:GetText() == "Go" and not b.chevron:IsShown() and b:GetText() == "Go", "the arrow goes with its words")
+  b:Hide()
+
+  local eb = CreateFrame("EditBox", nil, UIParent)
+  eb:SetText("")
+  A.ghost(eb, "Search for something", true)
+  check(eb.ghost:IsShown() and eb.lens:IsShown(), "an empty box says what it is for")
+  eb:SetText("sword"); A.ghost(eb)
+  check(not eb.ghost:IsShown(), "and stops once you type")
+  eb:SetText(""); A.ghost(eb)
+  check(eb.ghost:IsShown(), "and says it again when emptied")
+  eb:Hide()
+
+  local tip = A.tip()
+  check(tip ~= GameTooltip and tip == LevelingCodexTooltip, "the Codex's words have their own tooltip")
+  local owner = CreateFrame("Button", nil, UIParent)
+  owner.tipTitle, owner.tipText = "A title", "What it does."
+  A.showTip(owner)
+  check(tip:IsShown(), "it opens")
+  A.hideTip()
+  check(not tip:IsShown(), "and closes")
+
+  local U = ns.ui
+  ns.openTab("settings"); MOCK.advance(1)
+  local f = U.icon("INV_Misc_Map_01", 0, 0, 22)
+  f.tex:SetTexCoord(0, 1, 0, 1); f.wholeArt = true
+  ns.refresh()
+  local again = false
+  for i = 1, 400 do
+    local g = U.icon("INV_Misc_Map_01", 0, 0, 22)
+    if g == f then again = true; break end
+  end
+  check(again and not f.wholeArt, "an icon used for a whole map symbol is trimmed again for the next page")
+  ns.refresh()
+end
+
 function S.pageSpare()
   if not win():IsShown() then slash("") end
   local ns = MOCK.ns

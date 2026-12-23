@@ -39,8 +39,7 @@ end
 -- The tooltip for the button and the compartment entry (drag only applies to the button).
 local function showTip(owner, isButton)
   local D = ns.D
-  GameTooltip:SetOwner(owner, "ANCHOR_LEFT")
-  GameTooltip:SetText("The Leveling Codex", rgba(C.tipTitle))
+  local GameTooltip = ns.art.openTip(owner, "ANCHOR_LEFT", "The Leveling Codex")
   if D then
     local path = ns.talentPath()
     GameTooltip:AddLine((path and path.spec or D.spec) .. " " .. (ns.CLASS_NAME or "") .. " - level " .. UnitLevel("player"), 0.8, 0.8, 0.8)
@@ -72,7 +71,7 @@ local function addToCompartment()
     notCheckable = true,
     func = function(_, input) onClick(type(input) == "table" and input.buttonName or "LeftButton") end,
     funcOnEnter = function(owner) showTip(owner, false) end,
-    funcOnLeave = function() GameTooltip:Hide() end,
+    funcOnLeave = function() ns.art.hideTip() end,
   })
 end
 
@@ -109,7 +108,7 @@ local function makeMini()
     placeMini()
   end)
   mini:SetScript("OnEnter", function(self) showTip(self, true) end)
-  mini:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  mini:SetScript("OnLeave", function() ns.art.hideTip() end)
   placeMini()
 end
 

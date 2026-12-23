@@ -203,7 +203,7 @@ local function paperSlot(n,x,y,w,h,ctx)
   itemIcon(it,x+5,y+3+pad,23,label,name,art):EnableMouse(false)
   line(label,x+38,y+1+pad,w-56,"small",C.dim)
   line(name,x+38,y+14+pad,w-56,"small",it and quality(it.quality) or C.dim)
-  line(">",x+w-16,y+8+pad,10,"small",C.accent)
+  U.chev(x+w-16,y+8+pad,10)
   local tip=it and name or (ctx.snapshot.equipmentKnown and "Nothing equipped here. Click to see what you could wear."
     or "Click to browse items for this slot.")
   local b=action(x,y,w,h,"Browse "..label,tip,function() chooseSlot(n,slotKey(n,ctx)) end,"Browse "..label)
@@ -369,7 +369,7 @@ local function slotPicker(y)
       U.surface(x+8,yy,w-16,25,isSelected and C.btnOn or C.btnOff,isSelected and C.accent or C.edgeSoft)
       itemIcon(nil,x+12,yy+4,17,label,nil,"Interface\\PaperDoll\\UI-PaperDoll-Slot-"..(SLOT_ART[n] or "Chest"))
       line(label,x+40,yy+5,w-62,"body",isSelected and C.light or C.dim)
-      line(">",x+w-27,yy+6,14,"small",C.accent)
+      U.chev(x+w-27,yy+6,14)
       action(x+8,yy,w-16,25,label,"Browse this equipment slot.",function() chooseSlot(n,key) end,"Slot "..label).codexOn=isSelected
     end
   end
@@ -1253,7 +1253,7 @@ local function compare(y,ctx)
     local slot=row.slot and L.slotNames[row.slot] or (it.slot and L.slotNames[L.slotsFor(it.slot)[1]])
     line(slot or "Equipment",x+52,yy+8,189,"small",C.dim)
     line(it.name,x+52,yy+27,189,"small",quality(it.quality))
-    line(">",x+247,yy+19,10,"small",C.accent)
+    U.chev(x+247,yy+19,10)
     local key=it.key
     local b=action(x,yy,266,52,it.name,"Compare with your equipped gear.",function() input=key;choose(key) end,row.label)
     b.codexOn=on
@@ -1428,7 +1428,7 @@ local function profiles(y,ctx)
       U.surface(x+72,y+70,76,18,C.background,C.edgeSoft)
       line("Active",x+77,y+72,66,"small",C.accent,"CENTER")
     else
-      line(">",x+w-22,y+43,13,"body",C.accent)
+      U.chev(x+w-22,y+43,13)
     end
     local b=action(x,y,w,102,p0.spec,p0.note,function()
       if ctx.preview then preview=preview or {};preview.profileKey=p0.key else L.setProfile(p0.key) end
@@ -1534,26 +1534,27 @@ local function render()
   local ctx=context();local p=ctx.profile
   local mapPin=L.mapTarget and L.mapTarget()
   local browseStatus=message and section=="Upgrades" and view=="list" and message
+  local class=ctx.class and ctx.class:sub(1,1)..ctx.class:sub(2):lower() or "Character"
+  local who=(ctx.preview and "Planning / " or "").."Level "..ctx.level.." "..class
+  local lift,high=0,40
   if bound() then
-    -- the page's banner: a tooled card like the Journey's cover band, the icon in a gold seal
-    Book.kit.box(U,4,6,WIDTH-8,52,C.panel,C.edge)
-    U.rect(4,6,3,52,C.accent,"border",1)
-    Book.kit.seal(U,"inv_chest_plate04",18,16,32)
+    -- the same opening as every other page: the label, the title and the flourished rule
+    Book.kit.header(U,WIDTH,(who:gsub(" / "," - ")):upper(),"Loot journal")
+    lift,high=12,38
   else
     U.surface(4,6,WIDTH-8,52,C.panel,C.edgeSoft)
     U.rect(4,6,3,52,C.accent,"border")
     U.icon("inv_chest_plate04",16,14,36,"Loot journal",nil)
+    line("Loot journal",65,10,200,"head",C.gold)
+    line(who,65,35,200,"small",C.dim)
   end
-  line("Loot journal",65,10,200,"head",C.gold)
-  local class=ctx.class and ctx.class:sub(1,1)..ctx.class:sub(2):lower() or "Character"
-  line((ctx.preview and "Planning / " or "").."Level "..ctx.level.." "..class,65,35,200,"small",C.dim)
   if browseStatus then
-    local y=mapPin and 11 or 26
+    local y=(mapPin and 11 or 26)-lift
     line(browseStatus,269,y,219,"small",C.gold,"RIGHT")
     action(269,y-2,219,16,browseStatus,nil)
   end
   if mapPin then
-    button("Clear map pin",372,browseStatus and 28 or 21,116,function()
+    button("Clear map pin",372,(browseStatus and 28 or 21)-lift,116,function()
       L.clearMapTarget();message=nil;refresh()
     end,false,mapPin.label).codexLabel="Clear loot map target"
   end
@@ -1564,13 +1565,13 @@ local function render()
     {x=WIDTH-162,w=150,icon="inv_misc_map_01",title="Loot targets",value=count.." active",tab="Tracked",label="View loot targets",
       tip="Review your saved upgrades and where to get them."},
   }) do
-    U.surface(summary.x,12,summary.w,40,C.background,C.edgeSoft)
-    U.rect(summary.x,12,summary.w,40,C.background,nil,3)
-    U.icon(summary.icon,summary.x+8,20,24,summary.title,nil)
-    line(summary.title,summary.x+42,15,summary.w-62,"small",C.dim)
-    line(summary.value,summary.x+42,31,summary.w-62,"small",C.light)
-    line(">",summary.x+summary.w-22,24,14,"small",C.accent)
-    action(summary.x,12,summary.w,40,summary.title,summary.tip,function()
+    U.surface(summary.x,12-lift,summary.w,high,C.background,C.edgeSoft)
+    U.rect(summary.x,12-lift,summary.w,high,C.background,nil,3)
+    U.icon(summary.icon,summary.x+8,20-lift,24,summary.title,nil)
+    line(summary.title,summary.x+42,15-lift,summary.w-62,"small",C.dim)
+    line(summary.value,summary.x+42,31-lift,summary.w-62,"small",C.light)
+    U.chev(summary.x+summary.w-22,26-lift,12)
+    action(summary.x,12-lift,summary.w,high,summary.title,summary.tip,function()
       section=summary.tab;message=nil;refresh(true)
     end,summary.label)
   end
