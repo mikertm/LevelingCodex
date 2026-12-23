@@ -108,3 +108,50 @@ read every rate as an estimate.
 
 Tests: scenarios `farmRuns`, `farmZones` (both factions), `auctionFarms`, `farmGuide`, `farmWayKept`;
 `gold_farm_checks()` holds the data's shape.
+
+## Third pass (same day)
+
+Asked for as "do another AAA audit pass on everything already completed". It covers what the first two left as
+estimates, and odd cases in farm runs. **Where this section differs from those above, it wins.**
+
+### Gathering figures
+
+Sources: Forever gather records published at farmboy.evyl.net (ore, mining and herbalism pages; every loot from
+a vein is one hit), Classic's loot tables for the same nodes, wow-professions.com's Forever mining and herbalism
+changes (item IDs), warcraft.wiki.gg's Forever profession pages, and published guides for thorium vein sizes.
+
+- A vein takes two to four hits (about three) at one ore each; a small thorium vein one or two, a rich one
+  two to four. The figures were about two ore a vein.
+- Per hit: Copper .96 with Rough Stone .67; Tin .96, Coarse .62; Iron .96, Heavy .77; Mithril .95, Solid .98;
+  Silver 1.0; Gold .85; Truesilver .48; small thorium .96, Dense .79; rich thorium .90, Dense .78, Arcane
+  Crystal .054, Pitchblende .044. Pyrite .02-.026, Bauxite .028. A small vein gives no Arcane Crystal.
+- Rare veins, by recorded gathers: silver 16% of tin and silver (78,000), gold 11% of iron and gold (47,000),
+  truesilver 15% of mithril and truesilver (19,000); in the thorium zones small .60, rich .27, truesilver .13.
+- Herbs: two a node confirmed for all of them. Forever's Frilled Lichen, Rosecap and Stranglevine are listed.
+  Bloodvine and Black Lotus are left out: their records look mixed with Classic's.
+- `up = { skill, units }`: the same drop from a node a higher skill opens (rich thorium at 275).
+- Deviate Fish: 85% of casts into a school, 29-30% in open water, about 60 casts an hour working the schools.
+  The pools can be cast at from skill 1, and at 75 no fish gets away.
+
+### Bugs
+
+| Problem | Now |
+|---|---|
+| A looted clam opened later (or a drop disenchanted) counted twice | What leaves the bags while something is looted comes off |
+| A loot window the game never closed made vendor gold loot | A loading screen or an NPC window ends it |
+| Loot from the first five minutes away stayed when that time was taken out | It goes with the time; come back sooner and both stay |
+| A run waiting to start began while flying over the farm | Not on a flight |
+| One silly auction listing for a grey inflated a run | Greys and bound items are worth a vendor's price |
+| Skill for a farm's lowest mob counted every hide | By the share of the mob levels it covers |
+| Rare drops read "0 an hour" and "0%" | One decimal |
+| "Killing farms start at level 11" for both factions | Worked out from your faction's farms |
+| Check prices skipped the farm you had open when it was low on the list | That farm is searched first |
+
+Checked and left alone: grey levels, faction and zone filters, mail, trade, quest, crafting and repair handling,
+the arrow's return after a /reload or a side trip, search, your own zone figures, node skill thresholds.
+
+### Still estimates
+
+- Kills and nodes an hour. Higher published kill rates are worked out from mob health, not logged; ours stay
+  on the careful side. A timed run shows your own.
+- Gems from veins and the copper you pass on a tin loop are left out, so ore loops are slightly low.

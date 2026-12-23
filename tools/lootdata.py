@@ -362,6 +362,8 @@ def main():
         n += drop_sources(ref, rules.get('unobtainable', []))
         for key, patch in rules.get('items', {}).items():
             ref['items'][key].update(patch)
+        import pvploot
+        print('PvP, reputation and vendors:', pvploot.apply(ref))
         print('closed raid sources:', mark_closed(ref))
         atomic_write(REF, json.dumps(ref, sort_keys=True, separators=(',', ':')) + '\n')
         atomic_write(OUT, render(ref))
@@ -465,6 +467,8 @@ def build_command(args):
     overrides = ROOT/'tools/reference/loot-overrides.json'
     if overrides.exists():
         apply_overrides(ref, json.loads(overrides.read_text(encoding='utf-8')))
+    import pvploot
+    pvploot.apply(ref)
     add_access_levels(ref, routes)
     mark_closed(ref)
     errors = validate(ref)
@@ -510,6 +514,8 @@ CLOSED_ZONES = {"Ahn'Qiraj": 531, 'Blackwing Lair': 469, 'Molten Core': 409, "Zu
 CLOSED_NPCS = {'Flamewaker Elite': 409, 'Flamewaker Healer': 409, 'Ragnaros': 409, 'Ouro': 531, 'Sapphiron': 533,
                "Gahz'ranka": 309, "Gri'lek": 309, "Hazza'rah": 309, 'High Priestess Arlokk': 309, 'Renataki': 309,
                'Wushoolay': 309, 'Runed Demonic Blade': 533}
+# World bosses that aren't in the game yet (none are, December 2026).
+CLOSED_BOSSES = {'Lord Kazzak', 'Azuregos', 'Ysondre', 'Lethon', 'Emeriss', 'Taerar'}
 # Materials only those raids give.
 CLOSED_MATERIALS = {'Fiery Core': 409, 'Lava Core': 409, 'Core Leather': 409, 'Sulfuron Ingot': 409,
                     'Blood of the Mountain': 409, 'Brilliant Chromatic Scale': 469, 'Bloodvine': 309,
@@ -523,7 +529,9 @@ CLOSED_QUESTS = ((7782, 7784, 469), (7786, 7787, 409), (8041, 8148, 309), (8183,
 
 
 def closed_raid(source):
-    """The raid a source needs that isn't open yet, or None."""
+    """The raid or world boss a source needs that isn't in the game yet, or None."""
+    if source.get('type') in ('creature', 'rare', 'boss') and source.get('name') in CLOSED_BOSSES:
+        return source['name']
     raid = source.get('instance') if source.get('type') in ('boss', 'raidTrash') else None
     if raid not in CLOSED_RAIDS:
         raid = CLOSED_ZONES.get(source.get('zone')) if source.get('type') != 'boss' else None

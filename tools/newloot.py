@@ -196,6 +196,39 @@ TOKENS = {
 EXTRA_BOSSES = {'Verek': 230, 'Grizzle': 230, 'Mushgog': 429, 'Skarr the Unbreakable': 429, 'The Razza': 429,
                 'Sergeant Bly': 209, 'Ruuzlu': 209, 'Zerillis': 209, 'Sandarr Dunereaver': 209}
 
+# Outdoor rares the quest database has no spot for: map, x, y, level (published rare lists, 2026-12-23).
+RARE_SPOTS = {
+    '7:XT': (1418, 24.0, 52.6, 41), 'Baron Bloodbane': (1423, 32.4, 20.1, 60), 'Brontus': (1413, 49.6, 58.0, 27),
+    'Dart': (1445, 47.6, 18.6, 38), 'Death Knight Soulbearer': (1423, 32.6, 19.8, 60),
+    'Death Wailer': (2482, 22.5, 54.0, 61), 'Dreadwhisper': (1422, 60.8, 59.9, 58),
+    'Duke Ragereaver': (1423, 33.2, 19.2, 60), 'Foreman Jerris': (1422, 45.6, 9.4, 62),
+    'Forgotten Soldier': (2482, 22.5, 54.0, 57), 'Galemender Delanea': (2521, 63.2, 61.9, 11),
+    "Gul'gash": (2548, 84.5, 24.5, 49), 'Ironback': (1425, 82.2, 44.8, 51),
+    'Kargra the Blind': (2548, 26.6, 47.8, 46), 'Lady Hederine': (1452, 65.0, 80.2, 61),
+    "Mosh'gra": (2548, 62.5, 36.0, 41), 'Needletooth': (1417, 67.4, 67.6, 35),
+    'Old Rusthowl': (2482, 54.6, 67.8, 58), 'Reginald Holmsby': (2548, 46.2, 81.4, 38),
+    'Scaldaron': (2548, 30.4, 72.2, 43), 'Scarlet High Clerist': (1422, 55.0, 23.6, 63),
+    'Scarlet Interrogator': (1422, 43.6, 16.6, 61), 'Soul of Tanaris': (1446, 49.8, 33.6, 48),
+    'Swiftmane': (1413, 60.6, 30.4, 21), "Tel'daeor the Stormspeaker": (2521, 66.0, 53.8, 13),
+    'The Lost One': (2521, 53.2, 48.0, 6), 'The Rot': (1445, 51.2, 50.8, 43),
+    'Twilight Forgemaster': (2548, 27.3, 47.1, 46), 'Verifonix': (1434, 36.8, 56.0, 42),
+    'Veyzhak the Cannibal': (1435, 78.4, 44.4, 48), 'Mad Marrius': (2548, 45.4, 56.0, 41),
+    'Brokespear': (1413, 53.6, 40.0, 17), "Geopriest Gukk'rok": (1413, 41.2, 45.6, 19),
+    'Stonearm': (1413, 46.6, 23.0, 15), "Mosh'Ogg Butcher": (1434, 51.0, 31.8, 44),
+    'Scale Belly': (1434, 44.0, 48.2, 45), 'Kovork': (1417, 31.6, 45.8, 36),
+    'Nimar the Slayer': (1417, 66.0, 60.2, 37), 'Lord Darkscythe': (1423, 21.7, 26.3, 57),
+    'Omgorn the Lost': (1446, 38.4, 54.2, 50),
+    'Jade': (1435, None, None, 47),  # nobody has published the spot
+}
+RARE_SPOTS_COMMON = {'Forgotten Soldier'}  # an ordinary enemy, not a rare
+# Dungeon enemies the client has no encounter for: (instance, boss).
+DUNGEON_ENEMIES = {'Fragmented Sentry': (2959, False), 'Risen Sentry': (2970, False), 'Strashaz Enchantress': (2994, False),
+                   'Twilight Outrider': (3039, False), "Tor'Rel": (3001, True), 'Sabella No-Eyes': (2974, True)}
+# Catalog items without any source whose rare is known: item: name.
+RARE_DROPS = {281657: 'Mad Marrius', 7559: 'Brokespear', 1539: "Geopriest Gukk'rok", 1355: 'Stonearm',
+              1680: "Mosh'Ogg Butcher", 4478: 'Scale Belly', 5256: 'Kovork', 5257: 'Nimar the Slayer',
+              2622: 'Nimar the Slayer', 16039: 'Lord Darkscythe', 17055: 'Omgorn the Lost'}
+
 
 def simple(name):
     return re.sub('[^a-z0-9]', '', name.lower())
@@ -254,6 +287,10 @@ def drop_places():
     for boss, instance in bosses.items():
         title = titles[instance]
         dungeons[boss] = dict(entrances[instance], type='boss', instance=instance, dungeon=title, zone=title)
+    for enemy, (instance, boss) in DUNGEON_ENEMIES.items():
+        title = titles[instance]
+        dungeons[enemy] = dict(entrances[instance], type='boss' if boss else 'dungeonTrash', instance=instance,
+                               dungeon=title, zone=title)
     outdoor = {}
     text = (ROOT/'QuestDangerData.lua').read_text(encoding='utf-8')
     for uimap, block in re.findall(r'\[(\d+)\] = \{\n(.*?)\n  \}', text, flags=re.S):
@@ -261,6 +298,12 @@ def drop_places():
                 r'\{ "((?:[^"\\]|\\.)*)", (\d+), \d+, "([^"]+)", "[^"]*", spots = \{ ([\d.]+), ([\d.]+)', block):
             outdoor.setdefault(name, {'type': 'rare' if 'rare' in kind else 'creature', 'map': int(uimap), 'x': float(x), 'y': float(y),
                                       'zone': forever['maps'][uimap]['name'], 'requiredLevel': max(1, int(low) - 3)})
+    for name, (uimap, x, y, level) in RARE_SPOTS.items():
+        place = {'type': 'creature' if name in RARE_SPOTS_COMMON else 'rare',
+                 'zone': forever['maps'][str(uimap)]['name'], 'requiredLevel': max(1, level - 3)}
+        if x:
+            place.update(map=uimap, x=x, y=y)
+        outdoor.setdefault(name, place)
     return dungeons, outdoor
 
 
@@ -312,9 +355,17 @@ def make(tips, client):
             if not add(key, source) or items[str(key)]['restrictions'].get('classes') != [cls]:
                 problems.append('tier piece %s' % key)
     dungeons, outdoor = drop_places()
+
+    def known(key):
+        """Another part of the catalog already says where it comes from."""
+        return any(not s.startswith(('drop:', 'tier:')) for s in old.get(key, {}).get('sourceIDs', []))
+
+    for key, name in RARE_DROPS.items():
+        if not known(str(key)):
+            add(key, dict(outdoor[name], id='drop:%s:%s' % (simple(name), key), item=key, name=name, evidence='published-table'))
     for key, tip in sorted(tips.items(), key=lambda kv: int(kv[0])):
         found = re.search('Dropped by: ([^<]+)', tip.get('tooltip', ''))
-        if not found or key in raid_items or tip.get('quality', 0) < 2 or old.get(key, {}).get('sourceIDs'):
+        if not found or key in raid_items or tip.get('quality', 0) < 2 or known(key):
             continue
         boss = ascii_text(html.unescape(found[1]))
         place = dungeons.get(boss) or outdoor.get(boss)

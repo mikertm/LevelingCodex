@@ -14211,6 +14211,23 @@ function S.profAudit()
   if IsPlayerSpell then
     check(before > 0 and buys() < before, "a plan you know loses its BUY tag in the route")
   end
+  -- the bolts the route still uses, as its note says
+  local bolts, said = 0, nil
+  for _, s in ipairs(ns.P.TAILORING.steps) do
+    if s.name == "Bolt of Runecloth" then said = tonumber((s.note or ""):match("uses about (%d+)")) end
+    for _, m in ipairs(s.mats) do
+      if m[1] == "Bolt of Runecloth" then bolts = bolts + m[2] * ns.expectedCrafts(s) end
+    end
+  end
+  check(said and math.abs(bolts - said) <= said * 0.05, "the Runecloth note says how many bolts the route uses (" .. math.floor(bolts) .. ")")
+  -- every camp object says where its blueprint comes from
+  for key, P in pairs(ns.P) do
+    for _, c in ipairs(P.camp or {}) do
+      local src = (c.source or ""):lower()
+      check(src ~= "" and not src:find("confirmed", 1, true) and not src:find("not known", 1, true),
+        key .. ": " .. c.name .. " names its source")
+    end
+  end
 end
 
 function S.firstAidTab()
@@ -21787,6 +21804,50 @@ function S.questTalrendisResume()
   check89001(felwood, "resuming the Felwood chapter")
 end
 
+-- The five Bloodmage quests share their beast parts, so the quest log calls each one done before your
+-- bags hold enough for all of them: the guide keeps you in the hills until they do (2026-12-23).
+function S.questBloodmageParts()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 48, 1419, 56.0, 36.0
+  local ready = { [2581] = { "Snickerfang Jowl: 3/3", "Blasted Boar Lung: 2/2", "Scorpok Pincer: 1/1" },
+    [2583] = { "Blasted Boar Lung: 3/3", "Scorpok Pincer: 2/2", "Basilisk Brain: 1/1" },
+    [2585] = { "Scorpok Pincer: 3/3", "Vulture Gizzard: 2/2", "Blasted Boar Lung: 1/1" },
+    [2601] = { "Basilisk Brain: 10/10", "Vulture Gizzard: 2/2" }, [2603] = { "Vulture Gizzard: 10/10", "Snickerfang Jowl: 2/2" },
+    [87295] = { "Redstone Basilisk Scale: 10/10" } }
+  MOCK.questLog = {}
+  for id, lines in pairs(ready) do
+    local objectives = {}
+    for i, text in ipairs(lines) do objectives[i] = { text = text, finished = true } end
+    table.insert(MOCK.questLog, { questID = id, isComplete = true, objectives = objectives })
+  end
+  table.sort(MOCK.questLog, function(x, y) return x.questID < y.questID end)
+  MOCK.bags[8391], MOCK.bags[8392], MOCK.bags[8393], MOCK.bags[8394], MOCK.bags[8396] = 3, 3, 3, 10, 10
+  S.login()
+  local Q = MOCK.ns.quests
+  local section
+  for _, one in ipairs(LevelingCodexQuests.ALLIANCE.sections) do if one.id == "blasted-lands-47" then section = one end end
+  local count
+  for _, row in ipairs(Q.sectionRows(section)) do
+    if row.step.type == "collect" and row.step.name == "Parts for all five quests" then count = row end
+  end
+  Q.jump(section)
+  check(count and count.state == "pending", "parts for one round leave the count step open: " .. tostring(count and count.state))
+  local row = Q.current()
+  check(row == count, "the guide keeps you hunting instead of riding back short: " .. tostring(row and row.key))
+  MOCK.bags[8391], MOCK.bags[8392], MOCK.bags[8393], MOCK.bags[8394], MOCK.bags[8396] = 5, 6, 6, 11, 14
+  MOCK.event("BAG_UPDATE_DELAYED")
+  row = Q.current()
+  check(count.state == "done" and row ~= count, "enough for all five finishes it: " .. tostring(row and row.key))
+  -- handing the first one in empties the bags: that never sends you back out
+  for i, one in ipairs(MOCK.questLog) do if one.questID == 2581 then table.remove(MOCK.questLog, i) break end end
+  MOCK.questDone[2581] = true
+  MOCK.bags[8391], MOCK.bags[8392], MOCK.bags[8393] = 2, 4, 5
+  MOCK.event("QUEST_TURNED_IN", 2581, 0, 0)
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.advance(1)
+  row = Q.current()
+  check(count.state == "done" and row ~= count, "after the first hand-in the rest go in too: " .. tostring(row and row.key))
+end
+
 -- In game (2026-12-13) a level 48 on the 49-50 Tanaris chapter took the Theramore ship and the guide
 -- switched to the 40-41 Dustwallow chapter, whose Mirefin heads quest was still in his log. Passing
 -- through an outleveled chapter's zone doesn't take you off the chapter you follow while it has work.
@@ -24300,7 +24361,8 @@ function S.auctionFarms()
   local real = MOCK.ns.profSkill
   MOCK.ns.profSkill = function() return nil, nil, true end
   check(GF.rate(GF.find("mine-mithril")).needs == nil, "a skill the game didn't say isn't read as missing")
-  check(GF.rate(GF.find("mine-mithril")).drops[2].needs == nil, "nor its rare vein")
+  local function truesilver(r) for _, d in ipairs(r.drops) do if d.id == 7911 then return d end end end
+  check(truesilver(GF.rate(GF.find("mine-mithril"))).needs == nil, "nor its rare vein")
   MOCK.ns.profSkill = function(key) if key == "SKINNING" then return 300, 300 end end
   local store = LevelingCodexDB.auction.realms.Mockrealm.items
   store[hides.skins[1][3]] = hist(hides.skins[1][1], 1000, 20)
@@ -24312,10 +24374,27 @@ function S.auctionFarms()
     .. tostring(skinned.skin.total) .. ")")
   MOCK.ns.profSkill = function(key) if key == "MINING" then return 200, 225 end end
   local vein = GF.rate(GF.find("mine-mithril"))
-  check(not vein.needs and vein.drops[2].needs == 230 and not vein.drops[2].total, "Mining 200 mines Mithril, not Truesilver")
+  check(not vein.needs and truesilver(vein).needs == 230 and not truesilver(vein).total, "Mining 200 mines Mithril, not Truesilver")
   MOCK.ns.profSkill = function(key) if key == "MINING" then return 240, 300 end end
   local both = GF.rate(GF.find("mine-mithril"))
-  check(both.drops[2].needs == nil and (MOCK.minimal or both.drops[2].total > 0), "Mining 240 mines both")
+  check(truesilver(both).needs == nil and (MOCK.minimal or truesilver(both).total > 0), "Mining 240 mines both")
+  -- rich veins open at 275: more ore a node, not another drop
+  MOCK.ns.profSkill = function(key) if key == "MINING" then return 260, 300 end end
+  local small = GF.rate(GF.find("mine-thorium")).drops[1]
+  MOCK.ns.profSkill = function(key) if key == "MINING" then return 275, 300 end end
+  local rich = GF.rate(GF.find("mine-thorium")).drops[1]
+  check(small.id == 10620 and rich.per > small.per and math.abs(rich.units - GF.find("mine-thorium").kills * rich.per) < 0.01,
+    "Mining 275 adds the rich veins (" .. small.per .. " to " .. rich.per .. ")")
+  -- a skill for the lowest mobs only skins those
+  local wide
+  for _, f in ipairs(MOCK.ns.GOLD_FARMS) do if f.skins and f.hi - f.lo >= 2 and f.lo >= 21 then wide = f break end end
+  MOCK.ns.profSkill = function(key) if key == "SKINNING" then return GF.skinSkill(wide.lo), 300 end end
+  local part = GF.rate(wide).skin
+  MOCK.ns.profSkill = function(key) if key == "SKINNING" then return GF.skinSkill(wide.hi), 300 end end
+  local full = GF.rate(wide).skin
+  check(part.have and part.top == wide.lo and math.abs(part.share - 1 / (wide.hi - wide.lo + 1)) < 0.001 and full.share == 1
+    and math.abs(part.items[1].units - full.items[1].units * part.share) < 0.01, "only the mobs your Skinning covers count")
+  check(GF.unitText(0.42) == "0.4" and GF.unitText(38.4) == "38" and GF.unitText(0) == "0" and GF.unitText(0.01) == "0.1", "a rare drop isn't shown as 0 an hour")
   store[hides.skins[1][3]], store[7911] = nil, nil
   MOCK.ns.auction.version = MOCK.ns.auction.version + 1
   MOCK.ns.profSkill = real
@@ -24439,6 +24518,12 @@ function S.farmRuns()
   -- the zone by its map: a client in another language, a cave inside it
   MOCK.zoneText = MOCK.minimal and "Tanaris" or "Die Sandwueste"
   walkTo(9001, 50, 50)
+  if not MOCK.minimal then
+    MOCK.onTaxi = true
+    MOCK.advance(5)
+    check(GF.run().waiting, "a flight over the farm doesn't start the clock")
+    MOCK.onTaxi = nil
+  end
   MOCK.advance(2)
   check(GF.run() and not GF.run().waiting and GF.inZone(GF.find("dunemaul")), "it starts in the farm's zone, by map in any language")
   MOCK.advance(300)
@@ -24468,6 +24553,49 @@ function S.farmRuns()
   MOCK.event("QUEST_FINISHED")
   MOCK.advance(5)
   check(GF.runFigures().value == before, "a quest's reward never counts")
+  -- a clam opened from the bags (or a drop disenchanted): it became what was in it
+  local clam = { id = 91002, name = "Odd Clam", level = 1, sell = 60, count = 2 }
+  MOCK.bagItems[3] = clam
+  loot(0)
+  check(GF.runFigures().value == before + 120, "two clams looted")
+  MOCK.event("LOOT_OPENED")
+  clam.count = 1
+  MOCK.bagItems[4] = { id = 91003, name = "Clam Meat", level = 1, sell = 25, count = 1 }
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.event("LOOT_CLOSED")
+  MOCK.advance(1.1)
+  check(GF.runFigures().value == before + 85, "an opened clam counts as its meat, not both (" .. GF.runFigures().value - before .. ")")
+  -- somebody's auction price for a grey doesn't make it gold
+  LevelingCodexDB.auction.realms.Mockrealm.items[91001] = { name = "Chipped Tusk", low = 9990000, med = 9990000, n = 1, at = 1700000000, days = { [day] = { low = 9990000, med = 9990000 } } }
+  MOCK.ns.auction.version = (MOCK.ns.auction.version or 0) + 1
+  check(GF.runFigures().value == before + 85, "a grey is worth what a vendor pays, whatever it is listed for")
+  LevelingCodexDB.auction.realms.Mockrealm.items[91001] = nil
+  before = before + 85
+  -- a loot window the game never closed doesn't make a vendor's gold loot
+  MOCK.event("LOOT_OPENED")
+  MOCK.event("MERCHANT_SHOW")
+  MOCK.setMoney(MOCK.money + 4000)
+  MOCK.advance(1.1)
+  check(GF.runFigures().value == before, "a vendor's gold isn't loot after a corpse left open")
+  MOCK.event("MERCHANT_CLOSED")
+  MOCK.advance(5)
+  -- loot on the way out: kept when you come back soon, gone with the time when you don't
+  walkTo(1453, 50, 50)
+  MOCK.advance(20)
+  loot(3, 90)
+  walkTo(9001, 50, 50)
+  MOCK.advance(5)
+  before = before + 3 * each + 90
+  check(GF.runFigures().value == before, "a short step outside keeps its loot")
+  walkTo(1453, 50, 50)
+  MOCK.advance(20)
+  loot(7, 800)
+  check(GF.runFigures().value == before + 7 * each + 800, "still counted while you may come back")
+  MOCK.advance(GF.AWAY_GRACE)
+  check(GF.runFigures().value == before, "away too long: neither the time nor its loot counts (" .. GF.runFigures().value - before .. ")")
+  walkTo(9001, 50, 50)
+  MOCK.advance(5)
+  check(GF.runFigures().value == before, "and it stays out")
   -- a vendor: selling the drops and stock from before the run changes nothing, a repair costs
   MOCK.openMerchant({ items = {}, canRepair = true, repairCost = 300 })
   bags(20)
@@ -24486,7 +24614,7 @@ function S.farmRuns()
   -- a trade window left without its event doesn't stop the next kill from counting
   MOCK.event("BANKFRAME_OPENED")
   loot(5)
-  check(GF.runFigures().items[1].n == 15, "a corpse's loot counts whatever window the game forgot to close")
+  check(GF.runFigures().items[1].n == 18, "a corpse's loot counts whatever window the game forgot to close")
   -- dead on the farm: the walk back is part of it
   local secs = GF.runFigures().seconds
   MOCK.ghost = true

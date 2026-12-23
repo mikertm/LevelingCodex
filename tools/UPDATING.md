@@ -40,7 +40,8 @@ Drops the quest database doesn't know (the December 2026 raids, Tier 1, Forever'
 drops) are the tables in `tools/newloot.py`; `make` writes `tools/reference/loot-new.json`, which `build`
 and `resolve` add. When a raid opens, take it out of `CLOSED_RAIDS` in `tools/lootdata.py` and run
 `python tools/lootdata.py resolve`: until then its gear is never suggested. `clientstats --cache DIR` fills
-stats a tooltip reading lost from the client's ItemSparse table.
+stats a tooltip reading lost from the client's ItemSparse table. World bosses are `CLOSED_BOSSES` there. PvP vendors, prices
+and battleground quartermasters are the tables in `tools/pvploot.py`: new PvP gear needs its price there, then `resolve`.
 
 `fetch` is the explicit network command. `build` requires cached inputs; audit/check/coverage
 read committed references offline. Commit `LootData.lua`, `tools/reference/loot.json`,

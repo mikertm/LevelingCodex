@@ -13,6 +13,11 @@
       "stats": {
         "blockValue": 9
       }
+    },
+    "17064": {
+      "stats": {
+        "mp5": 8
+      }
     }
   },
   "sources": {
@@ -220,6 +225,16 @@
       "total": 34,
       "vs": 24,
       "kind": "Beasts"
+    },
+    "18204": {
+      "total": 31,
+      "vs": 15,
+      "kind": "Humanoids"
+    },
+    "18205": {
+      "total": 49,
+      "vs": 27,
+      "kind": "Humanoids"
     }
   }
 }
