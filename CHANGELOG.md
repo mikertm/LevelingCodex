@@ -1,5 +1,23 @@
 # Leveling Codex
 
+## v0.38.31
+
+**Quest Codex**
+
+- Navigation and flight paths were checked with thousands of simulated trips for both factions, and these were fixed:
+    - A flight path you just learned is used right away from flight masters you already visited, without opening their map again.
+    - Trips across the sea take the quickest ship or zeppelin and fly you to its dock when that's faster. If the dock is a zone away, the arrow follows the road there.
+    - The arrow offers a zeppelin along your own continent (Grom'gol to the Undercity) when it beats riding and flying.
+    - On the pier or the zeppelin tower the arrow keeps naming what you're waiting for.
+    - Auto-fly recognises the flight to a ship's dock when you talk to the flight master, and flies toward a side trip (a trainer, a farm) while the arrow leads to one.
+    - A flight path you haven't learned yet no longer counts as done when you walk into town. The step waits until you've talked to its flight master.
+    - Nearest flight master always points at the flight master, even when a Hearthstone or a ship would be quicker for your step.
+    - The druids' own flight masters in Nighthaven are only offered to druids.
+    - Tarren Mill and the hills above Southshore no longer send you back south to the crossroads on the way to Alterac.
+    - After you pass a gate or a pass, the arrow no longer tells you to turn round for a flight.
+    - Alliance gets the roads back out of Un'Goro, Silithus, Winterspring, Moonglade, the Blasted Lands, Tanaris, Alterac and the Eastern Plaguelands.
+    - The road from Tanaris to Un'Goro has the right directions.
+
 ## v0.38.30
 
 - **Restart the game after this update.** New art and fonts only load when the game starts, not with /reload.

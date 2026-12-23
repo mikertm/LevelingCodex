@@ -105,7 +105,7 @@ do
   road(M.barrens, M.needles, B.at(nil, 44.4, 91.5, M.barrens), "Follow the Barrens road south through the Great Lift")
   road(M.barrens, M.dustwallow, B.at(nil, 56.4, 63.6, M.barrens), "Take the east road out of the Barrens into Dustwallow")
   road(M.needles, M.tanaris, on.needles(nil, 75.5, 96.9), "Follow the Shimmering Flats road south into Tanaris")
-  road(M.tanaris, M.ungoro, on.tanaris(nil, 27.8, 56.9), "Go west through the Lost Rigger Cove ridge path into Un'Goro")
+  road(M.tanaris, M.ungoro, on.tanaris(nil, 27.8, 56.9), "Go west through the ridge path into Un'Goro")
   road(M.ungoro, M.silithus, on.ungoro(nil, 29.5, 22.3), "Take the northwest ramp out of Un'Goro into Silithus")
   road(M.stonetalon, M.desolace, on.stonetalon(nil, 29.2, 90.5), "Take the south road out of Stonetalon into Desolace")
   road(M.desolace, M.feralas, on.desolace(nil, 43.9, 95.6), "Follow the road south out of Desolace into Feralas")
@@ -115,6 +115,21 @@ do
   road(M.felwood, M.winterspring, on.felwood(nil, 64.6, 8.2), "Go through Timbermaw Hold to Winterspring")
   road(M.hillsbrad, M.wpl, on.hillsbrad(nil, 54.6, 40.9), "Climb through Alterac to the Western Plaguelands")
   road(M.wpl, M.epl, on.wpl(nil, 69.4, 49.6), "Take the east road into the Eastern Plaguelands")
+  -- (Tarren Mill and Durnhold lie north of these crossroads: from there Alterac is straight ahead)
+  route.roadTo[M.alterac][M.hillsbrad].across, route.roadTo[M.wpl][M.hillsbrad].across = true, true
+  -- The ways back.
+  road(M.epl, M.wpl, on.epl(nil, 5.2, 36.0), "Ride west along the road into the Western Plaguelands")
+  road(M.alterac, M.hillsbrad, on.hillsbrad(nil, 54.6, 40.9), "Ride south out of the Alterac hills into Hillsbrad")
+  route.roadTo[M.hillsbrad][M.alterac].across = true
+  road(M.blasted, M.swamp, on.blasted(nil, 52.7, 3.1), "Ride north along the road into the Swamp of Sorrows")
+  road(M.tanaris, M.needles, on.tanaris(nil, 51.3, 20.3), "Ride north out of Gadgetzan into the Shimmering Flats")
+  road(M.ungoro, M.tanaris, on.ungoro(nil, 71.6, 76.0), "Leave Un'Goro by the south-east path into Tanaris")
+  road(M.silithus, M.ungoro, on.silithus(nil, 88.9, 24.0), "Take the ramp east of Valor's Rest down into Un'Goro Crater")
+  road(M.winterspring, M.felwood, on.winterspring(nil, 27.8, 34.6), "Go back through Timbermaw Hold into Felwood")
+  road(M.winterspring, M.moonglade, on.winterspring(nil, 27.8, 34.6), "Go into Timbermaw Hold and take the Moonglade tunnel")
+  road(M.felwood, M.moonglade, on.felwood(nil, 64.6, 8.2), "Go through Timbermaw Hold and take the Moonglade tunnel")
+  road(M.moonglade, M.felwood, on.moonglade(nil, 35.8, 71.9), "Take the tunnel back through Timbermaw Hold into Felwood")
+  road(M.moonglade, M.winterspring, on.moonglade(nil, 35.8, 71.9), "Take the tunnel back through Timbermaw Hold into Winterspring")
 end
 
 local at, q, quest = B.at, B.q, B.quest
