@@ -64,3 +64,17 @@ Every page drawn again and ranked. What was weakest, and what it became:
 - The bare Deals page, the unreadable "You" on the journal's maps, uneven page margins.
 
 Cost: 2 MB of textures.
+
+## Third round (2026-12-23): the Journey first
+
+- Fifteen more engravings: `media/lands.tga` (forest, snow, gloom, plains, desert, jungle, swamp, city) and
+  `media/scenes.tga` (coast, fire, blight, armory, trophies, desk, tavern). A land's climate picks its
+  engraving (`J.landPlate`): it opens every chapter, sits on the cover and on the Map's land card, and in
+  the corner of the current step's sheet on the Quests tab. Each Journey page closes with its own scenes.
+- Square icons on paper: round `token` rims in brass, `tokenTint` for an item's quality or a fall.
+- Flat bars on paper: a groove pressed into the sheet with a lit fill (`X.meter`).
+- The road to 60, the bond ladder, the Story filters, the level charts and the fellowship banner
+  (`cloth` tinted by its colours, `clothTrim` over it) redrawn.
+- This Level's talent sheet has an armory in its empty corner; Loot's mismatched backdrop is gone.
+
+Cost: 8 MB of textures (two sheets of 4 MB, loaded when a page first shows one). No per-frame work.

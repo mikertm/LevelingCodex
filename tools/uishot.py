@@ -699,7 +699,7 @@ for l = 1, 24 do
   if l > 1 then put("level", 1, J.levelLine and J.levelLine(l, MOCK.mapInfo[m].name) or ("Reached level " .. l .. "."), "Level " .. l) end
   for i = 1, 3 + l % 3 do local t = texts.quest; put("quest", 2 + i, t[(l + i) % #t + 1], "Quest: The Night Watch", { q = 56 + i }) end
   for _, k in ipairs({ "boss", "rare", "death", "close", "pal", "camp", "flight", "dungeon" }) do
-    if rnd(l * 31 + #k * 7) > 0.62 then put(k, 9, texts[k][1], nil, (k == "boss" and { who = "Edwin VanCleef" }) or (k == "pal" and { who = "Annika" }) or nil) end
+    if rnd(l * 31 + #k * 7) > 0.62 then put(k, 9, texts[k][1], nil, (k == "boss" and { who = "Edwin VanCleef" }) or (k == "pal" and { who = "Annika" }) or (k == "death" and { who = "Stitches" }) or nil) end
   end
   local runs = j.trail[m] or {}; j.trail[m] = runs
   local x, y, p = 15 + 60 * rnd(l), 20 + 55 * rnd(l + 9), {}
@@ -718,6 +718,28 @@ for name, p in pairs(j.pals) do
   j.fellows[name] = { met = p.first, myLevel = 14, theirLevel = 13, metZone = "Westfall", metAt = 1436, last = now - 3600, lastZone = "Duskwood", lastLevel = p.level,
     zones = { Westfall = p.seconds / 2, Duskwood = p.seconds / 3 }, quests = 18, kills = 240, bosses = 5, dungeons = 2, runs = 2, wipes = 1, deaths = 3, levels = 4, rares = 1, close = 2, bgs = 0 }
 end
+-- worn gear, firsts, foes that won, a fellowship and the levels' snapshots, so no page is bare
+j.gear, j.retired = {}, {}
+for slot, it in pairs({ [1] = { "Cap of the Watch", 2, 22 }, [5] = { "Defias Leather Vest", 3, 23 }, [7] = { "Leggings of the Fang", 3, 23 },
+    [8] = { "Boots of the Road", 2, 20 }, [10] = { "Miner's Gloves", 1, 17 }, [15] = { "Cloak of Raven Hill", 2, 24 }, [16] = { "Cruel Barb", 3, 24 } }) do
+  j.gear[slot] = { name = it[1], q = it[2], il = it[3], t = now - (24 - slot) * 40000, l = 24 - slot % 6, src = { k = "boss", w = "Edwin VanCleef" }, k0 = 400 }
+end
+j.retired[1] = { slot = 16, name = "Militia Shortsword", q = 1, il = 9, t = now - 18 * 86400, l = 5, off = now - 9 * 86400, offL = 14, by = "Cruel Barb", kills = 611 }
+j.firsts = { bag = { t = now - 20 * 86400, l = 2, n = "Kobold Mining Bag", iq = 1 }, green = { t = now - 15 * 86400, l = 9, n = "Cap of the Watch", iq = 2 },
+  blue = { t = now - 6 * 86400, l = 18, n = "Cruel Barb", iq = 3 } }
+j.fellowships = { ["Annika,Borin"] = { n = 3, secs = 14800, t = now - 11 * 86400, formed = now - 11 * 86400, last = now - 7200, quests = 31, bosses = 6, runs = 3, wipes = 1, deaths = 4,
+  zones = { Westfall = 8200, Duskwood = 6100 }, fz = "Westfall", fl = 14, name = "The Raven Hill Lanterns" } }
+j.snaps, j.snapFirst = {}, { t = now - 21 * 86400, l = 1, g = 0, il = 2, k = 0, q = 0, d = 0, yd = 0, lands = 1 }
+for l = 2, 24 do j.snaps[l] = { t = now - (24 - l) * 80000, l = l, g = 40 * l * l, il = 2 + l * 0.9, k = 80 * l, q = 5 * l, d = math.floor(l / 4), yd = 4000 * l, lands = 1 + math.floor(l / 7) } end
+local function goal(text, have, need) return { text = have .. "/" .. need .. " " .. text, numFulfilled = have, numRequired = need, finished = have >= need } end
+MOCK.questLog = {
+  { questID = 57, title = "The Night Watch", level = 24, objectives = { goal("Skeletal Warrior slain", 9, 15), goal("Skeletal Mage slain", 6, 6) } },
+  { questID = 101, title = "The Totem of Infliction", level = 25, objectives = { goal("Ghoul Fang", 4, 10), goal("Skeleton Finger", 10, 10), goal("Vial of Spider Venom", 1, 5) } },
+  { questID = 163, title = "Raven Hill", level = 20, isComplete = true, objectives = {} },
+  { questID = 93, title = "Dusky Crab Cakes", level = 20, objectives = { goal("Gooey Spider Leg", 2, 6) } },
+}
+MOCK.event("QUEST_LOG_UPDATE")
+MOCK.advance(1)
 local st = LevelingCodexCharDB.stats
 if st and st.levels then
   for l = 1, 24 do
@@ -786,6 +808,8 @@ PAGES = {  # name -> the Lua that opens it; every page of the window
     "quests": 'SHOT.tab("quests")', "quest-step": 'SHOT.tab("quests") SHOT.click("Step")',
     "quest-log": 'SHOT.tab("quests") SHOT.click("Quest log")', "quest-guides": 'SHOT.tab("quests") SHOT.click("Guides")',
     "journey": 'SHOT.tab("journey") SHOT.click("Overview")', "journey-story": 'SHOT.tab("journey") SHOT.click("Story")',
+    "journey-contents": 'SHOT.tab("journey") SHOT.click("Story") SHOT.click("Contents")',
+    "journey-early": 'SHOT.tab("journey") SHOT.click("Story") MOCK.ns.journey.openChapter(12) MOCK.advance(1)',
     "journey-map": 'SHOT.tab("journey") SHOT.click("Map")', "journey-log": 'SHOT.tab("journey") SHOT.click("Quest Log")',
     "journey-trophies": 'SHOT.tab("journey") SHOT.click("Trophies")', "journey-companions": 'SHOT.tab("journey") SHOT.click("Companions")',
     "journey-arms": 'SHOT.tab("journey") SHOT.click("Arms")', "journey-then": 'SHOT.tab("journey") SHOT.click("Then and Now")',

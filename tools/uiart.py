@@ -703,6 +703,83 @@ def ring(t):
     return L.image(), 0, 8.0
 
 
+def token(tinted):
+    """A thin round rim for the journal's small icons: it covers the corners of a square icon 25.8 across.
+    Brass, or silver to be tinted (an item's quality, a fall)."""
+    def draw(t):
+        s = 40
+        L = Layer(s, s)
+        x, y = L.x, L.y
+        r = np.hypot(x - 20, y - 20)
+        L.shadow(lambda a, b: circle(a, b, 20, 20, 18.2), 1.8, 0.55, 0.7)
+        band = np.maximum(r - 18.6, 13.9 - r)
+        if tinted:
+            h = 2.2 * np.sqrt(np.clip(1 - (1 - np.clip(-band / 2.3, 0, 1)) ** 2, 0, 1)) + 0.10 * noise(s, s, 6, 171)
+            diff, spec = lit(h)
+            v = np.clip(0.34 + 0.62 * diff, 0, 1) + 0.5 * spec ** 26
+            L.put(np.dstack([v, v, v]), cover(band))
+        else:
+            L.brass(band, 2.3, 0.10, 171)
+        L.put((0, 0, 0), 0.55 * cover(np.abs(r - 18.5) - 0.35))
+        L.a *= 1 - cover(r - 13.7)
+        L.put((0.05, 0.03, 0.01), 0.96 * cover(r - 14.2) * smooth(11.6, 13.1, r))
+        return L.image(), 0, 0
+    return draw
+
+
+def cloth_shape(a, b):
+    """The hanging cloth of a banner, 96 across, cut to three points at the foot."""
+    foot = 92 + 13 * np.abs(np.sin((a - 18) / 96 * 3 * math.pi)) ** 0.8
+    return np.maximum(box(a, b, 18, 9, 114, 130), (b - foot) * 0.8)
+
+
+def cloth(t):
+    """A fellowship's banner: woven cloth in soft folds; grey, tinted in the band's colour."""
+    w, h = 132, 116
+    L = Layer(w, h)
+    x, y = L.x, L.y
+    L.shadow(cloth_shape, 3.0, 0.5, 1.6)
+    d = cloth_shape(x, y)
+    # the folds hang from the rod and open toward the foot
+    drop = np.clip((y - 9) / 90, 0, 1)
+    u = (x - 66) * (1 - 0.07 * drop)
+    fold = 1.5 * np.sin(u / 7.6 + 0.6) + 0.8 * np.sin(u / 3.9 + 2.1 + 0.5 * drop)
+    height = fold * (0.45 + 0.55 * drop) + 0.05 * noise(w, h, 1.2, 311, 2)
+    diff, spec = lit(height)
+    weave = 0.025 * (np.sin(x * 2 * math.pi / 1.5) * np.sin(y * 2 * math.pi / 1.5))
+    v = 0.30 + 0.72 * diff + weave + 0.05 * noise(w, h, 22, 312) + 0.10 * spec ** 10
+    v *= 1 - 0.38 * (1 - smooth(9, 17, y)) - 0.10 * drop
+    v = np.clip(v, 0, 1)
+    L.put(np.dstack([v, v, v]), cover(d))
+    L.put((0, 0, 0), 0.45 * cover(np.abs(d + 0.4) - 0.5))
+    return L.image(), 0, 0
+
+
+def clothtrim(t):
+    """What goes over the banner's cloth: the brass rod and its finials, the gold thread, the tassels."""
+    w, h = 132, 116
+    L = Layer(w, h)
+    x, y = L.x, L.y
+    d = cloth_shape(x, y)
+    under = cover(d)
+    thread = 0.80 + 0.20 * np.sin((x + y) * 2 * math.pi / 1.7)
+    gold = np.dstack([0.93 * thread, 0.72 * thread, 0.33 * thread])
+    L.put(gold, 0.95 * cover(np.abs(d + 4.2) - 0.75) * smooth(12, 15, y) * under)
+    L.put(gold, 0.55 * cover(np.abs(d + 7.0) - 0.28) * smooth(14, 17, y) * under)
+    for i in range(3):
+        cx = 18 + 16 + 32 * i
+        L.brass(circle(x, y, cx, 105.4, 2.0), 1.6, 0.1, 320 + i)
+        tail = np.maximum(np.abs(x - cx) - 1.3 - 0.09 * (y - 107), np.maximum(107 - y, y - 114))
+        L.put(gold * (0.75 + 0.25 * np.sin(x * 5))[..., None], cover(tail))
+    rod = lambda a, b: box(a, b, 8, 4.6, 124, 10.2, 2.8)
+    L.shadow(rod, 2.0, 0.6, 1.4)
+    L.brass(rod(x, y), 2.8, 0.12, 330)
+    for cx, side in ((8, -1), (124, 1)):
+        knob = np.minimum(circle(x, y, cx, 7.4, 4.6), circle(x, y, cx + side * 5.2, 7.4, 2.0))
+        L.brass(knob, 3.4, 0.10, 332)
+    return L.image(), 0, 0
+
+
 def waxring(t):
     """The wax seal poured round an icon: the same run edge, open in the middle; grey, tinted."""
     s = 60
@@ -859,7 +936,7 @@ PIECES = [
     ("gold", lambda t: button(t, "brass")), ("goldOver", lambda t: button(t, "brass", "over")), ("goldDown", lambda t: button(t, "brass", "down")),
     ("slip", lambda t: button(t, "slip")), ("quiet", lambda t: button(t, "quiet")), ("quietOver", lambda t: button(t, "quiet", "over")),
     ("tabOn", lambda t: tab(t, True)), ("tabOff", lambda t: tab(t, False)), ("ribbon", ribbon), ("pill", pill),
-    ("track", track), ("fill", fill), ("icon", iconframe), ("corner", corner), ("wax", wax), ("ring", ring), ("waxring", waxring), ("mark", mark), ("gem", gem),
+    ("track", track), ("fill", fill), ("icon", iconframe), ("corner", corner), ("wax", wax), ("ring", ring), ("waxring", waxring), ("token", token(False)), ("tokenTint", token(True)), ("cloth", cloth), ("clothTrim", clothtrim), ("mark", mark), ("gem", gem),
     ("disc", disc), ("close", stud_glyph("close")), ("prev", stud_glyph("prev")), ("next", stud_glyph("next")),
     ("plus", stud_glyph("plus")), ("minus", stud_glyph("minus")), ("checkOff", checkbox(False)), ("checkOn", checkbox(True)),
     ("tickOff", checkbox(False, True)), ("tickOn", checkbox(True, True)),

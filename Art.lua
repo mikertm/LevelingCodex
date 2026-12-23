@@ -44,9 +44,17 @@ A.FILES = {
   hide        = "Interface\\AddOns\\LevelingCodex\\media\\hide.tga",
   vellum      = "Interface\\AddOns\\LevelingCodex\\media\\vellum.tga",
   plates      = "Interface\\AddOns\\LevelingCodex\\media\\plates.tga",
+  lands       = "Interface\\AddOns\\LevelingCodex\\media\\lands.tga",
+  scenes      = "Interface\\AddOns\\LevelingCodex\\media\\scenes.tga",
 }
--- The engraved scenes of media/plates.tga (tools/uiplates.py): two across, two down.
-A.PLATES = { road = { 0, 0 }, camp = { 1, 0 }, signpost = { 0, 1 }, company = { 1, 1 } }
+-- The engraved scenes (tools/uiplates.py): { file, column, row, rows in the file }, two across.
+A.PLATES = {
+  road = { "plates", 0, 0, 2 }, camp = { "plates", 1, 0, 2 }, signpost = { "plates", 0, 1, 2 }, company = { "plates", 1, 1, 2 },
+  forest = { "lands", 0, 0, 4 }, snow = { "lands", 1, 0, 4 }, gloom = { "lands", 0, 1, 4 }, plains = { "lands", 1, 1, 4 },
+  desert = { "lands", 0, 2, 4 }, jungle = { "lands", 1, 2, 4 }, swamp = { "lands", 0, 3, 4 }, city = { "lands", 1, 3, 4 },
+  coast = { "scenes", 0, 0, 4 }, fire = { "scenes", 1, 0, 4 }, blight = { "scenes", 0, 1, 4 }, armory = { "scenes", 1, 1, 4 },
+  trophies = { "scenes", 0, 2, 4 }, desk = { "scenes", 1, 2, 4 }, tavern = { "scenes", 0, 3, 4 },
+}
 A.FONTS = {
   head  = "Interface\\AddOns\\LevelingCodex\\media\\codex-head.ttf",
   title = "Interface\\AddOns\\LevelingCodex\\media\\codex-title.ttf",
@@ -1275,13 +1283,15 @@ do
   end
   A.piece = piece
 
-  -- An engraved scene in ink (or gold on leather), `w` wide and half as tall. nil without the art.
-  local function plate(U, name, x, y, w, color, layer, sub)
+  -- An engraved scene in ink (or gold on leather), `w` wide and half as tall; top and bottom (0 to 1) keep
+  -- only that band of it. nil without the art.
+  local function plate(U, name, x, y, w, color, layer, sub, top, bottom)
     local at = A.PLATES[name]
-    if not at or not A.kit() or not A.hasFile(A.FILES.plates) then return nil end
-    local t = U.rect(x, y, w, w / 2, color, layer, sub or L_SHADE + 1, "engraving")
-    if t:SetTexture(A.FILES.plates) == false then t:Hide(); return nil end
-    t:SetTexCoord(at[1] / 2, (at[1] + 1) / 2, at[2] / 2, (at[2] + 1) / 2)
+    if not at or not A.kit() or not A.hasFile(A.FILES[at[1]]) then return nil end
+    top, bottom = top or 0, bottom or 1
+    local t = U.rect(x, y, w, w / 2 * (bottom - top), color, layer, sub or L_SHADE + 1, "engraving")
+    if t:SetTexture(A.FILES[at[1]]) == false then t:Hide(); return nil end
+    t:SetTexCoord(at[2] / 2, (at[2] + 1) / 2, (at[3] + top) / at[4], (at[3] + bottom) / at[4])
     t:SetVertexColor(ns.rgba(color))
     return t
   end

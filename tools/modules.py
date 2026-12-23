@@ -47,7 +47,7 @@ NOTES = {
 }
 ASSETS = {
     None: ("journey-paper.tga", "journey-leather.tga", "journey-ornament.tga", "journey-corner.tga",
-           "kit-forever.tga", "kit-codex.tga", "hide.tga", "vellum.tga", "plates.tga", "codex-head.ttf", "codex-title.ttf"),
+           "kit-forever.tga", "kit-codex.tga", "hide.tga", "vellum.tga", "plates.tga", "lands.tga", "scenes.tga", "codex-head.ttf", "codex-title.ttf"),
     "QuestGuide": ("quest-arrow.tga",),
     "Auction": ("loot-ornament.tga",),
     "Loot": ("loot-paper.tga", "loot-stage.tga", "loot-ornament.tga", "loot-ribbon.tga"),

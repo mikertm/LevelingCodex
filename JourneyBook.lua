@@ -71,6 +71,7 @@ end
 local Book = ns.art.book
 local art, frame, ornament = Book.art, Book.frame, Book.ornament
 local L_PANEL = -2
+local GROOVE = { 0.42, 0.26, 0.12, 0.42 } -- an empty bar pressed into paper
 
 -- A colour made for dark cards (class colours, item qualities), darkened to read on paper.
 local function readable(C, c)
@@ -96,13 +97,29 @@ end
 -- ink palette, and cards drawn as panels. Returns a view like V (U, C, W) for the page code.
 local function column(V, P, ox, w)
   local U = V.U
+  local paper = not V.C.eui -- check boxes and choices on a sheet are written in ink
   local X = setmetatable({ W = w }, { __index = U })
   X.T = function(s, x, ...) return U.T(s, x + ox, ...) end
   X.rect = function(x, ...) return U.rect(x + ox, ...) end
-  X.icon = function(name, x, ...) return U.icon(name, x + ox, ...) end
+  -- icons on a sheet are round brass tokens; a caller colours the rim with f:SetTint where there is one
+  X.icon = function(name, x, y, size, ...)
+    return size >= 16 and paper and U.token(name, x + ox, y, size, ...) or U.icon(name, x + ox, y, size, ...)
+  end
+  -- a bar sunk into the page, share (0 to 1) of it filled
+  X.meter = function(x, y, mw, h, share, color)
+    share = math.max(0, math.min(1, tonumber(share) or 0))
+    if paper and ns.art.kit() then
+      local mh = math.max(7, h)
+      y = y - math.floor((mh - h) / 2)
+      U.slice(x + ox, y, mw, mh, "track", GROOVE, nil, 1)
+      if share > 0 then U.slice(x + ox, y, math.max(mh, mw * share), mh, "fill", color, nil, 2) end
+      return
+    end
+    U.rect(x + ox, y, mw, h, P.book and not V.C.eui and { 0, 0, 0, 0.12 } or { 0.05, 0.05, 0.08, 0.9 })
+    if share > 0 then U.rect(x + ox, y, math.max(2, mw * share), h, color) end
+  end
   X.btn = function(label, x, ...) return U.btn(label, x + ox, ...) end
   X.hit = function(x, ...) return U.hit(x + ox, ...) end
-  local paper = not V.C.eui -- check boxes and choices on a sheet are written in ink
   X.check = function(label, x, ...)
     U.onPaper = paper
     local cb = U.check(label, x + ox, ...)
@@ -464,6 +481,24 @@ local function drawPlate(V, map, mx, my, mw, mh, pinSize, onlyLevel, all)
   end
 end
 
+-- The engraving that suits a land: by its climate (JourneyStory.lua), the open road where it has none.
+local LAND_PLATE = { Snow = "snow", Forest = "forest", Dark = "gloom", Plains = "plains", Desert = "desert", Swamp = "swamp",
+  Jungle = "jungle", Fire = "fire", Blight = "blight", Hills = "road", Coast = "coast", City = "city" }
+local function landPlate(name)
+  local climate = J.story and J.story.CLIMATE and name and J.story.CLIMATE[name]
+  return climate and LAND_PLATE[climate] or "road"
+end
+J.landPlate = landPlate
+
+-- That engraving in ink across the middle of a sheet w wide; returns the height it takes (0 without the art).
+local function vignette(U, C, name, y, w, wide)
+  if not C.book then return 0 end
+  local pw = math.min(w, wide)
+  local ink = C.ink
+  if not Book.plate(U, landPlate(name), math.floor((w - pw) / 2), y, pw, { ink[1], ink[2], ink[3], 0.72 }) then return 0 end
+  return math.floor(pw / 2)
+end
+
 -- The map's key: the level bands, then a switch per layer (four to a row; a click shows or hides it,
 -- "Layer <label>"); counts = moments of each layer on this map. Returns the height.
 local function legend(V, x, y, w, counts, per)
@@ -551,6 +586,13 @@ local function initialed(U, C, text, x, y, w, kind, color)
   local cw = math.max(14, math.min(30, tonumber(fs and fs.GetStringWidth and fs:GetStringWidth()) or 18))
   local h = U.T(rest, x + cw + 3, y + 1, w - cw - 3, kind or "body", color or C.ink)
   return math.max(ch - 2, h + 1)
+end
+
+-- A moment's icon at (x, y); a fall's token wears a blood-red rim.
+local function momentIcon(U, e, x, y, size)
+  local f = U.icon((J.momentIcon and J.momentIcon(e)) or ICON[e.k] or ICON.quest, x, y, size, e.s, e.d)
+  if e.k == "death" and f.SetTint then f:SetTint({ 0.85, 0.2, 0.14, 1 }) end
+  return f
 end
 
 -- One chapter at (x, y), w wide, showing up to limit moments; nil when the filter leaves it empty.
@@ -649,7 +691,7 @@ local function drawChapter(V, l, events, x, y, w, limit, compact)
     drawn = drawn + 1
     spineTop = spineTop or (y + 10)
     spineEnd = y + 10
-    U.icon((J.momentIcon and J.momentIcon(e)) or ICON[e.k] or ICON.quest, ix, y, 22, e.s, e.d)
+    momentIcon(U, e, ix, y, 22)
     local th = U.T(e.s, ix + 30, y + 3, textW, compact and "small" or "body", e.k == "death" and DEATH_INK or C.ink)
     local day = dayOf(j, e.t)
     if not compact and day ~= lastDay then U.T("day " .. day, x + w - 66, y + 4, 52, "small", C.inkSoft, "RIGHT") end
@@ -665,7 +707,7 @@ local function drawChapter(V, l, events, x, y, w, limit, compact)
     y = y + rowH + (compact and 2 or 6)
   end
   if spineTop and spineEnd > spineTop then
-    U.rect(ix + 10, spineTop, 2, spineEnd - spineTop, { band[1], band[2], band[3], 0.5 }, "border", 3)
+    U.rect(ix + 10, spineTop, 2, spineEnd - spineTop, { band[1], band[2], band[3], 0.5 }, "border", 0)
   end
   if #list > drawn and not compact then
     y = y + U.T("... and " .. plural(#list - drawn, "more moment") .. " in this chapter (Read the whole story).", ix + 30, y,
@@ -699,12 +741,10 @@ local function palRow(V, p, most, x, y, w, compact)
   if token then U.icon("classicon_" .. token:lower(), x, y, 22, cls, nil) end
   local secs = tonumber(p.rec.seconds) or 0
   local together = secs < 60 and "just met" or (duration(secs) .. " together")
-  local track = C.book and { 0, 0, 0, 0.12 } or { 0.05, 0.05, 0.08, 0.9 }
   U.T(shown, x + 30, y + 1, w - 150, "body", nameColor)
   U.T(together, x + 30, y + 1, w - 30, "small", C.light, "RIGHT")
   if compact then
-    U.rect(x + 30, y + 18, w - 30, 4, track)
-    U.rect(x + 30, y + 18, math.max(2, (w - 30) * secs / most), 4, barColor)
+    U.meter(x + 30, y + 18, w - 30, 4, secs / most, barColor)
     if J.companions then
       U.hit(x, y - 2, w, 28, shown, "Click to open their page.", function()
         J.companions.select(p.name)
@@ -714,8 +754,7 @@ local function palRow(V, p, most, x, y, w, compact)
     return 30
   end
   U.T(cls .. (p.rec.level and ("  -  met at level " .. p.rec.level) or ""), x + 30, y + 17, w - 30, "small", C.dim)
-  U.rect(x + 30, y + 33, w - 30, 4, track)
-  U.rect(x + 30, y + 33, math.max(2, (w - 30) * secs / most), 4, barColor)
+  U.meter(x + 30, y + 33, w - 30, 4, secs / most, barColor)
   return 44
 end
 
@@ -738,7 +777,6 @@ local function cover(V)
   local own = ns.art.kit()
   if own then
     U.slice(2, 2, W - 4, 108, "card", nil, nil, -5)
-    Book.piece(U, "compass", W / 2 - 44, 12, 88, 88, { gold[1], gold[2], gold[3], 0.13 }, nil, -4)
     U.slice(22, 20, 72, 72, "icon", nil, "border", 6, 1.3)
   else
     frame(U, 6, 6, W - 12, 100, tool, -6)
@@ -748,7 +786,11 @@ local function cover(V)
   end
   U.playerPortrait(own and 22 or 24, own and 20 or 22, own and 72 or 68, select(2, try(UnitClass, "player")) or "WARRIOR", true)
   U.T("THE JOURNEY OF", 112, 20, 420, "label", gold)
-  U.T(V.name:upper(), 112, 34, 420, "title", C.titleInk or C.light)
+  local _, nameFS = U.T(V.name:upper(), 112, 34, 420, "title", C.titleInk or C.light)
+  -- the land you stand in, tooled in gold on the leather, where the name leaves it room
+  local scene = own and V.curName and (tonumber(nameFS and nameFS.GetStringWidth and nameFS:GetStringWidth()) or 0) <= 300
+    and Book.plate(U, landPlate(V.curName), 420, 8, 192, { gold[1], gold[2], gold[3], 0.62 }, nil, -4)
+  local lx, lw = scene and 612 or 548, scene and 150 or 210
   local rule = U.rect(112, 66, 300, 1, { 1, 1, 1, 1 }, "border", 3, "fade")
   ns.fade(rule, "HORIZONTAL", gold[1], gold[2], gold[3], 0.7, 0)
   local ep = J.voice and J.voice.epithet(j)
@@ -759,13 +801,16 @@ local function cover(V)
     if fs and fs.SetWordWrap then fs:SetWordWrap(false) end
   end
   U.T((ep and "-  " or "") .. (V.race ~= "" and (V.race .. " ") or "") .. V.className .. ", level " .. lvl
-    .. (V.curName and ("  -  now in " .. V.curName) or ""), ex, 72, 532 - ex, "small", C.light)
-  U.T("Day " .. dayOf(j, now()) .. ", " .. plural(#j.events, "moment") .. " written", 112, 86, 420, "small", C.dim)
+    .. (V.curName and not scene and ("  -  now in " .. V.curName) or ""), ex, 72, (scene and 426 or 532) - ex, "small", C.light)
+  U.T("Day " .. dayOf(j, now()) .. ", " .. plural(#j.events, "moment") .. " written", 112, 86, scene and 300 or 420, "small", C.dim)
   -- a line about the land you stand in, like a book's epigraph
   local tale = V.curName and lore(V.curName)
   if tale then
-    U.T(V.curName:upper(), 548, 24, 210, "label", gold, "CENTER")
-    U.T(tale, 548, 40, 210, "small", C.dim, "CENTER")
+    local ty = scene and 30 or 24
+    local lh = U.T(V.curName:upper(), lx, ty, lw, "label", gold, "CENTER")
+    U.T(tale, lx, ty + lh + 3, lw, "small", C.dim, "CENTER")
+  elseif scene then
+    U.T(V.curName:upper(), lx, 48, lw, "label", gold, "CENTER")
   end
   -- the chapter you're in, set large on the right like a book's running head
   U.rect(W - 128, 20, 1, 72, { gold[1], gold[2], gold[3], 0.35 }, "border", 3)
@@ -867,28 +912,57 @@ end
 -- The road from 1 to 60: one notch per level, coloured by band, a star over your level.
 local function road(V, y)
   local U, C, W, lvl = V.U, V.C, V.W, V.lvl
-  local roadH = 66
+  local kit = C.book and ns.art.kit()
+  local roadH = kit and 76 or 66
   U.box(0, y, W, roadH, C.panel, C.edge)
   cardTitle(V, "THE ROAD TO 60", 0, y - 2, W,
     lvl >= 60 and "the summit reached" or ("level " .. lvl .. ", " .. (60 - lvl) .. " to go"))
-  local rx, rw = 14, W - 28
+  local rx, rw = kit and 20 or 14, W - (kit and 40 or 28)
   local notch = rw / 60
-  local ny = y + 34
+  local ny = y + (kit and 40 or 34)
+  if kit then
+    -- one sunk road, painted in each band's colour as far as you have come, a seal at every tenth level
+    U.slice(rx - 3, ny - 2, rw + 6, 14, "track", GROOVE, nil, 1)
+    for from = 1, 60, 10 do
+      local c = J.bandColor(from)
+      local x0, done = rx + (from - 1) * notch, math.min(10, lvl - from + 1)
+      if done > 0 then
+        U.slice(x0, ny, math.max(10, done * notch), 10, "fill", { c[1], c[2], c[3], 1 }, nil, 2)
+        for l = from + 1, from + done - 1 do U.rect(rx + (l - 1) * notch, ny + 1, 1, 8, { 0, 0, 0, 0.25 }, "border", 1) end
+      end
+      if done < 10 then
+        local x1 = x0 + math.max(0, done) * notch
+        U.rect(x1, ny + 1, x0 + 10 * notch - x1, 8, { c[1], c[2], c[3], 0.26 }, nil, 3)
+      end
+    end
+    for l = 10, 60, 10 do
+      local c = J.bandColor(l)
+      Book.piece(U, "wax", rx + l * notch - 10, ny - 5, 20, 20, l <= lvl and { c[1], c[2], c[3], 1 } or { 0.62, 0.53, 0.38, 1 }, "border", 3)
+    end
+  end
   for l = 1, 60 do
     local c = J.bandColor(l)
     local nx = rx + (l - 1) * notch
     local reached = l <= lvl
     local tall = l == lvl and 4 or 0
-    U.rect(nx + 0.5, ny - tall / 2, math.max(1, notch - 1.5), 10 + tall, reached and { c[1], c[2], c[3], l == lvl and 1 or 0.85 }
-      or { c[1], c[2], c[3], 0.2 })
+    if not kit then
+      U.rect(nx + 0.5, ny - tall / 2, math.max(1, notch - 1.5), 10 + tall, reached and { c[1], c[2], c[3], l == lvl and 1 or 0.85 }
+        or { c[1], c[2], c[3], 0.2 })
+    end
     local rec = ns.stats and ns.stats.levelRecord(l)
     local tip = rec and (duration(rec.seconds) .. " on this level, " .. plural(tonumber(rec.quests) or 0, "quest")
       .. ", " .. plural(tonumber(rec.kills) or 0, "kill") .. ", " .. plural(tonumber(rec.deaths) or 0, "death"))
       or (l == lvl and "You are here." or reached and "Before the journal began." or "Still ahead.")
     U.hit(nx, ny - 6, math.max(2, notch), 22, "Level " .. l, tip, nil, "Road level " .. l)
   end
-  pinArt(U, C, PIN.level, rx + (lvl - 0.5) * notch - 8, ny - 19, 16)
-  for l = 10, 60, 10 do U.T(tostring(l), rx + (l - 0.5) * notch - 10, ny + 14, 20, "small", l <= lvl and C.light or C.dim, "CENTER") end
+  if kit then
+    -- you, on the road
+    local cls = select(2, try(UnitClass, "player")) or "WARRIOR"
+    Book.kit.round(U, "classicon_" .. cls:lower(), rx + (lvl - 0.5) * notch, ny + 5, 16, "ring")
+  else
+    pinArt(U, C, PIN.level, rx + (lvl - 0.5) * notch - 8, ny - 19, 16)
+  end
+  for l = 10, 60, 10 do U.T(tostring(l), rx + (kit and l or l - 0.5) * notch - 10, ny + (kit and 18 or 14), 20, "small", l <= lvl and C.light or C.dim, "CENTER") end
   return y + roadH + 12
 end
 
@@ -1115,6 +1189,7 @@ local function mapPage(V, y)
     top = ry
     local name = mapLabel(j, mapPick)
     ry = ry + 12
+    ry = ry + vignette(U, C, name, ry - 4, W, 260)
     ry = ry + R.U.sectionTitle(name:upper(), ry)
     local tale = lore(name)
     if tale then ry = ry + U.T(tale, 14, ry, W - 28, "body", C.inkSoft, "CENTER") + 10 end
@@ -1277,7 +1352,25 @@ local function chapterLabel(l) return "Chapter " .. roman(l) end
 -- The top of the Story: the filters, then the turning bar (Contents, back, where you are, on).
 local function storyFilters(V, y)
   local U = V.U
-  y = y + U.segments(EDGE, y, V.W - 2 * EDGE, FILTERS, filter, function(i) filter = i; U.refresh() end, FILTER_TIPS) + 6
+  if ns.art.kit() then
+    -- a line of words on the leather, the one you read by underlined in gold: the turning bar leads
+    local C, gold = V.C, V.C.gold
+    local fw = (V.W - 2 * EDGE) / #FILTERS
+    for i, label in ipairs(FILTERS) do
+      local fx, on = EDGE + (i - 1) * fw, i == filter
+      U.T(label, fx, y + 3, fw, on and "label" or "small", on and gold or C.dim, "CENTER")
+      if on then
+        local a = U.rect(fx + fw * 0.15, y + 20, fw * 0.35, 1, { 1, 1, 1, 1 }, "border", 3, "fade")
+        ns.fade(a, "HORIZONTAL", gold[1], gold[2], gold[3], 0, 0.95)
+        local b = U.rect(fx + fw * 0.5, y + 20, fw * 0.35, 1, { 1, 1, 1, 1 }, "border", 3, "fade")
+        ns.fade(b, "HORIZONTAL", gold[1], gold[2], gold[3], 0.95, 0)
+      end
+      U.hit(fx, y, fw, 24, label, FILTER_TIPS[i], function() filter = i; U.refresh() end, label)
+    end
+    y = y + 30
+  else
+    y = y + U.segments(EDGE, y, V.W - 2 * EDGE, FILTERS, filter, function(i) filter = i; U.refresh() end, FILTER_TIPS) + 6
+  end
   local list = allChapters(V.j)
   local at = storyAt(list)
   local i = at ~= CONTENTS and chapterIndex(list, at) or 0
@@ -1404,7 +1497,7 @@ local function momentRows(V, rows, x, y, w, band, first, last)
       end, "Fold " .. text)
       y = y + rowH + 6
     else
-      U.icon((J.momentIcon and J.momentIcon(e)) or ICON[e.k] or ICON.quest, ix, y, r.sub and 18 or 22, e.s, e.d)
+      momentIcon(U, e, ix, y, r.sub and 18 or 22)
       local th = U.T(e.s, ix + 30, y + 3, textW, r.sub and "small" or "body", e.k == "death" and DEATH_INK or C.ink)
       local rowH = math.max(r.sub and 20 or 24, th + 6)
       if e.d then rowH = rowH + U.T(e.d, ix + 30, y + th + 5, textW, "small", C.inkSoft) + 2 end
@@ -1418,7 +1511,7 @@ local function momentRows(V, rows, x, y, w, band, first, last)
     end
   end
   if spineTop and spineEnd > spineTop then
-    U.rect(x + 10, spineTop, 2, spineEnd - spineTop, { band[1], band[2], band[3], 0.5 }, "border", 3)
+    U.rect(x + 10, spineTop, 2, spineEnd - spineTop, { band[1], band[2], band[3], 0.5 }, "border", 0)
   end
   return y
 end
@@ -1460,7 +1553,7 @@ local function highlightCards(CV, list, y)
   y = y + U.sectionTitle("HIGHLIGHTS", y)
   for _, e in ipairs(best) do
     local top = y
-    U.icon((J.momentIcon and J.momentIcon(e)) or ICON[e.k] or ICON.quest, 10, y + 8, 32, e.s, e.d)
+    momentIcon(U, e, 10, y + 8, 32)
     local th = U.T(e.s, 52, y + 8, W - 64, "body", e.k == "death" and DEATH_INK or C.ink)
     local h = math.max(48, th + 16)
     if e.d then h = math.max(h, th + 14 + U.T(e.d, 52, y + th + 10, W - 64, "small", C.inkSoft) + 4) end
@@ -1504,7 +1597,10 @@ local function chapterSpread(V, y, l, events, leaf)
   -- left: the chapter's opening
   local ly = y
   LU.rect(0, ly, L.W, 3, { band[1], band[2], band[3], 0.85 }, "border", 3)
+  -- the land itself heads the chapter
   ly = ly + 12
+  local vh = best and vignette(LU, LC, best, ly - 4, L.W, 300) or 0
+  if vh > 0 then ly = ly + vh + 2 end
   LU.T("CHAPTER " .. roman(l), 0, ly, L.W, "title", LC.gold, "CENTER")
   ly = ly + 30
   local ctitle = J.chapterTitle and select(2, pcall(J.chapterTitle, l, events, l == lvl))
@@ -1783,6 +1879,14 @@ local function itemIcon(id, fallback)
   return fallback
 end
 
+-- An item's icon with its quality round it: the rim of the token, or a coloured square behind the icon.
+local function qualityIcon(U, file, x, y, size, color, edge, title, text)
+  local f = U.icon(file, x, y, size, title, text)
+  if f.SetTint then f:SetTint(color)
+  else U.rect(x - edge, y - edge, size + 2 * edge, size + 2 * edge, color, "border", 2) end
+  return f
+end
+
 -- A list card at (x, y), w wide: a title, then rows drawn by row(item, y) -> height; returns the y below it.
 local function listCard(V, title, right, x, y, w, items, empty, row)
   local U, C = V.U, V.C
@@ -1816,11 +1920,13 @@ local function firstsCard(V, y)
     local q = r and tonumber(r.iq) or f.q or 1
     local light = QUALITY_LIGHT[q] or QUALITY_LIGHT[1]
     local ink = QUALITY_INK[q] or QUALITY_INK[1]
-    U.rect(cx + math.floor(cw / 2) - 20, cy + 10, 40, 40, { light[1], light[2], light[3], got and 1 or 0.35 }, "border", 2)
-    local ic = U.icon(itemIcon(r and r.i, f.fk == "bag" and "INV_Misc_Bag_08" or ICON.first), cx + math.floor(cw / 2) - 18, cy + 12, 36,
-      f.label, got and (r.n .. "\nLevel " .. (r.l or "?") .. ", day " .. dayOf(j, r.t)) or (r and r.had and "You had one before the journal began.")
+    local ic = qualityIcon(U, itemIcon(r and r.i, f.fk == "bag" and "INV_Misc_Bag_08" or ICON.first), cx + math.floor(cw / 2) - 18,
+      cy + 12, 36, { light[1], light[2], light[3], got and 1 or 0.35 }, 2, f.label, got and (r.n .. "\nLevel " .. (r.l or "?") .. ", day " .. dayOf(j, r.t)) or (r and r.had and "You had one before the journal began.")
         or "Still out there.")
-    if not got then ic.tex:SetDesaturated(true); ic.tex:SetAlpha(0.55) end
+    if not got then
+      ic.tex:SetDesaturated(true)
+      if ic.SetTint then ic:SetTint({ 0.8, 0.72, 0.6, 1 }) else ic.tex:SetAlpha(0.55) end
+    end
     U.T(f.label:upper(), cx + 6, cy + 56, cw - 12, "label", C.inkSoft, "CENTER")
     if got then
       U.T(Q.plain(r.n or "?"), cx + 6, cy + 70, cw - 12, "small", ink, "CENTER")
@@ -1844,8 +1950,7 @@ local function nemesesCard(V, y)
       U.T(Q.plain(r.name), 44, ry + 1, W - 110, "body", C.light)
       U.T(plural(r.n, "fall"), 14, ry + 1, W - 28, "small", C.book and DEATH_INK or { 0.9, 0.35, 0.3 }, "RIGHT")
       local bw = W - 58
-      U.rect(44, ry + 18, bw, 3, C.book and { 0, 0, 0, 0.12 } or { 0.05, 0.05, 0.08, 0.9 })
-      U.rect(44, ry + 18, math.max(2, bw * r.n / most), 3, { 0.75, 0.2, 0.15, 1 })
+      U.meter(44, ry + 18, bw, 3, r.n / most, { 0.75, 0.2, 0.15, 1 })
       return 30
     end)
 end
@@ -1887,8 +1992,7 @@ local function upgradesCard(V, y)
     function(e, yy)
       local q = tonumber(e.iq) or 1
       local light = QUALITY_LIGHT[q] or QUALITY_LIGHT[1]
-      U.rect(13, yy - 1, 24, 24, light, "border", 2)
-      U.icon(itemIcon(e.i, ICON.upgrade), 14, yy, 22, e.s, e.d)
+      qualityIcon(U, itemIcon(e.i, ICON.upgrade), 14, yy, 22, light, 1, e.s, e.d)
       local h = U.T(e.s, 44, yy + 1, W - 58, "small", C.book and (QUALITY_INK[q] or C.light) or C.light)
       if e.d then U.T(e.d .. "  -  level " .. (e.l or "?"), 44, yy + h + 3, W - 58, "small", C.dim); h = h + 14 end
       return math.max(28, h + 8)
@@ -1935,6 +2039,10 @@ end
 ----------------------------------------------------------------------------
 -- The book
 ----------------------------------------------------------------------------
+-- the engravings closing the left and right sheet of each page
+local SCENES = { [P_OVERVIEW] = { "road", "camp" }, [P_STORY] = { "desk", "camp" }, [P_MAP] = { "road", "signpost" },
+  ["Quest Log"] = { "signpost", "road" }, [P_TROPHIES] = { "trophies", "camp" }, [P_COMPANIONS] = { "tavern", "company" },
+  Fellowships = { "company", "tavern" }, Arms = { "armory", "trophies" }, ["Then and Now"] = { "desk", "road" } }
 local FOOTER = 34 -- the page numbers under the columns
 
 local function render()
@@ -1987,11 +2095,8 @@ local function render()
   U.T("- " .. (n + 1) .. " -", rx + PAD, bottom + 8, columnWidth, "small", P.inkSoft, "CENTER")
   -- a sheet whose writing ends early closes with an engraving, as an old book's chapters do
   if ok then
-    local left, right = "road", "camp"
-    if pg.name == "Companions" or pg.name == "Fellowships" then left, right = "company", "camp"
-    elseif pg.name == "Quest Log" then left, right = "signpost", "road"
-    elseif pg.name == "Map" then left, right = "road", "signpost"
-    elseif pg.name == "Trophies" then left, right = "camp", "company" end
+    local pair = SCENES[pg.name] or SCENES[P_OVERVIEW]
+    local left, right = pair[1], pair[2]
     local inked = { ink[1], ink[2], ink[3], 0.5 }
     Book.scene(U, left, lx + PAD, ly, columnWidth, bottom, inked)
     Book.scene(U, right, rx + PAD, ry, columnWidth, bottom, inked)
@@ -2014,7 +2119,7 @@ end
 
 -- Drawing helpers for the pages other files add (JourneyQuestLog.lua, JourneyTales.lua).
 J.draw = { page = page, cardTitle = cardTitle, dayOf = dayOf, plural = plural, duration = duration, roman = roman,
-  listCard = listCard, itemIcon = itemIcon, DEATH_INK = DEATH_INK, flow = flow, initialed = initialed,
+  listCard = listCard, itemIcon = itemIcon, qualityIcon = qualityIcon, DEATH_INK = DEATH_INK, flow = flow, initialed = initialed,
   readable = readable, ornament = ornament, mapArt = mapArt }
 
 ns.addTab("journey", "Journey", render)

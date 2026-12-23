@@ -352,6 +352,37 @@ local function icon(name, x, y, size, title, text)
   return f
 end
 
+-- A round icon for the journal's pages: the icon under a thin round rim that covers its corners (a mask
+-- would lock a pooled texture's coords). SetTint(color) = a silver rim in that colour, nil = brass.
+local TOKEN_OUT, TOKEN_IN = 1.22, 0.79 -- the rim's and the icon's share of the size asked for
+local function newToken()
+  local f = CreateFrame("Button", nil, overlay)
+  f.tex = f:CreateTexture(nil, "ARTWORK")
+  f.tex:SetPoint("CENTER")
+  f.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  f.rim = f:CreateTexture(nil, "OVERLAY")
+  f.rim:SetPoint("CENTER")
+  function f:SetTint(color) A.setPiece(self.rim, color and "tokenTint" or "token", color) end
+  f:SetScript("OnEnter", showTip); f:SetScript("OnLeave", hideTip)
+  return f
+end
+local function token(name, x, y, size, title, text)
+  if not A.kit() then return nil end
+  local f = take("token", newToken)
+  f:SetSize(size, size)
+  f:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y)
+  f:EnableMouse(title ~= nil)
+  f.tex:SetSize(size * TOKEN_IN, size * TOKEN_IN)
+  f.rim:SetSize(size * TOKEN_OUT, size * TOKEN_OUT)
+  ns.setIcon(f.tex, name)
+  f.tex:SetDesaturated(false)
+  f.tex:SetAlpha(1)
+  f.tex:SetVertexColor(1, 1, 1)
+  f:SetTint(nil)
+  f.tipTitle, f.tipText, f.codexLabel = title, text, nil
+  return f
+end
+
 local function newBtn() return A.button(overlay, 100, 22) end
 local function newThemedBtn() return A.button(overlay, 100, 22, true) end
 
@@ -1024,7 +1055,7 @@ renderers.level = function(V)
       local h = T(hit.name .. "  " .. rank .. "/" .. hit.max, 80, y + 2, W - 104, "head", C.ink)
       T(hit.tree, 80, y + h + 4, W - 104, "small", C.inkSoft)
       y = y + math.max(54, h + 22)
-      y = y + T(plain(text), 18, y, W - 36, "body", C.ink) + 16
+      y = y + T(plain(text), 18, y, W - (C.eui and 36 or 220), "body", C.ink) + 16
     elseif ns.talentUnplanned(V) then
       y = y + T("Your custom path has no point for level " .. V .. " yet. Plan it on the Talents tab.", 18, y, W - 36, "body", C.ink) + 16
     end
@@ -1032,6 +1063,9 @@ renderers.level = function(V)
     T("YOUR TALENT POINT", 18, y, 300, "label", C.inkSoft)
     y = y + 20
     y = y + T("Talents start at level 10. Until then, train every new spell and rank.", 18, y, W - 36, "body", C.ink) + 16
+  end
+  if y - top >= 96 and not C.eui then -- arms on the wall, in the sheet's free corner
+    A.book.plate(ns.ui, "armory", W - 196, y - 94, 176, { C.ink[1], C.ink[2], C.ink[3], 0.4 })
   end
   box(0, top, W, y - top, C.parch, C.edge)
   y = y + 14
@@ -2299,7 +2333,7 @@ end
 local function pageChrome()
   return (frame.pageTop or 100) + PAGE_BOTTOM + 2 * SCROLL_PADDING + (listBar:IsShown() and 30 or 0)
 end
-ns.ui = { W = W, T = T, rect = rect, line = line, box = box, plate = plate, surface = surface, picture = picture, folio = folio, icon = icon, btn = btn, check = check, hit = hit,
+ns.ui = { W = W, T = T, rect = rect, line = line, box = box, plate = plate, surface = surface, picture = picture, folio = folio, icon = icon, token = token, btn = btn, check = check, hit = hit,
   canvasSize = function()
     local height = frame.fitLayoutHeight or frame:GetHeight()
     return content:GetWidth(), math.max(0, height - pageChrome())

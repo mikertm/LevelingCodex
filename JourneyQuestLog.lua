@@ -137,8 +137,7 @@ local function listRow(V, q, x, y, w, on, plevel)
   local _, fs = U.T(q.title, x + 56, y + 5, w - 120, "small", (on or q.row) and C.ink or C.inkSoft)
   if fs.SetWordWrap then fs:SetWordWrap(false) end
   local bw = w - 120
-  U.rect(x + 56, y + 21, bw, 3, { 0, 0, 0, 0.12 })
-  if share > 0 then U.rect(x + 56, y + 21, math.max(2, bw * share), 3, q.entry.ready and C.green or ink) end
+  U.meter(x + 56, y + 21, bw, 3, share, q.entry.ready and C.green or ink)
   if q.entry.ready then
     U.T("Done", x + w - 60, y + 6, 54, "small", C.green, "RIGHT")
   elseif total > 0 then
@@ -203,8 +202,7 @@ local function questPage(V, q, x, y, w)
       local h = U.T(Q.plain(o.text), x + 30, y, tw - 16, "small", fin and { 0.12, 0.45, 0.12 } or C.ink)
       y = y + h + 3
       if need and need > 1 then
-        U.rect(x + 30, y, tw - 16, 4, { 0, 0, 0, 0.15 })
-        U.rect(x + 30, y, math.max(2, (tw - 16) * share), 4, fin and { 0.15, 0.6, 0.15 } or diff[2])
+        U.meter(x + 30, y, tw - 16, 4, share, fin and { 0.15, 0.6, 0.15 } or diff[2])
         y = y + 8
       end
       y = y + 3
@@ -338,8 +336,7 @@ local function questLogPage(V, y)
     .. (max and ("  -  " .. count .. " of " .. max .. " places") or ""))
   if max and max > 0 then
     local fill = math.min(1, (tonumber(count) or 0) / max)
-    U.rect(40, y, W - 80, 4, { 0, 0, 0, 0.12 })
-    U.rect(40, y, math.max(2, (W - 80) * fill), 4, fill >= 0.9 and { 0.6, 0.15, 0.1 } or C.gold)
+    U.meter(40, y, W - 80, 4, fill, fill >= 0.9 and { 0.6, 0.15, 0.1 } or C.gold)
     y = y + 12
   end
   local facts = {}

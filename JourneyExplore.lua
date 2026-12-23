@@ -348,7 +348,7 @@ local function placesCard(V, y)
     end
     U.T(r.land, 10, y, W - 90, "small", C.ink)
     U.T(r.n == 1 and "1 place" or (r.n .. " places"), W - 90, y, 80, "small", C.inkSoft, "RIGHT")
-    U.rect(10, y + 15, math.max(2, math.floor((W - 20) * r.n / most)), 3, { C.gold[1], C.gold[2], C.gold[3], 0.6 })
+    U.meter(10, y + 15, W - 20, 3, r.n / most, { C.gold[1], C.gold[2], C.gold[3], 0.9 })
     y = y + 22
   end
   return y + 6
@@ -370,8 +370,7 @@ local function standingCard(V, y)
     local col = good and { 0.25, 0.5, 0.15, 1 } or r.tier == 4 and C.inkSoft or { 0.55, 0.12, 0.08, 1 }
     U.T(r.faction, 10, y, W - 110, "small", C.ink)
     U.T(Ex.TIERS[r.tier] or "?", W - 110, y, 100, "small", col, "RIGHT")
-    U.rect(10, y + 15, W - 20, 3, { 0, 0, 0, 0.1 })
-    U.rect(10, y + 15, math.max(2, math.floor((W - 20) * r.tier / 8)), 3, { col[1], col[2], col[3], 0.7 })
+    U.meter(10, y + 15, W - 20, 3, r.tier / 8, { col[1], col[2], col[3], 0.9 })
     y = y + 22
   end
   return y + 6

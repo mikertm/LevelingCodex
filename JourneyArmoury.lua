@@ -397,8 +397,7 @@ local function itemRow(V, x, y, w, rec, line1, line2)
   local U, C = V.U, V.C
   local q = tonumber(rec.q) or 1
   local light = QUALITY_LIGHT[q] or QUALITY_LIGHT[1]
-  U.rect(x, y, 26, 26, { light[1], light[2], light[3], 0.9 }, "border", 2)
-  U.icon(icon(rec.id), x + 1, y + 1, 24, plain(rec.name or "?"), line2)
+  J.draw.qualityIcon(U, icon(rec.id), x + 1, y + 1, 24, { light[1], light[2], light[3], 0.9 }, 1, plain(rec.name or "?"), line2)
   local h = U.T(line1, x + 34, y + 1, w - 38, "small", inkFor(C, q))
   h = h + U.T(line2, x + 34, y + h + 3, w - 38, "small", C.inkSoft or C.dim)
   return math.max(32, h + 8)

@@ -427,9 +427,7 @@ local function row(V, p, most, x, y, w, lit)
   if field(p, "rez") > 0 then bits[#bits + 1] = plural(field(p, "rez"), "rez", "rezzes") end
   if field(p, "trades") > 0 then bits[#bits + 1] = plural(field(p, "trades"), "trade") end
   U.T(table.concat(bits, "  -  "), x + 30, y + 17, w - 30 - mark, "small", C.dim)
-  local track = C.book and { 0, 0, 0, 0.12 } or { 0.05, 0.05, 0.08, 0.9 }
-  U.rect(x + 30, y + 34, w - 30, 4, track)
-  U.rect(x + 30, y + 34, math.max(2, (w - 30) * math.min(1, p.secs / most)), 4, bar)
+  U.meter(x + 30, y + 34, w - 30, 4, p.secs / most, bar)
   U.hit(x - 4, y - 3, w + 8, h - 4, Co.nameText(p.name), Co.title(p) .. "\nClick to open their page.", function()
     chosen = p.name
     U.refresh()
@@ -458,8 +456,10 @@ local function personPage(R, p, best, y)
   local title = (p == best and p.secs >= 60) and "A TRUE COMPANION" or Co.title(p):upper()
   y = y + U.sectionTitle(title, y)
   local cls, token = className(p)
-  U.icon(token and ("classicon_" .. token:lower()) or J.ICON.emote, math.floor(W / 2) - 20, y, 40, Co.nameText(p.name), cls)
-  y = y + 46
+  local face = C.book and ns.art.kit() and 58 or 40
+  if face > 40 then y = y + 4 end
+  U.icon(token and ("classicon_" .. token:lower()) or J.ICON.emote, math.floor((W - face) / 2), y, face, Co.nameText(p.name), cls)
+  y = y + face + 6
   y = y + U.T(Co.nameText(p.name), 14, y, W - 28, "head", C.ink, "CENTER") + 2
   local sub = {}
   if p == best and p.secs >= 60 then sub[#sub + 1] = Co.title(p) end

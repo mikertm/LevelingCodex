@@ -344,11 +344,20 @@ local function bars(CV, y, title, sub, values, fmt, colour)
   local h, x0, w = 70, 10, W - 20
   local bw = math.max(2, math.floor(w / #values) - 2)
   local ink = C.ink or C.light
+  local kit = C.book and ns.art.kit()
+  if kit then -- a ruled page behind the bars: a faint line at every quarter
+    for q = 0, 3 do U.rect(x0, y + math.floor(h * q / 4), w, 1, { ink[1], ink[2], ink[3], 0.12 }, "border") end
+  end
   U.rect(x0, y + h, w, 1, { ink[1], ink[2], ink[3], 0.4 }, "border")
   for i, v in ipairs(values) do
     local bh = math.max(1, math.floor(h * n0(v[2]) / top))
     local bx = x0 + (i - 1) * (bw + 2)
     U.rect(bx, y + h - bh, bw, bh, colour, "border", 2)
+    if kit and bw >= 5 then -- lit from the left, an inked edge on the right and a bright cap
+      U.rect(bx, y + h - bh, 1, bh, { 1, 1, 1, 0.28 }, "border", 3)
+      U.rect(bx + bw - 1, y + h - bh, 1, bh, { 0, 0, 0, 0.32 }, "border", 3)
+      if bh >= 3 then U.rect(bx, y + h - bh, bw, 1, { 1, 1, 1, 0.42 }, "border", 4) end
+    end
     U.hit(bx, y, bw + 2, h, "Level " .. v[1], fmt(v[2]), nil, title .. " level " .. v[1])
   end
   U.T("level " .. values[1][1], x0, y + h + 4, 80, "small", C.inkSoft)

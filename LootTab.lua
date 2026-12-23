@@ -230,7 +230,7 @@ local function character(y,ctx)
 
   panel(center,top,238,height)
   top=top+math.floor((height-330)/2)
-  if not Theme.eui then U.picture(ART.."loot-stage.tga",center+1,top+1,236,249) end
+  if not Theme.eui and not ns.art.kit() then U.picture(ART.."loot-stage.tga",center+1,top+1,236,249) end
   U.surface(center+47,top+30,144,144,C.background,C.edge)
   U.rect(center+48,top+31,142,142,C.background,nil,3)
   U.playerPortrait(center+54,top+37,130,ctx.class,not ctx.preview)

@@ -11852,7 +11852,8 @@ function S.pagePolish()
     local n = 0
     local function walk(frame)
       for _, r in ipairs(frame._regions or {}) do
-        if r._type == "Texture" and r:IsShown() and r._path == ns.art.FILES.plates then n = n + 1 end
+        local file = r._type == "Texture" and r:IsShown() and r._path
+        if file and (file == ns.art.FILES.plates or file == ns.art.FILES.lands or file == ns.art.FILES.scenes) then n = n + 1 end
       end
       for _, c in ipairs(frame._children or {}) do if c._shown then walk(c) end end
     end
@@ -11873,6 +11874,18 @@ function S.pagePolish()
     ns.journey.openPage("Quest Log"); MOCK.advance(1)
     if own then check(scenes() > 0, "a short page closes with an engraving")
     else check(scenes() == 0, "no engraving without the Codex's art") end
+    for _, page in ipairs({ "Overview", "Story", "Map", "Trophies", "Companions" }) do
+      ns.journey.openPage(page); MOCK.advance(0.5)
+      check(not ns.journey.pageError, "the " .. page .. " page draws: " .. tostring(ns.journey.pageError))
+      -- (the minimal client can't say where you stand, so its cover has no land to show)
+      if own and not MOCK.minimal then check(scenes() > 0, page .. " shows the land you are in")
+      elseif not own then check(scenes() == 0, page .. " has no engravings") end
+    end
+    -- every land the Journey knows has an engraving that exists
+    for zone in pairs(ns.journey.story and ns.journey.story.CLIMATE or {}) do
+      local name = ns.journey.landPlate(zone)
+      check(ns.art.PLATES[name], zone .. "'s engraving: " .. tostring(name))
+    end
   end
   if own then
     local p = win().progress

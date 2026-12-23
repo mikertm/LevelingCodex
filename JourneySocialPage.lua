@@ -129,12 +129,19 @@ function S.personTop(R, p, y)
   local bw = W - 80
   local base = S.BONDS[rank][2]
   local share = nextAt and math.max(0, math.min(1, (score - base) / math.max(1, nextAt - base))) or 1
-  local track = C.book and { 0, 0, 0, 0.12 } or { 0.05, 0.05, 0.08, 0.9 }
-  U.rect(40, y, bw, 5, track)
-  U.rect(40, y, math.max(2, bw * share), 5, C.gold)
-  for i = 2, #S.BONDS do
-    U.rect(40 + math.floor(bw * (i - 1) / (#S.BONDS - 1)) - 1, y - 2, 2, 9, { C.gold[1], C.gold[2], C.gold[3], i <= rank and 0.9 or 0.35 })
+  local kit = C.book and ns.art.kit()
+  if kit then y = y + 4 end
+  U.meter(40, y, bw, 5, kit and (rank - 1 + share) / (#S.BONDS - 1) or share, C.gold)
+  for i = kit and 1 or 2, #S.BONDS do
+    local mx = 40 + math.floor(bw * (i - 1) / (#S.BONDS - 1))
+    if kit then
+      -- a wax seal for every bond reached, a pale one for those ahead
+      ns.art.book.piece(U, "wax", mx - 9, y - 6, 18, 18, i <= rank and { 0.80, 0.17, 0.12, 1 } or { 0.72, 0.62, 0.46, 0.8 }, "border", 4)
+    else
+      U.rect(mx - 1, y - 2, 2, 9, { C.gold[1], C.gold[2], C.gold[3], i <= rank and 0.9 or 0.35 })
+    end
   end
+  if kit then y = y + 4 end
   U.hit(36, y - 6, bw + 8, 16, "Bond: " .. bondName, nextAt and ("Next: " .. S.BONDS[rank + 1][1] .. ". Time together, quests, bosses, "
     .. "rezzes, trades, whispers and the days you meet all bring you closer.") or "The closest bond there is.")
   y = y + 10
@@ -453,6 +460,7 @@ local function awardsCard(L, y)
           h = 30 + (U.T(a.text, cx + 36, y + 31, cw - 40, "small", C.dim) or 12) + 6
         else
           if ic and ic.tex then ic.tex:SetDesaturated(true); ic.tex:SetAlpha(0.45) end
+          if ic and ic.SetTint then ic:SetTint({ 0.72, 0.62, 0.46, 0.8 }) end
           U.T(a.title:upper(), cx + 36, y + 5, cw - 40, "small", C.inkSoft or C.dim)
           U.T("Not yet awarded", cx + 36, y + 18, cw - 40, "small", C.dim)
           h = 30 + (U.T(a.tip, cx + 36, y + 31, cw - 40, "small", C.dim) or 12) + 6
@@ -502,8 +510,7 @@ local function bandNow(L, y)
   else
     local share = math.min(1, secs / S.FORM_SECS)
     local left = math.max(0, S.FORM_SECS - secs)
-    U.rect(14, y, W - 28, 5, C.book and { 0, 0, 0, 0.12 } or { 0.05, 0.05, 0.08, 0.9 })
-    U.rect(14, y, math.max(2, (W - 28) * share), 5, C.gold)
+    U.meter(14, y, W - 28, 5, share, C.gold)
     y = y + 10
     local line = secs < 60 and "Stay together and the book will give you a name."
       or ("About " .. D().duration(left) .. " more together and the book gives you a name.")
@@ -758,16 +765,23 @@ local function fellowshipPage(R, f, y)
   local col = BANNERS[hash(key) % #BANNERS + 1]
   local bw, bh = 96, 84
   local bx = math.floor((W - bw) / 2)
-  U.rect(bx - 2, y - 2, bw + 4, bh + 4, { C.gold[1], C.gold[2], C.gold[3], 0.9 })
-  U.rect(bx, y, bw, bh, { col[1], col[2], col[3], 1 })
-  U.rect(bx + 6, y + 6, bw - 12, 1, { 1, 0.85, 0.4, 0.5 })
-  U.rect(bx + 6, y + bh - 7, bw - 12, 1, { 1, 0.85, 0.4, 0.5 })
-  -- the swallowtail: two tails under the banner
-  U.rect(bx, y + bh + 2, math.floor(bw / 2) - 6, 10, { col[1] * 0.8, col[2] * 0.8, col[3] * 0.8, 1 })
-  U.rect(bx + math.floor(bw / 2) + 6, y + bh + 2, math.floor(bw / 2) - 6, 10, { col[1] * 0.8, col[2] * 0.8, col[3] * 0.8, 1 })
+  local kit = C.book and ns.art.kit()
+  if kit then
+    -- hung from a brass rod: the cloth in the band's own colours, then the gold thread and tassels over it
+    ns.art.book.piece(U, "cloth", bx - 18, y - 11, 132, 116, { math.min(1, col[1] * 1.45), math.min(1, col[2] * 1.45), math.min(1, col[3] * 1.45), 1 }, "border", 1)
+    ns.art.book.piece(U, "clothTrim", bx - 18, y - 11, 132, 116, nil, "border", 2)
+  else
+    U.rect(bx - 2, y - 2, bw + 4, bh + 4, { C.gold[1], C.gold[2], C.gold[3], 0.9 })
+    U.rect(bx, y, bw, bh, { col[1], col[2], col[3], 1 })
+    U.rect(bx + 6, y + 6, bw - 12, 1, { 1, 0.85, 0.4, 0.5 })
+    U.rect(bx + 6, y + bh - 7, bw - 12, 1, { 1, 0.85, 0.4, 0.5 })
+    -- the swallowtail: two tails under the banner
+    U.rect(bx, y + bh + 2, math.floor(bw / 2) - 6, 10, { col[1] * 0.8, col[2] * 0.8, col[3] * 0.8, 1 })
+    U.rect(bx + math.floor(bw / 2) + 6, y + bh + 2, math.floor(bw / 2) - 6, 10, { col[1] * 0.8, col[2] * 0.8, col[3] * 0.8, 1 })
+  end
   U.icon(J.ICON.fellowship, bx + math.floor(bw / 2) - 18, y + 12, 36, S.fellowshipName(g, key), motto(g, key, lands))
   U.T(g.formed and ("EST. DAY " .. D().dayOf(j, g.formed)) or "FORMING", bx, y + 56, bw, "small", { 1, 0.9, 0.6 }, "CENTER")
-  y = y + bh + 20
+  y = y + bh + (kit and 26 or 20)
   y = y + U.sectionTitle(S.fellowshipName(g, key):upper(), y)
   y = y + U.T('"' .. motto(g, key, lands) .. '"', 14, y, W - 28, "body", C.inkSoft or C.dim, "CENTER") + 10
   -- the roster: you and them, with their bond and role
@@ -892,8 +906,7 @@ local function fellowshipPage(R, f, y)
       local l = lands[i]
       U.T(l[1], 14, y, W - 120, "small", C.ink or C.light)
       if type(g.zones) == "table" then U.T(D().duration(l[2]), 14, y, W - 28, "small", C.dim, "RIGHT") end
-      U.rect(14, y + 15, W - 28, 4, C.book and { 0, 0, 0, 0.1 } or { 0.05, 0.05, 0.08, 0.9 })
-      U.rect(14, y + 15, math.max(2, (W - 28) * l[2] / math.max(1, most)), 4, { col[1] + 0.2, col[2] + 0.2, col[3] + 0.2, 0.9 })
+      U.meter(14, y + 15, W - 28, 4, l[2] / math.max(1, most), { col[1] + 0.2, col[2] + 0.2, col[3] + 0.2, 0.9 })
       y = y + 24
     end
     y = y + 4
@@ -981,8 +994,7 @@ local function page(V, y)
     local share = math.min(1, n0(f.g.secs) / S.FORM_SECS)
     U.T(S.listText(f.names), 14, ly, W - 28, "small", C.inkSoft or C.dim)
     U.T(math.floor(share * 100) .. "%", 14, ly, W - 28, "small", C.dim, "RIGHT")
-    U.rect(14, ly + 16, W - 28, 4, C.book and { 0, 0, 0, 0.12 } or { 0.05, 0.05, 0.08, 0.9 })
-    U.rect(14, ly + 16, math.max(2, (W - 28) * share), 4, C.gold)
+    U.meter(14, ly + 16, W - 28, 4, share, C.gold)
     U.hit(10, ly - 2, W - 20, 24, S.listText(f.names), "Forming: " .. D().duration(n0(f.g.secs)) .. " of " .. D().duration(S.FORM_SECS)
       .. " together.\nClick to see it.", function() chosen = f.key; ns.ui.refresh() end, "Forming " .. S.listText(f.names))
     ly = ly + 28

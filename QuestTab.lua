@@ -1126,10 +1126,15 @@ local function journey(rows, selected, current)
     local preview = row ~= current
     U.T(preview and "AREA PREVIEW" or Q.autoStep() and "CURRENT STEP" or "STEP PREVIEW", 14, y + 12, left - 28, "label", C.inkSoft)
     local style = ns.questKindStyle(ns.questStepKind(row.step), row.step)
-    local titleHeight, title = U.T(excerpt(row.step.name or Q.label(row.step), 48), 14, y + 33, left - 28, "head", C.ink)
+    -- the land itself, engraved in the free corner of the sheet
+    local wide = left - 28
+    local lands = ns.journey and ns.journey.landPlate
+    if own and lands and Book.plate(U, lands(leg and leg.name or selected.zone), left - 176, y + 26, 164,
+      { C.ink[1], C.ink[2], C.ink[3], 0.55 }) then wide = left - 200 end
+    local titleHeight, title = U.T(excerpt(row.step.name or Q.label(row.step), 48), 14, y + 33, wide, "head", C.ink)
     title.codexLabel = Q.label(row.step)
     local textY = y + 38 + titleHeight
-    local detailHeight = U.T(excerpt(Q.detail(row.step, row.requiredFor, row == current), 80), 14, textY, left - 28, "small", C.ink)
+    local detailHeight = U.T(excerpt(Q.detail(row.step, row.requiredFor, row == current), 80), 14, textY, wide, "small", C.ink)
     local actionY = math.max(y + 114, textY + detailHeight + 10)
     U.btn(preview and "View this step" or "Continue guide", 14, actionY, left - 28, function()
       if preview then openStep(row) else Q.leaveReview(); ns.showQuestViewer(); U.refresh() end
