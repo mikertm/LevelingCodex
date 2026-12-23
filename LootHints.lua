@@ -50,11 +50,11 @@ local function scoreLine(item,ctx,r)
 end
 L.scoreLine=scoreLine
 -- "Equipped | Rank #6 | 12% of your gear score": where a worn item stands.
-function L.equippedLine(item,ctx)
+function L.equippedLine(item,ctx,hand)
   local parts={"Equipped"}
   local rank=L.catalogRank and L.catalogRank(item,ctx,{confidence="complete",delta=0})
   if rank then parts[#parts+1]="Rank #"..rank end
-  local s=ctx.profile and L.score(item,ctx.profile)
+  local s=ctx.profile and L.score(item,ctx.profile,hand)
   local total=L.gearTotal and ctx.snapshot and L.gearTotal(ctx.snapshot.slots or {},ctx.profile)
   if s and s.value and total and total>0 then parts[#parts+1]=string.format("%.0f%% of your gear score",s.value/total*100) end
   return table.concat(parts," | ")
@@ -166,7 +166,7 @@ function L.annotate(tip,ref)
   for _,n in ipairs(L.slotOrder or {}) do
     local worn=snap[n]
     if worn and worn.key==key then
-      local text=L.equippedLine(item,ctx)
+      local text=L.equippedLine(item,ctx,n)
       add(SCORE_ICON..ns.plain(text),0.88,0.86,0.70)
       return
     end

@@ -2,6 +2,7 @@
 
 ## v0.38.31
 
+- **Restart the game after this update.** New art only loads when the game starts, not with /reload.
 - **Talent builds for the latest class changes.** Every talent path, talent tree and tooltip was checked against the game's newest update.
 - **Druid Balance has a new path.** The tree was rebuilt: Starlight Wrath comes first, Vengeance starts at 26 and Moonkin Form is still at 40. Restoration follows the same change.
 - **Key talents sooner.** Feral Cat gets Leader of the Pack at 30, Rend and Tear from 35 and Shifting Power at 40. Subtlety gets Ghostly Strike at 25, Hemorrhage at 30 and Death Mark at 40. Elemental takes Call of Thunder at 30.
@@ -33,7 +34,13 @@
 - Horde: Torwa's two follow-up quests, The Bait for Lar'korwi and The Apes of Un'Goro, are now part of the route. You pick them up at 49 and finish them at 54.
 - Horde: shorter loops in Searing Gorge, Azshara, the Plaguelands and Silithus.
 - The Winterspring, Burning Steppes and Western Plaguelands side chapters follow the same shorter order.
-- **Restart the game after this update.** New art only loads when the game starts, not with /reload.
+- **Gear ratings rebuilt for every class and spec.** Crit, hit and defensive stats now count for what they are worth at your level, so a low-level character isn't told to trade Strength or Stamina for 1% crit. Raid buffs no longer sit inside the numbers, and your talents count by the points you have spent.
+- **Weapons are judged by the hand they go in.** An off-hand counts for what it really adds, builds that strike with their weapon prefer a slow main hand, Assassination rogues look for daggers, and fishing poles are never an upgrade.
+- **Tanks keep their shield.** A two-hander is no longer offered as an upgrade while you tank with a shield.
+- **Two-hander or one-hander and shield?** The Codex now counts the best partner in your bags, so the comparison is fair both ways.
+- **Trinkets.** Use effects with a clear average are now part of the score, and a trinket you wear for its effect is never swapped out just because another one has stats.
+- **Hit past the cap** no longer makes an item look better.
+- **Item data.** Attack power that only works against beasts, undead or other kinds of enemies no longer counts all the time, and the newest game build's items are in the Loot tab.
 - **Another round of polish on every page.** Arrows are drawn in brass instead of typed, search boxes say what they look for, long pages fade out at their edges instead of being cut, and the Codex's own tips open on a leather card.
 - **Talents.** Each tree has its own engraving at its head, and the lines between talents are inlaid.
 - **Trainer and Macros.** Visits you have passed show each spell's icon and name at a glance, and the four macro buttons share one row.

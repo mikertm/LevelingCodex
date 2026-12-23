@@ -153,4 +153,18 @@ class LootProfileTests(unittest.TestCase):
           assert(score(mage,item({heal=30}))>0,"bonus healing counts a third for a caster")
         ''')
 
+    def test_levels_and_weapon_policy(self):
+        self.lua.execute('''
+          local function p(class,key,level) return ns.loot.profile({class=class,profileKey=key,level=level}) end
+          for _,k in ipairs({{"WARRIOR","arms"},{"ROGUE","guide"},{"MAGE","fire"},{"PRIEST","holy"},{"PALADIN","prot"}}) do
+            local a,b,c=p(k[1],k[2],20).weights,p(k[1],k[2],40).weights,p(k[1],k[2],60).weights
+            assert(a.crit<b.crit and b.crit<c.crit,k[1]..": 1% crit is worth more the higher the level")
+          end
+          assert(p("WARRIOR","arms",60).weapon.off<0.5,"an off-hand hits for less than half")
+          assert(p("ROGUE","guide",60).weapon.off>p("WARRIOR","fury",60).weapon.off,"Combat's off-hand talent")
+          assert(p("HUNTER","bm",60).weapon.ranged>p("HUNTER","bm",60).weapon.melee)
+          -- Drinking less matters more while you level.
+          assert(p("MAGE","guide",30).weights.spi>p("MAGE","guide",60).weights.spi)
+        ''')
+
 if __name__=='__main__': unittest.main()

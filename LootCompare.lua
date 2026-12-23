@@ -138,9 +138,79 @@ local function addNote(notes, text)
 end
 L.addNote = addNote
 
--- value plus: complete = the stats are known well enough to compare; notes = what the
+-- Effects with a plain average: "Use: Increases Strength by 60 for 20 sec. (2 Min Cooldown)" is
+-- worth its share of the time; a weapon's damage "Chance on hit" about one proc a minute; "Adds 3
+-- damage to your melee attacks" one swing every 2.6 sec. Everything else stays uncounted. Parsed
+-- once per item (keyed by its lines) into { stat = n, procDps = n } and the lines left over.
+local USE_STATS = {
+  {"increases? your strength by (%d+)","str"},{"increases? strength by (%d+)","str"},
+  {"increases? your agility by (%d+)","agi"},{"increases? agility by (%d+)","agi"},
+  {"increases? your attack power by (%d+)","ap"},{"increases? attack power by (%d+)","ap"},
+  {"increases? your armor by (%d+)","armor"},{"increases? armor by (%d+)","armor"},
+  {"spell damage and healing by up to (%d+)","sp"},
+  {"damage and healing done by magical spells and effects by up to (%d+)","sp"},
+}
+local PROC_MINUTE, SWING = 1, 2.6
+local parsed = setmetatable({}, {__mode="k"})
+local function effectParts(lines)
+  local hit = parsed[lines]
+  if hit then return hit end
+  local out = {stats={},left={}}
+  for _, line in ipairs(lines) do
+    local low, used = line:lower(), false
+    if low:find("^use:") then
+      local cd = low:match("%((%d+) min") ; cd = cd and tonumber(cd)*60
+      local body = low:gsub("%b()", "")
+      local lasts = body:match("for (%d+%.?%d*) sec"); lasts = tonumber(lasts)
+      if not lasts then lasts = tonumber(body:match("for (%d+%.?%d*) min") or ""); lasts = lasts and lasts*60 end
+      if cd and lasts and not body:find("reduc") and not body:find("lower") then
+        for _, u in ipairs(USE_STATS) do
+          local n = body:match(u[1])
+          -- the catalog's line and the client's own may both be here: the same effect counts once
+          if n then out.stats[u[2]] = math.max(out.stats[u[2]] or 0, tonumber(n)*math.min(1,lasts/cd)); used = true; break end
+        end
+      end
+    elseif low:find("^chance on hit:") then
+      local a, b = low:match("(%d+) to (%d+) %a+ damage")
+      if not a then a = low:match("(%d+) %a+ damage"); b = a end
+      if a and not low:find("damage every") then
+        out.procDps = math.max(out.procDps or 0, (tonumber(a)+tonumber(b))/2*PROC_MINUTE/60); used = true
+      end
+    elseif low:find("^equip: adds %d+ %a+ damage to your") then
+      out.swingDps = math.max(out.swingDps or 0, tonumber(low:match("adds (%d+)"))/SWING); used = true
+    end
+    if used then out.any = true else out.left[#out.left+1] = line end
+  end
+  parsed[lines] = out
+  return out
+end
+
+-- A weapon's DPS weight in the hand it goes in: an off-hand hits for half and misses more, a slow
+-- weapon strikes harder with abilities, some builds need daggers.
+local function weaponValue(item, w, hand)
+  -- Nobody fights with a fishing pole: its damage is no reason to wear it.
+  if item.subclassID == 20 then return 0 end
+  if item.classID == 2 and item.subclassID == 19 then return math.max(w.wand or 0, w.ranged or 0) end
+  local ranged = item.slot == "INVTYPE_RANGED" or item.slot == "INVTYPE_RANGEDRIGHT" or item.slot == "INVTYPE_THROWN"
+  local n = ranged and (w.ranged or 0) or (w.melee or 0)
+  if n == 0 then return 0 end
+  local off = hand == 17 or item.slot == "INVTYPE_WEAPONOFFHAND"
+  local rangedBuild = (w.ranged or 0) > 0
+  if off then n = n*(w.off or 1) end
+  if ranged == rangedBuild then
+    if not off and w.share and w.ref and type(item.speed) == "number" and item.speed > 0 then
+      local speed = item.speed*(item.subclassID == 15 and w.daggerSpeed or 1)
+      n = n*(1-w.share+w.share*speed/w.ref)
+    end
+    if w.dagger and item.classID == 2 and item.subclassID ~= 15 then n = n*w.dagger end
+    if w.twoHand and item.slot == "INVTYPE_2HWEAPON" then n = n*w.twoHand end
+  end
+  return n
+end
+
+-- hand: the slot it goes in (17 = an off-hand weapon). value plus: complete = the stats are known well enough to compare; notes = what the
 -- score leaves out (effects, set bonuses, enchants, an unrolled random bonus).
-function L.score(item, profile)
+function L.score(item, profile, hand)
   if item == false then return {value=0,complete=true,warnings={},notes={}} end
   if not item then return {complete=false,warnings={"Item stats are not fully known"},notes={}} end
   if not profile then return {complete=false,warnings={"Select a loot profile"},notes={}} end
@@ -151,16 +221,18 @@ function L.score(item, profile)
   end
   local weights = profile.weights or {}
   local stats = item.stats or {}
-  for key, n in pairs(stats) do value = value + n * (weights[key] or 0) end
+  for key, n in pairs(stats) do
+    -- The client may list one Crit or Hit twice, as melee and as spells: it counts once.
+    local twice = key == "spellCrit" and stats.crit or key == "spellHit" and stats.hit
+    if not twice then value = value + n * (weights[key] or 0) end
+  end
   -- An older "damage and healing done by magical spells" line is healing too; Forever's own
   -- healing gear lists healing on its own (Data: heal), so only spell power without it counts.
   if stats.sp and not stats.heal and not item.spDamageOnly then value = value + stats.sp * (weights.heal or 0) end
   -- Forever: bonus healing also gives a third as much spell damage.
   if stats.heal and not stats.sp then value = value + stats.heal / 3 * (weights.sp or 0) end
   local w = profile.weapon or {}
-  local ranged = item.slot == "INVTYPE_RANGED" or item.slot == "INVTYPE_RANGEDRIGHT" or item.slot == "INVTYPE_THROWN"
-  local wand = item.classID == 2 and item.subclassID == 19
-  local weaponWeight = wand and math.max(w.wand or 0, w.ranged or 0) or ranged and (w.ranged or 0) or (w.melee or 0)
+  local weaponWeight = item.classID == 2 and weaponValue(item, w, hand) or 0
   if item.classID==2 and not w.feral then
     if weaponWeight>0 and type(item.damage)~="number" then warnings[#warnings+1]="Weapon damage is not fully known" end
     if (w.speed or 0)>0 and type(item.speed)~="number" then warnings[#warnings+1]="Weapon speed is not fully known" end
@@ -169,7 +241,19 @@ function L.score(item, profile)
   local bonus = (item.stats or {}).weaponDmg
   if bonus and type(item.speed)=="number" and item.speed>0 and not w.feral then value = value + bonus / item.speed * weaponWeight end
   if item.speed and w.speed then value = value + item.speed * w.speed end
-  for _, line in ipairs(item.warnings or {}) do addNote(notes, effectNote(line)) end
+  if item.warnings and #item.warnings > 0 then
+    local fx = effectParts(item.warnings)
+    if fx.any then
+      for key, n in pairs(fx.stats) do value = value + n * (weights[key] or 0) end
+      if fx.stats.sp then value = value + fx.stats.sp * (weights.heal or 0) end
+      if not w.feral then
+        value = value + (fx.procDps or 0) * (item.classID == 2 and weaponWeight > 0 and (w.melee or 0) or 0)
+        value = value + (fx.swingDps or 0) * (w.melee or 0)
+      end
+      addNote(notes, "Effect averaged over time")
+    end
+    for _, line in ipairs(fx.left) do addNote(notes, effectNote(line)) end
+  end
   if item.complete and not item.complete.effects and #notes == 0 then addNote(notes, "Some effects not counted") end
   if item.restrictions and item.restrictions.set then addNote(notes, "Set bonus not counted") end
   for _, line in ipairs(item.notes or {}) do addNote(notes, line) end
@@ -244,11 +328,63 @@ local function gearTotal(slots, profile)
   local total = 0
   for _, n in ipairs(L.slotOrder or {}) do
     local it = slots[n]
-    if it then local s = L.score(it, profile); total = total + (s.value or 0) end
+    if it then local s = L.score(it, profile, n); total = total + (s.value or 0) end
   end
   return total
 end
 L.gearTotal = gearTotal
+
+-- The best thing in your bags for the other hand: going from a two-hander to a one-hander (or
+-- back) is a change of both hands, not of one. hand 17 = an off-hand, 16 = a one-hand weapon.
+local function bagPartner(ctx, hand, item)
+  local bags = ctx.snapshot and ctx.snapshot.bagLinks
+  if not bags or not next(bags) or not L.item or not ctx.profile then return end
+  ctx.partners = ctx.partners or {}
+  local list = ctx.partners[hand]
+  if not list then
+    list = {}
+    local tank = ctx.profile.role == "Tank" and CLASS_SHIELD[ctx.class]
+    for key, n in pairs(bags) do
+      local it = n > 0 and L.item(key)
+      local kind = it and it.state ~= "loading" and it.slot
+      local fits
+      if hand == 17 then fits = kind == "INVTYPE_SHIELD" or kind == "INVTYPE_HOLDABLE" or
+        not tank and (kind == "INVTYPE_WEAPON" or kind == "INVTYPE_WEAPONOFFHAND")
+      else fits = kind == "INVTYPE_WEAPON" or kind == "INVTYPE_WEAPONMAINHAND" end
+      if fits and not ANY_CLASS[it.classID == 2 and it.subclassID or 0] then
+        if L.eligible(it, ctx, {[hand]=it}, hand).state ~= "no" then
+          local s = L.score(it, ctx.profile, hand)
+          if s.complete and s.value > 0 then list[#list+1] = {item=it,value=s.value,n=n} end
+        end
+      end
+    end
+    table.sort(list, function(a,b) if a.value ~= b.value then return a.value > b.value end return a.item.id < b.item.id end)
+    ctx.partners[hand] = list
+  end
+  for _, p in ipairs(list) do
+    if p.item.key ~= item.key or p.n > 1 then return p end
+  end
+end
+L.bagPartner = bagPartner
+
+-- Hit past the cap does nothing for a caster and little for melee (white swings of two weapons
+-- still gain): 8% against raid bosses, 16% with spells, about 6% against the mobs you level on.
+local function wastedHit(slots, ctx, item, replaced)
+  local w = ctx.profile and ctx.profile.weights
+  if not w or (w.hit or 0) == 0 or (item.stats or {}).hit == nil then return 0 end
+  local caster = (w.sp or 0) >= 1 and (w.ap or 0) == 0 or (w.heal or 0) >= 1
+  local cap = (ctx.level or 1) < 60 and 6 or caster and 16 or 8
+  local function hitOf(it) local s = it and it.stats; return s and ((s.hit or 0)+(s.spellHit or 0)) or 0 end
+  local before, after = 0, hitOf(item)
+  for _, n in ipairs(L.slotOrder or {}) do
+    local h = hitOf(slots[n]); before = before+h
+    local gone = false
+    for _, r in ipairs(replaced) do if r == n then gone = true end end
+    if not gone then after = after+h end
+  end
+  local extra = math.max(0, after-cap)-math.max(0, before-cap)
+  return extra > 0 and extra*w.hit*(caster and 1 or 0.6) or 0
+end
 
 function L.compareSlots(item, ctx, slots, locations, skipLevel)
   local best, uncertain, refusal
@@ -263,6 +399,14 @@ function L.compareSlots(item, ctx, slots, locations, skipLevel)
     local swapTwoHand = twoHander and item.slot ~= "INVTYPE_2HWEAPON" and slot == 16
     if swapTwoHand then proposed[17]=false; replaced={16,17} end
     local partnerMissing = twoHander and item.slot ~= "INVTYPE_2HWEAPON" and slot == 17
+    local partner, oldPartner
+    if swapTwoHand then partner = bagPartner(ctx, 17, item)
+    elseif partnerMissing then
+      partner = bagPartner(ctx, 16, item)
+      if partner then partnerMissing=false; replaced={17,16} end
+    elseif item.slot == "INVTYPE_2HWEAPON" and not twoHander and slots[16] and slots[17] == false then
+      oldPartner = bagPartner(ctx, 17, item)
+    end
     local eligible = L.eligible(item,ctx,proposed,slot,skipLevel)
     if eligible.state == "no" then
       refusal = refusal or result("cannotEquip",eligible.reasons[1],item)
@@ -273,18 +417,33 @@ function L.compareSlots(item, ctx, slots, locations, skipLevel)
       if weapon and weapon.classID==2 and item.classID==2 and type(weapon.damage)=="number" and type(item.damage)=="number" then
         r.weaponDpsDelta=item.damage-weapon.damage
       end
-      local score = L.score(item,ctx.profile)
+      local score = L.score(item,ctx.profile,slot)
+      if partner then
+        score.value = score.value and score.value+partner.value
+        for key,value in pairs(partner.item.stats or {}) do r.statDelta[key]=(r.statDelta[key] or 0)+value end
+        L.addNote(r.notes, "Counted with "..(partner.item.name or "the other hand").." from your bags")
+      end
       local old, complete = 0, score.complete and not partnerMissing
       r.warnings=score.warnings
       for _, line in ipairs(score.notes or {}) do L.addNote(r.notes, line) end
       if eligible.state == "unknown" then for _, line in ipairs(eligible.reasons) do L.addNote(r.notes, line) end end
       if partnerMissing then r.warnings[#r.warnings+1]="Pair it with a one-hand weapon in place of your two-hander" end
-      if swapTwoHand then L.addNote(r.notes, item.slot=="INVTYPE_WEAPON" and "Compared with your two-hander; an off-hand adds to it" or "Compared with your two-hander") end
+      if oldPartner then
+        old = old+oldPartner.value
+        L.addNote(r.notes, "Against your one-hander with "..(oldPartner.item.name or "an off-hand").." from your bags")
+      end
+      if swapTwoHand and not partner then L.addNote(r.notes, item.slot=="INVTYPE_WEAPON" and "Compared with your two-hander; an off-hand adds to it" or "Compared with your two-hander") end
+      local effectOnly
       for _, n in ipairs(replaced) do
         local before=slots[n]
         -- An off-hand is confirmed empty when an equipped two-hander occupies both hands.
         if n==17 and twoHander then before=false end
-        local s=L.score(before,ctx.profile)
+        local s=L.score(before,ctx.profile,n)
+        if before and s.value==0 then
+          for _, line in ipairs(s.notes or {}) do
+            if line:find("effect not counted$") or line=="Chance on hit not counted" then effectOnly=before end
+          end
+        end
         if not s.value then complete=false else old=old+s.value end
         if not s.complete then complete=false end
         for _, line in ipairs(s.warnings) do r.warnings[#r.warnings+1]=line end
@@ -296,6 +455,15 @@ function L.compareSlots(item, ctx, slots, locations, skipLevel)
         for key,value in pairs(before and before.stats or {}) do r.statDelta[key]=(r.statDelta[key] or 0)-value end
       end
       for key,value in pairs(item.stats or {}) do r.statDelta[key]=(r.statDelta[key] or 0)+value end
+      if score.value then
+        local waste=wastedHit(slots, ctx, item, replaced)
+        if waste>0 then score.value=score.value-waste; L.addNote(r.notes,"Hit past the cap left out") end
+      end
+      -- What you wear there is worth its effect, which has no score: no verdict from stats alone.
+      if effectOnly and old==0 and score.value and score.value>0 then
+        complete=false
+        r.warnings[#r.warnings+1]=(effectOnly.name or "Your item").." is worn for its effect: compare them yourself"
+      end
       if score.value then r.score=score.value; r.baselineScore=old; r.delta=score.value-old end
       if complete and r.delta and old==0 and score.value==0 then
         -- Nothing on it your build values (a caster's look at a strength belt).
@@ -309,6 +477,12 @@ function L.compareSlots(item, ctx, slots, locations, skipLevel)
         r.verdict=r.delta>old*0.01 and "upgrade" or r.delta < -old*0.01 and "downgrade" or "sidegrade"
         r.reason=old==0 and "Fills an empty slot" or "Estimated gear score; review the stat tradeoffs"
         r.confidence="complete"
+        -- A tank's abilities and block need the shield: a two-hander never takes its place.
+        if item.slot=="INVTYPE_2HWEAPON" and ctx.profile and ctx.profile.role=="Tank" and slots[17] and slots[17].slot=="INVTYPE_SHIELD" then
+          r.delta=math.min(r.delta,-old*0.02-0.01); r.verdict="downgrade"
+          r.slotPercent=old>0 and r.delta/old*100 or nil; r.percent=total>0 and r.delta/total*100 or nil
+          table.insert(r.notes,1,"Your build fights with a shield")
+        end
         r.estimate=#r.notes>0 or nil
         if r.estimate then r.reason=r.notes[1] end
         if not best or r.delta>best.delta then best=r end
@@ -319,6 +493,8 @@ function L.compareSlots(item, ctx, slots, locations, skipLevel)
       end
     end
   end
+  -- An empty slot of the pair takes it whatever the other one holds.
+  if best and best.replacedSlots[1] and slots[best.replacedSlots[1]]==false and #best.replacedSlots==1 then return best end
   if best and uncertain and not (uncertain.warnings[1] or ""):find("one-hand weapon in place",1,true) then
     best.verdict="needsReview";best.confidence="provisional"
     best.reason="Another eligible replacement slot is not fully known; review both slots"

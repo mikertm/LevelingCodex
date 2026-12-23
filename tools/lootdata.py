@@ -348,6 +348,9 @@ def main():
     ref = json.loads(REF.read_text(encoding='utf-8'))
     if args.command == 'resolve':
         n = resolve_reference(ref)
+        rules = json.loads((ROOT/'tools/reference/loot-overrides.json').read_text(encoding='utf-8'))
+        n += sum(split_conditional_ap(ref['items'][k], r)
+                 for k, r in rules.get('conditionalAP', {}).items() if k in ref['items'])
         atomic_write(REF, json.dumps(ref, sort_keys=True, separators=(',', ':')) + '\n')
         atomic_write(OUT, render(ref))
         print('resolved', n, 'effect lines')
@@ -366,7 +369,32 @@ def main():
     return bool(errors)
 
 
+def split_conditional_ap(item, rule):
+    """Move attack power that only counts against one kind of enemy (or in druid forms) out of
+    the item's stats. Only while the stored total is the one the rule was written for."""
+    stats = item['stats']
+    if stats.get('ap') != rule['total']:
+        return False
+    if rule.get('forms'):
+        stats['feralAp'] = rule['forms']
+        extra = rule['forms']
+    else:
+        extra = rule['vs']
+        line = 'Equip: +%d Attack Power against %s.' % (extra, rule.get('kind', 'one kind of enemy'))
+        item.setdefault('warnings', []).append(line)
+        item['complete']['effects'] = False
+    left = rule['total'] - extra
+    if left:
+        stats['ap'] = left
+    else:
+        del stats['ap']
+    return True
+
+
 def apply_overrides(ref, overrides):
+    for key, rule in overrides.get('conditionalAP', {}).items():
+        if key in ref['items']:
+            split_conditional_ap(ref['items'][key], rule)
     for key, patch in overrides.get('items', {}).items():
         ref['items'][key].update(patch)
     for key, patch in overrides.get('sources', {}).items():
@@ -477,7 +505,13 @@ STAT_NAMES = {'Strength': 'str', 'Agility': 'agi', 'Stamina': 'sta', 'Intellect'
 NUM = r'(\d+(?:\.\d+)?)'
 # Equip lines that are plain stats. Forever writes percentages with a decimal ("1.0%") and
 # spell power as "healing done by up to X and damage done by up to Y".
+# A bonus against one kind of enemy ("+36 Attack Power Vs Beasts") or in one place is no gear stat.
+CONDITIONAL = re.compile(r'\b(?:vs\.?|when fighting|against)\s+[A-Z]|\bin (?:Forest|Cavernous|Underground)\b', re.I)
 EQUIP_PATTERNS = [
+    (r'\+\s*(\d+) Attack Power in Cat, Bear', ('feralAp',)),
+    (r'Increases attack power by (\d+) in Cat, Bear', ('feralAp',)),
+    (r'Increases spell damage and healing by up to (\d+)\.(?:$| Grants an additional)', ('sp',)),
+    (r'Improves your chance to get a critical strike with melee and ranged attacks by ' + NUM + '%', ('crit',)),
     (r'Increases healing done by up to (\d+) and damage done by up to (\d+)', ('heal', 'sp')),
     (r'Increases damage and healing done by magical spells and effects by up to (\d+)', ('sp',)),
     (r'Increases healing done by (?:magical )?spells and effects by up to (\d+)', ('heal',)),
@@ -508,6 +542,8 @@ SCHOOL = r'Increases damage done by (Arcane|Fire|Frost|Nature|Shadow|Holy) spell
 
 def resolve_equip(line, stats):
     """Add an Equip line's stats; False when it is an effect the scores don't model."""
+    if CONDITIONAL.search(line.split('. ')[0]):
+        return False
     for pat, keys in EQUIP_PATTERNS:
         m = re.search(pat, line, flags=re.I)
         if m:
