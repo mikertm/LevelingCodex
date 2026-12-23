@@ -14151,6 +14151,23 @@ function S.profAudit()
   if IsPlayerSpell then
     check(before > 0 and buys() < before, "a plan you know loses its BUY tag in the route")
   end
+  -- the bolts the route still uses, as its note says
+  local bolts, said = 0, nil
+  for _, s in ipairs(ns.P.TAILORING.steps) do
+    if s.name == "Bolt of Runecloth" then said = tonumber((s.note or ""):match("uses about (%d+)")) end
+    for _, m in ipairs(s.mats) do
+      if m[1] == "Bolt of Runecloth" then bolts = bolts + m[2] * ns.expectedCrafts(s) end
+    end
+  end
+  check(said and math.abs(bolts - said) <= said * 0.05, "the Runecloth note says how many bolts the route uses (" .. math.floor(bolts) .. ")")
+  -- every camp object says where its blueprint comes from
+  for key, P in pairs(ns.P) do
+    for _, c in ipairs(P.camp or {}) do
+      local src = (c.source or ""):lower()
+      check(src ~= "" and not src:find("confirmed", 1, true) and not src:find("not known", 1, true),
+        key .. ": " .. c.name .. " names its source")
+    end
+  end
 end
 
 function S.firstAidTab()

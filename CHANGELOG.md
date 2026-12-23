@@ -48,6 +48,10 @@
 - **More profession trainers and vendors on the arrow.** Added: Annora (Artisan Enchanting, by Uldaman's back entrance), Kaylaena Springwhisper (Artisan Engineering, Mount Hyjal), the vendors for Runecloth Cuffs, Runic Leather Headband and Thorium Tube, and more trainers for Expert Alchemy and Leatherworking.
 - **Safer directions.** The profession guides no longer send a low-level character to a trainer in a zone far above their level when another one teaches the same.
 - **Guides you haven't learned** show the closest trainer, with a Show the way button.
+- **Every campsite blueprint now has its source.** The level 300 ones that said "unconfirmed" name the boss that drops them, such as Nanaya in Shaper's Terrace for the Arcane Forge and Tendris Warpwood for the Seed Hybridizer. Most also say which boss drops the rare part they need.
+- **Tailoring.** The Runecloth step now says how much to stock up: about 650 bolts for the rest of the route, not 300.
+- **Engineering 285-300.** Thorium Shells are listed as a cheaper way to finish, with a third of the Thorium Bars.
+- **Skinning.** The beasts named for Loch Modan, Duskwood and Rage Scar Hold now match where they stand and their levels.
 - **Farm runs count only what you farmed.** Selling, buying, training, mail, trades, auctions, the bank, flights and quest rewards no longer change a run's gold an hour. Greys, skins and other loot now count, wearing a drop keeps it in the run, and repairs come off. Your time as a ghost counts too, because a death costs farm time.
 - **A farm run starts when you get there.** Press Start run in town and the clock waits until you reach the farm. It works in every game language.
 - **The farm arrow leads to where the mobs stand.** Many spots sat in the middle of a ring of mobs, up to 157 yards from the nearest one. Every spot is now a real spawn, and the loop takes the shortest way round.
