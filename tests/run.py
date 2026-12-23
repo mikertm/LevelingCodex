@@ -649,6 +649,13 @@ def gold_farm_checks():
         lo, hi = f["lo"], f["hi"]
         if not (isinstance(lo, int) and isinstance(hi, int) and 1 <= lo <= hi <= 60):
             errors.append(where + ": levels %r-%r" % (lo, hi))
+        sides = f["sides"]
+        if sides is not None:
+            whole = str(f["zone"]).lower()
+            for side in ("A", "H"):
+                for part in re.split(r", | or ", str(sides[side])):
+                    if part.lower() not in whole:
+                        errors.append(where + ": sides.%s names %s, which zone doesn't" % (side, part))
         if f["faction"] not in ("A", "H", "AH"):
             errors.append(where + ": faction %r" % f["faction"])
         kind = f["kind"]
@@ -1384,6 +1391,9 @@ def main():
         runs.append(("WARRIOR/%s/auction-craft-worth" % variant, "WARRIOR", minimal, ["skills:AL;10;75:professions", "auctionCraftWorth"]))
         runs.append(("WARRIOR/%s/auction-farms" % variant, "WARRIOR", minimal, ["auctionFarms"]))
         runs.append(("WARRIOR/%s/farm-guide" % variant, "WARRIOR", minimal, ["farmGuide"]))
+        runs.append(("WARRIOR/%s/farm-runs" % variant, "WARRIOR", minimal, ["farmRuns"]))
+        runs.append(("WARRIOR/%s/farm-zones" % variant, "WARRIOR", minimal, ["farmZones"]))
+        runs.append(("SHAMAN/%s/farm-zones" % variant, "SHAMAN", minimal, ["farmZones"]))
         if not minimal:
             runs.append(("WARRIOR/full/auction-relist", "WARRIOR", False, ["auctionRelist"]))
         if not minimal:

@@ -1965,6 +1965,7 @@ local function navigation(selected, counts)
   elseif sub == "farms" then
     sub = "route"
   end
+  if GF then GF.boardOpen = sub == "farms" end -- a timed run's figures redraw while its page shows
   -- guide packs get their own entry once any pack (loaded or refused) is installed
   if #ns.guidePacks.packs() + #ns.guidePacks.rejected() > 0 then
     table.insert(nav, 4, { "packs", "Packs", "Packs", "INV_Misc_Book_06" })
