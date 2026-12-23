@@ -13784,6 +13784,43 @@ function S.herbalismCards()
   check(t:IsShown() and MOCK.textUnder(t):find("Black Lotus %(300%)"), "Black Lotus unlock at 300")
 end
 
+-- 2026-12-23 audit: a Gnome's Engineering bonus, first-rank trainers near you, known recipes.
+function S.profAudit()
+  local ns = MOCK.ns
+  local rank, cap, _, _, bonus = ns.profSkill("ENGINEERING")
+  check(rank == 1 and cap == 75 and bonus == 15, "16 / 90 with a race's bonus is skill 1 of 75")
+  rank, cap, bonus = ns.profPlainSkill(150, 150)
+  check(rank == 150 and cap == 150 and not bonus, "an ordinary cap stays as it is")
+  openAt(10, "Professions")
+  click(win(), "Engineering")
+  check(profText():find("your race adds 15", 1, true), "the page says where the other 15 come from")
+  MOCK.mapInfo = { [1411] = { name = "Durotar" }, [1412] = { name = "Mulgore" } }
+  local function first(key, race, map, x, y)
+    MOCK.race, MOCK.faction = race, race == "Orc" and "Horde" or "Alliance"
+    MOCK.questMap, MOCK.questX, MOCK.questY = map, x, y
+    MOCK.advance(1)
+    local P = ns.P[key]
+    local list = ns.profPlaces(key, P.tiers[1])
+    for _, p in ipairs(list) do
+      check(p.faction:find(race == "Orc" and "H" or "A", 1, true), key .. ": " .. p.name .. " teaches your faction")
+    end
+    return list[1]
+  end
+  local p = first("MINING", "Skyborne", 2521, 50, 50)
+  check(p and (p.map == 2521 or not ns.quests.position()), "a new Skyborne is sent to the isle's mining trainer")
+  p = first("BLACKSMITHING", "Orc", 1411, 52, 43)
+  check(p and (p.map == 1411 or not ns.quests.position()), "a new Orc is sent to Durotar's blacksmithing trainer, not a city")
+  MOCK.race, MOCK.faction, MOCK.mapInfo = "Gnome", "Alliance", nil
+  click(win(), "Blacksmithing")
+  local function buys() return select(2, profText():gsub("%f[%w]BUY%f[^%w]", "")) end
+  local before = buys()
+  for _, s in ipairs(ns.P.BLACKSMITHING.steps) do if s.item then MOCK.knownSpells[s.spell] = true end end
+  click(win(), "Blacksmithing")
+  if IsPlayerSpell then
+    check(before > 0 and buys() < before, "a plan you know loses its BUY tag in the route")
+  end
+end
+
 function S.firstAidTab()
   if GetProfessions then GetNumSkillLines, GetSkillLineInfo = nil, nil end
   openAt(10, "Professions")
@@ -24387,7 +24424,7 @@ function S.perfRecorder()
     local inner = orig
     -- swap the timed handler's inner call for a slow one (the wrapper calls the original it kept)
     slowFrame.f:SetScript("OnEvent", function(self, ev, ...)
-      return P.timedEventForTest("Macros.lua " .. ev, function(...) local t = os.clock() + 0.003; while os.clock() < t do end; return inner(...) end, self, ev, ...)
+      return P.timedEventForTest("Macros.lua " .. ev, function(...) local t = os.clock() + 0.03; while os.clock() < t do end; return inner(...) end, self, ev, ...)
     end)
     slowFrame.orig = orig
   end

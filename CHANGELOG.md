@@ -13,6 +13,13 @@
 - **Druids can use them in a fight.** Potion and the mana potion on Eat & drink leave Bear, Cat, Travel or Aquatic Form first. Press your form button again after.
 - **Every class's macros checked against the newest game build.** Arms warriors get a Spearing Strike button at 25. Subtlety rogues get Hemorrhage at 30, Ghostly Strike at 25, Premeditation at 27 and Death Mark at 40. Feral druids get Shifting Power at 40 and Primal Bite at 41. Power Infusion goes to a friend you hover or target, now that it empowers you too.
 - **Macro tips updated for class changes:** Stormstrike, Lightning Mastery, Riptide, Holy Shock's mana refund, Mortal Strike, Strider Kick, Wrack, Bane of Havoc, Eclipse and Fire Blast. Hunters are told what to do when a dead pet's body is gone.
+- **All twelve profession guides audited, both factions.** Every recipe, colour, reagent, trainer and vendor was checked against the newest game data.
+- **Learn your first rank close to home.** New characters are sent to the nearest trainer, not always to a capital. That covers starting zones, small towns, Zephras Isle, the Riverglades, Shen'dralas and, for the Alliance, Dalaran. Gathering professions, First Aid, Cooking and Fishing point to the nearest trainer whenever a trainer teaches the next rank.
+- **Many more trainers for the higher ranks.** The arrow picks the closest one for you instead of the one or two cities the guide used to name.
+- **Racial profession bonuses.** A Gnome's Engineering shows 16 / 90 at skill 1. The guide read that as real skill and skipped steps. It now follows your trained skill and shows the bonus separately.
+- **Alchemy 265-300.** The Superior Mana Potion option had the wrong herbs. It takes one Sungrass, one Blindweed and one Crystal Vial.
+- **Herbalism.** Azshara is now listed for the herbs it is full of, and the guide mentions that high-level herbs can give a Black Lotus.
+- **Recipes you already know** no longer show a Buy or Quest tag in the route.
 - **Farm runs count only what you farmed.** Selling, buying, training, mail, trades, auctions, the bank, flights and quest rewards no longer change a run's gold an hour. Greys, skins and other loot now count, wearing a drop keeps it in the run, and repairs come off. Your time as a ghost counts too, because a death costs farm time.
 - **A farm run starts when you get there.** Press Start run in town and the clock waits until you reach the farm. It works in every game language.
 - **The farm arrow leads to where the mobs stand.** Many spots sat in the middle of a ring of mobs, up to 157 yards from the nearest one. Every spot is now a real spawn, and the loop takes the shortest way round.

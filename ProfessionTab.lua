@@ -191,6 +191,13 @@ local PAGE_X = RAIL_W + 14
 local BUY_ICON = "INV_Scroll_03"
 local OTHER_ICON = "INV_Misc_Book_09"
 
+-- Whether you know a recipe: true, false, or nil when the client can't say.
+local function knows(spell)
+  if not (spell and IsPlayerSpell) then return nil end
+  local ok, k = pcall(IsPlayerSpell, spell)
+  if ok and k ~= nil then return k and true or false end
+end
+
 -- Recipes the route needs that a trainer doesn't teach: bought from a vendor, given by a quest or
 -- found. Each { step, index, item, learn, kind ("buy"/"quest"/"find"), known (true/false/nil), bags }.
 local function recipeBuys(key, P)
@@ -201,11 +208,7 @@ local function recipeBuys(key, P)
     local kind = source:find("^quest") and "quest" or ((entry.at or source:find("sold by", 1, true) or source:find(" from ", 1, true))
       and "buy" or "find")
     if source:find("drop", 1, true) or source:find("auction house", 1, true) then kind = entry.at and kind or "find" end
-    local known
-    if entry.spell and IsPlayerSpell then
-      local ok, k = pcall(IsPlayerSpell, entry.spell)
-      if ok and k ~= nil then known = k and true or false end
-    end
+    local known = knows(entry.spell)
     out[#out + 1] = { step = entry, index = index, item = entry.item, learn = entry.learn or entry.from or 1, kind = kind,
       known = known, bags = have(entry.item) }
   end
@@ -299,6 +302,7 @@ local function page(V, snapshot, learned, others, hidden, unavailable)
     T(tier and tier.name or P.name, 68, y, W - 90, "label", C.gold)
     local line = cap and (skill .. " of " .. cap .. " skill") or (skill .. " skill")
     if cap and skill >= cap then line = line .. "  -  at your cap" end
+    if reading.bonus then line = line .. "  -  your race adds " .. reading.bonus .. " on top" end
     T(line, 68, y + 16, W - 90, "body", C.light)
     if cap and cap > 0 then K.bar(V, 68, y + 36, W - 88, skill, cap, C.accent, 5) end
     y = y + 50
@@ -552,7 +556,7 @@ local function page(V, snapshot, learned, others, hidden, unavailable)
     if mine then tag, tagColor = "NOW", C.accent
     elseif index == i and browsing then tag, tagColor = "VIEWING", C.gold
     elseif done then tag, tagColor = "DONE", C.green
-    elseif s.item then tag, tagColor = (s.source or ""):find("^Quest") and "QUEST" or "BUY", C.gold end
+    elseif s.item and not knows(s.spell) then tag, tagColor = (s.source or ""):find("^Quest") and "QUEST" or "BUY", C.gold end
     if tag then K.pill(V, tag, W - 176, y + (height - 16) / 2, 56, tagColor, 16) end
     local n = s.name and ns.craftsLeft(s, custom and mine and skill or s.from, finish)
     if n then T(tostring(n), W - 120, y + 8, 100, "small", C.dim, "RIGHT") end
