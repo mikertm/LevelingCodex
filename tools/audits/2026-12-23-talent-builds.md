@@ -1,0 +1,67 @@
+# Talent builds and class changes, build 1.60.1.71619 (2026-12-23)
+
+Asked for: "deep audits of talent builds and class changes", every class and spec, find and fix.
+The game reference (`tools/reference/forever.json`) and `TalentTreeData.lua` moved from build 70888 to 71619.
+Every plan line of all 27 paths was read against the new tooltip of its talent, every order was checked for the
+earliest level each key talent opens, and each path was compared with the current published leveling builds.
+Macros were audited separately.
+
+## What the class changes were
+
+| Class | Changes that matter while leveling |
+|---|---|
+| Druid | Improved Wrath became Starlight Wrath (Wrath and Starfire 0.1 sec per rank, Wrath 10% cheaper); Improved Moonfire became Moon and Stars and now opens Vengeance; Improved Starfire has 2 ranks (stun only); Eclipse adds up to 20% Wrath crit; Moonfury became Dreamstate; Moonkin Form +10% Arcane and Nature damage; Lacerate 20% weapon damage per stack; Natural Reaction +10% dodge |
+| Hunter | Strider Kick shares its cooldown with Aimed Shot and Multi-Shot; Summon Hawk 24 + 4%; Trueshot Aura 15 to 90; Volley 30 sec cooldown |
+| Mage | Arcane and Fire spell damage up 9-19%, Ice Barrier absorbs more, Winter's Chill chance follows the Frostbolt rank's cast time |
+| Paladin | Holy Shock heals 274, Illumination refunds 70%, Oath of Light lasts 60 min and is free, Improved Righteous Fury 12%, Holy Shield 62 |
+| Priest | Penance heals 252, Soul Warding 60%, Power Infusion on you and your target, Improved Mind Flay 18/35%, Shadow Weaving 3% a stack, Vampiric Embrace also 10% to the party |
+| Rogue | Aggression 30%, Dual Wield Specialization 100%, Mutilate 100% + 44 and 50% on poisoned targets, Hemorrhage 145% (210% dagger) and 40%, Boot Knife cuts the next finisher by 10 Energy |
+| Shaman | Stormstrike 100% every 8 sec, Mental Dexterity 33/66/100%, Maelstrom Weapon 20% a stack at every rank, Tidal Focus 2% a rank, Call of Thunder halves bolt mana, Purification speeds up heals, Riptide +50% Chain Heal |
+| Warlock | Wrack makes Corruption, Siphon Life and Bane of Agony tick twice as fast; Soul Siphon counts only those three |
+| Warrior | Spearing Strike gives 15 Rage instead of costing any; Mortal Strike 150% + 85; Enrage 30% chance on any hit for up to 10%, always on a crit for up to 25%; Iron Will has 3 ranks; Bastion is Physical damage |
+
+## Paths whose order changed (TalentPaths.lua)
+
+| Path | Before | Now | Why |
+|---|---|---|---|
+| Druid Balance | old tree, 27 audit errors | 33/0/18: Starlight Wrath 10-14, Moon and Stars 18-19, Insect Swarm 25, Vengeance 26-29 and 34, Eclipse 30-32, Nature's Grace 33, Genesis 35-39, Moonkin Form 40, then Nature's Focus, Naturalist, Reflection, Heart of the Wild, Improved Starfire | The tree was rebuilt. Vengeance now opens at 25, ten levels sooner. Dreamstate is left out: solo questing gets more from +10% damage and mana while casting |
+| Druid Restoration | Improved Wrath 10-12 | Starlight Wrath 10-12 | Renamed talent |
+| Druid Feral Cat | Leader of the Pack later, Rend and Tear 45-49, Shifting Power 51, Primal Bite 52 | Predatory Strikes 25-27, Leader of the Pack 30, Rend and Tear 35-39, Shifting Power 40, Primal Bite 41, Naturalist 48-52, Furor 56-60 | Same talents at 60. Each key talent now comes at the first level it opens; the Restoration support points follow |
+| Rogue Subtlety | Ghostly Strike 35, Hemorrhage 38, Boot Knife 43-47, Death Mark 48 | Ghostly Strike 25, Premeditation 27, Hemorrhage 30, Preparation 31, Boot Knife 35-39, Death Mark 40; Malice 41-45, Improved Slice and Dice 46-48 | Same talents at 60. Hemorrhage and Boot Knife were buffed enough to beat the early Assassination detour the 2026-11-14 pass chose |
+| Shaman Elemental | Reverberation 2 ranks before Call of Thunder | Reverberation 29, Call of Thunder 30, Lightning Overload 31-33, Reverberation 34 | Call of Thunder now halves bolt mana, so it is taken the level it opens |
+| Warrior Arms | Two-Handed Weapon Specialization 25-27, Improved Charge 28, Piercing Howl 60 | Spearing Strike 25, Two-Handed Weapon Specialization 26-28, Improved Charge rank 2 at 60, no Piercing Howl | Spearing Strike makes Rage now. One more castable, one fewer |
+
+## Compared and left as they are
+
+All nine Codex guides (Data.lua), Beast Mastery, Marksmanship, Survival, Arcane, Fire, Frost, Holy, Protection and
+Retribution Paladin, the three Priest paths, Combat, Assassination, Enhancement, Restoration Shaman, the three Warlock
+paths, Fury, Protection Warrior and Feral Bear: their cores match the current builds, no rule breaks, and the changes above
+did not open a better order. Their numbers were corrected where the game's changed.
+
+## Data.lua changes to mirror in the guide pages
+
+| Before | After |
+|---|---|
+| +20 now, growing to +100 by 60 as you train its ranks | +15 now, growing to +90 by 60 as you train its ranks |
+| Each Mind Flay tick deals 10% more than the last per rank (20% at 2/2) | Each Mind Flay tick deals 18% more than the last (35% at 2/2) |
+| heals you for 20% of your Shadow damage for 30 sec. | heals you for 20% of your Shadow damage and your party for 10% for 30 sec. |
+| adds +2% Shadow damage taken from you, 5 stacks (+10%) | adds +3% Shadow damage taken from you, 5 stacks (+15%) |
+| Sinister Strike and Eviscerate deal 15% more — your two main attacks.", more = "+5% more." | Sinister Strike and Eviscerate deal 30% more at 3/3 — your two main attacks.", more = "+10% more." |
+| Off-hand damage +50%. Your off-hand weapon hits on every auto attack.", more = "+25% more." | Off-hand damage +100% at 2/2. Your off-hand weapon hits on every auto attack.", more = "+50% more." |
+| equal to 50% of your Intellect, 150% at 3/3. Intellect gear now hits harder. Flurry needs this maxed.", more = "+50% more | equal to 33% of your Intellect, 100% at 3/3. Intellect gear now hits harder. Flurry needs this maxed.", more = "+33% more |
+| Stormstrike: a 150% weapon hit every 6 sec for 8% of base mana; your next Earth Shock within 12 sec deals 20% more. | Stormstrike: a 100% weapon hit every 8 sec for 8% of base mana; your next Lightning Bolt, Chain Lightning or Earth Shock within 12 sec deals 20% more. |
+| Each stack is 4% per point: at 5/5 and 5 stacks, Lightning Bolt is instant and free.", more = "+4% more per stack." | Each stack makes your next Lightning Bolt 20% faster and cheaper, so at 5 it is instant and free. More points stack it faster: +9% spell hit and +15% Lightning Bolt damage per stack at 5/5.", more = "Stacks more often, +2% spell hit, +3% Lightning Bolt damage per stack." |
+| At 5 Maelstrom stacks, Lightning Bolt — free and instant at 5/5. | At 5 Maelstrom stacks, Lightning Bolt — free and instant. |
+| Press them in turn: each comes back every 6 sec. | Press them in turn: Stormstrike comes back every 8 sec, shocks every 6. |
+| Drain Life gets up to 36% stronger with your other effects on the target — so DoT first, then drain.", more = "+4% more per effect." | Drain Life and Wrack get up to 36% stronger with Corruption, Siphon Life and Bane of Agony on the target — so DoT first, then drain.", more = "+4% more per DoT." |
+| a 200-mana channel (86 Shadow per second at 60, buffed 2 Nov) that makes your other Shadow DoTs deal 10% more for 6 sec. | a 200-mana, 6 sec channel. While it runs, your Corruption, Siphon Life and Bane of Agony tick twice as fast. |
+| Soul Siphon makes Drain Life stronger for every effect you have on the target. | Soul Siphon makes Drain Life stronger for each of Corruption, Siphon Life and Bane of Agony on the target. |
+| Wrack (40) is a channel (86 Shadow per second at 60) that makes your other Shadow DoTs deal 10% more for 6 sec. | Wrack (40) is a 6 sec channel that makes Corruption, Siphon Life and Bane of Agony tick twice as fast. |
+| up to +10% to everything you deal while holding a shield | up to +10% Physical damage while holding a shield |
+
+The "86 Shadow per second at 60" figure for Wrack was removed: the client only shows its rank 1 (25.2 a second).
+
+## Sources
+
+The game's own tables (build 1.60.1.71619), Blizzard's Forever hotfix notes (news 24315281), the community change list at
+wowforever.wclbox.com, and the published Forever leveling builds per spec (November and December 2026). Not play-tested.

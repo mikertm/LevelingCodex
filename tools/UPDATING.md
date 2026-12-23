@@ -103,7 +103,10 @@ entrance locations must keep their entrance label. Update source notices when so
 7b. **Item Book.** Run `python tools/itemdata.py`: it rebuilds `ItemBookData.lua` (every usable item and its
    effect text) from the cached tables (`--check` says when it's stale).
 
-8. **Commit** `Data.lua`, `tools/reference/forever.json`, `QuestFlightData.lua`, `ItemBookData.lua` and `CHANGELOG.md` together. Releasing
+7c. **Smart macros.** Run `python tools/macroitems.py`: it rebuilds `MacroItemData.lua` (what every potion,
+   healthstone, bandage, food and drink restores, where it works, and pet food) from the cached tables.
+
+8. **Commit** `Data.lua`, `tools/reference/forever.json`, `QuestFlightData.lua`, `ItemBookData.lua`, `MacroItemData.lua` and `CHANGELOG.md` together. Releasing
    (pushing a `v*` tag) waits for the owner's go-ahead.
 
 ## What the client data can't tell

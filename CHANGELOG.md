@@ -2,6 +2,17 @@
 
 ## v0.38.31
 
+- **Talent builds for the latest class changes.** Every talent path, talent tree and tooltip was checked against the game's newest update.
+- **Druid Balance has a new path.** The tree was rebuilt: Starlight Wrath comes first, Vengeance starts at 26 and Moonkin Form is still at 40. Restoration follows the same change.
+- **Key talents sooner.** Feral Cat gets Leader of the Pack at 30, Rend and Tear from 35 and Shifting Power at 40. Subtlety gets Ghostly Strike at 25, Hemorrhage at 30 and Death Mark at 40. Elemental takes Call of Thunder at 30.
+- **Arms takes Spearing Strike at 25.** It now gives you 15 Rage instead of costing any.
+- **Corrected numbers for every class.** Talent and tip text now matches the game for Stormstrike, Maelstrom Weapon, Wrack, Mortal Strike, Enrage, Hemorrhage, Mutilate, Penance, Holy Shock, Riptide and many more.
+- **Potion macro, rebuilt.** With a healthstone and a healing potion in your bags, the first press now uses the stone and the second the potion, instead of both at once. It picks what heals you the most at your level, and leaves battleground and dungeon items alone anywhere else.
+- **Eat & drink, rebuilt.** Food and water are now chosen by what they restore, conjured first. Bandages check your First Aid skill and your level.
+- **Feed pet knows what your pet eats.** It reads each item's real food group, and remembers your pet's diet while it is dismissed.
+- **Druids can use them in a fight.** Potion and the mana potion on Eat & drink leave Bear, Cat, Travel or Aquatic Form first. Press your form button again after.
+- **Every class's macros checked against the newest game build.** Arms warriors get a Spearing Strike button at 25. Subtlety rogues get Hemorrhage at 30, Ghostly Strike at 25, Premeditation at 27 and Death Mark at 40. Feral druids get Shifting Power at 40 and Primal Bite at 41. Power Infusion goes to a friend you hover or target, now that it empowers you too.
+- **Macro tips updated for class changes:** Stormstrike, Lightning Mastery, Riptide, Holy Shock's mana refund, Mortal Strike, Strider Kick, Wrack, Bane of Havoc, Eclipse and Fire Blast. Hunters are told what to do when a dead pet's body is gone.
 - **All twelve profession guides audited, both factions.** Every recipe, colour, reagent, trainer and vendor was checked against the newest game data.
 - **Learn your first rank close to home.** New characters are sent to the nearest trainer, not always to a capital. That covers starting zones, small towns, Zephras Isle, the Riverglades, Shen'dralas and, for the Alliance, Dalaran. Gathering professions, First Aid, Cooking and Fishing point to the nearest trainer whenever a trainer teaches the next rank.
 - **Many more trainers for the higher ranks.** The arrow picks the closest one for you instead of the one or two cities the guide used to name.
