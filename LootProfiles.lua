@@ -98,7 +98,8 @@ local SPECS={
     Destruction={kind="caster",w={sp=1,spShadow=0.5,spFire=0.5,hit=11.5,crit=10,spellPen=0.5,int=0.32,spi=0.12,mp5=0.3,sta=0.15,armor=0.002}},
   },
   DRUID={
-    Balance={kind="caster",w={sp=1,spArcane=0.6,spNature=0.4,hit=14.5,crit=10.64,int=0.2,sta=0.15,armor=0.002}},
+    Balance={kind="caster",w={sp=1,spArcane=0.6,spNature=0.4,hit=14.5,crit=10.64,int=0.2,sta=0.15,armor=0.002},
+      mults={{name="Heart of the Wild",stat="int",pct=10}}},
     -- A form ignores the weapon's own damage: only its stats and feral attack power count.
     ["Feral Cat"]={kind="melee",apAgi=1,feral=true,w={ap=1,feralAp=1,str=2,sta=0.4,crit=29.2,hit=20.5,armor=0.01},
       mults={{name="Heart of the Wild",stat="str",pct=10}}},

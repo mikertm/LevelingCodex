@@ -58,6 +58,13 @@ rating), LootEquip.lua, LootHints.lua and the item data (tools/lootdata.py).
   staves, healers healing weapons, bears Stamina and armor.
 - Unit tests for each rule (tests/test_lootcompare.py, test_lootprofiles.py, test_lootdata.py).
 
+## After the talent pass for build 71619
+- Mental Dexterity (Enhancement) turned 150% of Intellect into attack power, now 100%: read from the
+  talent data, so Intellect fell from 2.3 to 1.75 attack power at 60. Combat's off-hand talent is
+  +100% now (was 25%).
+- Balance takes Heart of the Wild (+10% Intellect). Its published crit weight stays: the page may or
+  may not include the new Eclipse bonus.
+
 ## Assumptions to check in game
 - One proc a minute for "Chance on hit" effects; Forever doesn't publish proc rates.
 - Set bonuses, enchants and all other effects are still not scored and still say so.
