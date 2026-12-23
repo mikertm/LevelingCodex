@@ -1,6 +1,6 @@
 # Leveling Codex: Forever Journal
 
-**Your leveling guide, inside the game.** A step-by-step quest route for **Alliance and Horde, levels 1-60**, with a waypoint arrow, the route on your map and minimap, dungeon guides boss by boss, attunements and class quests. Open your talents and the Codex traces the one to take: on the Codex build, a recommended path for any spec, or one you make yourself. Level up and a card shows exactly what you unlocked. One click sets up smart macros for your level, for controller or keyboard. All **12 professions** have a guide from 1 to 300.
+**Your leveling guide, inside the game.** A step-by-step quest route for **Alliance and Horde, levels 1-60**, with a waypoint arrow, the route on your map and minimap, dungeon and raid guides boss by boss, attunements and class quests. Open your talents and the Codex traces the one to take: on the Codex build, a recommended path for any spec, or one you make yourself. Level up and a card shows exactly what you unlocked. One click sets up smart macros for your level, for controller or keyboard. All **12 professions** have a guide from 1 to 300.
 
 And it remembers your adventure. The **Journey** is a storybook that writes itself as you play: a chapter for every level, told by your own narrator, with your trail on the map, your trophies, and pages for the friends you made and the fellowships you formed. At the auction house, the **Codex tabs** turn gold-making into a trading desk: live market movers and charts, a deal sniper, one-click Quick Sell with safety checks, prices shared with other Codex users on your realm, and a win/loss record of every trade.
 
@@ -34,12 +34,12 @@ Eight **Codex tabs** sit next to Buy, Sell and Auctions (with Auctionator, on a 
 - **Deals and the deal sniper:** listings a vendor pays more for, and flips far under their usual price, each rated SAFE, FAIR or RISKY with its profit after the 5% cut and your resale. **Snipe deals** keeps searching (Watch, Newest or Pages mode), chimes when a deal appears and pops up a card with **Buy** and **Skip**. Set a minimum profit, a max price and a spending budget per visit. Prices are checked live before any gold moves, a commodity is cancelled if the server's price goes up even 1 copper, and session stats show what the sniper found and earned.
 - **Shopping:** the materials your profession routes still need to your cap or to 300, plus any recipe or item you add, less what your bags, bank and other characters hold, with prices, totals and one-click buying (it never pays more than your Pay up to limit).
 - **Crafting:** every recipe of your professions ranked by profit after the 5% cut against what its materials cost now, with one click to put a recipe's materials on your Shopping list.
-- **Farms:** where to farm gold at your level, each farm's drops priced from your scans in gold an hour.
+- **Farms:** where to farm gold at your level, each farm's drops priced from your scans in gold an hour, an arrow that leads round the spawns, and a timer for your own runs.
 - **Quick Sell:** your bag items with live prices and a suggested price (Undercut, Smart or Usual), what you keep after the cut and deposit, and **Post next** for the most valuable item. It never undercuts yourself or posts below what a vendor pays, and asks twice before a price far under usual or under what you paid. Check undercuts and cancel undercut auctions in one click each.
 - **Your trades, wins and losses:** every buy, post and sale, including auctions posted through Blizzard's Sell tab or Auctionator and sales made while you were offline (read from the mailbox's invoices). Flip profit, win rate, holdings and what they're worth now, kept per character.
 - **Shared prices on your realm:** Codex users share the prices they see, so your tooltips, deals and market stay fresh without a scan of your own. Shared prices are marked, your own scans always win, and an odd price has to be confirmed by a second player before it counts. You can turn sharing off.
 - **Scans:** a smooth paged scan any time or the instant scan every 15 minutes, a quick refresh with a progress bar in every tab, and Look up an item with its chart. Gear with random enchants ("of the Bear") is priced per variant.
-- **Price tooltips:** lowest now, usual, the trend with a small bar chart, the vendor price and a verdict ("Above usual: a good time to sell").
+- **Price tooltips:** the lowest price now, the last days' range on a small gauge and a verdict on whether to sell, hold or buy.
 - **Works with Auctionator:** the Codex files Auctionator's prices into its own history and **Search in Auctionator** puts your guide's items into its search.
 
 ### Mailbox
@@ -53,7 +53,12 @@ A small card beside the mail window counts your items and gold, with one **Take 
 
 Find equipment by slot, level, zone, dungeon, profession and source. Compare an item link, bag
 item or reward against your equipped gear, inspect stat tradeoffs, map its source and track it.
-Loot profiles follow your talent path, with editable weights and import/export codes.
+Loot profiles follow your talent path, with editable weights and import/export codes. Stats count
+for what they are worth at your level. Boss drops from the first raids and every class's Tier 1
+pieces are in the catalog, with where each comes from.
+
+The **Item Book** beside it searches every usable item in the game by what it does, with its level,
+price and how many you carry.
 
 Item tooltip advice, a separate gear-upgrade reward marker, enchant suggestions and an optional
 target tracker use the same comparison rules. Vendor-value coins stay independent. Notifications
@@ -97,16 +102,17 @@ A small step window tells you exactly what to do next — accept, kill, loot, tu
 ### The arrow and your maps
 - **The arrow** shows the distance and about how long until you get there. It turns green when you're on course, gold when the step is off to your side, and red when it's behind you. Drag it, resize it or lock it.
 - **It knows where you are.** The arrow goes by where you stand in the world, not by the map the game names, so subzones, cities and zone borders don't throw it off. It turns smoothly as you move.
-- **It knows the way:** across zones by flight path, boat, zeppelin and road (each leg moves on as you reach it, with its distance), and through tunnels and caves such as the Deadmines and Wailing Caverns. In the air it shows a flight timer. As a ghost it leads back to your corpse.
+- **It knows the way:** across zones by flight path, boat, zeppelin, tram and road (each leg moves on as you reach it, with its distance), and through tunnels and caves such as the Deadmines and Wailing Caverns. In the air it shows a flight timer. As a ghost it leads back to your corpse.
 - **Flight master trips, only when they're quicker.** For a long trip the arrow leads to a flight master when flying beats walking ("Fly to Lakeshire from Sentinel Hill"), and the flight map lights up the flight to take. A plan doesn't flip back and forth, a flight path near the way is picked up on the way, and Quests > **Nearest flight master** points at the closest one.
 - **The route on your minimap and world map.** Pins for the current and next steps, a dotted line from you to the step, and the game's own map waypoint on the current step. A waypoint you place yourself is never replaced.
 - **Works with quest tracker.** quest tracker's auto-accept and hold-back key take precedence, and the step window sits beside external quest tracker. With quest database installed, the arrow leads to the nearest mob or object you still need once you reach a camp.
 
-### Dungeons and attunements
+### Dungeons, raids and attunements
 - **Every dungeon from Ragefire Chasm and the Deadmines to Stratholme**, for both factions: Wailing Caverns, Shadowfang Keep, Blackfathom Deeps, the Stockade, Gnomeregan, Razorfen Kraul and Downs, all four Scarlet Monastery wings, Uldaman, Zul'Farrak, Maraudon, the Sunken Temple, Blackrock Depths, Dire Maul, Lower and Upper Blackrock Spire, Scholomance and Stratholme. Stratholme and Scholomance list every boss for both factions. Forever's Ruins of Lordaeron, Hall of Thanes, Excavation Site, City of Dalaran and Krol'dok Stronghold are covered too.
   - **Dungeon ahead:** before a run's first quest, the route asks whether to plan it. A planned run's pickups join your route.
   - When you're ready, the step text says to find a group and the step window offers to run it (**Run The Deadmines**).
   - **Boss by boss:** inside, the step window walks through the bosses in order with a tip for each fight, ticks them off as they die, and keeps your quests for the run beside them. It opens by itself when you zone in.
+- **The first raids:** Onyxia's Lair, the Barrow Deeps and Hyjal Summit, for both factions. All 23 bosses have a plan, the abilities to watch for and a line each for tanks, healers and damage. The step window turns to the boss you pull and skips the ones your weekly lockout already has down.
 - **Attunements and keys:** Onyxia's Lair, the Seal of Ascension (Upper Blackrock Spire), Attunement to the Core, the Key to Scholomance and the Shadowforge Key.
 - **Elite quests ask first.** Before you pick up a quest whose target is an elite (Hogger, King Bangalash, Gorlash, Overseer Maltorius...), the step window asks: **Take it** or **Skip** (skipping also passes the quests that need it). In Settings you can always take or always skip them.
 
@@ -152,10 +158,10 @@ Click it for the full guide, or right-click to dismiss; it closes by itself afte
 Type **/codex**, click the **Level 60 badge** on your minimap, or pick the Codex in the addons button under the clock. Browse any level from 1 to 60 with the page arrows. The window uses the game's own frame art: gold title banner, your class portrait and character-sheet tabs. Eight tabs, grouped so the row stays tidy (a group shows its pages as a strip of buttons and opens the one you used last):
 - **Leveling** — This Level (your talent with the reason for it, what to train, your macros with the controller button and key for each, and your pace), Talents, Trainer, Macros and Tips.
 - **Quests** — the current step and its buttons, routes, dungeon and class guides, the quest log and party play. The guide library is searchable by quest name or ID.
-- **Max Level Prep** — getting ready for level 60: attunements, dungeon gear and your class's Dungeon Set.
+- **Max Level Prep** — getting ready for level 60 and the first raids: attunements, dungeon gear, your class's Dungeon Set and the items to collect for Tier 1.
 - **Journey** — your storybook (see above).
 - **Professions** — the guide for each profession you know (see below).
-- **Loot** — gear upgrades and where to get them.
+- **Loot** — gear upgrades and where to get them, and the Item Book.
 - **Stats** — your leveling stats, and the Gold page.
 - **Settings** — five pages (General, Questing, Map and arrow, Group, Helpers), no slash commands needed.
 
@@ -169,18 +175,18 @@ Every macro is built for Forever's macro rules: it never gets stuck on a spell t
 ### Made for controller players
 Forever's gamepad layout is built in: every macro says which trigger set and button it goes on, drawn as the game's button glyphs. Choose **Xbox, PlayStation or Switch** buttons in Settings.
 
-The whole Codex window works on the controller with Forever's own navigation:
+The whole Codex window works on the controller:
 - **D-pad** to move and **A** to press.
 - **B**, Back or Esc to close.
 - **LB/RB** to switch tabs and the **right stick** to scroll.
 
-The Quests tab has the step controls (previous, next, hide, take or skip an elite quest), and the step window leaves your controller free for playing. If Forever's navigation misbehaves, Settings > Controller switches to the Codex's own highlight. Bind a key or controller button to open the Codex (Key Bindings > AddOns).
+The Quests tab has the step controls (previous, next, hide, take or skip an elite quest), and the step window leaves your controller free for playing. Settings > Helpers > Controller can also add the Codex to the windows L2/R2 cycle through. Bind a key or controller button to open the Codex (Key Bindings > AddOns).
 
 ### Profession guides: all 12 professions, 1-300
 Alchemy, Blacksmithing, Cooking, Enchanting, Engineering, First Aid, Fishing, Herbalism, Leatherworking, Mining, Skinning and Tailoring. Built for WoW: Forever's reworked professions, from the game's own recipe colours and reagents.
 - **Professions tab** for every profession you know:
   - your skill and the recipe to make now, with how many more and the materials against your bags;
-  - where to learn it, and the trainer, book or quest for the next rank when it's due;
+  - where to learn it, and the nearest trainer, book or quest for the next rank when it's due;
   - the whole route and a shopping list to 300.
 - **Profession extras:**
   - Mining, Herbalism and Skinning show what to gather where for your faction.
@@ -254,4 +260,5 @@ Left-click the minimap badge to open or close the Codex, right-click it to show 
   - The talent tracing finds talents by name or icon. If it can't find a button, the card above the talent window still tells you which talent and tree.
   - Bug reports are very welcome. Please include a screenshot and the output of `/codex debug` (and `/fstack` over the talent window if tracing misses).
 - The guides themselves, with every talent reason, trainer list and macro: **[The Leveling Codex](https://claude.ai/artifact/WN1YRMyVRuxSBmS55Gz4f3)**
+- Some icons in the gallery pictures are from [game-icons.net](https://game-icons.net), CC BY 3.0, recoloured. The pictures are previews made outside the game; game icons and maps differ in game.
 - Fan-made. Not affiliated with or endorsed by Blizzard Entertainment.

@@ -2,133 +2,84 @@
 
 ## v0.38.31
 
-- **The first raids are in the Codex.** Onyxia's Lair, the Barrow Deeps and Hyjal Summit have full guides for both factions, with a plan, the abilities to watch for and a tank, healer and damage line for all 23 bosses.
-    - Every boss plan was then checked a second time against other raiders' findings and the hotfixes up to December 18. The Wild King, Khalith, Sylvestris Dusksong, Amethrax and the Time-Lost Battalion got the biggest corrections.
-    - The guides say how to earn The Watchers' reputation for the brooch, and what to do with Sonya's Darkened Glaive.
-    - The step window follows the raid from the moment you zone in and turns to whichever boss you pull. Bosses your weekly lockout already has down are skipped.
-    - Quests > Dungeons has a Raids page, shown first at level 60.
-    - Max Level Prep has a Raids chapter: the Barrow Deeps and its brooch, Hyjal Summit, and which dungeon items to collect for each Tier 1 piece.
-- **Endgame dungeons checked against the December hotfixes.** Balnazzar's change at 40% health, Ezra Grimm in Stratholme, Mason's hand-in at Alcaz Prison and who can loot the Dire Maul tribute are now right.
-- Navigation and flight paths were checked with thousands of simulated trips for both factions, and these were fixed:
-    - The arrow knows the Deeprun Tram. Without a flight path between Stormwind and Ironforge it used to point straight over the mountains, or send you to Thorium Point.
-    - Zephras Isle has its skyboats, to Dalaran and to Mulgore, and trips that need two rides start with the right one. Auberdine and Teldrassil have their ferry.
-    - Travel times are closer to the game: ships and zeppelins count their full wait, long flights count every stop on the way, and once you've ridden your mount the arrow plans with its speed.
-    - A flight path you just learned is used right away from flight masters you already visited, without opening their map again.
-    - Trips across the sea take the quickest ship or zeppelin and fly you to its dock when that's faster. If the dock is a zone away, the arrow follows the road there.
-    - The arrow offers a zeppelin along your own continent (Grom'gol to the Undercity) when it beats riding and flying.
-    - On the pier or the zeppelin tower the arrow keeps naming what you're waiting for.
-    - Auto-fly recognises the flight to a ship's dock when you talk to the flight master, and flies toward a side trip (a trainer, a farm) while the arrow leads to one.
-    - A flight path you haven't learned yet no longer counts as done when you walk into town. The step waits until you've talked to its flight master.
-    - Nearest flight master always points at the flight master, even when a Hearthstone or a ship would be quicker for your step.
-    - The druids' own flight masters in Nighthaven are only offered to druids.
-    - Tarren Mill and the hills above Southshore no longer send you back south to the crossroads on the way to Alterac.
-    - After you pass a gate or a pass, the arrow no longer tells you to turn round for a flight.
-    - Alliance gets the roads back out of Un'Goro, Silithus, Winterspring, Moonglade, the Blasted Lands, Tanaris, Alterac and the Eastern Plaguelands.
-    - The road from Tanaris to Un'Goro has the right directions.
-- **Restart the game after this update.** New art only loads when the game starts, not with /reload.
-- **Dungeon and raid guides open on their own engraving.** Eight new woodcuts were drawn for them: a dragon's lair, a barrow den, the World Tree, a crypt, a sunken temple, a thorn maze, a cell block and a sand-worn ziggurat.
-    - The guide's facts, first quests and progress sit on one card with the picture. Its buttons are sorted into two rows, with the main one in brass.
-    - Bosses are a line of numbered seals you can click. Each fight's roles and abilities read as a neat table, with your own role marked.
-    - The dungeon and raid boards, and the reputation, holiday and special lists, show a small engraving for each guide.
-- **Farm guides** show the gold an hour large, beside an engraving of the land.
-- **The arrow's distance no longer hides behind the step window.** Longer directions lift the arrow so every line can be read.
-- **Settings > Questing:** the button position labels were almost black on a dark card. They can be read again, and the sliders match the rest of the window.
-- Status tags on quest cards no longer run out of their frame.
-- **Talent builds for the latest class changes.** Every talent path, talent tree and tooltip was checked against the game's newest update.
-- **Druid Balance has a new path.** The tree was rebuilt: Starlight Wrath comes first, Vengeance starts at 26 and Moonkin Form is still at 40. Restoration follows the same change.
-- **Key talents sooner.** Feral Cat gets Leader of the Pack at 30, Rend and Tear from 35 and Shifting Power at 40. Subtlety gets Ghostly Strike at 25, Hemorrhage at 30 and Death Mark at 40. Elemental takes Call of Thunder at 30.
-- **Arms takes Spearing Strike at 25.** It now gives you 15 Rage instead of costing any.
-- **Demonology Warlock reordered.** Points go into Demonology from level 10: Soul Link at 30 and Demonic Pact at 40, both 4 levels sooner. The Demonic Pact step now tells you to sacrifice your Imp and keep the +15% Shadow damage with your next demon out.
-- **Survival Hunter takes Lightning Reflexes** (+15% Agility) from 40 to 44, in place of Improved Wing Clip, Deterrence and Counterattack.
-- **Priests take Holy Specialization.** Discipline gets +5% Holy crit from 41 to 45 and Divine Fury by 50. Holy takes two points at 41.
-- **Trainer lists name every rank for every class.** Druid, Priest and Shaman visits said "train new ranks" without naming them, so those visits never read as trained and the guide's training steps could wait on them. Now each level lists its ranks.
-    - Ranks that only come from books, and spells from class quests, say so and no longer count as "to train".
-    - Priests see only their own race's spells, and Mages only their faction's teleports and portals, by name.
-    - Added what was missing: Hammer of the Righteous (40) and Voice of Truth (20) for Paladins, Arcane Missiles rank 7, Fireball rank 11, Backstab rank 8, Shadow Bolt rank 9 and Immolate rank 7.
-- **Affliction Warlock gets Siphon Life at 30,** one level sooner, and the Fight macro follows.
-- **Corrected numbers for every class.** Talent and tip text now matches the game for Stormstrike, Maelstrom Weapon, Wrack, Mortal Strike, Enrage, Hemorrhage, Mutilate, Penance, Holy Shock, Riptide and many more.
-- **Potion macro, rebuilt.** With a healthstone and a healing potion in your bags, the first press now uses the stone and the second the potion, instead of both at once. While the stone is still cooling down from the last fight, the first press goes to the potion. It picks what heals you the most at your level, and leaves battleground and dungeon items alone anywhere else.
-- **Eat & drink, rebuilt.** Food and water are now chosen by what they restore, conjured first. Bandages check your First Aid skill and your level. Food a quest in your log asks for is left alone, and raw fish and meat are only eaten when you have nothing else.
-- **Feed pet knows what your pet eats.** It reads each item's real food group, and remembers your pet's diet while it is dismissed. It never feeds away what a quest in your log needs.
-- **Druids keep their form.** Forever lets every form use potions and healthstones, so Potion and the mana potion on Eat & drink work in Bear, Cat or Moonkin Form. Only sitting down to eat leaves it.
-- **Item Book: food and drink show the right amounts.** 286 foods and drinks were listed with a fraction of what they really restore.
-- **Every class's macros checked against the newest game build.** Arms warriors get a Spearing Strike button at 25. Subtlety rogues get Hemorrhage at 30, Ghostly Strike at 25, Premeditation at 27 and Death Mark at 40. Feral druids get Shifting Power at 40 and Primal Bite at 41. Power Infusion goes to a friend you hover or target, now that it empowers you too.
-- **Wand macros no longer switch themselves off.** Priests, mages and warlocks can keep tapping the button: quick presses leave the wand shooting, and a priest's Fight no longer starts its spells over in the middle of a fight.
-- **New spell ranks work in your macros at once.** Macros that cast a series of spells kept using the old rank after a visit to the trainer until you typed /reload. The Codex now refreshes them for you.
-- **Bear Fight works from any form.** At 40 and up the first press from Cat, Travel or Aquatic Form now shifts you to Dire Bear Form.
-- **Macro tips updated for class changes:** Stormstrike, Lightning Mastery, Riptide, Holy Shock's mana refund, Mortal Strike, Strider Kick, Wrack, Bane of Havoc, Eclipse and Fire Blast. Hunters are told what to do when a dead pet's body is gone.
-- **All twelve profession guides audited, both factions.** Every recipe, colour, reagent, trainer and vendor was checked against the newest game data.
-- **Learn your first rank close to home.** New characters are sent to the nearest trainer, not always to a capital. That covers starting zones, small towns, Zephras Isle, the Riverglades, Shen'dralas and, for the Alliance, Dalaran. Gathering professions, First Aid, Cooking and Fishing point to the nearest trainer whenever a trainer teaches the next rank.
-- **Many more trainers for the higher ranks.** The arrow picks the closest one for you instead of the one or two cities the guide used to name.
-- **Racial profession bonuses.** A Gnome's Engineering shows 16 / 90 at skill 1. The guide read that as real skill and skipped steps. It now follows your trained skill and shows the bonus separately.
-- **Alchemy 265-300.** The Superior Mana Potion option had the wrong herbs. It takes one Sungrass, one Blindweed and one Crystal Vial.
-- **Herbalism.** Azshara is now listed for the herbs it is full of, and the guide mentions that high-level herbs can give a Black Lotus.
-- **Recipes you already know** no longer show a Buy or Quest tag in the route.
-- **Starting-area trainers.** New Miners, Herbalists and Skinners are sent to the junior trainer beside their starting zone. Those only teach Apprentice, so later ranks lead to a trainer who can teach them.
-- **More profession trainers and vendors on the arrow.** Added: Annora (Artisan Enchanting, by Uldaman's back entrance), Kaylaena Springwhisper (Artisan Engineering, Mount Hyjal), the vendors for Runecloth Cuffs, Runic Leather Headband and Thorium Tube, and more trainers for Expert Alchemy and Leatherworking.
-- **Safer directions.** The profession guides no longer send a low-level character to a trainer in a zone far above their level when another one teaches the same.
-- **Guides you haven't learned** show the closest trainer, with a Show the way button.
-- **Every campsite blueprint now has its source.** The level 300 ones that said "unconfirmed" name the boss that drops them, such as Nanaya in Shaper's Terrace for the Arcane Forge and Tendris Warpwood for the Seed Hybridizer. Most also say which boss drops the rare part they need.
-- **Tailoring.** The Runecloth step now says how much to stock up: about 650 bolts for the rest of the route, not 300.
-- **Engineering 285-300.** Thorium Shells are listed as a cheaper way to finish, with a third of the Thorium Bars.
-- **Skinning.** The beasts named for Loch Modan, Duskwood and Rage Scar Hold now match where they stand and their levels.
-- **Farm runs count only what you farmed.** Selling, buying, training, mail, trades, auctions, the bank, flights and quest rewards no longer change a run's gold an hour. Greys, skins and other loot now count, wearing a drop keeps it in the run, and repairs come off. Your time as a ghost counts too, because a death costs farm time.
-- **A farm run starts when you get there.** Press Start run in town and the clock waits until you reach the farm. It works in every game language.
-- **The farm arrow leads to where the mobs stand.** Many spots sat in the middle of a ring of mobs, up to 157 yards from the nearest one. Every spot is now a real spawn, and the loop takes the shortest way round.
-- **Farms for your faction.** Copper, tin and herb loops list your own faction's zones and shared ones, and the arrow never leads into the other faction's land. Mulgore, Tirisfal Glades, Teldrassil and the Barrens are new.
-- **Gathering loops stay on your list.** Ore and herbs your skill covers show in Your level even after you outlevel the zone.
-- **Better farm figures.** All 46 farms were checked drop by drop. Coin and vendor loot are now measured for each farm instead of guessed from the mobs' level, which showed far too much coin on many humanoid farms. Living Essence, worgen cloth and owlbeast hides were wrong, and kills an hour now fit how many mobs a camp has. Some farms show less gold than before.
-- **Every hide counts.** Farms list each leather and scale you can skin there, by how often a corpse gives it. Rare veins and herbs count once your skill can gather them.
-- **The farm arrow stays with you.** It survives a /reload or a short break. After a trip to a vendor, mailbox or trainer it goes back to the farm by itself, and the Find menu has Back to my farm.
-- **The map pin moves on after a /reload.** A pin left on a farm or a vendor could block the pin for your next step.
-- **Ore and herb farms use Forever's own numbers.** Ore, stone and rare veins now come from hundreds of thousands of recorded gathers on Forever. Iron, tin and copper loops give more ore than the Codex said, and stone counts too. The new Pyrite, Bauxite, Pitchblende, Frilled Lichen, Rosecap and Stranglevine are listed. Rich thorium veins count from Mining 275.
-- **Deviate Fish pay about twice what the farm said** when you fish the schools, and you can start with any Fishing skill.
-- **Skinning counts what you can skin.** With skill for only some of a farm's mobs, only their hides are in the estimate.
-- **Farm runs, odd cases fixed.** An opened clam no longer counts as both the clam and its meat, greys are worth what a vendor pays whatever they're listed for, loot from a long trip away no longer counts, and flying over a farm doesn't start the clock.
-- Check prices on the Farms tab searches the farm you're looking at first.
-- **Finding a farm by name works.** /codex farm way roc now goes to the rocs in Tanaris, not the Blackrock orcs. Zones and drops work too.
-- The 50-60 routes were walked step by step for both factions, and the parts that sent you back and forth were put in a better order. Your quest progress isn't affected.
-- Alliance: less riding in Searing Gorge, Azshara, Winterspring, the Burning Steppes and the Plaguelands. Without a Maraudon run planned, the guide no longer sends you through Desolace on the way to Feralas.
-- Horde: Un'Goro no longer ends with a second ride across the crater. After Feralas you hearth to Orgrimmar instead of riding back to Camp Mojache.
-- Horde: Torwa's two follow-up quests, The Bait for Lar'korwi and The Apes of Un'Goro, are now part of the route. You pick them up at 49 and finish them at 54.
-- Horde: shorter loops in Searing Gorge, Azshara, the Plaguelands and Silithus.
-- The Winterspring, Burning Steppes and Western Plaguelands side chapters follow the same shorter order.
-- **50-60 directions checked again.** Several steps named the wrong place: the Jadefire satyrs and their moonwell are in the Ruins of Constellas, Miblon Snarltooth is by the Ruins of Ravenwind, Jes'rimon is in the Drag, and the Skull of Horgus lies at the bottom of Blackwood Lake.
-- **The arrow leads to each target in turn.** Azshara's four rune stones, the four braziers in Shadow Hold and the Ragged Owlbeasts on the road to Everlook used to share one spot.
-- Alliance: Moonglade to Gadgetzan is one flight, and the trips to Pebblebitty in Loch Modan only show while you are on that quest.
-- Alliance side chapters: Azshara now has the step for Lady Sesspira's Key, and Winterspring looks for the Winterfall Runners on the road where they walk.
-- **Side chapters and class quests from 50 to 60 checked too.** Spots that were still a guess now match what Forever players recorded: Lar'korwi's mates, Edana Hatetalon, Shy-Rotam, the Annals of Darrowshire, the tower in Southwind Village and the quests around Talrendis Point.
-- **The Bloodmages' quests no longer send you back short.** All five share the same beast parts, so the quest log called them done too early. The guide now goes animal by animal and counts your bags for the full set before you ride back.
-- **One stop per target.** Searing Gorge's stolen tuyere and spyglass, the shaman's four elements, the warlock's three Fel Essences, The Wrong Stuff and the druid's Bloodcaps each get their own spot on the arrow.
-- Alliance: Mount Hyjal uses the closer Deadwood camp, and you hand in Thobon's amulets while you are nearby instead of riding back across the zone.
-- Dearest Natalia shows from level 59.
-- **Gear ratings rebuilt for every class and spec.** Crit, hit and defensive stats now count for what they are worth at your level, so a low-level character isn't told to trade Strength or Stamina for 1% crit. Raid buffs no longer sit inside the numbers, and your talents count by the points you have spent.
-- **Weapons are judged by the hand they go in.** An off-hand counts for what it really adds, builds that strike with their weapon prefer a slow main hand, Assassination rogues look for daggers, and fishing poles are never an upgrade.
-- **Tanks keep their shield.** A two-hander is no longer offered as an upgrade while you tank with a shield.
-- **Two-hander or one-hander and shield?** The Codex now counts the best partner in your bags, so the comparison is fair both ways.
-- **Trinkets.** Use effects with a clear average are now part of the score, and a trinket you wear for its effect is never swapped out just because another one has stats.
-- **Hit past the cap** no longer makes an item look better, hit from your talents counts toward the cap, and giving up hit you were wasting costs nothing.
-- **Feral druids: your weapon matters.** In Forever, Cat and Bear Form hit with your equipped weapon's damage. The Codex now rates weapons that way for both forms.
-- **Stat values checked again** against three independent simulators for the newest build. Healers value Intellect and mana more, and casters aren't told to chase crit and hit at low levels.
-- **"Chance on hit" weapons** use rates measured on Forever for 120+ of them. Bleeds, poisons, stolen life, extra attacks and attack power or Strength procs count now too.
-- **Rogues can take one-handed axes and druids polearms**, as Forever allows.
-- **Shared gear profiles** keep every weapon setting, so a friend's import rates gear exactly like yours.
-- **Item data.** Attack power that only works against beasts, undead or other kinds of enemies no longer counts all the time, and the newest game build's items are in the Loot tab.
-- **Loot from the first raids.** The Loot tab has the boss drops of Onyxia's Lair, the Barrow Deeps and Hyjal Summit, rated for your spec.
-- **Tier 1 armor for every class.** Each piece shows which boss drops its token, who takes it and which dungeon items the trade needs.
-- **New drops from dungeon bosses and rares.** Hundreds of Forever items that were missing are in the Loot tab, with where to get them.
-- **PvP gear is Forever's own.** The Loot tab now suggests the Premier sets, weapons and trinkets your PvP vendors sell, with the vendor, the price and the rank each piece needs. The old rank gear that nobody sells is gone.
-- **Shops on your side only.** Gear from the other faction's vendors and battleground reputations is no longer suggested, and battleground reputation gear names its quartermaster.
-- **Only gear you can get.** Drops, crafts and quest rewards from raids and world bosses that aren't in the game yet are no longer suggested. You can still look them up.
-- **Missing stats found.** Mana and health regeneration and block value were not counted on many items. They are now.
-- **Another round of polish on every page.** Arrows are drawn in brass instead of typed, search boxes say what they look for, long pages fade out at their edges instead of being cut, and the Codex's own tips open on a leather card.
-- **Talents.** Each tree has its own engraving at its head, and the lines between talents are inlaid.
-- **Trainer and Macros.** Visits you have passed show each spell's icon and name at a glance, and the four macro buttons share one row.
-- **Loot, Max Level Prep and Gold.** Loot opens like the rest of the journal, and the main action on a card is a real button.
-- **Quests.** The step and what's coming up line up side by side, the services on Find the nearest have their own marks, and long route names are no longer cut short.
-- **Pop-up cards have room to breathe.** The mail, vendor, trainer, upgrade and route cards keep their text clear of the border.
-- **Auction house tabs.** Figures no longer crowd each other on Crafting, Farms, Shopping and Net worth, empty boards have a scene, and the price ticker slides out from under a shadow.
-- **Journey.** Companions' details stay on one line with the rest on hover, and your spot on the map is always labelled where it can be read.
+- **Restart the game after this update.** New files and art only load when the game starts, not with /reload.
+
+### The first raids
+
+- **Guides for Onyxia's Lair, the Barrow Deeps and Hyjal Summit,** for both factions. All 23 bosses have a plan, the abilities to watch for and a line each for tanks, healers and damage. They are up to date with the hotfixes of December 18.
+- **The step window follows the raid.** It starts when you zone in, turns to whichever boss you pull and skips bosses your weekly lockout already has down.
+- **Getting ready.** Quests > Dungeons has a Raids page, shown first at level 60. Max Level Prep has a Raids chapter with the Barrow Deeps brooch, The Watchers' reputation and the dungeon items to collect for each Tier 1 piece.
+- **Raid loot.** The Loot tab has the boss drops of all three raids, rated for your spec. Every class's Tier 1 pieces show which boss drops the token and what the trade needs.
+- **Endgame dungeons match the December hotfixes:** Balnazzar's change at 40% health, Ezra Grimm in Stratholme, Mason's hand-in at Alcaz Prison and who can loot the Dire Maul tribute.
+
+### Talents and training
+
+- **Every talent path, tree and tooltip matches the newest class changes.** Numbers in the talent and tip text were corrected for every class.
+- **Druid.** Balance has a new path: Starlight Wrath first, Vengeance from 26 and Moonkin Form still at 40. Restoration follows the same change. Feral Cat gets Leader of the Pack at 30, Rend and Tear from 35 and Shifting Power at 40.
+- **Warrior.** Arms takes Spearing Strike at 25, which now gives you 15 Rage.
+- **Warlock.** Demonology gets Soul Link at 30 and Demonic Pact at 40, both 4 levels sooner. Affliction gets Siphon Life at 30.
+- **Rogue.** Subtlety gets Ghostly Strike at 25, Hemorrhage at 30 and Death Mark at 40.
+- **Hunter.** Survival takes Lightning Reflexes from 40 to 44.
+- **Priest.** Discipline and Holy take Holy Specialization from 41.
+- **Shaman.** Elemental takes Call of Thunder at 30.
+- **Trainer lists name every rank for every class.** Druid, Priest and Shaman visits only said "train new ranks", so they never counted as trained. Ranks from books and spells from class quests are marked and no longer count as "to train".
+
+### Macros
+
+- **Potion.** With a healthstone and a healing potion in your bags, the first press uses the stone and the second the potion, instead of both at once. It picks what heals you most at your level.
+- **Eat & drink.** Food and water are chosen by what they restore, conjured first. Food a quest needs is left alone, and bandages check your First Aid skill.
+- **Druids keep their form.** Potions and healthstones work in Bear, Cat and Moonkin Form. Only sitting down to eat leaves it.
+- **Feed Pet** knows which foods your pet eats and never uses food a quest needs.
+- **Wand macros no longer switch themselves off** when you tap the button quickly.
+- **New spell ranks work at once.** Macros that cast a series of spells used to keep the old rank until you typed /reload.
+- **Bear Fight works from any form** at 40 and up.
+- **New buttons for the new talents:** Spearing Strike, Hemorrhage, Ghostly Strike, Premeditation, Death Mark, Shifting Power and Primal Bite. Power Infusion goes to the friend you hover or target.
+
+### Gear and loot
+
+- **Gear ratings rebuilt for every class and spec.** Stats count for what they are worth at your level, and your talents count by the points you have spent. A low-level character is no longer told to trade Strength or Stamina for 1% crit.
+- **Weapons are rated for the hand they go in.** Tanks keep their shield, two-handers are compared with the best pair you own, and Cat and Bear Form count your weapon's damage as Forever does.
+- **Trinkets and "chance on hit" weapons** now count their effects. Hit past the cap no longer makes an item look better.
+- **PvP gear is Forever's own,** with the vendor, price and rank for each piece. The old rank gear nobody sells is gone.
+- **Only gear you can get.** Items from raids and world bosses that aren't in the game yet, and from the other faction's vendors, are no longer suggested.
+- **Hundreds of missing drops added** from Forever's dungeon bosses and rares, along with mana regeneration, health regeneration and block value on many items.
+
+### The arrow and travel
+
+- **The Deeprun Tram, the Zephras Isle skyboats and the ferry between Auberdine and Teldrassil** are part of your trips now.
+- **Better trips.** Ships, zeppelins and long flights count their real time, a flight to the dock is used when it's faster, and the arrow plans with your mount's speed.
+- **Flight paths.** One you just learned is used right away, and one you haven't learned no longer counts as done when you walk into town.
+- **Auto-fly** takes the flight to a ship's dock, and flies toward a trainer or farm while the arrow leads to one.
+- **Fewer wrong turns** around Tarren Mill, Un'Goro, Tanaris and after mountain passes. The Alliance has the roads back out of eight more zones, from Alterac to Silithus.
+- **The arrow's distance no longer hides behind the step window.**
+
+### Leveling 50-60
+
+- **Shorter loops for both factions.** The Alliance rides less in Searing Gorge, Azshara, Winterspring, the Burning Steppes and the Plaguelands. The Horde rides less in Un'Goro, Searing Gorge, Azshara, the Plaguelands and Silithus. Your quest progress isn't affected.
+- **Horde:** The Bait for Lar'korwi and The Apes of Un'Goro are now part of the route.
+- **Directions corrected** for quest givers and targets in Felwood, Winterspring, Azshara, Un'Goro and Silithus, and in the class quests. Quests with several targets now lead to each one in turn.
+- **The Bloodmages' quests** count your bags for the full set of beast parts before you ride back.
+
+### Professions
+
+- **All twelve guides checked against the newest game data.** That fixed the herbs for Superior Mana Potion, the Runecloth count for Tailoring and the beasts named for Skinning. Engineering has a cheaper way from 285 to 300.
+- **The nearest trainer.** The arrow leads to the closest trainer who teaches your next rank, starting zones and small towns included, and not into a zone far above your level.
+- **Racial bonuses.** A Gnome's Engineering bonus no longer makes the guide skip steps.
+- **Every campsite blueprint has its source,** with the boss that drops it.
+
+### Gold farms
+
+- **All 46 farms were checked drop by drop,** with ore, herbs and stone from recorded Forever gathers. Coin was far too high on many humanoid farms, so some farms show less gold than before.
+- **Farm runs count only what you farmed.** Selling, mail, auctions, training and quest rewards no longer change the figure, and the clock starts when you reach the farm.
+- **The farm arrow leads to real spawns** by the shortest loop. It survives a /reload, and comes back after a trip to a vendor.
+- **Farms for your faction and your skill.** Ore and herb loops keep to zones your side can use and stay listed while your skill covers them. Mulgore, Tirisfal Glades, Teldrassil and the Barrens are new.
+
+### Look and feel
+
+- **Dungeon and raid guides open on their own engraving.** Bosses are a line of numbered seals, and each fight's roles and abilities read as a table with your role marked.
+- **Every page polished.** Talent trees, trainer visits, macros, loot, gold, farms and the pop-up cards are easier to read, long pages fade out at their edges, and auction house figures no longer crowd each other.
+- **Settings > Questing:** the button position labels can be read again.
+- **Item Book:** 286 foods and drinks show the right amounts.
 
 ## v0.38.30
 
