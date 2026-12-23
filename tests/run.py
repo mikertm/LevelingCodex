@@ -732,6 +732,9 @@ def gold_farm_checks():
                 continue
             if d[4] is not None and (kind == "mobs" or not isinstance(d[4], int) or not f["skill"] < d[4] <= 300):
                 errors.append(where + ": %s needs skill %r on a farm for skill %r" % (name, d[4], f["skill"]))
+            up = d["up"]
+            if up is not None and not (kind != "mobs" and isinstance(up[1], int) and (d[4] or f["skill"]) < up[1] <= 300 and per < up[2] <= 5):
+                errors.append(where + ": %s's `up` must give more from a higher skill" % name)
             if names.setdefault(name, id_) != id_:
                 errors.append(where + ": %s has ID %d here and %d elsewhere" % (name, id_, names[name]))
     if len(keys) < 40:

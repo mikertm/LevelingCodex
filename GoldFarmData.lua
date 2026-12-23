@@ -8,7 +8,8 @@ local _, ns = ...
 --
 -- { key, name, zone, where, lo, hi (mob levels), faction ("A"/"H"/"AH"), kind ("mobs"/"ore"/"herbs"/
 --   "fish"), kills (kills, nodes or casts an hour), drops = { { item, units a kill or node (chance x
---   stack), id, skill (a node that needs more than the farm's own) } }, coin (copper a kill the mobs
+--   stack), id, skill (a node that needs more than the farm's own), up = { skill, units } (more of
+--   it from that skill on) } }, coin (copper a kill the mobs
 --   carry), loot (copper a kill a vendor pays, on average, for everything they drop that isn't in
 --   drops: greys, food and green gear), skins = { { item, share of the corpses, id } } (Forever gives
 --   one skin a corpse, so the shares never add up to more than 1), prof / skill (needed for a
@@ -159,47 +160,54 @@ ns.GOLD_FARMS = {
 
   -- Gathering: nodes an hour (estimated on Forever for thorium and the Swamp of Sorrows, else about 30
   -- on foot, 40 mounted). A herb gives two on average, so each herb is twice its share of the zones'
-  -- spawns; a vein about two ore over its hits, with the rare veins that take its place now and then.
+  -- spawns. A vein takes two to four hits (a small thorium vein one or two), one ore a hit. Stone, the rare
+  -- veins' share of the nodes and Forever's own extras (Pyrite, Frilled Lichen, Rosecap...) are averages of
+  -- players' recorded Forever gathers. Copper beside the tin and gems from any vein come on top.
   { key = "mine-copper", name = "Copper loop", zone = "Elwynn Forest, Dun Morogh, Durotar, Mulgore or Tirisfal Glades",
     sides = { A = "Elwynn Forest or Dun Morogh", H = "Durotar, Mulgore or Tirisfal Glades" }, where = "Hills and mine mouths",
     lo = 5, hi = 20, faction = "AH", kind = "ore", prof = "MINING", skill = 1, kills = 30,
-    drops = { { "Copper Ore", 2.2, 2770 }, { "Rough Stone", 0.8, 2835 } } },
+    drops = { { "Copper Ore", 2.9, 2770 }, { "Rough Stone", 2, 2835 }, { "Pyrite", 0.08, 249391 } } },
   { key = "mine-tin", name = "Tin and Silver loop", zone = "Redridge Mountains, Wetlands or the Barrens",
     sides = { A = "Redridge Mountains or Wetlands", H = "Wetlands or the Barrens" }, where = "Hills and mine mouths",
     lo = 18, hi = 30, faction = "AH", kind = "ore", prof = "MINING", skill = 65, kills = 30,
-    drops = { { "Tin Ore", 1.8, 2771 }, { "Silver Ore", 0.15, 2775, 75 }, { "Coarse Stone", 0.8, 2836 } } },
+    drops = { { "Tin Ore", 2.4, 2771 }, { "Coarse Stone", 1.6, 2836 }, { "Silver Ore", 0.5, 2775, 75 }, { "Pyrite", 0.07, 249391 } } },
   { key = "mine-iron", name = "Iron and Gold loop", zone = "Arathi Highlands", where = "Boulderfist Hall and Witherbark Village hills",
     lo = 30, hi = 45, faction = "AH", kind = "ore", prof = "MINING", skill = 125, kills = 35,
-    drops = { { "Iron Ore", 1.7, 2772 }, { "Gold Ore", 0.25, 2776, 155 }, { "Heavy Stone", 0.8, 2838 } } },
+    drops = { { "Iron Ore", 2.6, 2772 }, { "Heavy Stone", 2.1, 2838 }, { "Gold Ore", 0.28, 2776, 155 }, { "Pyrite", 0.05, 249391 } } },
   { key = "mine-mithril", name = "Mithril and Truesilver loop", zone = "The Hinterlands or Tanaris", where = "Hills and caves",
     lo = 40, hi = 55, faction = "AH", kind = "ore", prof = "MINING", skill = 175, kills = 40,
-    drops = { { "Mithril Ore", 1.8, 3858 }, { "Truesilver Ore", 0.2, 7911, 230 }, { "Solid Stone", 0.8, 7912 } } },
+    drops = { { "Mithril Ore", 2.4, 3858 }, { "Solid Stone", 2.5, 7912 }, { "Truesilver Ore", 0.22, 7911, 230 }, { "Bauxite", 0.07, 249425 } } },
   { key = "mine-thorium", name = "Thorium loop", zone = "Un'Goro Crater or Eastern Plaguelands", where = "The crater's rim and the Plaguelands' hills",
     lo = 50, hi = 60, faction = "AH", kind = "ore", prof = "MINING", skill = 245, kills = 55,
-    drops = { { "Thorium Ore", 1.6, 10620 }, { "Truesilver Ore", 0.3, 7911 }, { "Dense Stone", 0.8, 12365 }, { "Arcane Crystal", 0.03, 12363 } } },
+    drops = { { "Thorium Ore", 0.9, 10620, up = { 275, 1.6 } }, { "Dense Stone", 0.7, 12365, up = { 275, 1.3 } }, { "Truesilver Ore", 0.19, 7911 },
+      { "Arcane Crystal", 0.04, 12363, 275 }, { "Pitchblende", 0.016, 249426, up = { 275, 0.05 } } } },
   { key = "herb-starter", name = "Peacebloom loop", zone = "Elwynn Forest, Dun Morogh, Teldrassil, Durotar, Mulgore or Tirisfal Glades",
     sides = { A = "Elwynn Forest, Dun Morogh or Teldrassil", H = "Durotar, Mulgore or Tirisfal Glades" }, where = "Meadows and roadsides",
     lo = 5, hi = 20, faction = "AH", kind = "herbs", prof = "HERBALISM", skill = 1, kills = 30,
-    drops = { { "Silverleaf", 0.95, 765 }, { "Peacebloom", 0.65, 2447 }, { "Earthroot", 0.4, 2449, 15 } } },
+    drops = { { "Silverleaf", 0.95, 765 }, { "Peacebloom", 0.65, 2447 }, { "Earthroot", 0.4, 2449, 15 }, { "Frilled Lichen", 0.016, 249399, 15 } } },
   { key = "herb-briarthorn", name = "Briarthorn and Bruiseweed loop", zone = "Darkshore, Loch Modan, Silverpine Forest or the Barrens",
     sides = { A = "Darkshore or Loch Modan", H = "Silverpine Forest or the Barrens" }, where = "Roadsides and hills",
     lo = 15, hi = 30, faction = "AH", kind = "herbs", prof = "HERBALISM", skill = 70, kills = 30,
-    drops = { { "Bruiseweed", 0.75, 2453, 100 }, { "Mageroyal", 0.7, 785 }, { "Briarthorn", 0.5, 2450 }, { "Swiftthistle", 0.35, 2452 } } },
+    drops = { { "Bruiseweed", 0.75, 2453, 100 }, { "Mageroyal", 0.7, 785 }, { "Briarthorn", 0.5, 2450 }, { "Swiftthistle", 0.26, 2452 },
+      { "Frilled Lichen", 0.045, 249399, up = { 100, 0.075 } } } },
   { key = "herb-kingsblood", name = "Kingsblood loop", zone = "Arathi Highlands, Hillsbrad or the Wetlands", where = "Hills and riverbanks",
     lo = 25, hi = 40, faction = "AH", kind = "herbs", prof = "HERBALISM", skill = 125, kills = 35,
-    drops = { { "Wild Steelbloom", 0.8, 3355 }, { "Liferoot", 0.6, 3357, 150 }, { "Kingsblood", 0.55, 3356 } } },
+    drops = { { "Wild Steelbloom", 0.8, 3355 }, { "Liferoot", 0.6, 3357, 150 }, { "Kingsblood", 0.55, 3356 }, { "Frilled Lichen", 0.044, 249399 }, { "Rosecap", 0.029, 249424, 150 } } },
   { key = "herb-fadeleaf", name = "Fadeleaf and Goldthorn loop", zone = "Swamp of Sorrows or Stranglethorn Vale", where = "The Shifting Mire and the Stranglethorn jungle",
     lo = 33, hi = 50, faction = "AH", kind = "herbs", prof = "HERBALISM", skill = 160, kills = 65,
-    drops = { { "Goldthorn", 0.7, 3821, 170 }, { "Khadgar's Whisker", 0.6, 3358, 185 }, { "Blindweed", 0.45, 8839, 235 }, { "Fadeleaf", 0.25, 3818 } },
+    drops = { { "Goldthorn", 0.7, 3821, 170 }, { "Khadgar's Whisker", 0.6, 3358, 185 }, { "Blindweed", 0.45, 8839, 235 }, { "Fadeleaf", 0.25, 3818 },
+      { "Rosecap", 0.012, 249424, up = { 185, 0.072 } }, { "Stranglevine", 0.019, 249274, 235 } },
     note = "The Swamp of Sorrows is the best stretch: up to 74 nodes an hour on Forever, and the only one with Blindweed." },
   { key = "herb-sungrass", name = "Sungrass loop", zone = "The Hinterlands, Feralas or Tanaris", where = "Open plains and hills",
     lo = 40, hi = 52, faction = "AH", kind = "herbs", prof = "HERBALISM", skill = 230, kills = 40,
-    drops = { { "Sungrass", 0.85, 8838 }, { "Purple Lotus", 0.75, 8831 }, { "Firebloom", 0.4, 4625 }, { "Wildvine", 0.04, 8153 } } },
+    drops = { { "Sungrass", 0.85, 8838 }, { "Purple Lotus", 0.75, 8831 }, { "Firebloom", 0.4, 4625 }, { "Wildvine", 0.04, 8153 },
+      { "Rosecap", 0.035, 249424 }, { "Stranglevine", 0.034, 249274 } } },
   { key = "herb-dreamfoil", name = "Dreamfoil loop", zone = "Un'Goro Crater, Felwood or Eastern Plaguelands", where = "The crater floor and the Plaguelands' fields",
     lo = 50, hi = 60, faction = "AH", kind = "herbs", prof = "HERBALISM", skill = 270, kills = 40,
-    drops = { { "Dreamfoil", 0.65, 13463 }, { "Plaguebloom", 0.6, 13466, 285 }, { "Golden Sansam", 0.5, 13464 }, { "Mountain Silversage", 0.25, 13465, 280 } } },
+    drops = { { "Dreamfoil", 0.65, 13463 }, { "Plaguebloom", 0.6, 13466, 285 }, { "Golden Sansam", 0.5, 13464 }, { "Mountain Silversage", 0.25, 13465, 280 },
+      { "Stranglevine", 0.021, 249274, up = { 285, 0.071 } } } },
   { key = "fish-deviate", name = "Deviate Fish", zone = "The Barrens", where = "The three oasis pools (Lushwater, the Stagnant and the Forgotten Pools)",
-    lo = 10, hi = 30, faction = "H", kind = "fish", prof = "FISHING", skill = 25, kills = 60,
-    drops = { { "Deviate Fish", 0.4, 6522 } },
-    note = "Casts an hour; the fish make Savory Deviate Delight, a favourite on every realm." },
+    lo = 10, hi = 30, faction = "H", kind = "fish", prof = "FISHING", skill = 1, kills = 60,
+    drops = { { "Deviate Fish", 0.85, 6522 } },
+    note = "Casts into the schools; open water gives a Deviate Fish on about three casts in ten. From Fishing 75 none get away here. They make Savory Deviate Delight." },
 }

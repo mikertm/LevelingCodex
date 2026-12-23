@@ -63,6 +63,11 @@
 - **Every hide counts.** Farms list each leather and scale you can skin there, by how often a corpse gives it. Rare veins and herbs count once your skill can gather them.
 - **The farm arrow stays with you.** It survives a /reload or a short break. After a trip to a vendor, mailbox or trainer it goes back to the farm by itself, and the Find menu has Back to my farm.
 - **The map pin moves on after a /reload.** A pin left on a farm or a vendor could block the pin for your next step.
+- **Ore and herb farms use Forever's own numbers.** Ore, stone and rare veins now come from hundreds of thousands of recorded gathers on Forever. Iron, tin and copper loops give more ore than the Codex said, and stone counts too. The new Pyrite, Bauxite, Pitchblende, Frilled Lichen, Rosecap and Stranglevine are listed. Rich thorium veins count from Mining 275.
+- **Deviate Fish pay about twice what the farm said** when you fish the schools, and you can start with any Fishing skill.
+- **Skinning counts what you can skin.** With skill for only some of a farm's mobs, only their hides are in the estimate.
+- **Farm runs, odd cases fixed.** An opened clam no longer counts as both the clam and its meat, greys are worth what a vendor pays whatever they're listed for, loot from a long trip away no longer counts, and flying over a farm doesn't start the clock.
+- Check prices on the Farms tab searches the farm you're looking at first.
 - **Finding a farm by name works.** /codex farm way roc now goes to the rocs in Tanaris, not the Blackrock orcs. Zones and drops work too.
 - The 50-60 routes were walked step by step for both factions, and the parts that sent you back and forth were put in a better order. Your quest progress isn't affected.
 - Alliance: less riding in Searing Gorge, Azshara, Winterspring, the Burning Steppes and the Plaguelands. Without a Maraudon run planned, the guide no longer sends you through Desolace on the way to Feralas.
