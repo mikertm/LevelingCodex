@@ -225,6 +225,8 @@ class Spells:
             return abs(self.value(sid, i, over))
         if key == "o":
             per = float(e["EffectAuraPeriod"]) if e else 0
+            if e and not per and e["EffectAura"] in ("84", "85"):
+                per = 5000.0  # health / mana every 5 sec (food, drink): the client leaves the period out
             ticks = self.dur_ms(sid) / per if per else 1
             return abs(self.value(sid, i, over)) * ticks
         if key == "t":

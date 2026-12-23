@@ -204,12 +204,44 @@ local function bestOf(list, counts, level, column)
   return best
 end
 
+-- Lower-case item name -> how many the quests in your log want of it, from the game's own objective lines
+-- ("Darkshore Grouper: 2/6" or "2/6 Darkshore Grouper"). Empty without the quest module.
+local function questWants()
+  local wants, Q = {}, ns.quests
+  local log = type(Q) == "table" and type(Q.logEntries) == "function" and Q.logEntries()
+  if type(log) ~= "table" then return wants end
+  for _, entry in pairs(log) do
+    for _, o in ipairs(type(entry) == "table" and type(entry.objectives) == "table" and entry.objectives or {}) do
+      local text = type(o) == "table" and type(o.text) == "string" and o.text or ""
+      local need, name = text:match("^%s*%d+%s*/%s*(%d+)%s*(.-)%s*$")
+      if not need then name, need = text:match("^%s*(.-)[:%s]*%d+%s*/%s*(%d+)%s*$") end
+      if need and name ~= "" then
+        name = name:lower()
+        wants[name] = (wants[name] or 0) + tonumber(need)
+      end
+    end
+  end
+  return wants
+end
+
+-- Whether every one of an item you carry is spoken for by a quest in your log.
+local function questNeeds(wants, id, count)
+  if next(wants) == nil then return false end
+  local name = itemFacts(id)
+  if not name then unloaded = true end
+  local need = name and wants[name:lower()]
+  return need ~= nil and count <= need
+end
+
 -- The best food and drink in your bags for your level: what restores most; equal ones in the order conjured (free),
--- well fed, plain, raw cooking materials.
+-- well fed, plain. Raw cooking materials only when there is nothing else, and nothing a quest in your log wants.
 local function bestMeal(counts, level)
   local health, power = maxOf(UnitHealthMax), maxOf(UnitPowerMax, 0)
   local food, drink, fs, ds
+  local wants = questWants()
   local function offer(id, hp, mp, rank)
+    if questNeeds(wants, id, counts[id]) then return end
+    if rank == 0 then hp, mp = hp > 0 and hp / 1e5 or 0, mp > 0 and mp / 1e5 or 0 end
     if hp > 0 and (not fs or hp + rank / 10 > fs or (hp + rank / 10 == fs and id > food)) then food, fs = id, hp + rank / 10 end
     if mp > 0 and (not ds or mp + rank / 10 > ds or (mp + rank / 10 == ds and id > drink)) then drink, ds = id, mp + rank / 10 end
   end
@@ -273,10 +305,12 @@ end
 -- itself lists as pet food, so no Hammer (Ham) and no Bat Wing for a quest is ever used.
 local function bestPetFood(counts, level)
   local diet = petDiet()
+  local wants = questWants()
   local best, bs
   for id in pairs(counts) do
     local kind = PET_KIND[id]
-    if kind and (not diet or diet[kind]) and worksHere((ITEMS.meals[id] or {})[7]) then
+    if kind and (not diet or diet[kind]) and worksHere((ITEMS.meals[id] or {})[7])
+      and not questNeeds(wants, id, counts[id]) then
       local name, minLevel, ilvl = itemFacts(id)
       if not name then
         unloaded = true
@@ -291,9 +325,24 @@ local function bestPetFood(counts, level)
   return best
 end
 
--- Bear, Aquatic, Cat and Travel Form: the forms you can't use items in. Without Aquatic Form the fourth form is
--- Moonkin Form, which can.
-local ANIMAL_FORMS = "[form:1/2/3][form:4,known:1066]"
+-- Seconds until an item is ready: 0 when it is, or when the client doesn't say.
+local function cooldownLeft(id)
+  local start, duration
+  for _, f in ipairs({ (type(C_Item) == "table" and C_Item.GetItemCooldown) or false,
+    (type(C_Container) == "table" and C_Container.GetItemCooldown) or false, GetItemCooldown or false }) do
+    if f and type(start) ~= "number" then
+      local ok, a, b = pcall(f, id)
+      if ok then start, duration = a, b end
+    end
+  end
+  if type(issecretvalue) == "function" and (issecretvalue(start) or issecretvalue(duration)) then return 0 end
+  if type(start) ~= "number" or type(duration) ~= "number" or start <= 0 then return 0 end
+  return math.max(0, start + duration - GetTime())
+end
+
+-- Written by the Codex for one day (2026-12-23): druids left their form for a potion. Forever's forms can use
+-- potions and healthstones, so a bear must never drop its armour for one. Kept so those bodies are still ours.
+local OLD_FORMS = "[form:1/2/3][form:4,known:1066]"
 
 -- The body a smart macro has with what is in your bags now.
 function ns.smartBody(kind)
@@ -309,25 +358,26 @@ function ns.smartBody(kind)
     lines[3] = "/use item:" .. (bestPetFood(counts, level) or FALLBACK.feed)
   elseif kind == "potion" then
     local hs, hp = bestOf(ITEMS.stones, counts, level, 2), bestOf(ITEMS.potions, counts, level, 2)
-    -- potions don't work in an animal form
-    if cls == "DRUID" then lines[#lines + 1] = "/cancelform " .. ANIMAL_FORMS end
     local locked
     for id in pairs(counts) do locked = locked or ITEMS.stoneLocks[id] end
-    if hs and hp and not locked then
-      -- Neither has a global cooldown, so two /use lines would spend both on one press. The sequence waits on a
-      -- healthstone that is cooling down, so with a mana gem, a rune or Thistle Tea in the bags (they share its
-      -- cooldown) both lines stay: the potion must never be out of reach.
-      lines[#lines + 1] = "/castsequence reset=combat item:" .. hs .. ", item:" .. hp .. ", item:" .. hp
+    local wait = hs and hp and cooldownLeft(hs) or 0
+    if hs and hp and not locked and wait == 0 then
+      -- Neither has a global cooldown, so two /use lines would spend both on one press. A sequence waits on a step
+      -- that can't be used, and the potion must never be out of reach: with a mana gem, a rune or Thistle Tea in
+      -- the bags (they share the healthstone's cooldown), or the healthstone still cooling down from the last fight,
+      -- both lines stay. The potion is there five times because the sequence starts over after its last step, and by
+      -- then the healthstone is gone: that would be a fight of ten minutes.
+      lines[#lines + 1] = "/castsequence reset=combat item:" .. hs .. (", item:" .. hp):rep(5)
     else
       if hs then lines[#lines + 1] = "/use item:" .. hs end
       if hp then lines[#lines + 1] = "/use item:" .. hp end
+      if wait > 0 and ns.smartMacrosIn then ns.smartMacrosIn(wait + 1) end
     end
     if not hs and not hp then lines[#lines + 1] = "/use item:" .. FALLBACK.potion end
   else
     local mana = not NO_MANA[cls]
     local mp = mana and bestOf(ITEMS.potions, counts, level, 3)
-    -- in a fight only an animal form is dropped, and only for a mana potion
-    if cls == "DRUID" then lines[#lines + 1] = "/cancelform [nocombat]" .. (mp and ANIMAL_FORMS or "") end
+    if cls == "DRUID" then lines[#lines + 1] = "/cancelform [nocombat]" end -- to sit down; potions work in every form
     if mp then lines[#lines + 1] = "/use [combat] item:" .. mp end
     -- rage and energy: no mana potion, so in combat the button bandages you
     local bandage = not mana and bestBandage(counts, level)
@@ -365,9 +415,9 @@ function ns.isSmartBody(body)
   for line in (body .. "\n"):gmatch("(.-)\n") do
     line = line:gsub("%s+$", "")
     if line ~= "#showtooltip" and line ~= "#showtooltip Feed Pet" and line ~= "/cast Feed Pet"
-      and line ~= "/cancelform [nocombat]" and line ~= "/cancelform " .. ANIMAL_FORMS
-      and line ~= "/cancelform [nocombat]" .. ANIMAL_FORMS
-      and not line:match("^/castsequence reset=combat item:%d+, item:%d+, item:%d+$") and not line:match("^/use item:%d+$")
+      and line ~= "/cancelform [nocombat]" and line ~= "/cancelform " .. OLD_FORMS
+      and line ~= "/cancelform [nocombat]" .. OLD_FORMS
+      and not line:match("^/castsequence reset=combat item:%d+[%d, item:]*$") and not line:match("^/use item:%d+$")
       and not line:match("^/use %[[%w,@]+%] item:%d+$") then
       return false
     end
@@ -619,6 +669,9 @@ local function queueSmart(_, event, unit)
   if event == "UNIT_PET" and unit ~= "player" then return end
   bagVersion, scanCache = bagVersion + 1, {}
   if event then retries = 0 end
+  -- at once after a fight: the next one can start within the second, and a healthstone you used up would hold
+  -- the Potion's sequence back all through it
+  if event == "PLAYER_REGEN_ENABLED" and not InCombatLockdown() then return refreshSmart() end
   if smartQueued then return end
   smartQueued = true
   if ns.after then ns.after(1, refreshSmart) else refreshSmart() end
@@ -629,6 +682,17 @@ function ns.retrySmartMacros()
   if retries >= 5 or smartQueued then return end
   retries = retries + 1
   queueSmart()
+end
+
+-- Look again in this many seconds (a healthstone's cooldown ends); one wait at a time, the soonest one.
+local waitUntil
+function ns.smartMacrosIn(seconds)
+  local at = GetTime() + seconds
+  if waitUntil and waitUntil > GetTime() and waitUntil <= at then return end
+  waitUntil = at
+  ns.after(seconds, function()
+    if waitUntil == at then waitUntil = nil; queueSmart() end
+  end)
 end
 
 local smartEvents = CreateFrame("Frame")

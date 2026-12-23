@@ -12850,7 +12850,6 @@ function S.smartMacrosForever()
   if not D() or MOCK.minimal then return end
   local mana = MOCK.class ~= "WARRIOR" and MOCK.class ~= "ROGUE"
   local eat = mana and "Eat & drink" or "Eat"
-  local drop = MOCK.class == "DRUID" and "\n/cancelform [form:1/2/3][form:4,known:1066]" or ""
   MOCK.macros, MOCK.chat = {}, {}
   LevelingCodexCharDB.made = {}
   MOCK.level = 46
@@ -12865,7 +12864,7 @@ function S.smartMacrosForever()
     { id = 17349, name = "Superior Healing Draught", level = 35, count = 2 },
   }
   slash("macros")
-  check(installedMacroBody("Potion") == "#showtooltip" .. drop .. "\n/use item:247242",
+  check(installedMacroBody("Potion") == "#showtooltip\n/use item:247242",
     "Potion: Forever's Discolored potion beats a Healing Potion (" .. tostring(installedMacroBody("Potion")) .. ")")
   local body = installedMacroBody(eat) or ""
   check(body:find("/use [nocombat] item:6887", 1, true), eat .. ": the Nutritious Food fish (" .. body .. ")")
@@ -12895,7 +12894,6 @@ function S.smartMacros()
   local ns = MOCK.ns
   local mana = MOCK.class ~= "WARRIOR" and MOCK.class ~= "ROGUE"
   local eat = mana and "Eat & drink" or "Eat"
-  local drop = MOCK.class == "DRUID" and "\n/cancelform [form:1/2/3][form:4,known:1066]" or ""
   MOCK.macros, MOCK.chat = {}, {}
   LevelingCodexCharDB.made = {}
   MOCK.level = 20
@@ -12919,22 +12917,32 @@ function S.smartMacros()
   local potion = installedMacroBody("Potion")
   if MOCK.minimal then
     -- no bag API: the stand-ins, still made and still the Codex's
-    check(potion == "#showtooltip" .. drop .. "\n/use item:118", "Potion: a stand-in without the bag API")
+    check(potion == "#showtooltip\n/use item:118", "Potion: a stand-in without the bag API")
     check(installedMacroBody(eat), eat .. ": made without the bag API")
     MOCK.bagItems, MOCK.macros = {}, {}
     return
   end
-  check(potion == "#showtooltip" .. drop .. "\n/castsequence reset=combat item:5511, item:929, item:929",
+  check(potion == "#showtooltip\n/castsequence reset=combat item:5511" .. (", item:929"):rep(5),
     "Potion: the healthstone, then the best potion on the next press (" .. tostring(potion) .. ")")
   -- a mana gem shares the healthstone's cooldown: the sequence could wait on it, so both lines stay
   MOCK.bagItems[#MOCK.bagItems + 1] = { id = 5514, name = "Mana Agate", level = 23, count = 1 }
   MOCK.event("BAG_UPDATE_DELAYED")
   MOCK.advance(2)
-  check(installedMacroBody("Potion") == "#showtooltip" .. drop .. "\n/use item:5511\n/use item:929", "Potion: never stuck behind a mana gem's cooldown")
+  check(installedMacroBody("Potion") == "#showtooltip\n/use item:5511\n/use item:929", "Potion: never stuck behind a mana gem's cooldown")
   MOCK.bagItems[#MOCK.bagItems] = nil
+  -- the healthstone still cooling down from the last fight: the sequence would wait on it, so both lines, until it's ready
+  MOCK.cooldowns = { [5511] = { GetTime(), 60 } }
+  MOCK.combat = false
+  MOCK.event("PLAYER_REGEN_ENABLED")
+  check(installedMacroBody("Potion") == "#showtooltip\n/use item:5511\n/use item:929", "Potion: a cooling healthstone never blocks the potion, at once after a fight")
+  MOCK.advance(65)
+  check(installedMacroBody("Potion") == "#showtooltip\n/castsequence reset=combat item:5511" .. (", item:929"):rep(5), "Potion: one at a time again once the healthstone is ready")
+  MOCK.cooldowns = nil
+  -- a body an older Codex wrote (a druid leaving the form) is still ours and is replaced
+  check(ns.isSmartBody("#showtooltip\n/cancelform [form:1/2/3][form:4,known:1066]\n/castsequence reset=combat item:5511, item:929, item:929"), "the older Potion body is recognised")
   MOCK.event("BAG_UPDATE_DELAYED")
   MOCK.advance(2)
-  local want = mana and ("#showtooltip\n" .. (MOCK.class == "DRUID" and "/cancelform [nocombat][form:1/2/3][form:4,known:1066]\n" or "") ..
+  local want = mana and ("#showtooltip\n" .. (MOCK.class == "DRUID" and "/cancelform [nocombat]\n" or "") ..
     "/use [combat] item:3385\n/use [nocombat] item:4593\n/use [nocombat] item:1205")
     or "#showtooltip\n/use [combat,@player] item:1251\n/use [nocombat] item:4593"
   check(installedMacroBody(eat) == want, eat .. ": food and the best water you can drink at 20 (" .. tostring(installedMacroBody(eat)) .. ")")
@@ -12950,6 +12958,27 @@ function S.smartMacros()
       "Feed pet: the better fish once the pet eats fish")
   end
   MOCK.petDiet = nil
+  -- food a quest wants stays in the bags unless you carry more than it needs; raw fish only without anything else
+  if ns.quests and not MOCK.minimal then
+    local realLog, bags = ns.quests.logEntries, MOCK.bagItems
+    ns.quests.logEntries = function() return { [1141] = { objectives = { { text = "Darkshore Grouper: 2/6" }, { text = "1/3 Big Bear Steak" } } } } end
+    MOCK.bagItems = {
+      { id = 12238, name = "Darkshore Grouper", level = 5, count = 6, spell = "Food" },
+      { id = 3726, name = "Big Bear Steak", level = 5, count = 3, spell = "Food" },
+      { id = 4540, name = "Tough Hunk of Bread", level = 1, count = 2, spell = "Food" },
+      { id = 6308, name = "Raw Bristle Whisker Catfish", level = 15, count = 9, spell = "Food" },
+    }
+    MOCK.event("BAG_UPDATE_DELAYED"); MOCK.advance(2)
+    check((installedMacroBody(eat) or ""):find("item:4540", 1, true), eat .. ": bread, not the quest's fish or the raw one (" .. tostring(installedMacroBody(eat)) .. ")")
+    MOCK.bagItems[1].count = 7
+    MOCK.event("BAG_UPDATE_DELAYED"); MOCK.advance(2)
+    check((installedMacroBody(eat) or ""):find("item:12238", 1, true), eat .. ": a spare one may be eaten")
+    MOCK.bagItems = { MOCK.bagItems[4] }
+    MOCK.event("BAG_UPDATE_DELAYED"); MOCK.advance(2)
+    check((installedMacroBody(eat) or ""):find("item:6308", 1, true), eat .. ": raw fish when there is nothing else")
+    ns.quests.logEntries, MOCK.bagItems = realLog, bags
+    MOCK.event("BAG_UPDATE_DELAYED"); MOCK.advance(2)
+  end
   -- better water arrives: rewritten after the bag change, out of combat only
   MOCK.level = 35
   MOCK.combat = true
@@ -12966,14 +12995,14 @@ function S.smartMacros()
   MOCK.bagItems = {}
   MOCK.event("BAG_UPDATE_DELAYED")
   MOCK.advance(2)
-  check(installedMacroBody("Potion") == "#showtooltip" .. drop .. "\n/use item:118", "Potion: a stand-in with empty bags")
+  check(installedMacroBody("Potion") == "#showtooltip\n/use item:118", "Potion: a stand-in with empty bags")
   if not MOCK.minimal then
     -- no saved variables: the body alone says it is the Codex's
     LevelingCodexCharDB.made = {}
     MOCK.bagItems = { { id = 929, name = "Healing Potion", level = 12, count = 1 } }
     MOCK.event("BAG_UPDATE_DELAYED")
     MOCK.advance(2)
-    check(installedMacroBody("Potion") == "#showtooltip" .. drop .. "\n/use item:929", "Potion: followed without saved variables")
+    check(installedMacroBody("Potion") == "#showtooltip\n/use item:929", "Potion: followed without saved variables")
     -- your own macro named Potion stays yours
     MOCK.macros[GetMacroIndexByName("Potion")].body = "/say my potion"
     LevelingCodexCharDB.made = {}
