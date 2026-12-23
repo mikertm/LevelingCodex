@@ -1,5 +1,15 @@
 # Leveling Codex
 
+## v0.38.31
+
+- **Farm runs count only what you farmed.** Selling, buying, training, mail, trades, auctions, the bank, flights and quest rewards no longer change a run's gold an hour. Greys, skins and other loot now count, wearing a drop keeps it in the run, and repairs come off. Your time as a ghost counts too, because a death costs farm time.
+- **A farm run starts when you get there.** Press Start run in town and the clock waits until you reach the farm. It works in every game language.
+- **The farm arrow leads to where the mobs stand.** Many spots sat in the middle of a ring of mobs, up to 157 yards from the nearest one. Every spot is now a real spawn, and the loop takes the shortest way round.
+- **Farms for your faction.** Copper, tin and herb loops list your own faction's zones and shared ones, and the arrow never leads into the other faction's land. Mulgore, Tirisfal Glades, Teldrassil and the Barrens are new.
+- **Gathering loops stay on your list.** Ore and herbs your skill covers show in Your level even after you outlevel the zone.
+- **Better farm figures.** Turtle farms include their leather if you skin, and drop chances, levels and nodes an hour were checked against Forever data.
+- **Finding a farm by name works.** /codex farm way roc now goes to the rocs in Tanaris, not the Blackrock orcs. Zones and drops work too.
+
 ## v0.38.30
 
 - **Restart the game after this update.** New art and fonts only load when the game starts, not with /reload.
