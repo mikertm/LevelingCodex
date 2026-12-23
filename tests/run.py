@@ -714,6 +714,10 @@ def prof_shape_checks():
             errors.append("professions: place %s needs a faction (A, H or AH), a known map, a spot and a zone" % name)
     for key in (pns.PROF_TRAINERS or {}):
         trainers[key] = list((pns.PROF_TRAINERS[key] or {}).values())
+    for key in (pns.PROF_STARTERS or {}):
+        if key not in PROF_KEYS:
+            errors.append("professions: PROF_STARTERS has an unknown profession %s" % key)
+        trainers.setdefault(key, []).extend(list(pns.PROF_STARTERS[key].values()))
     for key in PROF_KEYS:
         P = data.get(key)
         if not isinstance(P, dict):
@@ -817,7 +821,7 @@ def prof_shape_checks():
                                       (key, kind, e.get("name"), name))
         for name in trainers.get(key) or []:
             if name not in places:
-                errors.append("professions %s: PROF_TRAINERS names %s, who isn't in PROF_PLACES" % (key, name))
+                errors.append("professions %s: PROF_TRAINERS or PROF_STARTERS names %s, who isn't in PROF_PLACES" % (key, name))
         cloth = P.get("cloth") or []
         for c in cloth:
             for f in ("name", "icon", "levels", "zones"):
@@ -999,8 +1003,8 @@ def game_checks():
             ("Tailoring", "Runecloth Belt", 225, 255, [["Bolt of Runecloth", 3], ["Rune Thread", 1]]),
             ("Enchanting", "Dust to Motes", 10, 15, [["Strange Dust", 1]]),
             ("Enchanting", "Enchant Shield - Greater Stamina", 285, 325, [["Dream Dust", 6]]),
-            ("Herbalism", "Incense Candle", 20, 25, [["Peacebloom", 1], ["Silverleaf", 1]]),
-            ("Herbalism", "Greenhouse", 140, 145, [["Simple Wood", 2], ["Arthas' Tears", 1], ["Purple Lotus", 1]]),
+            ("Herbalism", "Incense Candle", 20, 20, [["Peacebloom", 1], ["Silverleaf", 1]]),
+            ("Herbalism", "Greenhouse", 140, 140, [["Simple Wood", 2], ["Arthas' Tears", 1], ["Purple Lotus", 1]]),
             ("Herbalism", "Seed Hybridizer", 300, 300, [["Mountain Silversage", 4], ["Crystal Vial", 1], ["Runecloth", 2]])]
     for prof, name, y, g, mats in want:
         r = (profs.get(prof) or {}).get("recipes", {}).get(name)
@@ -1470,6 +1474,8 @@ def main():
                      ["skills:HE;1;75,AL;1;75:%s:Alliance:Human" % skills_api, "login", "profRecipesToBuy"]))
         runs.append(("WARRIOR/%s/prof-engineering" % variant, "WARRIOR", minimal,
                      ["skills:MI;1;75,EG;1;75:%s:Alliance:Gnome" % skills_api, "login", "engineeringTab"]))
+        runs.append(("WARRIOR/%s/prof-audit" % variant, "WARRIOR", minimal,
+                     ["skills:EG;16;90,MI;1;75,BS;1;75:%s:Alliance:Gnome" % skills_api, "login", "profAudit"]))
         runs.append(("WARRIOR/%s/prof-first-aid" % variant, "WARRIOR", minimal,
                      ["skills:MI;1;75,EG;1;75,FA;1;75:%s:Alliance:Human" % skills_api, "login", "firstAidTab"]))
         runs.append(("WARRIOR/%s/prof-cooking" % variant, "WARRIOR", minimal,

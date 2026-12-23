@@ -1,5 +1,15 @@
 # Leveling Codex
 
+## v0.38.31
+
+- **All twelve profession guides audited, both factions.** Every recipe, colour, reagent, trainer and vendor was checked against the newest game data.
+- **Learn your first rank close to home.** New characters are sent to the nearest trainer, not always to a capital. That covers starting zones, small towns, Zephras Isle, the Riverglades, Shen'dralas and, for the Alliance, Dalaran. Gathering professions, First Aid, Cooking and Fishing point to the nearest trainer whenever a trainer teaches the next rank.
+- **Many more trainers for the higher ranks.** The arrow picks the closest one for you instead of the one or two cities the guide used to name.
+- **Racial profession bonuses.** A Gnome's Engineering shows 16 / 90 at skill 1. The guide read that as real skill and skipped steps. It now follows your trained skill and shows the bonus separately.
+- **Alchemy 265-300.** The Superior Mana Potion option had the wrong herbs. It takes one Sungrass, one Blindweed and one Crystal Vial.
+- **Herbalism.** Azshara is now listed for the herbs it is full of, and the guide mentions that high-level herbs can give a Black Lotus.
+- **Recipes you already know** no longer show a Buy or Quest tag in the route.
+
 ## v0.38.30
 
 - **Restart the game after this update.** New art and fonts only load when the game starts, not with /reload.
