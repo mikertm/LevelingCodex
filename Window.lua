@@ -177,6 +177,14 @@ local function slice(x, y, w, h, piece, color, layer, sub, scale, onTop)
   return s
 end
 
+-- The arrow of a row or card that opens something, centred in `w` where a ">" would stand.
+local function chev(x, y, w, color)
+  if not A.kit() then return T(">", x, y, w, "body", color or C.gold, "CENTER") end
+  local t = rect(x + (w - 12) / 2, y, 12, 12, WHITE, "border", 3, "kit")
+  A.setPiece(t, "chev", color or C.gold)
+  return 12
+end
+
 -- A straight line from (x1, y1) to (x2, y2) on the overlay (the client's Line where it has one, else
 -- squares every 3 px); `sub` is its BORDER sublevel. Returns the line, or nil when drawn in squares.
 local function line(x1, y1, x2, y2, color, thick, sub)
@@ -346,6 +354,7 @@ local function icon(name, x, y, size, title, text)
   f.tex:SetDesaturated(false)
   f.tex:SetAlpha(1)
   f.tex:SetVertexColor(1, 1, 1)
+  if f.wholeArt then f.wholeArt = nil; f.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
   if f.rim then
     local small = size < A.RIM_WHOLE
     f.rim:SetShown(not small)
@@ -1286,9 +1295,27 @@ renderers.trainer = function(V)
     y = y + 20
     if fold then
       -- a visit behind you folds to one line of what it taught (hover for the notes)
-      local names = {}
-      for _, sp in ipairs(t.spells) do names[#names + 1] = plain(sp) end
-      local h = T(table.concat(names, ",  "), cx + 16, y, W - cx - 32, "small", C.dim)
+      local h
+      if A.kit() then
+        -- each spell's icon and name, one after the other, on as many lines as they need
+        local nx, ny, right = cx + 16, y - 2, W - 16
+        for k, sp in ipairs(t.spells) do
+          local _, fs = T(plain(sp), nx + 24, ny + 5, 0, "small", C.dim)
+          local need = 24 + (tonumber(fs:GetStringWidth()) or 0)
+          if nx > cx + 16 and nx + need > right then
+            nx, ny = cx + 16, ny + 24
+            fs:SetPoint("TOPLEFT", content, "TOPLEFT", nx + 24, -(ny + 5))
+          end
+          local seal = kit().glyph(ns.ui, t.icons and t.icons[k] or ns.QUESTION_ICON, nx, ny, 19)
+          if seal then seal:SetTexCoord(0.08, 0.92, 0.08, 0.92); seal:SetVertexColor(0.86, 0.86, 0.86) end
+          nx = nx + need + 18
+        end
+        h = ny + 22 - y
+      else
+        local names = {}
+        for _, sp in ipairs(t.spells) do names[#names + 1] = plain(sp) end
+        h = T(table.concat(names, ",  "), cx + 16, y, W - cx - 32, "small", C.dim)
+      end
       local notes = {}
       for k, sp in ipairs(t.spells) do
         notes[#notes + 1] = plain(sp) .. ((t.notes and t.notes[k] and t.notes[k] ~= "") and (": " .. plain(t.notes[k])) or "")
@@ -1354,33 +1381,21 @@ renderers.macros = function(V)
   local MB = ns.macroBars
   local h = T("Set up bars makes the macros and puts each on the controller button and keyboard key shown below, " ..
     "out of combat. Undo puts your old buttons back. Set up macros only makes them (Esc > Macros, character tab).",
-    0, y, W - 170, "small", C.dim)
+    0, y, W, "small", C.dim)
+  y = y + h + 10
   if MB then
-    btn("Set up bars", W - 150, y - 2, 150, function() MB.confirming = true; ns.refresh() end, true,
+    btn("Set up bars", 0, y, 130, function() MB.confirming = true; ns.refresh() end, true,
       "Makes this character's macros for level " .. UnitLevel("player") .. " and puts each on its controller button " ..
       "(page 1 of your controller bars) and keyboard key. What those buttons held before is kept for Undo.")
-    btn("Set up macros", W - 150, y + 24, 150, function() ns.setupMacros(false) end, false,
+    btn("Set up macros", 138, y, 130, function() ns.setupMacros(false) end, false,
       "Only creates or updates this character's macros for your current level (" .. UnitLevel("player") .. ").")
   else
-    btn("Set up macros", W - 150, y - 2, 150, function() ns.setupMacros(false) end, true,
+    btn("Set up macros", 0, y, 130, function() ns.setupMacros(false) end, true,
       "Creates or updates this character's macros for your current level (" .. UnitLevel("player") .. ").")
   end
-  y = y + math.max(h, MB and 50 or 24) + 8
-  if MB and MB.confirming then
-    -- a second step, so a stray click (or an A press) never rearranges the bars
-    local top = y
-    y = y + 10
-    y = y + T("Put your level " .. UnitLevel("player") .. " macros on your bars? This replaces what those controller " ..
-      "buttons and keyboard keys hold now. Undo bars can put it back.", 14, y, W - 28, "small", C.light) + 8
-    btn("Yes, set up my bars", 14, y, 170, function() MB.confirming = nil; MB.place(false) end, true,
-      "Makes the macros and puts each on its button and key.")
-    btn("Cancel", 192, y, 100, function() MB.confirming = nil; ns.refresh() end, false, "Leaves your bars as they are.")
-    y = y + 32
-    box(0, top, W, y - top, C.panel, C.edge)
-    y = y + 12
-  end
+  -- (the bars' own buttons follow in the same row)
   if MB then
-    local x = 0
+    local x = 276
     local undoOn = MB.canUndo()
     if undoOn then
       btn("Undo bars", x, y, 110, function() MB.undo() end, false,
@@ -1397,12 +1412,25 @@ renderers.macros = function(V)
       x = x + 118
     end
     if undoOn or MB.auto() then
+      if x + 206 > W then x, y = 0, y + 30 end
       check("Keep my bars set up", x + 4, y + 1, MB.auto(), function() MB.setAuto(not MB.auto()); ns.refresh() end,
         "After a level-up or a talent path switch, new macros go on their buttons by themselves (only ones on no bar yet).",
         nil, 200)
-      x = x + 210
     end
-    if x > 0 then y = y + 32 end
+  end
+  y = y + 34
+  if MB and MB.confirming then
+    -- a second step, so a stray click (or an A press) never rearranges the bars
+    local top = y
+    y = y + 10
+    y = y + T("Put your level " .. UnitLevel("player") .. " macros on your bars? This replaces what those controller " ..
+      "buttons and keyboard keys hold now. Undo bars can put it back.", 14, y, W - 28, "small", C.light) + 8
+    btn("Yes, set up my bars", 14, y, 170, function() MB.confirming = nil; MB.place(false) end, true,
+      "Makes the macros and puts each on its button and key.")
+    btn("Cancel", 192, y, 100, function() MB.confirming = nil; ns.refresh() end, false, "Leaves your bars as they are.")
+    y = y + 32
+    box(0, top, W, y - top, C.panel, C.edge)
+    y = y + 12
   end
   if #list == 0 then
     y = y + T("No macros yet at this level.", 0, y, W, "body", C.dim) + 10
@@ -2305,10 +2333,15 @@ local function questSearch(x, y, w, value, onChange, onSubmit)
   edit:SetSize(w, 22)
   A.dressEdit(edit)
   if edit:GetText() ~= value then edit:SetText(value) end
-  edit:SetScript("OnTextChanged", function(self) onChange(self:GetText()) end)
+  A.ghost(edit, "Search guides, quests or a quest ID", true)
+  edit:SetScript("OnTextChanged", function(self) A.ghost(self); onChange(self:GetText()) end)
   edit:SetScript("OnEnterPressed", function(self) self:ClearFocus(); onSubmit() end)
 end
 
+local GHOSTS = { -- what an empty box is for
+  ItemBookSearch = "Search an effect, a name or an item ID", LootSearch = "Search by item name or ID",
+  LootInventorySearch = "Search your bags", LootItem = "Item link or ID", LootProfileCode = "Paste a profile code",
+}
 local function entry(key,x,y,w,value,onChange,onSubmit,maxBytes)
   local edit=take("input:"..key,function()
     local e=CreateFrame("EditBox","LevelingCodex"..key,overlay,"InputBoxTemplate")
@@ -2322,7 +2355,8 @@ local function entry(key,x,y,w,value,onChange,onSubmit,maxBytes)
   edit:SetMaxLetters(maxBytes or 2048); edit.codexLabel=key
   A.dressEdit(edit)
   if edit:GetText()~=value then edit:SetText(value or "") end
-  edit:SetScript("OnTextChanged",function(self) if onChange then onChange(self:GetText()) end end)
+  if GHOSTS[key] then A.ghost(edit,GHOSTS[key],key:find("Search",1,true)~=nil) end
+  edit:SetScript("OnTextChanged",function(self) A.ghost(self); if onChange then onChange(self:GetText()) end end)
   edit:SetScript("OnEnterPressed",function(self) self:ClearFocus(); if onSubmit then onSubmit(self:GetText()) end end)
   return edit
 end
@@ -2345,11 +2379,47 @@ local function interactivePoolKinds()
   return kinds
 end
 
+-- More of the page above or below: its edge sinks into shadow there. `veil` lies over the scrolling
+-- content; each edge's alpha follows how far there is to go and is only set when it changes.
+local VEIL = 30
+local function paintVeil()
+  local v = scroll and scroll.veil
+  if not v then return end
+  local at = scroll:GetVerticalScroll() or 0
+  local range = scroll.GetVerticalScrollRange and scroll:GetVerticalScrollRange() or 0
+  local above, below = math.max(0, math.min(1, at / VEIL)), math.max(0, math.min(1, (range - at) / VEIL))
+  if v.above ~= above then v.above = above; v.top:SetAlpha(above) end
+  if v.below ~= below then v.below = below; v.foot:SetAlpha(below) end
+end
+local function makeVeil()
+  if not A.kit() then return end
+  local v = CreateFrame("Frame", nil, scroll)
+  v:SetAllPoints(scroll)
+  v:SetFrameLevel(scroll:GetFrameLevel() + 40)
+  v:EnableMouse(false)
+  local dark = A.hideTint("cover")
+  for side, point in pairs({ top = "TOP", foot = "BOTTOM" }) do
+    local t = v:CreateTexture(nil, "OVERLAY")
+    t:SetPoint(point .. "LEFT", 0, 0)
+    t:SetPoint(point .. "RIGHT", 0, 0)
+    t:SetHeight(VEIL)
+    ns.fade(t, "VERTICAL", dark[1] * 0.3, dark[2] * 0.3, dark[3] * 0.3, side == "top" and 0 or 0.92, side == "top" and 0.92 or 0)
+    t:SetAlpha(0)
+    v[side] = t
+  end
+  v.above, v.below = 0, 0
+  scroll.veil = v
+  if scroll.HookScript then
+    pcall(scroll.HookScript, scroll, "OnVerticalScroll", paintVeil)
+    pcall(scroll.HookScript, scroll, "OnScrollRangeChanged", paintVeil)
+  end
+end
+
 -- The drawing helpers for tabs that live in other files.
 local function pageChrome()
   return (frame.pageTop or 100) + PAGE_BOTTOM + 2 * SCROLL_PADDING + (listBar:IsShown() and 30 or 0)
 end
-ns.ui = { W = W, T = T, rect = rect, line = line, box = box, plate = plate, surface = surface, picture = picture, folio = folio, icon = icon, token = token, btn = btn, check = check, hit = hit,
+ns.ui = { W = W, T = T, rect = rect, chev = chev, line = line, box = box, plate = plate, surface = surface, picture = picture, folio = folio, icon = icon, token = token, btn = btn, check = check, hit = hit,
   canvasSize = function()
     local height = frame.fitLayoutHeight or frame:GetHeight()
     return content:GetWidth(), math.max(0, height - pageChrome())
@@ -2595,6 +2665,7 @@ refresh = function(professionSnapshot)
     end
   end
   if ns.gamepad then ns.gamepad.refresh(frame) end
+  paintVeil()
   if turned then turnPage() end
   if keepSearchFocus and edit:IsShown() then edit:SetFocus() end
   if keepEntryFocus and keepEntryFocus:IsShown() then keepEntryFocus:SetFocus() end
@@ -2954,6 +3025,7 @@ local function makeFrame()
   listBar:Hide()
   ns.skinSupport.scrollBar(scroll)
   A.dressScroll(scroll)
+  makeVeil()
   content = CreateFrame("Frame", nil, scroll)
   content:SetSize(W, 10)
   scroll:SetScrollChild(content)

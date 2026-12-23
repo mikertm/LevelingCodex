@@ -241,7 +241,7 @@ local function pickerPage(V, y, learned, others, hidden, unavailable)
     local kind = P.steps[1].name and "Crafting" or "Gathering"
     -- the trainer line may take two lines: a long one was cut off on a single line
     V.T(kind .. "  |  " .. plain(P.tiers[1].short or P.tiers[1].where or ""), x + 58, top + 34, cw - 78, "small", C.dim)
-    V.T(">", x + cw - 20, top + 22, 12, "body", C.gold, "CENTER")
+    V.chev(x + cw - 20, top + 22, 12, C.gold)
     V.hit(x, top, cw, ch, P.name, "Open the " .. P.name .. " guide from skill 1.", function()
       browse, grid = k, false
       ns.ui.refreshTop()

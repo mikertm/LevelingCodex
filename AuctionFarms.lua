@@ -721,6 +721,8 @@ function GF.renderGoldSection(y)
     if not row.r.needs then
       shown = shown + 1
       local f, r = row.f, row.r
+      -- (each farm on a line of its own under the last)
+      if shown > 1 and ns.art.kit() then U.rect(14, y - 1, W - 28, 1, C.edgeSoft, "border"); y = y + 6 end
       U.T(f.name, 14, y, W - 28 - 170, "body", C.light)
       local rec = GF.record(f.key)
       U.T((r.perHour > 0 and ("about " .. ns.money(r.perHour) .. " an hour") or "no prices yet"), W - 14 - 160, y, 160, "small",
@@ -736,7 +738,7 @@ function GF.renderGoldSection(y)
     y = y + U.T("No farm on the list suits your level yet: killing farms start at level 11, gathering loops sooner with the profession.", 14, y, W - 28, "small", C.dim) + 6
   end
   y = y + U.T("Prices come from your auction scans. The auction house's Farms tab lists every farm with its drops, what each is worth and how your own time there compares.",
-    14, y, W - 28, "small", C.light) + 8
+    14, y, W - 28, "small", C.dim) + 14
   U.box(0, top, W, y - top, C.panel, C.edge)
   return y + 12
 end

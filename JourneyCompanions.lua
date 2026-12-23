@@ -426,9 +426,11 @@ local function row(V, p, most, x, y, w, lit)
   if field(p, "bosses") > 0 then bits[#bits + 1] = plural(field(p, "bosses"), "boss", "bosses") end
   if field(p, "rez") > 0 then bits[#bits + 1] = plural(field(p, "rez"), "rez", "rezzes") end
   if field(p, "trades") > 0 then bits[#bits + 1] = plural(field(p, "trades"), "trade") end
-  U.T(table.concat(bits, "  -  "), x + 30, y + 17, w - 30 - mark, "small", C.dim)
+  local all = table.concat(bits, "  -  ")
+  local _, line = U.T(all, x + 30, y + 17, w - 30 - mark, "small", C.dim)
+  line:SetWordWrap(false) -- one line above the bar; the tooltip has the rest
   U.meter(x + 30, y + 34, w - 30, 4, p.secs / most, bar)
-  U.hit(x - 4, y - 3, w + 8, h - 4, Co.nameText(p.name), Co.title(p) .. "\nClick to open their page.", function()
+  U.hit(x - 4, y - 3, w + 8, h - 4, Co.nameText(p.name), Co.title(p) .. (all ~= "" and "\n" .. all or "") .. "\nClick to open their page.", function()
     chosen = p.name
     U.refresh()
   end, "Companion " .. plain(p.name))
