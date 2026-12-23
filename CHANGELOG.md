@@ -79,6 +79,11 @@
 - **The arrow leads to each target in turn.** Azshara's four rune stones, the four braziers in Shadow Hold and the Ragged Owlbeasts on the road to Everlook used to share one spot.
 - Alliance: Moonglade to Gadgetzan is one flight, and the trips to Pebblebitty in Loch Modan only show while you are on that quest.
 - Alliance side chapters: Azshara now has the step for Lady Sesspira's Key, and Winterspring looks for the Winterfall Runners on the road where they walk.
+- **Side chapters and class quests from 50 to 60 checked too.** Spots that were still a guess now match what Forever players recorded: Lar'korwi's mates, Edana Hatetalon, Shy-Rotam, the Annals of Darrowshire, the tower in Southwind Village and the quests around Talrendis Point.
+- **The Bloodmages' quests no longer send you back short.** All five share the same beast parts, so the quest log called them done too early. The guide now goes animal by animal and counts your bags for the full set before you ride back.
+- **One stop per target.** Searing Gorge's stolen tuyere and spyglass, the shaman's four elements, the warlock's three Fel Essences, The Wrong Stuff and the druid's Bloodcaps each get their own spot on the arrow.
+- Alliance: Mount Hyjal uses the closer Deadwood camp, and you hand in Thobon's amulets while you are nearby instead of riding back across the zone.
+- Dearest Natalia shows from level 59.
 - **Gear ratings rebuilt for every class and spec.** Crit, hit and defensive stats now count for what they are worth at your level, so a low-level character isn't told to trade Strength or Stamina for 1% crit. Raid buffs no longer sit inside the numbers, and your talents count by the points you have spent.
 - **Weapons are judged by the hand they go in.** An off-hand counts for what it really adds, builds that strike with their weapon prefer a slow main hand, Assassination rogues look for daggers, and fishing poles are never an upgrade.
 - **Tanks keep their shield.** A two-hander is no longer offered as an upgrade while you tank with a shield.
