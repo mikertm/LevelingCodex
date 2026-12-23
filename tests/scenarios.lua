@@ -21727,6 +21727,50 @@ function S.questTalrendisResume()
   check89001(felwood, "resuming the Felwood chapter")
 end
 
+-- The five Bloodmage quests share their beast parts, so the quest log calls each one done before your
+-- bags hold enough for all of them: the guide keeps you in the hills until they do (2026-12-23).
+function S.questBloodmageParts()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 48, 1419, 56.0, 36.0
+  local ready = { [2581] = { "Snickerfang Jowl: 3/3", "Blasted Boar Lung: 2/2", "Scorpok Pincer: 1/1" },
+    [2583] = { "Blasted Boar Lung: 3/3", "Scorpok Pincer: 2/2", "Basilisk Brain: 1/1" },
+    [2585] = { "Scorpok Pincer: 3/3", "Vulture Gizzard: 2/2", "Blasted Boar Lung: 1/1" },
+    [2601] = { "Basilisk Brain: 10/10", "Vulture Gizzard: 2/2" }, [2603] = { "Vulture Gizzard: 10/10", "Snickerfang Jowl: 2/2" },
+    [87295] = { "Redstone Basilisk Scale: 10/10" } }
+  MOCK.questLog = {}
+  for id, lines in pairs(ready) do
+    local objectives = {}
+    for i, text in ipairs(lines) do objectives[i] = { text = text, finished = true } end
+    table.insert(MOCK.questLog, { questID = id, isComplete = true, objectives = objectives })
+  end
+  table.sort(MOCK.questLog, function(x, y) return x.questID < y.questID end)
+  MOCK.bags[8391], MOCK.bags[8392], MOCK.bags[8393], MOCK.bags[8394], MOCK.bags[8396] = 3, 3, 3, 10, 10
+  S.login()
+  local Q = MOCK.ns.quests
+  local section
+  for _, one in ipairs(LevelingCodexQuests.ALLIANCE.sections) do if one.id == "blasted-lands-47" then section = one end end
+  local count
+  for _, row in ipairs(Q.sectionRows(section)) do
+    if row.step.type == "collect" and row.step.name == "Parts for all five quests" then count = row end
+  end
+  Q.jump(section)
+  check(count and count.state == "pending", "parts for one round leave the count step open: " .. tostring(count and count.state))
+  local row = Q.current()
+  check(row == count, "the guide keeps you hunting instead of riding back short: " .. tostring(row and row.key))
+  MOCK.bags[8391], MOCK.bags[8392], MOCK.bags[8393], MOCK.bags[8394], MOCK.bags[8396] = 5, 6, 6, 11, 14
+  MOCK.event("BAG_UPDATE_DELAYED")
+  row = Q.current()
+  check(count.state == "done" and row ~= count, "enough for all five finishes it: " .. tostring(row and row.key))
+  -- handing the first one in empties the bags: that never sends you back out
+  for i, one in ipairs(MOCK.questLog) do if one.questID == 2581 then table.remove(MOCK.questLog, i) break end end
+  MOCK.questDone[2581] = true
+  MOCK.bags[8391], MOCK.bags[8392], MOCK.bags[8393] = 2, 4, 5
+  MOCK.event("QUEST_TURNED_IN", 2581, 0, 0)
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.advance(1)
+  row = Q.current()
+  check(count.state == "done" and row ~= count, "after the first hand-in the rest go in too: " .. tostring(row and row.key))
+end
+
 -- In game (2026-12-13) a level 48 on the 49-50 Tanaris chapter took the Theramore ship and the guide
 -- switched to the 40-41 Dustwallow chapter, whose Mirefin heads quest was still in his log. Passing
 -- through an outleveled chapter's zone doesn't take you off the chapter you follow while it has work.
