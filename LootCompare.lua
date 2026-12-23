@@ -12,21 +12,22 @@ local SLOT = {
 L.slotsFor = function(slot) return SLOT[slot] or {} end
 local CLASS = {WARRIOR=1,PALADIN=2,HUNTER=3,ROGUE=4,PRIEST=5,SHAMAN=7,MAGE=8,WARLOCK=9,DRUID=11}
 -- What a class can wear or learn, for when the client's skill list can't be read (and to tell
--- an untrained weapon from one the class can never use). Classic rules: plate and mail at 40.
+-- an untrained weapon from one the class can never use). Classic rules (plate and
+-- mail at 40) with Forever's additions: rogues use one-handed axes, druids polearms.
 local CLASS_ARMOR = {WARRIOR={3,4},PALADIN={3,4},HUNTER={2,3},SHAMAN={2,3},ROGUE={2,2},DRUID={2,2},
   PRIEST={1,1},MAGE={1,1},WARLOCK={1,1}}
 local function weaponSet(list) local t={}; for _,n in ipairs(list) do t[n]=true end; return t end
 local CLASS_WEAPONS = {
   WARRIOR=weaponSet{0,1,2,3,4,5,6,7,8,10,13,15,16,18}, PALADIN=weaponSet{0,1,4,5,6,7,8},
-  HUNTER=weaponSet{0,1,2,3,6,7,8,10,13,15,16,18}, ROGUE=weaponSet{2,3,4,7,13,15,16,18},
+  HUNTER=weaponSet{0,1,2,3,6,7,8,10,13,15,16,18}, ROGUE=weaponSet{0,2,3,4,7,13,15,16,18},
   PRIEST=weaponSet{4,10,15,19}, SHAMAN=weaponSet{0,1,4,5,10,13,15}, MAGE=weaponSet{7,10,15,19},
-  WARLOCK=weaponSet{7,10,15,19}, DRUID=weaponSet{4,5,10,13,15},
+  WARLOCK=weaponSet{7,10,15,19}, DRUID=weaponSet{4,5,6,10,13,15},
 }
 local CLASS_SHIELD = {WARRIOR=true,PALADIN=true,SHAMAN=true}
 -- Relics: librams, idols and totems (armor subclasses 7-9), one class each.
 local RELIC_CLASS = {[7]="PALADIN",[8]="DRUID",[9]="SHAMAN"}
 local RELIC_NAMES = {[7]="librams",[8]="idols",[9]="totems"}
-local CLASS_DUAL = {WARRIOR=20,HUNTER=20,ROGUE=1}
+local CLASS_DUAL = {WARRIOR=20,HUNTER=20,ROGUE=10}
 L.WEAPON_NAMES = {[0]="One-Handed Axes",[1]="Two-Handed Axes",[2]="Bows",[3]="Guns",[4]="One-Handed Maces",
   [5]="Two-Handed Maces",[6]="Polearms",[7]="One-Handed Swords",[8]="Two-Handed Swords",[10]="Staves",
   [13]="Fist Weapons",[15]="Daggers",[16]="Thrown",[18]="Crossbows",[19]="Wands",[14]="Miscellaneous weapons",[20]="Fishing Poles"}
@@ -139,9 +140,29 @@ end
 L.addNote = addNote
 
 -- Effects with a plain average: "Use: Increases Strength by 60 for 20 sec. (2 Min Cooldown)" is
--- worth its share of the time; a weapon's damage "Chance on hit" about one proc a minute; "Adds 3
--- damage to your melee attacks" one swing every 2.6 sec. Everything else stays uncounted. Parsed
--- once per item (keyed by its lines) into { stat = n, procDps = n } and the lines left over.
+-- worth its share of the time; "Chance on hit" damage and buffs their rate; "Adds 3 damage to your
+-- melee attacks" once a swing. Everything else stays uncounted.
+-- PROC_RATE[item] = procs a minute measured on Forever (players' combat logs, github.com/wowsims/forever
+-- issue 964, read 2026-12-23; a few carried over from Classic); 1.9 = the middle of them, for the rest.
+local PROC_DEFAULT, PROC_SHARE, SWING = 1.9, 0.7, 2.6
+local PROC_RATE = {
+  [647]=1.2,[754]=1,[809]=1.05,[810]=4.55,[811]=1.7,[869]=2.8,[870]=0.95,[937]=0.9,[1263]=1,[1265]=0.95,
+  [1318]=1.9,[1481]=2.15,[1482]=1.5,[1726]=0.85,[1727]=1.1,[1982]=2,[2163]=1.05,[2164]=1.55,[2205]=2.1,
+  [2256]=1.05,[2291]=1,[2299]=1.05,[2912]=1,[2915]=0.9,[2942]=2.4,[3194]=2.05,[3854]=4.9,[4446]=4.35,
+  [5756]=2.25,[6220]=1.55,[6472]=1.75,[6681]=3.75,[6831]=2,[6904]=1.45,[6909]=2.25,[7710]=2.55,[7730]=2.25,
+  [7736]=0.55,[7753]=0.95,[7959]=1,[8006]=3.6,[8190]=1.2,[8225]=2.15,[8708]=2,[9372]=1.5,[9386]=1.7,
+  [9418]=1.95,[9425]=1.05,[9446]=4.25,[9453]=1.8,[9475]=2.2,[9477]=1,[9478]=2,[9486]=1.95,[9511]=2.1,
+  [9639]=2,[9651]=1.95,[10626]=2.3,[10627]=3.05,[10628]=1.45,[10761]=2.85,[10772]=2.4,[10797]=2.1,
+  [10803]=1.95,[10804]=3.5,[10805]=1.65,[10847]=4.5,[11121]=3.3,[11744]=3.2,[11803]=2,[11809]=5.3,
+  [11816]=2.05,[11817]=2.1,[11902]=1.95,[12463]=1.5,[12531]=3.3,[12582]=1.7,[12583]=0.95,[12621]=3.7,
+  [12777]=1,[12790]=1,[12791]=2.05,[12794]=0.5,[12795]=1,[12969]=0.9,[12974]=0.6,[12992]=2.4,[13016]=1,
+  [13032]=1,[13035]=1.1,[13053]=0.75,[13054]=1.1,[13057]=1.1,[13060]=3,[13183]=1.7,[13246]=1,[13285]=2.05,
+  [13286]=1.6,[13348]=1.1,[13361]=1.95,[13393]=1.55,[13399]=2.35,[13401]=2.1,[13952]=1.9,[13983]=1.9,
+  [13984]=2.2,[14487]=1.8,[14531]=3.25,[15814]=1.1,[17182]=0.7,[17193]=1,[17223]=1.5,[17730]=1.2,
+  [17738]=2.45,[17752]=2.1,[17766]=1.8,[18498]=2.15,[19019]=6,[19099]=1.4,[19100]=1.4,[19324]=0.4,
+  [274963]=1.45,[289294]=6,[289295]=0.7,
+}
+L.PROC_RATE = PROC_RATE
 local USE_STATS = {
   {"increases? your strength by (%d+)","str"},{"increases? strength by (%d+)","str"},
   {"increases? your agility by (%d+)","agi"},{"increases? agility by (%d+)","agi"},
@@ -150,12 +171,52 @@ local USE_STATS = {
   {"spell damage and healing by up to (%d+)","sp"},
   {"damage and healing done by magical spells and effects by up to (%d+)","sp"},
 }
-local PROC_MINUTE, SWING = 1, 2.6
+local function buffOf(body)
+  for _, u in ipairs(USE_STATS) do
+    local n = body:match(u[1])
+    if n then return u[2], tonumber(n) end
+  end
+end
+-- All the damage one proc does: a hit, a bleed's total ("70 damage over 7 sec"), ticks ("13 damage
+-- every 2 sec ... for 14 sec"), stolen life; several parts add up. nil = none it can read.
+local SCHOOL = {fire=true,frost=true,shadow=true,nature=true,arcane=true,holy=true,holyfire=true,physical=true}
+local function procDamage(low, rate)
+  if low:find("heals? ") or low:find("absorb") or low:find("weapon damage") then return end
+  local total, at = 0, 1
+  local lasts = tonumber(low:match("for (%d+%.?%d*) sec") or low:match("lasts for (%d+%.?%d*) sec") or "")
+  while true do
+    local s, e, n, word = low:find("(%d+) (%a+)", at)
+    if not s then break end
+    local tail = low:sub(e+1)
+    local hit
+    if word == "damage" or word == "life" then hit = true
+    elseif SCHOOL[word] and tail:find("^ damage") then hit = true; tail = tail:sub(8)
+    elseif SCHOOL[word] and tail:find("^ and %d+ %a+ damage") then hit = true end
+    if hit then
+      n = tonumber(n)
+      local from = low:sub(1, s-1):match("(%d+) to $")
+      if from then n = (n+tonumber(from))/2 end
+      local every = tonumber(tail:match("^ every (%d+) sec") or "")
+      local over = tonumber(tail:match("^ over (%d+) sec") or "")
+      if every and lasts then n = n*lasts/every; over = lasts elseif every then n = 0 end
+      -- A bleed renewed before it ends doesn't stack.
+      if over and rate*over > 60 then n = n*60/(rate*over) end
+      total = total+n
+    end
+    at = e+1
+  end
+  return total > 0 and total or nil
+end
+-- Parsed once per item (keyed by its lines) into { stats = { stat = n }, procDps, extra (extra
+-- swings a second), swing (damage a swing) } and the lines left over. The catalog's line and the client's own may both be there: the
+-- same effect counts once (the larger).
 local parsed = setmetatable({}, {__mode="k"})
-local function effectParts(lines)
+local function effectParts(lines, id)
   local hit = parsed[lines]
   if hit then return hit end
+  local rate = PROC_RATE[id or 0] or PROC_DEFAULT
   local out = {stats={},left={}}
+  local function add(stat, n) out.stats[stat] = math.max(out.stats[stat] or 0, n) end
   for _, line in ipairs(lines) do
     local low, used = line:lower(), false
     if low:find("^use:") then
@@ -164,26 +225,28 @@ local function effectParts(lines)
       local lasts = body:match("for (%d+%.?%d*) sec"); lasts = tonumber(lasts)
       if not lasts then lasts = tonumber(body:match("for (%d+%.?%d*) min") or ""); lasts = lasts and lasts*60 end
       if cd and lasts and not body:find("reduc") and not body:find("lower") then
-        for _, u in ipairs(USE_STATS) do
-          local n = body:match(u[1])
-          -- the catalog's line and the client's own may both be here: the same effect counts once
-          if n then out.stats[u[2]] = math.max(out.stats[u[2]] or 0, tonumber(n)*math.min(1,lasts/cd)); used = true; break end
-        end
+        local stat, n = buffOf(body)
+        if stat then add(stat, n*math.min(1,lasts/cd)); used = true end
       end
     elseif low:find("^chance on hit:") then
-      local a, b = low:match("(%d+) to (%d+) %a+ damage")
-      if not a then a = low:match("(%d+) %a+ damage"); b = a end
-      if a and not low:find("damage every") then
-        out.procDps = math.max(out.procDps or 0, (tonumber(a)+tonumber(b))/2*PROC_MINUTE/60); used = true
+      local n = procDamage(low, rate)
+      if n then out.procDps = math.max(out.procDps or 0, n*rate/60); used = true
+      elseif low:find("grants an extra attack") then out.extra = rate/60; used = true
+      end
+      if not low:find("reduc") and not low:find("lower") then
+        local lasts = tonumber(low:match("for (%d+) sec") or "")
+        local stat, up = buffOf(low)
+        if stat and lasts then add(stat, up*(1-math.exp(-rate*lasts/60))); used = true end
       end
     elseif low:find("^equip: adds %d+ %a+ damage to your") then
-      out.swingDps = math.max(out.swingDps or 0, tonumber(low:match("adds (%d+)"))/SWING); used = true
+      out.swing = math.max(out.swing or 0, tonumber(low:match("adds (%d+)"))); used = true
     end
     if used then out.any = true else out.left[#out.left+1] = line end
   end
   parsed[lines] = out
   return out
 end
+L.effectParts = effectParts
 
 -- A weapon's DPS weight in the hand it goes in: an off-hand hits for half and misses more, a slow
 -- weapon strikes harder with abilities, some builds need daggers.
@@ -233,23 +296,29 @@ function L.score(item, profile, hand)
   if stats.heal and not stats.sp then value = value + stats.heal / 3 * (weights.sp or 0) end
   local w = profile.weapon or {}
   local weaponWeight = item.classID == 2 and weaponValue(item, w, hand) or 0
-  if item.classID==2 and not w.feral then
+  if item.classID==2 then
     if weaponWeight>0 and type(item.damage)~="number" then warnings[#warnings+1]="Weapon damage is not fully known" end
     if (w.speed or 0)>0 and type(item.speed)~="number" then warnings[#warnings+1]="Weapon speed is not fully known" end
   end
-  if item.damage and not w.feral then value = value + item.damage * weaponWeight end
+  if item.damage then value = value + item.damage * weaponWeight end
   local bonus = (item.stats or {}).weaponDmg
-  if bonus and type(item.speed)=="number" and item.speed>0 and not w.feral then value = value + bonus / item.speed * weaponWeight end
+  if bonus and type(item.speed)=="number" and item.speed>0 then value = value + bonus / item.speed * weaponWeight end
   if item.speed and w.speed then value = value + item.speed * w.speed end
   if item.warnings and #item.warnings > 0 then
-    local fx = effectParts(item.warnings)
+    local fx = effectParts(item.warnings, item.id)
     if fx.any then
       for key, n in pairs(fx.stats) do value = value + n * (weights[key] or 0) end
       if fx.stats.sp then value = value + fx.stats.sp * (weights.heal or 0) end
-      if not w.feral then
-        value = value + (fx.procDps or 0) * (item.classID == 2 and weaponWeight > 0 and (w.melee or 0) or 0)
-        value = value + (fx.swingDps or 0) * (w.melee or 0)
+      -- A proc is damage of its own: an off-hand's isn't halved, but your abilities don't strike
+      -- with it the way they do with weapon DPS (PROC_SHARE).
+      if fx.procDps and weaponWeight > 0 then
+        local shot = item.slot == "INVTYPE_RANGED" or item.slot == "INVTYPE_RANGEDRIGHT" or item.slot == "INVTYPE_THROWN"
+        value = value + PROC_SHARE * fx.procDps * (shot and (w.ranged or 0) or (w.melee or 0))
       end
+      if fx.extra and item.damage and item.speed then
+        value = value + PROC_SHARE * fx.extra * item.speed * item.damage * weaponWeight
+      end
+      value = value + PROC_SHARE * (fx.swing or 0) / (w.swing or SWING) * (w.melee or 0)
       addNote(notes, "Effect averaged over time")
     end
     for _, line in ipairs(fx.left) do addNote(notes, effectNote(line)) end
@@ -367,23 +436,27 @@ local function bagPartner(ctx, hand, item)
 end
 L.bagPartner = bagPartner
 
--- Hit past the cap does nothing for a caster and little for melee (white swings of two weapons
--- still gain): 8% against raid bosses, 16% with spells, about 6% against the mobs you level on.
-local function wastedHit(slots, ctx, item, replaced)
-  local w = ctx.profile and ctx.profile.weights
-  if not w or (w.hit or 0) == 0 or (item.stats or {}).hit == nil then return 0 end
+-- Hit past the cap does nothing (the white swings of two weapons still gain some): 8% against raid
+-- bosses, 17% with spells, about 6% against the mobs you level on. Talents fill part of it. Returns
+-- what this change adds to (or, below 0, takes off) the hit you waste, in score.
+local function wastedHit(slots, ctx, proposed)
+  local profile = ctx.profile or {}
+  local w = profile.weights
+  if not w or (w.hit or 0) == 0 then return 0 end
   local caster = (w.sp or 0) >= 1 and (w.ap or 0) == 0 or (w.heal or 0) >= 1
-  local cap = (ctx.level or 1) < 60 and 6 or caster and 16 or 8
-  local function hitOf(it) local s = it and it.stats; return s and ((s.hit or 0)+(s.spellHit or 0)) or 0 end
-  local before, after = 0, hitOf(item)
-  for _, n in ipairs(L.slotOrder or {}) do
-    local h = hitOf(slots[n]); before = before+h
-    local gone = false
-    for _, r in ipairs(replaced) do if r == n then gone = true end end
-    if not gone then after = after+h end
+  local cap = ((ctx.level or 1) < 60 and 6 or caster and 17 or 8)-(profile.hitTalent or 0)
+  cap = math.max(0, cap)
+  -- The client may list the one Hit twice, as melee and as spells.
+  local function hitOf(it) local st = it and it.stats; return st and math.max(st.hit or 0, st.spellHit or 0) or 0 end
+  -- What a set of gear wastes: two weapons' white swings still gain from hit past the cap.
+  local function waste(set)
+    local hit = 0
+    for _, n in ipairs(L.slotOrder or {}) do hit = hit+hitOf(set[n]) end
+    local off = set[17]
+    local dual = (w.rap or 0) == 0 and off and off.classID == 2 and off.slot ~= "INVTYPE_2HWEAPON" and set[16]
+    return math.max(0, hit-cap)*w.hit*(dual and 0.6 or 1)
   end
-  local extra = math.max(0, after-cap)-math.max(0, before-cap)
-  return extra > 0 and extra*w.hit*(caster and 1 or 0.6) or 0
+  return waste(proposed)-waste(slots)
 end
 
 function L.compareSlots(item, ctx, slots, locations, skipLevel)
@@ -400,10 +473,12 @@ function L.compareSlots(item, ctx, slots, locations, skipLevel)
     if swapTwoHand then proposed[17]=false; replaced={16,17} end
     local partnerMissing = twoHander and item.slot ~= "INVTYPE_2HWEAPON" and slot == 17
     local partner, oldPartner
-    if swapTwoHand then partner = bagPartner(ctx, 17, item)
+    if swapTwoHand then
+      partner = bagPartner(ctx, 17, item)
+      if partner then proposed[17]=partner.item end
     elseif partnerMissing then
       partner = bagPartner(ctx, 16, item)
-      if partner then partnerMissing=false; replaced={17,16} end
+      if partner then partnerMissing=false; replaced={17,16}; proposed[16]=partner.item end
     elseif item.slot == "INVTYPE_2HWEAPON" and not twoHander and slots[16] and slots[17] == false then
       oldPartner = bagPartner(ctx, 17, item)
     end
@@ -456,8 +531,9 @@ function L.compareSlots(item, ctx, slots, locations, skipLevel)
       end
       for key,value in pairs(item.stats or {}) do r.statDelta[key]=(r.statDelta[key] or 0)+value end
       if score.value then
-        local waste=wastedHit(slots, ctx, item, replaced)
-        if waste>0 then score.value=score.value-waste; L.addNote(r.notes,"Hit past the cap left out") end
+        local waste=wastedHit(slots, ctx, proposed)
+        if waste>0 then score.value=score.value-waste; L.addNote(r.notes,"Hit past the cap left out")
+        elseif waste<0 then old=old+waste end
       end
       -- What you wear there is worth its effect, which has no score: no verdict from stats alone.
       if effectOnly and old==0 and score.value and score.value>0 then

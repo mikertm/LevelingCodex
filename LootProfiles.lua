@@ -8,105 +8,119 @@ local ROLES={
   Healer={int=1.3,sta=0.3,spi=0.8,sp=0.4,heal=1.4,mp5=1.5,spellCrit=5,armor=0.003},
   Tank={sta=1.3,armor=0.05,str=0.4,agi=0.6,defense=2,dodge=7,parry=6,block=4,blockValue=0.4,ap=0.1,hit=4,crit=2},
 }
--- Per-spec weights for WoW: Forever (audits 2026-12-02 and 2026-12-23,
--- tools/audits/2026-12-23-loot-gear-audit.md). The base numbers are the level 60 stat weights
--- wowhandbook.com publishes for each Forever spec (client 1.60.1.71542): physical specs per point
--- of attack power, tanks per Stamina, casters per spell power, healers per healing power; crit per
--- 1%. The site no longer weighs hit (it lists the cap), so hit keeps the last published value.
+-- Per-spec weights for WoW: Forever (tools/audits/2026-12-23-loot-gear-audit.md, "Second pass").
+-- Level 60 values, the middle of three simulators for build 1.60.1.71542 (wowhandbook.com,
+-- neverff.com, mythicsim.com): physical specs per point of attack power, tanks per Stamina, casters
+-- per spell power, healers per healing power; crit and hit per 1%.
 -- What the published numbers bundle is taken apart here, because a level 20 character has neither
 -- a raid's buffs nor a full talent tree:
 --   Blessing of Kings (the published 2.2 Strength is 2 x 1.1) is left out.
---   Agility isn't listed: it is `apAgi` attack power plus its crit (`critAgi`, else crit, over the
+--   Agility is worked out: `apAgi` attack power plus its crit (`critAgi`, else crit, over the
 --   Agility 1% costs at your level) plus, for a tank, its dodge.
---   `mults` (a stat is worth N% more) and `talents` (a stat turns into another) come in by rank.
--- Armor isn't on those pages: tanks get 0.04 per armor against Stamina's 1, bears 0.12.
--- `weapon`: dps = a point of weapon DPS; off = what an off-hand weapon's DPS is worth next to the
--- main hand's (half damage, more misses, and the main hand misses more too), offTalent = the talent
--- that raises it; share = the part of your damage that strikes for weapon damage, where a slow
--- weapon hits harder (ref = the speed that part is measured at); dagger = what a non-dagger is
--- worth to a build whose attacks need daggers; daggerSpeed = a dagger's speed counts this much more
--- (Hemorrhage hits for 210% with one, 145% without); twoHand = a talent for two-handers.
+--   `mults` (a stat is worth N% more), `talents` (a stat turns into another) and `hitTalents` (hit
+--   you have already, against the cap) come in by rank.
+-- Armor isn't on those pages: tanks get 0.04 per armor against Stamina's 1, bears 0.12. The pages
+-- weigh a tank's threat fully; here it counts two thirds, since a tank picks gear to live first.
+-- `weapon`: dps = a point of weapon DPS (14 when all your damage follows the main hand; less for
+-- dual wielders and for damage that follows attack power only); off = what an off-hand weapon's DPS
+-- is worth next to the main hand's (half damage, more misses), offTalent = the talent that raises
+-- it; share = the part of your damage that strikes for weapon damage, where a slow weapon hits
+-- harder (ref = the speed that part is measured at); dagger = what a non-dagger is worth to a build
+-- whose attacks need daggers; daggerSpeed = a dagger's speed counts this much more (Hemorrhage hits
+-- for 210% with one, 145% without); twoHand = a talent for two-handers; swing = seconds a swing
+-- (a druid's form sets it: 1 for a cat, 2.5 for a bear, whatever the weapon's speed).
 local ARMS2H={name="Two-Handed Weapon Specialization",pct=6}
 local SPECS={
   WARRIOR={
-    Arms={kind="melee",w={ap=1,str=2,sta=0.4,hit=25,crit=27.8,armor=0.01},
+    Arms={kind="melee",w={ap=1,str=2,sta=0.4,hit=39,crit=29.5,armor=0.01},
       weapon={dps=14,off=0.27,offTalent={name="Dual Wield Specialization",add=0.1},share=0.35,ref=3.4,twoHand=ARMS2H}},
-    Fury={kind="melee",w={ap=1,str=2,sta=0.4,hit=22.9,crit=33,armor=0.01},
-      weapon={dps=14,off=0.27,offTalent={name="Dual Wield Specialization",add=0.1},share=0.2,ref=2.6}},
-    Protection={kind="tank",w={sta=1,str=0.7,ap=0.35,hit=6,crit=9.2,defense=1.5,dodge=4.35,
+    Fury={kind="melee",w={ap=1,str=2,sta=0.4,hit=35,crit=33.5,armor=0.01},
+      weapon={dps=10,off=0.35,offTalent={name="Dual Wield Specialization",add=0.1},share=0.2,ref=2.6}},
+    Protection={kind="tank",w={sta=1,str=0.7,ap=0.35,hit=12.8,crit=9.2,defense=1.5,dodge=4.35,
       parry=4.67,block=1.5,blockValue=0.1,armor=0.04},weapon={dps=4.9,off=0.27}},
   },
   PALADIN={
-    Retribution={kind="melee",critAgi=35.5,w={ap=1,str=2,sta=0.4,sp=1.97,spHoly=1.97,hit=35,crit=37.5,int=0.15,mp5=0.5,armor=0.01},
+    Retribution={kind="melee",critAgi=38,w={ap=1,str=2,sta=0.4,sp=1.97,spHoly=1.81,hit=52,crit=40.5,int=0.15,mp5=0.5,armor=0.01},
       weapon={dps=14,share=0.3,ref=3.4,twoHand=ARMS2H},
       mults={{name="Divine Strength",stat="str",pct=10},{name="Divine Intellect",stat="int",pct=10}},
-      talents={{name="Champion of the Light",stat="int",per="sp",pct=60}}},
+      talents={{name="Champion of the Light",stat="int",per="sp",pct=60}},hitTalents={{name="Precision",pct=3}}},
     Protection={kind="tank",w={sta=1,sp=1.3,spHoly=1.3,str=0.7,ap=0.35,defense=1.5,dodge=4.35,parry=4.67,block=2,
-      blockValue=0.15,int=0.3,mp5=0.5,hit=5,crit=6,armor=0.044},weapon={dps=4.9},
-      mults={{name="Divine Strength",stat="str",pct=10},{name="Divine Intellect",stat="int",pct=10}}},
-    Holy={kind="healer",w={heal=1,crit=7,mp5=0.7,int=0.45,spi=0.15,sta=0.1,armor=0.002}},
+      blockValue=0.15,int=0.3,mp5=0.5,hit=9,crit=5.2,armor=0.044},weapon={dps=4.9},
+      mults={{name="Divine Strength",stat="str",pct=10},{name="Divine Intellect",stat="int",pct=10}},hitTalents={{name="Precision",pct=3}}},
+    Holy={kind="healer",w={heal=1,crit=17,mp5=1.8,int=1.5,spi=0.4,sta=0.1,armor=0.002},
+      mults={{name="Divine Intellect",stat="int",pct=10}}},
   },
   HUNTER={
-    ["Beast Mastery"]={kind="ranged",apAgi=2,w={ap=1,rap=1,int=0.15,sta=0.4,crit=38.1,hit=22.9,mp5=0.8,str=0.05,armor=0.01},
+    ["Beast Mastery"]={kind="ranged",apAgi=2,w={ap=1,rap=1,int=0.15,sta=0.4,crit=37,hit=36,mp5=0.5,str=0.05,armor=0.01},
       weapon={dps=9.5,melee=1.5,off=0.3,share=0.2,ref=2.8},
       talents={{name="Careful Aim",stat="int",per="ap",pct=100}}},
-    Marksmanship={kind="ranged",apAgi=2,w={ap=1,rap=1,int=0.15,sta=0.4,crit=38.6,hit=23.7,mp5=1,str=0.05,armor=0.01},
+    Marksmanship={kind="ranged",apAgi=2,w={ap=1,rap=1,int=0.15,sta=0.4,crit=37.5,hit=37,mp5=0.7,str=0.05,armor=0.01},
       weapon={dps=10,melee=1.5,off=0.3,share=0.3,ref=2.8},
       talents={{name="Careful Aim",stat="int",per="ap",pct=100}}},
-    -- The published page is a melee hunter's; our path shoots and weaves melee: between the two.
-    Survival={kind="ranged",apAgi=2,w={ap=1,rap=1,int=0.15,sta=0.4,crit=26.9,hit=21.9,mp5=1,str=0.3,armor=0.01},
-      weapon={dps=8,melee=4,off=0.3,offTalent={name="Predator's Edge",add=0.15},share=0.2,ref=2.8},
+    -- Our path shoots and weaves melee, so both weapons count.
+    Survival={kind="ranged",apAgi=2,w={ap=1,rap=1,int=0.15,sta=0.4,crit=27.5,hit=35,mp5=1,str=0.4,armor=0.01},
+      weapon={dps=7,melee=6,off=0.3,offTalent={name="Predator's Edge",add=0.15},share=0.2,ref=2.8},
       mults={{name="Lightning Reflexes",stat="agi",pct=15}},
-      talents={{name="Careful Aim",stat="int",per="ap",pct=100}}},
+      talents={{name="Careful Aim",stat="int",per="ap",pct=100}},hitTalents={{name="Surefooted",pct=3}}},
   },
   ROGUE={
-    Combat={kind="melee",apAgi=1,w={ap=1,str=1,sta=0.4,hit=18,crit=20.2,armor=0.01},
-      weapon={dps=14,off=0.4,offTalent={name="Dual Wield Specialization",add=0.4},share=0.35,ref=2.6}},
-    Assassination={kind="melee",apAgi=1,w={ap=1,str=1,sta=0.4,hit=20,crit=24,armor=0.01},
-      weapon={dps=10,off=0.4,share=0.35,ref=1.7,dagger=0.6}},
-    Subtlety={kind="melee",apAgi=1,w={ap=1,str=1,sta=0.4,hit=18,crit=19.6,armor=0.01},
-      weapon={dps=10,off=0.4,share=0.4,ref=2.6,daggerSpeed=1.45}},
+    Combat={kind="melee",apAgi=1,w={ap=1,str=1,sta=0.4,hit=17,crit=19.4,armor=0.01},
+      weapon={dps=9.5,off=0.35,offTalent={name="Dual Wield Specialization",add=0.35},share=0.35,ref=2.6},hitTalents={{name="Precision",pct=3}}},
+    Assassination={kind="melee",apAgi=1,w={ap=1,str=1,sta=0.4,hit=21.5,crit=27,armor=0.01},
+      weapon={dps=7.5,off=0.4,share=0.35,ref=1.7,dagger=0.6},hitTalents={{name="Precision",pct=3}}},
+    Subtlety={kind="melee",apAgi=1,w={ap=1,str=1,sta=0.4,hit=18.7,crit=19,armor=0.01},
+      weapon={dps=7.7,off=0.4,share=0.4,ref=2.6,daggerSpeed=1.45},hitTalents={{name="Precision",pct=3}}},
   },
+  -- Healers' mana stats: the published values were raised a lot in December (a fight that empties your
+  -- mana); these are the middle of the site's two versions.
   PRIEST={
-    Holy={kind="healer",w={heal=1,crit=6.8,mp5=1.37,int=0.6,spi=0.4,sta=0.1,armor=0.002},
+    Holy={kind="healer",w={heal=1,crit=6.8,mp5=1.37,int=1,spi=0.55,sta=0.1,armor=0.002},
       mults={{name="Mental Strength",stat="int",pct=10}},
       talents={{name="Spiritual Guidance",stat="spi",per="heal",pct=25}}},
-    Discipline={kind="healer",w={heal=1,crit=9.8,mp5=0.4,int=0.2,spi=0.15,sta=0.1,armor=0.002},
+    Discipline={kind="healer",w={heal=1,crit=9.8,mp5=0.9,int=0.8,spi=0.55,sta=0.1,armor=0.002},
       mults={{name="Mental Strength",stat="int",pct=10}}},
     -- Spirit Tap doubles Spirit after each kill while leveling.
-    Shadow={kind="caster",w={sp=1,spShadow=1,crit=13.6,hit=11.4,mp5=0.3,int=0.27,sta=0.15,spi=0.3,armor=0.002}},
+    Shadow={kind="caster",w={sp=1,spShadow=1,crit=12.7,hit=12.2,mp5=0.1,int=0.27,sta=0.15,spi=0.2,armor=0.002},
+      hitTalents={{name="Shadow Focus",pct=5}}},
   },
   SHAMAN={
     -- Mental Dexterity (attack power) and Mental Quickness (spell power) make Intellect a damage stat.
-    Enhancement={kind="melee",critAgi=31,w={ap=1,str=2,int=0.2,sta=0.4,hit=40,crit=43,sp=1.3,spNature=1.3,mp5=0.5,armor=0.01},
+    Enhancement={kind="melee",critAgi=31,w={ap=1,str=2,int=0.2,sta=0.4,hit=65,crit=42.5,sp=1.6,spNature=0.96,spFire=0.64,mp5=0.5,armor=0.01},
       weapon={dps=14,share=0.3,ref=3.4},
       mults={{name="Ancestral Knowledge",stat="int",pct=10}},
-      talents={{name="Mental Dexterity",stat="int",per="ap",pct=100},{name="Mental Quickness",stat="int",per="sp",pct=30}}},
-    Elemental={kind="caster",w={sp=1,spNature=0.8,spFire=0.2,hit=11.8,crit=8.54,spellPen=0.5,int=0.19,sta=0.15,armor=0.002}},
-    Restoration={kind="healer",w={heal=1,crit=5.8,mp5=1.2,int=0.8,spi=0.5,sta=0.1,armor=0.002}},
+      talents={{name="Mental Dexterity",stat="int",per="ap",pct=100},{name="Mental Quickness",stat="int",per="sp",pct=30}},
+      hitTalents={{name="Tidal Focus",pct=5}}},
+    Elemental={kind="caster",w={sp=1,spNature=0.89,spFire=0.11,hit=12.9,crit=8.6,spellPen=0.5,int=0.17,sta=0.15,armor=0.002},
+      hitTalents={{name="Tidal Focus",pct=5}}},
+    Restoration={kind="healer",w={heal=1,crit=5.8,mp5=1.5,int=1.15,spi=0.6,sta=0.1,armor=0.002}},
   },
   MAGE={
-    Frost={kind="caster",w={sp=1,spFrost=1,hit=14,crit=8.9,spellPen=0.5,int=0.18,sta=0.15,armor=0.002}},
-    Fire={kind="caster",w={sp=1,spFire=1,hit=17.9,crit=10.7,spellPen=0.5,int=0.46,spi=0.24,mp5=0.31,sta=0.15,armor=0.002}},
-    Arcane={kind="caster",w={sp=1,spArcane=1,hit=14.7,crit=11.8,spellPen=0.5,int=1,spi=0.6,mp5=1,sta=0.15,armor=0.002},
-      mults={{name="Arcane Mind",stat="int",pct=10}}},
+    Frost={kind="caster",w={sp=1,spFrost=0.9,spArcane=0.1,hit=13,crit=7.8,spellPen=0.5,int=0.18,sta=0.15,armor=0.002},
+      hitTalents={{name="Precision",pct=6}}},
+    Fire={kind="caster",w={sp=1,spFire=0.9,spArcane=0.1,hit=13.8,crit=10.5,spellPen=0.5,int=0.46,spi=0.24,mp5=0.31,sta=0.15,armor=0.002},
+      hitTalents={{name="Precision",pct=6}}},
+    Arcane={kind="caster",w={sp=1,spArcane=0.6,spFire=0.4,hit=16.5,crit=10.2,spellPen=0.5,int=1,spi=0.9,mp5=1.1,sta=0.15,armor=0.002},
+      mults={{name="Arcane Mind",stat="int",pct=10}},hitTalents={{name="Precision",pct=6}}},
   },
   WARLOCK={
-    Affliction={kind="caster",w={sp=1,spShadow=1,crit=10.9,hit=8.7,spellPen=0.5,int=0.36,spi=0.13,mp5=0.35,sta=0.15,armor=0.002}},
-    Demonology={kind="caster",w={sp=1,spShadow=0.5,spFire=0.5,hit=14,crit=7.84,spellPen=0.5,int=0.32,mp5=0.28,sta=0.15,armor=0.002},
-      mults={{name="Demonic Embrace",stat="sta",pct=15}}},
-    Destruction={kind="caster",w={sp=1,spShadow=0.5,spFire=0.5,hit=11.5,crit=10,spellPen=0.5,int=0.32,spi=0.12,mp5=0.3,sta=0.15,armor=0.002}},
+    Affliction={kind="caster",w={sp=1,spShadow=0.9,spFire=0.1,crit=9.8,hit=9,spellPen=0.5,int=0.36,spi=0.13,mp5=0.35,sta=0.15,armor=0.002},
+      hitTalents={{name="Suppression",pct=5}}},
+    Demonology={kind="caster",w={sp=1,spShadow=0.82,spFire=0.18,hit=11.3,crit=9.1,spellPen=0.5,int=0.36,spi=0.1,mp5=0.29,sta=0.15,armor=0.002},
+      mults={{name="Demonic Embrace",stat="sta",pct=15}},hitTalents={{name="Suppression",pct=5}}},
+    Destruction={kind="caster",w={sp=1,spShadow=0.8,spFire=0.2,hit=10,crit=9.2,spellPen=0.5,int=0.32,spi=0.12,mp5=0.3,sta=0.15,armor=0.002},
+      hitTalents={{name="Suppression",pct=5}}},
   },
   DRUID={
-    Balance={kind="caster",w={sp=1,spArcane=0.6,spNature=0.4,hit=14.5,crit=10.64,int=0.2,sta=0.15,armor=0.002},
-      mults={{name="Heart of the Wild",stat="int",pct=10}}},
-    -- A form ignores the weapon's own damage: only its stats and feral attack power count.
-    ["Feral Cat"]={kind="melee",apAgi=1,feral=true,w={ap=1,feralAp=1,str=2,sta=0.4,crit=29.2,hit=20.5,armor=0.01},
-      mults={{name="Heart of the Wild",stat="str",pct=10}}},
-    ["Feral Bear"]={kind="tank",feral=true,w={sta=1,str=0.7,ap=0.35,feralAp=0.35,hit=6,crit=9.2,dodge=4.35,defense=1.5,armor=0.12},
-      mults={{name="Heart of the Wild",stat="sta",pct=20}}},
-    Restoration={kind="healer",w={heal=1,crit=3,mp5=0.6,spi=0.45,int=0.35,sta=0.1,armor=0.002},
-      mults={{name="Living Spirit",stat="spi",pct=15}}},
+    Balance={kind="caster",w={sp=1,spArcane=0.65,spNature=0.35,hit=10.3,crit=8.6,int=0.2,sta=0.15,armor=0.002},
+      mults={{name="Heart of the Wild",stat="int",pct=10}},hitTalents={{name="Nature's Reach",pct=4}}},
+    -- Forever: in Cat and Bear Form your auto attacks and weapon abilities use the equipped weapon's
+    -- DPS, and its chance on hit works. Bleeds follow attack power only, so a cat gets less from it.
+    ["Feral Cat"]={kind="melee",apAgi=1,w={ap=1,feralAp=1,str=2,sta=0.4,crit=26,hit=15,armor=0.01},
+      weapon={dps=8,swing=1},mults={{name="Heart of the Wild",stat="str",pct=10}}},
+    ["Feral Bear"]={kind="tank",w={sta=1,str=0.7,ap=0.35,feralAp=0.35,hit=12.8,crit=9.2,dodge=4.35,defense=1.5,armor=0.12},
+      weapon={dps=4.9,swing=2.5},mults={{name="Heart of the Wild",stat="sta",pct=20}}},
+    Restoration={kind="healer",w={heal=1,crit=5.3,mp5=1.45,spi=0.78,int=0.9,sta=0.1,armor=0.002},
+      mults={{name="Living Spirit",stat="spi",pct=15},{name="Heart of the Wild",stat="int",pct=10}}},
   },
 }
 SPECS.DRUID.Feral=SPECS.DRUID["Feral Cat"]
@@ -114,11 +128,16 @@ SPECS.DRUID.Feral=SPECS.DRUID["Feral Cat"]
 -- survival matter. Casters and healers value Intellect, Spirit and Stamina more (less drinking,
 -- fewer deaths) and spell penetration little; at 60, where groups heal you, half as much.
 local LEVELING={crit=0.7,caster={int=0.3,spi=0.15,sta=0.25,mp5=0.4},spellPen=0.1,physicalSta=0.1}
--- 1% crit, hit or dodge is a share of what you do, so it is worth less the lower your level, while
--- a point of Strength or Stamina is worth the same: 8% of the level 60 value at 10, 27% at 20, 61%
--- at 40 (times LEVELING.crit for hit and crit).
-local PERCENT={"hit","crit","dodge","parry","block","defense"}
-local function levelShare(level) return (math.max(1,math.min(60,level or 60))/60)^1.2 end
+-- 1% crit, hit or dodge is a share of what you do, so it is worth less the lower your level, while a
+-- point of Strength, spell power or Stamina is worth the same. How fast it grows, measured on the
+-- game's own numbers: weapon DPS and attack power (physical), the base damage of each spell rank
+-- (casters and healers), health (what dodging saves you).
+local PERCENT={hit=1,crit=1}
+local AVOID={"dodge","parry","block","defense"}
+local function levelShare(level,kind)
+  local x=kind=="avoid" and 1.7 or (kind=="caster" or kind=="healer") and 2 or 1.3
+  return (math.max(1,math.min(60,level or 60))/60)^x
+end
 -- Agility for 1% crit and 1% dodge at level 60 in Forever; a low level needs far less.
 local CRIT_AGI={ROGUE=29,HUNTER=53}
 local DODGE_AGI={ROGUE=14.5,HUNTER=26}
@@ -136,7 +155,7 @@ local function talentPct(class, name, fallback)
   return fallback
 end
 -- Weights for a class and spec at its talent ranks (rankOf(name) -> rank, max; nil = full) and
--- level (nil = 60). Returns weights, the spec, the weapon policy.
+-- level (nil = 60). Returns weights, the spec, the weapon policy, the hit % from talents.
 function L.specWeights(class, spec, rankOf, level)
   local s=SPECS[class] and SPECS[class][spec]
   if not s then return nil end
@@ -149,13 +168,13 @@ function L.specWeights(class, spec, rankOf, level)
   end
   local w={}
   for k,v in pairs(s.w) do w[k]=v end
-  local at=levelShare(level)
-  for _,k in ipairs(PERCENT) do
-    if w[k] then w[k]=w[k]*at*((k=="hit" or k=="crit") and LEVELING.crit or 1) end
-  end
+  local at=levelShare(level,s.kind)
+  for k in pairs(PERCENT) do if w[k] then w[k]=w[k]*at*LEVELING.crit end end
+  for _,k in ipairs(AVOID) do if w[k] then w[k]=w[k]*levelShare(level,"avoid") end end
   if s.kind=="caster" or s.kind=="healer" then
     local f=level>=60 and 0.5 or 1
-    for k,v in pairs(LEVELING.caster) do w[k]=(w[k] or 0)+v*f end
+    -- A healer's own weights already count the mana.
+    for k,v in pairs(LEVELING.caster) do if s.kind=="caster" or k=="sta" then w[k]=(w[k] or 0)+v*f end end
     if w.spellPen then w.spellPen=w.spellPen*LEVELING.spellPen end
   else
     w.sta=(w.sta or 0)+LEVELING.physicalSta
@@ -183,11 +202,13 @@ function L.specWeights(class, spec, rankOf, level)
     share=d.share,ref=d.ref,
     -- before 40 a dagger build still solos with Sinister Strike
     dagger=d.dagger and (level<40 and 0.85 or d.dagger) or nil,daggerSpeed=d.daggerSpeed,
-    twoHand=d.twoHand and 1+d.twoHand.pct/100*share(d.twoHand.name) or nil,
-    feral=class=="DRUID" and s.feral==true,
+    twoHand=d.twoHand and 1+d.twoHand.pct/100*share(d.twoHand.name) or nil,swing=d.swing,
     -- A wand is a leveling caster's steady damage between casts: its DPS counts (a healer's less).
     wand=s.kind=="caster" and 1 or s.kind=="healer" and 0.5 or 0}
-  return w,s,weapon
+  -- Hit your talents already give, against the cap.
+  local hit=0
+  for _,t in ipairs(s.hitTalents or {}) do hit=hit+t.pct*share(t.name) end
+  return w,s,weapon,hit
 end
 -- Talent trees by spec name ("Feral Cat" and "Feral Bear" are both the Feral Combat tree).
 local function treeOf(spec)
@@ -262,16 +283,20 @@ local function copy(t) local o={}; for k,v in pairs(t or {}) do o[k]=v end; retu
 local function class() local _,c=UnitClass("player"); return c end
 local function validNumber(n) return type(n)=="number" and n==n and n>=0 and n<=10000 end
 -- Weapon policy numbers a custom profile may carry (the editor copies the build's own).
-local WEAPON_KEYS={melee=true,ranged=true,speed=true,wand=true,off=true,share=true,ref=true,dagger=true,daggerSpeed=true,twoHand=true}
+local WEAPON_LIST={"melee","ranged","speed","wand","off","share","ref","dagger","daggerSpeed","twoHand","swing"}
+local WEAPON_KEYS={}; for _,k in ipairs(WEAPON_LIST) do WEAPON_KEYS[k]=true end
 local function normalize(p)
   if type(p)~="table" or p.class~=class() or type(p.weights)~="table" then return nil,"Invalid class or weights" end
   local out={key="custom",class=p.class,label=tostring(p.label or "Custom"):gsub("[^%w _]",""):sub(1,32),
     role=p.role or "Custom",weights={},weapon={},custom=true,version=1}
   for k,v in pairs(p.weights) do if not allowed[k] or not validNumber(v) then return nil,"Invalid stat weight" end; out.weights[k]=v end
   for k,v in pairs(p.weapon or {}) do
-    if k=="feral" then if type(v)~="boolean" then return nil,"Invalid weapon policy" end
-    elseif not WEAPON_KEYS[k] or not validNumber(v) then return nil,"Invalid weapon policy" end
-    out.weapon[k]=v
+    if k=="feral" then
+      -- An older Codex left a form's weapon out; Forever counts it.
+      if type(v)~="boolean" then return nil,"Invalid weapon policy" end
+      if v and (p.weapon.melee or 0)==0 then out.weapon.melee=8; out.weapon.swing=out.weapon.swing or 1 end
+    elseif not WEAPON_KEYS[k] or not validNumber(v) then return nil,"Invalid weapon policy"
+    elseif not (k=="melee" and v==0 and p.weapon.feral==true) then out.weapon[k]=v end
   end
   out.weapon.off=out.weapon.off or 0.4
   return out
@@ -329,17 +354,16 @@ function L.profile(ctx)
     end
     return r, max
   end
-  local weights,spec,weapon=L.specWeights(ctx.class,path.spec,rankOf,lvl)
+  local weights,spec,weapon,hitTalent=L.specWeights(ctx.class,path.spec,rankOf,lvl)
   if not weights then weights=copy(ROLES[role]) end
-  local feral=ctx.class=="DRUID" and ((spec and spec.feral) or (path.spec or ""):find("Feral")~=nil)
   if not spec then
     weapon={melee=(role=="Melee damage" or role=="Tank") and 4 or 0,off=0.4,
-      ranged=role=="Ranged damage" and 6 or 0,feral=feral,
+      ranged=role=="Ranged damage" and 6 or 0,
       wand=role=="Caster damage" and 1 or role=="Healer" and 0.5 or 0}
     local school=({Fire="Fire",Frost="Frost",Shadow="Shadow",Balance="Nature",Elemental="Nature",Arcane="Arcane"})[path.spec]
     if school then weights["sp"..school]=weights.sp or 0 end
   end
-  return {key=path.key,class=ctx.class,label=path.spec or "Leveling",role=role,weights=weights,weapon=weapon,version=ns.talentVersion or 0,source=source,
+  return {key=path.key,class=ctx.class,label=path.spec or "Leveling",role=role,weights=weights,weapon=weapon,hitTalent=hitTalent,version=ns.talentVersion or 0,source=source,
     note="Advisory leveling priorities. A score change is not a damage or healing percentage."}
 end
 function L.setProfile(value)
@@ -362,8 +386,9 @@ function L.profileCode()
   local p=L.profile();if not p then return "" end; local fields={p.label}
   local keys={}; for k in pairs(p.weights) do keys[#keys+1]=k end; table.sort(keys)
   for _,k in ipairs(keys) do fields[#fields+1]=k.."="..p.weights[k] end
-  for _,k in ipairs({"melee","ranged","speed","wand"}) do if p.weapon[k] then fields[#fields+1]="w_"..k.."="..p.weapon[k] end end
-  fields[#fields+1]="feral="..(p.weapon.feral and "1" or "0")
+  for _,k in ipairs(WEAPON_LIST) do if p.weapon[k] then fields[#fields+1]="w_"..k.."="..p.weapon[k] end end
+  -- A tank keeps the shield rule; other roles change nothing.
+  if p.role=="Tank" then fields[#fields+1]="tank=1" end
   local payload=table.concat(fields,";")
   return "LCL1-"..p.class.."-"..payload.."-"..checksum(payload)
 end
@@ -382,7 +407,8 @@ function L.readProfileCode(code)
       else
         local n=tonumber(v)
         if not validNumber(n) then return false,"Invalid numeric profile field" end
-        if k:sub(1,2)=="w_" then p.weapon[k:sub(3)]=n else p.weights[k]=n end
+        if k=="tank" then p.role=n==1 and "Tank" or nil
+        elseif k:sub(1,2)=="w_" then p.weapon[k:sub(3)]=n else p.weights[k]=n end
       end
     end
   end

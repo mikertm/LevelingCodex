@@ -21,7 +21,7 @@ class LootProfileTests(unittest.TestCase):
 
     def test_every_path_maps_and_feral(self):
         self.lua.execute('''
-          local p=ns.loot.profile({class="DRUID"}); assert(p.weapon.feral)
+          local p=ns.loot.profile({class="DRUID",profileKey="guide"}); assert(p.weapon.melee>0,"a form swings with the weapon's DPS")
           assert(ns.loot.profile({class="DRUID",profileKey="balance"}).role=="Caster damage")
         ''')
 
@@ -153,7 +153,23 @@ class LootProfileTests(unittest.TestCase):
           assert(score(mage,item({heal=30}))>0,"bonus healing counts a third for a caster")
         ''')
 
+    def test_share_code_keeps_the_whole_weapon_policy(self):
+        self.lua.execute('''
+          local weapon={melee=7.5,ranged=1,speed=0.5,wand=0.5,off=0.7,share=0.35,ref=1.7,dagger=0.6,daggerSpeed=1.45,twoHand=1.06,swing=2.5}
+          assert(ns.loot.setProfile({class="DRUID",role="Tank",label="All",weights={str=3},weapon=weapon}))
+          local code=ns.loot.profileCode(); ns.loot.resetProfile(); assert(ns.loot.readProfileCode(code))
+          local p=ns.loot.profile()
+          for k,v in pairs(weapon) do assert(p.weapon[k]==v,k.." lost") end
+          assert(p.role=="Tank","a tank stays a tank")
+          -- A profile saved when forms ignored the weapon counts it now.
+          assert(ns.loot.setProfile({class="DRUID",label="Old",weights={str=3},weapon={feral=true,melee=0}}))
+          assert(ns.loot.profile().weapon.melee>0)
+        ''')
+
     def test_levels_and_weapon_policy(self):
+        self.lua.globals().load_module((ROOT/'TalentTreeData.lua').read_text(encoding='utf-8'))
+        self.lua.globals().load_module((ROOT/'TalentPaths.lua').read_text(encoding='utf-8'))
+        self.lua.execute((ROOT/'Data.lua').read_text(encoding='utf-8'))
         self.lua.execute('''
           local function p(class,key,level) return ns.loot.profile({class=class,profileKey=key,level=level}) end
           for _,k in ipairs({{"WARRIOR","arms"},{"ROGUE","guide"},{"MAGE","fire"},{"PRIEST","holy"},{"PALADIN","prot"}}) do
@@ -163,6 +179,10 @@ class LootProfileTests(unittest.TestCase):
           assert(p("WARRIOR","arms",60).weapon.off<0.5,"an off-hand hits for less than half")
           assert(p("ROGUE","guide",60).weapon.off>p("WARRIOR","fury",60).weapon.off,"Combat's off-hand talent")
           assert(p("HUNTER","bm",60).weapon.ranged>p("HUNTER","bm",60).weapon.melee)
+          -- Casters: spells grow faster than weapons, so 1% crit is worth less at 30.
+          local m30,m60=p("MAGE","guide",30).weights,p("MAGE","guide",60).weights
+          assert(m30.crit<m60.crit*0.3)
+          assert(p("MAGE","guide",60).hitTalent==6 and p("ROGUE","guide",60).hitTalent==3 and p("WARRIOR","arms",60).hitTalent==0)
           -- Drinking less matters more while you level.
           assert(p("MAGE","guide",30).weights.spi>p("MAGE","guide",60).weights.spi)
         ''')

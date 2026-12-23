@@ -38,7 +38,12 @@
 - **Tanks keep their shield.** A two-hander is no longer offered as an upgrade while you tank with a shield.
 - **Two-hander or one-hander and shield?** The Codex now counts the best partner in your bags, so the comparison is fair both ways.
 - **Trinkets.** Use effects with a clear average are now part of the score, and a trinket you wear for its effect is never swapped out just because another one has stats.
-- **Hit past the cap** no longer makes an item look better.
+- **Hit past the cap** no longer makes an item look better, hit from your talents counts toward the cap, and giving up hit you were wasting costs nothing.
+- **Feral druids: your weapon matters.** In Forever, Cat and Bear Form hit with your equipped weapon's damage. The Codex now rates weapons that way for both forms.
+- **Stat values checked again** against three independent simulators for the newest build. Healers value Intellect and mana more, and casters aren't told to chase crit and hit at low levels.
+- **"Chance on hit" weapons** use rates measured on Forever for 120+ of them. Bleeds, poisons, stolen life, extra attacks and attack power or Strength procs count now too.
+- **Rogues can take one-handed axes and druids polearms**, as Forever allows.
+- **Shared gear profiles** keep every weapon setting, so a friend's import rates gear exactly like yours.
 - **Item data.** Attack power that only works against beasts, undead or other kinds of enemies no longer counts all the time, and the newest game build's items are in the Loot tab.
 
 ## v0.38.30

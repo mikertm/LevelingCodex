@@ -1396,8 +1396,7 @@ local function profiles(y,ctx)
       line("Weapon "..k,12,y+4,210,"small",C.dim)
       U.entry("LootWeapon"..k,230,y,170,tostring(editor.weapon[k] or 0),function(v) editor.weapon[k]=v end,nil,16);y=y+28
     end
-    button(editor.weapon.feral and "Feral policy: on" or "Feral policy: off",12,y,260,function() editor.weapon.feral=not editor.weapon.feral;refresh() end)
-    return y+34
+    return y+6
   end
   line("Scoring profiles",16,y+1,335,"head",C.gold)
   line("Sets the priorities used for gear comparisons",WIDTH-357,y+7,341,"small",C.dim,"RIGHT")
