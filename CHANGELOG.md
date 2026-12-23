@@ -3,6 +3,8 @@
 ## v0.38.31
 
 - **The first raids are in the Codex.** Onyxia's Lair, the Barrow Deeps and Hyjal Summit have full guides for both factions, with a plan, the abilities to watch for and a tank, healer and damage line for all 23 bosses.
+    - Every boss plan was then checked a second time against other raiders' findings and the hotfixes up to December 18. The Wild King, Khalith, Sylvestris Dusksong, Amethrax and the Time-Lost Battalion got the biggest corrections.
+    - The guides say how to earn The Watchers' reputation for the brooch, and what to do with Sonya's Darkened Glaive.
     - The step window follows the raid from the moment you zone in and turns to whichever boss you pull. Bosses your weekly lockout already has down are skipped.
     - Quests > Dungeons has a Raids page, shown first at level 60.
     - Max Level Prep has a Raids chapter: the Barrow Deeps and its brooch, Hyjal Summit, and which dungeon items to collect for each Tier 1 piece.
@@ -56,6 +58,10 @@
 - **More profession trainers and vendors on the arrow.** Added: Annora (Artisan Enchanting, by Uldaman's back entrance), Kaylaena Springwhisper (Artisan Engineering, Mount Hyjal), the vendors for Runecloth Cuffs, Runic Leather Headband and Thorium Tube, and more trainers for Expert Alchemy and Leatherworking.
 - **Safer directions.** The profession guides no longer send a low-level character to a trainer in a zone far above their level when another one teaches the same.
 - **Guides you haven't learned** show the closest trainer, with a Show the way button.
+- **Every campsite blueprint now has its source.** The level 300 ones that said "unconfirmed" name the boss that drops them, such as Nanaya in Shaper's Terrace for the Arcane Forge and Tendris Warpwood for the Seed Hybridizer. Most also say which boss drops the rare part they need.
+- **Tailoring.** The Runecloth step now says how much to stock up: about 650 bolts for the rest of the route, not 300.
+- **Engineering 285-300.** Thorium Shells are listed as a cheaper way to finish, with a third of the Thorium Bars.
+- **Skinning.** The beasts named for Loch Modan, Duskwood and Rage Scar Hold now match where they stand and their levels.
 - **Farm runs count only what you farmed.** Selling, buying, training, mail, trades, auctions, the bank, flights and quest rewards no longer change a run's gold an hour. Greys, skins and other loot now count, wearing a drop keeps it in the run, and repairs come off. Your time as a ghost counts too, because a death costs farm time.
 - **A farm run starts when you get there.** Press Start run in town and the clock waits until you reach the farm. It works in every game language.
 - **The farm arrow leads to where the mobs stand.** Many spots sat in the middle of a ring of mobs, up to 157 yards from the nearest one. Every spot is now a real spawn, and the loop takes the shortest way round.
@@ -65,6 +71,11 @@
 - **Every hide counts.** Farms list each leather and scale you can skin there, by how often a corpse gives it. Rare veins and herbs count once your skill can gather them.
 - **The farm arrow stays with you.** It survives a /reload or a short break. After a trip to a vendor, mailbox or trainer it goes back to the farm by itself, and the Find menu has Back to my farm.
 - **The map pin moves on after a /reload.** A pin left on a farm or a vendor could block the pin for your next step.
+- **Ore and herb farms use Forever's own numbers.** Ore, stone and rare veins now come from hundreds of thousands of recorded gathers on Forever. Iron, tin and copper loops give more ore than the Codex said, and stone counts too. The new Pyrite, Bauxite, Pitchblende, Frilled Lichen, Rosecap and Stranglevine are listed. Rich thorium veins count from Mining 275.
+- **Deviate Fish pay about twice what the farm said** when you fish the schools, and you can start with any Fishing skill.
+- **Skinning counts what you can skin.** With skill for only some of a farm's mobs, only their hides are in the estimate.
+- **Farm runs, odd cases fixed.** An opened clam no longer counts as both the clam and its meat, greys are worth what a vendor pays whatever they're listed for, loot from a long trip away no longer counts, and flying over a farm doesn't start the clock.
+- Check prices on the Farms tab searches the farm you're looking at first.
 - **Finding a farm by name works.** /codex farm way roc now goes to the rocs in Tanaris, not the Blackrock orcs. Zones and drops work too.
 - The 50-60 routes were walked step by step for both factions, and the parts that sent you back and forth were put in a better order. Your quest progress isn't affected.
 - Alliance: less riding in Searing Gorge, Azshara, Winterspring, the Burning Steppes and the Plaguelands. Without a Maraudon run planned, the guide no longer sends you through Desolace on the way to Feralas.
@@ -76,6 +87,11 @@
 - **The arrow leads to each target in turn.** Azshara's four rune stones, the four braziers in Shadow Hold and the Ragged Owlbeasts on the road to Everlook used to share one spot.
 - Alliance: Moonglade to Gadgetzan is one flight, and the trips to Pebblebitty in Loch Modan only show while you are on that quest.
 - Alliance side chapters: Azshara now has the step for Lady Sesspira's Key, and Winterspring looks for the Winterfall Runners on the road where they walk.
+- **Side chapters and class quests from 50 to 60 checked too.** Spots that were still a guess now match what Forever players recorded: Lar'korwi's mates, Edana Hatetalon, Shy-Rotam, the Annals of Darrowshire, the tower in Southwind Village and the quests around Talrendis Point.
+- **The Bloodmages' quests no longer send you back short.** All five share the same beast parts, so the quest log called them done too early. The guide now goes animal by animal and counts your bags for the full set before you ride back.
+- **One stop per target.** Searing Gorge's stolen tuyere and spyglass, the shaman's four elements, the warlock's three Fel Essences, The Wrong Stuff and the druid's Bloodcaps each get their own spot on the arrow.
+- Alliance: Mount Hyjal uses the closer Deadwood camp, and you hand in Thobon's amulets while you are nearby instead of riding back across the zone.
+- Dearest Natalia shows from level 59.
 - **Gear ratings rebuilt for every class and spec.** Crit, hit and defensive stats now count for what they are worth at your level, so a low-level character isn't told to trade Strength or Stamina for 1% crit. Raid buffs no longer sit inside the numbers, and your talents count by the points you have spent.
 - **Weapons are judged by the hand they go in.** An off-hand counts for what it really adds, builds that strike with their weapon prefer a slow main hand, Assassination rogues look for daggers, and fishing poles are never an upgrade.
 - **Tanks keep their shield.** A two-hander is no longer offered as an upgrade while you tank with a shield.
@@ -91,7 +107,9 @@
 - **Loot from the first raids.** The Loot tab has the boss drops of Onyxia's Lair, the Barrow Deeps and Hyjal Summit, rated for your spec.
 - **Tier 1 armor for every class.** Each piece shows which boss drops its token, who takes it and which dungeon items the trade needs.
 - **New drops from dungeon bosses and rares.** Hundreds of Forever items that were missing are in the Loot tab, with where to get them.
-- **Only gear you can get.** Drops, crafts and quest rewards from raids that aren't open yet are no longer suggested. You can still look them up.
+- **PvP gear is Forever's own.** The Loot tab now suggests the Premier sets, weapons and trinkets your PvP vendors sell, with the vendor, the price and the rank each piece needs. The old rank gear that nobody sells is gone.
+- **Shops on your side only.** Gear from the other faction's vendors and battleground reputations is no longer suggested, and battleground reputation gear names its quartermaster.
+- **Only gear you can get.** Drops, crafts and quest rewards from raids and world bosses that aren't in the game yet are no longer suggested. You can still look them up.
 - **Missing stats found.** Mana and health regeneration and block value were not counted on many items. They are now.
 - **Another round of polish on every page.** Arrows are drawn in brass instead of typed, search boxes say what they look for, long pages fade out at their edges instead of being cut, and the Codex's own tips open on a leather card.
 - **Talents.** Each tree has its own engraving at its head, and the lines between talents are inlaid.

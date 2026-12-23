@@ -193,7 +193,7 @@ local function chapter(route, faction)
   local osi, suma = hy("Osi Mistpaw", 21.09, 80.21), hy("Suma Mossmane", 20.82, 79.79)
   local pinespeaker, mistpaw = hy("Elder Pinespeaker", 21.76, 79.39), hy("Elder Mistpaw", 21.78, 78.97)
   local thobon = hy("Thobon Sapclaw", 20.52, 78.8)
-  local deadwood = a and hy(nil, 38.83, 67.39) or hy(nil, 23.76, 64.08)
+  local deadwood = hy(nil, 23.76, 64.08)
   local shallakal, jereman = hy("Shalla'kal", 31.34, 50.31), hy("Jereman", 41.51, 45.38)
   local marrosis, mourning = hy("Marrosis", 27.1, 49.97), hy(nil, 24.33, 54.96)
   local johun = hy("Johun \"Punchy\" Dillas", 43.98, 37.77)
@@ -330,7 +330,7 @@ local function chapter(route, faction)
     H(accept(91794, kaltinzan)),
     accept(90865, eluneth, "Find Eluneth on the slope above Mourning's Rest."),
     A(with({ path = { { 31.45, 76.45 } } }, finish(96559, hy("Personal Survival Pack", 25.47, 74.61),
-      "Ride east to the canyon rim and drop carefully into Malorne's Retreat. The pack lies on the canyon floor."))),
+      "Ride south-east to the canyon rim and drop carefully into Malorne's Retreat. The pack lies on the canyon floor."))),
     A(accept(93383, hy("Personal Survival Pack", 25.47, 74.61))),
     A(objective(93383, hy("Personal Survival Pack", 25.47, 74.61), "Stand by while the pack discharges.", "Pack discharged")),
     A(finish(93383, hy("Personal Survival Pack", 25.47, 74.61))),
@@ -422,6 +422,7 @@ local function chapter(route, faction)
     A(objective(96992, hy(nil, 33.86, 42.89), "Pick up nails and metal brackets around the broken carts.", "30 Nails", "6 Metal Brackets")),
     objective(93617, hy(nil, 34.56, 44.88), "Kill Predatory Hyjal Stags nearby.", "6 Predatory Hyjal Stags"),
     finish(93617, kalath), finish(93615, shallakal),
+    A(den(finish(93827, thobon, "Ride south-west to the furbolg den and give Thobon the amulets."))),
     A(finish(96992, johun)), A(accept(92593, johun)),
     H(accept(92960, elaena, "Elaena Moonwhisper and Witherbeard wait at the edge of Dae'gun. Watch out for the winged elite Doomguards there.")),
     H(accept(95793, witherbeard)),
@@ -467,10 +468,10 @@ local function chapter(route, faction)
     A(objective(92329, hy("Empty Drum", 59.09, 64.16), "Beat the empty drum on the cliff and draw Ghansurok to the glaive thrower.", "Ghansurok drawn in")),
     A(up(finish(92329, kaylaena))),
     finish(92500, ketharas), finish(92317, ketharas), finish(92335, ketharas), accept(90647, ketharas),
-    action("goto", hy(nil, 21.83, 56.86), "Ride west along the road past Malorne's Retreat toward Mourning's Rest and the furbolg den.",
-      { name = "Ride west" }),
+    H(action("goto", hy(nil, 21.83, 56.86), "Ride west along the road past Malorne's Retreat toward Mourning's Rest and the furbolg den.",
+      { name = "Ride west" })),
     H(finish(91794, kaltinzan)), H(finish(96998, post)),
-    den(finish(93827, thobon, "Back at the furbolg den, give Thobon the amulets.")),
+    H(den(finish(93827, thobon, "Back at the furbolg den, give Thobon the amulets."))),
     taxi("fly", fayran, SUMMIT, "Fly to the Summit of Eternity."),
     finish(90647, tiala),
     A(objective(93407, hy(nil, 76.09, 45.17), "Pick thorn seeds from the leafless bushes east of the summit. Blackthorne foes hit hard: keep near the road.", "18 Thorn Seeds")),

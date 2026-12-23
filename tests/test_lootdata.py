@@ -126,6 +126,7 @@ class LootDataTests(unittest.TestCase):
         self.assertEqual(g.closed_raid({'type': 'raidTrash', 'zone': 'Naxxramas', 'raid': True}), 'Naxxramas')
         self.assertEqual(g.closed_raid({'type': 'craft', 'materials': {'Fiery Core': 2}}), 'Molten Core')
         self.assertEqual(g.closed_raid({'type': 'quest', 'quest': 9038}), 'Naxxramas')
+        self.assertEqual(g.closed_raid({'type': 'creature', 'name': 'Lord Kazzak'}), 'Lord Kazzak')
         for open_ in ({'type': 'boss', 'instance': 249}, {'type': 'boss', 'raid': True, 'zone': 'Hyjal Summit'},
                       {'type': 'quest', 'quest': 7509}, {'type': 'quest', 'quest': 8952}, {'type': 'craft'}):
             self.assertIsNone(g.closed_raid(open_))
@@ -158,6 +159,52 @@ class LootDataTests(unittest.TestCase):
                     self.assertIn('"%s"' % s['name'].split(' from ')[-1], guide, 'a boss the raid guide does not name')
         self.assertEqual(sorted(raids), ['Hyjal Summit', "Onyxia's Lair", 'The Barrow Deeps'])
         self.assertEqual(sum(s['id'].startswith('tier:') for rows in raids.values() for s in rows), 108)
+
+    def test_pvp_gear_is_what_the_vendors_sell(self):
+        ref = json.loads((ROOT/'tools/reference/loot.json').read_text(encoding='utf-8'))
+        items, sources = ref['items'], ref['sources']
+        pvp = [s for s in sources.values() if s['type'] == 'pvp']
+        self.assertEqual(sum(s['faction'] == 'Alliance' for s in pvp), 266)
+        self.assertEqual(sum(s['faction'] == 'Horde' for s in pvp), 265)
+        for s in pvp:
+            self.assertRegex(items[str(s['item'])]['name'], '^(Premier|Greater Insignia of the) ')
+            self.assertTrue(s['note'] and s['map'] in (1453, 1454))
+        for item in items.values():
+            if item['name'].startswith('Premier '):
+                self.assertTrue(item['sourceIDs'], item['name'])
+        self.assertEqual(items['18876']['sourceIDs'], [], "the original game's Grand Marshal's Claymore")
+
+    def test_pvploot_sources(self):
+        import sys
+        sys.path.insert(0, str(ROOT/'tools'))
+        import pvploot
+        def item(key, name, slot='CHEST', text=None, sources=(), classes=None):
+            r = {'text': text} if text else {'classes': classes} if classes else {}
+            return {'id': key, 'name': name, 'slot': 'INVTYPE_' + slot, 'restrictions': r, 'sourceIDs': list(sources)}
+        def vendor(npc, key, name):
+            return {'id': 'vendor:%d:%d' % (npc, key), 'item': key, 'type': 'vendor', 'npc': npc, 'name': name}
+        items = {str(i['id']): i for i in (
+            item(1, "Premier Warlord's Mail Armor"), item(2, 'Premier Mail Vest', classes=['SHAMAN']),
+            item(3, "Field Marshal's Plate Armor", sources=['pvp:3', 'vendor:12785:3']),
+            item(4, "Sentinel's Blade", 'WEAPON', 'Requires Silverwing Sentinels - Honored', ['vendor:14753:4', 'vendor:14754:4']),
+            item(5, 'Side Shield', 'SHIELD', sources=['vendor:9:5', 'creature:9:5']))}
+        rows = [{'id': 'pvp:3', 'item': 3, 'type': 'pvp', 'name': 'PvP reward'}, vendor(12785, 3, 'Sergeant Major Clate'),
+                vendor(14753, 4, 'Illiyana Moonblaze'), vendor(14754, 4, 'Kelm Hargunth'), vendor(9, 5, 'Bram'),
+                {'id': 'creature:9:5', 'item': 5, 'type': 'creature', 'npc': 9, 'name': 'Bram'}]
+        ref = {'items': items, 'sources': {s['id']: s for s in rows}}
+        pvploot.apply(ref, {'Bram': 'Horde'})
+        once = copy.deepcopy(ref)
+        pvploot.apply(ref, {'Bram': 'Horde'})
+        self.assertEqual(ref, once, 'a second run changes nothing')
+        s = ref['sources']
+        self.assertEqual((s['pvp:1']['faction'], s['pvp:1']['rank']), ('Horde', 13))
+        self.assertIn('Premier Mail Vest', s['pvp:1']['note'])
+        self.assertNotIn('rank', s['pvp:2'])
+        self.assertEqual(items['3']['sourceIDs'], [])
+        self.assertEqual({k: s[k]['faction'] for k in items['4']['sourceIDs'] if k.startswith('reputation')},
+                         {'reputation:4': 'Alliance', 'reputation:4:889': 'Horde'})
+        self.assertEqual(items['5']['sourceIDs'], ['vendor:9:5'])
+        self.assertEqual(s['vendor:9:5']['faction'], 'Horde')
 
 
 if __name__ == '__main__':

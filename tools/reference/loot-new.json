@@ -98,6 +98,168 @@
 "Use: Open a difficult lock. (2 Days Cooldown)"
 ]
 },
+"263005": {
+"classID": 4,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_chest_mail_skybornec60_b_01",
+"id": 263005,
+"level": 8,
+"name": "Thendal Watcher's Vest",
+"quality": 2,
+"random": false,
+"requiredLevel": 3,
+"restrictions": {},
+"slot": "INVTYPE_CHEST",
+"sourceIDs": [],
+"stats": {
+"armor": 93,
+"str": 1
+},
+"subclassID": 3,
+"tradable": false,
+"warnings": []
+},
+"263006": {
+"classID": 4,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_chest_leather_skybornec60_b_01",
+"id": 263006,
+"level": 8,
+"name": "Scout Ranger's Tunic",
+"quality": 2,
+"random": false,
+"requiredLevel": 3,
+"restrictions": {},
+"slot": "INVTYPE_CHEST",
+"sourceIDs": [],
+"stats": {
+"agi": 1,
+"armor": 47
+},
+"subclassID": 2,
+"tradable": false,
+"warnings": []
+},
+"263007": {
+"classID": 4,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_chest_armor_skybornec60_a_02",
+"id": 263007,
+"level": 8,
+"name": "Skyseer's Vest",
+"quality": 2,
+"random": false,
+"requiredLevel": 6,
+"restrictions": {},
+"slot": "INVTYPE_CHEST",
+"sourceIDs": [],
+"stats": {
+"armor": 16,
+"int": 1
+},
+"subclassID": 1,
+"tradable": false,
+"warnings": []
+},
+"263015": {
+"classID": 4,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_pant_armor_skybornec60_d_01",
+"id": 263015,
+"level": 14,
+"name": "Skyseer's Pants",
+"quality": 2,
+"random": false,
+"requiredLevel": 9,
+"restrictions": {},
+"slot": "INVTYPE_LEGS",
+"sourceIDs": [],
+"stats": {
+"armor": 23,
+"spi": 3
+},
+"subclassID": 1,
+"tradable": true,
+"warnings": []
+},
+"263016": {
+"classID": 4,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_pant_leather_skybornec60_b_02",
+"id": 263016,
+"level": 14,
+"name": "Scout Ranger's Leggings",
+"quality": 2,
+"random": false,
+"requiredLevel": 9,
+"restrictions": {},
+"slot": "INVTYPE_LEGS",
+"sourceIDs": [],
+"stats": {
+"armor": 60,
+"sta": 3
+},
+"subclassID": 2,
+"tradable": true,
+"warnings": []
+},
+"263017": {
+"classID": 4,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_pant_mail_skybornec60_b_01",
+"id": 263017,
+"level": 14,
+"name": "Thendal Watcher's Leggings",
+"quality": 2,
+"random": false,
+"requiredLevel": 9,
+"restrictions": {},
+"slot": "INVTYPE_LEGS",
+"sourceIDs": [],
+"stats": {
+"armor": 119,
+"sta": 3
+},
+"subclassID": 3,
+"tradable": true,
+"warnings": []
+},
 "263935": {
 "classID": 2,
 "complete": {
@@ -3992,6 +4154,35 @@
 },
 "subclassID": 1,
 "tradable": false,
+"warnings": []
+},
+"274517": {
+"classID": 2,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"damage": 33.39,
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_sword_20",
+"id": 274517,
+"level": 56,
+"name": "Unerring Purpose",
+"quality": 2,
+"random": false,
+"requiredLevel": 56,
+"restrictions": {},
+"slot": "INVTYPE_WEAPON",
+"sourceIDs": [],
+"speed": 2.8,
+"stats": {
+"ap": 16,
+"str": 5
+},
+"subclassID": 7,
+"tradable": true,
 "warnings": []
 },
 "274598": {
@@ -12934,6 +13125,35 @@
 "tradable": false,
 "warnings": []
 },
+"278570": {
+"classID": 4,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_bracer_09",
+"id": 278570,
+"level": 63,
+"name": "Mardenholde Armbands",
+"quality": 3,
+"random": false,
+"requiredLevel": 58,
+"restrictions": {},
+"slot": "INVTYPE_WRIST",
+"sourceIDs": [],
+"stats": {
+"armor": 39,
+"int": 10,
+"spHoly": 15,
+"sta": 10
+},
+"subclassID": 1,
+"tradable": false,
+"warnings": []
+},
 "278607": {
 "classID": 4,
 "complete": {
@@ -16769,6 +16989,94 @@
 "tradable": false,
 "warnings": []
 },
+"280012": {
+"classID": 2,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"damage": 41.39,
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_sword_35",
+"id": 280012,
+"level": 63,
+"name": "Talon of Tor'Rel",
+"quality": 3,
+"random": false,
+"requiredLevel": 58,
+"restrictions": {},
+"slot": "INVTYPE_WEAPON",
+"sourceIDs": [],
+"speed": 1.8,
+"stats": {
+"ap": 16,
+"sta": 5,
+"weaponDmg": 2
+},
+"subclassID": 7,
+"tradable": false,
+"warnings": []
+},
+"280013": {
+"classID": 4,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_chest_chain_07",
+"id": 280013,
+"level": 63,
+"name": "Frostfang Mail Vest",
+"quality": 3,
+"random": false,
+"requiredLevel": 58,
+"restrictions": {},
+"slot": "INVTYPE_CHEST",
+"sourceIDs": [],
+"stats": {
+"armor": 370,
+"heal": 40,
+"mp5": 8,
+"sp": 13,
+"sta": 17
+},
+"subclassID": 3,
+"tradable": false,
+"warnings": []
+},
+"280014": {
+"classID": 4,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_shield_21",
+"id": 280014,
+"level": 63,
+"name": "Raptorscale Bulwark",
+"quality": 3,
+"random": false,
+"requiredLevel": 58,
+"restrictions": {},
+"slot": "INVTYPE_SHIELD",
+"sourceIDs": [],
+"stats": {
+"armor": 2153,
+"parry": 0.6,
+"str": 12
+},
+"subclassID": 6,
+"tradable": false,
+"warnings": []
+},
 "280015": {
 "classID": 4,
 "complete": {
@@ -17926,6 +18234,65 @@
 "spi": 21
 },
 "subclassID": 10,
+"tradable": false,
+"warnings": []
+},
+"280083": {
+"classID": 2,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"damage": 29.29,
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_weapon_rifle_03",
+"id": 280083,
+"level": 57,
+"name": "Truesight Rifle",
+"quality": 3,
+"random": false,
+"requiredLevel": 52,
+"restrictions": {},
+"slot": "INVTYPE_RANGEDRIGHT",
+"sourceIDs": [],
+"speed": 2.8,
+"stats": {
+"ap": 8,
+"crit": 0.5,
+"sta": 4
+},
+"subclassID": 3,
+"tradable": false,
+"warnings": []
+},
+"280084": {
+"classID": 4,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_chest_leather_06",
+"id": 280084,
+"level": 57,
+"name": "Furbolg Rib Protector",
+"quality": 3,
+"random": false,
+"requiredLevel": 52,
+"restrictions": {},
+"slot": "INVTYPE_CHEST",
+"sourceIDs": [],
+"stats": {
+"agi": 20,
+"armor": 338,
+"hit": 1.5,
+"sta": 15
+},
+"subclassID": 3,
 "tradable": false,
 "warnings": []
 },
@@ -22032,6 +22399,233 @@
 "tradable": false,
 "warnings": []
 },
+"281598": {
+"classID": 4,
+"complete": {
+"effects": false,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_belt_12",
+"id": 281598,
+"level": 57,
+"name": "Rusthowl's Worn Collar",
+"quality": 2,
+"random": false,
+"requiredLevel": 52,
+"restrictions": {},
+"slot": "INVTYPE_NECK",
+"sourceIDs": [],
+"stats": {
+"sta": 12
+},
+"subclassID": 0,
+"tradable": true,
+"warnings": [
+"Equip: Increases movement speed by 4% in Mount Hyjal."
+]
+},
+"281600": {
+"classID": 2,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"damage": 54.17,
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_wand_12",
+"id": 281600,
+"level": 61,
+"name": "Wail of Death",
+"quality": 2,
+"random": false,
+"requiredLevel": 56,
+"restrictions": {},
+"slot": "INVTYPE_RANGEDRIGHT",
+"sourceIDs": [],
+"speed": 1.8,
+"stats": {
+"spi": 4,
+"sta": 6
+},
+"subclassID": 19,
+"tradable": true,
+"warnings": []
+},
+"281648": {
+"classID": 2,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"damage": 42.78,
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_hammer_16",
+"id": 281648,
+"level": 49,
+"name": "Gul'gash's Greathammer",
+"quality": 3,
+"random": false,
+"requiredLevel": 44,
+"restrictions": {},
+"slot": "INVTYPE_2HWEAPON",
+"sourceIDs": [],
+"speed": 3.6,
+"stats": {
+"sp": 21,
+"str": 19
+},
+"subclassID": 5,
+"tradable": false,
+"warnings": []
+},
+"281650": {
+"classID": 4,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "spell_shadow_grimward",
+"id": 281650,
+"level": 43,
+"name": "Dragonscale Buckler",
+"quality": 3,
+"random": false,
+"requiredLevel": 38,
+"restrictions": {},
+"slot": "INVTYPE_SHIELD",
+"sourceIDs": [],
+"stats": {
+"armor": 1410,
+"defense": 3,
+"sta": 9
+},
+"subclassID": 6,
+"tradable": false,
+"warnings": []
+},
+"281661": {
+"classID": 2,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"damage": 26.81,
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_misc_2h_farmpitchfork_a_01",
+"id": 281661,
+"level": 38,
+"name": "Well-Worn Pitchfork",
+"quality": 2,
+"random": false,
+"requiredLevel": 33,
+"restrictions": {},
+"slot": "INVTYPE_2HWEAPON",
+"sourceIDs": [],
+"speed": 3.6,
+"stats": {
+"sta": 3,
+"str": 14
+},
+"subclassID": 6,
+"tradable": true,
+"warnings": []
+},
+"281665": {
+"classID": 2,
+"complete": {
+"effects": false,
+"restrictions": true,
+"stats": true
+},
+"damage": 31.0,
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_hammer_20",
+"id": 281665,
+"level": 46,
+"name": "Twilight Forgehammer",
+"quality": 3,
+"random": false,
+"requiredLevel": 41,
+"restrictions": {},
+"slot": "INVTYPE_WEAPON",
+"sourceIDs": [],
+"speed": 2.5,
+"stats": {},
+"subclassID": 4,
+"tradable": false,
+"warnings": [
+"Chance on hit: Blast the target with the fires of a forge, inflicting 51 Fire damage."
+]
+},
+"281666": {
+"classID": 4,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_chest_cloth_17",
+"id": 281666,
+"level": 46,
+"name": "Robes of the Blind Cultist",
+"quality": 2,
+"random": false,
+"requiredLevel": 41,
+"restrictions": {},
+"slot": "INVTYPE_ROBE",
+"sourceIDs": [],
+"stats": {
+"armor": 60,
+"sp": 16,
+"spi": 11
+},
+"subclassID": 1,
+"tradable": true,
+"warnings": []
+},
+"281676": {
+"classID": 4,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_shoulder_06",
+"id": 281676,
+"level": 41,
+"name": "Rog'mar Trainee Shoulderpads",
+"quality": 2,
+"random": false,
+"requiredLevel": 36,
+"restrictions": {},
+"slot": "INVTYPE_SHOULDER",
+"sourceIDs": [],
+"stats": {
+"agi": 10,
+"armor": 84,
+"sta": 5
+},
+"subclassID": 2,
+"tradable": true,
+"warnings": []
+},
 "281746": {
 "classID": 4,
 "complete": {
@@ -22117,6 +22711,34 @@
 "sta": 13
 },
 "subclassID": 3,
+"tradable": true,
+"warnings": []
+},
+"281896": {
+"classID": 4,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_gauntlets_27",
+"id": 281896,
+"level": 44,
+"name": "Surveyor's Gloves",
+"quality": 2,
+"random": false,
+"requiredLevel": 39,
+"restrictions": {},
+"slot": "INVTYPE_HAND",
+"sourceIDs": [],
+"stats": {
+"armor": 75,
+"sp": 12,
+"sta": 8
+},
+"subclassID": 2,
 "tradable": true,
 "warnings": []
 },
@@ -22286,6 +22908,36 @@
 },
 "subclassID": 1,
 "tradable": true,
+"warnings": []
+},
+"282007": {
+"classID": 2,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"damage": 31.67,
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_staff_17",
+"id": 282007,
+"level": 49,
+"name": "Emerald Watcher's Dreamstaff",
+"quality": 3,
+"random": false,
+"requiredLevel": 44,
+"restrictions": {},
+"slot": "INVTYPE_2HWEAPON",
+"sourceIDs": [],
+"speed": 3.0,
+"stats": {
+"int": 19,
+"sp": 56,
+"spi": 19
+},
+"subclassID": 10,
+"tradable": false,
 "warnings": []
 },
 "282008": {
@@ -22834,6 +23486,35 @@
 "tradable": true,
 "warnings": []
 },
+"282550": {
+"classID": 2,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"damage": 25.0,
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_misc_wrench_01",
+"id": 282550,
+"level": 43,
+"name": "Combat Tuning Wrench",
+"quality": 2,
+"random": false,
+"requiredLevel": 38,
+"restrictions": {},
+"slot": "INVTYPE_WEAPON",
+"sourceIDs": [],
+"speed": 2.3,
+"stats": {
+"agi": 5,
+"str": 5
+},
+"subclassID": 4,
+"tradable": true,
+"warnings": []
+},
 "282551": {
 "classID": 2,
 "complete": {
@@ -23373,6 +24054,34 @@
 "subclassID": 5,
 "tradable": true,
 "warnings": []
+},
+"282703": {
+"classID": 2,
+"complete": {
+"effects": false,
+"restrictions": true,
+"stats": true
+},
+"damage": 19.71,
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_misc_monsterfang_01",
+"id": 282703,
+"level": 37,
+"name": "Needletooth's Needletooth",
+"quality": 2,
+"random": false,
+"requiredLevel": 32,
+"restrictions": {},
+"slot": "INVTYPE_WEAPON",
+"sourceIDs": [],
+"speed": 1.7,
+"stats": {},
+"subclassID": 15,
+"tradable": true,
+"warnings": [
+"Chance on hit: Puncture the target, inflicting 21 Physical damage."
+]
 },
 "282704": {
 "classID": 4,
@@ -23988,6 +24697,33 @@
 "Equip: Reduces damage from falling."
 ]
 },
+"284041": {
+"classID": 4,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_jewelry_ring_17",
+"id": 284041,
+"level": 53,
+"name": "Ironback Signet",
+"quality": 2,
+"random": false,
+"requiredLevel": 48,
+"restrictions": {},
+"slot": "INVTYPE_FINGER",
+"sourceIDs": [],
+"stats": {
+"defense": 4,
+"sta": 10
+},
+"subclassID": 0,
+"tradable": true,
+"warnings": []
+},
 "284043": {
 "classID": 4,
 "complete": {
@@ -24217,6 +24953,63 @@
 "tradable": true,
 "warnings": []
 },
+"284070": {
+"classID": 2,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"damage": 53.13,
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_weapon_shortblade_09",
+"id": 284070,
+"level": 60,
+"name": "Dreadwhisper's Touch",
+"quality": 2,
+"random": false,
+"requiredLevel": 55,
+"restrictions": {},
+"slot": "INVTYPE_RANGEDRIGHT",
+"sourceIDs": [],
+"speed": 1.6,
+"stats": {
+"sta": 11
+},
+"subclassID": 19,
+"tradable": true,
+"warnings": []
+},
+"284079": {
+"classID": 4,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_jewelry_ring_17",
+"id": 284079,
+"level": 65,
+"name": "High Clerist's Seal",
+"quality": 3,
+"random": false,
+"requiredLevel": 60,
+"restrictions": {},
+"slot": "INVTYPE_FINGER",
+"sourceIDs": [],
+"stats": {
+"heal": 16,
+"sp": 5,
+"spi": 14,
+"sta": 11
+},
+"subclassID": 0,
+"tradable": false,
+"warnings": []
+},
 "284086": {
 "classID": 4,
 "complete": {
@@ -24246,6 +25039,36 @@
 "tradable": false,
 "warnings": []
 },
+"284091": {
+"classID": 4,
+"complete": {
+"effects": false,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_bracer_17",
+"id": 284091,
+"level": 64,
+"name": "Scarlet Forgemaster's Bindings",
+"quality": 3,
+"random": false,
+"requiredLevel": 59,
+"restrictions": {},
+"slot": "INVTYPE_WRIST",
+"sourceIDs": [],
+"stats": {
+"agi": 11,
+"armor": 292,
+"sta": 11
+},
+"subclassID": 4,
+"tradable": false,
+"warnings": [
+"Equip: +33 Attack Power against Undead."
+]
+},
 "284097": {
 "classID": 4,
 "complete": {
@@ -24269,6 +25092,92 @@
 "hit": 1,
 "spi": 6,
 "sta": 13
+},
+"subclassID": 0,
+"tradable": false,
+"warnings": []
+},
+"284100": {
+"classID": 4,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_misc_cape_20",
+"id": 284100,
+"level": 62,
+"name": "Horseman's Unyielding Shroud",
+"quality": 3,
+"random": false,
+"requiredLevel": 57,
+"restrictions": {},
+"slot": "INVTYPE_CLOAK",
+"sourceIDs": [],
+"stats": {
+"ap": 27,
+"armor": 44,
+"sta": 13
+},
+"subclassID": 1,
+"tradable": false,
+"warnings": []
+},
+"284101": {
+"classID": 2,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"damage": 40.74,
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_sword_12",
+"id": 284101,
+"level": 62,
+"name": "Blade of Senseless Slaughter",
+"quality": 3,
+"random": false,
+"requiredLevel": 57,
+"restrictions": {},
+"slot": "INVTYPE_WEAPONMAINHAND",
+"sourceIDs": [],
+"speed": 2.7,
+"stats": {
+"agi": 4,
+"sta": 5,
+"str": 11
+},
+"subclassID": 7,
+"tradable": false,
+"warnings": []
+},
+"284102": {
+"classID": 4,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_jewelry_ring_17",
+"id": 284102,
+"level": 62,
+"name": "Signet of the Soulless Rider",
+"quality": 3,
+"random": false,
+"requiredLevel": 57,
+"restrictions": {},
+"slot": "INVTYPE_FINGER",
+"sourceIDs": [],
+"stats": {
+"hit": 0.5,
+"spi": 9,
+"str": 14
 },
 "subclassID": 0,
 "tradable": false,
@@ -24921,6 +25830,34 @@
 "subclassID": 13,
 "tradable": true,
 "warnings": []
+},
+"284231": {
+"classID": 4,
+"complete": {
+"effects": false,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "spell_shadow_charm",
+"id": 284231,
+"level": 63,
+"name": "Sayaad Charm",
+"quality": 3,
+"random": false,
+"requiredLevel": 58,
+"restrictions": {
+"unique": "284231"
+},
+"slot": "INVTYPE_TRINKET",
+"sourceIDs": [],
+"stats": {},
+"subclassID": 0,
+"tradable": false,
+"warnings": [
+"Use: Charms the target, preventing all actions for up to 15 sec. Any damage caused will remove the effect. Only works against Humanoids. (15 Min Cooldown)"
+]
 },
 "284253": {
 "classID": 4,
@@ -26376,6 +27313,65 @@
 "Equip: +18 Attack Power against Humanoids."
 ]
 },
+"285100": {
+"classID": 2,
+"complete": {
+"effects": false,
+"restrictions": true,
+"stats": true
+},
+"damage": 19.71,
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_misc_bone_07",
+"id": 285100,
+"level": 40,
+"name": "Serrated Raptor Teeth",
+"quality": 2,
+"random": false,
+"requiredLevel": 35,
+"restrictions": {},
+"slot": "INVTYPE_THROWN",
+"sourceIDs": [],
+"speed": 1.7,
+"stats": {
+"agi": 4
+},
+"subclassID": 16,
+"tradable": true,
+"warnings": [
+"Equip: +6 Attack Power against Beasts."
+]
+},
+"285101": {
+"classID": 4,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_boots_01",
+"id": 285101,
+"level": 45,
+"name": "Rot-Fused Greaves",
+"quality": 2,
+"random": false,
+"requiredLevel": 40,
+"restrictions": {},
+"slot": "INVTYPE_FEET",
+"sourceIDs": [],
+"stats": {
+"agi": 5,
+"armor": 171,
+"sta": 10,
+"str": 6
+},
+"subclassID": 3,
+"tradable": true,
+"warnings": []
+},
 "285102": {
 "classID": 2,
 "complete": {
@@ -26659,6 +27655,87 @@
 "tradable": false,
 "warnings": []
 },
+"285253": {
+"classID": 4,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_glove_cloth_skybornec60_b_01",
+"id": 285253,
+"level": 11,
+"name": "Skyseer's Gloves",
+"quality": 2,
+"random": false,
+"requiredLevel": 6,
+"restrictions": {},
+"slot": "INVTYPE_HAND",
+"sourceIDs": [],
+"stats": {
+"armor": 13,
+"int": 1
+},
+"subclassID": 1,
+"tradable": true,
+"warnings": []
+},
+"285254": {
+"classID": 4,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_glove_leather_skybornec60_b_02",
+"id": 285254,
+"level": 11,
+"name": "Scout Ranger's Gloves",
+"quality": 2,
+"random": false,
+"requiredLevel": 6,
+"restrictions": {},
+"slot": "INVTYPE_HAND",
+"sourceIDs": [],
+"stats": {
+"agi": 1,
+"armor": 36
+},
+"subclassID": 2,
+"tradable": true,
+"warnings": []
+},
+"285255": {
+"classID": 4,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_glove_mail_skybornec60_b_01",
+"id": 285255,
+"level": 11,
+"name": "Thendal Watcher's Gloves",
+"quality": 2,
+"random": false,
+"requiredLevel": 6,
+"restrictions": {},
+"slot": "INVTYPE_HAND",
+"sourceIDs": [],
+"stats": {
+"armor": 72,
+"str": 1
+},
+"subclassID": 3,
+"tradable": true,
+"warnings": []
+},
 "285264": {
 "classID": 4,
 "complete": {
@@ -26908,6 +27985,33 @@
 "tradable": false,
 "warnings": []
 },
+"285330": {
+"classID": 4,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_jewelry_ring_03",
+"id": 285330,
+"level": 23,
+"name": "Signet of the Zhevra",
+"quality": 3,
+"random": false,
+"requiredLevel": 18,
+"restrictions": {},
+"slot": "INVTYPE_FINGER",
+"sourceIDs": [],
+"stats": {
+"agi": 6,
+"spi": 2
+},
+"subclassID": 0,
+"tradable": false,
+"warnings": []
+},
 "285331": {
 "classID": 4,
 "complete": {
@@ -26962,6 +28066,35 @@
 "warnings": [
 "Chance on hit: Puncture the target, inflicting 90 Physical damage."
 ]
+},
+"285338": {
+"classID": 4,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_pants_12",
+"id": 285338,
+"level": 29,
+"name": "Kodohide Legguards",
+"quality": 3,
+"random": false,
+"requiredLevel": 24,
+"restrictions": {},
+"slot": "INVTYPE_LEGS",
+"sourceIDs": [],
+"stats": {
+"armor": 88,
+"int": 11,
+"sp": 10,
+"str": 4
+},
+"subclassID": 2,
+"tradable": false,
+"warnings": []
 },
 "285339": {
 "classID": 4,
@@ -27539,6 +28672,36 @@
 "tradable": false,
 "warnings": []
 },
+"286556": {
+"classID": 4,
+"complete": {
+"effects": false,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "spell_sandstorm",
+"id": 286556,
+"level": 53,
+"name": "Winds of Tanaris",
+"quality": 3,
+"random": false,
+"requiredLevel": 48,
+"restrictions": {
+"unique": "286556"
+},
+"slot": "INVTYPE_TRINKET",
+"sourceIDs": [],
+"stats": {
+"ap": 16
+},
+"subclassID": 0,
+"tradable": false,
+"warnings": [
+"Use: Slows nearby enemies by 50% for 10 sec, increased to 80% in Desert areas. (5 Min Cooldown)"
+]
+},
 "286569": {
 "classID": 4,
 "complete": {
@@ -27912,6 +29075,38 @@
 "subclassID": 1,
 "tradable": false,
 "warnings": []
+},
+"286641": {
+"classID": 2,
+"complete": {
+"effects": false,
+"restrictions": true,
+"stats": true
+},
+"damage": 43.47,
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_axe_04",
+"id": 286641,
+"level": 50,
+"name": "Cannibal's Cleaver",
+"quality": 3,
+"random": false,
+"requiredLevel": 45,
+"restrictions": {},
+"slot": "INVTYPE_2HWEAPON",
+"sourceIDs": [],
+"speed": 3.6,
+"stats": {
+"ap": 17,
+"sta": 19
+},
+"subclassID": 1,
+"tradable": false,
+"warnings": [
+"Equip: Increased Axes +1.",
+"Equip: +25 Attack Power against Humanoids."
+]
 },
 "286646": {
 "classID": 4,
@@ -28365,6 +29560,125 @@
 "tradable": true,
 "warnings": []
 },
+"286992": {
+"classID": 4,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_gauntlets_04",
+"id": 286992,
+"level": 33,
+"name": "Construct's Grips",
+"quality": 3,
+"random": false,
+"requiredLevel": 28,
+"restrictions": {},
+"slot": "INVTYPE_HAND",
+"sourceIDs": [],
+"stats": {
+"armor": 142,
+"sta": 4,
+"str": 12
+},
+"subclassID": 3,
+"tradable": true,
+"warnings": []
+},
+"287002": {
+"classID": 4,
+"complete": {
+"effects": true,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_pants_03",
+"id": 287002,
+"level": 40,
+"name": "Risen Sentry's Links",
+"quality": 3,
+"random": false,
+"requiredLevel": 35,
+"restrictions": {},
+"slot": "INVTYPE_LEGS",
+"sourceIDs": [],
+"stats": {
+"armor": 222,
+"defense": 8,
+"sta": 15,
+"str": 8
+},
+"subclassID": 3,
+"tradable": true,
+"warnings": []
+},
+"287010": {
+"classID": 4,
+"complete": {
+"effects": false,
+"restrictions": true,
+"stats": true
+},
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_gauntlets_19",
+"id": 287010,
+"level": 44,
+"name": "Outrider's Gloves",
+"quality": 3,
+"random": false,
+"requiredLevel": 39,
+"restrictions": {},
+"slot": "INVTYPE_HAND",
+"sourceIDs": [],
+"stats": {
+"agi": 13,
+"armor": 82,
+"str": 9
+},
+"subclassID": 2,
+"tradable": true,
+"warnings": [
+"Equip: Increases movement speed while mounted by 5%. This effect does not stack with similar effects."
+]
+},
+"287025": {
+"classID": 2,
+"complete": {
+"effects": false,
+"restrictions": true,
+"stats": true
+},
+"damage": 34.58,
+"effects": [],
+"evidence": "new-loot",
+"icon": "inv_staff_03",
+"id": 287025,
+"level": 54,
+"name": "Enchantresses' Spire",
+"quality": 3,
+"random": false,
+"requiredLevel": 49,
+"restrictions": {},
+"slot": "INVTYPE_2HWEAPON",
+"sourceIDs": [],
+"speed": 2.4,
+"stats": {
+"int": 21,
+"sp": 62,
+"sta": 21
+},
+"subclassID": 10,
+"tradable": true,
+"warnings": [
+"Equip: Reduces the cast time of Disenchant by 25%."
+]
+},
 "291869": {
 "classID": 4,
 "complete": {
@@ -28395,6 +29709,18 @@
 }
 },
 "sources": {
+"drop:7xt:282550": {
+"evidence": "tooltip",
+"id": "drop:7xt:282550",
+"item": 282550,
+"map": 1418,
+"name": "7:XT",
+"requiredLevel": 38,
+"type": "rare",
+"x": 24.0,
+"y": 52.6,
+"zone": "Badlands"
+},
 "drop:accursedslitherblade:284713": {
 "evidence": "tooltip",
 "id": "drop:accursedslitherblade:284713",
@@ -28817,6 +30143,18 @@
 "x": 44.8,
 "y": 64.1,
 "zone": "The Barrens"
+},
+"drop:baronbloodbane:284100": {
+"evidence": "tooltip",
+"id": "drop:baronbloodbane:284100",
+"item": 284100,
+"map": 1423,
+"name": "Baron Bloodbane",
+"requiredLevel": 57,
+"type": "rare",
+"x": 32.4,
+"y": 20.1,
+"zone": "Eastern Plaguelands"
 },
 "drop:baronsilverlaine:273637": {
 "dungeon": "Shadowfang Keep",
@@ -29307,6 +30645,30 @@
 "y": 28.1,
 "zone": "Badlands"
 },
+"drop:brokespear:7559": {
+"evidence": "published-table",
+"id": "drop:brokespear:7559",
+"item": 7559,
+"map": 1413,
+"name": "Brokespear",
+"requiredLevel": 14,
+"type": "rare",
+"x": 57.1,
+"y": 41.2,
+"zone": "The Barrens"
+},
+"drop:brontus:285338": {
+"evidence": "tooltip",
+"id": "drop:brontus:285338",
+"item": 285338,
+"map": 1413,
+"name": "Brontus",
+"requiredLevel": 24,
+"type": "rare",
+"x": 49.6,
+"y": 58.0,
+"zone": "The Barrens"
+},
 "drop:brotherravenoak:284459": {
 "evidence": "tooltip",
 "id": "drop:brotherravenoak:284459",
@@ -29550,6 +30912,18 @@
 "y": 20.4,
 "zone": "Dustwallow Marsh"
 },
+"drop:dart:285100": {
+"evidence": "tooltip",
+"id": "drop:dart:285100",
+"item": 285100,
+"map": 1445,
+"name": "Dart",
+"requiredLevel": 35,
+"type": "rare",
+"x": 47.6,
+"y": 18.6,
+"zone": "Dustwallow Marsh"
+},
 "drop:deatheye:282020": {
 "evidence": "tooltip",
 "id": "drop:deatheye:282020",
@@ -29585,6 +30959,18 @@
 "x": 47.9,
 "y": 74.8,
 "zone": "Felwood"
+},
+"drop:deathknightsoulbearer:284102": {
+"evidence": "tooltip",
+"id": "drop:deathknightsoulbearer:284102",
+"item": 284102,
+"map": 1423,
+"name": "Death Knight Soulbearer",
+"requiredLevel": 57,
+"type": "rare",
+"x": 32.6,
+"y": 19.8,
+"zone": "Eastern Plaguelands"
 },
 "drop:deathlessmarrow:274606": {
 "dungeon": "The Drowned City",
@@ -29654,6 +31040,18 @@
 "x": 75.4,
 "y": 37.0,
 "zone": "Eastern Plaguelands"
+},
+"drop:deathwailer:281600": {
+"evidence": "tooltip",
+"id": "drop:deathwailer:281600",
+"item": 281600,
+"map": 2482,
+"name": "Death Wailer",
+"requiredLevel": 58,
+"type": "rare",
+"x": 22.5,
+"y": 54.0,
+"zone": "Mount Hyjal"
 },
 "drop:dendralass:263935": {
 "evidence": "tooltip",
@@ -29841,6 +31239,18 @@
 "y": 38.7,
 "zone": "Blasted Lands"
 },
+"drop:dreadwhisper:284070": {
+"evidence": "tooltip",
+"id": "drop:dreadwhisper:284070",
+"item": 284070,
+"map": 1422,
+"name": "Dreadwhisper",
+"requiredLevel": 55,
+"type": "rare",
+"x": 60.8,
+"y": 59.9,
+"zone": "Western Plaguelands"
+},
 "drop:drogoththeroamer:285089": {
 "evidence": "tooltip",
 "id": "drop:drogoththeroamer:285089",
@@ -29875,6 +31285,18 @@
 "type": "rare",
 "x": 31.9,
 "y": 52.6,
+"zone": "Eastern Plaguelands"
+},
+"drop:dukeragereaver:284101": {
+"evidence": "tooltip",
+"id": "drop:dukeragereaver:284101",
+"item": 284101,
+"map": 1423,
+"name": "Duke Ragereaver",
+"requiredLevel": 57,
+"type": "rare",
+"x": 33.2,
+"y": 19.2,
 "zone": "Eastern Plaguelands"
 },
 "drop:durgendirgehammer:270256": {
@@ -30285,6 +31707,18 @@
 "y": 8.2,
 "zone": "The Barrens"
 },
+"drop:foremanjerris:284091": {
+"evidence": "tooltip",
+"id": "drop:foremanjerris:284091",
+"item": 284091,
+"map": 1422,
+"name": "Foreman Jerris",
+"requiredLevel": 59,
+"type": "rare",
+"x": 45.6,
+"y": 9.4,
+"zone": "Western Plaguelands"
+},
 "drop:foremanrigger:284400": {
 "evidence": "tooltip",
 "id": "drop:foremanrigger:284400",
@@ -30296,6 +31730,18 @@
 "x": 66.7,
 "y": 52.3,
 "zone": "Stonetalon Mountains"
+},
+"drop:forgottensoldier:274517": {
+"evidence": "tooltip",
+"id": "drop:forgottensoldier:274517",
+"item": 274517,
+"map": 2482,
+"name": "Forgotten Soldier",
+"requiredLevel": 54,
+"type": "creature",
+"x": 22.5,
+"y": 54.0,
+"zone": "Mount Hyjal"
 },
 "drop:foulbelly:282706": {
 "evidence": "tooltip",
@@ -30321,6 +31767,21 @@
 "y": 52.4,
 "zone": "Western Plaguelands"
 },
+"drop:fragmentedsentry:286992": {
+"dungeon": "City of Dalaran",
+"evidence": "tooltip",
+"id": "drop:fragmentedsentry:286992",
+"instance": 2959,
+"item": 286992,
+"locationEvidence": "Codex dungeon route",
+"locationKind": "entrance",
+"map": 1421,
+"name": "Fragmented Sentry",
+"type": "dungeonTrash",
+"x": 69.28,
+"y": 45.55,
+"zone": "City of Dalaran"
+},
 "drop:gahzrilla:274657": {
 "dungeon": "Zul'Farrak",
 "evidence": "tooltip",
@@ -30335,6 +31796,42 @@
 "x": 38.7,
 "y": 19.8,
 "zone": "Zul'Farrak"
+},
+"drop:galemenderdelanea:285253": {
+"evidence": "tooltip",
+"id": "drop:galemenderdelanea:285253",
+"item": 285253,
+"map": 2521,
+"name": "Galemender Delanea",
+"requiredLevel": 8,
+"type": "rare",
+"x": 63.2,
+"y": 61.9,
+"zone": "Zephras Isle"
+},
+"drop:galemenderdelanea:285254": {
+"evidence": "tooltip",
+"id": "drop:galemenderdelanea:285254",
+"item": 285254,
+"map": 2521,
+"name": "Galemender Delanea",
+"requiredLevel": 8,
+"type": "rare",
+"x": 63.2,
+"y": 61.9,
+"zone": "Zephras Isle"
+},
+"drop:galemenderdelanea:285255": {
+"evidence": "tooltip",
+"id": "drop:galemenderdelanea:285255",
+"item": 285255,
+"map": 2521,
+"name": "Galemender Delanea",
+"requiredLevel": 8,
+"type": "rare",
+"x": 63.2,
+"y": 61.9,
+"zone": "Zephras Isle"
 },
 "drop:gelihast:273840": {
 "dungeon": "Blackfathom Deeps",
@@ -30374,6 +31871,18 @@
 "x": 43.2,
 "y": 39.3,
 "zone": "Durotar"
+},
+"drop:geopriestgukkrok:1539": {
+"evidence": "published-table",
+"id": "drop:geopriestgukkrok:1539",
+"item": 1539,
+"map": 1413,
+"name": "Geopriest Gukk'rok",
+"requiredLevel": 16,
+"type": "rare",
+"x": 43.2,
+"y": 52.1,
+"zone": "The Barrens"
 },
 "drop:ghamoora:273839": {
 "dungeon": "Blackfathom Deeps",
@@ -30752,6 +32261,18 @@
 "x": 57.7,
 "y": 27.9,
 "zone": "Blasted Lands"
+},
+"drop:gulgash:281648": {
+"evidence": "tooltip",
+"id": "drop:gulgash:281648",
+"item": 281648,
+"map": 2548,
+"name": "Gul'gash",
+"requiredLevel": 46,
+"type": "rare",
+"x": 84.5,
+"y": 24.5,
+"zone": "Riverglades"
 },
 "drop:haarkatheravenous:286570": {
 "evidence": "tooltip",
@@ -34479,6 +36000,27 @@
 "y": 12.9,
 "zone": "Uldaman"
 },
+"drop:ironback:284041": {
+"evidence": "tooltip",
+"id": "drop:ironback:284041",
+"item": 284041,
+"map": 1425,
+"name": "Ironback",
+"requiredLevel": 48,
+"type": "rare",
+"x": 82.2,
+"y": 44.8,
+"zone": "The Hinterlands"
+},
+"drop:jade:282007": {
+"evidence": "tooltip",
+"id": "drop:jade:282007",
+"item": 282007,
+"name": "Jade",
+"requiredLevel": 44,
+"type": "rare",
+"zone": "Swamp of Sorrows"
+},
 "drop:jalindesummerdrake:284050": {
 "evidence": "tooltip",
 "id": "drop:jalindesummerdrake:284050",
@@ -34544,6 +36086,18 @@
 "x": 51.49,
 "y": 69.38,
 "zone": "Stormwind Stockade"
+},
+"drop:kargratheblind:281666": {
+"evidence": "tooltip",
+"id": "drop:kargratheblind:281666",
+"item": 281666,
+"map": 2548,
+"name": "Kargra the Blind",
+"requiredLevel": 43,
+"type": "rare",
+"x": 26.6,
+"y": 47.8,
+"zone": "Riverglades"
 },
 "drop:kashochthereaver:284253": {
 "evidence": "tooltip",
@@ -34625,6 +36179,18 @@
 "x": 35.3,
 "y": 36.0,
 "zone": "Un'Goro Crater"
+},
+"drop:kovork:5256": {
+"evidence": "published-table",
+"id": "drop:kovork:5256",
+"item": 5256,
+"map": 1417,
+"name": "Kovork",
+"requiredLevel": 33,
+"type": "rare",
+"x": 31.7,
+"y": 43.9,
+"zone": "Arathi Highlands"
 },
 "drop:krellack:286609": {
 "evidence": "tooltip",
@@ -34710,6 +36276,18 @@
 "y": 34.86,
 "zone": "Wailing Caverns"
 },
+"drop:ladyhederine:284231": {
+"evidence": "tooltip",
+"id": "drop:ladyhederine:284231",
+"item": 284231,
+"map": 1452,
+"name": "Lady Hederine",
+"requiredLevel": 58,
+"type": "rare",
+"x": 65.0,
+"y": 80.2,
+"zone": "Winterspring"
+},
 "drop:ladymoongazer:284193": {
 "evidence": "tooltip",
 "id": "drop:ladymoongazer:284193",
@@ -34781,6 +36359,18 @@
 "x": 68.9,
 "y": 38.9,
 "zone": "Swamp of Sorrows"
+},
+"drop:lorddarkscythe:16039": {
+"evidence": "published-table",
+"id": "drop:lorddarkscythe:16039",
+"item": 16039,
+"map": 1423,
+"name": "Lord Darkscythe",
+"requiredLevel": 54,
+"type": "rare",
+"x": 21.9,
+"y": 25.8,
+"zone": "Eastern Plaguelands"
 },
 "drop:lordmaldazzar:284065": {
 "evidence": "tooltip",
@@ -34937,6 +36527,18 @@
 "x": 69.28,
 "y": 45.55,
 "zone": "City of Dalaran"
+},
+"drop:madmarrius:281657": {
+"evidence": "published-table",
+"id": "drop:madmarrius:281657",
+"item": 281657,
+"map": 2548,
+"name": "Mad Marrius",
+"requiredLevel": 38,
+"type": "rare",
+"x": 45.4,
+"y": 56.0,
+"zone": "Riverglades"
 },
 "drop:magmatus:270230": {
 "dungeon": "Hall of Thanes",
@@ -35328,6 +36930,30 @@
 "y": 23.4,
 "zone": "Blackmaw Hold"
 },
+"drop:moshgra:281676": {
+"evidence": "tooltip",
+"id": "drop:moshgra:281676",
+"item": 281676,
+"map": 2548,
+"name": "Mosh'gra",
+"requiredLevel": 38,
+"type": "rare",
+"x": 62.5,
+"y": 36.0,
+"zone": "Riverglades"
+},
+"drop:moshoggbutcher:1680": {
+"evidence": "published-table",
+"id": "drop:moshoggbutcher:1680",
+"item": 1680,
+"map": 1434,
+"name": "Mosh'Ogg Butcher",
+"requiredLevel": 41,
+"type": "rare",
+"x": 49.8,
+"y": 30.9,
+"zone": "Stranglethorn Vale"
+},
 "drop:mrsmite:284715": {
 "dungeon": "Deadmines",
 "evidence": "tooltip",
@@ -35496,6 +37122,18 @@
 "y": 65.3,
 "zone": "Alterac Mountains"
 },
+"drop:needletooth:282703": {
+"evidence": "tooltip",
+"id": "drop:needletooth:282703",
+"item": 282703,
+"map": 1417,
+"name": "Needletooth",
+"requiredLevel": 32,
+"type": "rare",
+"x": 67.4,
+"y": 67.6,
+"zone": "Arathi Highlands"
+},
 "drop:nekrumgutchewer:274643": {
 "dungeon": "Zul'Farrak",
 "evidence": "tooltip",
@@ -35552,6 +37190,30 @@
 "x": 46.2,
 "y": 32.9,
 "zone": "Teldrassil"
+},
+"drop:nimartheslayer:2622": {
+"evidence": "published-table",
+"id": "drop:nimartheslayer:2622",
+"item": 2622,
+"map": 1417,
+"name": "Nimar the Slayer",
+"requiredLevel": 34,
+"type": "rare",
+"x": 62.6,
+"y": 73.2,
+"zone": "Arathi Highlands"
+},
+"drop:nimartheslayer:5257": {
+"evidence": "published-table",
+"id": "drop:nimartheslayer:5257",
+"item": 5257,
+"map": 1417,
+"name": "Nimar the Slayer",
+"requiredLevel": 34,
+"type": "rare",
+"x": 62.6,
+"y": 73.2,
+"zone": "Arathi Highlands"
 },
 "drop:oakpaw:284696": {
 "evidence": "tooltip",
@@ -35709,6 +37371,18 @@
 "y": 59.4,
 "zone": "Feralas"
 },
+"drop:oldrusthowl:281598": {
+"evidence": "tooltip",
+"id": "drop:oldrusthowl:281598",
+"item": 281598,
+"map": 2482,
+"name": "Old Rusthowl",
+"requiredLevel": 55,
+"type": "rare",
+"x": 54.6,
+"y": 67.8,
+"zone": "Mount Hyjal"
+},
 "drop:oldvicejaw:283259": {
 "evidence": "tooltip",
 "id": "drop:oldvicejaw:283259",
@@ -35720,6 +37394,18 @@
 "x": 53.9,
 "y": 51.9,
 "zone": "Silverpine Forest"
+},
+"drop:omgornthelost:17055": {
+"evidence": "published-table",
+"id": "drop:omgornthelost:17055",
+"item": 17055,
+"map": 1446,
+"name": "Omgorn the Lost",
+"requiredLevel": 47,
+"type": "rare",
+"x": 38.7,
+"y": 55.6,
+"zone": "Tanaris"
 },
 "drop:onyxiaslair:onyxia:17064": {
 "dungeon": "Onyxia's Lair",
@@ -36443,6 +38129,18 @@
 "y": 45.3,
 "zone": "The Hinterlands"
 },
+"drop:reginaldholmsby:281661": {
+"evidence": "tooltip",
+"id": "drop:reginaldholmsby:281661",
+"item": 281661,
+"map": 2548,
+"name": "Reginald Holmsby",
+"requiredLevel": 35,
+"type": "rare",
+"x": 46.2,
+"y": 81.4,
+"zone": "Riverglades"
+},
 "drop:rekktilac:282568": {
 "evidence": "tooltip",
 "id": "drop:rekktilac:282568",
@@ -36593,6 +38291,21 @@
 "y": 84.9,
 "zone": "Stranglethorn Vale"
 },
+"drop:risensentry:287002": {
+"dungeon": "The Drowned City",
+"evidence": "tooltip",
+"id": "drop:risensentry:287002",
+"instance": 2970,
+"item": 287002,
+"locationEvidence": "Codex dungeon route",
+"locationKind": "entrance",
+"map": 1434,
+"name": "Risen Sentry",
+"type": "dungeonTrash",
+"x": 21.4,
+"y": 27.9,
+"zone": "The Drowned City"
+},
 "drop:robark:282721": {
 "evidence": "tooltip",
 "id": "drop:robark:282721",
@@ -36728,6 +38441,36 @@
 "y": 19.8,
 "zone": "Zul'Farrak"
 },
+"drop:sabellanoeyes:280083": {
+"dungeon": "Blackmaw Hold",
+"evidence": "tooltip",
+"id": "drop:sabellanoeyes:280083",
+"instance": 2974,
+"item": 280083,
+"locationEvidence": "Codex dungeon route",
+"locationKind": "entrance",
+"map": 1447,
+"name": "Sabella No-Eyes",
+"type": "boss",
+"x": 35,
+"y": 23.4,
+"zone": "Blackmaw Hold"
+},
+"drop:sabellanoeyes:280084": {
+"dungeon": "Blackmaw Hold",
+"evidence": "tooltip",
+"id": "drop:sabellanoeyes:280084",
+"instance": 2974,
+"item": 280084,
+"locationEvidence": "Codex dungeon route",
+"locationKind": "entrance",
+"map": 1447,
+"name": "Sabella No-Eyes",
+"type": "boss",
+"x": 35,
+"y": 23.4,
+"zone": "Blackmaw Hold"
+},
 "drop:saltspine:273022": {
 "dungeon": "Excavation Site: Wetlands",
 "evidence": "tooltip",
@@ -36815,6 +38558,30 @@
 "y": 55.7,
 "zone": "Searing Gorge"
 },
+"drop:scaldaron:281650": {
+"evidence": "tooltip",
+"id": "drop:scaldaron:281650",
+"item": 281650,
+"map": 2548,
+"name": "Scaldaron",
+"requiredLevel": 40,
+"type": "rare",
+"x": 30.4,
+"y": 72.2,
+"zone": "Riverglades"
+},
+"drop:scalebelly:4478": {
+"evidence": "published-table",
+"id": "drop:scalebelly:4478",
+"item": 4478,
+"map": 1434,
+"name": "Scale Belly",
+"requiredLevel": 42,
+"type": "rare",
+"x": 42.9,
+"y": 47.0,
+"zone": "Stranglethorn Vale"
+},
 "drop:scargil:282716": {
 "evidence": "tooltip",
 "id": "drop:scargil:282716",
@@ -36837,6 +38604,30 @@
 "type": "rare",
 "x": 45.7,
 "y": 18.8,
+"zone": "Western Plaguelands"
+},
+"drop:scarlethighclerist:284079": {
+"evidence": "tooltip",
+"id": "drop:scarlethighclerist:284079",
+"item": 284079,
+"map": 1422,
+"name": "Scarlet High Clerist",
+"requiredLevel": 60,
+"type": "rare",
+"x": 55.0,
+"y": 23.6,
+"zone": "Western Plaguelands"
+},
+"drop:scarletinterrogator:278570": {
+"evidence": "tooltip",
+"id": "drop:scarletinterrogator:278570",
+"item": 278570,
+"map": 1422,
+"name": "Scarlet Interrogator",
+"requiredLevel": 58,
+"type": "rare",
+"x": 43.6,
+"y": 16.6,
 "zone": "Western Plaguelands"
 },
 "drop:seekeraqualon:281926": {
@@ -37403,6 +39194,18 @@
 "y": 36.2,
 "zone": "Stonetalon Mountains"
 },
+"drop:souloftanaris:286556": {
+"evidence": "tooltip",
+"id": "drop:souloftanaris:286556",
+"item": 286556,
+"map": 1446,
+"name": "Soul of Tanaris",
+"requiredLevel": 45,
+"type": "rare",
+"x": 49.8,
+"y": 33.6,
+"zone": "Tanaris"
+},
 "drop:spiteflayer:282012": {
 "evidence": "tooltip",
 "id": "drop:spiteflayer:282012",
@@ -37427,6 +39230,18 @@
 "y": 51.4,
 "zone": "Tirisfal Glades"
 },
+"drop:stonearm:1355": {
+"evidence": "published-table",
+"id": "drop:stonearm:1355",
+"item": 1355,
+"map": 1413,
+"name": "Stonearm",
+"requiredLevel": 12,
+"type": "rare",
+"x": 42.0,
+"y": 24.7,
+"zone": "The Barrens"
+},
 "drop:stonefury:283254": {
 "evidence": "tooltip",
 "id": "drop:stonefury:283254",
@@ -37450,6 +39265,33 @@
 "x": 59.3,
 "y": 57.8,
 "zone": "Mulgore"
+},
+"drop:strashazenchantress:287025": {
+"dungeon": "Alcaz Prison",
+"evidence": "tooltip",
+"id": "drop:strashazenchantress:287025",
+"instance": 2994,
+"item": 287025,
+"locationEvidence": "Codex dungeon route",
+"locationKind": "entrance",
+"map": 1445,
+"name": "Strashaz Enchantress",
+"type": "dungeonTrash",
+"x": 75.5,
+"y": 13.7,
+"zone": "Alcaz Prison"
+},
+"drop:swiftmane:285330": {
+"evidence": "tooltip",
+"id": "drop:swiftmane:285330",
+"item": 285330,
+"map": 1413,
+"name": "Swiftmane",
+"requiredLevel": 18,
+"type": "rare",
+"x": 60.6,
+"y": 30.4,
+"zone": "The Barrens"
 },
 "drop:swinegartspearhide:285332": {
 "evidence": "tooltip",
@@ -37543,6 +39385,42 @@
 "x": 64.5,
 "y": 54.2,
 "zone": "Stonetalon Mountains"
+},
+"drop:teldaeorthestormspeaker:263015": {
+"evidence": "tooltip",
+"id": "drop:teldaeorthestormspeaker:263015",
+"item": 263015,
+"map": 2521,
+"name": "Tel'daeor the Stormspeaker",
+"requiredLevel": 10,
+"type": "rare",
+"x": 66.0,
+"y": 53.8,
+"zone": "Zephras Isle"
+},
+"drop:teldaeorthestormspeaker:263016": {
+"evidence": "tooltip",
+"id": "drop:teldaeorthestormspeaker:263016",
+"item": 263016,
+"map": 2521,
+"name": "Tel'daeor the Stormspeaker",
+"requiredLevel": 10,
+"type": "rare",
+"x": 66.0,
+"y": 53.8,
+"zone": "Zephras Isle"
+},
+"drop:teldaeorthestormspeaker:263017": {
+"evidence": "tooltip",
+"id": "drop:teldaeorthestormspeaker:263017",
+"item": 263017,
+"map": 2521,
+"name": "Tel'daeor the Stormspeaker",
+"requiredLevel": 10,
+"type": "rare",
+"x": 66.0,
+"y": 53.8,
+"zone": "Zephras Isle"
 },
 "drop:teremusthedevourer:282027": {
 "evidence": "tooltip",
@@ -39377,6 +41255,42 @@
 "y": 19.8,
 "zone": "Zul'Farrak"
 },
+"drop:thelostone:263005": {
+"evidence": "tooltip",
+"id": "drop:thelostone:263005",
+"item": 263005,
+"map": 2521,
+"name": "The Lost One",
+"requiredLevel": 3,
+"type": "rare",
+"x": 53.2,
+"y": 48.0,
+"zone": "Zephras Isle"
+},
+"drop:thelostone:263006": {
+"evidence": "tooltip",
+"id": "drop:thelostone:263006",
+"item": 263006,
+"map": 2521,
+"name": "The Lost One",
+"requiredLevel": 3,
+"type": "rare",
+"x": 53.2,
+"y": 48.0,
+"zone": "Zephras Isle"
+},
+"drop:thelostone:263007": {
+"evidence": "tooltip",
+"id": "drop:thelostone:263007",
+"item": 263007,
+"map": 2521,
+"name": "The Lost One",
+"requiredLevel": 3,
+"type": "rare",
+"x": 53.2,
+"y": 48.0,
+"zone": "Zephras Isle"
+},
 "drop:theongar:284218": {
 "evidence": "tooltip",
 "id": "drop:theongar:284218",
@@ -39460,6 +41374,18 @@
 "x": 58.9,
 "y": 43.1,
 "zone": "The Hinterlands"
+},
+"drop:therot:285101": {
+"evidence": "tooltip",
+"id": "drop:therot:285101",
+"item": 285101,
+"map": 1445,
+"name": "The Rot",
+"requiredLevel": 40,
+"type": "rare",
+"x": 51.2,
+"y": 50.8,
+"zone": "Dustwallow Marsh"
 },
 "drop:thorafeathermoon:285346": {
 "evidence": "tooltip",
@@ -39632,6 +41558,51 @@
 "y": 5.7,
 "zone": "The Shaper's Terrace"
 },
+"drop:torrel:280012": {
+"dungeon": "The Shaper's Terrace",
+"evidence": "tooltip",
+"id": "drop:torrel:280012",
+"instance": 3001,
+"item": 280012,
+"locationEvidence": "Codex dungeon route",
+"locationKind": "entrance",
+"map": 1449,
+"name": "Tor'Rel",
+"type": "boss",
+"x": 48.2,
+"y": 5.7,
+"zone": "The Shaper's Terrace"
+},
+"drop:torrel:280013": {
+"dungeon": "The Shaper's Terrace",
+"evidence": "tooltip",
+"id": "drop:torrel:280013",
+"instance": 3001,
+"item": 280013,
+"locationEvidence": "Codex dungeon route",
+"locationKind": "entrance",
+"map": 1449,
+"name": "Tor'Rel",
+"type": "boss",
+"x": 48.2,
+"y": 5.7,
+"zone": "The Shaper's Terrace"
+},
+"drop:torrel:280014": {
+"dungeon": "The Shaper's Terrace",
+"evidence": "tooltip",
+"id": "drop:torrel:280014",
+"instance": 3001,
+"item": 280014,
+"locationEvidence": "Codex dungeon route",
+"locationKind": "entrance",
+"map": 1449,
+"name": "Tor'Rel",
+"type": "boss",
+"x": 48.2,
+"y": 5.7,
+"zone": "The Shaper's Terrace"
+},
 "drop:tunnelwebmatriarch:280085": {
 "dungeon": "Blackmaw Hold",
 "evidence": "tooltip",
@@ -39707,6 +41678,18 @@
 "y": 37.3,
 "zone": "Krol'dok Stronghold"
 },
+"drop:twilightforgemaster:281665": {
+"evidence": "tooltip",
+"id": "drop:twilightforgemaster:281665",
+"item": 281665,
+"map": 2548,
+"name": "Twilight Forgemaster",
+"requiredLevel": 43,
+"type": "rare",
+"x": 27.3,
+"y": 47.1,
+"zone": "Riverglades"
+},
 "drop:twilightlordkelris:273846": {
 "dungeon": "Blackfathom Deeps",
 "evidence": "tooltip",
@@ -39721,6 +41704,21 @@
 "x": 14.12,
 "y": 13.88,
 "zone": "Blackfathom Deeps"
+},
+"drop:twilightoutrider:287010": {
+"dungeon": "Krol'dok Stronghold",
+"evidence": "tooltip",
+"id": "drop:twilightoutrider:287010",
+"instance": 3039,
+"item": 287010,
+"locationEvidence": "Codex dungeon route",
+"locationKind": "entrance",
+"map": 2548,
+"name": "Twilight Outrider",
+"type": "dungeonTrash",
+"x": 37.5,
+"y": 37.3,
+"zone": "Krol'dok Stronghold"
 },
 "drop:uhkloc:286619": {
 "evidence": "tooltip",
@@ -40069,6 +42067,30 @@
 "x": 34.8,
 "y": 85.3,
 "zone": "Blackrock Depths"
+},
+"drop:verifonix:281896": {
+"evidence": "tooltip",
+"id": "drop:verifonix:281896",
+"item": 281896,
+"map": 1434,
+"name": "Verifonix",
+"requiredLevel": 39,
+"type": "rare",
+"x": 36.8,
+"y": 56.0,
+"zone": "Stranglethorn Vale"
+},
+"drop:veyzhakthecannibal:286641": {
+"evidence": "tooltip",
+"id": "drop:veyzhakthecannibal:286641",
+"item": 286641,
+"map": 1435,
+"name": "Veyzhak the Cannibal",
+"requiredLevel": 45,
+"type": "rare",
+"x": 78.4,
+"y": 44.4,
+"zone": "Swamp of Sorrows"
 },
 "drop:viktorthevile:271211": {
 "dungeon": "Ruins of Lordaeron",

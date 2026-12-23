@@ -3718,6 +3718,7 @@ local function ageText(s)
 end
 local function perUnit(each)
   if each >= 1 then return string.format("%.1f", each) end
+  if each < 0.095 then return (string.format("%.1f%%", each * 100):gsub("%.0%%", "%%%%")) end
   return math.floor(each * 100 + 0.5) .. "%"
 end
 
@@ -3861,7 +3862,7 @@ local function farmDetail(row, x, y, w, h)
   hit(x + w - 14 - 118, cy - 2, 118, 14, "An hour", "About " .. f.kills .. " " .. unit .. " an hour; worth = after the 5% auction cut, or what a vendor pays when that's more.")
   cy = cy + 15
   local drops = {}
-  for i, d in ipairs(r.drops) do drops[#drops + 1] = { d = d, each = f.drops[i] and f.drops[i][2] or 0 } end
+  for _, d in ipairs(r.drops) do drops[#drops + 1] = { d = d, each = d.per } end
   table.sort(drops, function(a2, b2) return (a2.d.total or -1) > (b2.d.total or -1) end)
   local dropSum = 0
   for _, e in ipairs(drops) do dropSum = dropSum + (e.d.total or 0) end
@@ -3877,7 +3878,7 @@ local function farmDetail(row, x, y, w, h)
     framedIcon(d.id, d.id and itemIcon(d.id) or "INV_Misc_QuestionMark", x + 16, cy, 14)
     text(Q.plain(d.name), x + 36, cy + 1, w - 14 - 172 - 36, "small", ns.C.light)
     text(perUnit(e.each), x + w - 14 - 168, cy + 1, 46, "small", ns.C.dim, "RIGHT")
-    text(tostring(math.floor(d.units + 0.5)), x + w - 14 - 118, cy + 1, 46, "small", ns.C.light, "RIGHT")
+    text(GF.unitText(d.units), x + w - 14 - 118, cy + 1, 46, "small", ns.C.light, "RIGHT")
     text(d.total and shortMoney(d.total) or d.needs and ("skill " .. d.needs) or "no price", x + w - 14 - 68, cy + 1, 68, "small",
       d.total and ns.C.light or ORANGE, "RIGHT")
     if d.id then itemHit(x + 14, cy - 1, w - 28, 17, { id = d.id, name = Q.plain(d.name) },
@@ -3900,12 +3901,13 @@ local function farmDetail(row, x, y, w, h)
     local names, lines = {}, {}
     for _, s in ipairs(sk.items) do
       names[#names + 1] = Q.plain(s.name)
-      lines[#lines + 1] = math.floor(s.units + 0.5) .. " " .. Q.plain(s.name) .. " an hour" .. (s.total and (": " .. ns.money(s.total)) or ": no price yet")
+      lines[#lines + 1] = GF.unitText(s.units) .. " " .. Q.plain(s.name) .. " an hour" .. (s.total and (": " .. ns.money(s.total)) or ": no price yet")
     end
     text((sk.have and "Skinning: " or ("Needs Skinning " .. sk.skill .. ": ")) .. table.concat(names, ", "),
       x + 36, cy, w - 28 - 120, "small", sk.have and ns.C.dim or ORANGE)
     text(sk.total and ((sk.have and "" or "+") .. shortMoney(sk.total)) or "no price", x + w - 14 - 68, cy, 68, "small", sk.have and ns.C.light or ns.C.dim, "RIGHT")
-    hit(x + 14, cy - 1, w - 28, 15, "Skinning", table.concat(lines, "\n") .. "\n\n" .. (sk.have and "One skin a corpse, counted in the estimate."
+    hit(x + 14, cy - 1, w - 28, 15, "Skinning", table.concat(lines, "\n") .. "\n\n" .. (sk.have and ("One skin a corpse, counted in the estimate."
+      .. (sk.share < 1 and (" Your Skinning covers the mobs to level " .. sk.top .. "; all of them take " .. sk.full .. ".") or ""))
       or ("Not counted: these mobs need Skinning " .. sk.skill .. " (" .. (sk.rank and ("you have " .. sk.rank) or "you haven't learned it")
         .. "). With it the farm pays this much more an hour.")))
     cy = cy + 15
@@ -3915,7 +3917,7 @@ local function farmDetail(row, x, y, w, h)
   if cy + 14 <= runTop then
     text("Prices: " .. ageText(age) .. (r.unpriced > 0 and (", " .. r.unpriced .. " unpriced") or "")
       .. (stale and "  -  Check prices (top right)" or ""), x + 14, cy + 2, w - 28, "dim", stale and ORANGE or ns.C.dim)
-    hit(x + 14, cy, w - 28, 14, "Prices", "From your own scans, priced after the 5% cut. Check prices (top right) searches every drop of the farms in the list.")
+    hit(x + 14, cy, w - 28, 14, "Prices", "From your own scans, priced after the 5% cut. Check prices (top right) searches this farm's drops first, then the best farms'.")
   end
   farmRuns(f, r, x, runTop, w)
 end
@@ -3977,7 +3979,7 @@ function pages.farms(W, top, H)
   for _, row in ipairs(rows) do if not row.r.needs and row.fits then topPH = math.max(topPH, row.r.perHour) end end
   if topPH == 0 then for _, row in ipairs(rows) do topPH = math.max(topPH, row.r.perHour) end end
   if #rows == 0 then
-    text(opts.scope == "level" and "No farm on the list suits your level yet: killing farms start at level 11, gathering loops sooner with the profession. Pick All levels to see them all." or "No farms for this choice.",
+    text(opts.scope == "level" and "No farm on the list suits your level yet: " .. GF.startText() .. ", gathering loops sooner with the profession. Pick All levels to see them all." or "No farms for this choice.",
       30, y + 40, lw - 28, "small", ns.C.dim, nil, true)
   else
     list("farms", rows, 22, y + 34, lw - 12, 32, bottom - y - 40, function(row, ix, iy, iw, n)
@@ -4062,10 +4064,10 @@ P.REFRESH = {
     local n = A().searchNames(CF.searchList(rows, info, 15))
     return "Checking " .. n .. (n == 1 and " item" or " items") .. " for Craft for Profit.", n
   end },
-  farms = { "Check prices", "Searches the drops of the farms at the top of the list, and any without a price, so the gold an hour is fresh.", function()
+  farms = { "Check prices", "Searches the drops of the farm you picked and of the farms at the top of the list, and any without a price, so the gold an hour is fresh.", function()
     local GF = ns.auctionFarms
     if not GF then return "Gold farms aren't loaded.", 0 end
-    local n = A().searchNames(GF.searchList((GF.rows(farmOpts())), 15))
+    local n = A().searchNames(GF.searchList((GF.rows(farmOpts())), 20, view.farmSel))
     return "Checking " .. n .. (n == 1 and " item" or " items") .. " for the gold farms.", n
   end },
   shopping = { "Check prices", "Searches the listings of everything on this shopping list now: each row then shows exactly what buying it costs.", function()
