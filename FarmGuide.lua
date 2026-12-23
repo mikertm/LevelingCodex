@@ -220,10 +220,16 @@ local function farmList(U, W, K, C, y)
     local f, r = row.f, row.r
     local h = 54
     local dim = r.needs or not row.fits
-    U.rect(0, y, W, h, i % 2 == 0 and C.panel or C.wash)
-    U.rect(0, y + h - 1, W, 1, C.edgeSoft, "border")
-    if guiding == f.key then U.rect(0, y, 3, h, C.gold, "border", 1) end
-    K.glyph(U, farmIcon(f, r), 10, y + 9, 26)
+    if ns.art.kit() then
+      U.slice(0, y, W, h, "slot", nil, "border", -2)
+      if guiding == f.key then U.rect(3, y + 3, 3, h - 6, C.gold, "border", 1) end
+      K.seal(U, farmIcon(f, r), 11, y + 13, 28)
+    else
+      U.rect(0, y, W, h, i % 2 == 0 and C.panel or C.wash)
+      U.rect(0, y + h - 1, W, 1, C.edgeSoft, "border")
+      if guiding == f.key then U.rect(0, y, 3, h, C.gold, "border", 1) end
+      K.glyph(U, farmIcon(f, r), 10, y + 9, 26)
+    end
     oneLine(U.T(i .. ". " .. f.name, 46, y + 6, W - 250, "body", dim and C.dim or C.light))
     local fit = GF.fitText(f)
     oneLine(U.T(GF.zoneText(f) .. "  -  levels " .. f.lo .. "-" .. f.hi .. "  -  " .. (r.needs or fit), 46, y + 22, W - 250, "small", C.dim))
@@ -233,9 +239,9 @@ local function farmList(U, W, K, C, y)
     U.T(r.perHour > 0 and ns.money(r.perHour) or "-", W - 196, y + 8, 170, "body", r.perHour > 0 and C.gold or C.dim, "RIGHT")
     U.T(guiding == f.key and "guiding you there" or "an hour", W - 196, y + 24, 170, "small", guiding == f.key and C.accent or C.dim, "RIGHT")
     if top and top > 0 and r.perHour > 0 then K.bar(U, W - 120, y + 40, 94, r.perHour, top, C.gold) end
-    U.T(">", W - 18, y + 18, 12, "body", C.gold, "CENTER")
+    U.chev(W - 18, y + 18, 12, C.gold)
     U.hit(0, y, W, h, f.name, f.where .. ".", function() view.key = f.key; U.refreshTop(); U.scrollTo(0) end, "Farm guide " .. f.name)
-    y = y + h + 2
+    y = y + h + (ns.art.kit() and 5 or 2)
   end
   if pages > 1 then
     y = y + 6

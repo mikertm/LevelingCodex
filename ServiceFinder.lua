@@ -146,8 +146,10 @@ function SF.collect(kind)
       for i = 1, #spots - 1, 2 do out[#out + 1] = { name = "Mailbox", map = map, x = spots[i], y = spots[i + 1] } end
     end
   elseif kind.flight then
-    for _, n in pairs(ns.questFlightNodes or {}) do
-      if type(n) == "table" and type(n[1]) == "string" and ours(n[2] or "AH") and type(n[6]) == "table" and #n[6] > 0 then
+    for id, n in pairs(ns.questFlightNodes or {}) do
+      -- (Nighthaven's own fliers only take druids)
+      local flies = token == "DRUID" or not (Q.DRUID_FLIERS and Q.DRUID_FLIERS[id])
+      if flies and type(n) == "table" and type(n[1]) == "string" and ours(n[2] or "AH") and type(n[6]) == "table" and #n[6] > 0 then
         local place = Q.plain((n[1]:match("^[^,]+")))
         out[#out + 1] = { name = place .. " flight master", map = n[3], x = n[4], y = n[5] }
       end

@@ -2,6 +2,20 @@
 
 ## v0.38.31
 
+- Navigation and flight paths were checked with thousands of simulated trips for both factions, and these were fixed:
+    - A flight path you just learned is used right away from flight masters you already visited, without opening their map again.
+    - Trips across the sea take the quickest ship or zeppelin and fly you to its dock when that's faster. If the dock is a zone away, the arrow follows the road there.
+    - The arrow offers a zeppelin along your own continent (Grom'gol to the Undercity) when it beats riding and flying.
+    - On the pier or the zeppelin tower the arrow keeps naming what you're waiting for.
+    - Auto-fly recognises the flight to a ship's dock when you talk to the flight master, and flies toward a side trip (a trainer, a farm) while the arrow leads to one.
+    - A flight path you haven't learned yet no longer counts as done when you walk into town. The step waits until you've talked to its flight master.
+    - Nearest flight master always points at the flight master, even when a Hearthstone or a ship would be quicker for your step.
+    - The druids' own flight masters in Nighthaven are only offered to druids.
+    - Tarren Mill and the hills above Southshore no longer send you back south to the crossroads on the way to Alterac.
+    - After you pass a gate or a pass, the arrow no longer tells you to turn round for a flight.
+    - Alliance gets the roads back out of Un'Goro, Silithus, Winterspring, Moonglade, the Blasted Lands, Tanaris, Alterac and the Eastern Plaguelands.
+    - The road from Tanaris to Un'Goro has the right directions.
+- **Restart the game after this update.** New art only loads when the game starts, not with /reload.
 - **Talent builds for the latest class changes.** Every talent path, talent tree and tooltip was checked against the game's newest update.
 - **Druid Balance has a new path.** The tree was rebuilt: Starlight Wrath comes first, Vengeance starts at 26 and Moonkin Form is still at 40. Restoration follows the same change.
 - **Key talents sooner.** Feral Cat gets Leader of the Pack at 30, Rend and Tear from 35 and Shifting Power at 40. Subtlety gets Ghostly Strike at 25, Hemorrhage at 30 and Death Mark at 40. Elemental takes Call of Thunder at 30.
@@ -43,6 +57,14 @@
 - **Trinkets.** Use effects with a clear average are now part of the score, and a trinket you wear for its effect is never swapped out just because another one has stats.
 - **Hit past the cap** no longer makes an item look better.
 - **Item data.** Attack power that only works against beasts, undead or other kinds of enemies no longer counts all the time, and the newest game build's items are in the Loot tab.
+- **Another round of polish on every page.** Arrows are drawn in brass instead of typed, search boxes say what they look for, long pages fade out at their edges instead of being cut, and the Codex's own tips open on a leather card.
+- **Talents.** Each tree has its own engraving at its head, and the lines between talents are inlaid.
+- **Trainer and Macros.** Visits you have passed show each spell's icon and name at a glance, and the four macro buttons share one row.
+- **Loot, Max Level Prep and Gold.** Loot opens like the rest of the journal, and the main action on a card is a real button.
+- **Quests.** The step and what's coming up line up side by side, the services on Find the nearest have their own marks, and long route names are no longer cut short.
+- **Pop-up cards have room to breathe.** The mail, vendor, trainer, upgrade and route cards keep their text clear of the border.
+- **Auction house tabs.** Figures no longer crowd each other on Crafting, Farms, Shopping and Net worth, empty boards have a scene, and the price ticker slides out from under a shadow.
+- **Journey.** Companions' details stay on one line with the rest on hover, and your spot on the map is always labelled where it can be read.
 
 ## v0.38.30
 

@@ -827,6 +827,25 @@ def gem(t):
     return L.image(), 0, 0
 
 
+def chev(t):
+    """The arrow that says "this opens": a plain chevron, white, tinted in the game."""
+    L = Layer(12, 12)
+    x, y = L.x, L.y
+    d = np.minimum(seg(x, y, 4.1, 2.4, 7.9, 6, 1.0), seg(x, y, 7.9, 6, 4.1, 9.6, 1.0))
+    L.put((1, 1, 1), cover(d))
+    return L.image(), 0, 0
+
+
+def lens(t):
+    """The magnifier in an empty search box, white, tinted in the game."""
+    L = Layer(16, 16)
+    x, y = L.x, L.y
+    L.put((1, 1, 1), cover(np.abs(circle(x, y, 6.6, 6.6, 4.3)) - 0.75))
+    L.put((1, 1, 1), 0.16 * cover(circle(x, y, 6.6, 6.6, 3.8)))
+    L.put((1, 1, 1), cover(seg(x, y, 10.0, 10.0, 13.6, 13.6, 1.15)))
+    return L.image(), 0, 0
+
+
 def disc(t):
     """A brass stud: the count beside a rail entry, a page's button."""
     s = 32
@@ -942,6 +961,7 @@ PIECES = [
     ("tickOff", checkbox(False, True)), ("tickOn", checkbox(True, True)),
     ("thumb", thumb), ("groove", groove), ("glow", glow), ("halo", halo),
     ("plate", plate(False)), ("plateOn", plate(True)), ("deck", deck), ("cell", cell),
+    ("chev", chev), ("lens", lens),
 ]
 
 

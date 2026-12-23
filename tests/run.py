@@ -35,13 +35,13 @@ MAIN = ["makeTalentWindow:name", "talentBeforeLogin", "login", "talentBeforeLogi
         "bannerMouse", "bannerTest", "browse", "everyButton", "settings", "minimap", "compartment", "slash", "macros",
         "macroAutoUpdate", "combatLevelUp", "ownMacroSameName", "talentByName", "talentGuideOff", "talentFinderCost",
         "talentPooledButtons", "talentCloseDirect", "talentPoints", "talentShape", "copyMacro", "scrollMemory",
-        "gamepadClose", "binding", "debugReport", "artUsed", "pagePolish", "pageSpare", "talentTree", "talentTreeLayout", "talentPathPick", "pathMacros", "oldMacroBodies", "smartMacros", "macroBars", "macroBarsPath", "smartMacrosForever", "macroMockups",
+        "gamepadClose", "binding", "debugReport", "artUsed", "pagePolish", "sharedPieces", "pageSpare", "talentTree", "talentTreeLayout", "talentPathPick", "pathMacros", "oldMacroBodies", "smartMacros", "macroBars", "macroBarsPath", "smartMacrosForever", "macroMockups",
         "tabGlow", "keycapsLight", "bannerBuiltIn", "talentHintOnScreen", "talentTraceThemed", "controllerSides", "bannerFindsDisplay", "noFalseLostNote"]
 ICON = ["makeTalentWindow:icon:ClassTalentFrame", "login", "talentByIcon", "talentFinderCost", "talentCloseDirect",
         "talentPoints", "talentShape", "lateTalentUI"]
 # The client has every API but none of the Blizzard art files: everything falls back.
 NOART = ["skills:BS;97;150,MI;140;225:professions", "makeTalentWindow:name", "login", "profTab", "levelups", "browse", "everyButton", "settings", "talentByName",
-         "talentPoints", "talentShape", "copyMacro", "debugReport", "artUsed", "pagePolish", "pageSpare", "talentTree", "macroMockups"]
+         "talentPoints", "talentShape", "copyMacro", "debugReport", "artUsed", "pagePolish", "sharedPieces", "pageSpare", "talentTree", "macroMockups"]
 PERSISTED = ["persist", "login", "browse", "settings", "bannerTest", "minimap", "talentPathSaved", "euiDebug"]
 # external UI installed ("eui" makes it before the addon loads; "eui:off" = its skin turned off for the
 # Codex, "eui:manual" = its callback runs only at the euiDispatch step).
@@ -1332,7 +1332,7 @@ def main():
                              "questCarriedTurninNotTaken", "questCarriedTurninCarried",
                              "questStepTypes", "questTrainStep", "questTrainVisit", "questTrainPassed", "questPrereqPassed", "questLevelTooLow", "questBuyItems", "questBuyUsedUp", "questBuyNotSkipped", "questUiHidden", "questFreshProgress", "arrowMove", "arrowArrival", "arrowColor", "minimapPins", "questArrowInstance", "minimapRoute", "minimapPath", "guideRowsLong", "guideRowsFade", "worldMapPins", "worldMapLine", "guideRewards", "questDuskwoodFlanks", "stepProgress", "stepPolish", "questTabViews", "questWaypoints", "questWindowExtras",
                              "questArrowTimes", "questTracker", "questSetup", "questPreviewAhead", "questDanger", "questParty", "questPartySync", "questPartyGoal", "questPartyChat", "questPartyChatSteps", "questPartyHeartbeat", "questPartyTab", "questPartyShare", "questPartyCatchUp", "questPartyTogether", "questPartySurnames", "questPartyHelp",
-                             "questFlightPlan", "questFlightToBoat", "questTravelHearth", "serviceFinder", "questFlightLearn", "questFlightGap", "questFlightListedWrong", "questFlightClientList", "questFlightOldSave", "questFlightDistant", "questFlightAcross", "questFlightZone", "questBoatNotNeeded", "questTeleportArrival", "questFlightHub", "questFlightBack", "questFlightMorbent", "questNearOtherMap", "questKodoRoundupAccept", "questFavorForKrazek", "questWinterSquid", "repGuides", "repKillBurst", "questTurninBurst", "questKillNoRecalc", "questTurninOnce", "questSlicedPlan", "holidayGuides", "questStayInDesolace", "questTalrendisResume", "questOutleveledZonePass", "questFinishedChapter", "questStayInDesolaceLogin", "questLoginSameChapter", "questRouteMenu", "questPlaceRestore", "questPlaceShifted", "questPlaceResync", "questArrowInsideZone", "questRoadPassed",
+                             "questFlightPlan", "questFlightToBoat", "questTravelHearth", "serviceFinder", "questFlightLearn", "questFlightGap", "questFlightListedWrong", "questFlightClientList", "questFlightOldSave", "questFlightDistant", "questFlightAcross", "questFlightZone", "navFlightLearnedLater", "navDruidFliers", "navNearestFlightMaster", "navFlyStepWaits", "navBoats", "navZeppelin", "navRoads", "questBoatNotNeeded", "questTeleportArrival", "questFlightHub", "questFlightBack", "questFlightMorbent", "questNearOtherMap", "questKodoRoundupAccept", "questFavorForKrazek", "questWinterSquid", "repGuides", "repKillBurst", "questTurninBurst", "questKillNoRecalc", "questTurninOnce", "questSlicedPlan", "holidayGuides", "questStayInDesolace", "questTalrendisResume", "questOutleveledZonePass", "questFinishedChapter", "questStayInDesolaceLogin", "questLoginSameChapter", "questRouteMenu", "questPlaceRestore", "questPlaceShifted", "questPlaceResync", "questArrowInsideZone", "questRoadPassed",
                              "questDarkshireStranglethornHandoff", "questDarkshirePantherSuggestion", "questDarkshireSouthshorePreview", "questDungeonChoice",
                              "questBossSteps", "dungeonFocusShare", "dungeonBossRoles", "questStockadeBossGuide", "questDungeonEncounterGuides",
                              "questEntrancePath", "questPathIndoors", "questEliteAsk", "questEliteInLog", "questEliteModes",
@@ -1346,7 +1346,7 @@ def main():
             runs.append(("WARRIOR/full/perf", "WARRIOR", False, ["perfRecorder", "edgeScanSliced", "questBagWalk"]))
             runs.append(("WARRIOR/minimal/perf", "WARRIOR", True, ["perfRecorder"]))
             for cls, scenario in (("HUNTER", "questHunterGuides"), ("SHAMAN", "questShamanGuides"),
-                                  ("HUNTER", "questHordeHunter"), ("SHAMAN", "questHordeShaman"), ("MAGE", "questWarriorFangsOtherClass"), ("DRUID", "questClassAlongDruid"), ("DRUID", "questClassAlongDruidNotTaken"), ("SHAMAN", "questClassAlongShaman"), ("SHAMAN", "questClassAlongShamanNotTaken")):
+                                  ("HUNTER", "questHordeHunter"), ("SHAMAN", "questHordeShaman"), ("MAGE", "questWarriorFangsOtherClass"), ("DRUID", "navDruidFliers"), ("DRUID", "questClassAlongDruid"), ("DRUID", "questClassAlongDruidNotTaken"), ("SHAMAN", "questClassAlongShaman"), ("SHAMAN", "questClassAlongShamanNotTaken")):
                 runs.append((cls + "/full/quests-" + scenario, cls, False, [scenario]))
         for cls in CLASSES + [UNSUPPORTED]:
             runs.append(("%s/%s/main" % (cls, variant), cls, minimal, MAIN))

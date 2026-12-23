@@ -262,9 +262,13 @@ local function bookHeader(U, w, back, onBack, icon, title, meta, summary)
   return h + 8
 end
 
-local function coverLink(U, x, y, w, label, onClick)
+local function coverLink(U, x, y, w, label, onClick, main)
+  if main and ns.art.kit() then
+    U.btn(label, x, y, w, onClick).codexLabel = label
+    return y + 30
+  end
   local h = U.T(label, x + 7, y + 4, w - 28, "label", C.gold) + 8
-  U.T(">", x + w - 19, y + 3, 12, "body", C.gold, "CENTER")
+  U.chev(x + w - 19, y + 3, 12, C.gold)
   if ns.art.kit() then U.slice(x, y, w, h, "slot", nil, nil, -5) else Book.frame(U, x, y, w, h, C.edgeSoft) end
   U.hit(x, y, w, h, label, nil, onClick, label)
   return y + h + 5
@@ -279,7 +283,7 @@ local function cover(U, w, level, entry, recent, roomy)
   local introY = 16 + titleH + 3
   local introH = U.T("Level " .. level, 21, introY, introW, "small", C.dim)
   local links = coverLink(U, 20, introY + introH + 8, introW, "Plan my next dungeon",
-    function() openTask(U, "dungeon-plan") end)
+    function() openTask(U, "dungeon-plan") end, true)
   if recent then
     links = coverLink(U, 20, links, introW, "Resume " .. recent.title,
       function() openTask(U, recent.id) end)
@@ -295,13 +299,19 @@ local function cover(U, w, level, entry, recent, roomy)
   y = y + U.T(caption, textX, y, textW, "small", C.dim) + 5
   meter(U, textX, y, textW, entry.done, #task.steps, C.gold, 3)
   y = y + 10
-  y = y + U.T(actionLabel(entry) .. "  >", textX, y, textW, "label", C.gold, "RIGHT")
+  local own, pressed = ns.art.kit(), actionLabel(entry) .. ": " .. task.title
+  if own then
+    local bw = math.min(170, textW)
+    U.btn(actionLabel(entry), textX + textW - bw, y + 2, bw, function() openTask(U, task.id) end, true).codexLabel = pressed
+    y = y + 24
+  else
+    y = y + U.T(actionLabel(entry) .. "  >", textX, y, textW, "label", C.gold, "RIGHT")
+  end
   local h = math.max(112, links + 10, y + 14)
   local tool = coverFrame(U, w, h)
   U.rect(split, 16, 1, h - 32, tool, "border")
   seal(U, ICONS.onyxia, split + 15, math.floor((h - 56) / 2), 56, C.gold)
-  U.hit(split + 8, 8, w - split - 16, h - 16, task.title, task.summary, function() openTask(U, task.id) end,
-    actionLabel(entry) .. ": " .. task.title)
+  U.hit(split + 8, 8, w - split - 16, own and y - 32 or h - 16, task.title, task.summary, function() openTask(U, task.id) end, pressed)
   return h + 8
 end
 
@@ -315,7 +325,7 @@ local function linkRow(U, P, x, y, w, icon, title, caption, tip, onClick, label,
   end
   local h = math.max(38, bottom - y + 6)
   if highlighted then U.rect(x, y + 2, w, h - 3, P.wash, nil, -2) end
-  U.T(">", x + w - 16, y + math.floor((h - 12) / 2), 12, "body", P.gold, "CENTER")
+  U.chev(x + w - 16, y + math.floor((h - 12) / 2), 12, P.gold)
   U.rect(x + 2, y + h, w - 4, 1, P.edgeSoft, "border")
   U.hit(x, y, w, h, title, tip, onClick, label)
   return y + h + 1
@@ -347,7 +357,7 @@ local function entryLine(U, P, x, y, w, entry, level, rowHeight)
     y = y + 8
     U.rect(x, top, w, y - top, P.wash, nil, -2)
     Book.frame(U, x, top, w, y - top, selected and tone or P.edgeSoft)
-    U.T(">", x + w - 25, top + math.floor((y - top - 14) / 2), 16, "body", P.gold, "CENTER")
+    U.chev(x + w - 25, top + math.floor((y - top - 14) / 2), 16, P.gold)
     U.hit(x, top, w, y - top, task.title, task.summary, click, label)
     return y + 9
   end

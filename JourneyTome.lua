@@ -765,12 +765,14 @@ function To.page(V, y, key, byLevel, chapters)
     local scene, e = To.sceneOf(newest)
     ry = ry + To.picture(R, scene, e, key, ry)
     ry = D.highlightCards(R, o.events, ry, "THE MOMENTS THAT MADE PART " .. D.roman(p - 1), 5)
-    local cells = { { say(o.quests), "quests" }, { ns.thousands(o.kills), "foes" }, { say(o.deaths), "falls" }, { say(#o.lands), "lands" } }
+    local function cell(n, one, many) return { ns.thousands(n), n == 1 and one or many } end
+    local cells = { cell(o.quests, "quest", "quests"), cell(o.kills, "foe", "foes"), cell(o.deaths, "fall", "falls"),
+      cell(#o.lands, "land", "lands") }
     local cw = math.floor((R.W - 18) / 4)
     for i, c in ipairs(cells) do
       local cx = (i - 1) * (cw + 6)
       R.U.box(cx, ry, cw, 44, R.C.panel)
-      R.U.T(capital(c[1]), cx, ry + 7, cw, "head", R.C.ink, "CENTER")
+      R.U.T(c[1], cx, ry + 7, cw, "head", R.C.ink, "CENTER")
       R.U.T(c[2], cx, ry + 27, cw, "small", R.C.inkSoft, "CENTER")
     end
     ry = ry + 56

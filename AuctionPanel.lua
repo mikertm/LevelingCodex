@@ -435,6 +435,24 @@ function P.cell(x, y, w, h)
   return P.slice("cell", x, y, w, h, nil, "BORDER", -2) or P.cell(x, y, w, h)
 end
 
+-- An engraving low on an empty board (or in the room under a short list), so it doesn't read as a page
+-- that failed to load. Nothing without the art or the room.
+function P.scene(name, x, y, w, h)
+  local wide = math.min(300, w - 40)
+  if not ns.art.kit() or h < wide / 2 + 16 or wide < 120 then return end
+  local at = ns.art.PLATES[name]
+  local file = at and ns.art.FILES[at[1]]
+  if not file or not ns.art.hasFile(file) then return end
+  local t = take("scene", function() return body:CreateTexture(nil, "ARTWORK", nil, -1) end)
+  t:SetTexture(file)
+  t:SetTexCoord(at[2] / 2, (at[2] + 1) / 2, at[3] / at[4], (at[3] + 1) / at[4])
+  local g = ns.C.gold
+  t:SetVertexColor(g[1], g[2], g[3], 0.22)
+  t:SetPoint("TOPLEFT", body, "TOPLEFT", x + (w - wide) / 2, -(y + (h - wide / 2) / 2))
+  t:SetSize(wide, wide / 2)
+  return t
+end
+
 -- A card: a filled box with a 1 px edge and a heading.
 local function card(x, y, w, h, title, right)
   rect(x, y, w, h, ns.C.panel)
@@ -1058,6 +1076,18 @@ local function makePanel()
   ticker.strip:SetPoint("TOPLEFT", ticker, "TOPLEFT", 90, -1)
   ticker.strip:SetPoint("BOTTOMRIGHT", ticker, "BOTTOMRIGHT", -2, 1)
   if has(ticker.strip, "SetClipsChildren") and pcall(ticker.strip.SetClipsChildren, ticker.strip, true) then ticker.clips = true end
+  -- the items slide out from under a shadow at each end instead of being cut
+  if ns.art.kit() then
+    local over = CreateFrame("Frame", nil, ticker)
+    over:SetAllPoints(ticker.strip)
+    over:SetFrameLevel((ticker.strip:GetFrameLevel() or 1) + 4)
+    if over.EnableMouse then over:EnableMouse(false) end
+    for i, side in ipairs({ "LEFT", "RIGHT" }) do
+      local t = over:CreateTexture(nil, "OVERLAY")
+      t:SetPoint("TOP" .. side); t:SetPoint("BOTTOM" .. side); t:SetWidth(26)
+      ns.fade(t, "HORIZONTAL", 0.01, 0.02, 0.03, i == 1 and 0.95 or 0, i == 1 and 0 or 0.95)
+    end
+  end
   ticker.empty = ticker.strip:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   ticker.empty:SetPoint("LEFT", ticker.strip, "LEFT", 6, 0)
   ticker.empty:SetWordWrap(false)
@@ -1503,6 +1533,7 @@ local function moverCard(key, title, sub, rows, x, y, w, h, opts)
   card(x, y, w, h, title, sub)
   if #rows == 0 then
     text(opts and opts.empty or "Nothing yet.", x + 14, y + 34, w - 28, "small", ns.C.dim, nil, true)
+    P.scene("market", x, y + 62, w, h - 66)
     return
   end
   list(key, rows, x + 6, y + 30, w - 12, 22, h - 36, function(r, rx2, ry, rw) moverRow(r, rx2, ry, rw, opts) end)
@@ -1590,6 +1621,7 @@ local function tradesView(W, y, bottom)
   card(x, y, hw, h, "HOLDINGS", "auto-tracks at vendors")
   if #rec.holdings == 0 then
     text("Nothing the Codex bought is waiting to sell.", x + 14, y + 34, hw - 28, "small", ns.C.dim, nil, true)
+    P.scene("treasure", x, y + 56, hw, h - 60)
   else
     list("holdings", rec.holdings, x + 6, y + 30, hw - 12, 32, h - 36, function(hd, ix, iy, iw)
       framedIcon(hd.id, itemIcon(hd.id), ix + 4, iy + 5, 20)
@@ -1648,7 +1680,7 @@ local function worthView(W, y, bottom)
   local d1, d1p, d1c = change(1)
   local d7, d7p, d7c = change(7)
   local d30, d30p, d30c = change(30)
-  statStrip(16, y, W - 32, 40, {
+  statStrip(16, y, W - 32, 46, {
     { "NET WORTH", shortMoney(all), #chars .. (#chars == 1 and " character" or " characters"), ns.C.gold,
       "Gold, plus what your bags, bank, auctions and mail would fetch, for every character on this realm (each as it was last seen)." },
     { "THIS CHARACTER", shortMoney(NW.total(mineRec)), Q.plain(me), MINT, "What " .. Q.plain(me) .. " is worth now." },
@@ -1656,7 +1688,7 @@ local function worthView(W, y, bottom)
     { "7 DAYS", d7, d7p, d7c, "Against the figure a week ago." },
     { "30 DAYS", d30, d30p, d30c, "Against the figure 30 days ago." },
   })
-  y = y + 48
+  y = y + 54
   local lw = math.floor((W - 48) * 0.56)
   local rw = W - 48 - lw
   local rx = 16 + lw + 16
@@ -2284,6 +2316,7 @@ function pages.deals(W, top, H)
       and ("No deals worth at least " .. ns.money(curMin) .. " right now. Lower Min profit, Scan all, or start Snipe deals on Newest.")
       or "No deals in your prices yet. Scan all finds under-vendor and flip deals, or start Snipe deals on Newest."
     text(msg, x + 16, listY + (tall and 86 or 22), w - 32, "body", ns.C.dim, "CENTER", true)
+    P.scene("market", x, listY + deckH + 8, w, listH - deckH - 12)
   else
     local fit = math.max(1, math.floor((listH - 26) / rowH))
     local first = math.max(0, math.min(offsets.deals or 0, math.max(0, #rows - fit)))
@@ -2708,6 +2741,10 @@ function pages.selling(W, top, H)
         { label = "Cancel " .. row.name, lit = armed, tip = "Cancel", tipText = "Two clicks. The deposit is lost; the item comes back by mail." })
     end
   end)
+  do -- the room under a short list
+    local used = oy + math.max(1, #mine.list) * 40
+    P.scene("gavel", rx, used, rw, top + H - 26 - used)
+  end
   text("A cancelled auction loses its deposit.", rx + 12, top + H - 22, rw - 24, "dim", ns.C.dim)
 end
 
@@ -2957,7 +2994,7 @@ function pages.shopping(W, top, H)
       mode == "budget" and ("How far " .. ns.money(Sp.budget()) .. " gets " .. prof.name .. " at today's cheapest prices, after what you hold. Items without a price, and vendor items, aren't counted.")
       or ("The list buys what " .. prof.name .. " needs from " .. prof.skill .. " to " .. reach .. ".") }
   end
-  statStrip(x, y, lw, 44, {
+  statStrip(x, y, lw, 46, {
     firstTile,
     { "COST NOW", shortMoney(t.cost), t.unpriced > 0 and (t.unpriced .. " not priced") or "cheapest now",
       t.unpriced > 0 and ORANGE or MINT, "The cheapest listing of each item times what you need. Buying a lot climbs past the cheapest: Check prices (top right) shows the exact totals." },
@@ -2966,7 +3003,7 @@ function pages.shopping(W, top, H)
     { "GOLD AFTER", shortMoney(math.max(0, gold - t.cost)), gold < t.cost and ("short " .. shortMoney(t.cost - gold)) or "can afford",
       gold < t.cost and RED or GREEN, "Your gold (" .. ns.money(gold) .. ") less the cost now (" .. ns.money(t.cost) .. ")." },
   })
-  y = y + 48
+  y = y + 52
   local nextRow, nextLabel = Sp.nextRow(rows)
   proBtn(nextRow and ("Buy next:  " .. nextLabel .. " " .. Q.plain(nextRow.name)) or "Nothing to buy", x, y, lw, 24,
     nextRow and "emerald" or "ghost", function() if nextRow then Sp.click(nextRow) end end,
@@ -3515,6 +3552,7 @@ local function craftDetail(r, x, y, w, h)
   card(x, y, w, h, "THE RECIPE", r and CF_profName(r.prof) or nil)
   if not r then
     text("Pick a recipe on the left to see what it costs and what it makes.", x + 14, y + 38, w - 28, "small", ns.C.dim, nil, true)
+    P.scene("greatforge", x, y + 60, w, h - 64)
     return
   end
   local f, rec = r.f, r.rec
@@ -3597,7 +3635,7 @@ function pages.crafting(W, top, H)
   local rows, info = CF.rows(opts)
   local best, bestDay = info.best, info.bestDay
   local knownN = CF.knownCount()
-  statStrip(16, y, W - 32, 40, {
+  statStrip(16, y, W - 32, 46, {
     { "RECIPES", tostring(info.recipes), info.unpriced > 0 and (info.unpriced .. " without prices") or "all priced", ns.C.gold,
       "Recipes that make an item, for this choice. Those without prices need a scan (or Check prices above)." },
     { "PROFITABLE", tostring(info.profitable), info.priced > 0 and ("of " .. info.priced .. " priced") or nil, info.profitable > 0 and GREEN or ns.C.dim,
@@ -3609,7 +3647,7 @@ function pages.crafting(W, top, H)
     { "KNOWN", tostring(knownN), knownN == 0 and "open your crafting window" or "recipes seen", knownN > 0 and CYAN or ORANGE,
       "Recipes your crafting window has shown this character. Open each profession's window once to fill it." },
   })
-  y = y + 48
+  y = y + 54
   local lw = math.floor((W - 48) * 0.58)
   local rw = W - 48 - lw
   local rx = 16 + lw + 16
@@ -3630,6 +3668,7 @@ function pages.crafting(W, top, H)
       why = "No prices for these recipes yet: Scan all, or click Check prices at the top."
     end
     text(why, 30, y + 40, lw - 28, "small", ns.C.dim, nil, true)
+    P.scene("forge", 16, y + 62, lw, bottom - y - 66)
   else
     list("crafts", rows, 22, y + 32, lw - 12, 30, bottom - y - 38, function(r, ix, iy, iw)
       local on = sel and r.name == sel.name
@@ -3907,7 +3946,7 @@ function pages.farms(W, top, H)
   local rk, rrec = GF.bestRecord()
   local rf = rk and GF.find(rk)
   local bAge = b and GF.priceAge(b.r)
-  statStrip(16, y, W - 32, 40, {
+  statStrip(16, y, W - 32, 46, {
     first,
     { "BEST FARM", b and shortMoney(b.r.perHour) .. "/h" or "--", b and Q.plain(b.f.name) or nil, b and GREEN or ns.C.dim,
       "The most gold an hour you can farm now, by your scans' prices.", b and function() view.farmSel = b.key end },
@@ -3922,7 +3961,7 @@ function pages.farms(W, top, H)
       (info.unpriced > 0 or not bAge or bAge >= 86400) and ORANGE or MINT,
       "How fresh the prices behind the estimates are. Farms with unpriced drops leave those out of their gold an hour: Check prices (top right) searches them." },
   })
-  y = y + 48
+  y = y + 54
   local lw = math.floor((W - 48) * 0.52)
   local rw = W - 48 - lw
   local rx = 16 + lw + 16
