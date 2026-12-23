@@ -87,3 +87,15 @@ Asked for: more unique graphics in the storybook, more flavor text, events and v
 - Story: a picture with a caption for each chapter's weightiest moment (never the one its neighbour shows), a border for the land, illuminated capitals, a prologue by race and class, an interlude before every later part, a contents page in parts with thumbnails. Page numbers moved: the prologue is pages 4 and 5.
 - New page: Bestiary. New moments: reading, crossing, homecoming, stand, giant, unbroken, ghostwalk, vigil, stride, beast. All from events the client sends; the kind of a foe comes from your target, else its name (English).
 - Limits: only foes that give experience count (the client's kill line is the source), so grey foes don't. Not checked in game: ITEM_TEXT_READY and the creature type calls on Forever, and the art at small UI scales.
+
+## Fifth round (2026-12-23): the Story pages
+
+Read every chapter as drawn: the same few pictures came round, every page had one layout, and the prose was the only story on it.
+
+- `tools/uisagas.py` paints four sheets, 32 woodcuts: `foes` (eight shapes), `sagas` (second versions of the commonest scenes), `wonders` and `marvels` (sixteen sights).
+- JourneyFables.lua: a short tale of the chapter's biggest moment and what people were overheard saying. Three page designs take turns; blank paper closes with the part's emblem.
+- JourneyWonders.lua: wonders, audiences, paybacks, strangers' blessings, meals, long falls, days away; three Trophies cards.
+- Found on the way: anything turned by the level alone repeats when the page design does (every 3 levels) in a pool of three.
+
+Cost: 16 MB of textures, each 4 MB sheet loaded when a page first shows one. Polling: `IsFalling` four times a second, buffs every 10 s out of combat.
+Not checked in game: `IsFalling`, the buff names and the subzone names on Forever.

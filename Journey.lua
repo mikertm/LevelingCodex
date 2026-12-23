@@ -502,7 +502,7 @@ function J.add(kind, text, detail, extra)
   if extra and extra.at then map, x, y = extra.at[1], extra.at[2], extra.at[3] end
   if extra and extra.q then e.q = extra.q end
   if extra and extra.l then e.l = extra.l end
-  for _, f in ipairs({ "who", "i", "iq", "fk", "pct", "n", "pvp", "c", "told", "prep", "raid", "prepDungeon" }) do
+  for _, f in ipairs({ "who", "i", "iq", "fk", "pct", "n", "pvp", "c", "told", "prep", "raid", "prepDungeon", "pl" }) do
     if extra and extra[f] ~= nil then e[f] = type(extra[f]) == "string" and Q.plain(extra[f]) or extra[f] end
   end
   if map and x and y and not inInstance() then

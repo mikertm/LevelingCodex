@@ -22922,6 +22922,162 @@ function S.journeyBestiary()
   check(questText(win(), "DEMONS") and not J.pageError, "an unmet kind stays shut")
 end
 
+-- Every chapter's tale and gossip, the pictures' second faces, the page designs (JourneyFables.lua).
+function S.journeyFables()
+  MOCK.mapInfo = STATS_MAPS
+  S.login()
+  local J = MOCK.ns.journey
+  local j = LevelingCodexCharDB.journey
+  local Fa, To = J.fables, J.tome
+  local function clean(s) return type(s) == "string" and s ~= "" and not s:find("[\128-\255]") and not s:find("%%") and not s:find("  ", 1, true) end
+  local ev = { boss = { k = "boss", who = "The Butcher" }, foe = { k = "rare", who = "Lupos" }, deathBy = { k = "death", who = "Stitches" }, death = { k = "death" },
+    close = { k = "close", who = "Hogger" }, dungeon = { k = "dungeon", who = "The Deadmines" }, friend = { k = "pal", who = "Annika" }, quest = { k = "quest", d = "Quest: The Night Watch" },
+    flight = { k = "flight" }, camp = { k = "camp" }, duel = { k = "duel", who = "Bo" }, craft = { k = "craft" }, water = { k = "fish" }, lode = { k = "mine" }, market = { k = "auction" },
+    home = { k = "home" }, wonder = { k = "wonder", who = "The Dark Portal", pl = "portal" }, road = { k = "zone" } }
+  for kind in pairs(Fa.TALES) do check(ev[kind], "the scenario tells a tale of kind " .. kind) end
+  for _, voice in ipairs(J.voice.STYLES) do
+    j.voice = voice
+    for kind, e in pairs(ev) do
+      e.m, e.s, e.l = 1429, "x", 5
+      local T = Fa.TALES[kind]
+      check(#T.a[voice] >= 2 and #T.b[voice] >= 2 and #T.c[voice] >= 2, kind .. " has its beats in " .. voice)
+      local seen, n = {}, 0
+      for l = 1, 60 do
+        local head, text, _, got = Fa.tale(l, { e })
+        check(got == kind, kind .. " is told as itself, got " .. tostring(got))
+        check(clean(head) and clean(text) and not text:find(" The Dark Portal", 1, true) and not head:find(" The ", 3, true), voice .. ", " .. kind .. ": " .. tostring(head) .. ": " .. tostring(text))
+        if not seen[text] then seen[text] = true; n = n + 1 end
+        if l > 1 then check(text ~= select(2, Fa.tale(l - 1, { e })), kind .. " isn't told the same way twice running at " .. l) end
+        for _, g in ipairs(Fa.gossip(l, { e }, 2)) do check(clean(g.text) and clean(g.by), kind .. " gossip: " .. tostring(g.text)) end
+      end
+      check(n >= 6, kind .. " has at least six tellings in " .. voice .. " (" .. n .. ")")
+    end
+  end
+  -- another kind of tale is told when the chapter before told this one and something else is nearly as good
+  local a, b = { ev.friend, ev.close }, nil
+  b = Fa.pick(8, a).kind
+  check(Fa.pick(8, a, b).kind ~= b, "neighbours tell different tales")
+  -- the pictures
+  check(To.drawn("boss", { k = "boss", who = "Edwin VanCleef" }) == "captain" and To.drawn("boss", { k = "boss", who = "Nobody Known" }) == "boss", "a foe is drawn in its shape")
+  check(To.drawn("boss", { k = "rare", who = "Skeletal Fiend" }) == "lich" and To.drawn("summit", ev.wonder) == "portal", "the dead and the wonders have their own")
+  check(To.drawn("descent", { k = "dungeon", who = "The Deadmines", l = 3 }) == To.drawn("descent", { k = "dungeon", who = "The Deadmines", l = 44 }), "a dungeon keeps its door")
+  for _, t in pairs(To.TURNS) do for _, scene in ipairs(t) do check(MOCK.ns.art.PLATES[scene] and To.CAPTIONS[scene], scene .. " is painted and captioned") end end
+  for _, scene in pairs(To.FOES) do check(MOCK.ns.art.PLATES[scene] and To.CAPTIONS[scene], scene .. " is painted and captioned") end
+  -- on the page: three designs in three chapters, a tale and the gossip in each
+  local t0 = j.events[1] and j.events[1].t or 1700000000
+  for l = 2, 8 do
+    table.insert(j.events, { t = t0 + l * 3600, k = "level", l = l, m = 1429, s = "Reached level " .. l })
+    table.insert(j.events, { t = t0 + l * 3600 + 60, k = "boss", l = l, m = 1429, s = "Moment of " .. l, who = "Hogger" })
+    for i = 1, l do table.insert(j.events, { t = t0 + l * 3600 + 60 + i, k = "quest", l = l, m = 1429, s = "Helped " .. i, d = "Quest: The Night Watch" }) end
+  end
+  MOCK.level = 8
+  slash("")
+  click(win(), "Journey")
+  click(win(), "Story")
+  for l = 8, 2, -1 do
+    J.openChapter(l)
+    MOCK.advance(0.5)
+    check(questText(win(), "A TALE OF THE ROAD") and questText(win(), "OVERHEARD"), "chapter " .. l .. " has a tale and the gossip")
+    check(not J.pageError, "chapter " .. l .. " draws: " .. tostring(J.pageError))
+  end
+end
+
+-- Sights, the great, old debts, a stranger's blessing, a meal, a fall, days away (JourneyWonders.lua).
+function S.journeyWonders()
+  MOCK.mapInfo = STATS_MAPS
+  S.login()
+  local J = MOCK.ns.journey
+  local Wo = J.wonders
+  local j = LevelingCodexCharDB.journey
+  local function clean(s) return type(s) == "string" and s ~= "" and not s:find("[\128-\255]") and not s:find("%%") and not s:find("  ", 1, true) end
+  local function count(kind)
+    local n = 0
+    for _, e in ipairs(j.events) do if e.k == kind then n = n + 1; check(clean(e.s), kind .. " reads well: " .. tostring(e.s)) end end
+    return n
+  end
+  MOCK.advance(6)
+  for _, w in ipairs(Wo.LIST) do check(MOCK.ns.art.PLATES[w[2]] and J.tome.CAPTIONS[w[2]] and clean(w[6]) and #w[6] <= 130, w[1] .. " is painted, captioned and told") end
+  local vars = { zone = "Westfall", who = "the ogre", Who = "The ogre", what = "the king", class = "priest", spell = "Thorns", n = "ten", N = "Ten", nth = "10th", days = "five", Days = "Five" }
+  for kind, lines in pairs(Wo.LINES) do for _, l in ipairs(lines) do check(clean(J.fill(l, vars)), kind .. ": " .. l) end end
+  -- a sight, once
+  MOCK.subZone = "Booty Bay"
+  Wo.lookRound()
+  Wo.lookRound()
+  check(count("wonder") == 1 and journeyHas("wonder").pl == "bay" and j.sights.bay, "a wonder is seen once")
+  if not MOCK.minimal then
+    MOCK.subZone = "Thandol Span"
+    MOCK.event("ZONE_CHANGED")
+    MOCK.advance(4)
+    check(count("wonder") == 2, "walking into a sight's place is enough")
+    -- the great, once each; a hostile namesake is no audience
+    MOCK.target = { name = "Thrall", hostile = true }
+    MOCK.event("PLAYER_TARGET_CHANGED")
+    check(count("audience") == 0, "no audience with an enemy")
+    MOCK.target = { name = "King Magni Bronzebeard" }
+    MOCK.event("PLAYER_TARGET_CHANGED")
+    MOCK.event("PLAYER_TARGET_CHANGED")
+    MOCK.target = nil
+    check(count("audience") == 1 and journeyHas("audience").who == "King Magni Bronzebeard", "one audience with the king")
+    -- a debt
+    local function kill(name) MOCK.event("CHAT_MSG_COMBAT_XP_GAIN", name .. " dies, you gain 40 experience.") end
+    kill("Hogger")
+    check(count("payback") == 0, "nothing owed to a foe that never beat you")
+    J.add("death", "Fell to Hogger", "Death 1", { who = "Hogger" })
+    MOCK.event("PLAYER_DEAD")
+    MOCK.advance(3)
+    kill("Hogger")
+    kill("Hogger")
+    check(count("payback") == 1 and journeyHas("payback").who == "Hogger", "a debt is repaid once")
+    -- strangers' blessings, two told a day; none from a class in your party
+    MOCK.buffs = { { name = "Thorns" } }
+    Wo.readBuffs()
+    MOCK.buffs = {}
+    Wo.readBuffs()
+    MOCK.buffs = { { name = "Arcane Intellect" }, { name = "Well Fed" } }
+    Wo.readBuffs()
+    Wo.readBuffs()
+    check(count("boon") == 2 and count("feast") == 1, "strangers' blessings and a first meal")
+    MOCK.buffs = {}
+    Wo.readBuffs()
+    MOCK.partyMembers = { { name = "Bo", class = "MAGE" } }
+    MOCK.party = true
+    MOCK.buffs = { { name = "Arcane Intellect" } }
+    Wo.readBuffs()
+    check(count("boon") == 2 and j.mercies.boons == 2, "a friend's blessing is no stranger's")
+    MOCK.party, MOCK.partyMembers = nil, nil
+    MOCK.buffs = { { name = "Arcane Intellect" }, { name = "Mark of the Wild" } }
+    Wo.readBuffs()
+    check(count("boon") == 2 and j.mercies.boons == 3, "a third the same day is counted, not told")
+    MOCK.buffs = nil
+    -- a long fall that hurt, and a short hop
+    MOCK.health, MOCK.healthMax = 100, 100
+    MOCK.falling = true
+    MOCK.advance(1)
+    MOCK.falling = false
+    MOCK.advance(2)
+    check(count("leap") == 0, "a hop is nothing")
+    MOCK.falling = true
+    MOCK.advance(3)
+    MOCK.falling, MOCK.health = false, 30
+    MOCK.advance(2)
+    check(count("leap") == 1 and j.mercies.fall >= 2.5, "a long fall you walked away from")
+    MOCK.health = 100
+  end
+  -- days away
+  j.mercies.seen = time() - 5 * 86400 - 10
+  Wo.takeUp()
+  Wo.takeUp()
+  check(count("resumed") == 1 and journeyHas("resumed").n == 5, "five days away are told once")
+  for _, voice in ipairs(J.voice.STYLES) do j.voice = voice; check(clean(J.voice.chapterProse(J.level(), j.events, nil, false)), "the prose is clean, " .. voice) end
+  slash("")
+  click(win(), "Journey")
+  click(win(), "Trophies")
+  check(questText(win(), "WONDERS OF THE WORLD") and questText(win(), "Booty Bay"), "the trophies keep the wonders")
+  if not MOCK.minimal then check(questText(win(), "IN THE PRESENCE OF THE GREAT") and questText(win(), "Old debts repaid"), "and the great, and the debts") end
+  check(not J.pageError and not Wo.errored, "nothing broke: " .. tostring(J.pageError))
+  slash("debug")
+end
+
 -- The Journey's summaries and the new moments (JourneyChronicle.lua, JourneyMoments.lua): Today's entry,
 -- the tale so far and the recap in every voice, chapter titles on the page and in the contents, letters,
 -- broken gear, a near drowning, talents, loot rolls, the journal's anniversaries, the Trophies card.

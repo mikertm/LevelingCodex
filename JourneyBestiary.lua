@@ -219,6 +219,11 @@ function Be.kindOf(name, kind, family)
   elseif t == "humanoid" and has(low, "ogre") then return "giant" end
   return t or nil
 end
+-- The kind of a foe by name alone: one you met this session, else one the words tell, else one filed before.
+function Be.shapeOf(name)
+  local s = seen[name]
+  return s and s.kind or Be.kindOf(name)
+end
 local function keep(name, kind, level)
   if not seen[name] then
     seenN = seenN + 1

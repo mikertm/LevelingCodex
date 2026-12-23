@@ -1643,7 +1643,20 @@ local function chapterSpread(V, y, l, events, before)
   LU.rect(0, ly, L.W, 3, { band[1], band[2], band[3], 0.85 }, "border", 3)
   -- the land itself heads the chapter
   ly = ly + 12
-  local vh = best and vignette(LU, LC, best, ly - 4, L.W, 300) or 0
+  -- three page designs take turns, so no two chapters in a row look alike: the land heads the page, the
+  -- chapter's woodcut heads it, or the tale of the road opens the right sheet and the map moves over here
+  local tome, fables = J.tome, filter == 1 and J.fables or nil
+  local scene, sceneE, other
+  if tome then scene, sceneE, other = tome.sceneOf(events, before) end
+  local design = (fables and LC.book) and (l + J.voice.hashOf("design")) % 3 or 0
+  if design > 0 and not scene then design = 0 end
+  if design == 2 then -- the picture on the right sheet belongs to the tale under it
+    local ts, te = fables.scene(l, events, before)
+    if ts and ts ~= scene then scene, sceneE, other = ts, te, { scene = scene, e = sceneE } end
+  end
+  local vh = 0
+  if design == 1 then vh = tome.picture(L, scene, sceneE, l, ly - 2)
+  elseif design == 0 and best then vh = vignette(LU, LC, best, ly - 4, L.W, 300) end
   if vh > 0 then ly = ly + vh + 2 end
   LU.T("CHAPTER " .. roman(l), 0, ly, L.W, "title", LC.gold, "CENTER")
   ly = ly + 30
@@ -1675,10 +1688,21 @@ local function chapterSpread(V, y, l, events, before)
   local prose = J.lore and J.lore.chapterProse and J.lore.chapterProse(l, events, rec, l == lvl)
   if prose and prose ~= "" then ly = ly + initialed(LU, LC, prose, 0, ly, L.W, "body", LC.ink) + 12 end
   -- the chapter's woodcut: the weightiest thing that happened, captioned by the narrator
-  if J.tome then
-    local scene, e = J.tome.sceneOf(events, before)
-    ly = ly + J.tome.picture(L, scene, e, l, ly)
+  if tome and design == 0 then ly = ly + tome.picture(L, scene, sceneE, l, ly) end
+  local plateMap = chapterMap(j, l, events)
+  local function plate(CV, py)
+    if not plateMap then return py end
+    local pw = CV.W - 20
+    local ph = math.floor(pw * 668 / 1002)
+    drawPlate(CV, plateMap, 10, py, pw, ph, 11, l, true)
+    CV.U.hit(10, py, pw, ph, mapLabel(j, plateMap) .. " at level " .. l, "Click to open it on the map.", function()
+      mapPick, highlight = plateMap, nil
+      openPage(P_MAP, CV.U)
+    end, "Plate level " .. l)
+    py = py + ph + 4
+    return py + CV.U.T(mapLabel(j, plateMap) .. ", as you walked it at level " .. l, 10, py, pw, "small", CV.C.inkSoft, "CENTER") + 14
   end
+  if design == 2 then ly = plate(L, ly) end
   if rec then
     local function cell(n, one, many)
       n = tonumber(n) or 0
@@ -1704,18 +1728,11 @@ local function chapterSpread(V, y, l, events, before)
   -- right: what happened
   local ry = y
   -- the plate heads the right page, so the two sheets run about as long
-  local plateMap = chapterMap(j, l, events)
-  if plateMap then
-    local pw = R.W - 20
-    local ph = math.floor(pw * 668 / 1002)
-    drawPlate(R, plateMap, 10, ry, pw, ph, 11, l, true)
-    R.U.hit(10, ry, pw, ph, mapLabel(j, plateMap) .. " at level " .. l, "Click to open it on the map.", function()
-      mapPick, highlight = plateMap, nil
-      openPage(P_MAP, R.U)
-    end, "Plate level " .. l)
-    ry = ry + ph + 4
-    ry = ry + R.U.T(mapLabel(j, plateMap) .. ", as you walked it at level " .. l, 10, ry, pw, "small", R.C.inkSoft, "CENTER") + 14
-  end
+  if design == 2 then
+    ry = ry + 8
+    ry = ry + tome.picture(R, scene, sceneE, l, ry)
+    ry = fables.taleCard(R, ry, l, events, before)
+  else ry = plate(R, ry) end
   local rows = foldMoments(j, list, tostring(l))
   local sub = #list == 0 and nil or (plural(#list, "moment") .. (filter ~= 1 and ("  -  " .. FILTERS[filter]:lower()) or ""))
   ry = ry + R.U.sectionTitle("WHAT HAPPENED", ry, sub)
@@ -1733,12 +1750,20 @@ local function chapterSpread(V, y, l, events, before)
     end
   end
   -- the shorter sheet takes the highlights, then a second picture if there is still a blank half page
-  if ry < ly then ry = highlightCards(R, list, ry + 6) else ly = highlightCards(L, list, ly + 6) end
-  local other = J.tome and select(3, J.tome.sceneOf(events, before))
+  local function shorter(fn)
+    if ry < ly then ry = fn(R, ry + 6) else ly = fn(L, ly + 6) end
+  end
+  if fables and design ~= 2 then shorter(function(CV, cy) return fables.taleCard(CV, cy, l, events, before) end) end
+  -- (a short chapter's moments are all on the page already)
+  if not fables or #list > 5 then shorter(function(CV, cy) return highlightCards(CV, list, cy) end) end
+  if fables then shorter(function(CV, cy) return fables.gossipCard(CV, cy, l, events, #list > 5 and 2 or 1) end) end
   if other then
     local room = math.floor(L.W / 2) + 40
     if ly - ry > room then ry = ry + J.tome.picture(R, other.scene, other.e, l + 0.25, ry + 6) + 6
     elseif ry - ly > room then ly = ly + J.tome.picture(L, other.scene, other.e, l + 0.25, ly + 6) + 6 end
+  end
+  if fables then
+    if ly - ry > 90 then ry = fables.tailpiece(R, ry, l, ly - ry) elseif ry - ly > 90 then ly = fables.tailpiece(L, ly, l, ry - ly) end
   end
   return ly, ry
 end

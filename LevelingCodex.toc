@@ -150,6 +150,8 @@ JourneyAlmanac.lua
 JourneyTome.lua
 JourneyTrials.lua
 JourneyBestiary.lua
+JourneyFables.lua
+JourneyWonders.lua
 JourneyAPI.lua
 Minimap.lua
 Tracking.lua

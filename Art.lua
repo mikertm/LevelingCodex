@@ -48,6 +48,10 @@ A.FILES = {
   scenes      = "Interface\\AddOns\\LevelingCodex\\media\\scenes.tga",
   tales       = "Interface\\AddOns\\LevelingCodex\\media\\tales.tga",
   deeds       = "Interface\\AddOns\\LevelingCodex\\media\\deeds.tga",
+  foes        = "Interface\\AddOns\\LevelingCodex\\media\\foes.tga",
+  sagas       = "Interface\\AddOns\\LevelingCodex\\media\\sagas.tga",
+  wonders     = "Interface\\AddOns\\LevelingCodex\\media\\wonders.tga",
+  marvels     = "Interface\\AddOns\\LevelingCodex\\media\\marvels.tga",
   beasts      = "Interface\\AddOns\\LevelingCodex\\media\\beasts.tga",
   crests      = "Interface\\AddOns\\LevelingCodex\\media\\crests.tga",
   letters     = "Interface\\AddOns\\LevelingCodex\\media\\letters.tga",
@@ -65,6 +69,15 @@ A.PLATES = {
   ride = { "tales", 0, 2, 4 }, forge = { "tales", 1, 2, 4 }, angler = { "tales", 0, 3, 4 }, duel = { "tales", 1, 3, 4 },
   market = { "deeds", 0, 0, 4 }, treasure = { "deeds", 1, 0, 4 }, summit = { "deeds", 0, 1, 4 }, battle = { "deeds", 1, 1, 4 },
   library = { "deeds", 0, 2, 4 }, ship = { "deeds", 1, 2, 4 }, lode = { "deeds", 0, 3, 4 }, hearthlight = { "deeds", 1, 3, 4 },
+  -- tools/uisagas.py: a foe of each shape, second pictures for the everyday scenes, the wonders of the world
+  wyrm = { "foes", 0, 0, 4 }, lich = { "foes", 1, 0, 4 }, packlord = { "foes", 0, 1, 4 }, weaver = { "foes", 1, 1, 4 },
+  colossus = { "foes", 0, 2, 4 }, captain = { "foes", 1, 2, 4 }, sorcerer = { "foes", 0, 3, 4 }, fiend = { "foes", 1, 3, 4 },
+  chasm = { "sagas", 0, 0, 4 }, doors = { "sagas", 1, 0, 4 }, healer = { "sagas", 0, 1, 4 }, marchers = { "sagas", 1, 1, 4 },
+  bridge = { "sagas", 0, 2, 4 }, maptable = { "sagas", 1, 2, 4 }, gavel = { "sagas", 0, 3, 4 }, eyrie = { "sagas", 1, 3, 4 },
+  portal = { "wonders", 0, 0, 4 }, span = { "wonders", 1, 0, 4 }, bay = { "wonders", 0, 1, 4 }, oldtower = { "wonders", 1, 1, 4 },
+  firemount = { "wonders", 0, 2, 4 }, lift = { "wonders", 1, 2, 4 }, chapel = { "wonders", 0, 3, 4 }, crater = { "wonders", 1, 3, 4 },
+  heroes = { "marvels", 0, 0, 4 }, greatforge = { "marvels", 1, 0, 4 }, moonwell = { "marvels", 0, 1, 4 }, harbor = { "marvels", 1, 1, 4 },
+  warcity = { "marvels", 0, 2, 4 }, bluffs = { "marvels", 1, 2, 4 }, ruins = { "marvels", 0, 3, 4 }, crossroads = { "marvels", 1, 3, 4 },
 }
 -- The other sheets of tools/uitales.py: { cells across, cells down, the cells in order }.
 A.SHEETS = {

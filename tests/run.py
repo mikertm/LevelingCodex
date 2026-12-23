@@ -1428,6 +1428,8 @@ def main():
         runs.append(("WARRIOR/%s/journey-tome" % variant, "WARRIOR", minimal, ["journeyTome"]))
         runs.append(("WARRIOR/%s/journey-trials" % variant, "WARRIOR", minimal, ["journeyTrials"]))
         runs.append(("WARRIOR/%s/journey-bestiary" % variant, "WARRIOR", minimal, ["journeyBestiary"]))
+        runs.append(("WARRIOR/%s/journey-fables" % variant, "WARRIOR", minimal, ["journeyFables"]))
+        runs.append(("WARRIOR/%s/journey-wonders" % variant, "WARRIOR", minimal, ["journeyWonders"]))
         runs.append(("WARRIOR/%s/window-height" % variant, "WARRIOR", minimal, ["windowHeight"]))
         runs.append(("WARRIOR/%s/window-width" % variant, "WARRIOR", minimal, ["windowWidth"]))
         runs.append(("WARRIOR/%s/special-guide-lists" % variant, "WARRIOR", minimal, ["specialGuideLists"]))

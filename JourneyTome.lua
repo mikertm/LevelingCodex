@@ -76,6 +76,46 @@ local function ranked(events)
   end)
   return order
 end
+-- A scene's own pictures: a foe is drawn in its shape, a wonder as itself, and the everyday scenes have two
+-- or three woodcuts each. A dungeon always shows the same door; the rest turn with the level, so two
+-- chapters in a row don't share one.
+To.TURNS = { descent = { "descent", "chasm", "doors" }, company = { "company", "marchers" }, signpost = { "signpost", "bridge" },
+  desk = { "desk", "maptable" }, market = { "market", "gavel" }, flight = { "flight", "eyrie" }, fallen = { "fallen", "healer" } }
+To.FOES = { dragonkin = "wyrm", undead = "lich", beast = "packlord", bear = "packlord", boar = "packlord", gnoll = "packlord",
+  spider = "weaver", elemental = "colossus", giant = "colossus", mechanical = "colossus", demon = "fiend", humanoid = "captain" }
+-- Names whose shape the bestiary can't tell (dungeon masters), and humanoids better drawn at their spells.
+To.FOE_NAMES = {
+  { "vancleef", "captain" }, { "greenskin", "captain" }, { "smite", "captain" }, { "thredd", "captain" }, { "herod", "captain" },
+  { "mograine", "captain" }, { "rend blackhand", "captain" }, { "angerforge", "captain" }, { "dagran", "captain" }, { "ukorz", "captain" },
+  { "hogger", "packlord" }, { "halycon", "packlord" }, { "loksey", "packlord" }, { "gizrul", "packlord" },
+  { "arugal", "sorcerer" }, { "kelris", "sorcerer" }, { "whitemane", "sorcerer" }, { "doan", "sorcerer" }, { "razorflank", "sorcerer" },
+  { "anacondra", "sorcerer" }, { "serpentis", "sorcerer" }, { "galgann", "sorcerer" }, { "jammal", "sorcerer" }, { "argelmach", "sorcerer" },
+  { "gandling", "sorcerer" }, { "tortheldrin", "sorcerer" }, { "amnennar", "lich" }, { "rivendare", "lich" }, { "thalnos", "lich" },
+  { "ras frostwhisper", "lich" }, { "tuten", "weaver" }, { "smolderweb", "weaver" }, { "archaedas", "colossus" }, { "ironaya", "colossus" },
+  { "theradras", "colossus" }, { "flamelash", "colossus" }, { "magmus", "colossus" }, { "gordok", "colossus" }, { "omokk", "colossus" },
+  { "thermaplugg", "colossus" }, { "electrocutioner", "colossus" }, { "sneed", "colossus" }, { "landslide", "colossus" },
+  { "eranikus", "wyrm" }, { "drakkisath", "wyrm" }, { "wyrmthalak", "wyrm" }, { "emberseer", "colossus" }, { "gahz", "wyrm" },
+  { "balnazzar", "fiend" }, { "immol", "fiend" }, { "alzzin", "fiend" }, { "xavius", "fiend" },
+  { "sorcer", "sorcerer" }, { "wizard", "sorcerer" }, { "warlock", "sorcerer" }, { "conjur", "sorcerer" }, { "necromancer", "sorcerer" },
+  { "magus", "sorcerer" }, { "mage", "sorcerer" }, { "witch", "sorcerer" }, { "seer", "sorcerer" }, { "shaman", "sorcerer" }, { "priest", "sorcerer" },
+}
+function To.foeScene(e)
+  if type(e.who) ~= "string" then return "boss" end
+  local low = " " .. e.who:lower()
+  for _, f in ipairs(To.FOE_NAMES) do if low:find("[^%a]" .. f[1]) then return f[2] end end
+  local kind = J.bestiary and J.bestiary.shapeOf and J.bestiary.shapeOf(e.who)
+  return kind and To.FOES[kind] or "boss"
+end
+function To.drawn(scene, e)
+  if scene == nil or type(e) ~= "table" then return scene end
+  if type(e.pl) == "string" and ns.art.PLATES[e.pl] then return e.pl end
+  if scene == "boss" then return To.foeScene(e) end
+  if e.k == "rez" then return "healer" end
+  local t = To.TURNS[scene]
+  if not t then return scene end
+  if scene == "descent" and type(e.who) == "string" and (e.k == "dungeon" or e.k == "run") then return t[hash("door" .. e.who) % #t + 1] end
+  return t[(n0(e.l) + hash("turn" .. scene)) % #t + 1]
+end
 -- The picture for a chapter: scene, its moment, the runner-up { scene, e }. before = the chapter ahead of it.
 function To.sceneOf(events, before)
   local r = ranked(events)
@@ -85,7 +125,9 @@ function To.sceneOf(events, before)
     local p = ranked(before)[1]
     if p and p.scene == r[1].scene and r[1].score - r[2].score < 4 then at = 2 end
   end
-  return r[at].scene, r[at].e, r[at == 1 and 2 or 1]
+  local other = r[at == 1 and 2 or 1]
+  if other then other = { scene = To.drawn(other.scene, other.e), e = other.e } end
+  return To.drawn(r[at].scene, r[at].e), r[at].e, other
 end
 
 To.CAPTIONS = {
@@ -260,13 +302,17 @@ To.NAMED = {
     bard = { "%Who% beside them, and the road the brighter.", "Two on the road: the hero, and %who%." } },
 }
 
+-- A picture without named captions of its own borrows its family's (JourneyFables.lua has their other lines).
+To.FAMILY = { wyrm = "boss", lich = "boss", packlord = "boss", weaver = "boss", colossus = "boss", captain = "boss", sorcerer = "boss",
+  fiend = "boss", chasm = "descent", doors = "descent", healer = "fallen", marchers = "company" }
 function To.caption(scene, e, l)
   local seed = "tale" .. scene .. tostring(l)
   local who = e and type(e.who) == "string" and e.who ~= "" and e.who or nil
-  if who and To.NAMED[scene] and hash(seed .. "named") % 3 > 0 then
-    who = scene == "company" and nameText(who) or mid(who)
+  local own = To.NAMED[scene] and scene or To.FAMILY[scene]
+  if who and To.NAMED[own] and hash(seed .. "named") % 3 > 0 then
+    who = own == "company" and nameText(who) or mid(who)
     if #who <= 40 and who ~= "" then
-      return J.voice.tell(To.NAMED[scene], "named" .. scene, l, { who = who, Who = capital(who) })
+      return J.voice.tell(To.NAMED[own], "named" .. scene, l, { who = who, Who = capital(who) })
     end
   end
   return To.CAPTIONS[scene] and J.voice.tell(To.CAPTIONS[scene], "tale" .. scene, l, {}) or nil

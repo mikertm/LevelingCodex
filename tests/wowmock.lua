@@ -48,9 +48,9 @@ MOCK.knownEvents = {
   PLAYER_ALIVE = true, PLAYER_UNGHOST = true, MINIMAP_UPDATE_TRACKING = true, LEARNED_SPELL_IN_TAB = true,
   SPELLS_CHANGED = true, SKILL_LINES_CHANGED = true, CHAT_MSG_SKILL = true, TRADE_SKILL_SHOW = true,
   TRADE_SKILL_UPDATE = true, TRADE_SKILL_CLOSE = true, TRAINER_SHOW = true, TRAINER_CLOSED = true, TRAINER_UPDATE = true,
-  GAME_PAD_ACTIVE_CHANGED = true, ITEM_TEXT_READY = true,
+  GAME_PAD_ACTIVE_CHANGED = true, ITEM_TEXT_READY = true, ZONE_CHANGED = true, ZONE_CHANGED_INDOORS = true,
 }
-MOCK.optionalEvents = { "ITEM_TEXT_READY", "GAME_PAD_ACTIVE_CHANGED", "PLAYER_ALIVE", "PLAYER_UNGHOST", "MINIMAP_UPDATE_TRACKING", "LEARNED_SPELL_IN_TAB", "SPELLS_CHANGED",
+MOCK.optionalEvents = { "ITEM_TEXT_READY", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "GAME_PAD_ACTIVE_CHANGED", "PLAYER_ALIVE", "PLAYER_UNGHOST", "MINIMAP_UPDATE_TRACKING", "LEARNED_SPELL_IN_TAB", "SPELLS_CHANGED",
   "SKILL_LINES_CHANGED", "CHAT_MSG_SKILL", "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "TRADE_SKILL_CLOSE", "TRAINER_SHOW",
   "TRAINER_CLOSED", "TRAINER_UPDATE" }
 for _, event in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "QUEST_LOG_UPDATE",
@@ -230,6 +230,7 @@ function GetBindLocation() return MOCK.bind end
 function IsMounted() return MOCK.mounted == true end
 function IsResting() return MOCK.resting == true end
 function GetSubZoneText() return MOCK.subZone or "" end
+function IsFalling() return MOCK.falling == true end -- MOCK.falling: you are in the air (gone in the minimal client)
 function GetRealZoneText() return MOCK.zoneText end
 function GetInstanceInfo()
   return MOCK.instanceName, MOCK.instanceName and (MOCK.instanceType or "party") or "none", nil, nil, nil, nil, nil, MOCK.instanceID
@@ -2726,7 +2727,7 @@ local OPTIONAL = { "C_GamepadUI", "SetBindingMacro", "C_NamePlate", "SetUnitCurs
   "C_ClassTalents", "C_Traits", "GetBuildInfo", "C_AddOns", "C_AddOnProfiler", "UpdateAddOnMemoryUsage", "GetAddOnMemoryUsage", "GetFileIDFromPath", "EnumerateFrames", "hooksecurefunc",
   "CreateColor", "GetMinimapShape", "PlaySound", "GetMacroInfo", "GetNumMacros", "C_Minimap", "UnitIsDeadOrGhost",
   "UnitHealth", "UnitHealthMax", "UnitClassification", "UnitIsTapDenied", "UnitCreatureType", "UnitCreatureFamily", "ItemTextGetItem", "ItemTextGetCreator", "GetInventoryItemQuality",
-  "UnitIsPlayer", "GetGuildInfo", "GetBattlefieldWinner", "IsMounted", "IsResting",
+  "UnitIsPlayer", "GetGuildInfo", "GetBattlefieldWinner", "IsMounted", "IsResting", "IsFalling",
   "GetProfessions", "GetProfessionInfo", "GetItemCount", "C_Container", "GetItemInfo", "GetItemSpell", "GetPetFoodTypes", "GetQuestLogSpecialItemInfo", "GetItemIcon",
   "GetTradeSkillLine", "GetNumTradeSkills", "GetTradeSkillInfo", "SelectTradeSkill", "GetTradeSkillSelectionIndex",
   "GetNumTrainerServices", "GetTrainerServiceInfo", "GetTrainerServiceSkillReq", "IsPlayerSpell", "AddonCompartmentFrame",
