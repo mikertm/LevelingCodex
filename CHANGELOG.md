@@ -6,6 +6,10 @@
 - **Druid Balance has a new path.** The tree was rebuilt: Starlight Wrath comes first, Vengeance starts at 26 and Moonkin Form is still at 40. Restoration follows the same change.
 - **Key talents sooner.** Feral Cat gets Leader of the Pack at 30, Rend and Tear from 35 and Shifting Power at 40. Subtlety gets Ghostly Strike at 25, Hemorrhage at 30 and Death Mark at 40. Elemental takes Call of Thunder at 30.
 - **Arms takes Spearing Strike at 25.** It now gives you 15 Rage instead of costing any.
+- **Demonology Warlock reordered.** Points go into Demonology from level 10: Soul Link at 30 and Demonic Pact at 40, both 4 levels sooner. The Demonic Pact step now tells you to sacrifice your Imp and keep the +15% Shadow damage with your next demon out.
+- **Survival Hunter takes Lightning Reflexes** (+15% Agility) from 40 to 44, in place of Improved Wing Clip, Deterrence and Counterattack.
+- **Priests take Holy Specialization.** Discipline gets +5% Holy crit from 41 to 45 and Divine Fury by 50. Holy takes two points at 41.
+- **Affliction Warlock gets Siphon Life at 30,** one level sooner, and the Fight macro follows.
 - **Corrected numbers for every class.** Talent and tip text now matches the game for Stormstrike, Maelstrom Weapon, Wrack, Mortal Strike, Enrage, Hemorrhage, Mutilate, Penance, Holy Shock, Riptide and many more.
 - **Potion macro, rebuilt.** With a healthstone and a healing potion in your bags, the first press now uses the stone and the second the potion, instead of both at once. It picks what heals you the most at your level, and leaves battleground and dungeon items alone anywhere else.
 - **Eat & drink, rebuilt.** Food and water are now chosen by what they restore, conjured first. Bandages check your First Aid skill and your level.
