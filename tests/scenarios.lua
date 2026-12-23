@@ -11841,6 +11841,55 @@ function S.debugReport()
 end
 
 -- Blizzard art is used when the client has it, and its absence never breaks anything.
+-- The second visual round: the header's progress bar, the page that fades in, the engraving at the
+-- foot of a short page (none without the Codex's art, none in a page that is full).
+function S.pagePolish()
+  local f = win()
+  if not f:IsShown() then slash("") end
+  local ns = MOCK.ns
+  local own = ns.art.kit()
+  local function scenes()
+    local n = 0
+    local function walk(frame)
+      for _, r in ipairs(frame._regions or {}) do
+        if r._type == "Texture" and r:IsShown() and r._path == ns.art.FILES.plates then n = n + 1 end
+      end
+      for _, c in ipairs(frame._children or {}) do if c._shown then walk(c) end end
+    end
+    walk(win())
+    return n
+  end
+  ns.openTab("trainer"); MOCK.advance(1)
+  local view = win().codexView()
+  check((view._alpha or 1) > 0.99, "a page is fully drawn once it has turned")
+  ns.openTab("journey")
+  check((view._alpha or 1) < 0.5, "another tab's page starts faded")
+  ns.refresh()
+  MOCK.advance(1)
+  check((view._alpha or 1) > 0.99, "and is fully there a moment later")
+  ns.refresh()
+  check((view._alpha or 1) > 0.99, "a redraw of the same page doesn't fade")
+  if ns.journey and ns.journey.openPage then
+    ns.journey.openPage("Quest Log"); MOCK.advance(1)
+    if own then check(scenes() > 0, "a short page closes with an engraving")
+    else check(scenes() == 0, "no engraving without the Codex's art") end
+  end
+  if own then
+    local p = win().progress
+    check(p, "the header has a progress bar")
+    local xp, most = MOCK.xp, MOCK.xpMax
+    MOCK.xp, MOCK.xpMax = 250, 1000
+    MOCK.event("PLAYER_XP_UPDATE", "player")
+    local lvl = UnitLevel("player")
+    if p:IsShown() then
+      check(p.ahead:GetText() == (lvl >= 60 and "the summit reached" or MOCK.minimal and "level " .. (lvl + 1) .. " ahead" or "25% to level " .. (lvl + 1)),
+        "it follows your experience: " .. tostring(p.ahead:GetText()))
+    end
+    MOCK.xp, MOCK.xpMax = xp, most
+  end
+  ns.openTab("level"); MOCK.advance(1)
+end
+
 function S.artUsed()
   if not D() then return end
   slash("")

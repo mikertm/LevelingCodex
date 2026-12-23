@@ -43,7 +43,10 @@ A.FILES = {
   kitCodex    = "Interface\\AddOns\\LevelingCodex\\media\\kit-codex.tga",
   hide        = "Interface\\AddOns\\LevelingCodex\\media\\hide.tga",
   vellum      = "Interface\\AddOns\\LevelingCodex\\media\\vellum.tga",
+  plates      = "Interface\\AddOns\\LevelingCodex\\media\\plates.tga",
 }
+-- The engraved scenes of media/plates.tga (tools/uiplates.py): two across, two down.
+A.PLATES = { road = { 0, 0 }, camp = { 1, 0 }, signpost = { 0, 1 }, company = { 1, 1 } }
 A.FONTS = {
   head  = "Interface\\AddOns\\LevelingCodex\\media\\codex-head.ttf",
   title = "Interface\\AddOns\\LevelingCodex\\media\\codex-title.ttf",
@@ -312,6 +315,36 @@ function A.skin(frame, piece, opts)
     s.tile:Show()
   end
   return s
+end
+
+-- A text box as a slot cut in the leather, its rim lit while you type. Called at each draw, so the
+-- theme in use decides; without the art the template's own border shows.
+function A.dressEdit(eb)
+  if not eb then return end
+  local own = A.kit() ~= nil
+  local name = eb.GetName and eb:GetName()
+  for _, side in ipairs({ "Left", "Middle", "Right", "Mid" }) do
+    local art = eb[side] or (name and _G[name .. side])
+    if type(art) == "table" and art.SetAlpha then art:SetAlpha(own and 0 or 1) end
+  end
+  if C.eui then return end
+  A.skin(eb, "slot", { x = 6, y = 0 })
+  if not own then
+    if eb.codexSkins and eb.codexSkins.focus then eb.codexSkins.focus:Hide() end
+    return
+  end
+  local gold = C.gold
+  local lit = A.skin(eb, "halo", { key = "focus", sub = -5, x = 6, y = 0, color = { gold[1], gold[2], gold[3], 0.9 } })
+  lit:SetShown(eb.HasFocus and eb:HasFocus() and true or false)
+  if not eb.codexDressed and eb.HookScript then
+    eb.codexDressed = true
+    local function on(shown) return function(self)
+      local s = self.codexSkins and self.codexSkins.focus
+      if s then s:SetShown(shown and A.kit() ~= nil) end
+    end end
+    pcall(eb.HookScript, eb, "OnEditFocusGained", on(true))
+    pcall(eb.HookScript, eb, "OnEditFocusLost", on(false))
+  end
 end
 
 -- The leather's tints: the binding, the page inside it, the small cards.
@@ -930,6 +963,14 @@ function A.check(parent)
       if self.SetChecked then self:SetChecked(on and true or false) end
       self.mark:SetShown(on and true or false)
     end
+    -- on a sheet of paper the box is drawn in ink
+    cb.SetPaper = function(self, paper)
+      paper = paper and true or false
+      if self.onPaper == paper then return end
+      self.onPaper = paper
+      A.setPiece(self.box, paper and "tickOff" or "checkOff")
+      A.setPiece(self.mark, paper and "tickOn" or "checkOn")
+    end
   elseif ok and cb then
     note("check box", "ok")
     for _, k in ipairs({ "text", "Text" }) do
@@ -1234,6 +1275,29 @@ do
   end
   A.piece = piece
 
+  -- An engraved scene in ink (or gold on leather), `w` wide and half as tall. nil without the art.
+  local function plate(U, name, x, y, w, color, layer, sub)
+    local at = A.PLATES[name]
+    if not at or not A.kit() or not A.hasFile(A.FILES.plates) then return nil end
+    local t = U.rect(x, y, w, w / 2, color, layer, sub or L_SHADE + 1, "engraving")
+    if t:SetTexture(A.FILES.plates) == false then t:Hide(); return nil end
+    t:SetTexCoord(at[1] / 2, (at[1] + 1) / 2, at[2] / 2, (at[2] + 1) / 2)
+    t:SetVertexColor(ns.rgba(color))
+    return t
+  end
+
+  -- The scene at the foot of a page whose writing ends early: in the room from y to `bottom`, centred
+  -- in (x, w). Nothing in under SCENE_MIN, so a nearly full page stays as it is.
+  local SCENE_MIN, SCENE_MAX_W = 130, 420
+  local function scene(U, name, x, y, w, bottom, color)
+    local room = bottom - y - 16
+    if room < SCENE_MIN then return nil end
+    local sw = math.floor(math.min(SCENE_MAX_W, w - 24, room * 2))
+    -- it stands on the foot of the page, or a little above the middle of a mostly empty one
+    local sy = bottom - sw / 2 - math.max(0, (room - sw / 2) * 0.35)
+    return plate(U, name, math.floor(x + (w - sw) / 2), math.floor(sy), sw, color)
+  end
+
   local function ornament(U, P, x, y, w)
     local ow = math.min(w, 340)
     local ink = P.ink or P.light
@@ -1335,7 +1399,7 @@ do
   end
 
   A.book = { art = art, frame = frame, palette = palette, ornament = ornament, sheet = sheet, leather = leather, gutter = gutter,
-    piece = piece,
+    piece = piece, plate = plate, scene = scene,
     paperLayer = L_PAPER, fibreLayer = L_FIBRE }
 end
 
@@ -1397,6 +1461,24 @@ do
     local wash = U.rect(x + 1, y + 1, w - 2, h - 2, { 1, 1, 1, 1 }, nil, 0, "fade")
     ns.fade(wash, "HORIZONTAL", g[1], g[2] * 0.92, g[3] * 0.8, 0.34, 0.06)
     B.frame(U, x, y, w, h, { g[1], g[2], g[3], 0.75 }, 1)
+  end
+
+  -- The entry you are on, as a slip of vellum: write on it in C.slipInk. False without the art.
+  function K.slip(U, x, y, w, h)
+    return U.slice(x, y, w, h, "slip", nil, "border", 0, h < 28 and 0.75 or 1) ~= nil
+  end
+
+  -- An icon set in a round rim: "ring" (brass) or "waxring" (sealing wax, tinted). `size` is the
+  -- opening. The rim is laid over the icon's corners (a mask would lock a pooled texture's coords).
+  function K.round(U, file, cx, cy, size, rim, color)
+    local wax = rim == "waxring"
+    local t = U.rect(cx - size / 2, cy - size / 2, size, size, { 1, 1, 1, 1 }, "border", 1, "roundIcon")
+    ns.setIcon(t, file)
+    t:SetVertexColor(1, 1, 1, 1)
+    t:SetTexCoord(0.1, 0.9, 0.1, 0.9)
+    local out = size * (wax and 60 / 30.8 or 40 / 22.4)
+    B.piece(U, wax and "waxring" or "ring", cx - out / 2, cy - out / 2, out, out, color, "border", 2)
+    return t
   end
 
   -- Light along the top of a flat bar and shade along its foot, so it reads as a filled groove.
@@ -1664,7 +1746,7 @@ do
       local on = active == entry[1]
       local lit = own and c.slipInk or c.btnOnInk
       if on and own then
-        U.slice(-3, y, RW + 9, 36, "ribbon", nil, "border", 0)
+        U.slice(-3, y, RW + 10, 36, "ribbon", nil, "border", 0)
       elseif on then
         U.rect(4, y, RW - 8, 36, c.btnOn, "border")
         U.rect(4, y, 3, 36, c.gold, "border", 1)

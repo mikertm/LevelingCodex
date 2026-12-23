@@ -637,6 +637,7 @@ function SHOT.tab(key)
   MOCK.ns.openTab(key)
   if not LevelingCodexFrame:IsShown() then LevelingCodexFrame:Show() end
   MOCK.ns.refresh()
+  MOCK.advance(0.5) -- the page has faded in
 end
 function SHOT.close() if LevelingCodexFrame then LevelingCodexFrame:Hide() end end
 function SHOT.auction(name)

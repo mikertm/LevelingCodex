@@ -465,16 +465,18 @@ local function railEntries(root, C, counts)
     for _, code in ipairs(g[2]) do
       local on = state.cat == code
       local n = counts[code] or 0
-      if on and ns.art.kit() then K.chosen(root, 4, y, RAIL_W - 8, 22)
+      local slip = on and ns.art.kit() and K.slip(root, 4, y, RAIL_W - 8, 22)
+      local ink = slip and C.slipInk or gold
+      if slip then
       elseif on then
         root.rect(4, y, RAIL_W - 8, 22, { C.accent[1], C.accent[2], C.accent[3], 0.22 }, "border")
         root.rect(4, y, 3, 22, C.gold, "border", 1)
       end
       local glyph = K.glyph(root, B.CAT_ICON[code], 12, y + 3, 16)
       if glyph and n == 0 and not on and glyph.SetDesaturated then glyph:SetDesaturated(true) end
-      oneLine(root, CAT_NAME[code], 34, y + 5, lw, "small", on and gold or (n == 0 and C.dim or C.light))
+      oneLine(root, CAT_NAME[code], 34, y + 5, lw, "small", on and ink or (n == 0 and C.dim or C.light))
       oneLine(root, n > 9999 and ns.thousands(n) or tostring(n), RAIL_W - 50, y + 5, 40, "small",
-        on and gold or C.dim, "RIGHT")
+        on and ink or C.dim, "RIGHT")
       local tip = B.CAT_TIP[code] or ""
       if n == 0 then tip = tip .. " Nothing here matches." end
       root.hit(4, y, RAIL_W - 8, 22, CAT_NAME[code], tip, function()
@@ -888,9 +890,10 @@ local function render()
   local railH = ns.windowFitsPage and ns.windowFitsPage() and 470 or math.max(470, viewport or 0)
   K.spine(root, math.max(railH, height + 8, 40 + 5 * 24 + 16 * 24 + 16), "ITEM BOOK", {}, nil, function() end, RAIL_W)
   local railBottom = railEntries(root, C, counts)
+  local foot = height
   height = math.max(470, height + 8, railBottom + 12)
   if K.on() then ns.art.book.leather(root, C, 0, 0, canvasWidth, math.max(height, viewport or 0)) end
-  return height
+  return height, foot, RAIL_W + 14
 end
 B.render = render
 

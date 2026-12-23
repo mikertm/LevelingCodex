@@ -688,6 +688,40 @@ def wax(t):
     return L.image(), 0, 0
 
 
+def ring(t):
+    """A round brass rim whose band hides the corners of the square icon under it."""
+    s = 40
+    L = Layer(s, s)
+    x, y = L.x, L.y
+    r = np.hypot(x - 20, y - 20)
+    L.shadow(lambda a, b: circle(a, b, 20, 20, 17.2), 2.6, 0.75, 0.9)
+    L.brass(np.maximum(r - 17.6, 11.4 - r), 2.2, 0.10, 161)
+    L.put((0, 0, 0), 0.5 * cover(np.abs(r - 14.4) - 0.45))
+    L.put((0, 0, 0), 0.9 * cover(np.abs(r - 11.4) - 0.5))
+    L.a *= 1 - cover(r - 11.2)
+    L.put((0, 0, 0), 0.5 * cover(r - 11.4) * smooth(8, 11.6, r))
+    return L.image(), 0, 8.0
+
+
+def waxring(t):
+    """The wax seal poured round an icon: the same run edge, open in the middle; grey, tinted."""
+    s = 60
+    L = Layer(s, s)
+    x, y = L.x, L.y
+    c = s / 2
+    r, a = np.hypot(x - c, y - c), np.arctan2(y - c, x - c)
+    edge = 25.5 + 1.0 * np.sin(3 * a + 0.6) + 0.8 * np.sin(5 * a + 2.1) + 0.45 * np.sin(9 * a + 1)
+    d = np.maximum(r - edge, 15.6 - r)
+    L.shadow(lambda p, q: np.hypot(p - c, q - c) - 25.5, 3.4, 0.6, 1.6)
+    h = 3.6 * np.sqrt(np.clip(1 - (1 - np.clip(-d / 4.6, 0, 1)) ** 2, 0, 1)) + 0.10 * noise(s, s, 6, 131)
+    diff, spec = lit(h)
+    v = np.clip((0.30 + 0.62 * diff + 0.05 * noise(s, s, 12, 132)) * (0.78 + 0.22 * smooth(0, 3, -d)), 0, 1) + 0.55 * spec ** 30
+    L.put(np.dstack([v, v, v]), cover(d))
+    L.a *= 1 - cover(r - 15.4)
+    L.put((0, 0, 0), 0.6 * cover(r - 15.7) * smooth(11.5, 15.8, r))
+    return L.image(), 0, 14.0
+
+
 def mark(t):
     """The bookmark hanging from the page; white, tinted by your level band."""
     w, h = 22, 72
@@ -751,10 +785,23 @@ def stud_glyph(kind):
     return draw
 
 
-def checkbox(on):
+def checkbox(on, paper=False):
+    """A box to tick: brass round dark leather, or (paper) a sepia square ticked in ink."""
     def draw(t):
         L = Layer(26, 26)
         x, y = L.x, L.y
+        if paper:
+            ink = (0.24, 0.15, 0.08)
+            r = box(x, y, 5, 5, 21, 21, 1.4)
+            wob = 0.35 * noise(26, 26, 6, 173)
+            L.put((1.0, 0.95, 0.82), 0.45 * cover(r))
+            L.put(ink, 0.14 * cover(r) * (1 - smooth(0, 5, np.minimum(x, y) - 5)))
+            L.put(ink, 0.85 * cover(np.abs(r + 0.7 + wob * 0.4) - 0.6))
+            L.put(ink, 0.35 * cover(np.abs(r + 2.8) - 0.3))
+            if on:
+                k = np.minimum(seg(x, y, 8.6, 12.4, 12.2, 17.2, 1.5), seg(x, y, 12.2, 17.2, 21.6, 4.6, 1.2))
+                L.put((0.45, 0.10, 0.06), 0.95 * cover(k + wob * 0.5))
+            return L.image(), 0, 0
         d = box(x, y, 4, 4, 22, 22, 2.4)
         L.shadow(lambda a, b: box(a, b, 4, 4, 22, 22, 2.4), 1.8, 0.6, 0.6)
         L.brass(d, 1.1, 0.09, 171)
@@ -812,9 +859,10 @@ PIECES = [
     ("gold", lambda t: button(t, "brass")), ("goldOver", lambda t: button(t, "brass", "over")), ("goldDown", lambda t: button(t, "brass", "down")),
     ("slip", lambda t: button(t, "slip")), ("quiet", lambda t: button(t, "quiet")), ("quietOver", lambda t: button(t, "quiet", "over")),
     ("tabOn", lambda t: tab(t, True)), ("tabOff", lambda t: tab(t, False)), ("ribbon", ribbon), ("pill", pill),
-    ("track", track), ("fill", fill), ("icon", iconframe), ("corner", corner), ("wax", wax), ("mark", mark), ("gem", gem),
+    ("track", track), ("fill", fill), ("icon", iconframe), ("corner", corner), ("wax", wax), ("ring", ring), ("waxring", waxring), ("mark", mark), ("gem", gem),
     ("disc", disc), ("close", stud_glyph("close")), ("prev", stud_glyph("prev")), ("next", stud_glyph("next")),
     ("plus", stud_glyph("plus")), ("minus", stud_glyph("minus")), ("checkOff", checkbox(False)), ("checkOn", checkbox(True)),
+    ("tickOff", checkbox(False, True)), ("tickOn", checkbox(True, True)),
     ("thumb", thumb), ("groove", groove), ("glow", glow), ("halo", halo),
     ("plate", plate(False)), ("plateOn", plate(True)), ("deck", deck), ("cell", cell),
 ]

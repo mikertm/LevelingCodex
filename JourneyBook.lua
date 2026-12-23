@@ -391,7 +391,8 @@ local function drawPlate(V, map, mx, my, mw, mh, pinSize, onlyLevel, all)
     local gold = ns.C.gold
     disc(U, cx - 8, cy - 8, 16, { 0, 0, 0, 0.8 }, nil, "journeyRing", true)
     disc(U, cx - 5, cy - 5, 10, { gold[1], gold[2], gold[3], 1 }, 1, "journeyRing", true)
-    U.T("You", cx + 8, cy - 7, 40, "small", gold, nil, true)
+    local _, you = U.T("You", cx + 11, cy - 6, 40, "small", { 1, 0.93, 0.72 }, nil, true)
+    if you then you:SetTextColor(1, 0.93, 0.72, 1); you:SetShadowColor(0, 0, 0, 1); you:SetShadowOffset(1, -1) end
     U.hit(cx - 8, cy - 8, 16, 16, "You are here", nil, nil, "You are here")
   end
   -- the moments: pins near each other gather into one (the weightiest on top, a count beside it);
@@ -845,19 +846,22 @@ local function seals(V, y)
   local per = W >= 560 and 6 or 3
   local gap = 8
   local sw = math.floor((W - (per - 1) * gap) / per)
+  local tileH = C.book and ns.art.kit() and 72 or 66
   for i, s in ipairs(list) do
     local sx = ((i - 1) % per) * (sw + gap)
-    local sy = y + math.floor((i - 1) / per) * 74
-    U.box(sx, sy, sw, 66, C.panel, C.edge)
-    -- a wax seal under the icon
-    if C.book and ns.art.kit() then
-      Book.piece(U, "wax", sx + math.floor(sw / 2) - 21, sy - 3, 42, 42, { 0.78, 0.16, 0.12, 1 }, "border", 0)
+    local sy = y + math.floor((i - 1) / per) * (tileH + 8)
+    U.box(sx, sy, sw, tileH, C.panel, C.edge)
+    local own = C.book and ns.art.kit()
+    if own then
+      -- the icon pressed into red wax
+      Book.kit.round(U, s[1], sx + math.floor(sw / 2), sy + 19, 21, "waxring", { 0.80, 0.17, 0.12, 1 })
+      U.hit(sx, sy, sw, 72, s[3]:sub(1, 1):upper() .. s[3]:sub(2), s[4])
     elseif C.book and not C.eui then disc(U, sx + math.floor(sw / 2) - 16, sy + 3, 32, { 0.5, 0.1, 0.08, 0.85 }, 0, "journeyDot") end
-    U.icon(s[1], sx + math.floor(sw / 2) - 11, sy + 8, 22, s[3]:sub(1, 1):upper() .. s[3]:sub(2), s[4])
-    U.T(s[2], sx + 4, sy + 37, sw - 8, "head", C.gold, "CENTER")
-    U.T(s[3], sx + 4, sy + 53, sw - 8, "small", C.dim, "CENTER")
+    if not own then U.icon(s[1], sx + math.floor(sw / 2) - 11, sy + 8, 22, s[3]:sub(1, 1):upper() .. s[3]:sub(2), s[4]) end
+    U.T(s[2], sx + 4, sy + (own and 40 or 37), sw - 8, "head", C.gold, "CENTER")
+    U.T(s[3], sx + 4, sy + (own and 57 or 53), sw - 8, "small", C.dim, "CENTER")
   end
-  return y + math.ceil(#list / per) * 74 + 4
+  return y + math.ceil(#list / per) * (tileH + 8) + 4
 end
 
 -- The road from 1 to 60: one notch per level, coloured by band, a star over your level.
@@ -1981,6 +1985,17 @@ local function render()
   local n = V.pageNo or lit * 2
   U.T("- " .. n .. " -", lx + PAD, bottom + 8, columnWidth, "small", P.inkSoft, "CENTER")
   U.T("- " .. (n + 1) .. " -", rx + PAD, bottom + 8, columnWidth, "small", P.inkSoft, "CENTER")
+  -- a sheet whose writing ends early closes with an engraving, as an old book's chapters do
+  if ok then
+    local left, right = "road", "camp"
+    if pg.name == "Companions" or pg.name == "Fellowships" then left, right = "company", "camp"
+    elseif pg.name == "Quest Log" then left, right = "signpost", "road"
+    elseif pg.name == "Map" then left, right = "road", "signpost"
+    elseif pg.name == "Trophies" then left, right = "camp", "company" end
+    local inked = { ink[1], ink[2], ink[3], 0.5 }
+    Book.scene(U, left, lx + PAD, ly, columnWidth, bottom, inked)
+    Book.scene(U, right, rx + PAD, ry, columnWidth, bottom, inked)
+  end
   Book.sheet(U, P, lx, top, pageWidth, h, "left")
   Book.sheet(U, P, rx, top, pageWidth, h, "right")
   -- the spine between the sheets and a ribbon marking your chapter

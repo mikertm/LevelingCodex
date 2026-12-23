@@ -47,3 +47,20 @@ About 10 MB of textures, of which one atlas is drawn at a time. No new timers or
 - Only seeing it in the game will settle text sharpness at small UI scales and how the brass reads
   against bright zones.
 - The Journey's seals and the class portrait use the game's icons, so the pictures show stand-ins.
+
+## Second round (2026-12-23)
+
+Every page drawn again and ranked. What was weakest, and what it became:
+
+- Square icons on round seals: `waxring` and `ring` pieces, laid over the icon (`K.round`).
+- Pages ending halfway: four engravings (`tools/uiplates.py`, `media/plates.tga`) at the foot of a short
+  page, sepia on paper and gold on leather (`Book.scene`; only with 130 px or more to fill).
+- The empty middle of the header: a brass experience bar with your chapter.
+- Trainer timeline boxes: brass studs; the level you look at is lit. The Road Ahead's chosen card has
+  a lit rim, and the chosen rows of the Item Book and Tips are slips of vellum like every other choice.
+- The game's grey search boxes: slots in the leather, rimmed gold while you type (`A.dressEdit`).
+- Dark tick boxes on paper: drawn in ink (`tickOff`, `tickOn`).
+- Tabs snapping: the new page fades in over 0.16 s (one alpha a frame, then the timer stops).
+- The bare Deals page, the unreadable "You" on the journal's maps, uneven page margins.
+
+Cost: 2 MB of textures.

@@ -2257,11 +2257,17 @@ function pages.deals(W, top, H)
   local listH = top + H - 2 - listY
   local rowH = 46
   if #rows == 0 then
-    surfaceDeck(x, listY + 4, w, math.min(92, listH - 30), ns.C.edge, false)
+    local deckH = math.min(132, listH - 30)
+    surfaceDeck(x, listY + 4, w, deckH, ns.C.edge, false)
+    local tall = deckH >= 120
+    if tall then
+      icon("INV_Misc_Coin_02", x + w / 2 - 16, listY + 18, 32)
+      text("Nothing worth buying yet", x + 16, listY + 58, w - 32, "head", ns.C.gold, "CENTER")
+    end
     local msg = curMin > 0
       and ("No deals worth at least " .. ns.money(curMin) .. " right now. Lower Min profit, Scan all, or start Snipe deals on Newest.")
       or "No deals in your prices yet. Scan all finds under-vendor and flip deals, or start Snipe deals on Newest."
-    text(msg, x + 16, listY + 22, w - 32, "body", ns.C.dim, "CENTER", true)
+    text(msg, x + 16, listY + (tall and 86 or 22), w - 32, "body", ns.C.dim, "CENTER", true)
   else
     local fit = math.max(1, math.floor((listH - 26) / rowH))
     local first = math.max(0, math.min(offsets.deals or 0, math.max(0, #rows - fit)))
@@ -2725,6 +2731,7 @@ local function makeShopBox()
   end)
   eb:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
   shopBox = eb
+  ns.art.dressEdit(eb)
   -- Shift-clicking an item while the box has focus puts its name in the box
   local function took(link)
     if type(link) == "string" and shopBox:IsVisible() and shopBox:HasFocus() then
@@ -2766,6 +2773,7 @@ local function numBox(key, x, y, w, value, onCommit, tipTitle, tipText)
   end
   eb.codexCommit, eb.tipTitle, eb.tipText = onCommit, tipTitle, tipText
   eb.codexWant = true
+  ns.art.dressEdit(eb)
   eb:ClearAllPoints()
   eb:SetPoint("TOPLEFT", body, "TOPLEFT", x, -y)
   eb:SetWidth(w)
@@ -3180,6 +3188,7 @@ local function makeLookupBox()
   eb:SetScript("OnEnterPressed", function(self) lookup(self:GetText()); self:ClearFocus(); P.refresh() end)
   eb:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
   lookupBox = eb
+  ns.art.dressEdit(eb)
   -- Shift-clicking an item while the box has focus puts it in the box (the game hands the link to
   -- chat; the Codex only reads it)
   local function took(link)

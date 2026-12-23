@@ -1984,7 +1984,7 @@ local function navigation(selected, counts)
     if sub == "guides" and librarySection and librarySection.category == "dungeon" then active = entry[1] == "dungeons" end
     if sub == "guides" and pageFrom == "prep" then active = entry[1] == "prep" end
     if active and own then
-      U.slice(-3, y, 104, 36, "ribbon", nil, "border", 0)
+      U.slice(-3, y, 105, 36, "ribbon", nil, "border", 0)
     elseif active then
       U.rect(4, y, 86, 36, C.btnOn, "border")
       U.rect(4, y, 3, 36, C.gold, "border", 1)
@@ -2221,12 +2221,13 @@ local function render()
   end)
   U, W = rootUI, canvasWidth
   if not ok then error(height) end
+  local foot = height
   height = math.max(470, height + 8)
   if bookOn() then
     local _, viewport = U.canvasSize()
     Book.leather(U, C, 0, 0, canvasWidth, math.max(height, viewport or 0))
   end
-  return height
+  return height, foot, 108, sub == "party" and "company" or (sub == "dungeons" or sub == "prep") and "camp" or "signpost"
 end
 
 ns.addTab("quests", "Quests", render)

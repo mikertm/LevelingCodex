@@ -88,6 +88,7 @@ function ns.startPace()
   events:SetScript("OnEvent", function(_, event, a, b)
     if event == "PLAYER_XP_UPDATE" then
       onXP()
+      if ns.paintHeaderProgress then ns.paintHeaderProgress() end
     elseif event == "PLAYER_LEVEL_UP" then
       pendingLevel = tonumber(a) or ((UnitLevel("player") or 1) + 1)
     elseif event == "QUEST_TURNED_IN" then

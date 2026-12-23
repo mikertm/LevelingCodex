@@ -399,6 +399,7 @@ local function check(label, x, y, on, onClick, tip, color, labelWidth)
     cb:SetHitRectInsets(0, -math.min(labelWidth + 4, cb.label:GetStringWidth() + 8), 0, 0)
   end
   cb.label:SetTextColor(rgba(color or ns.ui.onPaper and C.ink or C.light))
+  if cb.SetPaper then cb:SetPaper(ns.ui.onPaper) end
   cb:SetLook(on)
   cb:SetScript("OnClick", onClick)
   cb.tipTitle, cb.tipText = tip and label or nil, tip
@@ -947,7 +948,12 @@ local function roadStrip(V, y)
     local x = i * (cw + gap)
     local here = l == V
     box(x, y, cw, ch, C.panel, here and C.gold or C.edgeSoft)
-    if here then
+    if here and A.kit() then
+      -- lamplight behind the level you are looking at and a brass rim round it
+      local g = C.gold
+      A.piece(ns.ui, "glow", x + 4, y - 8, cw - 8, ch + 8, { g[1], g[2], g[3], 0.30 }, nil, 1)
+      slice(x, y, cw, ch, "halo", { g[1], g[2], g[3], 1 }, "border", 1)
+    elseif here then
       local a = C.accent or C.gold
       rect(x + 1, y + 1, cw - 2, ch - 2, { a[1], a[2], a[3], 0.16 })
       rect(x + 1, y + 1, cw - 2, 3, C.gold)
@@ -1237,8 +1243,8 @@ renderers.trainer = function(V)
       for k, sp in ipairs(t.spells) do
         notes[#notes + 1] = plain(sp) .. ((t.notes and t.notes[k] and t.notes[k] ~= "") and (": " .. plain(t.notes[k])) or "")
       end
-      ns.ui.hit(cx, top, W - cx, h + 34, "Level " .. t.level .. (trained and " (trained)" or " (reached)"), table.concat(notes, "\n"))
-      y = y + h + 2
+      ns.ui.hit(cx, top, W - cx, h + 42, "Level " .. t.level .. (trained and " (trained)" or " (reached)"), table.concat(notes, "\n"))
+      y = y + h + 10
     else
       y = y + spellIconsGrid(t, y, cx + 16, W - cx - 32, true) + 6
     end
@@ -1254,8 +1260,15 @@ renderers.trainer = function(V)
     -- the medallion on the line
     local mc = here and C.gold or (fold and C.dim or C.goldDim or C.gold)
     local my = top + 10
-    rect(lineX - 14, my, 28, 28, { 0, 0, 0, 0.75 }, "border", 2)
-    A.book.frame(ns.ui, lineX - 14, my, 28, 28, { mc[1], mc[2], mc[3], 0.9 }, 3)
+    if A.kit() then
+      -- a brass stud on the line, lit round the level you are looking at
+      mc = here and C.gold or (fold and C.dim or C.light)
+      if here then A.piece(ns.ui, "glow", lineX - 34, my - 20, 68, 68, { C.gold[1], C.gold[2], C.gold[3], 0.55 }, "border", 1) end
+      A.piece(ns.ui, "disc", lineX - 19, my - 5, 38, 38, fold and { 0.62, 0.62, 0.62, 1 } or nil, "border", 2)
+    else
+      rect(lineX - 14, my, 28, 28, { 0, 0, 0, 0.75 }, "border", 2)
+      A.book.frame(ns.ui, lineX - 14, my, 28, 28, { mc[1], mc[2], mc[3], 0.9 }, 3)
+    end
     T(tostring(t.level), lineX - 14, my + 8, 28, "small", mc, "CENTER")
     y = y + 10
   end
@@ -1451,10 +1464,11 @@ renderers.tips = function(V)
       local x = 16 + ((i - 1) % per) * (cw + 8)
       local ry = y + math.floor((i - 1) / per) * 30
       local on = c == b
-      if on and A.kit() then A.book.kit.chosen(ns.ui, x, ry, cw, 26)
+      local slip = on and A.kit() and A.book.kit.slip(ns.ui, x, ry, cw, 26)
+      if slip then
       elseif on then rect(x, ry, cw, 26, C.btnOn, "border") ; rect(x, ry, 3, 26, C.gold, "border", 1) end
       if c.icon then icon(c.icon, x + 6, ry + 3, 20, nil, nil) end
-      local _, fs = T(plain(c.range) .. "  -  " .. plain(c.title), x + 32, ry + 7, cw - 40, "small", on and C.btnOnInk or C.light)
+      local _, fs = T(plain(c.range) .. "  -  " .. plain(c.title), x + 32, ry + 7, cw - 40, "small", slip and C.slipInk or on and C.btnOnInk or C.light)
       if fs and fs.SetWordWrap then fs:SetWordWrap(false) end
       ns.ui.hit(x, ry, cw, 26, plain(c.title), plain(c.range) .. ": open this chapter.",
         function() ns.ui.openLevel(c.level) end, "Chapter " .. plain(c.range))
@@ -2096,7 +2110,7 @@ renderers.settings = function()
     scroll:SetVerticalScroll(0)
     refresh()
   end, SETTINGS_RAIL)
-  return math.max(y, 470)
+  return math.max(y, 470), y, PX
 end
 
 ----------------------------------------------------------------------------
@@ -2239,6 +2253,7 @@ local function questSearch(x, y, w, value, onChange, onSubmit)
   end)
   edit:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y)
   edit:SetSize(w, 22)
+  A.dressEdit(edit)
   if edit:GetText() ~= value then edit:SetText(value) end
   edit:SetScript("OnTextChanged", function(self) onChange(self:GetText()) end)
   edit:SetScript("OnEnterPressed", function(self) self:ClearFocus(); onSubmit() end)
@@ -2255,6 +2270,7 @@ local function entry(key,x,y,w,value,onChange,onSubmit,maxBytes)
   edit:SetScript("OnTextChanged",nil)
   edit:SetPoint("TOPLEFT",content,"TOPLEFT",x,-y); edit:SetSize(w,22)
   edit:SetMaxLetters(maxBytes or 2048); edit.codexLabel=key
+  A.dressEdit(edit)
   if edit:GetText()~=value then edit:SetText(value or "") end
   edit:SetScript("OnTextChanged",function(self) if onChange then onChange(self:GetText()) end end)
   edit:SetScript("OnEnterPressed",function(self) self:ClearFocus(); if onSubmit then onSubmit(self:GetText()) end end)
@@ -2306,7 +2322,7 @@ ns.ui = { W = W, T = T, rect = rect, line = line, box = box, plate = plate, surf
     listBar.codexLabel = label
     listBar:SetScript("OnClick", action)
     listBar:Show()
-    scroll:SetPoint("TOPLEFT", page, "TOPLEFT", 8, -40)
+    scroll:SetPoint("TOPLEFT", page, "TOPLEFT", 12, -40)
   end,
   openLevel = function(l) viewLevel = l; activeTab = "level"; refresh() end,
   refreshTop = function() if scroll then scroll:SetVerticalScroll(0) end; refresh() end }
@@ -2375,6 +2391,27 @@ function ns.placeWindow()
   if p then frame:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else frame:SetPoint("CENTER") end
 end
 
+-- The header's progress bar, repainted when your experience moves while the window is open (Pace.lua).
+function ns.paintHeaderProgress()
+  if frame and frame:IsShown() and frame.progress then frame.progress.Paint(tonumber(frame:GetWidth()) or 0) end
+end
+
+-- A page turned to fades in over the leather instead of snapping: PAGE_FADE seconds, one alpha a frame.
+local PAGE_FADE = 0.16
+local fader
+local function turnPage()
+  fader = fader or CreateFrame("Frame")
+  local view, t = scroll, 0
+  view:SetAlpha(0.2)
+  fader:SetScript("OnUpdate", function(self, dt)
+    -- the frame that built the page was long: it counts as one ordinary frame
+    t = t + math.min(tonumber(dt) or 0.016, 0.034)
+    local p = math.min(1, t / PAGE_FADE)
+    view:SetAlpha(0.2 + 0.8 * (1 - (1 - p) * (1 - p)))
+    if p >= 1 then self:SetScript("OnUpdate", nil) end
+  end)
+end
+
 refresh = function(professionSnapshot)
   if not (frame and frame:IsShown()) then return end
   local me = UnitLevel("player")
@@ -2406,6 +2443,7 @@ refresh = function(professionSnapshot)
     frame.kicker:SetText("Level " .. me .. " " .. (ns.headerTitle and ns.headerTitle() or ns.CLASS_NAME or "")
       .. (jok and type(epithet) == "string" and epithet ~= "" and ("  -  " .. epithet) or ""))
     frame.portrait.Paint()
+    frame.progress.Paint(outerWidth)
   elseif frame.specLine and ns.headerTitle then frame.specLine:SetText(ns.headerTitle()) end
   nowBtn:SetLook(viewLevel == me)
   nowBtn:SetLabel(viewLevel == me and "You" or "Back to " .. me)
@@ -2450,11 +2488,21 @@ refresh = function(professionSnapshot)
   releaseAll()
   listBar:Hide()
   scroll:Show() -- a canvas tab (AddonAPI.lua) hides it while it shows
-  scroll:SetPoint("TOPLEFT", page, "TOPLEFT", 8, -10)
+  scroll:SetPoint("TOPLEFT", page, "TOPLEFT", 12, -10)
   if ns.onTabDraw then ns.onTabDraw(activeTab) end
   if ns.windowFitsPage() then frame.fitLayoutHeight = math.min(ns.WINDOW_H, screenRoom(scale) or ns.WINDOW_H) end
   bookMode = BOOK_TABS[activeTab] and A.book.kit.on() or false
-  local h = renderers[activeTab](viewLevel, professionSnapshot) or 0
+  local turned = shownTab ~= activeTab
+  -- a renderer may also return where its writing ends, the x its page starts at and a scene's name
+  local h, foot, footX, footScene = renderers[activeTab](viewLevel, professionSnapshot)
+  h = h or 0
+  if A.kit() and (bookMode or foot) then
+    -- a page with room left under its writing closes with an engraving tooled in the leather
+    local _, viewport = ns.ui.canvasSize()
+    local x, g = footX or 0, C.gold
+    A.book.scene(ns.ui, footScene or (activeTab == "professions" and "camp" or "road"), x, foot or h, W - x,
+      math.max(h, viewport or 0) - 6, { g[1], g[2], g[3], 0.34 })
+  end
   if bookMode then
     local _, viewport = ns.ui.canvasSize()
     A.book.leather(ns.ui, C, 0, 0, W, math.max(h, viewport or 0))
@@ -2496,6 +2544,7 @@ refresh = function(professionSnapshot)
     end
   end
   if ns.gamepad then ns.gamepad.refresh(frame) end
+  if turned then turnPage() end
   if keepSearchFocus and edit:IsShown() then edit:SetFocus() end
   if keepEntryFocus and keepEntryFocus:IsShown() then keepEntryFocus:SetFocus() end
 end
@@ -2729,6 +2778,7 @@ local function makeFrame()
   local kicker = header:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   kicker:SetPoint("TOPLEFT", spec, "BOTTOMLEFT", 1, -3)
   kicker:SetTextColor(rgba(C.goldDim))
+  for _, fs in ipairs({ spec, kicker }) do fs:SetJustifyH("LEFT"); fs:SetWordWrap(false) end
   kicker:SetText("WOW: FOREVER  -  LEVELING 1-60")
   frame.kicker = own and kicker or nil
 
@@ -2755,6 +2805,46 @@ local function makeFrame()
   prevB.tipTitle, prevB.tipText = "Previous level", "Browse the guide at any level."
   nextB.tipTitle, nextB.tipText = "Next level", "Browse the guide at any level."
   frame.padChrome = { prev = prevB, now = nowBtn, next = nextB, close = close }
+
+  -- between them: the chapter you are living and how far it has come
+  if own then
+    local bar = CreateFrame("Frame", nil, header)
+    bar:SetSize(210, 34)
+    bar:SetPoint("TOP", header, "TOP", 0, -36)
+    local track = A.newSlice(bar, "ARTWORK", 0)
+    local fill = A.newSlice(bar, "ARTWORK", 1)
+    local function label(point, color)
+      local fs = bar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+      fs:SetPoint(point, bar, point, 0, 0)
+      fs:SetTextColor(rgba(color))
+      return fs
+    end
+    local chapter, ahead = label("TOPLEFT", C.gold), label("TOPRIGHT", C.goldDim)
+    bar.chapter, bar.ahead = chapter, ahead
+    function bar.Paint(outer)
+      -- a narrow window keeps the room for your name
+      bar:SetShown(outer >= 860)
+      spec:SetWidth(outer >= 860 and outer / 2 - 105 - 118 or 0)
+      kicker:SetWidth(outer >= 860 and outer / 2 - 105 - 118 or 0)
+      if outer < 860 then return end
+      local lvl = tonumber(UnitLevel("player")) or 1
+      local xok, xp = ns.try(UnitXP, "player")
+      local mok, most = ns.try(UnitXPMax, "player")
+      xp, most = xok and tonumber(xp) or 0, mok and tonumber(most) or 0
+      local share = lvl >= 60 and 1 or most > 0 and math.min(1, xp / most) or 0
+      local rok, numeral = ns.try(ns.journey and ns.journey.draw and ns.journey.draw.roman, lvl)
+      chapter:SetText("CHAPTER " .. (rok and type(numeral) == "string" and numeral or lvl))
+      ahead:SetText(lvl >= 60 and "the summit reached"
+        or most <= 0 and "level " .. (lvl + 1) .. " ahead" or math.floor(share * 100) .. "% to level " .. (lvl + 1))
+      track:SetPiece("track")
+      track:Place(bar, 0, 17, 210, 11)
+      fill:SetPiece("fill", true)
+      fill:SetColor(C.accent)
+      fill:Place(bar, 1, 18, math.max(9, 208 * share), 9)
+      fill:SetShown(share > 0)
+    end
+    frame.progress = bar
+  end
 
   -- the page: a dark inset with the scrolling content
   page = inset(frame)
@@ -2805,8 +2895,9 @@ local function makeFrame()
     ns.placeWindow()
   end)
   scroll = CreateFrame("ScrollFrame", nil, page, "UIPanelScrollFrameTemplate")
-  scroll:SetPoint("TOPLEFT", page, "TOPLEFT", 8, -10)
-  scroll:SetPoint("BOTTOMRIGHT", -28, 10)
+  frame.codexView = function() return scroll end
+  scroll:SetPoint("TOPLEFT", page, "TOPLEFT", 12, -10)
+  scroll:SetPoint("BOTTOMRIGHT", -24, 10)
   listBar = A.button(page, 150, 22)
   listBar:SetPoint("TOPLEFT", 8, -10)
   listBar:Hide()

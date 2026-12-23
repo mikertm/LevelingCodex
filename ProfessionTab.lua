@@ -825,9 +825,10 @@ local function renderer(_, snapshot)
   if #learned == 0 and not browse then
     root.T(hidden and "Open Skills to read yours" or "None learned yet", 10, bottom + 4, RAIL_W - 20, "small", C.dim, "CENTER")
   end
+  local foot = height
   height = math.max(470, height + 8)
   if K.on() then ns.art.book.leather(root, C, 0, 0, canvasWidth, math.max(height, viewport or 0)) end
-  return height
+  return height, foot, RAIL_W + 14
 end
 
 ns.addTab("professions", "Professions", renderer)
