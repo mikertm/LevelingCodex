@@ -89,3 +89,32 @@ out of Sniper Shot, Fire Blast, Ice Lance, Defensive Stance and the two-hander t
 Compared with a published order and left: Elemental, Balance, Feral Cat, Subtlety (a different, Combat-heavy split), Holy
 Paladin (Retribution first is faster solo), Affliction. Lone Wolf stays out of Survival: the path keeps its pet.
 Not in the client data: Riposte's 6 sec disarm (its tooltip prints 0 sec). Not play-tested.
+
+## Third pass (2026-12-23): trainer lists
+
+Checked and clean: no talent is left out of any class tree (`hidden` is empty for all nine), every path's order, and the
+numbers and levels named in plan reasons, trainer notes, tip chapters and macro tips (each compared by script with the
+game's text; the few that differ are sums or roundings of it).
+
+Data.lua `train`, to mirror in the guide pages:
+
+| Class | Change |
+|---|---|
+| Druid, Priest, Shaman | The lines "Train (the) new ranks ..." are gone; every rank stands at its level, with the spell's own note |
+| Priest | "New level-10 spells" / "New level-20 spells" became the twelve race spells with all their ranks |
+| Mage | "Teleports" / "Portals" became the cities; added Arcane Missiles 7 (56), Fireball 11 (60) |
+| Paladin | Added Voice of Truth (20), Hammer of the Righteous (40) |
+| Rogue, Warlock | Backstab 8, Shadow Bolt 9 and Immolate 7 (60) were folded into the next rank's note; now their own lines |
+| All | Notes say when a rank comes from a book or a class quest |
+
+Why it mattered: the Codex compares each line with your spellbook. A sentence is never in it, so those visits always read
+"to train" and the route's train steps could not finish on their own. Books did the same to every class at 60.
+
+Not sold by a trainer (Talents.lua `SOURCES`; the client's item effects and quest rewards on foreverdb.net, checked against
+conquestcapped.com's class lists): 39 book ranks, 35 quest spells. Unsure, so never counted as owed: Teleport:
+Dalaran, and rank 1 of Confounding Flash, Contingency Plan and Divine Grace (their sources don't name a quest or a
+trainer). No drop is recorded yet for Ferocious Bite 6. Healing Touch 11, Rejuvenation 11 and Starfire 7 are raid books.
+
+`tools/gamedata.py audit` now fails on a sentence in a trainer list and on any rank up to 60 that is never listed
+(`missing_ranks`; `UNTAUGHT` holds the client's unused rows). It also reads names of five words ("Aspect of the Hawk
+(Rank 3)", "Curse of the Elements (Rank 1)") as spells; it used to skip them as sentences.

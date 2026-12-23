@@ -20,7 +20,12 @@ function ns.levelUpMessage(level)
     ns.say("level " .. level .. " - talent point: plan it in " .. WHITE .. "/codex talents|r (your custom path has none for this level).")
   end
   local t = ns.trainAt(level)
-  if t then ns.say("new spells at your trainer: " .. plain(table.concat(t.spells, ", ")) .. ".") end
+  if t then
+    local from = ns.trainSplit(t)
+    if #from.trainer > 0 then ns.say("new spells at your trainer: " .. plain(table.concat(from.trainer, ", ")) .. ".") end
+    if #from.quest > 0 then ns.say("new spells from a class quest: " .. plain(table.concat(from.quest, ", ")) .. ".") end
+    if #from.book > 0 then ns.say("new ranks from books that drop: " .. plain(table.concat(from.book, ", ")) .. ".") end
+  end
   local changed = {}
   for _, m in ipairs(ns.pathMacros()) do
     if m.lo == level then changed[#changed + 1] = m.name end
@@ -363,10 +368,18 @@ local function unlocksAt(level)
     rows[#rows + 1] = { ns.ADDON_ICON, "TALENT POINT", "Plan it in /codex talents" }
   end
   local t = ns.trainAt(level)
+  local questRow -- goes last: the banner holds 5 rows, and the quest log names these too
   if t then
-    local spells = {}
-    for i, s in ipairs(t.spells) do spells[i] = plain(s) end
-    rows[#rows + 1] = { t.icons and t.icons[1], "NEW AT YOUR TRAINER", shorten(spells, 3) }
+    local from = ns.trainSplit(t)
+    local function row(list, label)
+      if #list == 0 then return end
+      local spells, first = {}, 1
+      for i, s in ipairs(list) do spells[i] = plain(s) end
+      for k, s in ipairs(t.spells) do if s == list[1] then first = k end end
+      return { t.icons and t.icons[first], label, shorten(spells, 3) }
+    end
+    rows[#rows + 1] = row(from.trainer, "NEW AT YOUR TRAINER")
+    questRow = row(from.quest, "NEW FROM A CLASS QUEST")
   end
   -- profession training this level opens, next to the class trainer (the banner holds 5 rows)
   for _, r in ipairs(ns.profLevelRows and ns.profLevelRows(level) or {}) do rows[#rows + 1] = r end
@@ -382,6 +395,7 @@ local function unlocksAt(level)
   end
   local b = ns.bracketFor(level)
   if b and b.level == level then rows[#rows + 1] = { b.icon, "NEW CHAPTER", plain(b.title) } end
+  rows[#rows + 1] = questRow
   if #rows == 0 then
     local n = ns.nextTrain(level)
     if n then rows[1] = { "inv_misc_book_09", "NEXT TRAINER VISIT", "Level " .. n.level } end

@@ -1782,7 +1782,8 @@ function Q.trainedFor(want)
     for _, visit in ipairs(trainRead.visits) do
       if (tonumber(visit.level) or 99) <= want then
         for _, spell in ipairs(visit.spells or {}) do
-          if ns.spellLearned(trainRead.known, spell) ~= true then result = false end
+          -- a spell from a book or a class quest is nothing a trainer visit can finish
+          if not ns.spellSource(spell) and ns.spellLearned(trainRead.known, spell) ~= true then result = false end
         end
       end
     end

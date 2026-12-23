@@ -38,6 +38,10 @@
 - **Demonology Warlock reordered.** Points go into Demonology from level 10: Soul Link at 30 and Demonic Pact at 40, both 4 levels sooner. The Demonic Pact step now tells you to sacrifice your Imp and keep the +15% Shadow damage with your next demon out.
 - **Survival Hunter takes Lightning Reflexes** (+15% Agility) from 40 to 44, in place of Improved Wing Clip, Deterrence and Counterattack.
 - **Priests take Holy Specialization.** Discipline gets +5% Holy crit from 41 to 45 and Divine Fury by 50. Holy takes two points at 41.
+- **Trainer lists name every rank for every class.** Druid, Priest and Shaman visits said "train new ranks" without naming them, so those visits never read as trained and the guide's training steps could wait on them. Now each level lists its ranks.
+    - Ranks that only come from books, and spells from class quests, say so and no longer count as "to train".
+    - Priests see only their own race's spells, and Mages only their faction's teleports and portals, by name.
+    - Added what was missing: Hammer of the Righteous (40) and Voice of Truth (20) for Paladins, Arcane Missiles rank 7, Fireball rank 11, Backstab rank 8, Shadow Bolt rank 9 and Immolate rank 7.
 - **Affliction Warlock gets Siphon Life at 30,** one level sooner, and the Fight macro follows.
 - **Corrected numbers for every class.** Talent and tip text now matches the game for Stormstrike, Maelstrom Weapon, Wrack, Mortal Strike, Enrage, Hemorrhage, Mutilate, Penance, Holy Shock, Riptide and many more.
 - **Potion macro, rebuilt.** With a healthstone and a healing potion in your bags, the first press now uses the stone and the second the potion, instead of both at once. While the stone is still cooling down from the last fight, the first press goes to the potion. It picks what heals you the most at your level, and leaves battleground and dungeon items alone anywhere else.

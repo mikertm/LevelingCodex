@@ -13045,6 +13045,66 @@ function S.trainerKnown()
   win():Hide()
 end
 
+-- 2026-12-23 audit: Druid, Priest and Shaman visits held sentences ("Train new ranks every visit."), so
+-- nothing past level 4 ever read as trained; books and class quests counted as trainer spells. With
+-- every trainer spell learned nothing is owed, books and quests are marked, and only your own race's
+-- and faction's spells are listed.
+function S.trainerSources()
+  if not D() then return end
+  local ns = MOCK.ns
+  MOCK.level = 60
+  local book, sourced = {}, {}
+  for _, t in ipairs(ns.trainVisits()) do
+    for _, sp in ipairs(t.spells) do
+      check(not sp:find("%.$") and not sp:find("^Train"), "a trainer line is a spell: " .. sp)
+      if ns.spellSource(sp) then sourced[#sourced + 1] = sp
+      else
+        local name, rank = ns.plain(sp):match("^(.-)%s*%(Rank (%d+)%)%s*$")
+        book[#book + 1] = { name or ns.plain(sp), rank and ("Rank " .. rank) or "" }
+      end
+    end
+  end
+  check(#sourced > 0, "the class has spells no trainer sells")
+  MOCK.spellBook = book
+  openAt(60, "Trainer")
+  local text = MOCK.textUnder(win())
+  if GetNumSpellTabs then
+    check(not text:find("TO TRAIN", 1, true), "every trainer spell learned: nothing to train")
+    check(text:find("From a book that drops", 1, true), "a book rank says so")
+    if MOCK.class ~= "SHAMAN" then -- a Shaman's books are all at 60, the shown level
+      check(text:find("(book)", 1, true), "a folded visit marks the book")
+    end
+    MOCK.event("PLAYER_LEVEL_UP", 60)
+    MOCK.advance(3)
+    check(ns.quests.trainedFor(60) == true, "the train steps finish without the books")
+  end
+  MOCK.chat = {}
+  ns.levelUpMessage(60)
+  check(chatHas("from books that drop"), "the level-up message keeps books apart from the trainer")
+  local function has(line)
+    for _, t in ipairs(ns.trainVisits()) do
+      for _, sp in ipairs(t.spells) do if sp == line then return true end end
+    end
+    return false
+  end
+  if MOCK.class == "PRIEST" then
+    MOCK.race = "Dwarf"
+    check(has("Desperate Prayer (Rank 2)") and not has("Starshards (Rank 1)"), "a Dwarf sees only Dwarf spells")
+    MOCK.race = "NightElf"
+    check(has("Starshards (Rank 7)") and not has("Desperate Prayer (Rank 1)"), "a Night Elf sees only Night Elf spells")
+    MOCK.race = nil
+  elseif MOCK.class == "MAGE" then
+    MOCK.faction = "Horde"
+    check(has("Portal: Orgrimmar") and not has("Teleport: Stormwind"), "Horde mages see Horde cities")
+    MOCK.faction = "Alliance"
+    check(has("Teleport: Stormwind") and not has("Portal: Orgrimmar"), "Alliance mages see Alliance cities")
+    MOCK.faction = nil
+  elseif MOCK.class == "DRUID" and GetNumSpellTabs then
+    check(ns.spellLearned({ ["dire bear form"] = 0 }, "Bear Form") == true, "Dire Bear Form stands in for Bear Form")
+  end
+  win():Hide()
+end
+
 -- Every spec path has its own macro set (PathMacros.lua): choosing the path gives its macros at every
 -- level (Set up macros makes exactly that set's versions, the Macros tab names the path), switching path
 -- moves the macros the Codex made to the new path's versions in place, and a custom path takes the set

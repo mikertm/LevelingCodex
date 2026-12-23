@@ -533,20 +533,159 @@ end
 -- The trainer list for your path
 ----------------------------------------------------------------------------
 
+-- Spells in the trainer list that no trainer sells: a class quest gives them, a book that drops teaches
+-- them, or (unsure) the records don't say which. They stay in the list with a note, but never count as
+-- "to train". Sources: tools/audits/2026-12-23-talent-builds.md, third pass.
+local SOURCES = {
+  DRUID = {
+    quest = {
+      "Bear Form", "Maul (Rank 1)", "Growl", "Teleport: Moonglade", "Cure Poison", "Aquatic Form", "Cat Form",
+      "Claw (Rank 1)", "Rip (Rank 1)", "Prowl (Rank 1)",
+    },
+    book = {
+      "Gift of the Wild (Rank 1)", "Gift of the Wild (Rank 2)", "Starfire (Rank 7)", "Healing Touch (Rank 11)",
+      "Rejuvenation (Rank 11)", "Ferocious Bite (Rank 6)",
+    },
+  },
+  HUNTER = {
+    quest = {
+      "Tame Beast", "Beast Training",
+    },
+    book = {
+      "Serpent Sting (Rank 9)", "Aspect of the Hawk (Rank 7)", "Tranquilizing Shot",
+    },
+  },
+  MAGE = {
+    quest = {
+      "Conjure Water (Rank 7)",
+    },
+    book = {
+      "Arcane Brilliance", "Frostbolt (Rank 11)", "Fireball (Rank 12)", "Arcane Missiles (Rank 8)",
+      "Frost Ward (Rank 5)", "Conjure Food (Rank 7)",
+    },
+    unsure = {
+      "Teleport: Dalaran",
+    },
+  },
+  PALADIN = {
+    quest = {
+      "Redemption (Rank 1)",
+    },
+    book = {
+      "Blessing of Wisdom (Rank 6)", "Blessing of Might (Rank 7)", "Holy Light (Rank 9)",
+    },
+  },
+  PRIEST = {
+    quest = {
+      "Chastise (Rank 1)", "Dark Sacrifice (Rank 1)", "Desperate Prayer (Rank 1)", "Elune's Grace",
+      "Feedback (Rank 1)", "Hex of Weakness (Rank 1)", "Shadowguard (Rank 1)", "Starshards (Rank 1)",
+      "Touch of Weakness (Rank 1)",
+    },
+    book = {
+      "Prayer of Fortitude (Rank 1)", "Prayer of Fortitude (Rank 2)", "Prayer of Shadow Protection",
+      "Greater Heal (Rank 5)", "Renew (Rank 10)", "Prayer of Healing (Rank 5)",
+    },
+    unsure = {
+      "Confounding Flash", "Contingency Plan (Rank 1)", "Divine Grace (Rank 1)",
+    },
+  },
+  ROGUE = {
+    book = {
+      "Backstab (Rank 9)", "Feint (Rank 5)", "Eviscerate (Rank 9)", "Deadly Poison V",
+    },
+  },
+  SHAMAN = {
+    quest = {
+      "Stoneskin Totem (Rank 1)", "Searing Totem (Rank 1)", "Healing Stream Totem (Rank 1)",
+    },
+    book = {
+      "Healing Wave (Rank 10)", "Strength of Earth Totem (Rank 5)", "Grace of Air Totem (Rank 3)",
+      "Flame Shock (Rank 6)",
+    },
+  },
+  WARLOCK = {
+    quest = {
+      "Summon Imp", "Summon Voidwalker", "Summon Succubus", "Summon Felhunter", "Inferno", "Ritual of Doom",
+    },
+    book = {
+      "Shadow Bolt (Rank 10)", "Immolate (Rank 8)", "Corruption (Rank 7)", "Shadow Ward (Rank 4)",
+    },
+  },
+  WARRIOR = {
+    quest = {
+      "Defensive Stance", "Taunt", "Berserker Stance",
+    },
+    book = {
+      "Heroic Strike (Rank 9)", "Battle Shout (Rank 7)", "Revenge (Rank 6)",
+    },
+  },
+}
+
+-- A Priest's race spells and a Mage's city teleports and portals: only yours are listed.
+local RACE_SPELLS = {
+  ["Desperate Prayer"] = "Dwarf", ["Chastise"] = "Dwarf",
+  ["Divine Grace"] = "Human", ["Feedback"] = "Human",
+  ["Confounding Flash"] = "Gnome", ["Contingency Plan"] = "Gnome",
+  ["Starshards"] = "NightElf", ["Elune's Grace"] = "NightElf",
+  ["Hex of Weakness"] = "Troll", ["Shadowguard"] = "Troll",
+  ["Touch of Weakness"] = "Scourge", ["Dark Sacrifice"] = "Scourge",
+}
+local CITIES = { Stormwind = "Alliance", Ironforge = "Alliance", Darnassus = "Alliance",
+  Orgrimmar = "Horde", Undercity = "Horde", ["Thunder Bluff"] = "Horde" }
+
+local sourceOf, sourceClass
+-- Where a trainer line really comes from: "quest", "book" or "unsure", or nil for a trainer's spell.
+function ns.spellSource(line)
+  local _, class = UnitClass("player")
+  if sourceClass ~= class or not sourceOf then
+    sourceClass, sourceOf = class, {}
+    for kind, spells in pairs(SOURCES[class] or {}) do
+      for _, s in ipairs(spells) do sourceOf[s] = kind end
+    end
+  end
+  return sourceOf[line]
+end
+
+-- A visit's spells by where they come from: the trainer's, a class quest's, a book's. The ones the
+-- records aren't sure about count with the trainer's.
+function ns.trainSplit(visit)
+  local out = { trainer = {}, quest = {}, book = {} }
+  for _, s in ipairs(visit and visit.spells or {}) do
+    local list = out[ns.spellSource(s) or "trainer"] or out.trainer
+    list[#list + 1] = s
+  end
+  return out
+end
+
+-- false for another race's Priest spell or the other faction's city.
+local function yours(base, race, faction)
+  local only = RACE_SPELLS[base]
+  if only then return race == nil or race == only end
+  local city = base:match("^Teleport: (.+)$") or base:match("^Portal: (.+)$")
+  local side = city and CITIES[city]
+  return not side or not (faction == "Alliance" or faction == "Horde") or side == faction
+end
+
 -- Data.lua's trainer visits with talent spells your path never takes removed, and the ranks of talent
 -- spells it takes added or moved to when the path has the talent (the later of the rank's level and
--- the level you take the talent). spells, notes and icons stay parallel.
+-- the level you take the talent), and other races' or the other faction's spells left out. spells,
+-- notes and icons stay parallel. Read-only: the list is kept until your path changes.
 local trainCache = {}
 function ns.trainVisits()
   local D = ns.D
   if not D then return {} end
-  local p = ns.talentPath()
-  if not p or p.guide or not ns.talentTree() then return D.train end
-  local plan = ns.talentPlan()
-  if trainCache.plan == plan and trainCache.D == D then return trainCache.list end
-  local byName = index(ns.talentTree())
+  local tree = ns.talentTree()
+  local plan = tree and ns.talentPath() and ns.talentPlan() or nil
+  local _, race = UnitRace("player")
+  local faction = UnitFactionGroup("player")
+  if trainCache.list and trainCache.plan == plan and trainCache.D == D and trainCache.race == race
+      and trainCache.faction == faction then
+    return trainCache.list
+  end
+  -- without the talent tree or a path every talent spell stays where Data.lua has it
+  local byName = plan and index(tree) or {}
   local first, order = {}, {}
-  for _, e in ipairs(plan) do
+  for _, e in ipairs(plan or {}) do
     if not first[e.name] then order[#order + 1] = e.name end
     first[e.name] = math.min(first[e.name] or e.from, e.from)
   end
@@ -575,7 +714,7 @@ function ns.trainVisits()
           end
           add(math.max(level, want), spell, visit.notes and visit.notes[k], visit.icons and visit.icons[k])
         end
-      else
+      elseif yours(base, race, faction) then
         add(level, spell, visit.notes and visit.notes[k], visit.icons and visit.icons[k])
       end
     end
@@ -585,7 +724,7 @@ function ns.trainVisits()
     if t and #t.spell > 0 then
       local at = first[name]
       local r1 = name .. " (Rank 1)"
-      if not present[r1] then add(at, r1, "From your talent point.", t.icon) end
+      if not present[r1] and not present[name] then add(at, r1, "From your talent point.", t.icon) end
       for _, r in ipairs(t.spell) do
         local s = name .. " (Rank " .. r[1] .. ")"
         if not present[s] then add(math.max(r[2], at), s, "New rank of your " .. name .. " talent.", t.icon) end
@@ -595,7 +734,7 @@ function ns.trainVisits()
   table.sort(levels)
   local list = {}
   for _, l in ipairs(levels) do list[#list + 1] = byLevel[l] end
-  trainCache = { plan = plan, D = D, list = list }
+  trainCache = { plan = plan, D = D, race = race, faction = faction, list = list }
   return list
 end
 

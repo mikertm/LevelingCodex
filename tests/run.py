@@ -1012,6 +1012,13 @@ def path_macro_checks():
     for what, ms, want in broken:
         if not any(want in m for m in errs(ms)):
             errors.append("path macros: the audit misses %s" % what)
+    # the trainer list: a rank left out and a sentence in place of a spell are both errors
+    visits = [dict(v, spells=[("Train new ranks." if s == "Rend (Rank 3)" else s) for s in v["spells"]])
+              for v in data["WARRIOR"]["train"]]
+    res = gamedata.audit({"WARRIOR": dict(data["WARRIOR"], train=visits)}, ref, "WARRIOR", paths=paths)
+    said = " ".join(m for _, lvl, m in res if lvl == "error")
+    if "Rend (Rank 3) (level" not in said or "is a sentence" not in said:
+        errors.append("trainer list: the audit misses a rank left out or a sentence: %s" % said[:200])
     return errors
 
 
@@ -1410,6 +1417,8 @@ def main():
         runs.append(("WARRIOR/%s/prof" % variant, "WARRIOR", minimal, PROF))
         runs.append(("WARRIOR/%s/class-trainer" % variant, "WARRIOR", minimal, ["login", "classTrainer"]))
         runs.append(("WARRIOR/%s/trainer-known" % variant, "WARRIOR", minimal, ["login", "trainerKnown"]))
+        for cls in ("DRUID", "PRIEST", "SHAMAN", "MAGE"):
+            runs.append(("%s/%s/trainer-sources" % (cls, variant), cls, minimal, ["login", "trainerSources"]))
         runs.append(("WARRIOR/%s/prof-trainer" % variant, "WARRIOR", minimal, ["login", "profTrainer"]))
         runs.append(("WARRIOR/%s/vendor-junk" % variant, "WARRIOR", minimal, ["vendorJunk"]))
         runs.append(("WARRIOR/%s/vendor-repair" % variant, "WARRIOR", minimal, ["vendorRepair"]))

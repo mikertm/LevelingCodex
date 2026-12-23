@@ -304,7 +304,7 @@ local function refresh()
   else
     card.name:SetText("Nothing from the guide to train")
     local visit = ns.nextTrain(info.level)
-    card.line:SetText(visit and ("Next visit: level " .. visit.level .. " - " .. plain(table.concat(visit.spells, ", ")))
+    card.line:SetText(visit and ("Next visit: level " .. visit.level .. " - " .. plain(table.concat(ns.trainSplit(visit).trainer, ", ")))
       or "Your guide has no more trainer visits.")
   end
   if #info.extra > 0 then status[#status + 1] = "Also here, not in the guide: " .. list(info.extra, 6) .. "." end
