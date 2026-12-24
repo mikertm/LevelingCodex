@@ -297,7 +297,7 @@ def data_checks():
     game_errors, game_warnings = game_checks()
     choice_errors, choice_warnings = quest_choice_checks()
     return (errors + prof_errors + game_errors + quest_mob_checks() + quest_npc_checks() + quest_shop_checks() + quest_danger_checks() + quest_service_checks() + farm_spot_checks()
-            + quest_flight_checks() + recipe_data_checks() + macro_item_checks() + choice_errors + quest_reward_checks() + release_notes_checks() + talent_tree_checks()
+            + quest_flight_checks() + recipe_data_checks() + macro_item_checks() + choice_errors + quest_reward_checks() + quest_where_checks() + release_notes_checks() + talent_tree_checks()
             + talent_path_checks() + path_macro_checks() + gold_farm_checks(),
             warnings + prof_warnings + game_warnings + choice_warnings)
 
@@ -348,6 +348,40 @@ def quest_reward_checks():
             errors.append("quest reward: REWARDS names %s, which is no guide" % rid)
     if count < 100:
         errors.append("quest reward: only %d guides say what you get (expected 100 or more)" % count)
+    return errors
+
+
+def quest_where_checks():
+    """Every accept, turn-in and train step says where its NPC stands: a text that only names them
+    ("Accept from X.") needs a line in QuestWhereData.lua (B.WHERE by map and NPC). The phrases are
+    short, ASCII and fit inside a sentence, so no comma or space at either end and no full stop."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import gamedata
+    import questroute
+    data = gamedata.load_lua_global(questroute.ROUTES, "LevelingCodexQuests")
+    errors, seen, told = [], set(), 0
+    for faction in ("ALLIANCE", "HORDE"):
+        for s in data[faction]["sections"]:
+            for step in s["steps"]:
+                text, npc = step.get("text") or "", step.get("npc")
+                if step["type"] not in ("accept", "turnin", "train") or not npc:
+                    continue
+                if text in ("Accept from %s." % npc, "Turn in to %s." % npc, "Visit %s to train for level" % npc):
+                    key = (step.get("map"), npc)
+                    if key not in seen:
+                        seen.add(key)
+                        errors.append("quest where: %s %s: no word on where %s (map %s) stands: add it to QuestWhereData.lua"
+                                      % (faction, s["id"], npc, step.get("map")))
+                elif re.match(r"(Accept from|Turn in to|Visit) %s, " % re.escape(npc), text):
+                    told += 1
+    for n, line in enumerate(open(os.path.join(ROOT, "QuestWhereData.lua"), encoding="utf-8"), 1):
+        if any(ord(c) > 127 for c in line):
+            errors.append("quest where: QuestWhereData.lua:%d isn't ASCII" % n)
+        for phrase in re.findall(r'(?:\] = |, )"([^"]*)"', line):
+            if phrase != phrase.strip(" ,.") or len(phrase) > 120:
+                errors.append("quest where: QuestWhereData.lua:%d: %r must fit inside a sentence" % (n, phrase))
+    if told < 3000:
+        errors.append("quest where: only %d steps say where their NPC stands (expected 3,000 or more)" % told)
     return errors
 
 

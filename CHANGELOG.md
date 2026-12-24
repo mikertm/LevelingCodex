@@ -3,6 +3,15 @@
 ## v0.38.33
 
 - **The arrow no longer offers flights you haven't learned.** At Everlook it could say "Fly to Talonbranch Glade" to a character who never learned that flight path. Flight paths saved by older versions are checked again: open a flight map once on each continent and every flight path you have is back.
+- **Restart the game after this update.** It has a new file, which only loads when the game starts, not with /reload.
+
+### Clearer step guides
+
+- **Every step now says where to go.** More than 5,000 pickup, hand-in and training steps only named the person. They now say where that person stands, for example "Turn in to Remy Two Times, beside the Goldshire road, south-west of the inn." This covers both factions from 1 to 60, plus the dungeon, class and special guides.
+- **Long rides start with a direction.** Steps that send you across a zone say which way to go and what to look for.
+- **Wrong directions fixed.** Dozens of steps named the wrong side of a camp, the wrong landmark or the wrong place.
+- **Hunting spots moved onto their targets.** Several hunts pointed beside the camp instead of at it. They now lead you around the places where the targets stand.
+- **Less back and forth.** In the Badlands you finish the troggs before Theldurin and go straight on to his rock elementals. In the Riverglades you hunt Ghostmaw on the ride south.
 
 ## v0.38.32
 

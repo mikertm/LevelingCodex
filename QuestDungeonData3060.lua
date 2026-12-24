@@ -987,8 +987,8 @@ do
     uncertain(enter(name, dmDoor, "Ride to the ruined city in central Feralas. The West wing's portal is in the Capital Gardens courtyard."),
       "Wing entrance positions from the classic map; check in game."),
   }, {
-    accept(7461, nil, "The Shen'dralar Ancient in the gardens wants Immol'thar freed and killed."),
-    objective(7461, nil, "Kill the guardians at the five pylons, then Immol'thar in his prison.", "Pylons powered down", "Immol'thar"),
+    accept(7461, nil, "The Shen'dralar Ancient in the gardens wants Immol'thar freed and destroyed, and Prince Tortheldrin with him."),
+    objective(7461, nil, "Kill the guardians at the five pylons, then Immol'thar in his prison, then Prince Tortheldrin in the Athenaeum.", "Immol'thar", "Prince Tortheldrin"),
     finish(7461, nil, "Return to the Shen'dralar Ancient."),
     accept(7462, nil, "Kill Prince Tortheldrin, then look for the treasure in the Athenaeum."),
     finish(7462, nil, "Open the Treasure of the Shen'dralar in the Athenaeum."),

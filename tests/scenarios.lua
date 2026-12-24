@@ -618,7 +618,7 @@ function S.questBind()
   check(hearth, "hearth step is in the route list")
   MOCK.bags[6948] = 1
   hearth:Click()
-  check(questText(frame, "Your hearthstone is set to Goldshire") and questText(frame, "lake road west"),
+  check(questText(frame, "Your hearthstone is set to Goldshire") and questText(frame, "west side of the lake"),
     "return step names the different bind and keeps the route to Lakeshire")
   check(not questText(frame, "Hearth to Lakeshire"), "return step does not recommend a hearth to the wrong town")
   local item = _G.LevelingCodexQuestItem

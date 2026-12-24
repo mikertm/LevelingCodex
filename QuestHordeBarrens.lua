@@ -426,7 +426,7 @@ local south = (function()
     finish(4021, p.regthar),
     objectiveAt(875, ba(nil, 40.3, 15.5),
       "Return to the Witchwing roosts. Kill Witchwing Slayers for their rings; they hit harder than the other harpies.", "6 Harpy Lieutenant Rings"),
-    finish(1061, p.seereth, "Follow the road west to the Stonetalon border. Seereth Stonebreak stands at the foot of the pass."),
+    finish(1061, p.seereth, "Ride back south, then follow the road west to the Stonetalon border. Seereth Stonebreak stands at the foot of the pass."),
     accept(1062, p.seereth), accept(6548, p.makaba),
   }
 end)()
@@ -444,7 +444,7 @@ local sunrock = (function()
     accept(6523, p.kaya, "Kaya Flathoof is held in the same camp. Accept when ready to escort her."),
     objectiveAt(6523, st(nil, 76.7, 90.9),
       "Walk Kaya south-east to Camp Aparaje. Grimtotems ambush you on the way: keep them off her.", "Kaya Escorted to Camp Aparaje"),
-    accept(6461, p.xenzilla, "Follow the trail south to the troll village of Malaka'jin."),
+    accept(6461, p.xenzilla, "Follow the trail south-west to the troll village of Malaka'jin."),
     along(taxi("getfp", p.tharm, "Sun Rock Retreat, Stonetalon Mountains",
       "Follow the road north-west to Sun Rock Retreat. Kill Deepmoss Creepers along the way, then learn the flight path from Tharm."), 6461),
     finish(1483, p.ziz, "Ride east to Ziz Fizziks's hut on the road toward Windshear Crag."),
@@ -473,7 +473,7 @@ local sunrock = (function()
       "Kill Stormsnout, a thunder lizard among the hills here, for its horn. Finish the plainstrider kidneys and lion tusks too.",
       "5 Savannah Lion Tusks", "5 Plainstrider Kidneys", "Thunder Lizard Horn"), 865),
     objectiveAt(865, ba(nil, 52.0, 46.5), "Finish the raptor horns from Sunscale Scytheclaws north of the camps.", "5 Intact Raptor Horns"),
-    objectiveAt(880, ba(nil, 55.6, 43.4), "Kill Oasis Snapjaws in the Stagnant Oasis for their shells.", "8 Altered Snapjaw Shells"),
+    objectiveAt(880, ba(nil, 55.6, 43.4), "Go northeast to the Stagnant Oasis and kill the Oasis Snapjaws in its water for their shells.", "8 Altered Snapjaw Shells"),
     withItem(10338, objectiveAt(882, ba(nil, 59.7, 30.3),
       "Kill a Zhevra Runner for a fresh carcass, then ride north-east to the dead tree east of the Crossroads. Place the carcass under it and kill Ishamuhale when he comes.",
       "Ishamuhale's Fang")),
@@ -508,12 +508,12 @@ local sunrock = (function()
     action("collect", ba(nil, 44.8, 53.1),
       "Mangletooth wants a Blood Shard. Bristleback quilboar just north of Camp Taurajo drop them; keep one if you already have it.",
       { item = 5075, count = 1, quest = 5052 }),
-    finish(5052, p.mangletooth, "Hand Mangletooth a Blood Shard."),
+    finish(5052, p.mangletooth, "Hand Mangletooth, the caged quilboar in Camp Taurajo, a Blood Shard."),
 
     -- Thunder lizards and thunderhawks around Camp Taurajo.
     withItem(5102, accept(884, ba(nil, 49.2, 61.4),
       "Owatanka, a blue thunderhawk, flies east of camp. If its tailspike drops, use it to start the quest.")),
-    objectiveAt(907, ba(nil, 44.3, 60.8), "Kill Thunderheads and Stormsnouts in the fields around camp for their blood.", "3 Thunder Lizard Blood"),
+    objectiveAt(907, ba(nil, 44.3, 60.8), "Kill Thunderheads and Stormsnouts in the fields west of the road and around camp for their blood.", "3 Thunder Lizard Blood"),
     finish(884, p.jorn), finish(907, p.jorn), accept(913, p.jorn),
     objectiveAt(913, ba(nil, 44.8, 63.1), "Kill a thunderhawk in the fields south of camp for its wings.", "Thunderhawk Wings"),
     finish(913, p.jorn),
@@ -547,13 +547,13 @@ local ashenvale = (function()
     action("goto", p.seereth, "Ride west to the Stonetalon border."),
     finish(1062, p.seereth), accept(1063, p.seereth), accept(1068, p.seereth),
     finish(6629, p.makaba), finish(6523, p.makaba), accept(6401, p.makaba),
-    finish(1060, p.jinzil, "Climb the pass and follow the trail south to Malaka'jin. Jin'Zil is at the south end of the village."),
+    finish(1060, p.jinzil, "Climb the pass west into Stonetalon to the troll village of Malaka'jin. Jin'Zil is at the south end of the village."),
     accept(1058, p.jinzil, "Keep Jin'Zil's errand for a later Stonetalon visit."),
     -- CARRY: complete and turnin 1058 Jin'Zil's Forest Magic at Witch Doctor Jin'Zil (22-30 file)
     finish(6461, p.xenzilla),
     accept(6284, st("Wanted Poster: Besseleth", 59.06, 75.71), "Read the poster on the road north of Malaka'jin."),
     objectiveAt(6284, st("Besseleth", 54.8, 71.95), "Besseleth, a large spider, lurks in the webbed hollow west of the road. Kill her for her fang.", "Besseleth's Fang"),
-    accept(6562, p.tsunaman, "Go on to Sun Rock Retreat. Tsunaman stands near the entrance."),
+    accept(6562, p.tsunaman, "Go northwest up the road to Sun Rock Retreat. Tsunaman stands near the entrance."),
     -- Not taken: Elemental War 6393 (level 25, Tsunaman); leave it to the 22-30 route's Stonetalon visit.
     finish(6284, p.maggran),
     finish(6401, p.tammra), accept(6301, p.tammra),
@@ -585,7 +585,7 @@ local ashenvale = (function()
     along(objectiveAt(6641, av("Vorsha the Lasher", 9.63, 27.63),
       "Follow Muglash north to the brazier, put it out, then guard him from the naga waves and Vorsha.", "Defeat Vorsha the Lasher"), 6442),
     objectiveAt(6442, av(nil, 11.0, 28.6), "Kill Wrathtail naga along the Zoram Strand for their heads.", "20 Wrathtail Heads"),
-    finish(6641, p.runner, "A Warsong Runner at the outpost takes Muglash's report."),
+    finish(6641, p.runner, "Go back south to the outpost. A Warsong Runner there takes Muglash's report."),
     finish(6442, p.marukai),
 
     -- Home through Thunder Bluff and Orgrimmar.

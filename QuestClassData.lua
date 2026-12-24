@@ -2317,7 +2317,7 @@ end
 -- the one nearest you, Quests.lua's Q.waypoint) and the step text gets a short hint. Spots compared
 -- with Zygor's Forever 1-60 guides (its patrol paths and spawn markers; our own wording) and
 -- tools/audits/2026-12-05-hunt-hints.md. Both routes: matched by quest and objective index.
--- { quest, objective index or nil, points, hint, replacement text or nil }
+-- { quest, objective index (nil = every step of the quest, false = only a step for the whole quest), points, hint, replacement text or nil }
 do
   local HUNTS = {
     { 932, nil, { { 51.8, 50.4 }, { 51.2, 50.8 }, { 51.4, 49.4 }, { 52.6, 49.4 }, { 51.6, 51.6 } },
@@ -2397,6 +2397,48 @@ do
     { 4145, 2, { { 40.0, 51.0 }, { 32.3, 39.5 }, { 39.5, 26.5 } } },
     { 4145, 3, { { 59.1, 49.2 }, { 51.1, 62.6 }, { 48.7, 68.8 } } },
     { 8279, 2, { { 16.1, 86.4 }, { 16.4, 84.4 }, { 18.0, 86.0 }, { 16.6, 88.0 } }, "Exeter walks around the camp." },
+    -- 2026-12-24, targets that stand well away from the step's one spot (tools/audits/2026-12-24-step-wording.md)
+    { 52, false, { { 81.0, 69.0 }, { 78.4, 62.7 }, { 75.8, 67.5 }, { 76.2, 76.0 }, { 80.6, 78.8 } } },
+    { 14, false, { { 52.7, 78.4 }, { 50.5, 78.8 }, { 52.4, 73.2 } } },
+    { 98013, false, { { 58.8, 23.6 }, { 60.3, 22.3 }, { 61.7, 20.0 }, { 60.1, 18.8 } } },
+    { 2098, false, { { 54.0, 18.4 }, { 55.8, 16.6 }, { 55.0, 12.5 }, { 58.4, 14.2 }, { 61.2, 14.9 } },
+      "The murlocs are north around 55, 13 and the striders inland from 58, 14 to 62, 9." },
+    { 1054, false, { { 39.6, 36.3 }, { 37.7, 34.7 } }, "He is usually near 37.7, 34.7, in the north-west of the village." },
+    { 1025, false, { { 53.0, 63.0 }, { 54.2, 61.4 }, { 54.1, 63.9 }, { 50.2, 60.2 } } },
+    { 1057, false, { { 33.4, 65.0 }, { 34.7, 68.0 }, { 37.0, 69.0 }, { 30.2, 69.6 }, { 30.0, 61.9 } } },
+    { 6282, false, { { 32.8, 64.2 }, { 34.7, 68.0 }, { 37.0, 69.0 }, { 30.2, 69.6 }, { 30.0, 61.9 } } },
+    { 745, false, { { 36.5, 65.1 }, { 34.3, 64.2 }, { 32.8, 64.5 } }, "The Poachers are in the west part of the camp." },
+    { 833, false, { { 57.9, 32.7 }, { 58.5, 31.0 } } },
+    { 99080, false, { { 60.6, 61.7 }, { 62.8, 60.8 }, { 64.3, 65.4 } } },
+    { 878, false, { { 51.1, 54.7 }, { 51.1, 57.4 }, { 52.6, 53.5 }, { 53.4, 53.9 } } },
+    { 1482, false, { { 31.6, 15.6 }, { 33.9, 10.2 }, { 28.6, 6.6 } } },
+    { 555, false, { { 30.8, 36.4 }, { 34.3, 25.9 }, { 25.2, 42.3 } }, "They swim along the shore of Lordamere Lake, in the west." },
+    { 564, false, { { 56.2, 32.7 }, { 53.6, 31.6 }, { 51.8, 23.7 }, { 64.7, 48.6 } } },
+    { 1175, false, { { 70.7, 67.7 }, { 69.0, 77.7 }, { 72.9, 87.9 }, { 76.9, 89.4 }, { 79.4, 87.2 } },
+      nil,
+      "The Saltstone Basilisks are on the flats to the north, around 71, 68. The Crystalhides and Gazers are south, around 77, 89." },
+    { 1459, false, { { 52.2, 57.5 }, { 56.0, 64.7 }, { 58.5, 54.4 } } },
+    { 662, false, { { 23.1, 84.5 }, { 20.5, 85.4 } } },
+    { 1168, false, { { 44.7, 65.5 }, { 42.5, 67.0 }, { 39.2, 66.0 }, { 37.8, 67.3 } }, nil,
+      "Kill Firemane Scouts and Ash Tails around the Wyrmbog. The Scalebanes stand by the dragon caves, west around 38, 67 and east around 53, 72." },
+    { 1691, false, { { 62.3, 35.0 }, { 63.7, 39.6 }, { 65.2, 38.0 }, { 60.7, 33.0 }, { 60.6, 38.6 } } },
+    { 2980, false, { { 60.0, 66.4 }, { 59.4, 64.4 }, { 58.4, 67.0 }, { 59.1, 69.8 } } },
+    { 2982, false, { { 60.8, 57.5 }, { 61.7, 54.4 }, { 60.0, 63.3 }, { 60.0, 66.4 } }, "The Shamans stand farther south, from 60, 63 to 60, 66." },
+    { 621, false, { { 39.6, 58.6 }, { 34.8, 51.4 } } },
+    { 608, false, { { 29.3, 88.3 }, { 30.6, 90.6 }, { 32.9, 88.2 } } },
+    { 573, false, { { 25.1, 63.7 }, { 27.0, 60.6 }, { 29.0, 61.9 } }, "The spring is at 29, 62." },
+    { 699, false, { { 84.0, 64.8 }, { 86.7, 56.2 } } },
+    { 1426, false, { { 86.0, 84.9 }, { 84.0, 90.0 }, { 88.1, 78.2 }, { 91.5, 67.4 } } },
+    { 1428, false, { { 66.4, 76.5 }, { 63.0, 80.9 }, { 62.6, 88.0 } } },
+    { 5863, false, { { 42.4, 53.2 }, { 40.6, 54.2 }, { 41.3, 56.6 }, { 41.5, 57.8 } }, "Gor'marok stands at the south end, at 41.5, 57.8." },
+    { 1172, false, { { 53.6, 72.6 }, { 56.7, 75.4 }, { 56.0, 81.9 }, { 48.5, 73.6 } } },
+    { 2995, false, { { 32.0, 46.8 }, { 29.6, 48.7 }, { 28.6, 46.1 } } },
+    { 7828, false, { { 67.4, 51.5 }, { 63.2, 49.1 }, { 60.2, 55.3 }, { 50.5, 58.9 }, { 46.8, 59.5 } },
+      "The Howlers are farther west, around 50, 59 and 47, 59." },
+    { 7862, false, { { 65.0, 75.8 }, { 64.6, 70.5 }, { 61.4, 72.9 }, { 62.9, 77.8 }, { 66.4, 80.6 } } },
+    { 6004, false, { { 50.5, 41.1 }, { 51.6, 44.3 }, { 53.0, 37.5 } } },
+    { 4906, false, { { 39.3, 21.8 }, { 41.2, 20.5 }, { 42.7, 15.9 } } },
+    { 4182, false, { { 90.5, 45.2 }, { 90.4, 38.4 }, { 88.9, 37.6 }, { 90.5, 52.3 } } },
   }
   local byQuest = {}
   for _, h in ipairs(HUNTS) do
@@ -2407,11 +2449,44 @@ do
     for _, section in ipairs(LevelingCodexQuests[faction].sections) do
       for _, step in ipairs(section.steps) do
         for _, h in ipairs(step.type == "complete" and byQuest[step.quest] or {}) do
-          if h[2] == nil or h[2] == step.objectiveIndex then
+          if h[2] == nil or h[2] == (step.objectiveIndex or false) then
             if h[3] and not step.points and not step.path then step.points = h[3] end
             if h[5] then step.text = h[5]
             elseif h[4] and step.text and not step.text:find(h[4], 1, true) then step.text = step.text .. " " .. h[4] end
           end
+        end
+      end
+    end
+  end
+end
+
+-- Where the giver, hand-in or trainer stands (QuestWhereData.lua), on every step whose text only names them.
+do
+  local function whereIs(step)
+    local places = B.WHERE[step.map]
+    local found = places and places[step.npc]
+    if type(found) ~= "table" then return found end
+    local best, nearest
+    for _, spot in ipairs(found) do
+      local dx, dy = spot[1] - step.x, spot[2] - step.y
+      if not nearest or dx * dx + dy * dy < nearest then best, nearest = spot[3], dx * dx + dy * dy end
+    end
+    return best
+  end
+  for _, faction in ipairs({ "ALLIANCE", "HORDE" }) do
+    for _, section in ipairs(LevelingCodexQuests[faction].sections) do
+      for _, step in ipairs(section.steps) do
+        local npc, text = step.npc, step.text
+        local where = npc and text and whereIs(step)
+        local object = npc and B.WHERE_OBJECTS[npc]
+        if where and step.type == "accept" and text == "Accept from " .. npc .. "." then
+          step.text = object and ("Click " .. object .. ", " .. where .. ", to take the quest.")
+            or ("Accept from " .. npc .. ", " .. where .. ".")
+        elseif where and step.type == "turnin" and text == "Turn in to " .. npc .. "." then
+          step.text = object and ("Click " .. object .. ", " .. where .. ", to hand in the quest.")
+            or ("Turn in to " .. npc .. ", " .. where .. ".")
+        elseif where and step.type == "train" and text == "Visit " .. npc .. " to train for level" then
+          step.text = "Visit " .. npc .. ", " .. where .. ", to train for level"
         end
       end
     end

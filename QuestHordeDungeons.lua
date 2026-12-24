@@ -100,7 +100,7 @@ do
       action("goto", thrall, "Travel to Orgrimmar. Fly if you have the flight path, otherwise ride north through the Barrens."),
       accept(5726, thrall, "Speak to Thrall inside Grommash Hold in the Valley of Wisdom."),
       objective(5726, B.at("Skull Rock", 53.08, 9.19, m.durotar),
-        "Leave Orgrimmar by the main gate and head north-east to Skull Rock. Kill Burning Blade cultists in the caves until one drops a Lieutenant's Insignia.",
+        "Leave Orgrimmar by the main gate and head east to Skull Rock. Kill Burning Blade cultists in the caves until one drops a Lieutenant's Insignia.",
         "Lieutenant's Insignia"),
       action("boat", durotarTower, "Ride the zeppelin to Tirisfal Glades from the tower just west of Skull Rock.",
         { skipOn = { m.tirisfal, m.undercity } }),

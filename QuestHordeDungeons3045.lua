@@ -521,7 +521,7 @@ do
       B.optional(objective(97196, nil, "Loot the Coldbringer's Eye from Amnennar as well.", "The Coldbringer's Eye")),
     }, {
       B.optional(finish(97196, sutara, "Take the eye to Sutara Plainstalker in Mulgore.")),
-      action("goto", omusa, "Ride north to Camp Taurajo."),
+      action("goto", omusa, "Take the east road out of Mulgore, then ride south to Camp Taurajo."),
       taxi("fly", B.at("Doras", 45.12, 63.89, 1454), "Orgrimmar, Durotar", "Fly to Orgrimmar."),
       action("boat", durotarTower, "Take the zeppelin to Tirisfal Glades from the tower east of Orgrimmar.",
         { skipOn = { M.tirisfal, M.undercity } }),

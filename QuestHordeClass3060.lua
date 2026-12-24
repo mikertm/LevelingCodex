@@ -602,7 +602,7 @@ do
         "5 Twisted Earth Totem"), "Objective order is quest database's. Use Next if this step waits on another totem."),
       taxi("fly", B.at("Gorrik", 4, 44.8, 1418), "Kargath, Badlands", "Ride back to Stonard and fly to Kargath in the Badlands."),
       note(part(79361, 3, at(nil, 65.5, 23.5, M.badlands),
-        "Ride east across the Badlands to the Dustbelcher ogre camp in the north-east. Kill ogres for 5 Twisted Fire Totems. The Stonevault troggs in the south (49, 68) drop them too.",
+        "Ride north to the Dustbelcher ogre camp in the north-east of the Badlands. Kill ogres for 5 Twisted Fire Totems. The Stonevault troggs in the south (49, 68) drop them too.",
         "5 Twisted Fire Totem"), "Objective order is quest database's. Use Next if this step waits on another totem."),
       taxi("fly", B.at("Thysta", 32.5, 29.4, 1434), "Grom'gol, Stranglethorn", "Ride back to Kargath and fly to Grom'gol."),
       action("boat", P.gromgolToOrgrimmar, "Take the zeppelin to Orgrimmar.",

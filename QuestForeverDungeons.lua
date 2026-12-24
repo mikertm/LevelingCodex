@@ -133,8 +133,8 @@ do
     objective(96381, nil, "Kill Strashaz Soldiers and Enchantresses, then loot the head from Tidemistress Ca'zass.", "Strashaz Soldiers", "Strashaz Enchantresses", "Ca'zass's Head"),
     objective(96772, nil, "Loot Zarla's Journal from Blazeroar.", "Zarla's Journal"),
     objective(95262, nil, "Explore the prison and read the Perfumed Note in the final cell after Blazeroar.", "Explore Alcaz Prison", "Learn what became of Varian Wrynn"),
-    finish(95262, note),
-    accept(95263, note),
+    finish(95262, note, "Click the Perfumed Note in the final cell, past Blazeroar, to hand in the quest."),
+    accept(95263, note, "Click the note again to take the next quest."),
   }, secret), join({
     finish(96381, sully), finish(95263, sully), accept(95264, sully), finish(95264, shaw), finish(96772, landalock),
   }, buried))
@@ -153,9 +153,11 @@ do
     objective(96332, nil, "Kill 15 Strashaz Soldiers and eight Enchantresses, then loot the head from Tidemistress Ca'zass.", "Strashaz Soldiers", "Strashaz Enchantresses", "Ca'zass's Head"),
     objective(96334, nil, "Loot eight Blood Red Bandanas from the human guards as you clear the prison.", "Blood Red Bandanas"),
     finish(95309, folkar, "Find Commander Folkar inside the prison."),
-    accept(95454, folkar),
+    accept(95454, folkar, "Take his next quest in the prison before you move on."),
     objective(95454, nil, "Push through the prison and read the Perfumed Note in the final cell after Blazeroar.", "Explore Alcaz Prison", "Learn what became of Varian Wrynn"),
-    finish(95454, note), accept(96369, note), finish(96369, folkar), accept(95483, folkar),
+    finish(95454, note, "Click the Perfumed Note in the final cell, past Blazeroar, to hand in the quest."),
+    accept(96369, note, "Click the note again to take the next quest."),
+    finish(96369, folkar, "Go back through the prison to Commander Folkar."), accept(95483, folkar, "Take Commander Folkar's last quest before you leave the prison."),
   }, secret), join({
     finish(96332, ulka), finish(96334, eitrigg), finish(95483, thrall),
   }, buried))
@@ -288,7 +290,7 @@ do
     finish(92065, rageroar),
   }
   local entrance = {
-    action("goto", gate, "Go to the carved bear-head gate northeast of Talrendis Point and Valormok."),
+    action("goto", gate, "Ride south-west to the carved bear-head gate. It is north-east of Talrendis Point and Valormok."),
     enter(name, door, "Follow the tunnel north and uphill to the portal."),
   }
 

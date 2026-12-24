@@ -494,9 +494,9 @@ local function chapter(route, faction)
     taxi("fly", fayran, SUMMIT, "Fly back to the Summit of Eternity."),
     finish(93269, sebelia),
     A(finish(96676, johun, "Ride down to Johun's camp north of the bridge with Shaw's answer.")),
-    H(finish(97001, B.at("Abigail Sawyer", 54.72, 38.74, M.undercity), "Travel to the Undercity. Abigail Sawyer is in the Magic Quarter.")),
+    H(finish(97001, B.at("Abigail Sawyer", 54.72, 38.74, M.undercity), "Travel to the Undercity. Abigail Sawyer is on the canal ring, north-west of the Trade Quarter.")),
     H(accept(97006, B.at("Abigail Sawyer", 54.72, 38.74, M.undercity))),
-    H(finish(97006, B.at("Royal Overseer Bauhaus", 69.79, 43.14, M.undercity), "Royal Overseer Bauhaus is in the Royal Quarter.")),
+    H(finish(97006, B.at("Royal Overseer Bauhaus", 69.79, 43.14, M.undercity), "Royal Overseer Bauhaus is on the east side of the Trade Quarter.")),
     H(accept(97007, B.at("Royal Overseer Bauhaus", 69.79, 43.14, M.undercity))),
     H(finish(97007, B.at("Abigail Sawyer", 54.72, 38.74, M.undercity))),
   }

@@ -36,7 +36,7 @@ do
   })
   B.hordeInline("northern-durotar", "accept", 5726, {
     finish(5654, urkyo,
-      "Priests: walk south-west to the Valley of Spirits. Ur'kyo teaches Hex of Weakness in the priest hut."),
+      "Priests: walk south to the Valley of Spirits. Ur'kyo teaches Hex of Weakness in the priest hut."),
   })
 
   -- Undead: Aelthalyste in the War Quarter gives and takes Touch of Weakness herself.
@@ -57,7 +57,7 @@ do
   -- Right after training: Miles Welsh is the trainer, so the pickups come while you're with him
   -- (2026-11-12 loop check: after Zamah's turn-in they were a walk back up the Spirit Rise).
   B.hordeInline("sun-rock", "train", nil, {
-    accept(5642, miles, "Priests: Miles Welsh, the priest trainer on the Spirit Rise, sends Trolls to Ur'kyo for Shadowguard."),
+    accept(5642, miles, "Priests: Miles Welsh, the priest trainer in the Pools of Vision, the cave under Spirit Rise, sends Trolls to Ur'kyo for Shadowguard."),
     accept(5644, miles, "Priests: Miles Welsh sends the Undead to Aelthalyste in the Undercity for Dark Sacrifice."),
   })
   B.hordeInline("zoramgar", "fly", nil, {
@@ -247,7 +247,7 @@ do
     accept(1506, B.at("Ophek", 54.37, 41.29, M.durotar), "Warlocks: Ophek stands beside the warlock trainer in Razor Hill."),
   })
   B.hordeInline("northern-durotar", "accept", 5726, {
-    finish(1506, ganrul, "Warlocks: Gan'rul Bloodeye is in the Cleft of Shadow, the tunnel below the Valley of Strength."),
+    finish(1506, ganrul, "Warlocks: Gan'rul Bloodeye is in the Cleft of Shadow, the dark ravine north-west of the Valley of Strength."),
     accept(1501, ganrul),
   })
   B.hordeInline("northern-durotar", "complete", 5726, {

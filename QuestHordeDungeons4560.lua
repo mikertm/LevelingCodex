@@ -804,7 +804,7 @@ do
     action("goto", nathanos, "Ride west across the Plaguelands to Nathanos Blightcaller at Marris Stead.", { ifOnQuest = 6163 }),
     carried(finish(6163, nathanos, "Give Nathanos the head of Ramstein.")),
     carried(finish(5848, tirion, "If you carry Of Love and Family, ride to Tirion Fordring's hut by the river in the far west and give him the painting.")),
-    action("goto", stratGate, "Ride north-west to Stratholme for a dead-side run."),
+    action("goto", stratGate, "Ride north to Stratholme for a dead-side run."),
     objective(5213, nil, "On the dead side, search the ziggurats for new Scourge data.", "Scourge Data"),
     objective(5263, nil, "On the dead side, kill Baron Rivendare and take his head.", "Head of Baron Rivendare"),
     action("goto", betina, "Leave Stratholme and ride back to Light's Hope Chapel."),

@@ -242,7 +242,7 @@ for _, step in ipairs({
   finish(94911, turak, "Druids: cross the bridges to Elder Rise and find Turak Runetotem."),
   taxi("fly", doras, "Orgrimmar, Durotar", "Fly to Orgrimmar."),
   taxi("getfp", doras, "Orgrimmar, Durotar", "Doras keeps the wind riders on the tower in the Valley of Strength."),
-  finish(95350, thrall, "Cross the city west to Grommash Hold and speak to Thrall."),
+  finish(95350, thrall, "Cross the city north-west to Grommash Hold and speak to Thrall."),
   accept(98024, thrall),
   action("goto", at(nil, 13.0, 65.0, M.orgrimmar),
     "Leave Orgrimmar by the west gate and follow the road south through the Barrens to the Crossroads."),

@@ -52,6 +52,7 @@ QuestRepData.lua
 QuestHolidayData.lua
 DungeonEncounters.lua
 DungeonRoles.lua
+QuestWhereData.lua
 QuestClassData.lua
 QuestMobData.lua
 QuestNPCData.lua
