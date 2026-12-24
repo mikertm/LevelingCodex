@@ -3936,6 +3936,12 @@ function ns.questDebugLines()
   lines[#lines + 1] = "Known flight paths: " .. known .. ((old or 0) > 0 and (", " .. old .. " saved by an older Codex (unconfirmed)") or "")
     .. (probed and (" (" .. probed .. " in C_TaxiMap's list)") or " (no C_TaxiMap)")
     .. ". Hearth: " .. Q.plain(Q.bindLocation() or "unknown") .. ". Arrow art: " .. tostring(arrowFile or "text only")
+  local goal = ns.questArrowGoal()
+  local flight = goal and goal.spot and (goal.spot.to or goal.spot.flight)
+  if flight then
+    lines[#lines + 1] = "arrow's flight: " .. Q.plain(flight) .. ", "
+      .. (Q.knownFlight(flight) and ("yours, " .. Q.plain(Q.flightProof(flight) or "saved earlier")) or "not yours yet")
+  end
   lines[#lines + 1] = "step sound: " .. (ns.db().questNoSound and "off, " or "") .. "played " .. sounds.n
     .. (sounds.n == 1 and " time" or " times") .. " this session" .. (sounds.last and (", last for " .. sounds.last) or "")
   return lines

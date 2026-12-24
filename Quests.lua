@@ -2259,10 +2259,18 @@ end
 
 local flightVersion = 0 -- bumps whenever what we know about flights changes (travel plans cache on it)
 local learnedAt, flightMapAt = {}, {} -- the version a flight path was learned at, and a flight map read at
-local function rememberFlight(name, known)
+-- `how` says what proved a new one ("learned there", "on Everlook's flight map"), for /codex debug.
+local function rememberFlight(name, known, how)
   if knownFlights[name] ~= (known or nil) then
     flightVersion = flightVersion + 1
     learnedAt[name] = known and flightVersion or nil
+  end
+  local db = ns.charDB()
+  db.questFlightsHow = type(db.questFlightsHow) == "table" and db.questFlightsHow or {}
+  if not known then
+    db.questFlightsHow[name] = nil
+  elseif not knownFlights[name] then
+    db.questFlightsHow[name] = how
   end
   knownFlights[name] = known or nil
   flightStore()[name] = known or nil
@@ -2293,15 +2301,19 @@ local probed, probeCount
 -- list named, so a character kept flight paths it never learned (Aerie Peak to a player who rode in
 -- from Refuge Pointe: "Fly to Aerie Peak" until a flight map was opened right beside it). They only
 -- finish a "learn this flight path" step now; flights are planned with what a flight map showed
--- or you learned since.
+-- or you learned since. From v0.38.23 to v0.38.25 a flight map's DISTANT still counted (Forever
+-- marks flight paths you never learned so), and those saves were trusted (1): "Fly to Talonbranch
+-- Glade" at Everlook to a player who never learned it (2026-12-24). They move too, with the list of
+-- continents a flight map was opened on: the next flight map there gives back every one you have.
+local FLIGHT_TRUST = 2
 local function moveOldFlights()
   local db = ns.charDB()
-  if db.questFlightsTrusted == 1 then return end
+  if db.questFlightsTrusted == FLIGHT_TRUST then return end
   db.questFlightsOld = type(db.questFlightsOld) == "table" and db.questFlightsOld or {}
   for name, known in pairs(flightStore()) do
     if known == true then db.questFlightsOld[name] = true end
   end
-  db.questFlights, db.questFlightsTrusted = {}, 1
+  db.questFlights, db.questFlightMaps, db.questFlightsTrusted = {}, nil, FLIGHT_TRUST
 end
 
 function Q.oldFlight(name) return oldFlights[name] == true and not knownFlights[name] end
@@ -2335,6 +2347,12 @@ function Q.flightDebug()
   local old = 0
   for name in pairs(oldFlights) do if not knownFlights[name] then old = old + 1 end end
   return n, probeCount, old
+end
+
+-- What proved a flight path yours (nil: it isn't, or it was saved before this was kept).
+function Q.flightProof(name)
+  local how = ns.charDB().questFlightsHow
+  return knownFlights[name] and type(how) == "table" and how[name] or nil
 end
 
 -- How many flight points the client's list named (for /codex debug; not trusted as known).
@@ -2547,12 +2565,12 @@ update = function(event, id, newLevel, soon)
     local s = row and row.step
     if s and (s.type == "fly" or s.type == "getfp") and s.flight and not knownFlights[s.flight] then
       local _, d = Q.vector(s, Q.position())
-      if d and d <= RADIUS * 2 then rememberFlight(s.flight, true) end
+      if d and d <= RADIUS * 2 then rememberFlight(s.flight, true, "learned there") end
     end
     -- else the flight master you stand by (the client's list can't be trusted to say which)
     local map, x, y = Q.position()
     local near = Q.flightNodeNear and Q.flightNodeNear(map, x, y, 80)
-    if near and not knownFlights[near] then rememberFlight(near, true) end
+    if near and not knownFlights[near] then rememberFlight(near, true, "learned there") end
   end
   level = newLevel or UnitLevel("player") or 1
   Q.noteEvent(event, id)
@@ -3994,11 +4012,15 @@ function Q.learnFlights(nodes)
   flightVersion = flightVersion + 1
   local current
   for name, state in pairs(nodes) do
-    if state == "CURRENT" then flightLinks[name], current = nodes, name end
+    if state == "CURRENT" then current = name end
+  end
+  local how = "on the flight map at " .. tostring(current)
+  for name, state in pairs(nodes) do
+    if state == "CURRENT" then flightLinks[name] = nodes end
     -- Only CURRENT and REACHABLE prove a flight path is yours. Forever's flight map marks flight paths
     -- you never learned DISTANT (Chillwind Camp from Ironforge and Aerie Peak, 2026-12-19, though both
     -- fly there straight), so DISTANT confirms nothing (Q.flightsMissingFrom judges it).
-    if state == "CURRENT" or state == "REACHABLE" then rememberFlight(name, true) end
+    if state == "CURRENT" or state == "REACHABLE" then rememberFlight(name, true, how) end
   end
   local continent = current and Q.flightContinent and Q.flightContinent(current)
   if continent then Q.flightMapContinents()[continent] = true end

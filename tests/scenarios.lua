@@ -773,7 +773,7 @@ end
 
 function S.questGrind()
   MOCK.race, MOCK.level, MOCK.questMap = "Skyborne", 14, 1436
-  LevelingCodexCharDB = { questFlightsTrusted = 1, questFlights = { ["Sentinel Hill, Westfall"] = true } }
+  LevelingCodexCharDB = { questFlightsTrusted = 2, questFlights = { ["Sentinel Hill, Westfall"] = true } }
   local grind
   for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
     if section.id == "westfall" then
@@ -4941,7 +4941,7 @@ function S.questFlightOldSave()
   local Q = MOCK.ns.quests
   check(not Q.knownFlight("Aerie Peak, The Hinterlands") and Q.oldFlight("Aerie Peak, The Hinterlands"),
     "a flight path an older Codex saved is kept apart, not trusted")
-  check(LevelingCodexCharDB.questFlightsTrusted == 1 and LevelingCodexCharDB.questFlightsOld["Aerie Peak, The Hinterlands"],
+  check(LevelingCodexCharDB.questFlightsTrusted == 2 and LevelingCodexCharDB.questFlightsOld["Aerie Peak, The Hinterlands"],
     "moved once, and saved as such")
   local fraggar = { type = "turnin", quest = 2880, map = 1425, x = 14.83, y = 44.57, npc = "Fraggar Thundermantle",
     text = "Back at Aerie Peak, hand Fraggar the necklaces." }
@@ -4963,8 +4963,41 @@ end
 -- Chillwind Camp" and the arrow "Fly to Chillwind Camp from Aerie Peak", but Michael never learned it.
 -- Forever's flight maps mark flight paths you don't have DISTANT, and the Codex took DISTANT as yours.
 -- A Fly step to a flight path you haven't learned is a Ride step in every guide.
+-- Michael at Everlook, 2026-12-24: "Fly to Talonbranch Glade", a flight path he never learned. A
+-- flight map had marked it DISTANT while v0.38.23 to v0.38.25 still took that for yours, and later
+-- versions trusted the save.
+function S.questFlightTalonbranch()
+  local talonbranch, everlook, auberdine = "Talonbranch Glade, Felwood", "Everlook, Winterspring", "Auberdine, Darkshore"
+  MOCK.race, MOCK.faction, MOCK.level = "Human", "Alliance", 53
+  LevelingCodexCharDB = { questFlightsTrusted = 1, questFlightMaps = { [1] = true },
+    questFlights = { [talonbranch] = true, [everlook] = true, [auberdine] = true } }
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1452, 62.3, 36.6 -- beside Maethrya
+  S.login()
+  local Q = MOCK.ns.quests
+  local greta = { type = "turnin", quest = 5157, map = 1448, x = 51.2, y = 82.1, npc = "Greta Mosshoof", text = "Hand Greta the water." }
+  local function caption()
+    local _, label = Q.destination(greta, 1452)
+    return label or ""
+  end
+  check(not Q.knownFlight(talonbranch) and not caption():find("Fly to Talonbranch", 1, true),
+    "no flight to Talonbranch Glade on an old save's word: " .. caption())
+  -- Everlook's flight map without it: the ones you have are back, Talonbranch Glade isn't yours
+  taxiMap({ { everlook, "CURRENT" }, { auberdine, "REACHABLE" }, { talonbranch, "DISTANT" } })
+  TaxiFrame:Hide()
+  check(Q.knownFlight(auberdine) and Q.knownFlight(everlook), "one flight map gives back the flight paths you have")
+  check(not Q.knownFlight(talonbranch) and not Q.oldFlight(talonbranch), "and says Talonbranch Glade isn't one")
+  check(not caption():find("Fly to Talonbranch", 1, true), "the arrow leads another way: " .. caption())
+  check(LevelingCodexCharDB.questFlightsTrusted == 2, "moved once")
+  -- learned at its hippogryph master, the flight from Everlook is offered
+  walkTo(1448, 62.5, 24.2)
+  MOCK.event("NEW_TAXI_PATH")
+  check(Q.knownFlight(talonbranch) and Q.flightProof(talonbranch) == "learned there", "learned at Mishellena")
+  walkTo(1452, 62.3, 36.6)
+  check(caption():find("Fly to Talonbranch Glade", 1, true), "now the arrow offers it: " .. caption())
+end
+
 function S.questFlightDistant()
-  LevelingCodexCharDB = { questFlightsTrusted = 1 }
+  LevelingCodexCharDB = { questFlightsTrusted = 2 }
   redridgeBrutes()
   local Q = MOCK.ns.quests
   local chillwind = { type = "fly", flight = "Chillwind Camp, Western Plaguelands", map = 1422, x = 42.9, y = 85.1,
@@ -4996,7 +5029,7 @@ end
 -- Talrendis Point", the flight map said no flight gets there and to ride, and the arrow said to take
 -- the boat to Auberdine. Talrendis Point is in Kalimdor: the step now says to travel there first.
 function S.questFlightAcross()
-  LevelingCodexCharDB = { questFlightsTrusted = 1 }
+  LevelingCodexCharDB = { questFlightsTrusted = 2 }
   MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Dwarf", 51, 1455, 55.9, 47.9
   S.login()
   local Q = MOCK.ns.quests
@@ -5031,7 +5064,7 @@ end
 -- A flight path learned after a flight map was opened: that map's list is old, so the flight from
 -- there counted as closed until you opened the same map again.
 function S.navFlightLearnedLater()
-  LevelingCodexCharDB = { questFlightsTrusted = 1 }
+  LevelingCodexCharDB = { questFlightsTrusted = 2 }
   redridgeBrutes()
   local Q = MOCK.ns.quests
   local ironforge, thorium, vigil = "Ironforge, Dun Morogh", "Thorium Point, Searing Gorge", "Morgan's Vigil, Burning Steppes"
@@ -5091,7 +5124,7 @@ end
 -- A Fly step whose flight path you don't have waits anywhere in the town until you've learned it: it
 -- used to finish on the way to its flight master, 350 yd out.
 function S.navFlyStepWaits()
-  LevelingCodexCharDB = { questFlightsTrusted = 1 }
+  LevelingCodexCharDB = { questFlightsTrusted = 2 }
   MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Dwarf", 51, 1439, 36.3, 45.6
   S.login()
   local Q = MOCK.ns.quests
@@ -5165,7 +5198,7 @@ end
 function S.navTram()
   MOCK.race, MOCK.level = "Human", 20
   MOCK.questMap, MOCK.questX, MOCK.questY = 1429, 42, 65
-  LevelingCodexCharDB = { questFlightsTrusted = 1 }
+  LevelingCodexCharDB = { questFlightsTrusted = 2 }
   S.login()
   local Q = MOCK.ns.quests
   Q.learnFlights({ ["Stormwind, Elwynn"] = "REACHABLE", ["Thorium Point, Searing Gorge"] = "REACHABLE" })
@@ -6766,7 +6799,7 @@ end
 
 function S.questDuskwoodDagger()
   MOCK.race, MOCK.level, MOCK.questMap, MOCK.bind = "Skyborne", 24, 1431, "Darkshire"
-  LevelingCodexCharDB = { questFlightsTrusted = 1, questFlights = { ["Darkshire, Duskwood"] = true } }
+  LevelingCodexCharDB = { questFlightsTrusted = 2, questFlights = { ["Darkshire, Duskwood"] = true } }
   MOCK.questDone[56] = true
   for _, id in ipairs({ 163, 164, 165, 57, 101, 96139 }) do
     MOCK.questLog[#MOCK.questLog + 1] = { questID = id }
@@ -7016,7 +7049,7 @@ end
 
 function S.questDuskwoodZoneEntry()
   MOCK.race, MOCK.level, MOCK.questMap, MOCK.bind = "Skyborne", 20, 1433, "Lakeshire"
-  LevelingCodexCharDB = { questFlightsTrusted = 1, questFlights = { ["Lakeshire, Redridge"] = true, ["Darkshire, Duskwood"] = true } }
+  LevelingCodexCharDB = { questFlightsTrusted = 2, questFlights = { ["Lakeshire, Redridge"] = true, ["Darkshire, Duskwood"] = true } }
   for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
     if section.id == "lakeshire" then
       for _, step in ipairs(section.steps) do
@@ -7871,7 +7904,7 @@ end
 function S.questHillsbradThunderBluffJoin()
   MOCK.faction, MOCK.race, MOCK.level = "Horde", "Orc", 24
   MOCK.questMap, MOCK.questX, MOCK.questY = 1456, 47, 49.82
-  LevelingCodexCharDB = { questFlightsTrusted = 1, questFlights = { ["Tarren Mill, Hillsbrad"] = true } }
+  LevelingCodexCharDB = { questFlightsTrusted = 2, questFlights = { ["Tarren Mill, Hillsbrad"] = true } }
   for _, section in ipairs(LevelingCodexQuests.HORDE.sections) do
     if section.id == "hillsbrad" then
       for _, step in ipairs(section.steps) do
@@ -10482,7 +10515,7 @@ end
 
 function S.questWestfallDetour()
   MOCK.level, MOCK.questMap, MOCK.bind = 14, 1436, "Sentinel Hill"
-  LevelingCodexCharDB = { questFlightsTrusted = 1, questFlights = { ["Sentinel Hill, Westfall"] = true } }
+  LevelingCodexCharDB = { questFlightsTrusted = 2, questFlights = { ["Sentinel Hill, Westfall"] = true } }
   for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
     if section.id == "westfall" then
       for _, step in ipairs(section.steps) do
@@ -18825,7 +18858,7 @@ end
 -- A fresh character whose client lists flight points as known: guides it hasn't started show no %.
 function S.questFreshProgress()
   MOCK.faction, MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Horde", "Scourge", 1, 1420, 30.0, 71.8
-  LevelingCodexCharDB = { questFlightsTrusted = 1, questFlights = { ["Crossroads, The Barrens"] = true, ["Ratchet, The Barrens"] = true,
+  LevelingCodexCharDB = { questFlightsTrusted = 2, questFlights = { ["Crossroads, The Barrens"] = true, ["Ratchet, The Barrens"] = true,
     ["The Sepulcher, Silverpine Forest"] = true, ["Undercity, Tirisfal"] = true, ["Orgrimmar, Durotar"] = true } }
   S.login()
   MOCK.questLog = { { questID = 363 } }
@@ -22437,7 +22470,7 @@ end
 local function lochLog()
   MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Dwarf", 12, 1432, 35, 47
   MOCK.questDone[414] = true
-  LevelingCodexCharDB = { questFlightsTrusted = 1, questFlights = { ["Thelsamar, Loch Modan"] = true } }
+  LevelingCodexCharDB = { questFlightsTrusted = 2, questFlights = { ["Thelsamar, Loch Modan"] = true } }
   MOCK.questLog = { { questID = 418, objectives = { { text = "Boar Intestines: 0/3" } } },
     { questID = 416, objectives = { { text = "Tunnel Rat Ear: 0/12" } } },
     { questID = 1339, isComplete = true }, { questID = 86667, objectives = { { text = "Ceramic Jar: 0/1" } } } }

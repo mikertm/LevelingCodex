@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.38.33
+
+- **The arrow no longer offers flights you haven't learned.** At Everlook it could say "Fly to Talonbranch Glade" to a character who never learned that flight path. Flight paths saved by older versions are checked again: open a flight map once on each continent and every flight path you have is back.
+
 ## v0.38.32
 
 - **Logging in puts you back on the step you left off on.** When the game was slow to load your quest log, the guide could move to another step or chapter, or close a class or dungeon guide. It now stays on your step until your quests have loaded.
