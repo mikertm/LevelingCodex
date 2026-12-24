@@ -70,6 +70,7 @@ Guide.lua
 Talents.lua
 Quests.lua
 QuestSupport.lua
+QuestRoads.lua
 QuestTravel.lua
 Professions.lua
 Loot.lua

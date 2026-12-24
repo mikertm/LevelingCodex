@@ -191,6 +191,13 @@ local function detour(from, to)
   return 3
 end
 
+-- Yards on foot between two world spots: along the passes between their zones (QuestRoads.lua), else
+-- the straight line, stretched where no walk joins the two.
+local function onFoot(ax, ay, amap, bx, by, bmap)
+  local d = Q.footYards(ax, ay, amap, bx, by, bmap)
+  return d or dist(ax, ay, bx, by) * detour(amap, bmap)
+end
+
 -- Yards along the flight paths you have from a flight point to every other: a long flight goes
 -- through the flight points between, not straight there. Kept until what's known changes.
 local flown = {}
@@ -313,16 +320,16 @@ local function plan(target, map, x, y)
   local c, px, py = world(map, x, y)
   local tc, tx, ty = world(target.map, target.x, target.y)
   if not c or c ~= tc then return end
-  local direct = dist(px, py, tx, ty)
   local spotKey = target.map .. ":" .. target.x .. ":" .. target.y
-  if direct < MIN_TRIP then return end
   local speed = walkSpeed()
   local around = {}
   for _, n in pairs(nodes) do
-    if n.continent == c then around[#around + 1] = { node = n, yards = dist(px, py, n.wx, n.wy) } end
+    if n.continent == c then around[#around + 1] = { node = n, yards = onFoot(px, py, map, n.wx, n.wy, n.map) } end
   end
   table.sort(around, function(a, b) return a.yards < b.yards end)
-  local walkTime = direct / speed * detour(map, target.map)
+  local onRoad = onFoot(px, py, map, tx, ty, target.map)
+  if onRoad < MIN_TRIP then return end
+  local walkTime = onRoad / speed
   local best, bestTime = nil, walkTime * SAVE
   -- What the flight maps said changed (a new flight path, a flight map opened): choose afresh.
   local version = Q.flightVersion()
@@ -331,11 +338,14 @@ local function plan(target, map, x, y)
   local last = lastChoice[spotKey]
   local previous = last and dist(last.x, last.y, px, py) <= STICK_REACH and last.key or nil
   local kept
+  local tails = {} -- seconds on foot from each flight point to the step
   for i = 1, math.min(ORIGINS, #around) do
-    local origin, walkTo = around[i].node, around[i].yards / speed * detour(map, around[i].node.map)
+    local origin = around[i].node
+    local walkTo = around[i].yards / speed
     for _, to in pairs(nodes) do
       if to.continent == c and to ~= origin and Q.knownFlight(to.name) then
-        local total = walkTo + flightSeconds(origin, to) + dist(to.wx, to.wy, tx, ty) / speed * detour(to.map, target.map)
+        tails[to] = tails[to] or onFoot(to.wx, to.wy, to.map, tx, ty, target.map) / speed
+        local total = walkTo + flightSeconds(origin, to) + tails[to]
         local key = origin.id .. ">" .. to.id
         if (total < bestTime or (key == previous and total < walkTime)) and reachable(origin, to) then
           local trip = { origin = origin, to = to, seconds = total, key = key }
@@ -605,7 +615,7 @@ end
 -- picks its taxi option).
 function Q.atPlannedFlightMaster()
   local origin = arrowLeg() or arrowHub()
-  if not origin then return false end
+  if not origin or origin.pass then return false end
   local _, yards = Q.worldVector(origin, Q.position())
   return yards ~= nil and yards <= Q.arrived() * 2
 end
@@ -638,11 +648,11 @@ local function quickestFlight(seen)
   end
   if not tc or not here or here.continent ~= tc then return end
   local speed = walkSpeed()
-  local best, bestTime = nil, dist(here.wx, here.wy, tx, ty) / speed * detour(here.map, spot.map) * SAVE
+  local best, bestTime = nil, onFoot(here.wx, here.wy, here.map, tx, ty, spot.map) / speed * SAVE
   for name, state in pairs(seen) do
     local to = state == "REACHABLE" and byName[Q.plain(name)]
     if to and to.continent == tc then
-      local total = flightSeconds(here, to) + dist(to.wx, to.wy, tx, ty) / speed * detour(to.map, spot.map)
+      local total = flightSeconds(here, to) + onFoot(to.wx, to.wy, to.map, tx, ty, spot.map) / speed
       if total < bestTime then best, bestTime = to, total end
     end
   end
@@ -819,24 +829,26 @@ Q.TELEPORTS = TELEPORTS
 -- (walking alone with flight trips turned off: the arrow won't lead to a flight then).
 local function tripSeconds(c, px, py, tx, ty, map, target)
   local speed = walkSpeed()
-  local direct = dist(px, py, tx, ty)
-  local best = direct / speed * detour(map, target)
-  if direct < MIN_TRIP or not nodes or ns.db().noFlightPlans then return best end
-  local around = {}
+  local yards = onFoot(px, py, map, tx, ty, target)
+  local best = yards / speed
+  if yards < MIN_TRIP or not nodes or ns.db().noFlightPlans then return best end
+  local around, flyFrom, flyTo = {}, nil, nil
   for _, n in pairs(nodes) do
-    if n.continent == c then around[#around + 1] = { node = n, yards = dist(px, py, n.wx, n.wy) } end
+    if n.continent == c then around[#around + 1] = { node = n, yards = onFoot(px, py, map, n.wx, n.wy, n.map) } end
   end
   table.sort(around, function(a, b) return a.yards < b.yards end)
   for i = 1, math.min(ORIGINS, #around) do
-    local origin, walkTo = around[i].node, around[i].yards / speed * detour(map, around[i].node.map)
+    local origin = around[i].node
+    local walkTo = around[i].yards / speed
     for _, to in pairs(nodes) do
       if to.continent == c and to ~= origin and Q.knownFlight(to.name) then
-        local total = walkTo + flightSeconds(origin, to) + dist(to.wx, to.wy, tx, ty) / speed * detour(to.map, target)
-        if total < best and reachable(origin, to) then best = total end
+        local total = walkTo + flightSeconds(origin, to) + dist(to.wx, to.wy, tx, ty) / speed
+        if total < best then total = total + (onFoot(to.wx, to.wy, to.map, tx, ty, target) - dist(to.wx, to.wy, tx, ty)) / speed end
+        if total < best and reachable(origin, to) then best, flyFrom, flyTo = total, origin, to end
       end
     end
   end
-  return best
+  return best, flyFrom, flyTo
 end
 
 -- The town's spot from the route's bind steps (a hearth step lands there too).
@@ -938,11 +950,11 @@ local function boatPlan(c, px, py, tc, tx, ty, playerMap, stepMap, limit, onward
             and not (bar and (dist(px, py, dx, dy) + dist(ax, ay, tx, ty)) / 40 + ride > bar) then
           local toDock = tripSeconds(c, px, py, dx, dy, playerMap, wp.map)
           -- walked over a zone border: longer than the straight line (mountains, water, the one road)
-          local walked = dist(px, py, dx, dy) / walkSpeed() * detour(playerMap, wp.map)
-          if wp.map ~= playerMap and toDock >= walked then toDock = walked * BORDER end
+          local walked = onFoot(px, py, playerMap, dx, dy, wp.map) / walkSpeed()
+          if wp.map ~= playerMap and toDock >= walked and not Q.footYards(px, py, playerMap, dx, dy, wp.map) then toDock = walked * BORDER end
           local seconds = toDock + ride + tripSeconds(tc, ax, ay, tx, ty, ap.map, stepMap)
           local order = seconds + (from == playerMap and 0 or 0.2) + (to == stepMap and 0 or 0.1) + from / 1e6 + to / 1e7
-          if not best or order < best.order then best = { road = road, dock = wp, seconds = seconds, order = order } end
+          if not best or order < best.order then best = { road = road, dock = wp, arrive = ap, ride = ride, seconds = seconds, order = order } end
         end
       end
     end
@@ -961,7 +973,7 @@ local function boatPlan(c, px, py, tc, tx, ty, playerMap, stepMap, limit, onward
           if rest then
             local seconds = tripSeconds(c, px, py, dx, dy, playerMap, wp.map) + (road.seconds or BOAT) + rest.seconds
             local order = seconds + (from == playerMap and 0 or 0.2) + from / 1e6 + to / 1e7
-            if not best or order < best.order then best = { road = road, dock = wp, seconds = seconds, order = order } end
+            if not best or order < best.order then best = { road = road, dock = wp, arrive = ap, ride = road.seconds or BOAT, rest = rest, seconds = seconds, order = order } end
           end
         end
       end
@@ -1002,7 +1014,7 @@ end
 local function pickShortcut(step, map, c, px, py, tc, tx, ty, hearthReady, bind, bindName)
   local current -- seconds the arrow's own way takes; nil = no known way to the step's continent
   if c == tc then
-    if dist(px, py, tx, ty) < MIN_TRIP then return end
+    if onFoot(px, py, map, tx, ty, step.map) < MIN_TRIP then return end
     current = tripSeconds(c, px, py, tx, ty, map, step.map)
   end
   if c ~= tc or current * SAVE > MIN_RIDE then
@@ -1014,15 +1026,16 @@ local function pickShortcut(step, map, c, px, py, tc, tx, ty, hearthReady, bind,
     local bc, bx, by = world(bind.map, bind.x, bind.y)
     if bc and bc == tc then
       options[#options + 1] = { key = "hearth", item = HEARTHSTONE, gain = HEARTH_GAIN,
-        seconds = CAST + LOADING + tripSeconds(tc, bx, by, tx, ty, bind.map, step.map), label = "Hearth to " .. Q.plain(bindName) }
+        seconds = CAST + LOADING + tripSeconds(tc, bx, by, tx, ty, bind.map, step.map), land = bind, label = "Hearth to " .. Q.plain(bindName) }
     end
   end
   if select(2, try(UnitClass, "player")) == "MAGE" then
     for _, t in ipairs(TELEPORTS) do
-      local lc, lx, ly = world(cityLanding(t.map))
+      local lm, cx, cy = cityLanding(t.map)
+      local lc, lx, ly = world(lm, cx, cy)
       if lc and lc == tc and spellUsable(t.spell) then
         options[#options + 1] = { key = "teleport:" .. t.spell, spell = t.spell, gain = TELEPORT_GAIN,
-          seconds = CAST + LOADING + tripSeconds(tc, lx, ly, tx, ty, t.map, step.map), label = "Teleport to " .. t.name }
+          seconds = CAST + LOADING + tripSeconds(tc, lx, ly, tx, ty, t.map, step.map), land = { map = lm, x = cx, y = cy }, label = "Teleport to " .. t.name }
       end
     end
   end
@@ -1112,13 +1125,23 @@ function Q.boatLeg(step, map)
   local label = boat.road.label:lower()
   local onward = ", then take the " .. (label:find("zeppelin", 1, true) and "zeppelin" or label:find("deeprun tram", 1, true) and "tram"
     or label:find("skyboat", 1, true) and "skyboat" or label:find("ferry", 1, true) and "ferry" or "boat")
-  if boatCache.leg then return boatCache.leg, boatCache.caption .. onward end
+  if boatCache.leg then
+    local leg = boatCache.leg
+    local pass, way = Q.passLeg(leg, map, x, y)
+    if pass then
+      pass.flight, pass.to = leg.flight, leg.to
+      return pass, way .. ", then fly to " .. (leg.to and short(leg.to) or short(leg.flight))
+    end
+    return leg, boatCache.caption .. onward
+  end
   -- the dock is in another zone: the road there
   local road = boat.dock.map ~= map and Q.roadLeg(boat.dock, map, x, y, dist(px, py, select(2, world(boat.dock.map, boat.dock.x, boat.dock.y))))
   if road then
     local ship = boat.road.label
     return road.waypoint, road.label .. (ship:find("^Take ") and (", then t" .. ship:sub(2)) or onward)
   end
+  local pass, way = Q.passLeg(boat.dock, map, x, y)
+  if pass then return pass, way .. onward end
   return { map = boat.dock.map, x = boat.dock.x, y = boat.dock.y, leg = true, type = "goto" }, boat.road.label
 end
 
@@ -1138,4 +1161,103 @@ function ns.travelDebugLines()
     .. (ns.charDB().hearthSpot and " (spot learned)" or "") .. ", now: "
     .. (Q.shortcutUse() and Q.shortcutUse().label or "none")
     .. (boatCache.boat and (", boat: " .. boatCache.boat.road.label) or "") }
+end
+
+-- The whole trip to a step as rows for the step window: { { text, seconds, kind }, ... }, the first
+-- one what the arrow says now, and the seconds they add up to. `caption` is the arrow's. Nil when one
+-- leg (or none) is left. Reads what the arrow just planned and changes none of its choices.
+local TRIP_ROWS, TRIP_MIN = 7, 60
+
+function Q.tripPlan(spot, map, caption, name)
+  if type(caption) ~= "string" or not (spot and spot.x) or Q.inFlight() or caption:find("^Learn .+ on the way$") then return end
+  load()
+  local _, x, y = Q.position()
+  local c, px, py = world(map, x, y)
+  local tc, tx, ty = world(spot.map, spot.x, spot.y)
+  if not (x and c and tc and nodes) then return end
+  local rows, speed = {}, walkSpeed()
+  local function add(text, seconds, kind) rows[#rows + 1] = { text = text, seconds = seconds, kind = kind } end
+
+  local function foot(ax, ay, amap, bx, by, bmap, last)
+    local list, left = Q.passList(ax, ay, amap, bx, by, bmap)
+    local yards = onFoot(ax, ay, amap, bx, by, bmap)
+    -- one open border, crossed beside its road
+    if list and #list == 1 and yards < list[1].yards + left - 1 then list = nil end
+    for _, pass in ipairs(list or {}) do add(pass.label, pass.yards / speed, "goto") end
+    yards = list and left or yards
+    if yards > 25 then add(last, yards / speed, "last") end
+  end
+
+  local function fly(ax, ay, amap, origin, to, bx, by, bmap, last)
+    local known = origin.only or Q.knownFlight(origin.name)
+    foot(ax, ay, amap, origin.wx, origin.wy, origin.map,
+      known and ("Go to the flight master at " .. short(origin.name)) or ("Learn the " .. short(origin.name) .. " flight path"))
+    add("Fly to " .. short(to.name), flightSeconds(origin, to), "fly")
+    foot(to.wx, to.wy, to.map, bx, by, bmap, last)
+  end
+
+  -- From where you stand it's the arrow's own flight; from a dock or an inn the quickest one.
+  local function trip(ax, ay, amap, target, last, mine)
+    local ac, bx, by = world(target.map, target.x, target.y)
+    local origin, to
+    if mine then
+      if not ns.db().noFlightPlans and Q.travelLeg(target, map) and cache.plan then origin, to = cache.plan.origin, cache.plan.to end
+    else
+      origin, to = select(2, tripSeconds(ac, ax, ay, bx, by, amap, target.map))
+    end
+    if origin then fly(ax, ay, amap, origin, to, bx, by, target.map, last) else foot(ax, ay, amap, bx, by, target.map, last) end
+  end
+
+  local function ride(ax, ay, amap, boat, last, mine)
+    local label = boat.road.label
+    local low = label:lower()
+    trip(ax, ay, amap, boat.dock, "Go to the " .. (low:find("tram", 1, true) and "tram station" or low:find("zeppelin", 1, true)
+      and "zeppelin tower" or low:find("skyboat", 1, true) and "skyboat pier" or "dock"), mine)
+    local ferry = label:match("for the (.+ ferry)$") -- (its label starts with the portal down to it)
+    add(ferry and ("Take the " .. ferry) or label, boat.ride, "boat")
+    local _, lx, ly = world(boat.arrive.map, boat.arrive.x, boat.arrive.y)
+    if boat.rest then ride(lx, ly, boat.arrive.map, boat.rest, last) else trip(lx, ly, boat.arrive.map, spot, last) end
+  end
+
+  local last = "Then on to " .. (name or "the step")
+  local pick = Q.shortcutUse()
+  if pick and pick.land and caption == pick.label then
+    add((pick.label:gsub(": saves about.*", "")), CAST + LOADING, "hearth")
+    local _, lx, ly = world(pick.land.map, pick.land.x, pick.land.y)
+    trip(lx, ly, pick.land.map, spot, last)
+  elseif boatCache.boat and Q.boatLeg(spot, map) then
+    ride(px, py, map, boatCache.boat, last, true)
+  elseif c == tc then
+    trip(px, py, map, spot, last, true)
+  else
+    return
+  end
+
+  -- The first row says what the arrow says, whichever road it named.
+  local now, first = caption:gsub(", then .*", ""), rows[1]
+  local flies = false
+  for _, r in ipairs(rows) do if r.kind == "fly" then flies = true end end
+  if not first or (now:find("^Fly to") and not flies) then return end
+  if first.kind == "goto" then
+    first.text = now
+  elseif first.kind == "last" and first.text == last and not now:find("^Travel to") and not now:find("^Ride to")
+      and not now:find("^Objective") then
+    table.insert(rows, 1, { text = now, kind = "goto" })
+  end
+  local total = 0
+  for _, r in ipairs(rows) do total = total + (r.seconds or 0) end
+  if #rows < 2 or total < TRIP_MIN then return end
+  while #rows > TRIP_ROWS do -- a very long way on foot: the middle in one row
+    local a, b = table.remove(rows, TRIP_ROWS - 1), rows[TRIP_ROWS - 1]
+    if b == rows[#rows] then rows[TRIP_ROWS - 2].seconds = (rows[TRIP_ROWS - 2].seconds or 0) + a.seconds
+    else b.seconds, b.text = (b.seconds or 0) + a.seconds, "Then on through the next passes" end
+  end
+  return rows, total
+end
+
+-- "4 min", "40 sec"
+function Q.tripTime(seconds)
+  if not seconds then return "" end
+  if seconds < 55 then return math.max(5, math.floor(seconds / 5 + 0.5) * 5) .. " sec" end
+  return math.floor(seconds / 60 + 0.5) .. " min"
 end

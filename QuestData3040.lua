@@ -137,7 +137,7 @@ do
   -- (Tarren Mill and Durnhold lie north of these crossroads: from there Alterac is straight ahead)
   route.roadTo[M.alterac][M.hillsbrad].across, route.roadTo[M.wpl][M.hillsbrad].across = true, true
   -- The ways back.
-  road(M.epl, M.wpl, on.epl(nil, 5.2, 36.0), "Ride west along the road into the Western Plaguelands")
+  road(M.epl, M.wpl, on.epl(nil, 7.2, 60.9), "Ride west along the road into the Western Plaguelands")
   road(M.alterac, M.hillsbrad, on.hillsbrad(nil, 54.6, 40.9), "Ride south out of the Alterac hills into Hillsbrad")
   route.roadTo[M.hillsbrad][M.alterac].across = true
   road(M.blasted, M.swamp, on.blasted(nil, 52.7, 3.1), "Ride north along the road into the Swamp of Sorrows")

@@ -927,6 +927,8 @@ local function paintArrow()
   local map, x, y = Q.position()
   local spot, point, count, kind = Q.waypoint(goal)
   local step, travel = Q.destination(spot, map)
+  -- two parts read better on two lines ("Take the tunnel..." / "then fly to ...")
+  if travel then travel = travel:gsub(", then ", ",\nthen ", 1) end
   -- quest database's nearest spawn leads the last mile of a kill or collect step (quest trackerSupport.lua).
   local spawn, spawnName
   if step == goal then spawn, spawnName = ns.questSupport.nearest(goal, map, x, y) end
@@ -2015,6 +2017,48 @@ local function addPreview(out, row, i)
   end
 end
 
+-- The whole trip to a step far away, leg by leg with times (QuestTravel.lua's Q.tripPlan): under the
+-- step's text, before UP NEXT. The 0.25 s tick keeps the times live and redraws when a leg is done.
+do
+local tripShown -- the rows' texts the window lists now
+local function tripRows(row)
+  if ns.db().noTripPlan or not row or Q.inInstanceMap() or Q.corpse() or not (row.step.map and (row.step.x or row.step.points)) then return end
+  local map = Q.position()
+  local spot = Q.waypoint(row.step)
+  if not spot or not map then return end
+  local _, travel = Q.destination(spot, map)
+  if not travel then return end
+  local rows, total = Q.tripPlan(spot, map, travel, type(row.step.npc) == "string" and Q.plain(row.step.npc) or nil)
+  if not rows then return end
+  local key = {}
+  for i, r in ipairs(rows) do key[i] = r.text end
+  return rows, total, table.concat(key, "/")
+end
+
+local TRIP_ICON = { fly = { type = "fly" }, boat = { type = "boat" }, hearth = { type = "hearth" }, ["goto"] = { type = "goto" }, last = { type = "goto" } }
+function ns.questTripBlocks(out, row)
+  local rows, total, key = tripRows(row)
+  tripShown = key
+  if not rows then return end
+  out[#out + 1] = { kind = "heading", text = "The way there - about " .. Q.tripTime(total) }
+  for i, r in ipairs(rows) do
+    out[#out + 1] = { kind = "upnext", trip = i, step = TRIP_ICON[r.kind], text = r.text, time = Q.tripTime(r.seconds) }
+  end
+end
+
+local tripLooked = 0
+function ns.questTripTick(shown)
+  if ns.db().questCompact or GetTime() - tripLooked < 2 then return end
+  tripLooked = GetTime()
+  if Q.dungeonFocus(Q.current()) or ns.questErrand() then return end
+  local rows, _, key = tripRows(Q.current())
+  if key ~= tripShown then ns.questRefreshSoon(); return end
+  for _, r in ipairs(shown) do
+    if r.trip and rows and rows[r.trip] then r.dist:SetText(Q.tripTime(rows[r.trip].seconds)) end
+  end
+end
+end
+
 -- In a dungeon (Q.dungeonFocus) the steps ahead shrink to one dim line.
 local function addNextLine(out, i)
   local nextRow = Q.upcoming(i, 1)[1]
@@ -2358,24 +2402,32 @@ end
 
 function ns.questNextDistances()
   for _, r in ipairs(nextRows) do
-    if r:IsShown() and r.step then r.dist:SetText(nextDistance(r.step)) end
+    if r:IsShown() and r.step and not r.trip then r.dist:SetText(nextDistance(r.step)) end
   end
+  if viewer and viewer:IsShown() then ns.questTripTick(nextRows) end
   if compactStep and levels and viewer and viewer:IsShown() then levels:SetText(nextDistance(compactStep)) end
 end
 
 local function putNext(b)
   local r = take("upnext")
+  r.trip = b.trip
+  try(r.name.SetWordWrap, r.name, b.trip ~= nil)
   r:SetPoint("TOPLEFT", LEFT, -cursor)
   r:SetSize(WIDTH, 13)
   ns.questMap.paintIcon(r.icon, b.step, 12, 6)
   r.step = b.step
-  r.dist:SetText(nextDistance(b.step))
-  r.dist:SetTextColor(ink("dim"))
+  r.dist:SetText(b.trip and b.time or nextDistance(b.step))
+  r.dist:SetTextColor(ink(b.trip == 1 and "text" or "dim"))
   local distWidth = math.ceil(tonumber(try(r.dist.GetStringWidth, r.dist)) or 40) + 8
   r.name:SetWidth(WIDTH - 16 - distWidth)
   r.name:SetText(Q.plain(b.text))
-  r.name:SetTextColor(ink("dim"))
+  r.name:SetTextColor(ink(b.trip == 1 and "text" or "dim"))
   nextRows[#nextRows + 1] = r
+  if b.trip then
+    r:SetHeight(math.max(13, tonumber(r.name:GetStringHeight()) or 13))
+    cursor = cursor + r:GetHeight() + 2
+    return
+  end
   cursor = cursor + 14
 end
 
@@ -2866,6 +2918,7 @@ function ns.questRefresh()
       if run then
         blocks[#blocks + 1] = { kind = "note", tone = "dim", text = "Dungeon quests ready - find a group when you want to run. Use the dungeon icon below." }
       end
+      if not (focus or compact or isBossStep) then ns.questTripBlocks(blocks, row) end
       if focus then addNextLine(blocks, i)
       elseif not isBossStep and not (sec.category == "special" and viewer.guideListOpen) then addPreview(blocks, row, i) end
     else
