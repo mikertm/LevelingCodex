@@ -63,7 +63,7 @@ if Vo and Vo.M then
     flights = {
       chronicle = { "Flight masters added %N% new paths to the record in this chapter." },
       fireside = { "%N% new flight paths. Less walking, more snacking in the air." },
-      bard = { "%N% new threads of sky were spun for the hero." } },
+      bard = { "%N% new flight paths were strung across the sky for the hero." } },
     trades = {
       chronicle = { "Goods changed hands between %name% and others %n% times." },
       fireside = { "%N% trades. You'd haggle with a mailbox if it let you." },
@@ -91,7 +91,7 @@ if Vo and Vo.M then
     toasts = {
       chronicle = { "Others lifted their cups to %name% in this chapter." },
       fireside = { "Somebody drank to your health. Very civilised." },
-      bard = { "A cup was raised and a name was called, and the name was yours." } },
+      bard = { "A cup was raised and a name was called, and the name was the hero's." } },
     signed = {
       chronicle = { "%who% added a line in their own hand to this journal." },
       fireside = { "%who% scribbled something in your book. Keep it safe." },
@@ -123,7 +123,7 @@ if Vo and Vo.M then
     campSleep = {
       chronicle = { "The sleeping bag was put to use %n%, to good effect." },
       fireside = { "You unrolled that bag %n%. It's seen better days, and so have you." },
-      bard = { "Out in the wild the old bag was spread %n%." } },
+      bard = { "Out in the wild the old sleeping bag was spread %n%." } },
     campDeep = {
       chronicle = { "On one night the rest of %name% was as deep as rest can be." },
       fireside = { "Once you slept so long the bag gave up counting." },
@@ -172,7 +172,7 @@ if Vo and Vo.M then
     kindGather = {
       chronicle = { "Gathering made up the greater part of the tasks in this chapter." },
       fireside = { "Mostly picking things up off the ground this level. Glamorous." },
-      bard = { "A verse of full pockets and bent backs." } },
+      bard = { "It was a verse of gathering, of full pockets and a bent back." } },
     kindHunt = {
       chronicle = { "The tasks of this chapter mostly ended in a hunt." },
       fireside = { "Mostly hunting this level. The local wildlife filed a complaint." },
@@ -181,7 +181,7 @@ if Vo and Vo.M then
     roadLong = {
       chronicle = { "Some %mi% miles of walking are recorded across this chapter." },
       fireside = { "%mi% miles on foot, give or take. Your soles are thin." },
-      bard = { "%mi% miles the boots sang under the hero this verse." } },
+      bard = { "For %mi% miles the hero's boots kept time with this verse." } },
     roadShort = {
       chronicle = { "The chapter's ground was close together; little walking was needed." },
       fireside = { "You stayed put, mostly. Everything was in shouting distance." },
@@ -202,7 +202,7 @@ if Vo and Vo.M then
     exStanding = {
       chronicle = { "Among %f%, the name of %name% now carries the weight of %tier%." },
       fireside = { "%f% think you're %tier% now. Don't let them down." },
-      bard = { "The folk of %f% spoke the hero's name as %tier%." } },
+      bard = { "The folk of %f% thought better of the hero, and called it %tier%." } },
     exLearned = {
       chronicle = { "The trainers added %s% to what %name% knew." },
       fireside = { "New buttons this level: %s%. Find room for them." },
@@ -211,7 +211,7 @@ if Vo and Vo.M then
     ldGear = {
       chronicle = { "The arms of %name% were much improved: item level %from% rose to %to%." },
       fireside = { "Item level %from% to %to% in one level. You look like a different person." },
-      bard = { "The hero's gear shone anew: %from% became %to%." } },
+      bard = { "The hero's gear shone brighter: item level %from% became %to%." } },
     ldRicher = {
       chronicle = { "The chapter closed with the purse %gain% heavier." },
       fireside = { "%gain% better off. Mind the pickpockets." },
@@ -253,7 +253,7 @@ if Vo and Vo.M then
     btDuels = {
       chronicle = { "%N% duels in succession went to %name%." },
       fireside = { "%N% duels on the trot. Stop showing off." },
-      bard = { "%N% blades were crossed with the hero's, and %n% were lowered." } },
+      bard = { "%N% challengers in a row crossed blades with the hero, and all of them yielded." } },
     btFirstWin = {
       chronicle = { "At %bg%, %name% stood on the winning side for the first time." },
       fireside = { "First win at %bg%. It only took a few goes." },
@@ -261,7 +261,7 @@ if Vo and Vo.M then
     btHonor = {
       chronicle = { "The war account of %name% grew by %n% honorable kills." },
       fireside = { "%N% honorable kills. The %foe% are taking notes." },
-      bard = { "%N% times the war cry rang, and %n% times it was answered." } },
+      bard = { "%N% times the hero struck down a rival of the %foe%, and %n% times honor was counted." } },
     btRampage = {
       chronicle = { "%N% foes fell to %name% in the space of a single fight." },
       fireside = { "%N% in a few minutes. That was a good few minutes." },
@@ -303,11 +303,11 @@ if Vo and Vo.L then
     cleanAfter = {
       chronicle = { "After the losses of the chapter before, this one passed without a fall." },
       fireside = { "Last level you kept dying. This level, not once. Progress." },
-      bard = { "After the dark verse, a clean one." } },
+      bard = { "Chapter %r% was full of falls; this one had not a single fall in it." } },
     worstFalls = {
       chronicle = { "No chapter before it records as many falls." },
       fireside = { "The worst level yet for dying. Let's not do that again." },
-      bard = { "Never had the grey gates opened so often as in this verse." } },
+      bard = { "Never had the spirit healer been so busy as in this verse." } },
     questsFew = {
       chronicle = { "Only %q% %qv% recorded in this chapter; the rest of it was road." },
       bard = { "Few were the tasks, %q% in all." } },
@@ -375,7 +375,7 @@ if Vo and Vo.TRAITS then
   local VOICED = {
     nightowl = { chronicle = { "The candles burned late again in this chapter." },
       fireside = { "Night after night, long past sensible. You know who you are." },
-      bard = { "The owls kept you company through the small hours." } },
+      bard = { "The owls kept the hero company through the small hours." } },
     jester = { chronicle = { "Foolishness, too, has its place in a history." },
       fireside = { "Something silly happened, naturally. It's in the margins." },
       bard = { "A fool's note in a hero's song, and none the worse for it." } },
@@ -543,19 +543,19 @@ if Vo and Vo.M then
     bond = {
       chronicle = { "Trust between %name% and %who% grew in this chapter.", "%who% became a familiar ally." },
       fireside = { "%who% is starting to feel like part of the furniture. The good kind.", "You and %who%: a proper pair now." },
-      bard = { "Two roads ran as one: yours and %who%'s.", "A friendship was sung into being with %who%.", "Shoulder to shoulder with %who%, the bond held fast." } },
+      bard = { "Two roads ran as one: the hero's and %who%'s.", "A friendship was sung into being with %who%.", "Shoulder to shoulder with %who%, the bond held fast." } },
     btRevenge = {
       chronicle = { "The account between %name% and %who% was settled.", "%Who% paid for an old victory over %name%." },
       fireside = { "%Who% had it coming, and you delivered.", "Remember %who%? They remember you now." },
-      bard = { "The wheel turned, and %who% lay where you once lay.", "An old score settled in steel with %who%.", "%Who% learned that debts are paid." } },
+      bard = { "The wheel turned, and %who% lay where the hero once had lain.", "An old score settled in steel with %who%.", "%Who% learned that debts are paid." } },
     byKills = {
       chronicle = { "Battle, more than duty, furnished this level.", "The foes of the field paid for this level." },
       fireside = { "You hit things until the bar filled. Effective, if not elegant.", "Mostly fighting. Your sword arm noticed." },
-      bard = { "The clash of arms, not the quest-giver's word, raised you here.", "Each foe a step upon the stair.", "Steel rang, and the level came." } },
+      bard = { "The clash of arms, not the quest-giver's word, raised the hero here.", "Most of the climb was fighting, each foe a step upon the stair.", "It was fighting, more than errands, that won this level." } },
     byQuests = {
       chronicle = { "The quest-givers of the land paid for this level.", "Duties done, rather than foes felled, earned this level." },
       fireside = { "Errands, mostly. Somebody has to do them.", "The notice boards did most of the work this time." },
-      bard = { "Promise kept by promise kept, the level grew.", "The quest-givers' gold and thanks lifted you.", "Errand on errand, the stair was climbed." } },
+      bard = { "Promise by promise, quest by quest, this level was earned.", "The quest-givers' thanks lifted the hero most of the way.", "Errand on errand, the stair was climbed." } },
     campObjs = {
       chronicle = { "The camps were furnished: %o%.", "%name% found %o% beside the fires." },
       fireside = { "%O% by the fire. Some people really do bring the house.", "Camps with %o%. You could get used to this." },
@@ -565,17 +565,17 @@ if Vo and Vo.M then
       fireside = { "%t%, done and dusted. Finally.", "You saw %t% to the end. Somebody give you a medal." },
       bard = { "The final verse of %t% was sung.", "%t% reached its last page, and the hall cheered.", "Every link of %t% forged, and the chain complete." } },
     cleanStreak = {
-      chronicle = { "The %o% chapter running passed without a death.", "%O% chapter in succession, and %name% unharmed by death." },
-      fireside = { "%O% level in a row with no deaths. Showing off now.", "Still no deaths. That's %o% levels running." },
-      bard = { "The %o% verse, and still no grave.", "%O% verse running, and the spirit healer idle.", "For the %o% verse the hero stood unbowed." } },
+      chronicle = { "The %o% chapter running passed without a death.", "This was the %o% chapter in succession in which %name% did not fall." },
+      fireside = { "That makes it the %o% level in a row with no deaths. Showing off now.", "Still no deaths. That's the %o% level running." },
+      bard = { "The %o% verse in a row without a fall.", "It was the %o% verse running, and the spirit healer sat idle.", "For the %o% verse the hero stood unbowed." } },
     closeNoFall = {
       chronicle = { "Danger came near, but no death is written here.", "The margin was narrow at times; it held." },
       fireside = { "A few scares, but you're still here.", "Your health bar had a rough time. You didn't." },
-      bard = { "The grave's door creaked, and stayed shut.", "Close, so close, and still you stood.", "The thread wore thin, and did not break." } },
+      bard = { "The grave's door creaked, and stayed shut.", "It was close, so close, and still the hero stood.", "The thread of life wore thin in places, and did not break." } },
     closeWho = {
       chronicle = { "%who% left %name% with %pct% health.", "Against %who%, only %pct% health remained." },
       fireside = { "%who%. %pct% health. Never again.", "You and %who% had a moment, and you won it with %pct% to spare." },
-      bard = { "At %pct% you stood before %who%, and did not yield.", "%who% struck near, and %pct% was enough.", "A hair from the grave, %pct%, and %who% fell instead." } },
+      bard = { "With %pct% health left the hero stood before %who%, and did not yield.", "%who% struck again and again, and the last %pct% health was just enough.", "The hero was at %pct% health, a hair from the grave, and then it was %who% who fell." } },
     dgLoot = {
       chronicle = { "%I% was taken from %d%.", "%d% yielded %i% to %name%." },
       fireside = { "%I%, straight out of %d%. Worth the trip.", "You won %i% in %d% and grinned all the way out." },
@@ -599,27 +599,27 @@ if Vo and Vo.M then
     duel = {
       chronicle = { "%N% duels are entered in this chapter.", "%name% accepted %n% challenges." },
       fireside = { "%N% duels. Somebody can't say no.", "You duelled %n% times. Win some, lose some." },
-      bard = { "%N% times the flag was planted.", "%N% friendly bouts, for honour and for fun.", "The ring of sport steel, %n% times." } },
+      bard = { "%N% times the duelling flag was planted, and the hero stood beside it.", "%N% friendly bouts, for honour and for fun.", "%N% times a challenge was called, and %n% times the hero answered." } },
     fallStreak = {
       chronicle = { "Again a fall, the %o% chapter running.", "Death was present in the %o% chapter in succession." },
       fireside = { "%O% level running with a death in it. The graveyard's saving you a spot.", "Another death. You're keeping the spirit healers busy." },
-      bard = { "For the %o% verse the grey road called.", "%O% verse running with a grave in it.", "The spirit healer sighs: the %o% verse, again." } },
+      bard = { "The %o% verse in a row, and the hero fell in this one too.", "%O% verse running, and still the graveyard was on the way.", "The spirit healer sighs: the %o% verse, again." } },
     faster = {
       chronicle = { "This level took %d% less than its predecessor.", "%name% finished this chapter %d% sooner than the last." },
       fireside = { "%D% faster than before. Getting the hang of it.", "Beat the last level by %d%." },
-      bard = { "Quicker by %d%, the verse ran on.", "%D% swifter than the verse before.", "The road grew short by %d%." } },
+      bard = { "Quicker by %d% than the last, the verse ran on.", "%D% swifter than the verse before.", "This level took %d% less than the one before." } },
     firstCraft = {
       chronicle = { "The first crafted work of %name% is recorded here.", "Here %name% first made something by hand." },
       fireside = { "First thing you ever made. Keep it, even if it's ugly.", "Your first craft. Everyone starts somewhere." },
-      bard = { "The first thing shaped by your hands.", "A first creation, and a craftsman stirred.", "From raw stuff, the first made thing." } },
+      bard = { "The first thing was shaped by the hero's hands, and it held together.", "The hero made something for the first time, and somewhere a craftsman stirred.", "From raw stuff the hero made a first finished thing." } },
     firstDuel = {
       chronicle = { "Here %name% answered a duel for the first time.", "The first duel of %name% took place in this chapter." },
       fireside = { "First duel. Nerves, then fun.", "You fought your first duel and lived to brag about it." },
-      bard = { "The first challenge, and the first answer.", "A flag in the earth: the first duel.", "Blades met in sport for the first time." } },
+      bard = { "The hero's first duel was offered, and accepted.", "A flag in the earth: the first duel.", "Blades met in sport for the first time." } },
     firstRez = {
       chronicle = { "%name% was restored to life by another for the first time.", "The first resurrection by another hand is noted here." },
       fireside = { "First time someone saved you the corpse run.", "Someone brought you back. First time. Never forget it." },
-      bard = { "A friendly hand drew you from the grey.", "The first time another's spell called you home.", "Raised by a stranger's grace, the first time." } },
+      bard = { "A friendly hand drew the hero back from the dead, the first of many such debts.", "The hero was raised by another's spell for the first time.", "By a stranger's grace the hero was raised, and that was a first." } },
     firstTrade = {
       chronicle = { "%name% concluded a first trade with another adventurer.", "The first exchange with another player took place in this chapter." },
       fireside = { "First trade with a real person. Count your change.", "Your first trade. Hope you got the better end." },
@@ -631,11 +631,11 @@ if Vo and Vo.M then
     killer = {
       chronicle = { "%who% claimed the life of %name% in this chapter.", "A fall at the hands of %who% is recorded." },
       fireside = { "%who% got you. It happens.", "You lost to %who%. Grudge noted." },
-      bard = { "Before %who% you fell, and the verse notes it.", "%who% claimed a fall, and the song remembers.", "The verse names %who%, who laid you low." } },
+      bard = { "Before %who% the hero fell, and the verse notes it.", "One fall in this verse belongs to %who%, and the song remembers.", "The verse names %who%, who laid the hero low." } },
     killers = {
       chronicle = { "Recorded as slayers of %name%: %who%.", "%name% fell to %who%." },
       fireside = { "A list of names you won't forget: %who%.", "%who%. Each one got you once." },
-      bard = { "The verse names them all: %who%.", "By %who% the hero fell, and fell, and rose.", "A roll of foes who won the day: %who%." } },
+      bard = { "The verse names them all: %who%.", "First one and then another laid the hero low: %who%.", "A roll of foes who won the day: %who%." } },
     manyDays = {
       chronicle = { "%n% days are covered by this chapter.", "The chapter stretched across %n% days." },
       fireside = { "%N% days on this one. No rush.", "Took you %n% days. The level wasn't going anywhere." },
@@ -667,31 +667,31 @@ if Vo and Vo.M then
     poorer = {
       chronicle = { "The chapter closed with %name% %m% poorer.", "Expenses exceeded income by %m%." },
       fireside = { "Down %m%. Gold comes and goes.", "%M% lighter. The trainers thank you." },
-      bard = { "%M% the purse gave up to the road.", "The coin-song played sad: %m%.", "%M% spent, and the verse none the worse." } },
+      bard = { "The road cost the hero %m% more than it paid.", "The hero spent more than was earned, by %m%.", "%M% spent, and the verse none the worse." } },
     rested = {
       chronicle = { "Rested experience accounted for much of the gain.", "Time spent at rest repaid itself in this chapter." },
       fireside = { "The inn bonus did half the work. Cheers, innkeeper.", "Rested XP: the best kind of XP." },
-      bard = { "The rest of yesterday lifted today.", "A good night's sleep sang in every blow.", "Rested and bright, the hero climbed." } },
+      bard = { "The hero had rested well, and the experience came easier for it.", "A good night's sleep went into every blow, and the level came quicker.", "Rested and bright, the hero climbed." } },
     returnBreak = {
       chronicle = { "After %d% away, %name% returned to the road.", "%name% resumed the journey after %d%." },
       fireside = { "Back after %d%. Welcome back.", "%D% away. The road kept your spot." },
-      bard = { "%D% the road lay empty, and then your step returned.", "After %d%, the boots found the road again.", "The silence lasted %d%; now the verse resumes." } },
+      bard = { "For %d% the road lay empty, and then the hero's step returned.", "After %d%, the boots found the road again.", "The silence lasted %d%; now the verse resumes." } },
     reunion = {
       chronicle = { "%name% and %who% met once more.", "After a long absence, %who% was encountered again." },
       fireside = { "%who% turned up again. Small world.", "Bumped into %who% again. Good to see them." },
-      bard = { "%who% returned, and the verse grew warm.", "Old roads crossed: %who% was there.", "An old friend's face: %who%." } },
+      bard = { "%who% returned, and the verse grew warm.", "Old roads crossed again, and %who% was standing where they met.", "There was an old friend's face in the crowd: %who%." } },
     richer = {
       chronicle = { "Income exceeded expense by %m%.", "The chapter's balance stands at %m% gained." },
       fireside = { "Up %m%. Treat yourself.", "%M% in the black. Nice." },
-      bard = { "%M% the richer, and the purse sang.", "The coin-song rose by %m%.", "%M% to the good, and a jingle in the step." } },
+      bard = { "%M% the richer, and the purse sang.", "The hero's purse grew by %m% along the way.", "%M% to the good, and a jingle in the step." } },
     skillUp = {
       chronicle = { "%p% advanced to %r%.", "%name% raised %p% to %r%." },
       fireside = { "%p% at %r% now. Practice pays.", "Your %p% hit %r%. Getting handy." },
-      bard = { "%p% rose to %r%, and the hands grew wise.", "Skill grew sure: %p% at %r%.", "%r% in %p%, and the craft sang." } },
+      bard = { "%p% rose to %r%, and the hands grew wise.", "With practice the hero's %p% came to %r%.", "The hero reached %r% in %p%, and the work sang." } },
     slower = {
       chronicle = { "This level took %d% more than its predecessor.", "%name% spent %d% longer on this chapter than the last." },
       fireside = { "%D% slower than the last. Who's counting? Me, apparently.", "Took %d% longer. Scenic route." },
-      bard = { "Longer by %d%, and none the poorer for it.", "The verse lingered %d% more.", "Slow by %d%, and savoured." } },
+      bard = { "Longer than the last by %d%, and none the poorer for it.", "The verse lingered %d% longer than the one before it.", "This level took %d% longer than the last, and was savoured." } },
     upgrade = {
       chronicle = { "%S%. The equipment of %name% improved.", "%S%, a welcome change." },
       fireside = { "%S%. Shiny.", "%S%. You kept checking your character sheet." },
@@ -708,7 +708,7 @@ if Vo and Vo.L then
     auction = {
       chronicle = { "%name% did business with the auctioneers." },
       fireside = { "There was the usual auction house browsing.", "You checked prices. Then checked them again." },
-      bard = { "The auctioneer's bell rang for you.", "Gold for goods, under the hammer.", "Bid and buyout, the market's song." } },
+      bard = { "The auctioneer's bell rang for the hero.", "Gold for goods, under the hammer.", "Bid and buyout, the market's song." } },
     camp = {
       chronicle = { "A camp was made and a rest taken." },
       fireside = { "A fire, a seat, five minutes of peace.", "You rested by a campfire and nobody bothered you." },
@@ -716,7 +716,7 @@ if Vo and Vo.L then
     close = {
       chronicle = { "One encounter nearly proved fatal." },
       fireside = { "One fight. You know the one.", "You very nearly didn't make it, once." },
-      bard = { "Once the edge was close enough to touch.", "Once the dark leaned in, and leaned away.", "One fight nearly ended the song." } },
+      bard = { "Once death came close enough to touch, and the hero lived.", "Once death leaned in close, thought better of it, and leaned away.", "One fight nearly ended the song." } },
     craft = {
       chronicle = { "Crafting occupied some of the hours of %name%." },
       fireside = { "Some time at the bench, too. Productive.", "You made some things. Useful, mostly." },
@@ -728,15 +728,15 @@ if Vo and Vo.L then
     flight = {
       chronicle = { "%name% added a flight path to the map." },
       fireside = { "New flight path. Fewer long walks.", "One more flight master knows your face." },
-      bard = { "One more gryphon road, and the world a little smaller.", "The flight masters added a name to their books.", "Wings found a new way." } },
+      bard = { "One more gryphon road, and the world a little smaller.", "The flight masters added a name to their books.", "A new flight path was learned, and the sky had one more road in it." } },
     rare = {
       chronicle = { "A seldom-seen creature fell to %name%." },
       fireside = { "Bagged a rare. Lucky.", "A rare one, and you got there first." },
-      bard = { "A rare beast met its end.", "A beast of whispers, felled.", "The rare one fell, and the tale grew." } },
+      bard = { "A rare beast met its end.", "A beast few have ever seen was found, and felled.", "The rare one fell, and the tale grew." } },
     rez = {
       chronicle = { "%name% was returned to life by an ally." },
       fireside = { "Someone brought you back. Be grateful.", "A rez from a friend. Saved a long run." },
-      bard = { "A friend's spell, and you rose.", "Called back by a kindly voice.", "The grey released you at a friend's word." } },
+      bard = { "A friend's spell was spoken, and the hero rose.", "The hero lay dead, and a kindly voice called them back.", "At a friend's word the hero came back from the dead." } },
   })
 end
 
@@ -794,7 +794,7 @@ if Vo and Vo.M then
     roadLong = {
       chronicle = { "On foot alone, %name% covered about %mi% miles.", "The trail records roughly %mi% miles walked." },
       fireside = { "%mi% miles of walking. Your boots need a holiday.", "Roughly %mi% miles on foot. Every one of them felt." },
-      bard = { "%mi% miles the road unrolled.", "The road was long, %mi% miles of it." } },
+      bard = { "For %mi% miles the road unrolled, and the hero walked it.", "The road was long, %mi% miles of it." } },
     roadShort = {
       chronicle = { "Very little ground was covered on foot in this chapter.", "The work of this chapter lay within a short walk." },
       fireside = { "Barely left the neighbourhood this time.", "Short walks, all of them. Efficient." },
@@ -814,19 +814,19 @@ if Vo and Vo.M then
     ldPoorer = {
       chronicle = { "Outgoings exceeded income by %loss%.", "%name% closed this chapter %loss% poorer." },
       fireside = { "%loss% gone. Easy come, easy go.", "Down %loss%. The trainers send their regards." },
-      bard = { "%loss% the road took, as roads do.", "The purse wept %loss% this verse." } },
+      bard = { "The road took %loss% from the purse, as roads do.", "The purse wept %loss% this verse." } },
     ldGear = {
       chronicle = { "The equipment of %name% advanced from item level %from% to %to%.", "Item level %from% gave way to %to% over the chapter." },
       fireside = { "Kit went from %from% to %to%. Practically new.", "Item level %from% in, %to% out. Upgrades everywhere." },
-      bard = { "From %from% to %to%, the hero was clad anew.", "New steel, new cloth: %from% to %to%." } },
+      bard = { "Piece by piece the hero was clad anew, from item level %from% to %to%.", "There was new steel and new cloth, and item level %from% became %to%." } },
     rsRepair = {
       chronicle = { "%Bill% was paid to the armourers.", "The cost of repairs in this chapter came to %bill%." },
       fireside = { "%Bill% to the smith. Ouch.", "Repairs: %bill%. Your armour has seen things." },
-      bard = { "The anvil rang, and %bill% was paid.", "%Bill% to make the battered whole." } },
+      bard = { "The anvil rang, and %bill% was paid.", "It cost %bill% to have the hero's gear made whole again." } },
     armsFarewell = {
       chronicle = { "%Old% was retired from use.", "After long service, %old% was put away." },
       fireside = { "%Old%: retired with honours.", "You let go of %old%. Sniff." },
-      bard = { "Rest now, %old%, your road is done.", "%Old% was hung upon the wall." } },
+      bard = { "The road of %old% was done, and the hero laid it down gently.", "Something better came along, and %old% was hung upon the wall." } },
     dgRegular = {
       chronicle = { "The %nth% run into %d% is recorded.", "%D% was visited again, the %nth% time." },
       fireside = { "%D%, the %nth% time. Regular customer.", "Back to %d%. Run %n%. Same old." },
@@ -891,7 +891,7 @@ if Vo and Vo.M then
     inns = {
       chronicle = { "Inns sheltered %name% more than once in this chapter.", "The road passed through several inns." },
       fireside = { "A few nights at the inn. The beds were lumpy.", "Inns along the way. Someone always snores." },
-      bard = { "Inn doors opened, and the weary came in.", "The inns rang with tales, and yours among them." } },
+      bard = { "Inn doors opened, and the weary came in.", "The inns rang with tales, and the hero's was among them." } },
     sittings = {
       chronicle = { "The chapter was written across %n% sessions.", "%N% separate sessions make up this chapter." },
       fireside = { "%N% sittings. A little here, a little there.", "Bit by bit: %n% sessions in all." },
@@ -911,7 +911,7 @@ if Vo and Vo.M then
     trades = {
       chronicle = { "%N% trades with other players are recorded.", "%name% concluded %n% trades." },
       fireside = { "%N% trades. Wheeling and dealing.", "You traded %n% times. Fair deals, mostly." },
-      bard = { "%N% times goods crossed hands.", "%N% trades, sealed with a nod." } },
+      bard = { "%N% times goods crossed hands.", "%N% trades were made with other travellers, each sealed with a nod." } },
     crafted = {
       chronicle = { "%N% items were crafted in this chapter.", "%name% made %n% items." },
       fireside = { "%N% things made. Your bags are full of them.", "You crafted %n% things. Some were even useful." },
@@ -919,11 +919,11 @@ if Vo and Vo.M then
     sales = {
       chronicle = { "%N% auctions were sold in this chapter.", "The auction house sold %n% of %name%'s lots." },
       fireside = { "%N% sales. The mailbox jingled.", "You sold %n% things at the auction house. Kerching." },
-      bard = { "%N% lots sold, and the purse rejoiced.", "%N% times the hammer fell your way." } },
+      bard = { "%N% lots sold, and the purse rejoiced.", "%N% times the hammer fell, and the hero's goods were sold." } },
     expired = {
       chronicle = { "%N% auctions expired unsold.", "%n% lots returned without a buyer." },
       fireside = { "%N% auctions came home. Try lower.", "%N% unsold. The market wasn't in the mood." },
-      bard = { "%N% lots came home unsung.", "%N% wares returned, unwanted for now." } },
+      bard = { "%N% auctions ran out, and the goods came home unsold.", "%N% wares returned, unwanted for now." } },
     purseMark = {
       chronicle = { "%S%. The purse reached a new mark.", "%S%, a sum worth noting." },
       fireside = { "%S%. Treat yourself. Or don't.", "%S%. Someone's doing well." },
@@ -931,23 +931,23 @@ if Vo and Vo.M then
     capReached = {
       chronicle = { "%c% was reached in this chapter.", "The record notes %c%." },
       fireside = { "%c%. Time to see the trainer.", "%c%. Next rank, here we come." },
-      bard = { "%c%, and a new rank waits.", "%c%: the craft grows great." } },
+      bard = { "%c%: the rank was reached, and the next one waits.", "%c%! The hero's craft had grown great enough to have a name." } },
     dungeonRuns = {
       chronicle = { "%N% times the record finds %name% at the gates of %d%.", "%N% runs through %d% are recorded." },
       fireside = { "%n% runs of %d%. You've got the map memorised.", "%d% again and again: %n% times." },
-      bard = { "%N% times into %d% went the hero.", "%d% knew your step, %n% times over." } },
+      bard = { "%N% times into %d% went the hero.", "%d% knew the hero's step, %n% times over." } },
     firstBoss = {
       chronicle = { "%name% defeated a boss for the first time.", "The first boss kill of %name% is recorded here." },
       fireside = { "First boss down. Remember that feeling.", "Your first boss. The loot was probably cloth." },
-      bard = { "The first great foe fell.", "A first boss, and the halls rang." } },
+      bard = { "The first great foe fell.", "A first boss was beaten, and the halls rang with it." } },
     firstDeath = {
       chronicle = { "The first death of %name% is recorded in this chapter.", "%name% fell for the first time." },
       fireside = { "First death. It's a rite of passage.", "You died for the first time. Everyone does." },
-      bard = { "The first fall, and the first rising.", "The grey road, walked for the first time." } },
+      bard = { "It was the hero's first fall, and the first rising after it.", "The long road back from the graveyard was walked for the first time." } },
     firstDungeon = {
       chronicle = { "%name% entered a dungeon for the first time.", "The first dungeon of %name% is recorded here." },
       fireside = { "First dungeon. You followed the tank and hoped.", "Your first dungeon. You'll never forget the smell." },
-      bard = { "The first descent into the deep.", "Into the dark for the first time." } },
+      bard = { "The first descent into the deep.", "Into a dungeon the hero went, for the first time in the song." } },
     firstFind = {
       chronicle = { "%S%, the first of its kind.", "%S%. A first." },
       fireside = { "%S%. First of many, hopefully.", "%S%. You kept looking at it." },
@@ -955,7 +955,7 @@ if Vo and Vo.M then
     wipeOnly = {
       chronicle = { "%b% defeated the company.", "Against %b% the party fell." },
       fireside = { "%b% wiped you. Rude.", "%b% won. Rematch pending." },
-      bard = { "%b% stood, and the company fell.", "Before %b% the band lay low." } },
+      bard = { "%b% beat the whole company, and went unbeaten in this verse.", "Before %b% the band lay low." } },
     wipeThenWin = {
       chronicle = { "%b% won the first encounter and lost the next.", "After a wipe, %name% returned and defeated %b%." },
       fireside = { "%b% got you once. Then never again.", "Wiped on %b%, ran back, won. Classic." },
@@ -963,7 +963,7 @@ if Vo and Vo.M then
     grudge = {
       chronicle = { "%who% slew %name% once more, as in chapter %r%.", "Again %who%, as in chapter %r%." },
       fireside = { "%who% again. They've got your number since chapter %r%.", "Chapter %r%, and now this. %who% has a habit." },
-      bard = { "%who% again, as in verse %r%.", "The old foe %who% struck again, as in chapter %r%." } },
+      bard = { "It was %who% again, just as in chapter %r%, and again the hero fell.", "The old foe %who% struck again, as in chapter %r%." } },
     revenge = {
       chronicle = { "%who%, victor of chapter %r%, was defeated.", "The fall of chapter %r% was repaid in kind: %who% fell." },
       fireside = { "%who% had it coming since chapter %r%.", "Remember chapter %r%? %who% does now." },
@@ -987,11 +987,11 @@ if Vo and Vo.M then
     kindEscort = {
       chronicle = { "An escort is recorded in this chapter.", "%name% guided someone safely in this chapter." },
       fireside = { "An escort. Walking slowly, fighting quickly.", "You babysat an escort. They lived, mostly." },
-      bard = { "A charge was kept and brought home safe.", "One was led through danger, and lived." } },
+      bard = { "A charge was kept and brought home safe.", "The hero led someone through danger, and they lived." } },
     kindGather = {
       chronicle = { "Gathering quests made up much of the work.", "Many of this chapter's quests asked for things collected." },
       fireside = { "Bring me eight of those. Then ten of these.", "Collecting. Lots of collecting." },
-      bard = { "The gatherer's verse, piece by piece.", "Gathered and given, the verse grew." } },
+      bard = { "The gatherer's verse, piece by piece.", "Things were gathered, and things were given, and so the verse grew." } },
     kindHunt = {
       chronicle = { "Hunting quests made up much of the work.", "The chapter's quests called mostly for slaying." },
       fireside = { "Kill ten of these. Then ten more.", "Hunting season, all level long." },
@@ -999,7 +999,7 @@ if Vo and Vo.M then
     kindness = {
       chronicle = { "Gratitude was expressed to %name% in this chapter.", "Thanks were given and received." },
       fireside = { "Somebody was grateful. Feels nice.", "A thank-you or two. Manners still exist." },
-      bard = { "Thanks given, thanks received.", "A kind word on the road." } },
+      bard = { "Thanks were given, and thanks were received, and nobody was the poorer.", "Somebody on the road had a kind word for the hero." } },
     fellowship = {
       chronicle = { "A fellowship was formed in this chapter.", "%name% joined with others in a lasting band." },
       fireside = { "A real band now. Matching tabards next?", "You found a group worth sticking with." },
@@ -1007,7 +1007,7 @@ if Vo and Vo.M then
     toasts = {
       chronicle = { "A toast was raised to %name%.", "%name% was toasted in this chapter." },
       fireside = { "A toast in your name. Drink up.", "A toast in your honour. Don't let it go to your head." },
-      bard = { "Cups were raised to the hero.", "A toast rang out for you." } },
+      bard = { "Cups were raised to the hero.", "A toast rang out for the hero." } },
     signed = {
       chronicle = { "%who% signed the journal of %name%.", "A line from %who% now stands in this book." },
       fireside = { "%who% signed your book. Fancy.", "%who% left a note in your journal." },
@@ -1015,7 +1015,7 @@ if Vo and Vo.M then
     guildJoin = {
       chronicle = { "%name% joined %g%.", "Membership of %g% is recorded." },
       fireside = { "Joined %g%. New friends, new drama.", "You're in %g% now. Welcome aboard." },
-      bard = { "Under the banner of %g% the hero stood.", "%g% gained a sword." } },
+      bard = { "Under the banner of %g% the hero stood.", "%g% gained a new name on its rolls, and the hero gained a guild." } },
     rareWho = {
       chronicle = { "%who%, a rare creature, was defeated.", "%name% slew %who%, seldom seen." },
       fireside = { "%who%! Rare, and now dead.", "You got %who%. Lucky." },
@@ -1023,7 +1023,7 @@ if Vo and Vo.M then
     campDeep = {
       chronicle = { "One camp offered the deepest possible rest.", "A night's rest was taken in full." },
       fireside = { "Slept like a log once. Fully rested.", "One perfect sleep in the bag." },
-      bard = { "Once the hero slept as deep as stone.", "A rest so deep the dawn waited." } },
+      bard = { "Once the hero slept as deep as stone.", "One rest was so deep that the hero woke with nothing left to be tired of." } },
     campMany = {
       chronicle = { "%N% camps were made in this chapter.", "%name% rested at %n% campfires." },
       fireside = { "%N% campfires. You do love a sit-down.", "Camped %n% times. Practically outdoorsy." },
@@ -1031,7 +1031,7 @@ if Vo and Vo.M then
     campSleep = {
       chronicle = { "The sleeping bag was unrolled %n%.", "%name% slept in the open %n%." },
       fireside = { "Bedroll out %n%. Comfy.", "You slept out %n%. Bit of a back ache." },
-      bard = { "The bedroll knew the ground %n%.", "Under the open roof, %n%." } },
+      bard = { "The bedroll knew the ground %n%.", "The hero slept out under no roof at all %n%." } },
     campWith = {
       chronicle = { "%w% shared a fire with %name%.", "The campfire was shared with %w%." },
       fireside = { "Sat by the fire with %w%. Swapped stories.", "%w% joined you at the fire." },
@@ -1043,7 +1043,7 @@ if Vo and Vo.M then
     bgLoss = {
       chronicle = { "A battleground was lost.", "Defeat on the battlefield is recorded." },
       fireside = { "One battleground, lost. Shake it off.", "Lost one. Next queue." },
-      bard = { "The banners fell, this once.", "The field was lost, and the hero lived." } },
+      bard = { "One battle was fought beneath the banners, and it was lost.", "The field was lost, and the hero lived." } },
     feud = {
       chronicle = { "%name% and %who% traded victories.", "A rivalry with %who% continued." },
       fireside = { "You and %who%: honours even.", "%who% won one, you won one. Rematch?" },
@@ -1183,16 +1183,16 @@ if Vo and Vo.M and Vo.L then
       fireside = { "Your first boss: %b%. You'll never forget that one.", "%B% went down, your very first boss. The party cheered. So did you.",
         "First boss ever, and it was %b%. Not a bad one to start with.", "%B%: the first boss you ever beat. The loot hardly mattered." },
       bard = { "The first great foe fell, and its name was %b%.", "%B%, the first of the mighty, fell, and the song found its chorus.",
-        "Sing of %b%, the first great foe to fall before you.", "In the deep, %b% fell: the first of many, the song says." } },
+        "Sing of %b%, the first great foe to fall before the hero.", "In the deep, %b% fell: the first of many, the song says." } },
   })
   voiced(Vo.L, {
     newLandIt = {
       chronicle = { "%name% had never walked this land before.", "These roads were new to %name%.", "It was a land not yet in these pages." },
       fireside = { "You'd never set foot here before.", "First time here, and you got lost twice.", "New ground. You stood at the edge of it just to look." },
-      bard = { "A land not yet sung, and you sang it.", "New ground, and the road unrolled.", "No song of yours had gone here before." } },
+      bard = { "The hero had never walked this land, and walked all the taller for it.", "It was new ground, and the road unrolled one hill at a time.", "The hero had never set foot here before." } },
     backLandIt = {
       chronicle = { "%name% had walked here before, in chapter %r%.", "The record first found %name% here in chapter %r%." },
       fireside = { "You'd been here before, back in chapter %r%.", "Familiar ground since chapter %r%. You knew the shortcuts." },
-      bard = { "Old roads, first walked in chapter %r%.", "The land remembered you from chapter %r%." } },
+      bard = { "Old roads, first walked in chapter %r%.", "The land remembered the hero from chapter %r%." } },
   })
 end

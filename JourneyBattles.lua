@@ -83,9 +83,9 @@ local FIRST_WIN = { "Your first victory at %bg%: the %side% held the field", "Wo
   "%bg%, won at last for the %side%: the first of many, perhaps" }
 local COMEBACK = { "After %n% defeats in a row, victory at %bg%", "The losing run ended at %bg%: the %side% won the day",
   "Broke a run of %n% losses with a win at %bg%", "Finally! %n% losses, then the %side% took %bg%",
-  "%bg% turned the tide: a win after %n% defeats", "The %foe% had had it their way %n% times. Not at %bg%" }
+  "%bg% turned the tide: a win after %n% defeats", "The %foe% had won %n% times running. At %bg%, their luck ran out" }
 local SLUMP = { "Another loss at %bg%, %n% in a row now. The %foe% are having a good week",
-  "%n% defeats running, the latest at %bg%. Morale is a strong word",
+  "%n% defeats running, the latest at %bg%. Nobody is singing on the march home",
   "Lost %bg% too. That's %n% in a row, and the queue is calling again",
   "The %foe% took %bg%: %n% losses on the trot", "%n% battles, %n% defeats, and %bg% was the latest. Chin up",
   "Beaten at %bg% again: %n% straight. The tide has to turn sometime" }
@@ -315,17 +315,17 @@ if Vo and Vo.M and Vo.noticers then
         "In this chapter the %side% won %n% straight battles with %name% among them." },
       fireside = { "%N% wins in a row on the battlefield. The other side started queueing elsewhere.",
         "A winning streak of %n%. You stopped counting and started grinning.", "You couldn't lose: %n% battlegrounds on the trot." },
-      bard = { "%N% times the horns called and %n% times the field was won.", "A streak of %n% victories, each louder than the last.",
+      bard = { "%N% battles in a row were fought, and all of them were won.", "A streak of %n% victories, each louder than the last.",
         "Unbroken, unbowed: %n% battles and never a defeat." } },
     btDuels = {
       chronicle = { "%name% won %n% duels in a row.", "No challenger prevailed against %name%: %n% duels, %n% victories." },
       fireside = { "%N% duels without a loss. People stopped asking.", "You won %n% duels running. Somebody's going to want a rematch." },
-      bard = { "%N% challengers came, and %n% went away humbled.", "The duelling ground knew one name: %n% times yours." } },
+      bard = { "%N% duels were fought in a row, and the hero won them all.", "The duelling ground called the same winner %n% times running: the hero." } },
     btRevenge = {
       chronicle = { "%name% avenged an earlier death at the hands of %who%.", "%Who%, who had once slain %name%, was slain in turn." },
       fireside = { "And you got %who% back. You'd been waiting for that.", "Revenge on %who%. Sweet, wasn't it?",
         "%Who% killed you once. Then you found them again." },
-      bard = { "The debt of blood was paid: %who% fell.", "Old wrong, new reckoning: %who% met your blade." } },
+      bard = { "The debt of blood was paid: %who% fell.", "%who% had slain the hero once; this time it was %who% who fell." } },
     btRampage = {
       chronicle = { "In a single skirmish %name% claimed %n% honorable kills.", "Once, %n% enemies fell to %name% in a few minutes." },
       fireside = { "There was that fight where %n% of them came at you and none of them got away.",
@@ -334,11 +334,11 @@ if Vo and Vo.M and Vo.noticers then
     btFirstWin = {
       chronicle = { "%name% won at %bg% for the first time.", "The first victory at %bg% is recorded here." },
       fireside = { "Your first win at %bg%. You'll remember that one.", "%Bg% finally went your way." },
-      bard = { "At %bg% the banners rose, and for the first time they were yours.", "First victory at %bg%, sung loud." } },
+      bard = { "At %bg% the victory banners rose, and for the first time they were the hero's.", "First victory at %bg%, sung loud." } },
     btHonor = {
       chronicle = { "%name% earned %n% honorable kills in this chapter.", "%N% enemies of the %side% fell to %name% in this chapter." },
       fireside = { "%N% honorable kills this level. The %foe% know your face now.", "You racked up %n% honorable kills. Busy hands." },
-      bard = { "%N% of the %foe% met your steel and fell.", "The tally of the war grew by %n%, and all of them yours." } },
+      bard = { "%N% of the %foe% met the hero in battle and fell.", "The tally of the war grew by %n%, and every one was the hero's doing." } },
     btSlump = {
       chronicle = { "The battlegrounds went poorly: %n% defeats in a row.", "A run of %n% losses on the battlefield is recorded." },
       fireside = { "%N% losses in a row. The battlefield was not kind this level.", "You lost %n% battlegrounds straight. Character building." },

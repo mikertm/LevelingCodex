@@ -66,7 +66,7 @@ more(Ch.TODAY, {
     fireside = { "%Who%! The rare one. You actually found it.", "You bumped into %who% and it didn't go well for %who%.",
       "A rare: %who%. Somebody else is going to be very disappointed." },
     bard = { "Out of the wild came %who%, and into the song it went.", "The seldom-seen %who% was seen, and was the last thing it saw.",
-      "Rare as a kind word: %who%, met and beaten." } },
+      "Few ever meet %who%, but the hero did, and won." } },
   pvp = {
     chronicle = { "The day had its share of battle against other players: %what%.", "Rivals were met in the field: %what%.",
       "The record of the day's fighting: %what%." },
@@ -90,20 +90,20 @@ more(Ch.TODAY, {
       "%name% made things today%late%." },
     fireside = { "A bit of crafting today%late%. Making things is nice.", "You spent some time making things%late%. Smells of %smell%.",
       "Bench work today%late%. Mind your fingers." },
-    bard = { "The craft-song rang at the bench%late%.", "Tools in hand, the hero made and mended%late%.",
-      "Of the bench and its work, a verse%late%." } },
+    bard = { "The bench rang with the hero's work%late%.", "Tools in hand, the hero made and mended%late%.",
+      "A part of the day went to the bench and its work%late%." } },
   skill = {
     chronicle = { "Skill in %prof% climbed to %n%.", "The record notes %prof% at %n%.", "%Prof% advanced to %n% today." },
     fireside = { "%Prof%: %n% now. Your hands know what they're doing.", "Up to %n% in %prof%. Practice pays.",
       "%n% in %prof%. Show off." },
-    bard = { "The craft of %prof% grew to %n%.", "%Prof% climbed: %n%, and still climbing.", "In %prof%, the hand grew sure: %n%." } },
+    bard = { "The craft of %prof% grew to %n%.", "%Prof% stands at %n% now, and is still climbing.", "The hero's hand grew surer in %prof%, and the skill came to %n%." } },
   auction = {
     chronicle = { "Trade was done at the auction house%sold%.", "%name% visited the auctioneers%sold%.",
       "The day included business at the auction house%sold%." },
     fireside = { "A trip to the auction house%sold%. Ka-ching, hopefully.", "You haggled at the auction house%sold%.",
       "Some trading at the auction house%sold%. Don't spend it all at once." },
     bard = { "The market saw the hero%sold%.", "At the auctioneers' tables the hero did business%sold%.",
-      "Gold went one way and goods the other%sold%." } },
+      "At the auction house gold went one way and goods the other%sold%." } },
   camp = {
     chronicle = { "%name% rested a while by a campfire in %where%.", "A fire was lit in %where%, and rest was taken.",
       "Rest by the fire in %where% is recorded." },
@@ -115,7 +115,7 @@ more(Ch.TODAY, {
     chronicle = { "%Q% abandoned, and the record lets it go.", "%name% set aside %q%.", "%Q% struck from the log." },
     fireside = { "%Q% chucked out of the log. Fair enough.", "You gave up on %q%. Sometimes that's wise.",
       "%Q% went back in the drawer." },
-    bard = { "%Q% left by the wayside.", "Some roads are not walked: %q% set down.", "%Q% let go, and the song moved on." } },
+    bard = { "%Q% left by the wayside.", "Some roads are not walked to the end, and the hero set down %q%.", "%Q% let go, and the song moved on." } },
   gather = {
     chronicle = { "The land yielded %what%.", "Gathered along the way: %what%.", "The day's gathering included %what%." },
     fireside = { "You picked up %what% as you went. Bags filling nicely.", "Gathering, too: %what%.",
@@ -130,7 +130,7 @@ more(Ch.TODAY, {
   roll = {
     chronicle = { "A roll of the dice: %what%.", "The dice decided: %what%.", "Fortune's verdict: %what%." },
     fireside = { "Roll of the day: %what%.", "Dice, dice, dice: %what%.", "The dice did their thing: %what%." },
-    bard = { "The dice spoke: %what%.", "Bone and chance: %what%.", "Chance had its say: %what%." } },
+    bard = { "The dice spoke: %what%.", "The dice rolled across the stones: %what%.", "Chance had its say: %what%." } },
   broken = {
     chronicle = { "%Item% wore out completely today.", "%Item% gave out in the field.", "Some gear broke today: %item%." },
     fireside = { "Your %item% gave up the ghost. Smith. Now.", "%Item%: broken. All red. Very fashionable.",
@@ -146,11 +146,11 @@ more(Ch.TODAY, {
   talent = {
     chronicle = { "The talents were touched today: %what%.", "A matter of talents: %what%.", "In the talents: %what%." },
     fireside = { "Talent stuff: %what%.", "You poked at your talents: %what%.", "Talents, yes: %what%." },
-    bard = { "A gift of talent: %what%.", "New gifts woke in the hero: %what%.", "The path turned: %what%." } },
+    bard = { "A gift of talent: %what%.", "A talent stirred in the hero: %what%.", "The hero's path of talents took a turn: %what%." } },
   title = {
     chronicle = { "%name% earned the title %what% today.", "A title was added to the record: %what%.", "Newly earned: %what%." },
     fireside = { "Look at you, %what%. Fancy.", "New title today: %what%. Say it out loud.", "%what%: that's you now." },
-    bard = { "Sing the new name: %what%.", "The hero is %what% now, and the song says so.", "A title won: %what%." } },
+    bard = { "Sing the hero's new title: %what%.", "The hero is %what% now, and the song says so.", "A title won: %what%." } },
   upgrade = {
     chronicle = { "New gear is recorded: %what%.", "The kit improved today: %what%.", "Equipment of note: %what%." },
     fireside = { "New kit: %what%. Very nice.", "Gear day: %what%.", "Shiny: %what%." },
@@ -165,7 +165,7 @@ more(Ch.TODAY, {
     fireside = { "Your own mount, today! Ride it everywhere.", "You rode your very own mount. Your boots are on holiday.",
       "A mount! Finally. No more walking." },
     bard = { "The hero took the saddle, and the miles fell away.", "Today the road was ridden, not walked.",
-      "Hoofbeats today, and the hero's own." } },
+      "There were hoofbeats today, and for the first time they were the hero's own." } },
   home = {
     chronicle = { "%Place% became home today.", "The hearth moved to %place%.", "%name% set the hearthstone at %place%." },
     fireside = { "New home: %place%. Know where the bar is?", "You moved your hearth to %place%. Fresh start.",
@@ -174,7 +174,7 @@ more(Ch.TODAY, {
   standing = {
     chronicle = { "Standing with %f% rose to %tier%.", "%f% now hold %name% %tier%.", "The record notes %tier% with %f%." },
     fireside = { "The %f% think you're alright: %tier%.", "%tier% with %f%. They like you.", "You're %tier% with %f%. Smile and wave." },
-    bard = { "%f% sing the hero's name: %tier%.", "Among %f%, %tier% now.", "The hero's standing with %f%: %tier%." } },
+    bard = { "%f% think better of the hero today: %tier%.", "Among %f% the hero is counted %tier% now.", "The hero's standing with %f%: %tier%." } },
   holiday = {
     chronicle = { "%Hol% is under way.", "The world keeps %hol% at present.", "It is the season of %hol%." },
     fireside = { "%Hol% is on. Go and join in.", "Don't forget, it's %hol%.", "%Hol%! Have you been?" },
@@ -186,7 +186,7 @@ more(Ch.TODAY, {
   mirth = {
     chronicle = { "For the lighter side of the record: %what%.", "Not every entry is grave: %what%.", "Noted, for the amusement of later readers: %what%." },
     fireside = { "And this happened: %what%.", "Also, %what%. Don't ask.", "The funny bit: %what%." },
-    bard = { "A merry verse: %what%.", "And for laughter: %what%.", "Between the serious lines: %what%." } },
+    bard = { "A merry verse: %what%.", "And here is one for laughter: %what%.", "Between the serious lines: %what%." } },
   closeNight = {
     chronicle = { "Late as it is, the record closes here for now.", "The hour is small; the entry waits for morning.",
       "Even the record keeper must sleep." },
@@ -209,7 +209,7 @@ more(Ch.TODAY, {
   bosses = {
     chronicle = { "The day's great foes, defeated: %bosses%.", "%Bosses% will trouble no one for a while." },
     fireside = { "%Bosses%: sorted.", "You beat %bosses%. Tell everyone." },
-    bard = { "Mighty, and fallen now: %bosses%.", "The verse names the fallen: %bosses%." } },
+    bard = { "They were mighty, and they are fallen now: %bosses%.", "The verse names the fallen: %bosses%." } },
   newLand = {
     chronicle = { "New to the record: %land%.", "The road opened into %land% for the first time." },
     fireside = { "%Land%, for the first time. Take a look around.", "New land today: %land%." },
@@ -217,7 +217,7 @@ more(Ch.TODAY, {
   places = {
     chronicle = { "%p% was found and marked%more%.", "Discoveries today: %p%%more%." },
     fireside = { "You poked about and found %p%%more%.", "Nosing about turned up %p%%more%." },
-    bard = { "The map remembered %p%%more%.", "Found, and named: %p%%more%." } },
+    bard = { "The hero's map took in %p%%more%.", "The hero found and named %p%%more%." } },
 })
 
 more(Ov.TODAY, {
@@ -232,23 +232,23 @@ more(Ov.TODAY, {
   xp = {
     chronicle = { "%xp% experience was gained over the day.", "The day's experience stands at %xp%." },
     fireside = { "%xp% experience today. It adds up.", "That's %xp% experience in the bag." },
-    bard = { "%xp% measures of experience, gathered.", "The day gave %xp% experience to the hero." } },
+    bard = { "The hero gathered %xp% experience along the way.", "The day gave %xp% experience to the hero." } },
   purse = {
     chronicle = { "The purse closes the day %money% %way%.", "%money% %way%: so says the purse." },
     fireside = { "Your purse is %money% %way%. Interesting.", "Money-wise: %money% %way%." },
-    bard = { "The coin-song: %money% %way%.", "The purse sang %money% %way%." } },
+    bard = { "The hero's purse tonight is %money% %way%.", "Count the coins, and the hero is %money% %way%." } },
   flights = {
     chronicle = { "%Flights% carried %name% across the land.", "The day's travel included %flights%." },
     fireside = { "%Flights% today. Wave to the gryphons.", "You took %flights%. Saves the boots." },
     bard = { "On wings the hero went: %flights%.", "%Flights%, high above the road." } },
   close = {
     chronicle = { "%Close% nearly ended badly.", "%Close% was won by the barest margin." },
-    fireside = { "%Close% where you nearly didn't make it.", "%Close% that were way too close." },
-    bard = { "%Close% fought on the very edge.", "In %close%, the hero walked the knife's edge." } },
+    fireside = { "%Close% where you nearly didn't make it.", "%Close% went right down to the wire." },
+    bard = { "%Close% carried the hero to the very edge of death and back.", "In %close%, the hero walked the knife's edge." } },
   young = {
     chronicle = { "The day's entry has barely been started." },
     fireside = { "Early days. Literally.", "Nothing much yet. Go and do something interesting." },
-    bard = { "The day waits for its song." } },
+    bard = { "Little has happened yet today, and the song is in no hurry." } },
 })
 
 ----------------------------------------------------------------------------
@@ -259,23 +259,23 @@ more(Ch.TALE, {
   titles = {
     chronicle = { "%N% titles have been earned along the way.", "The record grants %name% %n% titles so far.", "%N% names of honour stand to %name%'s account." },
     fireside = { "You've picked up %n% titles. Wear them in rotation.", "%N% titles, and counting.", "People call you all sorts: %n% titles' worth." },
-    bard = { "By %n% titles the hero is known.", "%N% names the song has given the hero.", "The heralds know %n% names for the hero." } },
+    bard = { "The hero has earned %n% titles, and the song has to choose between them.", "%N% titles the hero has earned, and wears one at a time.", "The heralds have %n% titles to read out before the hero may come in." } },
   letters = {
     chronicle = { "%N% letters have reached %name% on the road.", "The post has found %name% %n% times.", "%N% letters are kept with this record." },
     fireside = { "You've had %n% letters. Somebody likes you.", "%N% letters in the mailbox, from real people.", "%N% letters so far. Somebody out there keeps writing." },
     bard = { "%N% letters crossed the land to find the hero.", "By %n% letters friends have spoken across the miles.", "%N% times the post found the hero on the road." } },
   standing = {
     chronicle = { "%f% hold %name% %tier%.", "Among %f% the standing of %name% is %tier%.", "The record names %name% %tier% in the eyes of %f%." },
-    fireside = { "The %f% count you %tier%. You've earned that.", "%tier% with %f%. They save you a seat.", "Ask around %f%: they'll tell you you're %tier%." },
-    bard = { "%f% raise a glass to the hero: %tier%.", "In the halls of %f% the hero is %tier%.", "The banners of %f% dip for the hero: %tier%." } },
+    fireside = { "%f% count you as %tier%. You've earned that.", "%tier% with %f%. They save you a seat.", "Ask around %f%: they'll tell you you're %tier%." },
+    bard = { "With %f% the hero stands at %tier%, and they raise a glass to it.", "In the halls of %f% the hero is %tier%.", "The banners of %f% dip for the hero, whose standing there is %tier%." } },
   path = {
     chronicle = { "The talents of %name% follow the %spec% path.", "In the talents, %name% has chosen %spec%.", "The %spec% path guides the talents of %name%." },
     fireside = { "Talents-wise, you're %spec% through and through.", "You went %spec% with your talents. Suits you.", "Your talents say %spec%, loud and clear." },
-    bard = { "The hero walks the %spec% path.", "%spec%: the path the hero chose.", "By the %spec% way the hero fights." } },
+    bard = { "The hero walks the %spec% path.", "Of all the paths of talent, the hero chose %spec%.", "The hero fights in the %spec% way, and has the talents to show for it." } },
   craft = {
     chronicle = { "%Prof% stands at %n%, the skill of %arank%.", "The bench has made %name% %arank% of %prof%." },
     fireside = { "A proper %rank% of %prof% now: %n%.", "%Prof% at %n%. You could sell that stuff." },
-    bard = { "%Arank% of %prof%, %n% measures deep.", "The bench knows %arank% of %prof%: %n%." } },
+    bard = { "In %prof% the hero is %arank% now, with a skill of %n%.", "Ask at the bench and they will tell you: %arank% of %prof%, and a skill of %n%." } },
   merchant = {
     chronicle = { "The auction house ledger shows %money% in %name%'s favour." },
     fireside = { "Your trading is %money% up. Shrewd." },
@@ -291,11 +291,11 @@ more(Ch.TALE, {
   honor = {
     chronicle = { "%Hk% foes of the other faction have fallen to %name%.", "In the field, %hk% honorable kills." },
     fireside = { "%Hk% honorable kills. The other side has a file on you.", "You've got %hk% honorable kills. Busy hands." },
-    bard = { "%Hk% rivals the hero has bested.", "The honor-song counts %hk%." } },
+    bard = { "%Hk% rivals the hero has bested.", "The song of honor counts %hk% kills to the hero's name." } },
   wilds = {
     chronicle = { "Gathered from the land so far: %what%.", "The wild places have yielded %what%." },
     fireside = { "From the land you've taken %what%. Thrifty.", "Your gathering so far: %what%." },
-    bard = { "Root, ore, hide and fin: %what%.", "The land's gifts: %what%." } },
+    bard = { "Out of the hills and the rivers the hero has brought %what%.", "The land's gifts: %what%." } },
   camps = {
     chronicle = { "Rest has been taken by %camps% campfires.", "%Camps% fires have been lit or shared along the road." },
     fireside = { "%Camps% campfires and counting. You like a sit-down.", "You've rested by %camps% fires. Very sensible." },
@@ -307,7 +307,7 @@ more(Ch.TALE, {
   places = {
     chronicle = { "%N% places bear the mark of %name%'s visit.", "The map counts %n% places discovered." },
     fireside = { "%N% places found. You do like a wander.", "Your bootprints are on %n% spots of the map." },
-    bard = { "%N% places the hero has named.", "The map grew by %n% of the hero's finds." } },
+    bard = { "%N% places the hero has found and put on the map.", "The map grew by %n% of the hero's finds." } },
   mount = {
     chronicle = { "%name% first rode at level %l%.", "A mount has carried %name% since level %l%." },
     fireside = { "You got your mount at level %l%. Best day.", "Riding since %l%. Never looked back." },
@@ -362,15 +362,15 @@ more(Ov.TALE, {
   workF = {
     chronicle = { "The record shows %f% felled, and few quests besides.", "The record of the sword: %f%." },
     fireside = { "You've felled %f% and hardly touched a quest. Straight to business.", "Just fighting, mostly: %f%." },
-    bard = { "By the hero's hand fell %f%.", "The blade-song: %f%." } },
+    bard = { "By the hero's hand fell %f%.", "No quests stand in the song so far, only %f%." } },
   deep = {
     chronicle = { "%Runs% %name% has gone below, and %bosses% have fallen there.", "The dungeons know %name%: %bosses% defeated." },
     fireside = { "Dungeons: %runs%, and %bosses% beaten. Not bad.", "You've gone down %runs% and come back up with %bosses% beaten." },
-    bard = { "%Runs% the dark, and %bosses% laid low.", "Deep the halls, and %bosses% fallen in them." } },
+    bard = { "%Runs% down among the torches, and %bosses% laid low there.", "Deep the halls, and %bosses% fallen in them." } },
   deepNoBoss = {
     chronicle = { "%Runs% %name% has entered the dungeons.", "The dungeons have been visited %runs%." },
     fireside = { "You've popped into a dungeon %runs%. Brave.", "%Runs% underground, so far." },
-    bard = { "%Runs% the hero went below.", "The dark knows the hero's tread: %runs%." } },
+    bard = { "%Runs% the hero has gone below, and the lords of the deep still hold their halls.", "%Runs% the hero has walked the deep halls, and not yet beaten a master of them." } },
   fallsPlain = {
     chronicle = { "%Times% %name% has fallen, and every time risen.", "The spirit healers have seen %name% %times%." },
     fireside = { "You've died %times%. Happens to the best of us.", "%Times% dead. Not that anyone's counting." },
@@ -390,7 +390,7 @@ more(Ov.TALE, {
   alone = {
     chronicle = { "%name% has mostly walked alone.", "Few companions appear in these pages." },
     fireside = { "Mostly solo, you. Nothing wrong with that.", "You like your own company. Fair." },
-    bard = { "The hero walks a lonely road, and sings their own song.", "Alone, the hero went, mostly." } },
+    bard = { "The hero walks a lonely road, and sings their own song.", "For the most part, the hero has gone alone." } },
   known = {
     chronicle = { "Some now call %name% %ep%.", "The record knows %name% as %ep%." },
     fireside = { "These days some call you %ep%. It suits you.", "%Ep%, they say. Not bad." },
@@ -449,7 +449,7 @@ more(Ch.TITLES, {
   camp = { chronicle = { "Of the campfire", "In which %name% rests a while" },
     fireside = { "Marshmallow time", "A nice sit-down" },
     bard = { "Embers and quiet", "The fireside verse" } },
-  talent = { chronicle = { "In which %who% is learned", "Of the first talent" },
+  talent = { chronicle = { "In which %who% is learned", "Of talents and choices" },
     fireside = { "Picking %who%", "Talent time" },
     bard = { "The first gift", "%Who%, chosen" } },
   quests = { chronicle = { "Of duties done", "In which the quest log is kept full", "Of many hands helped" },
@@ -477,15 +477,15 @@ more(Vo.M, {
   moTalent = {
     chronicle = { "The talents of %name% began with %t%.", "First among the talents: %t%." },
     fireside = { "%t% was your very first talent. Good start.", "First talent point: %t%. No regrets." },
-    bard = { "The path of talents opened, and %t% led the way.", "%t%: the first of the hero's gifts." } },
+    bard = { "The path of talents opened, and %t% led the way.", "Of all the hero's talents, %t% was the first." } },
   moCapstone = {
     chronicle = { "%t%, the deepest talent of %tree%, was claimed by %name%.", "The bottom of the %tree% tree was reached: %t%." },
     fireside = { "%t%! The best one in %tree%. Took long enough.", "All the way down %tree% to %t%." },
-    bard = { "At the deep root of %tree%: %t%, the hero's own.", "%t% the crown of the %tree% song." } },
+    bard = { "At the deep root of %tree%: %t%, the hero's own.", "%t%, the crown of the %tree% talents, was the hero's at last." } },
   moRespec = {
     chronicle = { "The talents of %name% were unlearned and chosen anew.", "A new choice of talents was made." },
     fireside = { "You reset your talents. Change is good.", "New talents. The old ones weren't working." },
-    bard = { "A new path, the old one set aside.", "The talents were sung again, a different tune." } },
+    bard = { "The hero set the old talents aside, and set out by a new path.", "The talents were chosen over again, to a different tune." } },
   moRoll = {
     chronicle = { "%item% went to %who% on the roll.", "%name% rolled for %item% and lost to %who%." },
     fireside = { "%who% beat you to %item% on the dice. Rude.", "Lost %item% to %who% on a roll. Grr." },
@@ -578,7 +578,7 @@ more(Vo.M, {
   climCoast = {
     chronicle = { "The coast of %a% runs through this chapter." },
     fireside = { "Sea air in %a%. Sand in everything." },
-    bard = { "Salt and wave and %a%." } },
+    bard = { "It was all salt and wave and gulls in %a%." } },
 })
 
 more(Vo.L, {
@@ -590,4 +590,17 @@ more(Vo.L, {
     chronicle = { "The land was new to %name%, and every road in it a first." },
     fireside = { "Unfamiliar ground. You had to ask for directions twice." },
     bard = { "A land unsung until now, and the hero its first verse." } },
+})
+
+-- the kinds that still had one to three titles a voice
+more(Ch.TITLES, {
+  craft = { fireside = { "Glue on everything", "You made a thing" }, bard = { "Thread, tongs and song" } },
+  death = { chronicle = { "Of a hard road, walked twice" }, fireside = { "Face down again", "Hello again, spirit healer" }, bard = { "Down, and up again" } },
+  talent = { chronicle = { "Of a choice well made" }, fireside = { "Who do you want to be?", "A clever new trick" }, bard = { "The turning of the path", "A gift is chosen", "The gift of %who%" } },
+  land = { fireside = { "Still in %who%", "%Who%, there and back", "All over %who%" } },
+  newLand = { fireside = { "Hello, %who%", "Where are we? %Who%" }, bard = { "First footsteps in %who%" } },
+  quiet = { chronicle = { "Of the road, and not much else" }, fireside = { "A nice slow one", "Nobody set fire to anything" }, bard = { "A verse sung softly", "The road hums" } },
+  mount = { fireside = { "Look, four legs" }, bard = { "The first ride", "Hoofbeats", "Riding song" } },
+  pvp = { bard = { "Two banners, one hill" } },
+  nemesis = { fireside = { "%Who%: still winning" }, bard = { "%Who%, sung through gritted teeth" } },
 })

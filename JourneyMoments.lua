@@ -497,7 +497,7 @@ if Vo and Vo.M and Vo.noticers then
         "The mail brought %name% a letter from %who%." },
       fireside = { "And %who% wrote to you. A real letter, at a real mailbox.", "You got mail from %who% this level. Somebody was thinking of you.",
         "There was a letter from %who% in the box. You pretended not to be pleased." },
-      bard = { "A letter crossed the land to find you, from the hand of %who%.", "From %who% came a letter, carried mile on mile.",
+      bard = { "A letter crossed the land to find the hero, from the hand of %who%.", "From %who% came a letter, carried mile on mile.",
         "Ink from a friend: %who% wrote, and the hero read." } },
     moBroken = {
       chronicle = { "The gear of %name% was worn past mending: %item% broke.", "Hard use told: %item% gave out before the chapter's end.",
@@ -513,16 +513,16 @@ if Vo and Vo.M and Vo.noticers then
     moTalent = {
       chronicle = { "The first talent of %name% was chosen: %t%.", "At level ten the road forked, and %name% chose %t%." },
       fireside = { "Your first talent point went into %t%. A big moment, honestly.", "You picked %t% for your very first talent. Good call." },
-      bard = { "The first gift of the talents: %t%, chosen and kept.", "A fork in the road, and %t% the path." } },
+      bard = { "The first gift of the talents: %t%, chosen and kept.", "The hero's first talent was chosen, and it was %t%." } },
     moCapstone = {
       chronicle = { "%name% reached the deepest talent of %tree%: %t%.", "The %tree% tree was climbed to its root: %t%." },
       fireside = { "And you got %t%, the very bottom of the %tree% tree. All that waiting paid off.",
         "%t% at last. You've been eyeing that since level ten." },
-      bard = { "Deep in the %tree% tree the last talent waited, and the hero claimed it: %t%.", "To the root of %tree%: %t%, earned." } },
+      bard = { "Deep in the %tree% tree the last talent waited, and the hero claimed it: %t%.", "The hero followed the %tree% talents to their very end, and there was %t%." } },
     moRespec = {
       chronicle = { "%name% unlearned every talent and chose again.", "The talents were wiped clean, and the choosing began anew." },
       fireside = { "You paid to forget your talents and start over. Brave, or indecisive.", "A fresh start on the talents. No shame in it." },
-      bard = { "The old path was let go, and a new one chosen.", "Clean the slate, the song said, and the hero did." } },
+      bard = { "The old talents were let go, and new ones chosen in their place.", "The hero unlearned every talent and chose them all again." } },
     moRoll = {
       chronicle = { "On the dice %name% lost %item% to %who%.", "%who% won %item% where %name% had needed it." },
       fireside = { "And %who% won %item% off you on the roll. Still sore about that one?", "You lost %item% to %who% on the dice. It happens. It still stings." },

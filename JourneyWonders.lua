@@ -324,29 +324,78 @@ if Vo and Vo.M and Vo.noticers then
     woGreat = {
       chronicle = { "%name% was received by %who%, or at any rate was in the same room.", "History brushed past in the shape of %who%." },
       fireside = { "You met %who%! What did you say? You said \"hello\". Oh, well.", "%Who% nodded at you. You've been nodding back ever since." },
-      bard = { "Before %who% the hero stood, who once stood only before sheep.", "%Who% looked up, and saw who was coming." } },
+      bard = { "Before %who% the hero stood, in boots that still had the road on them.", "%Who% looked up from great matters, and saw the hero." } },
     woPayback = {
       chronicle = { "The matter of %who%, open since an earlier fall, was closed.", "%Who% had once had the better of %name%. That entry has been corrected." },
       fireside = { "And you got %who% back. I never doubted it. I doubted it a little.", "Remember %who%? You certainly did." },
-      bard = { "Long is the memory of the hero, as %who% has learned.", "Twice they met, the hero and %who%, and only the second time counts." } },
+      bard = { "Long is the memory of the hero, as %who% has learned.", "%Who% won the first meeting and the hero won the second, and only the second counts." } },
     woBoon = {
       chronicle = { "A stranger gave %name% a blessing on the road and asked for nothing.", "There are kindnesses in this chapter from people whose names it cannot give." },
       fireside = { "Somebody just buffed you and walked off! There's hope for us all.", "A total stranger did you a good turn. Pass it on, will you?" },
-      bard = { "A hand was raised by a stranger, and the road was lighter.", "Nameless the giver, and golden the gift." } },
+      bard = { "A stranger raised a hand and blessed the hero, and the road was lighter.", "A stranger cast a blessing on the hero, and was gone before the thanks." } },
     woFeast = {
       chronicle = { "For once %name% ate properly, and the difference was remarked upon.", "The record notes a good dinner. It does not note enough of them." },
       fireside = { "You had a real dinner. With a plate!", "There was gravy. I want that in the history books." },
-      bard = { "Set down the shield and take up the spoon.", "Full was the bowl, and full was the hero, and the drum was a well-patted belly." } },
+      bard = { "For once the hero set down the shield and took up the spoon.", "Full was the bowl, and full was the hero, and the drum was a well-patted belly." } },
     woLeap = {
       chronicle = { "%name% fell from a considerable height and declined to die of it.", "There was a cliff, and then there was the bottom of it, and very little between." },
       fireside = { "You jumped off WHAT?", "We don't jump off things. We've talked about this." },
-      bard = { "For three long beats the hero was a bird, and then was not.", "Down like a stone, and up like a cork." } },
+      bard = { "The hero fell from a great height, was a bird for three long beats, and then was not.", "Down from a great height the hero dropped like a stone, and got up again." } },
     woResumed = {
       chronicle = { "The book had lain shut for %n% days when %name% took it up again here.", "Between two lines of this chapter lie %n% days in which nothing was written." },
       fireside = { "Oh, there you are! %N% days! I'd started talking to the furniture.", "You'd been gone %n% days. I kept your place with a biscuit." },
-      bard = { "%N% days the strings hung silent, and still they were in tune.", "Hush for %n% days; then a step on the road." } },
+      bard = { "For %n% days the hero was away and the strings hung silent, and still they were in tune.", "There was a hush of %n% days, and then the hero's step on the road again." } },
   }
   for slot, voices in pairs(NEW) do Vo.M[slot] = voices end
+  -- a third and fourth line for the thinnest of them
+  for slot, voices in pairs({
+    woBoon = {
+      chronicle = { "Someone passing by did %name% a kindness, and did not stop to be thanked.",
+        "A blessing was given on the road by one who owed %name% nothing." },
+      fireside = { "Somebody you'd never met made you stronger, just because. Lovely.",
+        "A stranger waved a hand, you glowed, and off they went. Manners!" },
+      bard = { "Unasked came the blessing, unnamed went the giver, and long did the warmth of it linger.",
+        "A kind word in passing, a light on the hero, and only the road to give thanks to." } },
+    woFeast = {
+      chronicle = { "%name% sat down to a proper meal, and rose from it a better fighter.",
+        "It is written that armies march on their stomachs. So, in this chapter, did %name%." },
+      fireside = { "You went back for seconds. And thirds. I respect that.",
+        "Hot food, for once. You even used the fork." },
+      bard = { "Pass down the platter and pour out the cup, for the hero has come to the table.",
+        "Bread for the battle and broth for the bones: so was the hero made ready." } },
+    woGreat = {
+      chronicle = { "%name% stood before %who%, and remembered afterwards everything there had been to say.",
+        "It was given to %name% in this chapter to meet %who% face to face." },
+      fireside = { "%Who%! In person! You forgot how knees work.",
+        "You got to see %who% up close. Shorter than the statues? Taller?" },
+      bard = { "There stood %who%, out of the oldest songs, and the hero was in the same verse.",
+        "Banners and guards, and there at the end of them %who%, and the hero before them all." } },
+    woLeap = {
+      chronicle = { "%name% took the short way down from somewhere high, and limped away from it.",
+        "The ground arrived sooner than %name% had allowed for." },
+      fireside = { "Whoops. That was a longer drop than it looked.",
+        "You went off the edge and lived. Don't let it give you ideas." },
+      bard = { "Over the edge and into the air, and down like a sack of hammers; and up again, laughing.",
+        "The ground said come, and the hero came quickly, and lived to climb back up." } },
+    woPayback = {
+      chronicle = { "%name% met %who% a second time, and it went the other way.",
+        "An old defeat was answered here: %who% fell." },
+      fireside = { "You and %who% are even now. Better than even.",
+        "You went back for %who%. Of course you went back." },
+      bard = { "What %who% had taken the hero took back, with a little on top for the waiting.",
+        "Once it was %who% who stood at the end, and once it was the hero, and there let it rest." } },
+    woResumed = {
+      chronicle = { "The road had been empty for %n% days. Then %name% was on it again, as if it were the next morning.",
+        "After %n% days away, %name% found the pack where it had been put down." },
+      fireside = { "%N% days without you! I tidied up. Then I untidied it again, so you'd feel at home.",
+        "Back after %n% days. Your sword missed you. So did I, a bit." },
+      bard = { "%N% days lay the harp in the corner; then in came the hero, and the first string sang.",
+        "The fire had been low for %n% days, and it leapt when the hero came home to it." } },
+  }) do
+    for voice, list in pairs(voices) do
+      for _, line in ipairs(list) do table.insert(Vo.M[slot][voice], line) end
+    end
+  end
   Vo.noticers[#Vo.noticers + 1] = function(c)
     local by = {}
     for _, e in ipairs(c.events) do if not by[e.k] then by[e.k] = e end end

@@ -260,6 +260,72 @@ Fa.TALES = {
       bard = { "On, and on, and the song keeps step.", "Rest easy, quiet page; the loud ones lean on you.", "The road said nothing, and the hero understood." } } },
 }
 
+-- More beats for the everyday tales, which had two openings and two endings a voice.
+for kind, beats in pairs({
+  flight = {
+    a = { chronicle = { "%name% paid for a seat on something that had not been consulted.", "The road to the next errand was long, and there was a gryphon standing idle." },
+      fireside = { "You said you weren't scared of heights. You said it four times.", "It was fly or walk, and your boots had already voted." },
+      bard = { "Who would be a stone, when a feather is for hire?", "Up stepped the hero, and down looked the beast, and the two came to terms." } },
+    c = { chronicle = { "The beast was fed and the traveler was steadied, and both went about their business.", "It had taken less time than lacing the boots that were meant for the walk." },
+      fireside = { "You tipped the gryphon. It ate the tip.", "Your hair never did go back the way it was." },
+      bard = { "Fold the wings, and find the feet, and walk on a little lighter.", "The dust took the hero back, and did not ask where the hero had been." } } },
+  camp = {
+    a = { chronicle = { "A good stopping place is known by the ashes of those who stopped there before.", "%name% had meant to go one mile more. The legs had not been told." },
+      fireside = { "\"Just five minutes,\" you said, and took off both boots. Nobody takes off both boots for five minutes.", "There was a flat bit of ground, a log to lean on and half a sausage. Luxury." },
+      bard = { "Here is a hollow the wind has forgotten; here let the bundles come down.", "First comes the smoke, and then comes the kettle, and after the kettle the tale." } },
+    c = { chronicle = { "The embers were covered with care, and the place left ready for whoever came next.", "Nothing was won there and nothing was lost, and %name% rose from it stronger than from many a victory." },
+      fireside = { "You stamped out the fire, counted your socks and set off again. One short, as usual.", "You smelled of smoke for two days. I didn't mind it." },
+      bard = { "Smoke on the cloak is the only keepsake, and the hero wears it well.", "Up, and away, and the ring of stones waits for another." } } },
+  duel = {
+    a = { chronicle = { "There had been no quarrel until the moment there was one.", "It is the custom to begin such things with a bow. On this occasion it was a short one." },
+      fireside = { "One of you said something. The other one said \"oh, really?\" And there we were.", "I held your cloak. I always end up holding the cloak." },
+      bard = { "Clear a ring, and hush the dogs: here are two who will not bend.", "Steel knows steel across a road, as old friends know each other." } },
+    c = { chronicle = { "Both of them were seen, later on, practicing the same stroke.", "The grass of %land% stood up again within the day. Tempers took a little longer." },
+      fireside = { "You spent the evening showing everyone what you should have done.", "Cloak back on, chin up, and not a word about the limp." },
+      bard = { "The ring is trodden, the crowd is gone, and the tale walks off in two directions.", "Let there be ale for the pair of them, and the better story to whoever buys it." } } },
+  craft = {
+    a = { chronicle = { "The tools were laid out in order, and stayed in order for almost a minute.", "%name% had fought for the materials. It remained to be seen whether they would fight back." },
+      fireside = { "You cleared a space on the table. You didn't ask whose table it was.", "It looked so easy when the trainer did it." },
+      bard = { "Light the lamp and sweep the board, for here a different labor waits.", "Iron or leather, thread or root, it all begins as stubbornness." } },
+    c = { chronicle = { "%name% put it down, picked it up again, and was seen to smile at it.", "The bench was swept. The pride was left where it lay, for the next day's work." },
+      fireside = { "And it worked! You looked round to see who'd noticed. I noticed.", "You made nine more after that. Nobody needed nine more." },
+      bard = { "Set it on the shelf and stand away; it can speak for itself.", "Out went the lamp, and the made thing shone a little on its own." } } },
+  water = {
+    a = { chronicle = { "%name% found a flat stone by the water in %land%, and the flat stone found an occupant.", "The pole was borrowed, the bait was doubtful, and the afternoon was free." },
+      fireside = { "\"I'll just try the one cast,\" you said, and sat down like somebody planning to stay.", "Everybody else was off saving %land%. You'd found a good spot." },
+      bard = { "Come down, come down to the slow green edge, where nobody asks for a hero.", "A pole for a spear and a worm for a banner: so went the hero to war." } },
+    c = { chronicle = { "%name% packed up the line without hurry. The water closed over the place, and kept its counsel.", "It is not known what was thought about in that hour. It seems to have done good." },
+      fireside = { "You named the one that got away. I've promised not to say what.", "You gave the little ones back. Big softy." },
+      bard = { "Home with the basket, light or laden, and the ripples going the other way.", "The river ran on with the end of the tale, and will tell it down at the sea." } } },
+  lode = {
+    a = { chronicle = { "A glint, a pause, and a change of plan: thus began the business.", "The books say that good ore is found by study. %name% found it by tripping over it." },
+      fireside = { "We were in a hurry, remember? Then you saw a rock.", "You tapped it. You listened. You nodded, like you knew what you were listening for." },
+      bard = { "Deep in the hill a splinter of brightness was waiting to be somebody's.", "Out came the pick with a grin on its iron, for the pick knows its own." } },
+    c = { chronicle = { "A hollow in the rock marks the spot, and a slightly bent pick marks the owner.", "%land% did not miss it. The smith was very glad of it." },
+      fireside = { "Your pockets clanked for the rest of the day. So much for sneaking.", "One more, you said. There's always one more." },
+      bard = { "Blow out the lantern and shoulder the load; the hill may go back to its dreaming.", "Dull in the hand is the lump of it now, but the fire will teach it to sing." } } },
+  market = {
+    a = { chronicle = { "The hall was crowded, the prices were scandalous, and everyone was having a wonderful time.", "It began with a small thing that %name% did not strictly need." },
+      fireside = { "You had a list. It was a good list. We never saw it again.", "You can always spot a hero in the auction hall. They're the one asking what the bucket costs." },
+      bard = { "Come buy, come buy! cried a hundred throats, and a hundred purses trembled.", "No sword was drawn in that bright hall, and nobody left it unwounded." } },
+    c = { chronicle = { "Both parties went home certain of having robbed the other. It is the mark of a fair price.", "%name% counted the purse again outside, in better light, with much the same result." },
+      fireside = { "You told everyone what you'd paid. You left a bit off. Everybody does.", "Next time, you said, you'd bring somebody sensible. You brought me. I bought a hat." },
+      bard = { "The gavel sleeps and the lamps burn low, and the bargain walks home on its new owner's arm.", "Coin is a bird that never nests; the hero had the song of it." } } },
+  home = {
+    a = { chronicle = { "The sign over the door was past reading, and the smell of stew made reading unnecessary.", "%name% had slept in worse places all week, and had begun to compare them." },
+      fireside = { "You knocked the mud off your boots at the door. Most of it. Some of it.", "Somebody shouted \"shut that door!\" and I've never seen you look so happy." },
+      bard = { "Long was the lane, and gold at the end of it, small and square, was a window.", "Lay down the shield where the cat may sleep on it, and let the world go by." } },
+    c = { chronicle = { "%name% paid the bill, thanked the cook, and took the road up again like a dropped thread.", "The room was let again by noon. The traveler remembered it rather longer." },
+      fireside = { "You left a coin under the mug. It was a big one. I saw.", "You packed so slowly. You folded things. You never fold things." },
+      bard = { "Out goes the hero, and in stays the warmth, to be kept for the next one who knocks.", "There is a chair by that fire still, and it creaks when the hero is spoken of." } } },
+}) do
+  for beat, voices in pairs(beats) do
+    for voice, list in pairs(voices) do
+      for _, line in ipairs(list) do table.insert(Fa.TALES[kind][beat][voice], line) end
+    end
+  end
+end
+
 local KIND = { boss = "boss", atlast = "boss", rare = "foe", elite = "foe", giant = "foe", payback = "foe", wipe = "death", close = "close", dungeon = "dungeon", run = "dungeon",
   pal = "friend", bond = "friend", reunion = "friend", rez = "friend", raised = "friend", boon = "friend", chain = "quest", quest = "quest", flight = "flight", mount = "road",
   camp = "camp", nap = "camp", duel = "duel", pvp = "duel", revenge = "duel", craft = "craft", skill = "craft", cap = "craft", fish = "water", mine = "lode",
@@ -366,10 +432,29 @@ Fa.GOSSIP = {
   road = { "Tall one, muddy boots, said good morning. That was the whole of it.", "Went by whistling. Been stuck in my head ever since. I'd like a word.", "Petted my dog for a quarter of an hour, then asked me if I'd seen any danger.",
     "Asked me the way to somewhere. I pointed. I've no idea. I didn't like to say.", "You can tell the ones who'll be somebody. They always forget their hat.", "Nothing ever happens round here. Except for the thing with the well." },
 }
+for kind, list in pairs({
+  boss = { "I'd just finished carving \"Beware of %who%\" on a very large sign. Three days, that took me.", "They came up out of there, asked for soup, and said it was \"sorted\". Sorted!" },
+  foe = { "You could hear %who% from here, most nights. It's so quiet now I can't sleep.", "I'm not saying I was scared of %who%. I'm saying I moved house twice." },
+  dungeon = { "Whole party of them at dawn, very brave. Whole party of them at dusk, very hungry.", "They asked me the way to %who%. I said, \"Down.\"" },
+  quest = { "I've got three more jobs saved up for the next one with a kind face.", "Did it for a handful of copper and a hat that doesn't fit. I felt bad about the hat." },
+  flight = { "Someone waved at me from up there. I waved back. Then I walked into the pond.", "The gryphons have favorites, you know. They remember who brings the ham." },
+  camp = { "You can always tell a good camp. Somebody's left you a bit of dry wood.", "They'd one blanket between four and were laughing like kings.", "Sat down for a warm, got the whole life story. I'd only gone out for the cow." },
+  duel = { "One of them bowed. The other one bowed lower. It went on like that until somebody lost patience.", "I had a copper on the short one.", "Never get between two people being polite with swords." },
+  craft = { "It's the smell that gets me. Glue, smoke and something that used to be a turnip.", "They gave me one for nothing. \"It's a practice one,\" they said. It leans.", "My lad wants to learn a trade now. I said, \"Pick a quiet one.\"" },
+  water = { "Best fishing in these parts is just past the sign that says No Fishing.", "They asked what I use for bait. As if I'd tell them. It's cheese.", "Hadn't caught a thing, and was the happiest person I'd met all week." },
+  market = { "I watched two of them bid each other up for an hour. It was my old kettle.", "\"Rare,\" he told them. There's a barn full of the things.", "You want to see courage? Try telling a goblin the price is too high." },
+  home = { "Asked for the quiet room. We haven't got a quiet room. We've got a room.", "Left the place tidier than they found it, and the dog twice as fat.", "Told us all about the dragon. It got bigger with every mug." },
+  wonder = { "They asked who built %who%. I said it was before my time. Most things are.", "I tell visitors it's lucky to throw a coin. I go round in the evenings with a bucket.", "I'd forgotten it was beautiful. Somebody had to come and stare at it." },
+  road = { "Mended my gate on the way past. Never said a word about it. Best sort of person.", "Swapped me an apple for directions. It was a good apple. They weren't good directions." },
+}) do
+  for _, line in ipairs(list) do table.insert(Fa.GOSSIP[kind], line) end
+end
 Fa.SPEAKERS = { "a stablehand", "a guard coming off the night watch", "a fishwife, to anyone who would listen", "an innkeeper who had it from a cousin", "a farmer, leaning on a gate", "a dwarf at the next table",
   "a gnome with singed eyebrows", "an old soldier, unasked", "two washerwomen, more or less together", "a peddler of doubtful maps", "a goblin, for a small fee", "the cook, through a hatch", "a retired adventurer with one good story",
   "a child who should have been in bed", "a gravedigger on his supper break", "a drover, stuck behind his own cattle", "a miller, shouting over the wheel", "somebody's grandmother", "a tinker, not looking up from his work",
-  "a ferryman between passengers", "a scribe who was supposed to be working", "a baker, elbow-deep in dough", "a night-soil man, from downwind", "a troll who may have been joking" }
+  "a ferryman between passengers", "a scribe who was supposed to be working", "a baker, elbow-deep in dough", "a night-soil man, from downwind", "a troll who may have been joking",
+  "a beekeeper, from inside the veil", "a tax collector, off duty", "a pair of bored sentries", "a carter with one wheel off", "the oldest person in the village",
+  "a butcher, pointing with the cleaver", "a tauren who had thought about it first", "someone behind you in the queue" }
 local GOSSIP_OF = { deathBy = "death", close = "death", lode = "craft" }
 function Fa.gossip(l, events, n)
   local out, used = {}, {}
@@ -410,9 +495,14 @@ function Fa.scene(l, events, before)
   local scene = e and To.SCENE[e.k]
   if scene then return To.drawn(scene, e), e end
 end
+function Fa.about(e)
+  local line = e and type(e.s) == "string" and plain(e.s):gsub("%.$", "") or ""
+  if line == "" then return nil end
+  return "The true part, day " .. J.draw.dayOf(J.data(), e.t) .. ": " .. line .. (line:find("[!?]$") and "" or ".")
+end
 function Fa.taleCard(CV, y, l, events, before)
   local U, C, W = CV.U, CV.C, CV.W
-  local head, text = Fa.tale(l, events, before)
+  local head, text, e = Fa.tale(l, events, before)
   if not text or text == "" then return y end
   y = y + 8
   y = y + U.T("A TALE OF THE ROAD", 0, y, W, "label", C.inkSoft, "CENTER") + 3
@@ -420,6 +510,9 @@ function Fa.taleCard(CV, y, l, events, before)
   local bh = To.border(U, C, nil, y, W, "stars")
   y = y + (bh > 0 and bh + 8 or 6)
   y = y + J.draw.initialed(U, C, text, 0, y, W, "body", C.ink) + 8
+  -- which moment of the chapter the tale is about, as the journal has it
+  local about = Fa.about(e)
+  if about then y = y + U.T(about, 16, y, W - 32, "small", C.inkSoft, "CENTER") + 8 end
   return y + 10
 end
 function Fa.gossipCard(CV, y, l, events, n)
@@ -551,3 +644,41 @@ for scene, voices in pairs({
     fireside = { "Everybody's here. Everybody's shouting. Nobody knows where the wolves are.", "You came through for one thing and stayed for nine." },
     bard = { "Four roads kiss in the yellow grass.", "Meet me, meet me, where all the ways meet." } },
 }) do To.CAPTIONS[scene] = To.CAPTIONS[scene] or voices end
+
+-- one more caption a voice, so a picture seen twice isn't captioned the same
+for scene, voices in pairs({
+  wyrm = { chronicle = "It had slept through three kingdoms, and was not pleased to be woken for this.", fireside = "Pretty scales. Shame about the rest of it.", bard = "Wide went the wings, and the whole hall was smaller." },
+  lich = { chronicle = "A scholar of death, about to be examined in the subject.", fireside = "Cold in here, isn't it? That's him doing that.", bard = "A crown of frost on a brow of bone, and a word that chilled the candles." },
+  packlord = { chronicle = "First among the hunters, on the day the hunt went the other way.", fireside = "Never look the big one in the eye. You looked it in the eye.", bard = "Grey was the muzzle, and proud was the neck, and the last howl long." },
+  weaver = { chronicle = "The lady of the threads at home to a caller.", fireside = "That's not a pile of laundry. Back away from it slowly.", bard = "Soft as a curtain, strong as a chain, and hung there for somebody's coming." },
+  colossus = { chronicle = "It took a step, and the map had to be corrected.", fireside = "I thought it was a cliff. So did you, until it turned round.", bard = "Slow as an age came the great stone hand, and the hero was under and gone." },
+  captain = { chronicle = "A person of many aliases, meeting %name%, who needed only the one.", fireside = "You liked that coat. You said so. During the fight.", bard = "Bold was the bow, and bolder the boast, and neither was made again." },
+  sorcerer = { chronicle = "The robes were very fine, and the reasoning was not.", fireside = "He'd clearly practiced that laugh in front of a mirror.", bard = "Ink on the fingers and flame in the palm, and a door that should have stayed shut." },
+  fiend = { chronicle = "It had been promised a world, and was given %name% instead.", fireside = "Big horns. Low doorway. It did not make a good entrance.", bard = "It spoke with a voice like a closing gate, and the hero spoke back." },
+  chasm = { chronicle = "A place to be crossed quickly and remembered slowly.", fireside = "You dropped a pebble in. We're still waiting.", bard = "Rope and a prayer and a very long dark, and one small step, then another." },
+  doors = { chronicle = "There was a knocker. %name% elected not to use it.", fireside = "If a door's that big, whoever lives there isn't small.", bard = "Hinge and shadow, iron and oak, and a crack of the dark between them." },
+  healer = { chronicle = "She has seen every hero of the age, and most of them more than once.", fireside = "Same time next week? Don't answer that.", bard = "Pale was the hand that pointed the way, and kinder than it seemed." },
+  marchers = { chronicle = "Companions of the road, before any of them knew how the chapter would end.", fireside = "That's you, third from the left, eating something.", bard = "Different banners, different boots, and one road under them all." },
+  bridge = { chronicle = "The far bank, as seen by someone carrying a parcel.", fireside = "There's a troll under there. There isn't. You checked, though.", bard = "Plank after plank to the other side, with a promise tucked under the arm." },
+  maptable = { chronicle = "What had looked like many errands turned out to be one long one.", fireside = "You pointed at the map and said \"aha\". I think you'd wanted to for ages.", bard = "Pin to pin ran the scarlet thread, and the end of it here in the lamplight." },
+  gavel = { chronicle = "%name% studies the lots, and the lots appear to study %name%.", fireside = "You didn't need it. You didn't even know what it was.", bard = "One more copper, one more breath, and a hush before the hammer." },
+  eyrie = { chronicle = "The flight master's perch, from which most journeys begin with a deep breath.", fireside = "You packed a sandwich for the flight. The gryphon knew.", bard = "Saddle the storm-colored bird, and be gone where the long roads look like ribbon." },
+  portal = { chronicle = "Two carved figures guard it, and neither looks as if it had been enough.", fireside = "You threw a stone at it. Nothing came back out. Thankfully.", bard = "Tall stand the hooded ones, holding their swords, at the door that was opened once." },
+  span = { chronicle = "Dwarven work: generations old, and still arguing with the sea.", fireside = "You ran across the narrow bit. Everybody runs across the narrow bit.", bard = "High over water the old stones hold, and a wind goes singing beneath them." },
+  bay = { chronicle = "A town with one law, which is that the goblins are paid first.", fireside = "All those walkways, and you still managed to fall in.", bard = "Rope and lantern, plank and sail, and nobody's name their own." },
+  oldtower = { chronicle = "The birds do not nest there, and nobody has thought to ask them why.", fireside = "I counted the windows twice. It was one more the second time.", bard = "A stair for the guest who is long since dead, and a table still set for the dancing." },
+  firemount = { chronicle = "Dwarf, orc and dragon have all called it home, and none would share it.", fireside = "Try not to touch the walls. Or the floor. Or anything.", bard = "Chain and ember, forge and throne, and the whole of it hung over fire." },
+  lift = { chronicle = "%name% kept to the exact middle of the platform, and is not ashamed to have it written.", fireside = "You waited ages for it, then nearly missed it.", bard = "Between the gold and the white of the land hung the hero, on four good ropes." },
+  chapel = { chronicle = "They keep a list of those who came to help. %name% is on it.", fireside = "Somebody handed you soup without asking who you were.", bard = "Worn were the shields along that wall, and none of them hung for show." },
+  crater = { chronicle = "%name% beside the ridge, for scale. The ridge was not impressed.", fireside = "You found a footprint and lay down in it. You both fitted.", bard = "Green to the rim and fire at the root, and great slow shapes in the fern." },
+  heroes = { chronicle = "The faces are of stone, and are kept cleaner than most of the living.", fireside = "You read every name. You didn't say anything for a bit.", bard = "Hammer and bow and a lifted hand, and the river of folk going under." },
+  greatforge = { chronicle = "The city was built around the fire, and not the fire for the city.", fireside = "Everyone in here is shouting, and everyone in here is happy.", bard = "Bright runs the metal and black stands the stone, and a hundred hammers keep time." },
+  moonwell = { chronicle = "The priestesses said nothing about the mud. They did look at it.", fireside = "You whispered the whole time, and tiptoed all the way out.", bard = "Still is the pool where the old songs sleep, and the hero went by it softly." },
+  harbor = { chronicle = "Proud walls on a poor shore, and a tower that watches both ways.", fireside = "A sailor told you a story. Not one word of it was true. Lovely story.", bard = "Salt on the stone and a bell on the pier, and the tall ships leaning homeward." },
+  warcity = { chronicle = "A city of hide, iron and memory, with its gate standing open.", fireside = "Somebody thumped you on the back. I think it meant hello.", bard = "Spike on the wall and smoke on the wind, and a drum for each beat of its heart." },
+  bluffs = { chronicle = "They wandered long, and chose at last a home with a view of everywhere they had been.", fireside = "A very large person made you a very large lunch.", bard = "Windmill and totem and long low drum, and the plains laid out like a blanket." },
+  ruins = { chronicle = "The throne is empty. The dust on it has been left alone.", fireside = "I kept expecting somebody to say \"mind the step\". Nobody did.", bard = "Broken the gate where the king came home, and the hush has never been mended." },
+  crossroads = { chronicle = "A well, an inn, a wind rider, and everyone asking the same three questions.", fireside = "You asked for directions. Everybody pointed. All different ways.", bard = "Dust from the north and dust from the south, and a drink for whoever is thirsty." },
+}) do
+  for voice, line in pairs(voices) do table.insert(To.CAPTIONS[scene][voice], line) end
+end

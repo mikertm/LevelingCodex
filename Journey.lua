@@ -230,7 +230,7 @@ local FOES = {
   { "ogre", { "Stood up to the ogres of %zone% and came out taller" } },
   { "quilboar|razorfen", { "Drove the quilboar back to their thorns in %zone%" } },
   { "centaur|kolkar|galak|maraudine", { "Rode down the centaur raiders of %zone%" } },
-  { "raptor|crocolisk|basilisk|scorpid|threshadon", { "Tamed nothing, but survived the beasts of %zone%", "Went toe to claw with the beasts of %zone%" } },
+  { "raptor|crocolisk|basilisk|scorpid|threshadon", { "Faced the wild beasts of %zone% and came home with all your fingers", "Went toe to claw with the beasts of %zone%" } },
   { "skeleton|zombie|ghoul|scourge|ghost|spirit|haunt|wraith|undead", { "Laid the restless dead of %zone% back to rest",
     "Walked among the dead of %zone% and sent them back to their graves" } },
   { "elemental|fire|earth|water|storm|lava|flame", { "Quelled the wild elements of %zone%" } },
@@ -320,7 +320,7 @@ local PVP_DEATH = { "Ambushed by %killer% in %zone%. Not every enemy in Azeroth 
     "%killer% struck first in %zone%, and that was all it took",
     "Lost a fight to %killer% in %zone%. The other side keeps score too",
     "Ganked by %killer% in %zone% while minding your own business",
-    "%killer% came over the hill in %zone%, and you went down the other side",
+    "%killer% came charging over the hill in %zone%, and the fight was over before it had begun",
     "Fell in %zone% to %killer%, who didn't even stop to wave" }
 for _, s in ipairs({ "%killer% caught you off guard in %zone%. The war has long arms",
   "Slain by %killer% in %zone%. They'll be on your list now" }) do PVP_DEATH[#PVP_DEATH + 1] = s end
