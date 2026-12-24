@@ -175,7 +175,7 @@ do
   local urda = on.arathi("Urda", 73.0, 32.7)
   local span = on.arathi("Thandol Span", 43.4, 92.1)
   local portal = on.wetlands("Excavation Site portal", 48.0, 56.4)
-  local agent = on.wetlands("Deathstalker Agent", 48.0, 56.4)
+  local agent = on.wetlands("Deathstalker Agent", 51.5, 59.3)
   local bashana = tb("Bashana Runetotem", 71.06, 34.19)
   local muln = on.mulgore("Muln Earthfury", 33.41, 22.58)
   H.need(95697, "Changing Tastes", 31, 24, nil, true)

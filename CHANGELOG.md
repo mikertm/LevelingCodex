@@ -21,6 +21,15 @@
 - **Hunting spots moved onto their targets.** Several hunts pointed beside the camp instead of at it. They now lead you around the places where the targets stand.
 - **Less back and forth.** In the Badlands you finish the troggs before Theldurin and go straight on to his rock elementals. In the Riverglades you hunt Ghostmaw on the ride south.
 
+### New quests in the guides
+
+- **Your First Mount.** Every race has a short guide for the two level 40 riding quests, which end with a free mount: who teaches you, what it costs and where to choose your colour. The level 40 stops in the leveling guides link to it. Undead paladins get one for their warhorse. Find them in Quests > Guides.
+- **More Forever quests on the leveling routes.** Around 20 side quests the guides rode past are now included, such as the goblins' dragonkin jobs in Dustwallow Marsh, Hate the Hatefury in Desolace, Witch Doctor Ti'ik in the Hinterlands, the Dawnbright family in the Riverglades, Thinning Their Forces in Azshara and The Old Key in Feralas.
+- **New short guides for the Horde:** Highway Robbery, Ruzzgot's Shipment, Mirrorscale and Armory of Sunnyglade.
+- **Alliance shamans** can follow The Tempest's Weapons, the class chain that ends with a weapon at 40.
+- **The mountain path from Mulgore to Desolace.** The Horde's Desolace chapters and the arrow now use it.
+- **Spots corrected:** the way into the Deeprun Tram in Stormwind, Karana in the Swamp of Sorrows and several objectives, plus the last two missing spots in the Blackmaw Hold guide.
+
 ### Your Journey
 
 - **A clearer Journey.** Over 370 lines of the storybook are reworded: puzzling ones now say plainly what happened, and each narrator keeps to one way of speaking about you.

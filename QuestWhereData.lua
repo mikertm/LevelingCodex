@@ -8,6 +8,7 @@ local B = LevelingCodexQuests.build
 B.WHERE = {
   -- Durotar
   [1411] = {
+    ["Zjolnir"] = "beside the riding trainer in Sen'jin Village",
     ["Brakk"] = "by his campfire on the road south of Razor Hill",
     ["Brazier of the Dormant Flame"] = "on top of the shrine",
     ["Canaga Earthcaller"] = "just outside the Den",
@@ -51,6 +52,7 @@ B.WHERE = {
   },
   -- Mulgore
   [1412] = {
+    ["Harb Clawhoof"] = "beside the riding trainer in Bloodhoof Village",
     ["Ahab Wheathoof"] = "beside the road, north of Bloodhoof Village",
     ["Ancestral Spirit"] = "up on Red Rocks",
     ["Baine Bloodhoof"] = "in the middle of Bloodhoof Village",
@@ -208,6 +210,7 @@ B.WHERE = {
   },
   -- Tirisfal Glades
   [1420] = {
+    ["Zachariah Post"] = "beside the riding trainer in Brill",
     ["Alexi Barov"] = "on the south side of the Bulwark",
     ["Apothecary Dithers"] = "at the Bulwark, on the road into the Western Plaguelands",
     ["Apothecary Johaan"] = "in the apothecary's house, on the west side of Brill",
@@ -342,6 +345,7 @@ B.WHERE = {
   },
   -- The Hinterlands
   [1425] = {
+    ["Qujo"] = "a short walk up from the beach at Revantusk Village",
     ["Atal'ai Exile"] = "at Shadra'Alor, in the south-west",
     ["Elder Torntusk"] = "chained near the top of Jintha'Alor",
     ["Falstad Wildhammer"] = "at Aerie Peak, just south-east of the flight master",
@@ -361,6 +365,8 @@ B.WHERE = {
   },
   -- Dun Morogh
   [1426] = {
+    ["Milli Featherwhistle"] = "beside the riding trainer at Steelgrill's Depot",
+    ["Veron Amberstill"] = "at Amberstill Ranch, a few steps from the riding trainer",
     ["A Dwarven Corpse"] = "in the snow west of North Gate Outpost",
     ["Alamar Grimm"] = "inside Anvilmar",
     ["Azar Stronghammer"] = "inside the Kharanos inn",
@@ -446,6 +452,7 @@ B.WHERE = {
   },
   -- Elwynn Forest
   [1429] = {
+    ["Katie Hunter"] = "beside the stable at the Eastvale Logging Camp",
     ["A half-eaten body"] = "on the river bank, north of the bridge",
     ["Auntie Bernice Stonefield"] = "at the Stonefield farmhouse, south-west of Goldshire",
     ["Billy Maclure"] = "outside the house at the Maclure Vineyards, south of Goldshire",
@@ -876,6 +883,8 @@ B.WHERE = {
   },
   -- Dustwallow Marsh
   [1445] = {
+    ["Gizzix Grimegurgle"] = "at the goblins' camp in the south-west of the marsh",
+    ["Drazzit Dripvalve"] = "at the goblins' camp in the south-west of the marsh",
     ["\"Swamp Eye\" Jarl"] = "at his hut by the northern road",
     ["Adjutant Tesoran"] = "in Foothold Citadel, in Theramore",
     ["Archmage Tervosh"] = "in the tower in the middle of Theramore",
@@ -899,6 +908,8 @@ B.WHERE = {
   },
   -- Tanaris
   [1446] = {
+    ["Quinn"] = "near the west wall inside Gadgetzan",
+    ["Jhordy Lapforge"] = "in the row of workshops on Gadgetzan's north side",
     ["A Conspicuous Gravestone"] = "in the graveyard east of Gadgetzan",
     ["Alchemist Pestlezugg"] = "on the west side of Gadgetzan",
     ["Andi Lynn"] = "in Gadgetzan, just north-east of the inn",
@@ -1070,6 +1081,7 @@ B.WHERE = {
   },
   -- Orgrimmar
   [1454] = {
+    ["Ogunaro Wolfrunner"] = "beside the riding trainer in the Valley of Honor",
     ["Borstan"] = "at his firepit, at the south end of the Drag",
     ["Deino"] = "in the mage hut in the Valley of Spirits",
     ["Doras"] = "at the top of the flight tower, in the Valley of Strength",
@@ -1170,6 +1182,7 @@ B.WHERE = {
   },
   -- Darnassus
   [1457] = {
+    ["Lelanai"] = "a few steps from the riding trainer in the Cenarion Enclave",
     ["Arch Druid Fandral Staghelm"] = "at the top of the Cenarion Enclave, in the north-west of the city",
     ["Argent Guard Manados"] = "in the Craftsmen's Terrace, south-west of the inn",
     ["Dawnwatcher Selgorm"] = "in the Craftsmen's Terrace, south-west of the inn",
@@ -1274,6 +1287,7 @@ B.WHERE = {
   },
   -- Zephras Isle
   [2521] = {
+    ["Genn Fairweather"] = "in the south of the island",
     ["Aamelia Windfield"] = "at Windfield Orchard",
     ["Aarnor Galestrike"] = "with the Windshapers, on the west side of Shen'dar Village",
     ["Aetheen of the Gales"] = "in the grove, by the great tree",

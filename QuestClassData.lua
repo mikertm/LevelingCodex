@@ -1259,7 +1259,7 @@ do
   local norric = at("Norric Lochthane", 41.76, 19.05, maps.lochModan)
   local hervdana = at("Hervdana Saegrund", 65.76, 76.52, maps.wetlands)
   local forgotten = at("Forgotten Shrine", 45.6, 59.88, maps.westfall)
-  local water = at("Minor Manifestation of Water", 47.5, 60.4, maps.westfall)
+  local water = at("Minor Manifestation of Water", 46.4, 59.3, maps.westfall)
   local totemGuide = "https://www.warcrafttavern.com/forever/guides/dwarf-shaman-totem-quests/"
   local function call(id, element, level, min, prior)
     q(id, "Call of " .. element, level, min, prior, true, shaman)
@@ -2190,6 +2190,7 @@ do
     ["druid-cat-night-elf"] = "Teaches Cat Form",
     ["druid-cat-skyborne"] = "Teaches Cat Form",
     ["shaman-air-totem"] = "Your Air Totem item",
+    ["shaman-tempests-weapons"] = "Rage of the Storm, Lightning's Grasp or Tidebringer's Claw",
     ["warrior-whirlwind-weapon"] = "A two-handed Whirlwind Axe, Sword or Warhammer",
     ["warlock-orb-of-orahil"] = "The Orb of Dar'Orahil, an off-hand orb",
     ["warrior-defense-barrens"] = "Teaches Defensive Stance",
@@ -2320,6 +2321,8 @@ end
 -- { quest, objective index (nil = every step of the quest, false = only a step for the whole quest), points, hint, replacement text or nil }
 do
   local HUNTS = {
+    { 94481, nil, { { 55.9, 38.7 }, { 58.9, 40.1 }, { 59.8, 36.7 } }, "Trainees also spar on the east side of the training grounds." },
+    { 94532, nil, { { 16.6, 70.8 }, { 17.8, 71.1 }, { 30.3, 69.2 }, { 30.0, 66.0 } }, "The Trappers and Brutes also hold the eastern camps, near 30, 68." },
     { 932, nil, { { 51.8, 50.4 }, { 51.2, 50.8 }, { 51.4, 49.4 }, { 52.6, 49.4 }, { 51.6, 51.6 } },
       "Lord Melenas can stand in any of the cave's chambers: check each one." },
     { 2518, nil, { { 44.2, 25.5 }, { 46.2, 24.4 }, { 48.0, 25.2 }, { 41.0, 25.6 }, { 39.2, 25.4 } },

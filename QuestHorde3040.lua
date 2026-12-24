@@ -596,9 +596,8 @@ do
     objective(96261, valraxx, "Return to Gloomrise and kill Broodmother Valraxx at the back of the nest.", "Broodmother Valraxx slain"),
     withItem(273658, accept(96294, valraxx, "Read the letter Valraxx drops.")),
     finish(96261, muln, "Ride back to Muln Earthfury."), finish(96294, muln),
-    note(action("goto", on.stonetalon(nil, 29.2, 90.5), "Ride north out of Mulgore into southern Stonetalon and follow the roads west to the Desolace border."),
-      "The path from Gloomrise into Stonetalon needs an in-game check; flying to Sun Rock Retreat and riding south also works."),
-    withItem(20310, accept(1480, thunderAxe, "Ride south into Desolace. At Thunder Axe Fortress, kill Burning Blade cultists until one drops a Flayed Demon Skin, then read it.")),
+    action("goto", ds(nil, 77.87, 38.08), "Take the path west from Skywatcher Plateau. It leads straight down into Desolace, on its east side."),
+    withItem(20310, accept(1480, thunderAxe, "Ride west to Thunder Axe Fortress. There, kill Burning Blade cultists until one drops a Flayed Demon Skin, then read it.")),
     action("goto", takata, "Follow the road south to Ghost Walker Post."),
     finish(5361, nataka),
     finish(1432, takata), accept(1433, takata), accept(1434, takata),
@@ -644,7 +643,6 @@ do
     action("sethearth", sikewa, "Bind at the inn in Shadowprey Village, on the southwest coast.", shadowprey),
     accept(6142, mailahii), accept(6143, drulzegar),
     B.optional(accept(5381, taiga, "Taiga lends you a Demon Pick for the crystal at Thunder Axe Fortress.")),
-    accept(5763, ds("Roon Wildmane", 25.05, 72.27), "Roon Wildmane has a kodo horn for Hemet Nesingwary in Stranglethorn. Keep it for later."),
     action("goto", rackmore, "Ride north along the coast to the shipwreck below Ethel Rethor."),
     accept(6161, rackmore, "Read Rackmore's log at the shipwreck."),
     part(6161, 1, ds(nil, 33.5, 33.0), "Kill Drysnap crabs along the shore until one drops Rackmore's Silver Key.", "Rackmore's Silver Key"),
@@ -666,6 +664,7 @@ do
     action("hearth", sikewa, "Hearth to Shadowprey Village.", shadowprey),
     B.optional(finish(5381, taiga, "Bring the Demon Box to Taiga. Her next task is in Mannoroc Coven.")),
     finish(6142, mailahii), finish(6143, drulzegar),
+    accept(5763, ds("Roon Wildmane", 25.05, 72.27), "Roon Wildmane has a kodo horn for Hemet Nesingwary in Stranglethorn, your next stop."),
   }, P.tbTrainers))
 end
 
@@ -1148,7 +1147,7 @@ do
   function badlands.home()
     local B2 = badlands
     return {
-      note(withItem(211269, accept(78823, B2.jarkal, "If a Primitive Drawing dropped for you in the Badlands, use it from your bags. Hemet Nesingwary in Stranglethorn wants to see it.")),
+      note(withItem(211269, accept(78823, B2.jarkal, "If a Badlands ogre dropped a Primitive Drawing for you, use it from your bags. Hemet Nesingwary in Stranglethorn wants to see it.")),
         "The drawing's drop source is not in quest database; a published guide offers it after the Stonevault troggs. The step shows only while the drawing is in your bags."),
       finish(2258, B2.jarkal),
       dungeon("uldaman", accept(2202, B2.jarkal, "Jarkal now wants fungus caps from the Uldaman dig. Take it only if you plan to run Uldaman.")),
@@ -1281,9 +1280,8 @@ do
     objective(96261, valraxx, "Return to Gloomrise and kill Broodmother Valraxx at the back of the nest.", "Broodmother Valraxx slain"),
     withItem(273658, accept(96294, valraxx, "Read the letter Valraxx drops.")),
     finish(96261, muln, "Ride back to Muln Earthfury."), finish(96294, muln),
-    note(action("goto", on.stonetalon(nil, 29.2, 90.5), "Ride north out of Mulgore into southern Stonetalon and follow the roads west to the Desolace border."),
-      "The path from Gloomrise into Stonetalon needs an in-game check; flying to Sun Rock Retreat and riding south also works."),
-    withItem(20310, accept(1480, thunderAxe, "Ride south into Desolace. At Thunder Axe Fortress, kill Burning Blade cultists until one drops a Flayed Demon Skin, then read it.")),
+    action("goto", ds(nil, 77.87, 38.08), "Take the path west from Skywatcher Plateau. It leads straight down into Desolace, on its east side."),
+    withItem(20310, accept(1480, thunderAxe, "Ride west to Thunder Axe Fortress. There, kill Burning Blade cultists until one drops a Flayed Demon Skin, then read it.")),
     action("goto", takata, "Follow the road south to Ghost Walker Post."),
     accept(1434, takata), finish(1480, maurin), accept(1481, maurin),
     accept(1365, felgur),
@@ -1431,5 +1429,5 @@ do
   road(M.lochModan, M.badlands, badlands.lochGate, "Take the south road out of Loch Modan into the Badlands")
   road(M.alterac, M.hillsbrad, on.hillsbrad(nil, 54.6, 40.9), "Ride south out of the Alterac hills into Hillsbrad")
   route.roadTo[M.hillsbrad][M.alterac].across = true
-  road(M.mulgore, M.desolace, on.stonetalon(nil, 29.2, 90.5), "Ride north into Stonetalon and follow the roads west to Desolace")
+  road(M.mulgore, M.desolace, on.mulgore(nil, 31.79, 22.56), "Take the path west from Skywatcher Plateau down into Desolace")
 end

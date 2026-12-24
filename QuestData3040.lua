@@ -84,7 +84,7 @@ do
   road(M.stormwind, M.darkshore, stormwindPier, "Take the Auberdine ship from Stormwind Harbor")
   -- The Deeprun Tram: a minute's ride, one about every 70 seconds.
   local tram = 120
-  local stormwindTram, ironforgeTram = on.stormwind(nil, 66.6, 34.7), on.ironforge(nil, 73.0, 50.2)
+  local stormwindTram, ironforgeTram = on.stormwind(nil, 69.1, 30.8), on.ironforge(nil, 73.0, 50.2)
   for _, to in ipairs({ M.ironforge, M.dunMorogh, M.lochModan }) do
     road(M.stormwind, to, stormwindTram, "Take the Deeprun Tram to Ironforge", tram)
   end
@@ -337,7 +337,7 @@ do
     "https://bindonforever.com/zones/hillsbrad-foothills",
     "Cached quest records (revision 0f7d8ad)",
   }, {
-    withGuide("dungeon-gnomeregan", action("goto", B.on.stormwind(nil, 66.6, 34.7),
+    withGuide("dungeon-gnomeregan", action("goto", B.on.stormwind(nil, 69.1, 30.8),
       "Take the Deeprun Tram from Stormwind's Dwarven District to Ironforge. The tram stops in Tinker Town, where the Gnomeregan quests are.",
       { name = "Deeprun Tram to Ironforge", skipOn = M.ironforge })),
     accept(683, ifg("Sara Balloo", 63.5, 67.3), "Sara Balloo in the Mystic Ward has a plea for the king."),
@@ -823,7 +823,7 @@ do
     relief(accept(96125, cornelius, "Stop at Terral's Watch on the way north.")),
     action("goto", elbrim, "Ride north to the farms at Sunnyglade."),
     accept(94829, elbrim, "Farmer Elbrim waits outside his ruined farm."),
-    along(objective(94829, rg("Loose Soil", 48.6, 43.8), "Dig in the loose soil around the farm and kill the Twilight Raiders nearby.", "5 Lost Belongings"),
+    along(objective(94829, rg("Loose Soil", 47.9, 44.4), "Dig in the loose soil around the farm and kill the Twilight Raiders nearby.", "5 Lost Belongings"),
       94877, 94881),
     finish(94829, elbrim), accept(94858, elbrim),
     objective(94858, rg("Converted Farmer", 53.4, 45.0), "Look for what is left of Elbrim's family among the converted farmers east of the farm.", "Converted Farmer"),
@@ -1333,7 +1333,7 @@ do
   local sw, sm = on.stormwind, on.swamp
   local biggs = sm("Watcher Biggs", 26.74, 59.83)
   local magtoor = sm("Magtoor", 25.98, 31.4)
-  local karana = sm("Karana", 24.8, 32.5)
+  local karana = sm("Karana", 25.9, 32.5)
   local pelluk = sm("Pelluk", 26.50, 30.38)
   local galen = sm("Galen Goodward", 65.47, 18.16)
   local brohann = sw("Brohann Caskbelly", 69.45, 40.4)
@@ -1483,7 +1483,7 @@ do
     "https://forever-xp.com/quests/602/",
     "Cached quest records (revision 0f7d8ad)",
   }, {
-    action("goto", B.on.stormwind(nil, 66.6, 34.7), "Take the Deeprun Tram from Stormwind's Dwarven District to Ironforge.", { skipOn = M.ironforge }),
+    action("goto", B.on.stormwind(nil, 69.1, 30.8), "Take the Deeprun Tram from Stormwind's Dwarven District to Ironforge.", { skipOn = M.ironforge }),
     finish(1457, ifg("Roetten Stonehammer", 69.95, 21.26), "Give Karnitol's satchel to Roetten Stonehammer in the Hall of Explorers."),
     accept(525, ifg("Prospector Stormpike", 74.64, 11.74), "Prospector Stormpike has decoded the Syndicate letter. Take it to Southshore."),
     action("collect", ifg("Auctioneer Lympkin", 25.8, 75.5),

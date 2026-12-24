@@ -273,9 +273,9 @@ do
     finish(86797, rageroar), accept(86798, rageroar),
     finish(86798, gorn, "Find Gorn One Eye inside Timbermaw Hold at the north end of Felwood and ask for reinforcements."),
     accept(87346, gorn),
-    objective(87346, nil, "Kill Chieftain Bloodmaw in Felpaw Village, south of Timbermaw Hold in Felwood.", "Bloodmaw's Basher"),
+    objective(87346, on.felwood("Chieftain Bloodmaw", 62.8, 7.6), "Kill Chieftain Bloodmaw in Felpaw Village, south of Timbermaw Hold in Felwood.", "Bloodmaw's Basher"),
     finish(87346, gorn), accept(86814, gorn),
-    objective(86814, nil, "Plant the Timbermaw War Banner at the Legashi Stronghold and kill Prince Halanox.", "Prince Halanox"),
+    objective(86814, az("Prince Halanox", 66.8, 18.8), "Plant the Timbermaw War Banner at the Legashi Stronghold and kill Prince Halanox.", "Prince Halanox"),
     finish(86814, rageroar), accept(92065, rageroar),
   }
   local inside = {

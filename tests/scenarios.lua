@@ -7087,6 +7087,7 @@ function S.questHordeMissedPickup()
       end
     end
   end
+  MOCK.questDone[98203] = true -- its pickup follows that hand-in, in the same village
   MOCK.questLog = { { questID = 7816, isComplete = true } }
   S.login()
   slash("quests")
@@ -22345,6 +22346,33 @@ function S.questKillNoRecalc()
   MOCK.questLog[2] = { questID = 56, objectives = {} }
   MOCK.event("QUEST_LOG_UPDATE")
   check(Q.logSkips == before, "a new quest in the log recalculates the route")
+end
+-- Every race's first-mount guide (QuestExtras.lua): only your own shows, and it starts at the trainer.
+function S.firstMountGuide()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 40, 1429, 84.0, 66.0
+  MOCK.questLog = {}
+  S.login()
+  local Q = MOCK.ns.quests
+  slash("quests")
+  guidesView("Special")
+  local count = 0
+  for _, row in ipairs((Q.rows())) do
+    if row.section.id:find("^first%-mount%-") and row.section.id ~= "first-mount-human" and row.state ~= "filtered" then count = count + 1 end
+  end
+  check(count == 0, "other races' mount guides stay hidden: " .. count)
+  click(win(), "Your First Mount")
+  click(win(), "Follow this guide")
+  MOCK.advance(0.5)
+  local row = Q.current()
+  check(row and row.section.id == "first-mount-human" and row.step.type == "accept" and row.step.quest == 97170,
+    "it starts at Randal Hunter: " .. tostring(row and row.section.id) .. " " .. tostring(row and row.step.quest))
+  local offers = {}
+  for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
+    for _, step in ipairs(section.steps) do
+      if step.name == "Riding at 40" and step.guide then offers[step.race] = step.guide end
+    end
+  end
+  check(offers.HUMAN == "first-mount-human" and offers.DWARF == "first-mount-dwarf", "the level 40 stop links each race's guide")
 end
 function S.holidayGuides()
   local had, hadDT = C_Calendar, C_DateAndTime

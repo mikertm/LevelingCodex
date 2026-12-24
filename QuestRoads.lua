@@ -77,6 +77,7 @@ local PASSES = {
   { M.mulgore, 37.3, 38.4, M.thunderBluff, 35.33, 63.32, "Ride the lift up to Thunder Bluff", "Ride the lift down to Mulgore" },
   { M.barrens, 35.26, 27.88, M.stonetalon, 80.6, 90.0, "Take the western pass into Stonetalon", "Take the pass down into the Barrens" },
   { M.barrens, 56.4, 63.6, M.dustwallow, nil, nil, "Take the east road out of the Barrens into Dustwallow", "Take the road west into the Barrens" },
+  { M.mulgore, 31.79, 22.56, M.desolace, 77.87, 38.08, "Take the path west from Skywatcher Plateau down into Desolace", "Take the path up to Skywatcher Plateau in Mulgore" },
   { M.stonetalon, 29.2, 90.5, M.desolace, nil, nil, "Take the south road out of Stonetalon into Desolace", "Take the north road into Stonetalon" },
   { M.desolace, 43.9, 95.6, M.feralas, 44.9, 1.6, "Follow the road south out of Desolace into Feralas", "Follow the road north into Desolace" },
   { M.desolace, 58.6, 88.8, M.shendralas, nil, nil, "Go through the Valley of Bones into Shen'dralas", "Go back through the Valley of Bones into Desolace", true },

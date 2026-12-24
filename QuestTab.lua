@@ -57,6 +57,10 @@ local HALLS = {
   ["seeking-caitlin"] = "lode", ["cozy-sleeping-bag"] = "camp", ["onyxia-attunement"] = "lair", ["ubrs-seal"] = "wyrm",
   ["molten-core-attunement"] = "firemount", ["scholomance-key"] = "crypt", ["shadowforge-key"] = "greatforge",
   ["argent-dawn-commission"] = "chapel", ["the-orphan"] = "oldtower",
+  ["first-mount-human"] = "ride", ["first-mount-dwarf"] = "ride", ["first-mount-gnome"] = "ride", ["first-mount-nightelf"] = "ride",
+  ["first-mount-skyborne"] = "ride", ["first-mount-orc"] = "ride", ["first-mount-troll"] = "ride", ["first-mount-tauren"] = "ride", ["first-mount-scourge"] = "ride", mirrorscale = "lair",
+  ["armory-of-sunnyglade"] = "crypt", ["ruzzgots-shipment"] = "market",
+  ["highway-robbery"] = "road",
 }
 local areaName, guidePlate
 -- A list row's small engraving (the scroll or the feast's icon without the art); rowWords is where

@@ -276,7 +276,7 @@ do
     "https://www.wowhead.com/forever/zone=51/searing-gorge",
     "Cached quest records (revision 0f7d8ad)",
   }, {
-    action("goto", at(nil, 66.6, 34.7, M.stormwind), "Take the Deeprun Tram from the Dwarven District to Ironforge.",
+    action("goto", at(nil, 69.1, 30.8, M.stormwind), "Take the Deeprun Tram from the Dwarven District to Ironforge.",
       { name = "Deeprun Tram to Ironforge", skipOn = M.ironforge }),
     taxi("fly", B.at("Lanie Reed", 37.9, 30.9, 1427), THORIUM,
       "Fly to Thorium Point. If you have never been there, fly to Thelsamar instead and use Next."),

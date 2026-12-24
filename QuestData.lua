@@ -1020,7 +1020,7 @@ local wet = {
   action("note", sw("Highlord Bolvar Fordragon", 80.21, 38.35),
     "You carry Captain Stoutfist's statuette: Highlord Bolvar is in the throne room beside the library. Give it to him before the tram.",
     { name = "A Friend of the Family", ifOnQuest = 98190, skipOn = { ironforge, 1426, lochModan, wetlands } }),
-  action("goto", sw(nil, 66.6, 34.7), "Take the Deeprun Tram from the Dwarven District to Ironforge.",
+  action("goto", sw(nil, 69.1, 30.8), "Take the Deeprun Tram from the Dwarven District to Ironforge.",
     { name = "Deeprun Tram to Ironforge", skipOn = { ironforge, 1426 } }),
   taxi("getfp", at("Gryth Thurden", 55.5, 47.7, ironforge), "Ironforge, Dun Morogh", "Learn the Ironforge flight path from Gryth Thurden."),
   taxi("getfp", at("Thorgrum Borrelson", 33.9, 51.0, lochModan), "Thelsamar, Loch Modan",
@@ -1502,7 +1502,7 @@ local dm = (function()
     accept(6662, at(nil, 73.0, 50.2, ironforge), "Take Monty's carton of meat for his brother on the Stormwind side."),
     action("goto", at(nil, 73.0, 50.2, ironforge), "Ride the Deeprun Tram to Stormwind for Westfall.",
       { name = "Deeprun Tram to Stormwind", skipOn = stormwind, suggest = { "loch-modan" } }),
-    finish(6662, sw(nil, 66.6, 34.7), "Give the carton to Nipsy on the Stormwind platform before you leave the tram."),
+    finish(6662, sw(nil, 69.1, 30.8), "Give the carton to Nipsy on the Stormwind platform before you leave the tram."),
     taxi("getfp", dungar, "Stormwind, Elwynn", "Learn the Stormwind flight path from Dungar above the Trade District."),
     action("goto", at(nil, 59.95, 19.36, westfall), "Leave Stormwind by the main gate and follow the road through Goldshire. Cross the bridge west into Westfall and continue to the Furlbrow farm."),
   }
@@ -2480,7 +2480,7 @@ local lm = (function()
     -- Keep the approach off the Loch Modan map until the first local step.
     errand({ "HUMAN" }, with({ ifDone = 1097 }, carried(accept(353, sw("Grimand Elmore", 59.7, 33.8),
       "Elmore's Task is done: take Grimand Elmore's package in the Dwarven District, beside the tram.")))),
-    action("goto", sw(nil, 66.6, 34.7), "Reach Ironforge via the Deeprun Tram in Stormwind's Dwarven District. If you are in Kalimdor, take the Auberdine ship to Stormwind.",
+    action("goto", sw(nil, 69.1, 30.8), "Reach Ironforge via the Deeprun Tram in Stormwind's Dwarven District. If you are in Kalimdor, take the Auberdine ship to Stormwind.",
       { name = "Deeprun Tram to Ironforge", skipOn = { ironforge, dunMorogh } }),
     errand(byTram, accept(6661, at(nil, 73.0, 50.2, ironforge), "Monty stands on the Ironforge platform of the tram. Take his Rat Catcher's Flute.")),
     errand(byTram, objectiveAt(6661, at(nil, 73.0, 50.2, ironforge), "Play the flute next to the Deeprun Rats on the platform and along the tracks, then lead five of them back to Monty.",
