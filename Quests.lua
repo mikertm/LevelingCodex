@@ -1265,7 +1265,12 @@ end
 -- (or back to the chapter that fits your map) instead of the step you left off on. Saved after every
 -- calculate() that moved something; restored once, at the first update after login, before any zone
 -- catch-up. `visited` (arrivals, Next on travel steps) is session state, saved with it.
-local place = { restored = false, hold = false, last = nil }
+-- `wait`: the saved place while the quest log is still arriving. At a cold login the client can say your
+-- log is empty, or name quests without their objectives; planned from that, your goals look like quests
+-- you never took, so the chapter (or a class or dungeon guide) read as finished, the guide went on to
+-- another one and saved that over your place (Michael, 2026-12-24). Until the log holds what it held when
+-- the place was saved (at most `WAIT` seconds) the guide stays on the saved step and saves nothing.
+local place = { restored = false, hold = false, last = nil, WAIT = 30 }
 local PLACE_VISITED_MAX = 400
 
 -- A section's shape: an update that adds or removes steps changes it, and then a saved key of a
@@ -1305,11 +1310,17 @@ local function findRow(d, shapes)
 end
 
 local function savePlace()
-  if not place.restored or not route then return end
+  if not place.restored or place.wait or not route then return end
   local row, resume = index and steps[index], resumeAt and steps[resumeAt]
   local count = 0
   for _ in pairs(visited) do count = count + 1 end
-  local sig = table.concat({ row and row.key or "-", resume and resume.key or "-", selected and selected.id or "-",
+  local held, ids = {}, {} -- the quest log this place belongs to: quest -> how many objectives
+  for id, entry in pairs(log) do held[id], ids[#ids + 1] = #(entry.objectives or {}), id end
+  table.sort(ids)
+  for i, id in ipairs(ids) do ids[i] = id .. "=" .. held[id] end
+  -- a step you were looking at (Back, or picked in the route list); not a friend's you help with
+  local look = review and review ~= index and not (ns.partyHelping and ns.partyHelping()) and steps[review] or nil
+  local sig = table.concat({ table.concat(ids, ","), look and look.key or "-", Q.returnKey or "-", row and row.key or "-", resume and resume.key or "-", selected and selected.id or "-",
     sideSection and sideSection.id or "-", tostring(sideFrom), tostring(sidePrepare), tostring(sideResumeAt), tostring(prepDetour), count }, "|")
   if sig == place.last then return end
   place.last = sig
@@ -1317,13 +1328,15 @@ local function savePlace()
   if not (row or selected) then return end
   local main = row and not row.section.side and row or nil
   local saved = { v = 1, at = try(time), level = level, step = describeRow(row), main = describeRow(main),
-    resume = describeRow(resume), section = selected and selected.id, shapes = {}, visited = {} }
+    resume = describeRow(resume), look = describeRow(look), log = held, back = Q.returnKey,
+    section = selected and selected.id, shapes = {}, visited = {} }
   if selected then saved.shapes[selected.id] = sectionShape(selected) end
   if sideSection then
     saved.side = { id = sideSection.id, from = sideFrom, prepare = sidePrepare or nil, prep = prepDetour or nil,
       resume = sideResumeAt and sideResumeAt > 0 and describeRow(steps[sideResumeAt]) or nil }
     saved.shapes[sideSection.id] = sectionShape(sideSection)
   end
+  if look then saved.shapes[look.section.id] = sectionShape(look.section) end
   if main and main.section ~= selected then saved.shapes[main.section.id] = sectionShape(main.section) end
   local n = 0
   for key, value in pairs(visited) do
@@ -1596,7 +1609,7 @@ local function plan()
       return plan()
     end
   end
-  if sideSection and not sideIndex then
+  if sideSection and not sideIndex and not place.wait then
     local ended, wasPrep = sideSection, prepDetour
     leaveSide()
     ns.guidePacks.fire("GUIDE_FINISHED", ended.id)
@@ -1667,7 +1680,14 @@ local function plan()
   end
   index, missed, ready = sideIndex or mainIndex, newMissed, newReady
   if mainIndex then selected = steps[mainIndex].section; lastMain = selected end
-  if not mainIndex and chainChapter and chainChapter() then return end
+  if place.wait then
+    -- the quest log is still arriving: stay on the step you left off on
+    local want = findRow(place.wait.step, place.wait.shapes)
+    local row = want and steps[want]
+    if row and not (row.step.quest and turnedIn[row.step.quest]) and not sideHidden(row.section) then index = want end
+  elseif not mainIndex and chainChapter and chainChapter() then
+    return
+  end
   savePlace()
 end
 
@@ -2016,16 +2036,24 @@ chainChapter = function()
   return true
 end
 
--- Back to the last step played (see savePlace). A step the game has since finished passes as usual,
--- and a saved place the route no longer has (an update removed the chapter) is dropped.
-local function restorePlace()
-  if place.restored or not route then return end
-  place.restored = true
-  local saved = ns.charDB().questPlace
-  place.note = "none saved"
-  if type(saved) ~= "table" or saved.v ~= 1 then return end
-  place.note = "saved step not in the route any more"
+-- Does the quest log hold what it held when this place was saved? Every quest it had is there (or handed
+-- in since) with its objectives. A place saved by an older Codex names no quests: any log will do.
+function place.logArrived(saved)
+  if type(saved.log) ~= "table" then
+    local id = type(saved.step) == "table" and saved.step.quest
+    return next(log) ~= nil or (id and turnedIn[id]) and true or false -- (a finished step is nothing to hold)
+  end
+  for id, count in pairs(saved.log) do
+    local entry = log[id]
+    if not entry and not turnedIn[id] then return false end
+    if entry and type(count) == "number" and #(entry.objectives or {}) < count then return false end
+  end
+  return true
+end
 
+-- Back to a saved place (see savePlace). A step the game has since finished passes as usual, and a
+-- place the route no longer has (an update removed the chapter) is dropped.
+function place.apply(saved)
   local shapes = type(saved.shapes) == "table" and saved.shapes or {}
   local byKey, sameShape = {}, {}
   for _, row in ipairs(steps) do byKey[row.key] = row end
@@ -2052,10 +2080,12 @@ local function restorePlace()
     sideFrom = tonumber(saved.side.from) or PHASE.prepare
     sideResumeAt = findRow(saved.side.resume, shapes) or 0
   end
-  if not (selected or sideSection) then return end
+  if not (selected or sideSection) then place.wait = nil; return end
+  -- the step zone catch-up was going to take you back to (see plan)
+  local back = type(saved.back) == "string" and byKey[saved.back]
+  if back and (back.step.quest or sameShape[back.section.id]) then Q.returnKey = saved.back end
   calculate()
-  -- Session state that wasn't saved (or a quest log that hasn't arrived yet) can leave the guide on
-  -- another step: start from the saved one.
+  -- Session state that wasn't saved can leave the guide on another step: start from the saved one.
   local want = findRow(saved.step, shapes)
   local row = want and steps[want]
   if row and want ~= index and row.state ~= "done" and row.state ~= "filtered" then
@@ -2066,13 +2096,55 @@ local function restorePlace()
     end
     calculate()
   end
+  -- The step you were looking at, unless the game has finished it since.
+  local look = index and findRow(saved.look, shapes)
+  if look and look ~= index and not sideHidden(steps[look].section) and steps[look].state ~= "filtered"
+      and not gameDone(steps[look].step) then
+    review = look
+  end
   if index then
     place.hold = true
     place.note = "restored " .. tostring(type(saved.step) == "table" and saved.step.key) .. " -> " .. steps[index].key
-  else
+  elseif not place.wait then
     selected, resumeAt = nil, nil
     leaveSide()
   end
+end
+
+-- The quest log is here (or you did something in the guide, or it never came): the saved place again,
+-- from the start, now that the plan can read your quests.
+function place.settle()
+  local saved = place.wait
+  if not saved then return end
+  place.wait, place.hold = nil, false
+  leaveSide()
+  selected, resumeAt, review, history, index = nil, nil, nil, {}, nil
+  Q.returnKey, lastMain = nil, nil
+  for key in pairs(visited) do visited[key] = nil end
+  place.apply(saved)
+end
+Q.placeSettle = place.settle
+function Q.placeWaiting() return place.wait ~= nil end
+
+local function restorePlace(event)
+  if not route then return end
+  if place.restored then
+    if place.wait and (event == "QUEST_ACCEPTED" or event == "QUEST_TURNED_IN"
+        or GetTime() >= place.waitUntil or place.logArrived(place.wait)) then
+      place.settle()
+    end
+    return
+  end
+  place.restored = true
+  local saved = ns.charDB().questPlace
+  place.note = "none saved"
+  if type(saved) ~= "table" or saved.v ~= 1 then return end
+  place.note = "saved step not in the route any more"
+  if not place.logArrived(saved) then
+    place.wait, place.waitUntil = saved, GetTime() + place.WAIT
+    ns.after(place.WAIT + 0.1, function() if place.wait then Q.update(nil, nil, nil, true) end end)
+  end
+  place.apply(saved)
 end
 
 local guidedFlight
@@ -2086,6 +2158,7 @@ local function resumeLocal(event, previous)
   if not (map and x) or Q.inFlight() then return end
   -- Logging in on a restored place: carry on from the step you left off on, wherever you stand.
   -- Later zone changes catch up as usual.
+  if place.wait then return end
   if place.hold then
     place.hold, lastZone, checkLocalOnLog = false, map, false
     return
@@ -2462,7 +2535,7 @@ function Q.update(...)
   return update(...)
 end
 update = function(event, id, newLevel, soon)
-  if event == "PLAYER_LEAVING_WORLD" then inWorld = false; return end
+  if event == "PLAYER_LEAVING_WORLD" then inWorld = false; if not job then savePlace() end; return end
   if event == "PLAYER_ENTERING_WORLD" then inWorld = true end
   if event == "QUEST_TURNED_IN" then lastFull = GetTime() end
   if not route then buildRoute() end
@@ -2507,7 +2580,7 @@ update = function(event, id, newLevel, soon)
   if not event or event == "PLAYER_ENTERING_WORLD" or event == "QUEST_QUERY_COMPLETE" then freshFlags = true end
   readCompleted()
   readStartItems()
-  restorePlace()
+  restorePlace(event)
   if Q.guidanceMode() ~= "prep" or not selected then chooseSection() end
   tail.previous = tail.previous or (index and steps[index].step) or nil
   tail.openLook = tail.openLook or openLook or nil
@@ -2517,6 +2590,7 @@ update = function(event, id, newLevel, soon)
   end
   if event == "QUEST_TURNED_IN" and id then tail.turned[id] = true end
   if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then tail.dungeon = true end
+  if place.dungeon and not place.wait then tail.dungeon, place.dungeon = true, nil end
   Q.replan(tail, soon or Q.SLICED[event])
 end
 
@@ -2535,7 +2609,10 @@ function Q.finishUpdate(tail)
     while steps[i] and steps[i].section == row.section and steps[i].state ~= "pending" do i = i + 1 end
     review = steps[i] and steps[i].section == row.section and i ~= index and i or nil
   end
-  if tail.dungeon then Q.enteredDungeon() end
+  if tail.dungeon then
+    -- (a login inside a dungeon: its guide opens once your place is back)
+    if place.wait then place.dungeon = true else Q.enteredDungeon() end
+  end
   for _, fn in ipairs(tail.after or EMPTY) do fn() end
 end
 
@@ -3715,6 +3792,7 @@ local function hasMoreObjectives(row, i)
 end
 
 function Q.next(skipBoss)
+  place.settle()
   Q.settle() -- a second press acts on the step the first one led to
   local row, i = Q.current()
   if not row then return end
@@ -3753,6 +3831,7 @@ function Q.next(skipBoss)
 end
 
 function Q.back()
+  place.settle()
   Q.settle()
   if review and (sideSection or steps[review].section.side) and steps[review].section ~= sideSection then
     review = nil
@@ -3820,6 +3899,7 @@ end
 
 function Q.jump(section, row, phase, resumeRow, fromPrep)
   if sideHidden(section) then return end
+  place.settle()
   if not row then pendingNext = nil end
   if Q.guidanceMode() == "prep" and not fromPrep and not Q.followingPrep(section) then return end
   checkLocalOnLog = false
@@ -3850,6 +3930,7 @@ function Q.jump(section, row, phase, resumeRow, fromPrep)
 end
 
 function Q.returnToRoute()
+  place.settle()
   if inInstance and sideSection and inDungeon(sideSection) then dungeonOptOut = true end
   leaveSide()
   review = nil
@@ -3863,6 +3944,7 @@ function Q.leaveReview()
 end
 
 function Q.resumeActive(section)
+  place.settle()
   local best = activeStep(section)
   if not best then return end
   checkLocalOnLog = false
@@ -3875,7 +3957,8 @@ end
 -- does. Your own skips (Next on quest steps) stay.
 function Q.placeDebug()
   local saved = ns.charDB().questPlace
-  return "guide place at login: " .. tostring(place.note or "not read yet") .. "; saved now: "
+  return "guide place at login: " .. tostring(place.note or "not read yet")
+    .. (place.wait and " (waiting for the quest log)" or "") .. "; saved now: "
     .. tostring(type(saved) == "table" and type(saved.step) == "table" and saved.step.key or "nothing")
 end
 
@@ -3884,7 +3967,7 @@ function Q.resync()
   selected, resumeAt, review, history, index = nil, nil, nil, {}, nil
   Q.returnKey = nil
   for key in pairs(visited) do visited[key] = nil end
-  place.hold, place.last, place.restored = false, nil, true
+  place.hold, place.last, place.restored, place.wait = false, nil, true, nil
   ns.charDB().questPlace = nil
   place.note = "found again with Find my place"
   lastZone, checkLocalOnLog, guidedFlight = nil, true, nil

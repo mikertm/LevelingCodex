@@ -22544,6 +22544,96 @@ function S.questPlaceShifted()
   check(not (LevelingCodexCharDB.questPlace.visited or {})["loch-modan:goto:25:1"], "a travel arrival from another shape isn't carried over")
 end
 
+-- Reported from the game (Michael, 2026-12-24): "not resuming my active quest when I log in". At a cold
+-- login the quest log is still empty (or its quests have no objectives yet): the guide must hold the
+-- saved step, save nothing over it, and be on it once the log is there.
+local JAR = { key = "loch-modan:complete:86667:1", section = "loch-modan", quest = 86667, type = "complete", pos = 33 }
+local LOCH_LOG = { [418] = 1, [416] = 1, [1339] = 0, [86667] = 1 }
+
+local function lateLogin(place, early)
+  local full = MOCK.questLog
+  LevelingCodexCharDB.questPlace = place
+  MOCK.questLog = early or {}
+  S.login()
+  local Q = MOCK.ns.quests
+  check(Q.placeWaiting(), "the guide waits for the quest log")
+  check(Q.current() and Q.current().key == place.step.key, "and holds the saved step: " .. tostring(Q.current() and Q.current().key))
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.advance(2)
+  check(LevelingCodexCharDB.questPlace == place, "the saved place isn't written over meanwhile")
+  MOCK.questLog = full
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  check(not Q.placeWaiting(), "the log ends the wait")
+  return Q
+end
+
+function S.questPlaceLateLog()
+  lochLog()
+  MOCK.questDone[224], MOCK.questDone[267] = true, true
+  local Q = lateLogin({ v = 1, section = "loch-modan", step = JAR, main = JAR, log = LOCH_LOG })
+  check(Q.current().key == JAR.key and Q.current().state == "pending", "back on the quest you were doing: " .. Q.current().key)
+  check(LevelingCodexCharDB.questPlace.step.key == JAR.key, "and it is saved again")
+end
+
+function S.questPlaceLateObjectives()
+  lochLog()
+  MOCK.questDone[224], MOCK.questDone[267] = true, true
+  local bare = {}
+  for i, q in ipairs(MOCK.questLog) do bare[i] = { questID = q.questID, isComplete = true, objectives = {} } end
+  local Q = lateLogin({ v = 1, section = "loch-modan", step = JAR, main = JAR, log = LOCH_LOG }, bare)
+  check(Q.current().key == JAR.key, "quests without objectives yet don't move it: " .. Q.current().key)
+end
+
+-- A class, dungeon or reputation guide read as finished with an empty log: it closed.
+function S.questPlaceLateSide()
+  lochLog()
+  local step = { key = "molten-core-attunement:complete:7848:1", section = "molten-core-attunement", quest = 7848, type = "complete" }
+  MOCK.level = 57
+  MOCK.questLog = { { questID = 7848, objectives = { { text = "Core Fragment: 0/1" } } } }
+  local Q = lateLogin({ v = 1, section = "loch-modan", step = step, log = { [7848] = 1 }, side = { id = "molten-core-attunement", from = 1 } })
+  check(Q.current().key == step.key, "the side guide stays open: " .. Q.current().key)
+end
+
+-- The log never matches (a quest abandoned without the Codex): the wait ends by itself, and doing
+-- something in the guide ends it at once.
+function S.questPlaceWaitEnds()
+  lochLog()
+  LevelingCodexCharDB.questPlace = { v = 1, section = "loch-modan", step = BROCK, main = BROCK, log = { [999999] = 1 } }
+  S.login()
+  local Q = MOCK.ns.quests
+  check(Q.placeWaiting() and Q.current().key == BROCK.key, "waiting on the saved step")
+  MOCK.advance(31)
+  check(not Q.placeWaiting() and Q.current().key == BROCK.key, "after 30 s it goes on from there: " .. Q.current().key)
+end
+
+function S.questPlaceWaitNext()
+  lochLog()
+  LevelingCodexCharDB.questPlace = { v = 1, section = "loch-modan", step = BROCK, main = BROCK, log = { [999999] = 1 } }
+  S.login()
+  local Q = MOCK.ns.quests
+  Q.next()
+  MOCK.advance(1)
+  check(not Q.placeWaiting() and Q.current().key ~= BROCK.key, "Next moves on: " .. Q.current().key)
+end
+
+-- The step you were looking at (picked in the route list) comes back too.
+function S.questPlaceLook()
+  lochLog()
+  LevelingCodexCharDB.questPlace = { v = 1, section = "loch-modan", step = BROCK, main = BROCK, look = JAR, log = LOCH_LOG }
+  S.login()
+  local Q = MOCK.ns.quests
+  check(Q.current().key == JAR.key, "the step you picked shows: " .. Q.current().key)
+  MOCK.event("PLAYER_LEAVING_WORLD")
+  local saved = LevelingCodexCharDB.questPlace
+  check(saved.look and saved.look.key == JAR.key and saved.step.key == BROCK.key, "both are saved at logout")
+  check(saved.log and saved.log[418] == 1, "with the quest log they belong to")
+end
+
 -- A saved place the route no longer has, and Find my place / /codex resync.
 function S.questPlaceResync()
   lochLog()

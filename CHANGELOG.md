@@ -1,5 +1,10 @@
 # Leveling Codex
 
+## v0.38.32
+
+- **Logging in puts you back on the step you left off on.** When the game was slow to load your quest log, the guide could move to another step or chapter, or close a class or dungeon guide. It now stays on your step until your quests have loaded.
+- **A step you picked yourself in the route list** also comes back after you log in or /reload.
+
 ## v0.38.31
 
 - **Restart the game after this update.** New files and art only load when the game starts, not with /reload.
