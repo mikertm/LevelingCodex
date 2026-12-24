@@ -173,7 +173,7 @@ do
         "The Old Chest lies under water to the east. Heal up before you open it: three level 41 enemies attack when you do."),
     }
   end
-  horde("feralas-43", "accept", 2903, oldKey("On the way back north to Camp Mojache, look for the climb east of the road."))
+  horde("feralas-43", "accept", 7731, oldKey("On the way south from Camp Mojache, look for the climb east of the road."))
   alliance("feralas-44", "accept", 2972, oldKey("The mountain rises just south-east of the Horde's Camp Mojache, so give its guards a wide berth."))
 
   -- Venture Co. thieves: Tokal's bird-thief job, from Booty Bay to the Arathi coast.
@@ -281,6 +281,7 @@ do
   alliance("riverglades-shroud", "turnin", 95267, {
     with({ points = { { 70.4, 58.0 }, { 65.9, 53.2 }, { 65.1, 55.0 } } }, goal(95975, rg(nil, 70.4, 58.0),
       "Ride west out of the port and pick 20 Wildflowers, the yellow ones in the grass.", "20 Wildflower")),
+    withItem(281229, goal(96084, rg(nil, 62.0, 56.5), "On the ride back, use Rowland's vial at the stream north of Terral's Watch.", "Water Sample")),
     finish(95329, cornelius, "Watcher Cornelius is at Terral's Watch, on your way back to Farholde."),
     finish(95975, tessa, "Bring Tessa the wildflowers in Farholde."),
   })

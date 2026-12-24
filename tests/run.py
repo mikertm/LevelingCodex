@@ -297,7 +297,7 @@ def data_checks():
     game_errors, game_warnings = game_checks()
     choice_errors, choice_warnings = quest_choice_checks()
     return (errors + prof_errors + game_errors + quest_mob_checks() + quest_npc_checks() + quest_shop_checks() + quest_danger_checks() + quest_service_checks() + farm_spot_checks()
-            + quest_flight_checks() + recipe_data_checks() + macro_item_checks() + choice_errors + quest_reward_checks() + quest_where_checks() + release_notes_checks() + talent_tree_checks()
+            + quest_flight_checks() + recipe_data_checks() + macro_item_checks() + choice_errors + quest_reward_checks() + quest_where_checks() + quest_part_checks() + release_notes_checks() + talent_tree_checks()
             + talent_path_checks() + path_macro_checks() + gold_farm_checks(),
             warnings + prof_warnings + game_warnings + choice_warnings)
 
@@ -348,6 +348,35 @@ def quest_reward_checks():
             errors.append("quest reward: REWARDS names %s, which is no guide" % rid)
     if count < 100:
         errors.append("quest reward: only %d guides say what you get (expected 100 or more)" % count)
+    return errors
+
+
+def quest_part_checks():
+    """A `complete` step without an objective index is only done when the whole quest is ready. When
+    a later step of the section still works on that quest, the first one would never finish: give it
+    `objectivePart`, `sticky` or a "collect" step, or (when the game shows nothing) say "Use Next"."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import gamedata
+    import questroute
+    data = gamedata.load_lua_global(questroute.ROUTES, "LevelingCodexQuests")
+
+    def together(a, b):
+        for key in ("class", "race"):
+            one, two = (set(v if isinstance(v, list) else [v]) if v else None for v in (a.get(key), b.get(key)))
+            if one and two and not one & two:
+                return False
+        return True
+
+    errors = []
+    for faction in ("ALLIANCE", "HORDE"):
+        for s in data[faction]["sections"]:
+            work = [step for step in s["steps"] if step["type"] == "complete"]
+            for n, step in enumerate(work):
+                if step.get("objectiveIndex") or step.get("sticky") or "Use Next" in (step.get("text") or ""):
+                    continue
+                if any(later["quest"] == step["quest"] and together(step, later) for later in work[n + 1:]):
+                    errors.append("quest parts: %s %s: a step for all of quest %s has another one after it"
+                                  % (faction, s["id"], step["quest"]))
     return errors
 
 

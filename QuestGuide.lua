@@ -1409,7 +1409,7 @@ local function stepItem(step)
     local id = type(link) == "string" and tonumber(link:match("item:(%d+)"))
     if id then return id, icon end
   end
-  return step.item
+  return step.useItem or step.item -- useItem: what you use to get the item the step counts
 end
 
 local itemCount = Q.itemCount

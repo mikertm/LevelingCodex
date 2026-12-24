@@ -371,7 +371,10 @@ do
     action("goto", P.darthalia, "Ride back north-east to Tarren Mill."),
     finish(532, P.darthalia), accept(539, P.darthalia, "Darthalia's next target is the Azurelode Mine south of the fields."),
     finish(552, thaivand), accept(553, thaivand, "Thaivand wants the rod charged at three flames, then driven into Helcular's grave near Southshore."),
-    action("goto", mine, "Ride back down past Hillsbrad Fields to the Azurelode Mine."),
+    action("goto", hb(nil, 44.0, 27.5), "Ride back south-west to the yeti cave where you found the rod."),
+    part(553, 1, hb("Flame of Azel", 43.9, 28.1), "The Flame of Azel burns inside the cave.", "Flame of Azel charged"),
+    part(553, 2, hb("Flame of Veraz", 44.0, 26.6), "The Flame of Veraz burns deeper in the same cave.", "Flame of Veraz charged"),
+    action("goto", mine, "Ride on south-west past Hillsbrad Fields to the Azurelode Mine."),
     along(objective(539, mine, "Kill Hillsbrad Miners around and inside the mine. Foreman Bonds walks the tunnels.", "Foreman Bonds slain", "10 Hillsbrad Miners"), 567),
     part(567, 3, hb("Miner Hackett", 31.1, 58.6), "Miner Hackett works at the south end of the mine.", "Miner Hackett slain"),
     action("goto", camp, "Follow the lake shore north-west into the hills to the Lordamere Internment Camp."),
@@ -381,9 +384,6 @@ do
       "The footlocker comes from a published guide; quest database has no record of it."),
     objective(556, al(nil, 18.3, 84.8), "Kill Dalaran mages, guards and workers around the camp until you have ten Worn Stone Tokens.", "10 Worn Stone Tokens"),
     part(553, 3, al("Flame of Uzel", 37.5, 66.2), "Ride east into the Alterac hills to the Flame of Uzel and touch it to charge the rod.", "Flame of Uzel charged"),
-    action("goto", hb(nil, 44.0, 27.5), "Ride south-east back down to the Hillsbrad yeti cave."),
-    part(553, 1, hb("Flame of Azel", 43.9, 28.1), "The Flame of Azel burns inside the cave.", "Flame of Azel charged"),
-    part(553, 2, hb("Flame of Veraz", 44.0, 26.6), "The Flame of Veraz burns deeper in the same cave.", "Flame of Veraz charged"),
     action("goto", al(nil, 58.2, 67.2), "Climb north-east into Alterac to the Syndicate town of Strahnbrad."),
     note(objective(533, al("Henchman Valik", 57.2, 69.5), "Give Henchman Valik the Southshore Stout for the Syndicate Missive. If he attacks or you have no stout, kill Syndicate Footpads and Thieves in town until one carries it.",
       "Syndicate Missive"), "The stout trade comes from a published guide; quest database has Valik's spawn and Innkeeper Shay selling the stout, not the gossip."),
@@ -477,22 +477,22 @@ do
     accept(1110, kravel), accept(1111, kravel, "Kravel also has a parts order for the wharfmaster in Ratchet."),
     accept(1104, fizzle), accept(1105, wizzle),
     accept(1176, pozzik, "Pozzik runs the goblin camp east of the gnomes."), accept(1175, zherin),
-    along(objective(1105, tn(nil, 74.6, 55.7), "Ride north. Kill Sparkleshell Tortoises for their shells and pick up Rocket Car Parts from the wreckage as you go.",
-      "9 Hardened Tortoise Shells"), 1104, 1110, 1175),
-    along(objective(1104, tn(nil, 75.1, 55.8), "Scorpid Reavers share the north end of the flats. Kill them for their venom.", "6 Salty Scorpid Venoms"),
-      1105, 1110, 1175),
-    along(part(1175, 1, tn(nil, 75.6, 56.6), "Kill the Saltstone Basilisks around the north end.", "10 Saltstone Basilisks"), 1104, 1105, 1110),
-    along(part(1175, 2, tn(nil, 78.0, 87.2), "Ride south past the camps. Saltstone Crystalhides live at the south end.", "10 Saltstone Crystalhides"), 1176, 1110),
+    along(part(1175, 2, tn(nil, 78.0, 87.2), "Ride south from the camps. Saltstone Crystalhides live at the south end. Pick up Rocket Car Parts from the wreckage as you go.", "10 Saltstone Crystalhides"), 1176, 1110),
     along(part(1175, 3, tn(nil, 77.5, 87.7), "Saltstone Gazers share the south end.", "6 Saltstone Gazers"), 1176, 1110),
     along(objective(1176, tn(nil, 78.7, 89.5), "Kill Salt Flats Vultures and Scavengers for Hollow Vulture Bones. They circle all over the south.",
       "10 Hollow Vulture Bones"), 1110, 1175),
-    objective(1110, tn(nil, 77.0, 85.6), "Finish the Rocket Car Parts from the wreckage piles across the flats.", "30 Rocket Car Parts"),
     action("goto", hive, "Ride west to the silithid hive at the south-west edge of the flats."),
     along(objective(1147, hive, "Kill Silithid Searchers, Hive Drones and Invaders around the hive.", "5 Silithid Searchers", "5 Silithid Hive Drones",
       "5 Silithid Invaders"), 1148),
     withItem(5877, accept(1148, hive, "Use the Cracked Silithid Carapace when one drops.")),
     objective(1148, hive, "Keep killing silithid for a heart, talons and intact carapaces.", "Silithid Heart", "5 Silithid Talons", "3 Intact Silithid Carapaces"),
-    action("goto", kravel, "Ride back to the racing camps."),
+    along(objective(1105, tn(nil, 74.6, 55.7), "Ride to the north end of the flats. Kill Sparkleshell Tortoises for their shells and pick up Rocket Car Parts from the wreckage as you go.",
+      "9 Hardened Tortoise Shells"), 1104, 1110, 1175),
+    along(objective(1104, tn(nil, 75.1, 55.8), "Scorpid Reavers share the north end of the flats. Kill them for their venom.", "6 Salty Scorpid Venoms"),
+      1105, 1110, 1175),
+    along(part(1175, 1, tn(nil, 75.6, 56.6), "Kill the Saltstone Basilisks around the north end.", "10 Saltstone Basilisks"), 1104, 1105, 1110),
+    objective(1110, tn(nil, 77.0, 85.6), "Finish the Rocket Car Parts from the wreckage piles on the way back south to the racing camps.", "30 Rocket Car Parts"),
+    action("goto", kravel, "Ride back south to the racing camps."),
     finish(1110, kravel), accept(5762, kravel, "Kravel has a crate for Hemet Nesingwary in Stranglethorn. Keep it for later."),
     finish(1104, fizzle), accept(1106, fizzle, "Fizzle has a letter for Martek the Exiled in the Badlands. Keep it for later."),
     finish(1105, wizzle),
@@ -599,10 +599,10 @@ do
     action("goto", ds(nil, 77.87, 38.08), "Take the path west from Skywatcher Plateau. It leads straight down into Desolace, on its east side."),
     withItem(20310, accept(1480, thunderAxe, "Ride west to Thunder Axe Fortress. There, kill Burning Blade cultists until one drops a Flayed Demon Skin, then read it.")),
     action("goto", takata, "Follow the road south to Ghost Walker Post."),
-    finish(5361, nataka),
     finish(1432, takata), accept(1433, takata), accept(1434, takata),
     finish(1433, maurin), accept(1435, maurin, "Maurin gives you a Burning Gem. Use it on Burning Blade cultists when they are nearly dead."),
     finish(1480, maurin), accept(1481, maurin),
+    finish(5361, nataka),
     finish(1362, felgur), accept(1365, felgur),
     accept(1368, gurda, "Gurda Wildmane wants you on friendly terms with the Gelkis centaur."),
     note(accept(93225, gurda, "She also wants carved totems from centaur of any clan."),
@@ -621,7 +621,13 @@ do
     along(objective(1365, ds("Khan Dez'hepah", 73.4, 41.6), "Khan Dez'hepah leads the Kolkar from the north end of the village. Kill him for his head.",
       "Khan Dez'hepah's Head"), 93225),
     objective(93225, ds(nil, 72.3, 45.0), "Kill Kolkar centaur until you have five Carved Centaur Totems.", "5 Carved Centaur Totems"),
-    action("goto", takata, "Ride south-west back to Ghost Walker Post."),
+    accept(5561, smeed, "Ride south-west to Smeed Scrabblescrew's camp beside the Kodo Graveyard."),
+    action("goto", graveyard, "Ride west from Smeed's camp down into the Kodo Graveyard."),
+    along(withItem(13892, objective(5561, graveyard, "Use the Kodo Kombobulator on Ancient or Dying Kodos in the graveyard and lead each back to Smeed. Wait for Smeed to acknowledge it, then talk to the tamed kodo for credit before collecting another.",
+      "5 Kodos Tamed")), 5501),
+    along(objective(5501, graveyard, "Pick up Kodo Bones from the ground in the graveyard.", "10 Kodo Bones"), 5561),
+    finish(5561, smeed),
+    action("goto", takata, "Ride west past the graveyard to Ghost Walker Post."),
     finish(1434, takata),
     finish(1481, maurin), accept(1482, maurin, "Maurin now wants an Oracle Crystal from the Slitherblade naga on the north-west coast."),
     finish(1435, maurin), accept(1436, takata, "Keep Takata's answer for Keldran in Orgrimmar."),
@@ -629,13 +635,7 @@ do
     finish(93225, gurda), accept(94873, gurda, "Take the Totem Tote to Molkar in Gelkis Village."),
     action("goto", ds(nil, 69.4, 73.4), "Ride south-east to the Magram centaur village."),
     objective(1366, ds(nil, 69.4, 73.4), "Go to the Magram village in the southeast of Desolace and kill Magram centaurs for their ears. Every kill also raises your standing with the Gelkis.", "15 Centaur Ears"),
-    accept(5561, smeed, "Ride north-west to Smeed Scrabblescrew's camp beside the Kodo Graveyard."),
-    action("goto", graveyard, "Ride west from Smeed's camp down into the Kodo Graveyard."),
-    along(withItem(13892, objective(5561, graveyard, "Use the Kodo Kombobulator on Ancient or Dying Kodos in the graveyard and lead each back to Smeed. Wait for Smeed to acknowledge it, then talk to the tamed kodo for credit before collecting another.",
-      "5 Kodos Tamed")), 5501),
-    along(objective(5501, graveyard, "Pick up Kodo Bones from the ground in the graveyard.", "10 Kodo Bones"), 5561),
-    finish(5561, smeed),
-    finish(1366, felgur, "Ride west past the graveyard to Ghost Walker Post and give Felgur the ears."),
+    finish(1366, felgur, "Ride north-west back to Ghost Walker Post and give Felgur the ears."),
     action("goto", molkar, "Ride south-west through Gelkis Village to Molkar at its southern end."),
     finish(94873, molkar, "Give Molkar the Totem Tote. You need at least Neutral standing with the Gelkis."),
     finish(1368, uthek, "Ride north through the village to Uthek the Wise once the Gelkis are Friendly."),
@@ -741,7 +741,11 @@ do
     accept(97328, st("Thoroughly Scavenged Supplies", 31.55, 12.95), "Ride back west past the camp and search the scavenged supplies."),
     along(objective(191, st(nil, 28.8, 14.1), "Panthers prowl the jungle west of the camp.", "10 Panthers"), 194, 97328),
     along(objective(194, st(nil, 25.8, 16.1), "Stranglethorn Raptors hunt nearer the coast.", "10 Stranglethorn Raptors"), 191),
-    accept(97329, zimmix, "Zimmix Sputterspark is caged near the Bloodscalp camp at the Ruins of Zul'Kunda."),
+    objective(629, st("Gri'lek the Wanderer", 24.8, 23.0), "Swim out south-west to the Vile Reef and dive to the troll statue on the sea floor for a Tablet Shard.", "Tablet Shard"),
+    objective(95773, st(nil, 23.4, 25.3), "Kill Brinescale Skirmishers around the reef for their tridents.", "10 Brinescale Trident"),
+    optional(action("collect", st("Giant Clam", 26.1, 26.5), "Open Giant Clams on the reef for Blue Pearls. Rigglefuzz in the Badlands wants nine at level 39; the Auction House sells them too.",
+      { item = 4611, count = 9 })),
+    accept(97329, zimmix, "Swim back to shore and ride north. Zimmix Sputterspark is caged near the Bloodscalp camp at the Ruins of Zul'Kunda."),
     along(objective(581, bloodscalp, "Kill Bloodscalp trolls along the coast for their tusks.", "9 Bloodscalp Tusks"), 596, 97329, 97328),
     along(objective(596, bloodscalp, "Every kind of Bloodscalp also carries Bloody Bone Necklaces.", "25 Bloody Bone Necklaces"), 581, 97329, 97328),
     along(objective(97329, bloodscalp, "One of the trolls carries Zimmix's Primitive Key.", "Primitive Key"), 581, 596),
@@ -753,11 +757,7 @@ do
     objective(187, st(nil, 33.5, 18.4), "Elder Stranglethorn Tigers prowl the hills south of the camp.", "10 Elder Stranglethorn Tigers"),
     along(objective(195, st(nil, 34.5, 24.0), "Lashtail Raptors run in packs farther south, north of Grom'gol.", "10 Lashtail Raptors"), 568),
     along(objective(568, st(nil, 34.5, 24.0), "Commander Aggro'gosh wants the same Lashtails dead.", "15 Lashtail Raptors"), 195),
-    objective(629, st("Gri'lek the Wanderer", 24.8, 23.0), "Ride west to the Vile Reef and dive to the troll statue on the sea floor for a Tablet Shard.", "Tablet Shard"),
-    objective(95773, st(nil, 23.4, 25.3), "Kill Brinescale Skirmishers around the reef for their tridents.", "10 Brinescale Trident"),
-    optional(action("collect", st("Giant Clam", 26.1, 26.5), "Open Giant Clams on the reef for Blue Pearls. Rigglefuzz in the Badlands wants nine at level 39; the Auction House sells them too.",
-      { item = 4611, count = 9 })),
-    action("goto", aggrogosh, "Swim back to shore and ride south-east to Grom'gol."),
+    action("goto", aggrogosh, "Ride south to Grom'gol."),
     finish(568, aggrogosh), finish(95773, aggrogosh), accept(569, aggrogosh),
     finish(581, nimboya), accept(582, nimboya),
     finish(596, kinweelay), finish(629, kinweelay),
@@ -783,10 +783,10 @@ do
     taxi("fly", B.at("Thysta", 32.5, 29.4, 1434), "Grom'gol, Stranglethorn", "Fly back to Grom'gol."),
     finish(97453, nerrist, "Tell Nerrist, Gemmil's mother, beside the flight master, that the weeds are cut back."),
     finish(569, aggrogosh), finish(570, mokthardin),
-    action("goto", headhunters, "Ride north-west to the Bloodscalp camps on the coast."),
+    objective(605, st(nil, 24.8, 17.6), "Ride north-west. Kill Crystal Spine Basilisks south of the Bloodscalp camps for Singing Crystal Shards.", "10 Singing Crystal Shards"),
+    action("goto", headhunters, "Ride on north to the Bloodscalp camps on the coast."),
     along(objective(582, headhunters, "Kill Bloodscalp Headhunters for Shrunken Heads.", "20 Shrunken Heads"), 189),
     along(objective(189, headhunters, "Every Bloodscalp also drops ears.", "15 Bloodscalp Ears"), 582),
-    objective(605, st(nil, 24.8, 17.6), "Kill Crystal Spine Basilisks south of the camps for Singing Crystal Shards.", "10 Singing Crystal Shards"),
     objective(575, st(nil, 34.5, 8.6), "Ride east to the river just north of Nesingwary's Expedition. Kill River Crocolisks for Drizzlik's skins.", "2 Large River Crocolisk Skins"),
     objective(201, st(nil, 35.65, 10.96), "Walk into Nesingwary's Expedition: Krazek only wants you to find the hunters' camp.", "Locate the hunters' camp"),
     finish(187, ajeck), accept(188, ajeck), finish(192, erlgadin),
@@ -874,7 +874,8 @@ do
     accept(1268, dm("Suspicious Hoofprint", 29.7, 47.64), "Look at the hoofprints by the inn."),
     accept(1269, dm("Theramore Guard Badge", 29.83, 48.24), "Pick up the guard badge lying nearby."),
     accept(1251, dm("Black Shield", 29.63, 48.62), "Take the black shield beside the inn."),
-    action("goto", krog, "Follow the road north to Brackenwall Village."),
+    accept(1177, mudcrush, "Follow the road north. Mudcrush Durtfeet, a friendly ogre south of the village, is on the way and hungry for murloc heads."),
+    action("goto", krog, "Ride on north to Brackenwall Village."),
     taxi("getfp", P.shardi, "Brackenwall Village, Dustwallow Marsh", "Learn the Brackenwall flight path from Shardi."),
     finish(1268, krog), finish(1269, krog), finish(1251, krog), accept(1321, krog),
     finish(1321, dogol), accept(1322, dogol),
@@ -882,7 +883,6 @@ do
     accept(1273, ogron, "Ogron waits south-east of the village. He takes you to question Reethe."),
     note(objective(1273, ogron, "Follow Ogron to Reethe and stay with him through the questioning. Fight off the ambush that follows."),
       "The escort's path is not in quest database; check in game."),
-    accept(1177, mudcrush, "Mudcrush Durtfeet, a friendly ogre south of the village, is hungry for murloc heads."),
     along(objective(1201, dm(nil, 38.6, 24.4), "Theramore Infiltrators sneak through the reeds north-east of the village. Kill them.", "9 Theramore Infiltrators"), 1322),
     dustwallowVenom(),
     accept(1270, stinky, "Ride north-east to \"Stinky\" Ignatz in the bog. His escape is an escort."),
@@ -1125,7 +1125,7 @@ do
   end
   function badlands.kargath()
     local B2 = badlands
-    return {
+    local steps = {
       accept(710, B2.lotwil, "Ride west along the road toward Kargath. Lotwil Veriatus, beside it, wants stone shards from the rock elementals."),
       taxi("getfp", P.gorrik, "Kargath, Badlands", "Ride on west to Kargath and learn the flight path from Gorrik."),
       note(accept(97663, B2.mushale, "Mus'hale wants his stolen supplies back from the ogres of the Dustbowl."),
@@ -1137,12 +1137,17 @@ do
       finish(710, B2.lotwil), accept(711, B2.lotwil),
       along(part(2258, 3, bl(nil, 17.7, 42.6), "Lesser Rock Elementals north-west of the camp also drop Rock Elemental Shards.", "5 Rock Elemental Shards"), 711),
       objective(711, bl(nil, 14.5, 34.5), "Ride into the hills north-west of the camp. Kill Rock Elementals for Large Stone Slabs.", "3 Large Stone Slabs"),
-      note(objective(97663, B2.dustbowl, "Ride south to the Dustbowl. Kill Dustbelcher ogres until you recover Mus'hale's Stolen Supplies, then use them on the stone etchings nearby for a small and a large rubbing."),
+      finish(711, B2.lotwil, "Bring the slabs back to Lotwil."),
+    }
+    for _, step in ipairs(badlands.lotwilItems()) do steps[#steps + 1] = step end
+    for _, step in ipairs({
+      note(objective(97663, B2.dustbowl, "Ride south-east to the Dustbowl. Kill Dustbelcher ogres until you recover Mus'hale's Stolen Supplies, then use them on the stone etchings nearby for a small and a large rubbing."),
         "The ogre camp and the etchings are not in quest database; the arrow points at the nearest Dustbelcher ogres."),
       along(part(2258, 2, B2.coyotes, "Ride south-west. Kill Elder Crag Coyotes for their fangs.", "10 Crag Coyote Fangs"), 1419),
       along(objective(1419, B2.coyotes, "Every coyote can carry a Coyote Jawbone. Feral and Elder Crag Coyotes roam much of the south.", "30 Coyote Jawbones"), 2258),
       along(part(2258, 1, bl(nil, 15.5, 62.1), "Giant Buzzards circle the same hills. Kill them for their gizzards.", "5 Buzzard Gizzards"), 1419),
-    }
+    }) do steps[#steps + 1] = step end
+    return steps
   end
   function badlands.home()
     local B2 = badlands
@@ -1165,16 +1170,14 @@ do
     B.ifItems({ { 4611, 9 } }, optional(accept(705, badlands.rigglefuzz, "You carry nine Blue Pearls from the Vile Reef: Rigglefuzz takes them now."))),
     B.ifReady(optional(finish(705, badlands.rigglefuzz))),
   }) do steps[#steps + 1] = step end
-  for _, step in ipairs(badlands.kargath()) do steps[#steps + 1] = step end
   for _, step in ipairs({
     objective(1108, bl(nil, 51.5, 67.3), "Ride south-east to the Stonevault troggs past Rigglefuzz's camp. Kill them for Indurium Flakes.", "10 Indurium Flakes"),
     objective(703, bl(nil, 62.5, 54.9), "Kill Buzzards east of Rigglefuzz's camp for their wings, unless you brought them from Arathi.", "4 Buzzard Wings"),
     finish(703, badlands.rigglefuzz), finish(1108, martek),
     accept(1137, martek, "Martek has news for Fizzle Brassbolts in the Shimmering Flats. Keep it: you pass the flats at 41."),
-    finish(711, badlands.lotwil, "Ride west back to Lotwil's camp."),
   }) do steps[#steps + 1] = step end
-  for _, step in ipairs(badlands.lotwilItems()) do steps[#steps + 1] = step end
-  steps[#steps + 1] = action("goto", badlands.jarkal, "Ride on west to Kargath.")
+  for _, step in ipairs(badlands.kargath()) do steps[#steps + 1] = step end
+  steps[#steps + 1] = action("goto", badlands.jarkal, "Ride north-west back to Kargath.")
   for _, step in ipairs(badlands.home()) do steps[#steps + 1] = step end
   steps[#steps + 1] = action("grind", badlands.coyotes, "If you are short of level 40, hunt coyotes and buzzards in the hills south of Kargath.", { level = 40 })
 
@@ -1296,15 +1299,15 @@ do
     along(objective(1365, ds("Khan Dez'hepah", 73.4, 41.6), "Khan Dez'hepah leads the Kolkar from the north end of the village. Kill him for his head.",
       "Khan Dez'hepah's Head"), 93225),
     objective(93225, ds(nil, 72.3, 45.0), "Kill Kolkar centaur until you have five Carved Centaur Totems.", "5 Carved Centaur Totems"),
-    action("goto", takata, "Ride south-west back to Ghost Walker Post."),
+    accept(5561, smeed, "Ride south-west to Smeed Scrabblescrew's camp beside the Kodo Graveyard."),
+    withItem(13892, objective(5561, ds(nil, 52.5, 58.3), "Use the Kodo Kombobulator on Ancient or Dying Kodos in the graveyard and lead each back to Smeed. Wait for Smeed to acknowledge it, then talk to the tamed kodo for credit before collecting another.",
+      "5 Kodos Tamed")),
+    finish(5561, smeed),
+    action("goto", takata, "Ride west past the graveyard to Ghost Walker Post."),
     finish(1434, takata),
     finish(1481, maurin), accept(1482, maurin, "Maurin now wants an Oracle Crystal from the Slitherblade naga on the north-west coast."),
     finish(1365, felgur),
     finish(93225, gurda), accept(94873, gurda, "Take the Totem Tote to Molkar in Gelkis Village."),
-    accept(5561, smeed, "Ride south-east to Smeed Scrabblescrew's camp beside the Kodo Graveyard."),
-    withItem(13892, objective(5561, ds(nil, 52.5, 58.3), "Use the Kodo Kombobulator on Ancient or Dying Kodos in the graveyard and lead each back to Smeed. Wait for Smeed to acknowledge it, then talk to the tamed kodo for credit before collecting another.",
-      "5 Kodos Tamed")),
-    finish(5561, smeed),
     action("goto", molkar, "Ride south-west through Gelkis Village to Molkar at its southern end."),
     finish(94873, molkar, "Give Molkar the Totem Tote. You need at least Neutral standing with the Gelkis."),
     finish(1368, uthek, "Ride north through the village to Uthek the Wise once the Gelkis are Friendly."),
@@ -1347,7 +1350,8 @@ do
     accept(1268, dm("Suspicious Hoofprint", 29.7, 47.64), "Look at the hoofprints by the inn."),
     accept(1269, dm("Theramore Guard Badge", 29.83, 48.24), "Pick up the guard badge lying nearby."),
     accept(1251, dm("Black Shield", 29.63, 48.62), "Take the black shield beside the inn."),
-    action("goto", krog, "Follow the road north to Brackenwall Village."),
+    accept(1177, mudcrush, "Follow the road north. Mudcrush Durtfeet, a friendly ogre south of the village, is on the way and hungry for murloc heads."),
+    action("goto", krog, "Ride on north to Brackenwall Village."),
     taxi("getfp", P.shardi, "Brackenwall Village, Dustwallow Marsh", "Learn the Brackenwall flight path from Shardi."),
     finish(1268, krog), finish(1269, krog), finish(1251, krog), accept(1321, krog),
     finish(1321, dogol), accept(1322, dogol),
@@ -1355,7 +1359,6 @@ do
     accept(1273, ogron, "Ogron waits south-east of the village. He takes you to question Reethe."),
     note(objective(1273, ogron, "Follow Ogron to Reethe and stay with him through the questioning. Fight off the ambush that follows."),
       "The escort's path is not in quest database; check in game."),
-    accept(1177, mudcrush, "Mudcrush Durtfeet, a friendly ogre south of the village, is hungry for murloc heads."),
     along(objective(1201, dm(nil, 38.6, 24.4), "Theramore Infiltrators sneak through the reeds north-east of the village. Kill them.", "9 Theramore Infiltrators"), 1322),
     dustwallowVenom(),
     accept(1270, dm("\"Stinky\" Ignatz", 46.88, 17.52), "Ride north-east to \"Stinky\" Ignatz in the bog. His escape is an escort."),
@@ -1404,10 +1407,7 @@ do
     finish(703, badlands.rigglefuzz),
   }) do steps[#steps + 1] = step end
   for _, step in ipairs(badlands.kargath()) do steps[#steps + 1] = step end
-  steps[#steps + 1] = action("goto", badlands.lotwil, "Ride north-east back to Lotwil's camp.")
-  steps[#steps + 1] = finish(711, badlands.lotwil)
-  for _, step in ipairs(badlands.lotwilItems()) do steps[#steps + 1] = step end
-  steps[#steps + 1] = action("goto", badlands.jarkal, "Ride on west to Kargath.")
+  steps[#steps + 1] = action("goto", badlands.jarkal, "Ride north-west back to Kargath.")
   for _, step in ipairs(badlands.home()) do steps[#steps + 1] = step end
   steps[#steps + 1] = action("grind", badlands.coyotes, "If you are short of level 40, hunt coyotes and buzzards in the hills south of Kargath.", { level = 40 })
 

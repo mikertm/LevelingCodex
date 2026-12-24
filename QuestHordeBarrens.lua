@@ -99,7 +99,7 @@ q(1490, "Nara Wildmane", 16, 12, 1489)
 q(3301, "Mura Runetotem", 15, 10, 880)
 q(871, "Disrupt the Attacks", 12, 9)
 -- reference guide A takes this with Disrupt the Attacks; quest database lists 871 as its prerequisite.
-q(5041, "Supplies for the Crossroads", 14, 9)
+q(5041, "Supplies for the Crossroads", 14, 9, 871)
 q(872, "The Disruption Ends", 15, 9, 871)
 q(1492, "Wharfmaster Dizzywig", 11, 9)
 q(848, "Fungal Spores", 15, 10)
@@ -220,7 +220,7 @@ local crossroads = (function()
     accept(1492, p.helbrim, "Apothecary Helbrim stands at the foot of the flight tower."), accept(848, p.helbrim),
     only(finish(854, p.thork), TAUREN),
     only(finish(98024, p.thork), { race = "SKYBORNE" }),
-    accept(871, p.thork), accept(5041, p.thork),
+    accept(871, p.thork),
     only(finish(842, p.sergra), { race = { "ORC", "TROLL", "SCOURGE" } }),
     only(finish(860, p.sergra), TAUREN),
     accept(844, p.sergra, "Sergra Darkthorn stands at the south end of town, by the watch tower."),
@@ -244,7 +244,7 @@ local crossroads = (function()
       "Head back toward town through the grassland and loot beaks from the plainstriders. Keep killing Sunscale raptors for their heads.",
       "7 Plainstrider Beaks"), 869),
     finish(844, p.sergra), accept(845, p.sergra),
-    finish(871, p.thork), accept(872, p.thork),
+    finish(871, p.thork), accept(872, p.thork), accept(5041, p.thork),
     accept(867, p.darsok),
 
     -- Thorn Hill, then the coast road.
@@ -266,11 +266,11 @@ local crossroads = (function()
     accept(821, p.drohn),
 
     -- The Southsea pirate camps south of Ratchet.
-    along(objectiveAt(887, ba(nil, 64.2, 47.1),
-      "Follow the shore south to the pirate camps. Kill Brigands and Cannoneers; Cannoneers hit hard at range, so pull them to cover.",
-      "12 Southsea Brigands", "6 Southsea Cannoneers"), 895, 97253),
     along(objectiveAt(97253, ba(nil, 62.0, 45.1),
-      "Search the upper camp on the hill for handfuls of complicated parts.", "5 Handfuls of Complicated Parts"), 887),
+      "Follow the shore south from Ratchet to the first pirate camp, on the hill, and search it for handfuls of complicated parts.", "5 Handfuls of Complicated Parts"), 887),
+    along(objectiveAt(887, ba(nil, 64.2, 47.1),
+      "Go down to the camps on the beach. Kill Brigands and Cannoneers; Cannoneers hit hard at range, so pull them to cover.",
+      "12 Southsea Brigands", "6 Southsea Cannoneers"), 895, 97253),
     objectiveAt(895, ba(nil, 62.6, 49.7),
       "Baron Longshore stands in the southern camp with guards around him. Clear them first, then kill him for his head.", "Baron Longshore's Head"),
     finish(887, p.gazlowe), finish(895, p.gazlowe), accept(890, p.gazlowe),
@@ -464,11 +464,11 @@ local sunrock = (function()
     -- The Bristleback quilboar south and east of Camp Taurajo.
     withItem(5099, accept(883, ba(nil, 46.3, 52.0),
       "Lakota'mani, a grey kodo, roams the grass north of Camp Taurajo. If its hoof drops, use it to start the quest.")),
+    objectiveAt(95774, ba(nil, 48.0, 53.3), "Razormane Raiders on the road east of Camp Taurajo carry Olgra's adornments.", "4 Olgra's Adornments"),
     along(objectiveAt(878, ba(nil, 50.7, 54.6),
-      "Go east to the Bristleback quilboar camps. Kill Water Seekers, Thornweavers and Geomancers and loot every tusk.",
+      "Go on east to the Bristleback quilboar camps. Kill Water Seekers, Thornweavers and Geomancers and loot every tusk.",
       "6 Bristleback Water Seekers", "12 Bristleback Thornweavers", "12 Bristleback Geomancers"), 899, 95774, 821),
     along(objectiveAt(899, ba(nil, 50.7, 54.6), "Keep killing Bristlebacks until you have all the tusks.", "60 Bristleback Quilboar Tusks"), 878, 95774),
-    objectiveAt(95774, ba(nil, 48.0, 53.3), "Razormane Raiders on the road west of the camps carry Olgra's adornments.", "4 Olgra's Adornments"),
     along(objectiveAt(821, ba(nil, 50.9, 53.0),
       "Kill Stormsnout, a thunder lizard among the hills here, for its horn. Finish the plainstrider kidneys and lion tusks too.",
       "5 Savannah Lion Tusks", "5 Plainstrider Kidneys", "Thunder Lizard Horn"), 865),

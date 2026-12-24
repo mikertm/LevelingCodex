@@ -19,7 +19,9 @@
 - **Long rides start with a direction.** Steps that send you across a zone say which way to go and what to look for.
 - **Wrong directions fixed.** Dozens of steps named the wrong side of a camp, the wrong landmark or the wrong place.
 - **Hunting spots moved onto their targets.** Several hunts pointed beside the camp instead of at it. They now lead you around the places where the targets stand.
-- **Less back and forth.** In the Badlands you finish the troggs before Theldurin and go straight on to his rock elementals. In the Riverglades you hunt Ghostmaw on the ride south.
+- **Shorter loops.** Every chapter from 1 to 60 was checked for back-and-forth riding, and about 45 stretches are in a better order for both factions. Among the biggest: Ashenvale, Arathi, the Badlands, Stranglethorn, Tanaris, Searing Gorge and Un'Goro.
+- **Steps that finish by themselves.** Some steps cover only part of a quest, such as the first of three kinds of enemy. They used to wait until the whole quest was done, so you had to press Next. They now move on when their own part is done.
+- **Supplies for the Crossroads** is now picked up when Thork really offers it, after Disrupt the Attacks.
 
 ### New quests in the guides
 
