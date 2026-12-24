@@ -4942,6 +4942,7 @@ function S.questFlightOldSave()
   local Q = MOCK.ns.quests
   check(not Q.knownFlight("Aerie Peak, The Hinterlands") and Q.oldFlight("Aerie Peak, The Hinterlands"),
     "a flight path an older Codex saved is kept apart, not trusted")
+  check(Q.flightsUnread(1417), "the guide knows a flight map has to confirm it")
   check(LevelingCodexCharDB.questFlightsTrusted == 2 and LevelingCodexCharDB.questFlightsOld["Aerie Peak, The Hinterlands"],
     "moved once, and saved as such")
   local fraggar = { type = "turnin", quest = 2880, map = 1425, x = 14.83, y = 44.57, npc = "Fraggar Thundermantle",
@@ -4953,6 +4954,7 @@ function S.questFlightOldSave()
   taxiMap({ { "Refuge Pointe, Arathi", "CURRENT" }, { "Aerie Peak, The Hinterlands", "REACHABLE" } })
   TaxiFrame:Hide()
   check(Q.knownFlight("Aerie Peak, The Hinterlands"), "the flight map confirms it")
+  check(not Q.flightsUnread(1417), "one flight map settles the continent")
   -- one that leaves it out takes the old save away too
   taxiMap({ { "Refuge Pointe, Arathi", "CURRENT" }, { "Southshore, Hillsbrad", "REACHABLE" } })
   TaxiFrame:Hide()
@@ -4964,9 +4966,9 @@ end
 -- Chillwind Camp" and the arrow "Fly to Chillwind Camp from Aerie Peak", but Michael never learned it.
 -- Forever's flight maps mark flight paths you don't have DISTANT, and the Codex took DISTANT as yours.
 -- A Fly step to a flight path you haven't learned is a Ride step in every guide.
--- Michael at Everlook, 2026-12-24: "Fly to Talonbranch Glade", a flight path he never learned. A
--- flight map had marked it DISTANT while v0.38.23 to v0.38.25 still took that for yours, and later
--- versions trusted the save.
+-- Talonbranch Glade at Everlook, 2026-12-24: Michael first said he never learned it, then found he has
+-- it. A save from v0.38.23 on is trusted, so the flight is offered straight after the update; a flight
+-- map that shows it isn't yours takes it away, and learning it brings it back.
 function S.questFlightTalonbranch()
   local talonbranch, everlook, auberdine = "Talonbranch Glade, Felwood", "Everlook, Winterspring", "Auberdine, Darkshore"
   MOCK.race, MOCK.faction, MOCK.level = "Human", "Alliance", 53
@@ -4980,21 +4982,19 @@ function S.questFlightTalonbranch()
     local _, label = Q.destination(greta, 1452)
     return label or ""
   end
-  check(not Q.knownFlight(talonbranch) and not caption():find("Fly to Talonbranch", 1, true),
-    "no flight to Talonbranch Glade on an old save's word: " .. caption())
-  -- Everlook's flight map without it: the ones you have are back, Talonbranch Glade isn't yours
+  check(Q.knownFlight(talonbranch) and Q.knownFlight(auberdine), "a v0.38.23+ save keeps its flight paths")
+  check(caption():find("Fly to Talonbranch Glade", 1, true), "the arrow offers the flight: " .. caption())
+  check(not Q.flightsUnread(1452), "nothing to confirm")
+  check(LevelingCodexCharDB.questFlightsTrusted == 2, "marked as trusted")
+  -- Everlook's flight map says it isn't yours: gone
   taxiMap({ { everlook, "CURRENT" }, { auberdine, "REACHABLE" }, { talonbranch, "DISTANT" } })
   TaxiFrame:Hide()
-  check(Q.knownFlight(auberdine) and Q.knownFlight(everlook), "one flight map gives back the flight paths you have")
-  check(not Q.knownFlight(talonbranch) and not Q.oldFlight(talonbranch), "and says Talonbranch Glade isn't one")
-  check(not caption():find("Fly to Talonbranch", 1, true), "the arrow leads another way: " .. caption())
-  check(LevelingCodexCharDB.questFlightsTrusted == 2, "moved once")
-  -- learned at its hippogryph master, the flight from Everlook is offered
+  check(not Q.knownFlight(talonbranch) and not caption():find("Fly to Talonbranch", 1, true), "a flight map beside it takes a wrong one away: " .. caption())
   walkTo(1448, 62.5, 24.2)
   MOCK.event("NEW_TAXI_PATH")
   check(Q.knownFlight(talonbranch) and Q.flightProof(talonbranch) == "learned there", "learned at Mishellena")
   walkTo(1452, 62.3, 36.6)
-  check(caption():find("Fly to Talonbranch Glade", 1, true), "now the arrow offers it: " .. caption())
+  check(caption():find("Fly to Talonbranch Glade", 1, true), "now the arrow offers it again: " .. caption())
 end
 
 -- Michael at Everlook again, 2026-12-24: the arrow and THE WAY THERE went on foot through Timbermaw
@@ -5003,7 +5003,7 @@ end
 function S.questFlyWords()
   local talonbranch, everlook, auberdine = "Talonbranch Glade, Felwood", "Everlook, Winterspring", "Auberdine, Darkshore"
   MOCK.race, MOCK.faction, MOCK.level = "Human", "Alliance", 53
-  LevelingCodexCharDB = { questFlightsTrusted = 1, questFlights = { [talonbranch] = true, [everlook] = true } }
+  LevelingCodexCharDB = { questFlights = { [talonbranch] = true, [everlook] = true } }
   MOCK.questMap, MOCK.questX, MOCK.questY = 1452, 62.3, 36.6
   S.login()
   local ns = MOCK.ns
@@ -5403,6 +5403,12 @@ function S.navTripPlan()
   MOCK.advance(3)
   if select(2, Q.destination(Q.waypoint(Q.current().step), 1453)) then
     check(questText(frame, "THE WAY THERE"), "the step window lists the way")
+    check(not questText(frame, "Open the flight map"), "no flight map note without saved flight paths to confirm")
+    local unread = Q.flightsUnread
+    Q.flightsUnread = function() return true end
+    MOCK.ns.questRefresh()
+    check(questText(frame, "Open the flight map at any flight master"), "it says how to get your flights back")
+    Q.flightsUnread = unread
   end
   LevelingCodexDB.noTripPlan = true
   MOCK.ns.questRefresh()

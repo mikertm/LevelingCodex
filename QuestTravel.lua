@@ -309,6 +309,18 @@ local function complete(continent)
   return false
 end
 
+-- True while flight paths an older Codex saved on this map's continent wait for a flight map to
+-- confirm them: trips there are planned without them, so the step window says how to get them back.
+function Q.flightsUnread(map)
+  load()
+  local w = ns.questWorld and ns.questWorld[map]
+  if not (nodes and w) or complete(w[1]) then return false end
+  for _, n in pairs(nodes) do
+    if n.continent == w[1] and Q.oldFlight(n.name) then return true end
+  end
+  return false
+end
+
 -- The last choice for a spot ("walk" or "origin>to"): a new reading only changes it by a clear
 -- margin (STICK), so walking along a threshold doesn't flip the arrow between walking and a flight
 -- master, or between two flight masters, every few steps.

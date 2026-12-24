@@ -2346,14 +2346,17 @@ local probed, probeCount
 -- list named, so a character kept flight paths it never learned (Aerie Peak to a player who rode in
 -- from Refuge Pointe: "Fly to Aerie Peak" until a flight map was opened right beside it). They only
 -- finish a "learn this flight path" step now; flights are planned with what a flight map showed
--- or you learned since. From v0.38.23 to v0.38.25 a flight map's DISTANT still counted (Forever
--- marks flight paths you never learned so), and those saves were trusted (1): "Fly to Talonbranch
--- Glade" at Everlook to a player who never learned it (2026-12-24). They move too, with the list of
--- continents a flight map was opened on: the next flight map there gives back every one you have.
+-- or you learned since. Saves from v0.38.23 on (1, 2) are trusted: v0.38.23 to v0.38.25 also counted
+-- a flight map's DISTANT, so one may be wrong, but the first flight map beside it takes that away,
+-- while dropping the whole list hid real flight paths (Talonbranch Glade, which Michael does have,
+-- 2026-12-24). A list still kept apart is said under THE WAY THERE (Q.flightsUnread).
 local FLIGHT_TRUST = 2
 local function moveOldFlights()
   local db = ns.charDB()
-  if db.questFlightsTrusted == FLIGHT_TRUST then return end
+  if db.questFlightsTrusted == FLIGHT_TRUST or db.questFlightsTrusted == 1 then
+    db.questFlightsTrusted = FLIGHT_TRUST
+    return
+  end
   db.questFlightsOld = type(db.questFlightsOld) == "table" and db.questFlightsOld or {}
   for name, known in pairs(flightStore()) do
     if known == true then db.questFlightsOld[name] = true end

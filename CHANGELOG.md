@@ -50,9 +50,9 @@
 
 ### Fixes
 
-- **The arrow no longer offers flights you haven't learned.** At Everlook it could say "Fly to Talonbranch Glade" to a character who never learned that flight path.
+- **Flight paths:** when the guide isn't sure which flight paths you have on a continent, The way there now says so: open a flight map there once and it uses all of them.
 - **Fly steps say Fly only when you fly.** The step could say "Fly" while the arrow and The way there led you on foot. The label, the title and the text now always match the arrow, in every guide.
-- **Felwood and Winterspring** no longer send you round by the Talonbranch Glade flight master. After Everlook the arrow leads straight to the Emerald Sanctuary, and flies only with flight paths you have.
+- **Felwood and Winterspring** no longer send you round by the Talonbranch Glade flight master when you ride. After Everlook the arrow flies you there if you have that flight path and it is quicker, else it leads straight to the Emerald Sanctuary.
 
 ## v0.38.32
 

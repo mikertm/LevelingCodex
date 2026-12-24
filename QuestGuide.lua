@@ -2056,6 +2056,10 @@ function ns.questTripBlocks(out, row)
   for i, r in ipairs(rows) do
     out[#out + 1] = { kind = "upnext", trip = i, step = TRIP_ICON[r.kind], text = r.text, time = Q.tripTime(r.seconds) }
   end
+  if Q.flightsUnread((Q.position())) then
+    out[#out + 1] = { kind = "note", tone = "dim",
+      text = "Open the flight map at any flight master here once: the guide then uses the flight paths you have." }
+  end
 end
 
 local tripLooked = 0
