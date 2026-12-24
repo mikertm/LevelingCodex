@@ -16,7 +16,7 @@ A book that writes itself as you play. Every level is a chapter and every moment
 - **Pages:** Overview (today's entry, your journey in numbers, the road to 60), Story, Quest Log, Map, Trophies, Bestiary, Companions and Fellowships.
 - **Story:** one chapter per spread, with page turns, a table of contents and HIGHLIGHTS. Each chapter opens with its own prose: where you were, what you did and who with, the foes that killed you or nearly did, whether quests or fighting earned the level, and how it compares with the chapter before. Some open with their mood (hard, busy, wandering, quiet, swift), and busy days fold into one line you can open.
 - **Illustrated throughout:** every chapter has its own woodcut, a short tale about the biggest thing that happened and what people were overheard saying about you. A prologue opens the book, and each ten levels is a part with its own name and emblem.
-- **Bestiary:** a page for every kind of creature you beat, drawn with its lore, your count and the strongest one you met.
+- **Bestiary:** a page for every kind of creature you beat, drawn with its lore, your count and the strongest one you met. Beat more of them to earn field notes and ranks; the ones you haven't met have a hint about where to look.
 - **Wonders of the world:** great sights such as the Dark Portal are written down and drawn the first time you stand before them.
 - **Your narrator:** Chronicler, Fireside or Bard, each with its own voice and many ways of telling every kind of moment, with special lines at many levels and four lines of lore for every land. The journal works out who you are from what you do (the Wanderer, the Unbroken, the Delver, the Merchant, the Angler...) and chapters build on each other: back to a land you left, a clean chapter after a bad one, a grudge against the foe that killed you twice.
 - **Map:** your trail as a line in your level's colour, with stars where you levelled up, skulls where you fell and round pins for quests, battles, travels, fortunes and fellowship. Layer switches, *What happened here*, a large two-page map, and your trail on the world map. Miles walked and miles flown are counted apart.
@@ -68,7 +68,7 @@ Gear scores are advisory estimates. Unknown stats, requirements, effects and loc
 clearly labeled. A percentage is an estimated gear-score change, not a promised damage gain.
 
 ### Step-by-step quest guide, levels 1-60
-A small step window tells you exactly what to do next — accept, kill, loot, turn in, fly, hearth, train — with an arrow that points the way. It reads your quest log, so it always picks up where you are.
+A small step window tells you exactly what to do next — accept, kill, loot, turn in, fly, hearth, train — with an arrow that points the way. It reads your quest log, so it always picks up where you are. A quick trip to another zone doesn't lose your place, and a step you skipped can be done later.
 
 - **Every race starts at home.** Alliance: Northshire, Coldridge Valley, Shadowglen, or Zephras Isle (High Order Skyborne). Horde: the Valley of Trials, Camp Narache, Deathknell, or Zephras Isle (Windshaper Skyborne).
 - **Then one main route per faction, all the way to 60.**
@@ -81,6 +81,7 @@ A small step window tells you exactly what to do next — accept, kill, loot, tu
   - 30-60: Forever's **Riverglades** (Alliance from Farholde Keep, Horde from Rog'mar and Powderfuse Port), **Shen'dralas**, early Stranglethorn, the Searing Gorge, the Blasted Lands, Un'Goro and other orders through the 50s.
 
   The Quests tab opens a journey board with connected area map previews, progress and one selected quest panel. Map previews use the client's own artwork and explored terrain; route cards show their zone, and dungeon cards label their entrance area. Open an area to browse six quest cards at a time. The side rail opens two-column route and dungeon boards, quest-log categories and party panels. Preview another route before starting it; each guide suggests where to go next. Dungeon pages separate pickup plans from entering a run, with preparation, inside and turn-in stages.
+- **Every step says where to go.** Pickups, hand-ins and trainers name the person and where they stand, such as "beside the Goldshire road, south-west of the inn".
 - **Buy it before you go.** Steps that need a bought item say where to get it before the trip (Southshore Stout, Silk Cloth, the Mithril Casing and more). Auction House items are optional steps.
 - **Catch-up built in.**
   - Missed pickups move to Missed quests.
@@ -103,6 +104,8 @@ A small step window tells you exactly what to do next — accept, kill, loot, tu
 - **The arrow** shows the distance and about how long until you get there. It turns green when you're on course, gold when the step is off to your side, and red when it's behind you. Drag it, resize it or lock it.
 - **It knows where you are.** The arrow goes by where you stand in the world, not by the map the game names, so subzones, cities and zone borders don't throw it off. It turns smoothly as you move.
 - **It knows the way:** across zones by flight path, boat, zeppelin, tram and road (each leg moves on as you reach it, with its distance), and through tunnels and caves such as the Deadmines and Wailing Caverns. In the air it shows a flight timer. As a ghost it leads back to your corpse.
+- **The roads between zones.** On foot, the arrow leads you through each pass, tunnel, bridge and gate in turn, and keeps low-level characters away from zones far above their level when there's another road.
+- **The way there:** for a step far away, the step window lists the whole trip, each pass, flight and boat, with about how long it takes.
 - **Flight master trips, only when they're quicker.** For a long trip the arrow leads to a flight master when flying beats walking ("Fly to Lakeshire from Sentinel Hill"), and the flight map lights up the flight to take. A plan doesn't flip back and forth, a flight path near the way is picked up on the way, and Quests > **Nearest flight master** points at the closest one.
 - **The route on your minimap and world map.** Pins for the current and next steps, a dotted line from you to the step, and the game's own map waypoint on the current step. A waypoint you place yourself is never replaced.
 - **Works with quest tracker.** quest tracker's auto-accept and hold-back key take precedence, and the step window sits beside external quest tracker. With quest database installed, the arrow leads to the nearest mob or object you still need once you reach a camp.
@@ -118,6 +121,7 @@ A small step window tells you exactly what to do next — accept, kill, loot, tu
 
 ### Class quests and special chains
 - **Class quests** for every class from 1 to 60: stances, forms, totems, pets, Voidwalkers, Succubi and the Felsteed, Redemption, poisons, Whirlwind weapons, Celestial Power, Forever's shaman weapon chain, every class's Sunken Temple chain, and class gear. Short ones sit on your route. Longer chains are class guides in the Quests tab, and you return to leveling when you're done. Where the route already passes a class objective, your class gets a step for it while the quest is in your log.
+- **Your First Mount:** a short guide for every race's level 40 riding quests, which end with a free mount.
 - **Special chains** are offered when you pass their start: the Cozy Sleeping Bag (both factions, up to 3% bonus XP), and for the Alliance The Legend of Stalvan, The Missing Diplomat and Seeking Caitlin. Each guide says what it gives you.
 
 ### Helpers

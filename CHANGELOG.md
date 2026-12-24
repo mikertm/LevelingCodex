@@ -2,7 +2,8 @@
 
 ## v0.38.33
 
-- **Restart the game after this update.** A new file only loads when the game starts, not with /reload.
+- **Restart the game after this update.** New files only load when the game starts, not with /reload.
+- **Then open a flight map once on each continent.** Flight paths saved by older versions are checked again, and one look brings back every one you have.
 
 ### Finding your way
 
@@ -12,12 +13,14 @@
 - **Caves in another zone** get directions to the zone first. The arrow used to point straight at the cave from anywhere on the continent.
 - **Flight masters and docks in another zone** are reached through the right pass, and Darnassus leads you to the portal down to Rut'theran Village.
 - **The road from the Eastern to the Western Plaguelands** now goes over the bridge, not to Tirion's hut.
+- **The mountain path from Mulgore to Desolace.** The Horde's Desolace chapters and the arrow now use it.
 
 ### Clearer step guides
 
 - **Every step now says where to go.** More than 5,000 pickup, hand-in and training steps only named the person. They now say where that person stands, for example "Turn in to Remy Two Times, beside the Goldshire road, south-west of the inn." This covers both factions from 1 to 60, plus the dungeon, class and special guides.
 - **Long rides start with a direction.** Steps that send you across a zone say which way to go and what to look for.
 - **Wrong directions fixed.** Dozens of steps named the wrong side of a camp, the wrong landmark or the wrong place.
+- **Spots corrected:** the way into the Deeprun Tram in Stormwind, Karana in the Swamp of Sorrows and several objectives, plus the last two missing spots in the Blackmaw Hold guide.
 - **Hunting spots moved onto their targets.** Several hunts pointed beside the camp instead of at it. They now lead you around the places where the targets stand.
 - **Shorter loops.** Every chapter from 1 to 60 was checked for back-and-forth riding, and about 45 stretches are in a better order for both factions. Among the biggest: Ashenvale, Arathi, the Badlands, Stranglethorn, Tanaris, Searing Gorge and Un'Goro.
 - **Steps that finish by themselves.** Some steps cover only part of a quest, such as the first of three kinds of enemy. They used to wait until the whole quest was done, so you had to press Next. They now move on when their own part is done.
@@ -38,8 +41,6 @@
 - **More Forever quests on the leveling routes.** Around 20 side quests the guides rode past are now included, such as the goblins' dragonkin jobs in Dustwallow Marsh, Hate the Hatefury in Desolace, Witch Doctor Ti'ik in the Hinterlands, the Dawnbright family in the Riverglades, Thinning Their Forces in Azshara and The Old Key in Feralas.
 - **New short guides for the Horde:** Highway Robbery, Ruzzgot's Shipment, Mirrorscale and Armory of Sunnyglade.
 - **Alliance shamans** can follow The Tempest's Weapons, the class chain that ends with a weapon at 40.
-- **The mountain path from Mulgore to Desolace.** The Horde's Desolace chapters and the arrow now use it.
-- **Spots corrected:** the way into the Deeprun Tram in Stormwind, Karana in the Swamp of Sorrows and several objectives, plus the last two missing spots in the Blackmaw Hold guide.
 
 ### Your Journey
 
@@ -49,7 +50,7 @@
 
 ### Fixes
 
-- **The arrow no longer offers flights you haven't learned.** At Everlook it could say "Fly to Talonbranch Glade" to a character who never learned that flight path. Flight paths saved by older versions are checked again: open a flight map once on each continent and every flight path you have is back.
+- **The arrow no longer offers flights you haven't learned.** At Everlook it could say "Fly to Talonbranch Glade" to a character who never learned that flight path.
 
 ## v0.38.32
 
