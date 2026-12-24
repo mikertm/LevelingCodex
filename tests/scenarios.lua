@@ -643,7 +643,8 @@ function S.questTravelFlight()
     { gossipOptionID = 8, name = "Show me where I can fly." } }
   S.login()
   local frame = questViewer()
-  check(questText(frame, "Fly - Stormwind, Elwynn"), "the Wetlands section starts with the flight to Stormwind")
+  -- no flight map seen yet: the step travels until the first one shows the flight path is yours
+  check(questText(frame, "Travel - Stormwind, Elwynn"), "the Wetlands section starts with the way to Stormwind")
   MOCK.event("GOSSIP_SHOW")
   MOCK.event("TAXIMAP_OPENED")
   check(MOCK.gossipOption == nil and MOCK.tookTaxi == nil, "travel automation is off by default")
@@ -4996,6 +4997,46 @@ function S.questFlightTalonbranch()
   check(caption():find("Fly to Talonbranch Glade", 1, true), "now the arrow offers it: " .. caption())
 end
 
+-- Michael at Everlook again, 2026-12-24: the arrow and THE WAY THERE went on foot through Timbermaw
+-- Hold, but the step said "Fly", "Fly back to Talonbranch Glade ... Talk to the flight master": no
+-- flight map had been opened since his saved flight paths were moved. A Fly step's words follow the arrow.
+function S.questFlyWords()
+  local talonbranch, everlook, auberdine = "Talonbranch Glade, Felwood", "Everlook, Winterspring", "Auberdine, Darkshore"
+  MOCK.race, MOCK.faction, MOCK.level = "Human", "Alliance", 53
+  LevelingCodexCharDB = { questFlightsTrusted = 1, questFlights = { [talonbranch] = true, [everlook] = true } }
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1452, 62.3, 36.6
+  S.login()
+  local ns = MOCK.ns
+  local Q = ns.quests
+  local step = { type = "fly", flight = talonbranch, map = 1448, x = 62.5, y = 24.2, npc = "Mishellena",
+    text = "Fly back to Talonbranch Glade, then ride south to the sanctuary. Mind the furbolgs." }
+  local function chip() return ns.questKindStyle("travel", step).label end
+  local function silent(when)
+    local words = Q.label(step) .. " / " .. chip() .. " / " .. Q.text(step)
+    check(not words:find("Fly", 1, true) and not words:find("Talk to the flight master", 1, true), when .. ": no flight in its words: " .. words)
+    return words
+  end
+  local words = silent("nothing learned yet")
+  check(chip() == "Travel" and words:find("Mind the furbolgs.", 1, true) and words:find("open the flight map", 1, true),
+    "it travels, keeps the other advice and says how to use a flight path you have: " .. words)
+  taxiMap({ { everlook, "CURRENT" }, { auberdine, "REACHABLE" }, { talonbranch, "DISTANT" } })
+  TaxiFrame:Hide()
+  check(chip() == "Ride" and Q.text(step):find("You don't have the Talonbranch Glade flight path yet", 1, true),
+    "the flight map says it isn't yours: " .. silent("not on the flight map") )
+  walkTo(1448, 62.5, 24.2)
+  MOCK.event("NEW_TAXI_PATH")
+  walkTo(1452, 62.3, 36.6)
+  check(chip() == "Fly" and Q.label(step) == "Fly - " .. talonbranch and Q.text(step):find("^Fly back to Talonbranch Glade"),
+    "learned: fly there: " .. Q.label(step) .. " / " .. Q.text(step))
+  for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
+    if section.id == "felwood-52" or section.id == "winterspring-55" then
+      for _, s in ipairs(section.steps) do
+        check(s.type == "getfp" or s.type == "turnin" or s.npc ~= "Mishellena", section.id .. " never sends you round by Mishellena")
+      end
+    end
+  end
+end
+
 function S.questFlightDistant()
   LevelingCodexCharDB = { questFlightsTrusted = 2 }
   redridgeBrutes()
@@ -5049,8 +5090,10 @@ function S.questFlightAcross()
   check(mark and mark:IsShown() and questText(mark, "is in Kalimdor") and not questText(mark, "ride there"),
     "the flight map agrees: the flight point is across the sea")
   TaxiFrame:Hide()
-  -- in Kalimdor it's a Fly step again
+  -- in Kalimdor with its flight path it's a Fly step again
   walkTo(1439, 37.3, 43.6) -- Auberdine
+  taxiMap({ { "Auberdine, Darkshore", "CURRENT" }, { "Talrendis Point, Azshara", "REACHABLE" } })
+  TaxiFrame:Hide()
   check(not Q.flightAcross(fly) and not Q.label(fly):find("^Travel"), "on its continent it's a flight again: " .. Q.label(fly))
 end
 
@@ -5668,7 +5711,7 @@ function S.questDarkshireSouthshorePreview()
     MOCK.questDone[id] = true
     MOCK.event("QUEST_TURNED_IN", id)
   end
-  check(questText(frame, "Fly to Stormwind") and questText(frame, "Next section: Southshore, Alterac and Refuge Pointe"),
+  check(questText(frame, "Follow the arrow to Stormwind") and questText(frame, "Next section: Southshore, Alterac and Refuge Pointe"),
     "Stormwind is current and Southshore is a preview after the hunts: " .. allText(frame))
   check(questText(frame, "Dungeon quests ready"), "a dungeon is ready alongside the outdoor route")
   click(frame, "Try Stranglethorn Early: Rebel Camp and Nesingwary")
@@ -7588,7 +7631,7 @@ function S.questWetlandsTravel()
   MOCK.race, MOCK.level, MOCK.questMap = "Skyborne", 28, 1433
   S.login()
   local frame = questViewer()
-  check(questText(frame, "Fly - Stormwind, Elwynn"), "from Redridge the Wetlands section starts with the way there")
+  check(questText(frame, "Travel - Stormwind, Elwynn"), "from Redridge the Wetlands section starts with the way there")
   click(frame, "Next")
   check(questText(frame, "The Doomed Fleet"), "Bishop Farthing's pickup in Stormwind follows the flight")
   click(frame, "Next")
@@ -9989,14 +10032,14 @@ function S.questFlyAlreadyThere()
   local row = MOCK.ns.quests.current()
   check(row and row.section.id == "riverglades-shroud", "the Riverglades guide is current: " .. tostring(row and row.section.id))
   check(row and row.step.type ~= "fly", "standing in Farholde Keep passes its Fly step: " .. tostring(row and row.key))
-  check(not questText(questViewer(), "Fly to Farholde Keep"), "the window no longer says Fly to Farholde Keep")
+  check(not questText(questViewer(), "to Farholde Keep"), "the window no longer says Fly to Farholde Keep")
   local frame = questViewer()
   for _ = 1, 8 do
-    if questText(frame, "Fly to Farholde Keep") then break end
+    if questText(frame, "Follow the arrow to Farholde Keep") then break end
     click(frame, "Back")
     MOCK.advance(0.3)
   end
-  check(questText(questViewer(), "Fly to Farholde Keep"), "looking back at the Fly step")
+  check(questText(questViewer(), "Follow the arrow to Farholde Keep"), "looking back at the Fly step (no flight map seen yet)")
   check(not questText(questViewer(), "Gretchen Mayberry"), "the keep's own flight master isn't an elite to watch out for")
 end
 

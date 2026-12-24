@@ -449,6 +449,30 @@ function Q.flightUnlearned(step)
   if dest and not Q.knownFlight(dest.name) and complete(dest.continent) then return dest end
 end
 
+-- How a Fly step's way really goes, so its chip, title and text say what the arrow does:
+-- "fly"; "ride" = you don't have that flight path, none of yours reaches it, or riding is about as
+-- quick from here; "travel" = nothing has shown yet that you have it (no flight map opened on that
+-- continent since the Codex started keeping count: the arrow plans no flight there either), or it is
+-- on another continent. The second value says why: "unlearned", "link", "quicker", "unseen", "across".
+function Q.flyWay(step)
+  load()
+  local dest = nodes and step and step.type == "fly" and step.flight and byName[step.flight]
+  if not dest then return "fly" end
+  if Q.flightAcross(step) then return "travel", "across" end
+  if not Q.knownFlight(dest.name) then
+    if complete(dest.continent) then return "ride", "unlearned" end
+    return "travel", "unseen"
+  end
+  local gap = Q.flightGap(step)
+  if gap and gap.kind == "link" then return "ride", "link" end
+  -- the step the arrow leads to: riding it is when the planner found no flight worth taking
+  local row = Q.current()
+  if not (row and row.step == step and step.x) or Q.inFlight() or ns.db().noFlightPlans then return "fly" end
+  local map = Q.position()
+  if not map or Q.travelLeg(step, map) or Q.hubFlight(step, map) then return "fly" end
+  return "ride", "quicker"
+end
+
 -- A Fly step whose flight point is on another continent than you: no flight map here can take you
 -- there, so the step reads as a Travel step (Q.label, Q.text) and the flight map points at the boat
 -- (Q.flightTarget). Returns the flight point and its continent's name.

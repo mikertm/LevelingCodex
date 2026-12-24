@@ -999,10 +999,11 @@ local ACTION = { accept = "Accept", complete = "Complete", turnin = "Turn in", [
 function Q.label(step)
   if step.type == "hearth" and step.bind then return "Return to " .. step.bind end
   local verb = ACTION[step.type]
-  -- a Fly step to a flight path you haven't learned is a ride there (Quests.lua's Q.text says how)
-  -- on another continent no flight map reaches it: you travel there first (Q.text says how)
-  if step.type == "fly" and Q.flightAcross and Q.flightAcross(step) then verb = "Travel"
-  elseif step.type == "fly" and Q.flightUnlearned and Q.flightUnlearned(step) then verb = "Ride" end
+  -- a Fly step says Fly only when the arrow's way is a flight (Q.flyWay; Quests.lua's Q.text says how)
+  if step.type == "fly" and Q.flyWay then
+    local way = Q.flyWay(step)
+    verb = way == "ride" and "Ride" or way == "travel" and "Travel" or verb
+  end
   local name = step.name or step.flight
   -- a trainer visit names its level ("Train - Level 4 spells"), not a half sentence
   if not name and step.type == "train" then name = Q.trainTitle(step) end

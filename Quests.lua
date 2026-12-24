@@ -4265,8 +4265,20 @@ function Q.text(step)
   local instructions = step.text
   if step.type == "fly" and step.flight then
     local gap = Q.flightGap and Q.flightGap(step)
-    -- not learned yet: the guide's "Fly to X." would contradict it, so only its riding advice stays
-    if gap and gap.kind == "unknown" then instructions = instructions:gsub("^Fly to [^.]*%.%s*", "") end
+    local way, why = "fly", nil
+    if Q.flyWay then way, why = Q.flyWay(step) end
+    -- no flight on the way: the guide's "Fly back to X." would contradict the arrow, so only the
+    -- sentences without a flight stay (its riding advice)
+    if way ~= "fly" and why ~= "across" then
+      local kept = {}
+      for sentence in (instructions .. " "):gmatch("(.-[.!?])%s+") do
+        local low = sentence:lower()
+        if not (low:find("%f[%a]fly%f[%A]") or low:find("%f[%a]flight%f[%A]") or low:find("gryphon", 1, true) or low:find("hippogryph", 1, true)) then
+          kept[#kept + 1] = sentence
+        end
+      end
+      instructions = table.concat(kept, " ")
+    end
     -- on another continent: cross first (the arrow takes the boat), then the step as written
     local land
     if Q.flightAcross then land = select(2, Q.flightAcross(step)) end
@@ -4278,7 +4290,15 @@ function Q.text(step)
       end
       return first .. "Then: " .. instructions
     end
-    if gap then return (instructions ~= "" and (instructions .. " ") or "") .. gap.text end
+    local lead = instructions ~= "" and (instructions .. " ") or ""
+    if gap then return lead .. gap.text end
+    if why == "unseen" then
+      return lead .. "Follow the arrow to " .. step.flight:match("^[^,]+")
+        .. ". If you already have its flight path, open the flight map at any flight master once and the guide will use it."
+    end
+    if why == "quicker" then
+      return lead .. "Follow the arrow to " .. step.flight:match("^[^,]+") .. ": from here riding is about as quick as flying."
+    end
     return instructions .. " Talk to the flight master and choose " .. step.flight .. "."
   end
   if step.type == "hearth" then
@@ -4288,6 +4308,8 @@ function Q.text(step)
         if nextRow and nextRow.step.type == "fly" and Q.flightUnlearned and Q.flightUnlearned(nextRow.step) then
           instructions = instructions .. " You don't have the " .. nextRow.step.flight:match("^[^,]+")
             .. " flight path yet: the next step shows the way there."
+        elseif nextRow and nextRow.step.type == "fly" and nextRow.step.flight and not Q.knownFlight(nextRow.step.flight) then
+          instructions = instructions .. " Then on to " .. nextRow.step.flight:match("^[^,]+") .. ": the next step shows the way."
         elseif nextRow and nextRow.step.type == "fly" then
           instructions = instructions .. " Next, talk to the flight master and fly to " .. nextRow.step.flight .. "."
         end

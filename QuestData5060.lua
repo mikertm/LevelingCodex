@@ -629,7 +629,8 @@ do
         "10 Moontouched Feather")),
     taxi("getfp", on.winterspring("Maethrya", 62.3, 36.6), EVERLOOK, "Ride on the road to Everlook and learn its flight path."),
     accept(6603, on.winterspring("Meggi Peppinrocker", 60.66, 38.17), "Meggi Peppinrocker in Everlook sends you to Donova. You will see Donova on your next Winterspring visit."),
-    taxi("fly", B.at("Mishellena", 62.5, 24.2, 1448), TALONBRANCH, "Fly back to Talonbranch Glade, then ride south to the sanctuary."),
+    -- No Fly step to Talonbranch Glade: the arrow plans the way to the sanctuary itself (a flight when
+    -- you have one that helps, else Timbermaw Hold and straight south, not round by the flight master).
     finish(4101, arathandris), finish(5157, greta), accept(5158, greta, "Greta wants the water taken to Islen Waterseer in the Barrens."),
     finish(4906, eridan), finish(939, eridan), accept(4441, eridan, "Take Eridan's vial to the Temple of the Moon on a later Darnassus visit."),
     finish(5156, taronn),
@@ -1123,8 +1124,7 @@ do
     finish(4864, jaron, "Take Jaron his supplies and amulet at Starfall Village."),
     objective(5087, ws(nil, 40.0, 41.0), "Follow the road west to Donova. If you haven't met the three Winterfall Runners yet, look for them along it, up to the Timbermaw exit.", "Winterfall Crate"),
     finish(4842, donova), finish(5087, donova),
-    action("goto", on.felwood("Mishellena", 62.5, 24.2), "Walk back through Timbermaw Hold and ride south to the Talonbranch Glade flight master.",
-      { skipOn = { M.darkshore, M.wetlands, M.ironforge } }),
+    -- (the arrow picks the flight master: Talonbranch Glade if you learned it, else Everlook)
     action("fly", on.darkshore("Caylais Moonfeather", 36.34, 45.58), "Fly to Auberdine.",
       { flight = AUBERDINE, skipOn = { M.darkshore, M.wetlands, M.ironforge } }),
     action("boat", at(nil, 32.4, 43.8, M.darkshore), "Take the Menethil ship from Auberdine's west pier. Check the guide when it docks.",
