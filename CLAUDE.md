@@ -214,6 +214,7 @@ Quest modules in .toc order:
 - Keep both .toc files identical (the harness checks).
 - Quest facts for the route come from the Forever client reference, published free guides and in-game observations. Compare sources, write original step instructions, and record decisions in `tools/audits/`. Keep routes unverified until tested in game.
 - Small, clear commits. Add a `CHANGELOG.md` section before a release.
+- Patch notes never tell players to restart the game or /reload after an update: they update with the game closed.
 - **Never push a tag** (that publishes to CurseForge) without the owner's explicit go-ahead.
 - Keep the guide's look: parchment cards, double borders, Morpheus headings, Forever teal theme as default.
 - The owner tests in game and sends screenshots: end each task with a summary, test results and a list of things to check in game.

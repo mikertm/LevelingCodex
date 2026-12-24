@@ -2,8 +2,7 @@
 
 ## v0.38.33
 
-- **Restart the game after this update.** New files only load when the game starts, not with /reload.
-- **Then open a flight map once on each continent.** Flight paths saved by older versions are checked again, and one look brings back every one you have.
+- **Open a flight map once on each continent.** Flight paths saved by older versions are checked again, and one look brings back every one you have.
 
 ### Finding your way
 
