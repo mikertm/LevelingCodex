@@ -348,12 +348,12 @@ if Vo and Vo.M and Vo.noticers then
         "Not all of the learning was done with a blade: \"%title%\" was read here." },
       fireside = { "And you stopped to read \"%title%\". Yes, I noticed. No, I won't tell anyone.", "You read \"%title%\" in this one. All of it, or so you claim.",
         "There was a book, too: \"%title%\". You kept quoting it for days." },
-      bard = { "A page lay open by the road, \"%title%\", and the hero bent to read.", "And in a quiet bar of the song, \"%title%\" was read by lamplight.",
-        "Words from another hand came in: \"%title%\"." } },
+      bard = { "A page lay open by the road, and the hero stopped to read it: \"%title%\".", "And in a quiet bar of the song, \"%title%\" was read by lamplight.",
+        "There was a thing to read along the way, called \"%title%\", and the hero read it to the end." } },
     trBooks = {
       chronicle = { "%N% books and papers were read in the course of it.", "The library of %name% grew by %n% titles." },
       fireside = { "%N% books in one level. You're turning into a scholar.", "You read %n% different things along the way. Showing off, I think." },
-      bard = { "%N% books gave up their voices to the hero.", "Page upon page, %n% tales went into this one." } },
+      bard = { "%N% books were read along the way, and the hero remembers most of them.", "The hero read %n% books and papers in this verse, by any light there was." } },
     trCrossing = {
       chronicle = { "In this chapter %name% crossed the water for the first time, and the maps had to be redrawn.", "The sea was crossed. Few pages in this book are more important than the one on which that is written.",
         "Here the other half of the world enters the record." },
@@ -365,35 +365,84 @@ if Vo and Vo.M and Vo.noticers then
         "An old land returns to the record in this chapter: %land%." },
       fireside = { "You went back to %land%. It looked smaller, didn't it? It always does.", "And there you were in %land% again, pointing at things and saying \"I nearly died there\".",
         "Back to %land%, for old times' sake or for something you'd left behind." },
-      bard = { "Round came the road to %land% again, and the hills said: is that you?", "Old %land% heard a heavier step, and knew it all the same.", "To %land% returned the hero, and met a younger shadow there." } },
+      bard = { "Round came the road to %land% again, and the hills were glad of the company.", "Old %land% heard a heavier step, and knew it all the same.", "To %land% the hero returned, and remembered being smaller there." } },
     trStand = {
       chronicle = { "On one occasion %name% faced %n% foes together, and was afterwards the only one present.", "It is recorded, with some astonishment, that %n% were fought at once and all %n% lost.",
         "One fight of this chapter was %n% against one. The one prevailed." },
       fireside = { "You took on %n% at once. On purpose? You say on purpose.", "%N% of them! At the same time! I'd have been up a tree.",
         "And there was that fight with %n% of them. You've told it better every time." },
-      bard = { "%N% came in a ring, and the ring was broken.", "Round the hero stood %n%, and then stood none.", "%N% blades to one, and the one still singing." } },
+      bard = { "%N% foes made a ring around the hero, and the ring was broken.", "Round the hero stood %n%, and then stood none.", "%N% foes stood against one hero, and only the hero was left to sing about it." } },
     trGiant = {
       chronicle = { "%Who%, by any measure too strong for %name%, was beaten regardless.", "Against advice, and against %who%, %name% won." },
       fireside = { "You beat %who%. You had no business beating %who%.", "%Who% was miles out of your league, and you went and did it anyway." },
-      bard = { "Greater by far was %who%, and lower by far %who% lies.", "Small was the hero, and tall %who%, until the last note." } },
+      bard = { "%Who% was stronger by far than the hero, and it was %who% who fell.", "Small was the hero, and tall %who%, until the last note." } },
     trUnbroken = {
       chronicle = { "By now %n% foes had been met since the last fall, and none had made an end of %name%.", "The count of foes beaten without a fall reached %n% in this chapter." },
       fireside = { "%N% in a row without dying. I'm not saying anything. I don't want to jinx it.", "You'd gone %n% fights without a trip to the graveyard. Unheard of." },
-      bard = { "%N% tried the wall, and the wall is standing.", "Unbroken through %n%, and still the drum goes on." } },
+      bard = { "%N% foes in a row have tried the hero, and the hero is still standing.", "The hero has beaten %n% foes without a fall, and still the drum goes on." } },
     trWalk = {
       chronicle = { "One return from the graveyard was so long that the record gives it a line of its own.", "%name% spent a good while of this chapter as a ghost, looking for the way back." },
       fireside = { "And that walk back to your body! I thought we'd lost you for good.", "You spent ages as a ghost. You said it was peaceful. You were lying." },
-      bard = { "Long was the grey road, and thin the hero on it, and dear the first breath after.", "A shade went looking for its shadow, and was a long time finding it." } },
+      bard = { "Long was the grey road, and thin the hero on it, and dear the first breath after.", "The hero's ghost went looking for its body, and was a long time finding it." } },
     trVigil = {
       chronicle = { "Much of this was done at a single sitting, and the hand that wrote it was tired.", "%name% kept the road for hours together here, and rested only when the chapter did." },
       fireside = { "You did most of this in one go. Your tea went cold. Twice.", "One long sitting, this one. I kept telling you to go to bed." },
-      bard = { "Hour upon hour the string was not let fall.", "Without a rest the verse went on, and would not hear of one." } },
+      bard = { "Hour upon hour the hero stayed at it, and the song had to keep up.", "The hero went on for hours without a rest, and would not hear of one." } },
     trStride = {
       chronicle = { "It was one of %n% levels gained in a single day.", "The day had already seen %n% levels by the time this one was written." },
       fireside = { "That was your %n%-level day. You were unbearable about it.", "%N% levels in one day. Leave some for the rest of us." },
-      bard = { "%N% steps up the stair in the turning of one day.", "The day was one, and the rises were %n%." } },
+      bard = { "%N% levels in the turning of a single day, and this was one of them.", "In one day the hero climbed %n% levels, this one among them." } },
   }
   for slot, voices in pairs(NEW) do Vo.M[slot] = voices end
+  -- a third and fourth line for the thinnest of them
+  for slot, voices in pairs({
+    trBooks = {
+      chronicle = { "%name% read %n% texts in this chapter, and forgot only the dull ones.",
+        "Among the other labors %n% books and papers were gone through, page by page." },
+      fireside = { "You got through %n% bits of reading. I found crumbs in all of them.",
+        "%N% things read, and an opinion on every one." },
+      bard = { "Of ink there was plenty: the hero read %n% books and papers by the way.",
+        "%N% times a page was turned to the last, and the road waited patiently." } },
+    trGiant = {
+      chronicle = { "No wager was laid on %name% against %who%. It would have paid handsomely.",
+        "%Who% was the stronger by several levels. The levels were not enough." },
+      fireside = { "%Who% was far too strong for you. Somebody forgot to tell you, luckily.",
+        "I hid when I saw %who%. I came out for the good bit." },
+      bard = { "Mighty was %who%, and mighty the fall, and light the step that walked away.",
+        "The hero looked up, and up, at %who%; and then the hero looked down." } },
+    trStride = {
+      chronicle = { "Seldom has so much ground been covered in a day: %n% levels, of which this was one.",
+        "The ink of the last level was not dry when this one was begun. That day saw %n%." },
+      fireside = { "%N% levels before bed. I ran out of ink.",
+        "You did %n% levels that day. I still don't know how you did it." },
+      bard = { "Swift was the day that carried the hero up %n% levels, and this among them.",
+        "%N% levels between waking and sleeping: the drum could hardly keep time." } },
+    trUnbroken = {
+      chronicle = { "The spirit healers had not seen %name% in %n% fights, and may have worried.",
+        "%N% fights had been won since the last fall. The record touches wood." },
+      fireside = { "%N% fights and not one fall. Quick, touch something wooden.",
+        "You'd won %n% fights on the trot. Walking a bit taller, too." },
+      bard = { "Count them, all %n%, the foes that came; and count the falls, and find none.",
+        "%N% times the blade was lifted, and never once did the hero lie down." } },
+    trVigil = {
+      chronicle = { "%name% was at it for hours without a pause, and most of this chapter was the result.",
+        "It was a long watch. The road grew tired before %name% did." },
+      fireside = { "Hours and hours, this one. Did you remember to eat?",
+        "\"One more,\" you said, for about four hours." },
+      bard = { "Long was the watch, and the hero kept it to the end.",
+        "No bench, no bed, no backward look: on and on went the hero." } },
+    trWalk = {
+      chronicle = { "The way back from the graveyard was long in this chapter, and %name% had time to reflect.",
+        "For some while %name% was a pale thing on the road, asking the way of nobody." },
+      fireside = { "You took the scenic way back from the graveyard, didn't you?",
+        "That was the longest walk of the whole book, and you did it dead." },
+      bard = { "Far lay the body and slow went the shade, over hill, over water, to find it.",
+        "Long wandered the hero where color is not, and came home to it gladly." } },
+  }) do
+    for voice, list in pairs(voices) do
+      for _, line in ipairs(list) do table.insert(Vo.M[slot][voice], line) end
+    end
+  end
   Vo.noticers[#Vo.noticers + 1] = function(c)
     local by = {}
     for _, e in ipairs(c.events) do by[e.k] = by[e.k] or {}; table.insert(by[e.k], e) end

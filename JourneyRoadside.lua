@@ -300,7 +300,7 @@ if Vo and Vo.M and Vo.noticers then
       chronicle = { "For the first time %name% used %art%.", "The record marks a first: %art%.", "%Art% was used for the first time in this chapter." },
       fireside = { "And you tried out %art% for the first time. How did it feel?", "First go at %art%. You'll be doing it in your sleep soon.",
         "You finally got to use %art%. About time." },
-      bard = { "A new art was wielded: %art%.", "The hero's hands first shaped %art%.", "%Art%, first called upon in this chapter." } },
+      bard = { "There was a new art to try, and the hero tried it: %art%.", "For the first time the hero worked %art%.", "%Art% was called upon for the first time in this chapter." } },
     rsTame = {
       chronicle = { "A beast was tamed: %pet% the %fam%.", "%Pet% the %fam% joined %name% in this chapter.",
         "The company grew by one %fam%, %pet% by name." },
@@ -314,7 +314,7 @@ if Vo and Vo.M and Vo.noticers then
       fireside = { "Your armour took a beating; the smith charged %bill% to fix it.", "%Bill% on repairs. The smiths of Azeroth thank you.",
         "You paid %bill% to the smith. That's what you get for standing in front of things." },
       bard = { "Dented steel rang on the anvil, and %bill% was the price.", "The smith's hammer sang, and the purse paid %bill%.",
-        "Mended mail and mended plate, for %bill%." } },
+        "The hero's battered gear was mended, for %bill%." } },
   }
   for slot, voices in pairs(NEW) do
     Vo.M[slot] = Vo.M[slot] or {}
@@ -381,7 +381,7 @@ do
     roadLong = {
       chronicle = { "By the trail's measure, %name% walked some %mi% miles in this chapter.", "The road of this chapter ran to about %mi% miles on foot." },
       fireside = { "About %mi% miles on foot this level. Your boots have opinions.", "You walked roughly %mi% miles for this one. No wonder you were hungry." },
-      bard = { "Some %mi% miles of road went under your boots in this verse.", "Mile on mile, %mi% in all, the road sang beneath you." } },
+      bard = { "Some %mi% miles of road went under the hero's boots in this verse.", "Mile on mile, %mi% in all, the road sang beneath the hero." } },
     roadShort = {
       chronicle = { "%name% hardly travelled in this chapter: under a mile on foot.", "The trail of this chapter is short: the work was close at hand." },
       fireside = { "You barely moved this level. Everything you needed was right there.", "Hardly any walking this time. The quests came to you, more or less." },

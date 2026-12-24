@@ -88,8 +88,8 @@ Ov.TODAY = {
     chronicle = { "The page is still mostly blank: the day is young.", "Little is yet written for this day; the ink is barely wet.",
     "The day has only begun; this entry will grow." },
     fireside = { "Not much to tell yet. Give it time.", "You've only just set out, so the page is waiting." },
-    bard = { "The verse has barely begun; the first notes hang in the air.", "A blank page, and a whole day to fill it.",
-    "The quill is dipped, the first word not yet written." } },
+    bard = { "The day's verse has barely begun, and there is little in it yet.", "The hero has a blank page, and a whole day to fill it.",
+    "The quill is dipped, and the hero has only just set out." } },
   deeds = {
     chronicle = { "Accomplished: %d%.", "The tally of the day stands at %d%.",
     "Set down for the day: %d%.",
@@ -113,7 +113,7 @@ Ov.TODAY = {
     "The day records %times% at the spirit healer." },
     fireside = { "You fell %times%, but you got back up. That's what counts.", "Down %times%, up %times%. The day goes on.",
     "%Times% down today. The graveyard knows your footsteps." },
-    bard = { "%Times% the hero fell, and %times% rose again.", "The ground took you %times%, but never kept you.",
+    bard = { "%Times% the hero fell, and %times% rose again.", "The ground took the hero %times%, but never kept them.",
     "The earth claimed the hero %times%, and gave them back.",
     "%Times% the light went out, and %times% it was lit again." } },
   close = {
@@ -121,8 +121,8 @@ Ov.TODAY = {
     "%Close% ended with %name% barely on their feet." },
     fireside = { "%Close% got far too close for comfort.", "And %close% where you were sure that was it.",
     "%Close% had you checking where the graveyard was." },
-    bard = { "%Close% the blade passed a hair's width away.", "Near the edge you danced in %close%.",
-    "%Close% the hero's heartbeat fluttered like a moth." } },
+    bard = { "In %close%, death passed a hair's width away.", "Near the edge the hero danced in %close%.",
+    "%Close% left the hero with almost nothing to spare." } },
   levels = {
     chronicle = { "Today %name% rose from level %a% to %b%.", "The day carried %name% from level %a% to level %b%.",
     "Between morning and now, %name% climbed from %a% to %b%." },
@@ -142,21 +142,21 @@ Ov.TODAY = {
     "By the day's reckoning the purse stands %money% %way%." },
     fireside = { "Your purse is %money% %way% than it was this morning.", "Money-wise: %money% %way%.",
     "Count your coins: %money% %way% than this morning." },
-    bard = { "The purse is %money% %way% for the day's song.", "Coin came and went, and the purse is %money% %way%.",
-    "The coin-song ends %money% %way%." } },
+    bard = { "The purse is %money% %way% for the day's song.", "Coin came and coin went, and the hero's purse is %money% %way% for it.",
+    "By the end of the day's song the purse is %money% %way%." } },
   xp = {
     chronicle = { "Experience gained: %xp%.", "%Xp% experience was earned on the road.",
     "The day's experience comes to %xp%." },
     fireside = { "That's %xp% experience in the bag.", "%Xp% experience, if you're counting. I am.",
     "%Xp% experience today. Every bit of it earned." },
-    bard = { "%Xp% experience, hard-won.", "And %xp% experience, sung into the hero's bones.",
+    bard = { "%Xp% experience was won today, and all of it the hard way.", "And %xp% experience, sung into the hero's bones.",
     "%Xp% experience gathered like gold dust." } },
   flights = {
     chronicle = { "%Flights% by gryphon or wyvern are recorded.", "%name% took %flights% today.",
     "The flight masters record %flights% for %name% today." },
     fireside = { "%Flights% today. Your legs thank the flight masters.", "You took %flights%, which is the sensible way to cross a map.",
     "%Flights% today. You're on first-name terms with the gryphons now." },
-    bard = { "%Flights% across the sky today.", "Wings carried the hero on %flights%.",
+    bard = { "%Flights% carried the hero across the sky today.", "Wings carried the hero on %flights%.",
     "The wind bore the hero on %flights%." } },
   lastTime = {
     chronicle = { "Last time: %recap%", "When last we left %name%: %recap%",
@@ -291,8 +291,8 @@ Ov.TALE = {
     fireside = { "It all started in %start%, %days% back. Seems longer, doesn't it?", "%Days% ago you stepped out into %start%, green as grass.",
     "Remember %start%? That was %days% ago. Look at you now.",
     "You left %start% %days% back, and you've barely stopped since." },
-    bard = { "In %start% the song began, %days% ago.", "%Days% have turned since %start% first knew your step.",
-    "%Days% gone since %start% sent the hero forth.",
+    bard = { "In %start% the song began, %days% ago.", "%Days% have turned since %start% first knew the hero's step.",
+    "It is %days% since %start% sent the hero forth.",
     "From %start% the tale set out, %days% ago." } },
   reach = {
     chronicle = { "Since then %name% has reached level %l% and walked %lands%.", "The road has led through %lands%, and to level %l%.",
@@ -316,7 +316,7 @@ Ov.TALE = {
     "The quest books show %q% completed, with little blood spilled." },
     fireside = { "Along the way you've handed in %q%, and talked your way through most of them.", "You've done %q% so far, give or take.",
     "%Q% done, and hardly a scratch on your sword." },
-    bard = { "%Q% kept, and the blade mostly sheathed.", "Of quests, %q%, kept like promises.",
+    bard = { "%Q% kept, and the blade mostly sheathed.", "%Q% the hero has finished, each one kept like a promise.",
     "%Q%, and words did the work of blades." } },
   work = {
     chronicle = { "Along the way %name% has finished %q% and defeated %f%.", "In all: %q%, and %f% overcome.",
@@ -325,9 +325,9 @@ Ov.TALE = {
     fireside = { "Along the way: %q% handed in and %f% sent packing.", "You've done %q% and put down %f%, give or take.",
     "You've done %q% and seen off %f%. Hard work, honestly earned.",
     "Count it up: %q%, and %f% that won't trouble anyone again." },
-    bard = { "%Q% kept, %f% fallen.", "Of quests, %q%; of foes, %f%.",
+    bard = { "%Q% finished and %f% beaten, and the song has room for more.", "The song has counted them all: %q% finished, and %f% beaten.",
     "Promises kept, %q%; foes laid low, %f%.",
-    "Ink for %q%, and steel for %f%." } },
+    "There was %q% to finish and %f% to fight, and the hero did both." } },
   workF = {
     chronicle = { "No quest yet stands to %name%'s name; the sword has done the talking, %f% so far.", "The quest board can wait: %f% defeated so far.",
     "%f% defeated, and not one quest yet turned in." },
@@ -340,7 +340,7 @@ Ov.TALE = {
     "Below the earth %name% went %runs%, and %bosses% did not survive the meeting." },
     fireside = { "%Runs% down in the dark, and %bosses% who'll not be getting up.", "You've been underground %runs%, and taken %bosses% with you.",
     "You've been into the dungeons %runs%. %Bosses% wish you hadn't." },
-    bard = { "Into the deep %runs%, and %bosses% laid low.", "%Runs% the dark was entered; %bosses% it lost.",
+    bard = { "Into the deep %runs%, and %bosses% laid low.", "%Runs% the hero has gone into the dungeons, and %bosses% did not come out.",
     "%Runs% into darkness, and %bosses% left in it." } },
   deepNoBoss = {
     chronicle = { "%name% has gone into the dungeons of the world %runs%; no master of those halls has fallen yet.", "The deep places have seen %name% %runs%, and still keep their masters.",
@@ -377,7 +377,7 @@ Ov.TALE = {
     fireside = { "%Pal% has been with you the longest, %time% all told.", "If anyone knows this story as well as you, it's %pal%: %time% together.",
     "%Pal%, though. %Time% together. That's a friend." },
     bard = { "Beside the hero walked %pal%, for %time%.", "%Pal% shares the longest stretch of song: %time%.",
-    "And %pal% stood with the hero, %time% of road shared." } },
+    "%Pal% has stood with the hero longest, with %time% of road shared between them." } },
   alone = {
     chronicle = { "%name% has walked the road alone so far.", "No companion is yet recorded.",
     "The road has been walked without a companion." },
@@ -390,7 +390,7 @@ Ov.TALE = {
     "The name %ep% is now attached to %name% in the record." },
     fireside = { "Folk have started calling you %ep%. It suits you.", "%Ep%, they call you now. You've earned it.",
     "Some are calling you %ep% now. Try not to let it go to your head." },
-    bard = { "And so the song names you %ep%.", "%Ep% the verses call the hero.",
+    bard = { "And so the song names the hero %ep%.", "%Ep% the verses call the hero.",
     "%Ep%, the taverns call the hero now." } },
 }
 

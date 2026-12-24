@@ -259,7 +259,7 @@ if Vo and Vo.M and Vo.noticers then
     exStanding = {
       chronicle = { "In the eyes of %f%, %name% rose to %tier%.", "%name% was counted %tier% by %f%." },
       fireside = { "The folk of %f% decided they like you: %tier% now.", "You're %tier% with %f% now. They'll give you the good prices." },
-      bard = { "In %f% the cups were raised to you: %tier%.", "In the halls of %f% the hero's name rose to %tier%." } },
+      bard = { "Cups were raised in the halls of %f%, for the hero now stood at %tier% with them.", "With %f% the hero's standing rose to %tier%." } },
     exLearned = {
       chronicle = { "New arts were learned: %s%.", "At the trainer, %name% learned %s%." },
       fireside = { "You picked up %s% at the trainer. Remember to put it on your bars.", "New tricks this level: %s%." },

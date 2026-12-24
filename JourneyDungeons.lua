@@ -533,7 +533,7 @@ if Vo and Vo.M and Vo.noticers then
     dgRecord = {
       chronicle = { "A run through %d% was the quickest on record." },
       fireside = { "And a personal best in %d%. Somebody knew the way.", "Your quickest %d% yet. You barely stopped to loot." },
-      bard = { "Swift as a rumour through %d% you went, swifter than ever before." } },
+      bard = { "Swift as a rumour through %d% the hero went, swifter than ever before." } },
   }
   for slot, voices in pairs(NEW) do
     Vo.M[slot] = Vo.M[slot] or {}

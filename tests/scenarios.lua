@@ -23205,6 +23205,14 @@ function S.journeyVerse()
   S.login()
   MOCK.advance(3)
   local J = MOCK.ns.journey
+  -- the bard sings of the hero and never turns to say "you"
+  for _, pools in ipairs({ J.voice.M, J.voice.L }) do
+    for slot, voices in pairs(pools) do
+      for _, line in ipairs(type(voices) == "table" and voices.bard or {}) do
+        check(not (" " .. line:lower() .. " "):find("[^%a]you[^%a]") and not (" " .. line:lower()):find("[^%a]your"), slot .. " (bard) says you: " .. line)
+      end
+    end
+  end
   local Vo = J.voice
   -- the mood and time-of-day openers live where the chapters read them
   check(Vo.L.moodBusy == nil and Vo.L.night == nil, "no mood opener sits in the place pools")
@@ -23873,7 +23881,7 @@ function S.journeyBestiary()
   slash("")
   click(win(), "Journey")
   click(win(), "Bestiary")
-  check(questText(win(), "THE PAGES ARE EMPTY") and questText(win(), "0 of 16 kinds met"), "an empty bestiary says so")
+  check(questText(win(), "THE PAGES ARE EMPTY") and questText(win(), "0 of 16 kinds beaten"), "an empty bestiary says so")
   if not MOCK.minimal then
     MOCK.target = { name = "Weird Thing", hostile = true, level = 9, creature = "Demon" }
     MOCK.event("PLAYER_TARGET_CHANGED")
@@ -23898,13 +23906,26 @@ function S.journeyBestiary()
     local K = Be.KINDS[k]
     check(K and #K.first >= 3, k .. " has its first lines")
     for _, l in ipairs(K.first) do check(clean(J.fill(l, vars)), l) end
-    for _, voice in ipairs(J.voice.STYLES) do check(#K.lore[voice] == 2 and clean(K.lore[voice][1]) and clean(K.lore[voice][2]), k .. " lore, " .. voice) end
+    for _, voice in ipairs(J.voice.STYLES) do 
+      check(#K.lore[voice] >= 2, k .. " has lore, " .. voice)
+      for _, l in ipairs(K.lore[voice]) do check(clean(l), k .. " lore, " .. voice .. ": " .. l) end
+    end
+    check(clean(K.seek) and #K.notes == #Be.NOTE_AT, k .. " has a hint and its field notes")
+    for _, l in ipairs(K.notes) do check(clean(l), l) end
   end
   click(win(), "Overview")
   click(win(), "Bestiary")
-  check(questText(win(), "MURLOCS") and questText(win(), "3 of 16 kinds met"), "the most beaten kind's page is open")
+  check(questText(win(), "MURLOCS") and questText(win(), "3 of 16 kinds beaten"), "the most beaten kind's page is open")
   findButton(win(), function(l) return l == "Beast demon" end):Click()
   check(questText(win(), "DEMONS"), "a click opens a kind's page")
+  check(questText(win(), "4 more to beat until \"Known to you\"") and questText(win(), "Beat 5 of them and this note is written."), "a barely met kind says what the next rank takes")
+  check(questText(win(), "when you were level"), "the level is said to be yours")
+  j.bestiary.kinds.demon.n = 30
+  MOCK.ns.refreshTab("journey")
+  check(questText(win(), Be.KINDS.demon.notes[2]) and not questText(win(), Be.KINDS.demon.notes[3]) and questText(win(), "70 more to beat"), "thirty beaten open two field notes")
+  j.bestiary.kinds.demon.n = 5000
+  MOCK.ns.refreshTab("journey")
+  check(questText(win(), Be.KINDS.demon.notes[3]) and not questText(win(), "more to beat until"), "the last rank has nothing after it")
   local ghost = findButton(win(), function(l) return l == "Beast ooze" end)
   if ghost then ghost:Click() end
   check(questText(win(), "DEMONS") and not J.pageError, "an unmet kind stays shut")
@@ -23966,6 +23987,7 @@ function S.journeyFables()
     J.openChapter(l)
     MOCK.advance(0.5)
     check(questText(win(), "A TALE OF THE ROAD") and questText(win(), "OVERHEARD"), "chapter " .. l .. " has a tale and the gossip")
+    check(questText(win(), "The true part, day "), "chapter " .. l .. "'s tale names its moment")
     check(not J.pageError, "chapter " .. l .. " draws: " .. tostring(J.pageError))
   end
 end

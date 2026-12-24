@@ -457,7 +457,7 @@ if Vo and Vo.M and Vo.noticers then
     ldGear = {
       chronicle = { "Arms and armour improved markedly, from item level %from% to %to%.", "%name%'s gear rose from item level %from% to %to%." },
       fireside = { "Your kit got a lot better this level: item level %from% to %to%.", "New gear everywhere: item level %from% up to %to%. Looking sharp." },
-      bard = { "Steel and leather were renewed: item level %from% became %to%.", "The hero was clad anew, from %from% to %to%." } },
+      bard = { "Steel and leather were renewed: item level %from% became %to%.", "The hero was clad anew, and the item level went from %from% to %to%." } },
   }
   for slot, voices in pairs(NEW) do
     Vo.M[slot] = Vo.M[slot] or {}
