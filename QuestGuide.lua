@@ -495,10 +495,18 @@ local function makeViewer()
     local row = Q.current()
     if ns.partyHelping() then
       ns.partyStopHelp()
+    elseif Q.skippedByYou(row) then
+      Q.bringBack(row)
+      quiet = true
+      ns.questRefresh()
     elseif row and row.step.type == "plan" then
       ns.planQuestRun(row.step.dungeon, true)
     elseif row and row.step.type == "elite" then
       ns.chooseEliteQuest(row.step.eliteQuest, true)
+    elseif Q.lookingAt() then
+      Q.leaveReview()
+      quiet = true
+      ns.questRefresh()
     elseif row and row.section.side then
       Q.returnToRoute()
       quiet = true
@@ -1294,6 +1302,9 @@ function Q.detailBlocks(step, requiredFor, withStickies, focus)
   local _, _, _, level = Q.rows()
   if requiredFor then add({ kind = "note", tone = "warn", text = "Required for " .. requiredFor.name .. "." }) end
   if Q.awaitingPickup(step) then add({ kind = "note", tone = "warn", text = "Pick up this quest first." }) end
+  if Q.failed(step) then
+    add({ kind = "note", tone = "warn", text = "This quest has failed. Abandon it in your quest log, and the guide takes you back to pick it up again." })
+  end
   if step.type == "accept" and not Q.log(step.quest) then
     local count, max = Q.logCapacity()
     if max and count >= max then
@@ -2912,9 +2923,15 @@ function ns.questRefresh()
       end
       -- Keep the current instructions first; a ready run has a short footer reminder.
       local helped = ns.partyHelping()
-      if helped then ns.questHelpNote(blocks, helped, row) end
+      local looking, lookNote = Q.lookingAt()
+      if helped then ns.questHelpNote(blocks, helped, row)
+      elseif looking and lookNote then blocks[#blocks + 1] = { kind = "note", tone = "head", text = lookNote } end
       for _, b in ipairs(Q.detailBlocks(row.step, row.requiredFor, true, focus)) do blocks[#blocks + 1] = b end
       if helped then ns.questHelpGoals(blocks, helped, row) end
+      local behind = not (helped or looking) and Q.levelsBehind(row)
+      if behind then
+        blocks[#blocks + 1] = { kind = "note", tone = "warn", text = "You're " .. behind .. " levels below this chapter. If it's too hard, Quests > Guides > Your level lists side chapters and dungeons that fit you now." }
+      end
       if run then
         blocks[#blocks + 1] = { kind = "note", tone = "dim", text = "Dungeon quests ready - find a group when you want to run. Use the dungeon icon below." }
       end
@@ -2926,6 +2943,8 @@ function ns.questRefresh()
       title:SetTextColor(ns.rgba(C.gold))
       title:SetText(sec.side and "End of this guide" or sec.alternate and "End of the alternate route" or "End of the leveling guide")
       blocks[1] = { kind = "text", text = suggestion and "Try the suggested section below, or open Quests to choose another."
+        or not sec.side and (UnitLevel("player") or 60) < 60
+          and "Nothing left here for your level. Quests > Guides > Your level lists side chapters and dungeons, and Quests > Quest log lists the quests you missed."
         or "Open Quests to revisit a section or check for missed quests." }
     end
     if not focus then addTracking(blocks) end
@@ -3028,11 +3047,13 @@ function ns.questRefresh()
     local related = Q.relatedGuide()
     local setup = ns.questSetupDue()
     local helped = ns.partyHelping()
-    local offer = helped or eliteAsk or choosing or returnToRoute or suggestion or related or setup
+    local bringBack = not helped and Q.skippedByYou(row)
+    local looking = not helped and Q.lookingAt() ~= nil
+    local offer = helped or bringBack or eliteAsk or choosing or looking or returnToRoute or suggestion or related or setup
     suggestionButton:SetShown(offer ~= nil and offer ~= false)
     if offer then
-      suggestionButton.codexLabel = helped and ("Stop helping " .. ns.partyName(helped)) or eliteAsk and "Take it" or choosing and ("Plan " .. row.step.name)
-        or returnToRoute and (Q.guidanceMode() == "prep" and "Stop step guide" or "Return to leveling")
+      suggestionButton.codexLabel = helped and ("Stop helping " .. ns.partyName(helped)) or bringBack and "Do this step" or eliteAsk and "Take it" or choosing and ("Plan " .. row.step.name)
+        or looking and "Back to my step" or returnToRoute and (Q.guidanceMode() == "prep" and "Stop step guide" or "Return to leveling")
         or suggestion and ("Try " .. suggestion.title) or related and ("Plan " .. related.title) or "Set up the guide"
       suggestionButton:SetLabel(suggestionButton.codexLabel)
     end

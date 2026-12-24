@@ -23,6 +23,15 @@
 - **Steps that finish by themselves.** Some steps cover only part of a quest, such as the first of three kinds of enemy. They used to wait until the whole quest was done, so you had to press Next. They now move on when their own part is done.
 - **Supplies for the Crossroads** is now picked up when Thork really offers it, after Disrupt the Attacks.
 
+### A step guide that keeps its place
+
+- **Short trips no longer lose your step.** After a quick visit to a city or the zone next door, the guide could stay on the other zone's chapter or jump ahead. Coming back now puts you on the step you left. If you take quests from the other zone's chapter, it stays with that one.
+- **Next works on shopping steps.** On some steps that buy or collect something for a quest you carry, Next did nothing and the guide was stuck.
+- **Skipped steps can be done after all.** Go back to a step you skipped with Next, even after logging in again, and choose Do this step.
+- **You can see when you're looking back.** The window says when a step is already done, skipped or still ahead of you, and Back to my step takes you to where you were. It also returns by itself once you make progress.
+- **Failed quests.** The step window says when a quest has failed. Once you abandon it, the guide sends you to pick it up again.
+- **Behind on levels?** When you're 3 or more levels below a chapter, the window says where to find quests that fit you. Running out of quests before level 60 does the same.
+
 ### New quests in the guides
 
 - **Your First Mount.** Every race has a short guide for the two level 40 riding quests, which end with a free mount: who teaches you, what it costs and where to choose your colour. The level 40 stops in the leveling guides link to it. Undead paladins get one for their warhorse. Find them in Quests > Guides.

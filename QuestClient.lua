@@ -120,9 +120,12 @@ function Q.readLog(removed, questNames)
           if row.finished ~= true and row.finished ~= 1 then ready = false; break end
         end
       end
+      -- A failed quest (an escort who died, a timer that ran out): -1 in the classic log, else its own call.
+      local failed = done == -1 or try(C_QuestLog and C_QuestLog.IsFailed, id) == true
+      if failed then ready = false end
       local readyKnown = done ~= nil or complete ~= nil or readyForTurnIn ~= nil or (objectives and #objectives > 0)
       newLog[id] = { title = title or questNames[id], level = questLevel, objectives = objectives or {},
-        ready = ready, readyKnown = readyKnown, index = i }
+        ready = ready, readyKnown = readyKnown, failed = failed or nil, index = i }
     end
   end
   return newLog

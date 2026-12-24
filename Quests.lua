@@ -1112,7 +1112,7 @@ local function catchup(skips)
             end
           end
         end
-      elseif i < resumeAt and not needed[step.quest] and not ahead[step.quest] then
+      elseif i < resumeAt and not needed[step.quest] and not ahead[step.quest] and not Q.retake[step.quest] then
         deferred[step.quest] = true
       end
     end
@@ -1173,7 +1173,7 @@ local function markPassed()
     local row = steps[i]
     local s, sec = row.step, row.section
     if not sec.side and row.state == "pending" and progress[sec] then
-      if s.type == "accept" and not log[s.quest] and not needs[s.quest] then
+      if s.type == "accept" and not log[s.quest] and not needs[s.quest] and not Q.retake[s.quest] then
         passed[sec] = passed[sec] or {}
         row.state, passed[sec][s.quest] = "deferred", true
       elseif s.type == "sethearth" or s.type == "hearth" or s.type == "train"
@@ -1476,7 +1476,7 @@ local function plan()
     -- an errand for a quest in your log (row.forQuest) stays on the route like that quest's own steps
     local errandFor = not s.quest and row.forQuest and log[row.forQuest]
     if not row.section.side and row.state == "pending" and resumeAt and not errandFor and (deferred[s.quest] or
-        (i < resumeAt and not needed[s.quest] and not (reached and entry))) then
+        (i < resumeAt and not needed[s.quest] and not (reached and (entry or Q.retake[s.quest])))) then
       row.state = "deferred"
       row.deferredByOtherGuide = row.section ~= fromSection or nil
     end
@@ -2153,7 +2153,47 @@ function Q.startGuidedFlight()
   if index and not review and not sideSection then guidedFlight = { step = steps[index].step } end
 end
 
-local function resumeLocal(event, previous)
+-- Where you were when you left each map this session: a short trip (a city, a ride along the border) can
+-- move the guide to the other zone's work, and coming back goes on from the step you left instead of
+-- catching up all over again (2026-12-24: Westfall to Elwynn and back stayed on Elwynn's chapter, and a
+-- pickup you were walking to was passed for an objective further on). Quests taken in the other
+-- chapter mean you've moved there; a chapter you pick yourself forgets it all.
+Q.leftAt, Q.commits = {}, 0
+-- The step you're on, as something to come back to.
+function Q.hereNow()
+  local row = index and not sideSection and not review and steps[index]
+  if not row or row.section.side then return nil end
+  return { key = row.key, step = row.step, section = row.section, resume = resumeAt and steps[resumeAt].key or nil,
+    commits = Q.commits }
+end
+-- `was` = the step before this update: the new map can already have moved the plan on.
+function Q.rememberLeft(from, was)
+  if sideSection or review then return end
+  Q.leftAt[from] = was and not gameDone(was.step) and was or Q.hereNow()
+end
+-- true = the guide is (back) on the step you left this map with
+function Q.backHome(map)
+  local left = Q.leftAt[map]
+  Q.leftAt[map] = nil
+  if not left or (left.section ~= selected and left.commits ~= Q.commits) then return false end
+  local at, resume
+  for i, row in ipairs(steps) do
+    if row.key == left.key then at = i end
+    if row.key == left.resume then resume = i end
+  end
+  local row = at and steps[at]
+  if not row or sideHidden(row.section) or gameDone(row.step) or visited[row.key] or skipTable()[row.key] then
+    return false
+  end
+  if index ~= at then
+    if selected ~= row.section then history = {} end
+    selected, resumeAt, Q.returnKey = row.section, resume, nil
+    calcSoon()
+  end
+  return true
+end
+
+local function resumeLocal(event, previous, left)
   local map, x, y = Q.position()
   if not (map and x) or Q.inFlight() then return end
   -- Logging in on a restored place: carry on from the step you left off on, wherever you stand.
@@ -2165,6 +2205,7 @@ local function resumeLocal(event, previous)
   end
   local changed = map ~= lastZone
   local cameBack = changed and lastZone ~= nil
+  if cameBack then Q.rememberLeft(lastZone, left) end
   lastZone = map
   local arrivedByFlight = guidedFlight and guidedFlight.started and guidedFlight.step == previous
   if changed or event == "PLAYER_CONTROL_GAINED" then guidedFlight = nil end
@@ -2173,6 +2214,10 @@ local function resumeLocal(event, previous)
   checkLocalOnLog = event ~= "QUEST_LOG_UPDATE" or next(log) == nil
   local row = index and steps[index]
   local arrivedByBoat = previous and previous.type == "boat" and previous.skipOn and matches(previous.skipOn, map)
+  if cameBack and not (arrivedByBoat or arrivedByFlight or sideSection or review) and Q.backHome(map) then
+    checkLocalOnLog = false
+    return
+  end
   if arrivedByBoat or arrivedByFlight or sideSection or review or (row and ((row.requiredFor and row.step.map == map) or
       (row.step.map == map and row.section.zone ~= map))) then
     checkLocalOnLog = false
@@ -2480,6 +2525,12 @@ end
 function Q.followingPrep(section) return prepDetour == true and sideSection == section end
 
 -- What a quest event changes besides the recalculation (cheap, so a deferred event keeps it).
+Q.failedSeen = {} -- quests the log called failed (the log may drop one before QUEST_REMOVED names it)
+Q.retake = {} -- quests that failed and were abandoned this session
+function Q.failed(step)
+  local entry = step and step.quest and log[step.quest]
+  return entry and entry.failed and true or false
+end
 function Q.noteEvent(event, id)
   -- A repeatable quest (a reputation guide's hand-in) can be taken again: it never counts as done.
   if event == "QUEST_TURNED_IN" and id and not Q.repeatable[id] then liveDone[id] = true end
@@ -2488,11 +2539,19 @@ function Q.noteEvent(event, id)
   if event == "QUEST_TURNED_IN" and id then removed[id] = true end
   if event == "QUEST_REMOVED" and id then
     removed[id] = true
+    -- a failed quest you abandoned is there to take again: its pickup comes back (markPassed, catchup)
+    if Q.failedSeen[id] and not liveDone[id] then Q.retake[id] = true end
+    Q.failedSeen[id] = nil
     for _, row in ipairs(steps) do
       if row.step.quest == id then visited[row.key] = nil end
     end
   end
-  if event == "QUEST_ACCEPTED" and id then removed[id] = nil end
+  if event == "QUEST_ACCEPTED" and id then removed[id], Q.failedSeen[id], Q.retake[id] = nil, nil, nil end
+  if event == "QUEST_ACCEPTED" and id and selected then
+    for _, row in ipairs(Q.acceptRowsByQuest and Q.acceptRowsByQuest[id] or EMPTY) do
+      if row.section == selected then Q.commits = Q.commits + 1; break end
+    end
+  end
 end
 
 -- A turn-in fires QUEST_TURNED_IN, QUEST_REMOVED and two or three QUEST_LOG_UPDATEs in one
@@ -2510,7 +2569,7 @@ function Q.logSignature(entries, lvl)
     local e = entries[id]
     local flags = {}
     for i, o in ipairs(e.objectives or {}) do flags[i] = (o.finished == true or o.finished == 1) and "1" or "0" end
-    parts[#parts + 1] = id .. (e.ready and "r" or "") .. (e.readyKnown and "k" or "") .. table.concat(flags)
+    parts[#parts + 1] = id .. (e.ready and "r" or "") .. (e.failed and "f" or "") .. (e.readyKnown and "k" or "") .. table.concat(flags)
   end
   return table.concat(parts, ",")
 end
@@ -2579,6 +2638,9 @@ update = function(event, id, newLevel, soon)
   local looking = review and steps[review]
   local openLook = looking and looking.state ~= "done" and looking.key
   rawLog = Q.readLog(removed, questNames)
+  for held, entry in pairs(rawLog) do
+    if entry.failed then Q.failedSeen[held] = true end
+  end
   log = sameQuestView(rawLog)
   -- The game sends QUEST_LOG_UPDATE many times a minute (every kill that counts for a quest, loot,
   -- party members' progress). A kill moving "Wolves slain: 4/8" to 5/8 changes nothing the route
@@ -2601,6 +2663,7 @@ update = function(event, id, newLevel, soon)
   restorePlace(event)
   if Q.guidanceMode() ~= "prep" or not selected then chooseSection() end
   tail.previous = tail.previous or (index and steps[index].step) or nil
+  tail.left = tail.left or Q.hereNow()
   tail.openLook = tail.openLook or openLook or nil
   if not event or event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" or event == "QUEST_LOG_UPDATE"
       or event == "QUEST_QUERY_COMPLETE" or event == "PLAYER_CONTROL_GAINED" then
@@ -2616,7 +2679,7 @@ end
 function Q.finishUpdate(tail)
   if not tail then return end
   if tail.resume and Q.guidanceMode() == "normal" then
-    resumeLocal(tail.resume ~= "none" and tail.resume or nil, tail.previous)
+    resumeLocal(tail.resume ~= "none" and tail.resume or nil, tail.previous, tail.left)
   end
   if review then
     local row = steps[review]
@@ -2626,6 +2689,13 @@ function Q.finishUpdate(tail)
     local row, i = steps[review], review + 1
     while steps[i] and steps[i].section == row.section and steps[i].state ~= "pending" do i = i + 1 end
     review = steps[i] and steps[i].section == row.section and i ~= index and i or nil
+  end
+  -- Looking back at a finished step while the route moves on without it: the look ends, so the window
+  -- doesn't stay on a step you did long ago.
+  local was = review and tail.previous
+  if was and index and steps[index].step ~= was and steps[review].state == "done"
+      and not (ns.partyHelping and ns.partyHelping()) then
+    review = nil
   end
   if tail.dungeon then
     -- (a login inside a dungeon: its guide opens once your place is back)
@@ -3851,7 +3921,9 @@ function Q.next(skipBoss)
   elseif row.step.type == "boss" then
     bossResults[row.key] = skipBoss and row.step.optionalBoss and "skipped" or "manual"
   elseif row.step.quest or row.step.type == "dungeon" or row.step.type == "getfp" or row.step.type == "sethearth"
-      or row.step.type == "note" then
+      or row.step.type == "note" or row.forQuest then
+    -- (a shopping errand too: while its quest is in the log and the bags are empty, `visited` is
+    -- forgotten, so Next only passes it as a skip)
     local skips = row.section.side and sideSkips or skipTable()
     skips[row.key] = true
   else
@@ -3865,6 +3937,49 @@ function Q.next(skipBoss)
       trail[#trail + 1] = { from = i, to = index }
     end
   end } }, true)
+end
+
+-- A step you passed with Next yourself (saved), not one the guide left out. Back stops at it, and
+-- the step window offers Do this step while you look at one.
+function Q.skippedByYou(row)
+  if not row or row.state ~= "skipped" then return false end
+  local skips = row.section.side and sideSkips or skipTable()
+  return skips[row.key] == true
+end
+
+-- Do this step: take your skip back and stay on the step until the game finishes it.
+function Q.bringBack(row)
+  if not Q.skippedByYou(row) then return false end
+  place.settle()
+  Q.settle()
+  local skips = row.section.side and sideSkips or skipTable()
+  skips[row.key], visited[row.key] = nil, nil
+  for i, candidate in ipairs(steps) do
+    if candidate == row then review = i; break end
+  end
+  Q.replan({ turned = {}, after = { function() if review == index then review = nil end end } }, true)
+  return true
+end
+
+-- How many levels short of its chapter you are, when it's enough to matter (a leveling chapter follows
+-- the one before it whatever your level: skipped quests and dungeons can leave you behind).
+Q.LEVELS_BEHIND = 3
+function Q.levelsBehind(row)
+  local levels = row and not row.section.side and row.section.levels
+  local short = levels and level and level > 0 and levels[1] - level or 0
+  return short >= Q.LEVELS_BEHIND and short or nil
+end
+
+-- The step on screen when it isn't the one your route is on (Back, or picked in a list), and why.
+function Q.lookingAt()
+  local row = review and review ~= index and steps[review]
+  if not row then return nil end
+  if row.state == "done" then return row, "You're looking back: this step is done." end
+  if Q.skippedByYou(row) then return row, "You skipped this step with Next." end
+  if row.state == "pending" and not row.requiredFor then
+    return row, (index and review > index) and "You're looking ahead: your route isn't here yet." or nil
+  end
+  return row, Q.reason(row)
 end
 
 function Q.back()
@@ -3882,7 +3997,7 @@ function Q.back()
     table.remove(trail)
   else
     local start = resumeAt and steps[resumeAt].section or selected
-    while steps[i] and (steps[i].state == "filtered" or steps[i].state == "skipped" or
+    while steps[i] and (steps[i].state == "filtered" or (steps[i].state == "skipped" and not Q.skippedByYou(steps[i])) or
         (not sideSection and not follows(steps[i].section, start) and not steps[i].requiredFor)) do i = i - 1 end
   end
   local row = steps[i]
@@ -3937,7 +4052,7 @@ end
 function Q.jump(section, row, phase, resumeRow, fromPrep)
   if sideHidden(section) then return end
   place.settle()
-  if not row then pendingNext = nil end
+  if not row then pendingNext, Q.leftAt = nil, {} end
   if Q.guidanceMode() == "prep" and not fromPrep and not Q.followingPrep(section) then return end
   checkLocalOnLog = false
   if row then
@@ -3984,6 +4099,7 @@ function Q.resumeActive(section)
   place.settle()
   local best = activeStep(section)
   if not best then return end
+  Q.leftAt = {}
   checkLocalOnLog = false
   followFrom(visitStart(best))
   return true
@@ -4001,6 +4117,7 @@ end
 
 function Q.resync()
   leaveSide()
+  Q.leftAt = {}
   selected, resumeAt, review, history, index = nil, nil, nil, {}, nil
   Q.returnKey = nil
   for key in pairs(visited) do visited[key] = nil end

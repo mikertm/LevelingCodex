@@ -25869,3 +25869,200 @@ function S.questSameCallToArms()
     end
   end
 end
+
+-- The 2026-12-24 step guide audit (tools/audits/2026-12-24-step-guide-behavior.md): what the guide does
+-- when you skip, look back, fail a quest or leave the zone for a moment.
+local function auditGuide(level, map, x, y, before, logged, open)
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", level, map, x, y
+  local held = {}
+  for _, q in ipairs(logged) do held[q.questID] = true end
+  for _, id in ipairs(open or {}) do held[id] = true end -- quests you haven't taken
+  local function seed()
+    for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
+      if not section.side and not section.alternate then
+        for _, step in ipairs(section.steps) do
+          if section.id == before[1] and step.type == before[2] and (step.quest == before[3] or step.item == before[3]) then
+            return true
+          end
+          if step.quest and not held[step.quest] then MOCK.questDone[step.quest] = true end
+        end
+      end
+    end
+  end
+  check(seed(), "the route has " .. table.concat(before, ":"))
+  MOCK.questLog = logged
+  S.login()
+  MOCK.advance(1)
+end
+local function auditStep()
+  local row = MOCK.ns.quests.current()
+  return row and row.section.id .. ":" .. row.step.type .. ":" .. tostring(row.step.quest) or "nothing"
+end
+local function auditSee(text)
+  MOCK.ns.questRefresh()
+  return questText(_G.LevelingCodexQuestViewer, text)
+end
+local function auditZone(map, x, y)
+  walkTo(map, x, y)
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.advance(1)
+end
+
+-- Westfall's next pickup, a short trip into Elwynn (with work left there) and back: it stayed on
+-- Elwynn's chapter after coming back.
+function S.questZoneTripBack()
+  auditGuide(12, 1436, 59.92, 19.42, { "westfall", "accept", 151 },
+    { { questID = 109, isComplete = true }, { questID = 64, isComplete = false }, { questID = 36, isComplete = true } },
+    { 91723, 91724, 91725 })
+  local Q = MOCK.ns.quests
+  if auditStep() ~= "westfall:accept:151" then
+    for _, row in ipairs((Q.rows())) do
+      if row.section.id == "westfall" and row.step.type == "accept" and row.step.quest == 151 then Q.jump(row.section, row) end
+    end
+  end
+  check(auditStep() == "westfall:accept:151", "the next step is Westfall's pickup: " .. auditStep())
+  auditZone(1429, 50, 50)
+  auditZone(1436, 59.92, 19.42)
+  check(auditStep() == "westfall:accept:151", "back in Westfall it goes on from the step you left: " .. auditStep())
+end
+
+-- The same trip, but you take a quest of the other chapter there: that's where you are now.
+function S.questZoneTripMoved()
+  auditGuide(12, 1436, 59.92, 19.42, { "westfall", "accept", 151 },
+    { { questID = 109, isComplete = true }, { questID = 64, isComplete = false }, { questID = 36, isComplete = true } },
+    { 91723, 91724, 91725 })
+  local Q = MOCK.ns.quests
+  for _, row in ipairs((Q.rows())) do
+    if row.section.id == "westfall" and row.step.type == "accept" and row.step.quest == 151 then Q.jump(row.section, row) end
+  end
+  Q.leaveReview()
+  auditZone(1429, 50, 50)
+  local there = Q.current()
+  check(there and there.section.id == "elwynn", "in Elwynn the guide has work there: " .. auditStep())
+  if there.step.type ~= "accept" then return end
+  table.insert(MOCK.questLog, { questID = there.step.quest, isComplete = false })
+  MOCK.event("QUEST_ACCEPTED", #MOCK.questLog, there.step.quest)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  check(Q.commits > 0, "taking Elwynn's quest counts as moving there")
+  auditZone(1436, 59.92, 19.42)
+  check(Q.current() and Q.current().section.id == "elwynn", "it stays with Elwynn's chapter: " .. auditStep())
+end
+
+-- Next on a step, then Back: the skipped step can be done after all.
+function S.questSkipBack()
+  auditGuide(12, 1436, 59.92, 19.42, { "westfall", "accept", 151 }, {})
+  local Q, frame = MOCK.ns.quests, _G.LevelingCodexQuestViewer
+  local first = Q.current()
+  Q.next(); MOCK.advance(0.5)
+  Q.next(); MOCK.advance(0.5)
+  check(Q.current() ~= first and first.state == "skipped", "Next skips it")
+  Q.back(); MOCK.advance(0.5)
+  Q.back(); MOCK.advance(0.5)
+  check(Q.current() == first and first.state == "pending", "Back right after Next takes the skip back: " .. tostring(first.state))
+  Q.next(); MOCK.advance(0.5)
+  Q.jump(first.section, first) -- picked in the route list, or Back after a reload
+  check(Q.skippedByYou(first) and auditSee("You skipped this step with Next."), "the window says you skipped it")
+  click(frame, "Do this step")
+  MOCK.advance(0.5)
+  check(Q.current() == first and first.state == "pending", "Do this step puts it back on the route: " .. tostring(first.state))
+  check(not auditSee("You skipped this step with Next."), "the note goes away")
+end
+
+-- Looking back at a finished step says so, has a way back, and ends when the route moves on.
+function S.questLookBack()
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1429, 48, 43
+  S.login()
+  MOCK.advance(1)
+  local Q, frame = MOCK.ns.quests, _G.LevelingCodexQuestViewer
+  local first = Q.current()
+  check(first.step.type == "accept", "the route starts with a pickup")
+  local function take(id)
+    table.insert(MOCK.questLog, { questID = id, isComplete = false })
+    MOCK.event("QUEST_ACCEPTED", #MOCK.questLog, id)
+    MOCK.event("QUEST_LOG_UPDATE")
+    MOCK.advance(1)
+  end
+  take(first.step.quest)
+  local mine = Q.current()
+  check(mine ~= first, "the pickup is done")
+  Q.jump(first.section, first)
+  MOCK.advance(0.5)
+  check(Q.current() == first and auditSee("You're looking back: this step is done."), "the window says you look back")
+  click(frame, "Back to my step")
+  MOCK.advance(0.5)
+  check(Q.current() == mine, "Back to my step returns: " .. auditStep())
+  check(not auditSee("You're looking back"), "the note goes away")
+  Q.jump(first.section, first)
+  MOCK.advance(0.5)
+  if mine.step.type == "accept" then take(mine.step.quest)
+  else
+    for i, q in ipairs(MOCK.questLog) do if q.questID == mine.step.quest then table.remove(MOCK.questLog, i) break end end
+    MOCK.questDone[mine.step.quest] = true
+    MOCK.event("QUEST_TURNED_IN", mine.step.quest, 0, 0)
+    MOCK.event("QUEST_REMOVED", mine.step.quest)
+    MOCK.event("QUEST_LOG_UPDATE")
+    MOCK.advance(1)
+  end
+  check(Q.current() ~= first and Q.current() ~= mine, "the look ends once the route moves on: " .. auditStep())
+end
+
+-- A failed quest: say so, and once it's abandoned go back to its pickup.
+function S.questFailed()
+  auditGuide(14, 1436, 56, 47, { "westfall", "complete", 155 }, { { questID = 155, isComplete = -1 } })
+  local Q = MOCK.ns.quests
+  local held
+  for _, row in ipairs((Q.rows())) do
+    if row.section.id == "westfall" and row.step.type == "complete" and row.step.quest == 155 then held = row end
+  end
+  if Q.current() ~= held then Q.jump(held.section, held) MOCK.advance(0.5) end
+  check(auditSee("This quest has failed."), "the window says the quest failed: " .. auditStep())
+  Q.leaveReview()
+  MOCK.questLog = {}
+  MOCK.event("QUEST_REMOVED", 155)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  local pickup
+  for _, row in ipairs((Q.rows())) do
+    if row.section.id == "westfall" and row.step.type == "accept" and row.step.quest == 155 then pickup = row end
+  end
+  check(pickup and pickup.state == "pending", "its pickup comes back: " .. tostring(pickup and pickup.state))
+end
+
+-- Next on a buy or collect errand of a quest in your log (it did nothing before).
+function S.questErrandNext()
+  auditGuide(33, 1445, 66, 50, { "needles-33", "buy", 3713 }, { { questID = 1218, isComplete = false } })
+  local Q = MOCK.ns.quests
+  for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
+    if section.id == "needles-33" then Q.jump(section) end
+  end
+  MOCK.advance(0.5)
+  for _ = 1, 12 do
+    if Q.current() and Q.current().step.type == "buy" then break end
+    Q.next()
+    MOCK.advance(0.5)
+  end
+  local errand = Q.current()
+  check(errand and errand.step.type == "buy" and errand.forQuest == 1218, "the route is on the errand: " .. auditStep())
+  Q.next()
+  MOCK.advance(0.5)
+  check(Q.current() ~= errand and errand.state ~= "pending", "Next passes it: " .. tostring(errand.state))
+end
+
+-- Well below the chapter: the window says where easier work is, and the end card below 60 too.
+function S.questLevelsBehind()
+  auditGuide(8, 1436, 59.92, 19.42, { "westfall", "accept", 151 }, {})
+  local Q = MOCK.ns.quests
+  local row
+  for _, r in ipairs((Q.rows())) do
+    if r.section.id == "westfall" then row = row or r end
+  end
+  check(Q.levelsBehind(row) == 4, "four levels below Westfall: " .. tostring(Q.levelsBehind(row)))
+  if Q.current() and Q.current().section.id == "westfall" then
+    check(auditSee("You're 4 levels below this chapter."), "the window says so")
+  end
+  MOCK.level = 12
+  MOCK.event("PLAYER_LEVEL_UP", 12)
+  MOCK.advance(1)
+  check(Q.levelsBehind(row) == nil and not auditSee("levels below this chapter"), "not once you've caught up")
+end

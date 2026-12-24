@@ -1422,7 +1422,9 @@ def main():
                              "questIncendiariesDone", "questIncendiariesReady", "questAwbeePickup", "questFinklePickup",
                              "questHearthModernCooldown", "questFlightRouteInitialization", "questCompletedSet",
                              "questDungeonPreparation", "questDungeonIncompletePreparation", "questWetlandsRidgeLoop", "questWetlandsCarnageChoice", "questWetlandsCarnageSummon", "questPartyPolishedChat",
-                             "questPartyAnnouncementPreview", "questPartyAnnouncementBudget", "questPartyProviderAnnounce"):
+                             "questPartyAnnouncementPreview", "questPartyAnnouncementBudget", "questPartyProviderAnnounce",
+                             "questZoneTripBack", "questZoneTripMoved", "questSkipBack", "questLookBack", "questFailed",
+                             "questErrandNext", "questLevelsBehind"):
                 runs.append(("WARRIOR/full/quests-" + scenario, "WARRIOR", False, [scenario]))
             runs.append(("WARRIOR/full/blocked-report", "WARRIOR", False, ["blockedReport"]))
             runs.append(("WARRIOR/full/perf", "WARRIOR", False, ["perfRecorder", "edgeScanSliced", "questBagWalk"]))
