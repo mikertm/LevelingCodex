@@ -13,12 +13,15 @@
 - **Flight masters and docks in another zone** are reached through the right pass, and Darnassus leads you to the portal down to Rut'theran Village.
 - **The road from the Eastern to the Western Plaguelands** now goes over the bridge, not to Tirion's hut.
 
+### Your Journey
+
+- **A clearer Journey.** Over 370 lines of the storybook are reworded: puzzling ones now say plainly what happened, and each narrator keeps to one way of speaking about you.
+- **More stories.** About 400 new lines: more variety in the tales of the road, more gossip, new picture captions, chapter titles and chapter lines. Each tale now ends with the true moment behind it and the day it happened.
+- **A better Bestiary.** Each creature's page has field notes that you earn by beating more of them, a bar to your next rank, and a clearer record of when and where you beat the first one. Creatures you haven't beaten yet have a hint about where to look.
+
 ### Fixes
 
 - **The arrow no longer offers flights you haven't learned.** At Everlook it could say "Fly to Talonbranch Glade" to a character who never learned that flight path. Flight paths saved by older versions are checked again: open a flight map once on each continent and every flight path you have is back.
-- **A clearer Journey.** Over 370 lines of the storybook are reworded: puzzling ones now say plainly what happened, and each narrator keeps to one way of speaking about you.
-- **More stories.** About 400 new lines: longer variety in the tales of the road, more gossip, new picture captions, chapter titles and chapter lines. Each tale now ends with the true moment behind it and the day it happened.
-- **A better Bestiary.** Each creature's page has field notes that you earn by beating more of them, a bar to your next rank, and a clearer record of when and where you beat the first one. Creatures you haven't beaten yet have a hint about where to look.
 
 ## v0.38.32
 
