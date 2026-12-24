@@ -2,6 +2,19 @@
 
 ## v0.38.33
 
+- **Restart the game after this update.** A new file only loads when the game starts, not with /reload.
+
+### Finding your way
+
+- **The arrow knows the roads between zones.** It leads you through the tunnels, bridges, gates and passes one at a time, however many zones away your step is. Before, a long trip without a flight could point straight into a mountain.
+- **The way there.** For a step far away, the step window lists the whole trip under the step's text: each pass, flight and boat, with about how long it takes. It counts down as you travel. Turn it off in Settings > Questing > Show the way there, leg by leg.
+- **Better choices between walking, flying and sailing.** Trips are timed along the real roads, so the arrow picks the quicker way more often. It also keeps low level characters away from zones far above their level when there's another road.
+- **Caves in another zone** get directions to the zone first. The arrow used to point straight at the cave from anywhere on the continent.
+- **Flight masters and docks in another zone** are reached through the right pass, and Darnassus leads you to the portal down to Rut'theran Village.
+- **The road from the Eastern to the Western Plaguelands** now goes over the bridge, not to Tirion's hut.
+
+### Fixes
+
 - **The arrow no longer offers flights you haven't learned.** At Everlook it could say "Fly to Talonbranch Glade" to a character who never learned that flight path. Flight paths saved by older versions are checked again: open a flight map once on each continent and every flight path you have is back.
 - **A clearer Journey.** Over 370 lines of the storybook are reworded: puzzling ones now say plainly what happened, and each narrator keeps to one way of speaking about you.
 - **More stories.** About 400 new lines: longer variety in the tales of the road, more gossip, new picture captions, chapter titles and chapter lines. Each tale now ends with the true moment behind it and the day it happened.

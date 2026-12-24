@@ -3720,7 +3720,10 @@ function Q.destination(step, map)
   if step.map ~= map and step.type == "hearth" and boundTo(step.bind) and (Q.hearthCooldown() or 0) < 60 then
     return nil, "Hearth to " .. step.bind
   end
-  if (step.world or (Q.continentMap and Q.continentMap(map))) and Q.sameContinent and Q.sameContinent(step.map, map) then
+  -- A way in's points (`world`) are walked straight to once you're close: from another zone the trip
+  -- there is planned like any other.
+  if ((step.world and step.map == map) or (Q.continentMap and Q.continentMap(map)))
+      and Q.sameContinent and Q.sameContinent(step.map, map) then
     return step
   end
   -- Your Hearthstone or a mage's teleport, when it lands you closer than walking, flying or a
@@ -3739,9 +3742,22 @@ function Q.destination(step, map)
   -- path you don't have close to the way there is learned on the way.
   if Q.travelLeg then
     local leg, label = Q.travelLeg(step, map)
-    if leg then return leg, label end
+    if leg then
+      -- the flight master stands in another zone: the pass there first
+      local pass, road = Q.passLeg(leg, map, x, y)
+      if pass then
+        pass.flight, pass.to = leg.flight, leg.to
+        label = label:gsub(", then .*", ""):gsub(" from .*", "")
+        return pass, road .. ", then " .. label:sub(1, 1):lower() .. label:sub(2)
+      end
+      return leg, label
+    end
   end
-  if step.map == map then return step end
+  if step.map == map then
+    local pass, way = Q.passLeg(step, map, x, y) -- a place cut off from the rest of its map
+    if pass then return pass, way end
+    return step
+  end
   local road = roadLeg(step, map, x, y, direct)
   -- A zone hub's flight only pays for a step well away, with the hub nearer than the step: by the
   -- border of the step's zone it sent you back across your own zone to fly.
@@ -3750,6 +3766,9 @@ function Q.destination(step, map)
   if not roadsPassed[spotKey(step)] then origin, flight = Q.hubFlight(step, map) end
   if origin and hubPays(origin, step, map, x, y, direct) then return origin, "Fly to " .. flight:match("^[^,]+") end
   if road then return road.waypoint, road.label end
+  -- No road written for these two zones: the passes between them, however many (QuestRoads.lua).
+  local pass, way = Q.passLeg(step, map, x, y)
+  if pass then return pass, way end
   -- Standing inside the step's zone (the client reported a subzone or a neighbour) the arrow just
   -- points at it with its distance, as on the step's own map. Only here: zone rectangles overlap
   -- (Ironforge lies inside the Wetlands' one), so flights and roads above don't look at it.

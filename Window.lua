@@ -2104,6 +2104,8 @@ renderers.settings = function()
       "For a long trip the arrow leads to a flight master when flying is quicker, and the flight map marks the flight to take. It only uses flight paths you have.")
     tick("Hearth, teleport and sail when quicker", not db.noTravelShortcuts, function() db.noTravelShortcuts = not db.noTravelShortcuts; ns.questRefresh() end,
       "When your Hearthstone (or a mage's teleport) lands you closer to the step than walking or flying gets you, the arrow says so and the item button offers it. A step on another continent takes the boat. It never uses the Hearthstone when your guide plans one soon.")
+    tick("Show the way there, leg by leg", not db.noTripPlan, function() db.noTripPlan = not db.noTripPlan; ns.questRefresh() end,
+      "For a step far away the step window lists the whole trip under its text: each pass, flight and boat with about how long it takes.")
     tick("Lead me to flight paths I don't have", not db.noFlightLearn, function() db.noFlightLearn = not db.noFlightLearn; ns.questRefresh() end,
       "When a flight master you haven't talked to is close to the way, the arrow stops there first so you learn the flight path. Works once the game has listed your flight paths, or you opened a flight map this session.")
     tick("Auto-fly: take the guide's flights and binds", db.questAutoTravel, function() db.questAutoTravel = not db.questAutoTravel end,

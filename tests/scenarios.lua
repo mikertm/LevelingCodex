@@ -420,8 +420,8 @@ function S.questTravelArrow()
   check(not art:IsShown() and not questText(arrow, " yd"), "loading clears the old heading immediately")
   MOCK.questMap, MOCK.questX, MOCK.questY = 1429, 42.1, 65.9
   MOCK.event("PLAYER_ENTERING_WORLD")
-  check(questText(arrow, "Take the east road to Redridge") and not questText(arrow, "43 yd"),
-    "hearthing to Goldshire gives a road leg back to the quest zone")
+  check((questText(arrow, "Take the east road to Redridge") or questText(arrow, "Take the road into Stormwind,\nthen fly to Lakeshire"))
+    and not questText(arrow, "43 yd"), "hearthing to Goldshire gives a way back to the quest zone")
   check(questText(frame, "Redridge Brutes 4/10"), "hearth travel preserves objective progress")
 
   MOCK.questMap = 1457
@@ -4483,7 +4483,7 @@ local function arrowCaption()
   for _, r in ipairs({ LevelingCodexQuestArrow:GetRegions() }) do
     if r._text and r:IsShown() then caption = caption .. r._text end
   end
-  return caption
+  return (caption:gsub(",\nthen ", ", then "))
 end
 
 local function arrowSays(text) return arrowCaption():find(text, 1, true) ~= nil end
@@ -5205,15 +5205,15 @@ function S.navTram()
   for name, from in pairs({ Goldshire = { 1429, 42, 65 }, Stormwind = { 1453, 71, 72 }, Westfall = { 1436, 56, 52 } }) do
     for where, to in pairs({ Ironforge = { 1455, 55, 48 }, Kharanos = { 1426, 47, 52 }, Thelsamar = { 1432, 35, 48 } }) do
       local leg, label = wayTo(from[1], from[2], from[3], to[1], to[2], to[3])
-      check(leg.map == 1453 and label:find("Deeprun Tram to Ironforge", 1, true) or label:find("fly to Stormwind, then take the tram", 1, true), name .. " to " .. where .. ": " .. label)
+      check(leg.map == 1453 and label:find("Deeprun Tram to Ironforge", 1, true) or label:find(", then take the tram", 1, true), name .. " to " .. where .. ": " .. label)
     end
   end
   local leg, label = wayTo(1432, 35, 48, 1453, 60, 34)
-  check(leg.map == 1455 and label:find("Learn the Ironforge flight path, then fly to Stormwind", 1, true), "Thelsamar to Stormwind: " .. label)
+  check(leg.map == 1432 and label:find("Valley of Kings into Dun Morogh, then learn the Ironforge flight path", 1, true), "Thelsamar to Stormwind: " .. label)
   LevelingCodexDB.noFlightPlans = true
   leg, label = wayTo(1432, 35, 48, 1453, 60, 34)
   LevelingCodexDB.noFlightPlans = nil
-  check(leg.map == 1455 and label:find("Deeprun Tram to Stormwind", 1, true), "without flights: " .. label)
+  check(leg.map == 1432 and label:find("then take the tram", 1, true), "without flights: " .. label)
   Q.learnFlights({ ["Ironforge, Dun Morogh"] = "REACHABLE" })
   leg, label = wayTo(1453, 71, 72, 1432, 35, 48)
   check(label:find("Fly to Ironforge", 1, true) or label:find("Deeprun Tram", 1, true), "with the flight: " .. label)
@@ -5246,7 +5246,7 @@ function S.navSkyboatAndFerry()
   leg, label = wayTo(1439, 36, 44, 1457, 50, 50)
   check(leg.map == 1439 and label:find("Rut'theran ferry", 1, true), "Auberdine to Darnassus: " .. label)
   leg, label = wayTo(1457, 50, 50, 1439, 36, 44)
-  check(label:find("Auberdine ferry", 1, true), "Darnassus to Auberdine: " .. label)
+  check(leg.map == 1457 and label:find("then take the ferry", 1, true), "Darnassus to Auberdine: " .. label)
 end
 
 -- A long flight is timed along the flight points it passes, and a mount seen this session counts on foot.
@@ -5282,10 +5282,93 @@ function S.navRoads()
   leg, label = wayTo(1452, 31.3, 45.2, 1448, 62.5, 24.2)
   check(label:find("Timbermaw Hold", 1, true), "Winterspring to Felwood goes through Timbermaw Hold: " .. label)
   leg, label = wayTo(1452, 27.8, 34.6, 1448, 62.5, 24.2)
-  check(not label:find("Timbermaw Hold", 1, true), "past the gate the arrow leads on: " .. label)
+  check(leg.map == 1448, "inside the tunnel the arrow leads on to Felwood's end: " .. label)
   wayTo(1448, 62.5, 40, 1448, 62.5, 24.2)
   leg, label = wayTo(1452, 31.3, 45.2, 1448, 62.5, 24.2)
   check(label:find("Timbermaw Hold", 1, true), "coming back later the gate counts again: " .. label)
+end
+
+-- The passes between zones (QuestRoads.lua): sound data, and a step several zones away is reached one
+-- pass at a time instead of straight into the mountains.
+function S.navPasses()
+  redridgeBrutes()
+  LevelingCodexDB.noFlightPlans, LevelingCodexDB.noTravelShortcuts = true, true
+  local W, seen = MOCK.ns.questWorld, {}
+  check(#MOCK.ns.questPasses >= 40, "the passes are loaded: " .. #MOCK.ns.questPasses)
+  for _, p in ipairs(MOCK.ns.questPasses) do
+    local name = p[1] .. "/" .. p[4]
+    check(not seen[name] and p[1] ~= p[4], "one way for each pair of zones: " .. name)
+    seen[name] = true
+    for _, i in ipairs({ 1, 4 }) do
+      check(W[math.abs(p[i])] or p[i] < 0, "a known map: " .. p[i])
+      local x, y = p[i + 1], p[i + 2]
+      check(i == 4 and x == nil or x >= 0 and x <= 100 and y >= 0 and y <= 100, "a spot on it: " .. name)
+      check(p[i == 1 and 7 or 8]:find("^[%w%p ]+$") and #p[i == 1 and 7 or 8] <= 80, "a caption: " .. name)
+    end
+  end
+  local map, x, y, legs = 1444, 80, 45, 0
+  repeat
+    local leg, label = wayTo(map, x, y, 1452, 61, 38)
+    check(leg and leg.x and label ~= "Travel to Winterspring", "from " .. map .. " a pass leads on: " .. label)
+    map, x, y, legs = leg.map, leg.x, leg.y, legs + 1
+  until map == 1452 or legs > 14
+  check(map == 1452 and legs >= 4, "Feralas to Winterspring in " .. legs .. " legs")
+end
+
+-- Coming through a tunnel and turning round, the same tunnel leads back.
+function S.navPassBack()
+  redridgeBrutes()
+  LevelingCodexDB.noFlightPlans, LevelingCodexDB.noTravelShortcuts = true, true
+  local leg, label = wayTo(1426, 80, 52, 1432, 35, 48)
+  check(leg.map == 1426 and label:find("into Loch Modan", 1, true), "to Loch Modan by the tunnel: " .. label)
+  leg = wayTo(1426, leg.x, leg.y, 1432, 35, 48)
+  check(leg.map == 1432, "in the tunnel the arrow leads to its far end")
+  wayTo(1432, leg.x, leg.y, 1432, 35, 48)
+  leg, label = wayTo(1432, leg.x + 5, leg.y, 1426, 47, 52)
+  check(leg.map == 1432 and label:find("into Dun Morogh", 1, true), "turned round, the tunnel leads back: " .. label)
+end
+
+-- A step with a way in (a cave) is a trip like any other from another zone.
+function S.navPathFarAway()
+  redridgeBrutes()
+  LevelingCodexDB.noFlightPlans, LevelingCodexDB.noTravelShortcuts = true, true
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1429, 42, 65
+  local leg, label = MOCK.ns.quests.destination({ map = 1431, x = 73, y = 60, world = true, type = "goto" }, 1429)
+  check(leg.map ~= 1431 and label ~= nil, "the cave's entrance zones away: the road there first: " .. tostring(label))
+end
+
+-- The step window lists a long trip leg by leg, keeps it live and drops it with the setting off.
+function S.navTripPlan()
+  redridgeBrutes()
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1436, 56, 52
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.advance(3)
+  local Q = MOCK.ns.quests
+  Q.learnFlights({ ["Stormwind, Elwynn"] = "REACHABLE", ["Sentinel Hill, Westfall"] = "REACHABLE" })
+  local spot = { map = 1439, x = 36, y = 45, type = "goto" }
+  local _, caption = Q.destination(spot, 1436)
+  local rows, total = Q.tripPlan(spot, 1436, caption, "Bo")
+  check(rows and #rows >= 4, "a trip across the sea has its legs: " .. tostring(rows and #rows))
+  local kinds, sum = {}, 0
+  for _, r in ipairs(rows) do kinds[r.kind], sum = true, sum + (r.seconds or 0) end
+  check(kinds.fly and kinds.boat and math.abs(sum - total) < 1, "the flight and the boat are among them, and the times add up")
+  check(rows[#rows].text == "Then on to Bo", "it ends at the step: " .. rows[#rows].text)
+  check(Q.tripTime(40) == "40 sec" and Q.tripTime(250) == "4 min", "times read plainly")
+  local frame = questViewer()
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1453, 60, 60
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.advance(3)
+  if select(2, Q.destination(Q.waypoint(Q.current().step), 1453)) then
+    check(questText(frame, "THE WAY THERE"), "the step window lists the way")
+  end
+  LevelingCodexDB.noTripPlan = true
+  MOCK.ns.questRefresh()
+  check(not questText(frame, "THE WAY THERE"), "off with the setting")
+  LevelingCodexDB.noTripPlan = nil
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1433, 32.5, 31.5
+  MOCK.event("ZONE_CHANGED_NEW_AREA")
+  MOCK.advance(3)
+  check(not questText(frame, "THE WAY THERE"), "gone once you're there")
 end
 
 -- Questing in a zone, its own flight path is worth a longer way round than one on the road.

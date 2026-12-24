@@ -160,7 +160,7 @@ do
   road(M.moonglade, M.winterspring, on.moonglade(nil, 35.8, 71.9), "Take the tunnel back through Timbermaw Hold into Winterspring")
   road(M.tirisfal, M.wpl, on.tirisfal(nil, 83.0, 70.0), "Ride east past the Bulwark into the Western Plaguelands")
   road(M.wpl, M.tirisfal, on.wpl(nil, 26.5, 56.0), "Ride west to the Bulwark")
-  road(M.epl, M.wpl, on.epl(nil, 5.2, 36.0), "Ride west along the road into the Western Plaguelands")
+  road(M.epl, M.wpl, on.epl(nil, 7.2, 60.9), "Ride west along the road into the Western Plaguelands")
   road(M.silithus, M.ungoro, on.silithus(nil, 88.9, 24.0), "Take the ramp east of Valor's Rest down into Un'Goro Crater")
   road(M.ungoro, M.tanaris, on.ungoro(nil, 71.6, 76.0), "Leave Un'Goro by the south-east path into Tanaris")
 end
