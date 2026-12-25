@@ -15394,6 +15394,40 @@ function S.craftProfit()
   check(not card:IsShown() and not block:IsShown(), "everything hides with the window")
 end
 
+-- Reported from the game: back on the Professions window's first tab (the overview of all your
+-- professions) after a profession's own tab, the crafting guide's card and the profit card stayed for
+-- the profession left behind, one drawn over the other. Forever's one window holds both pages, and
+-- the trade skill stays open behind the overview.
+function S.craftOverviewPage()
+  MOCK.trade.line, MOCK.trade.rank, MOCK.trade.max = "Cooking", 300, 300
+  MOCK.trade.recipes = { { "Elixir of Agility", "optimal", 3 } }
+  MOCK.trade.layout()
+  local f = CreateFrame("Frame", "ProfessionsFrame", UIParent); f:SetSize(750, 620); f:Hide()
+  f.CraftingPage = CreateFrame("Frame", nil, f); f.CraftingPage:SetSize(700, 580)
+  f.BookPage = CreateFrame("Frame", nil, f); f.BookPage:SetSize(700, 580); f.BookPage:Hide()
+  local form = CreateFrame("Frame", nil, f.CraftingPage); form:SetSize(400, 500)
+  f.CraftingPage.SchematicForm = form
+  form.Reagents = CreateFrame("Frame", nil, form); form.Reagents:SetSize(300, 120)
+  form.GetRecipeInfo = function() return { name = "Elixir of Agility", numAvailable = 3 } end
+  local function up(name) local x = _G[name]; return x and x:IsVisible() and true or false end
+  f:Show(); MOCK.event("TRADE_SKILL_SHOW"); MOCK.advance(1.2)
+  check(up("LevelingCodexCraftHint"), "a profession's tab: the guide's card")
+  check(up("LevelingCodexCraftProfitInline") and not up("LevelingCodexCraftProfit"), "and the profit figures inside the window")
+  local function overview(how)
+    f.BookPage:Show(); f.CraftingPage:Hide(); MOCK.advance(1.2)
+    check(not up("LevelingCodexCraftHint") and not up("LevelingCodexCraftTrace"), "no guide card on the overview, " .. how)
+    check(not up("LevelingCodexCraftProfit") and not up("LevelingCodexCraftProfitInline"), "no profit card on the overview, " .. how)
+  end
+  overview("with the trade skill still open")
+  MOCK.event("TRADE_SKILL_UPDATE")
+  check(not up("LevelingCodexCraftHint"), "an update behind the overview doesn't bring the card back")
+  f.BookPage:Hide(); f.CraftingPage:Show(); MOCK.advance(1.2)
+  check(up("LevelingCodexCraftHint") and up("LevelingCodexCraftProfitInline"), "the profession's tab again: both are back")
+  MOCK.event("TRADE_SKILL_CLOSE")
+  overview("with the trade skill closed")
+  f:Hide(); MOCK.advance(0.6)
+end
+
 function S.craftLeatherworking()
   MOCK.trade.line, MOCK.trade.rank, MOCK.trade.max = "Leatherworking", 235, 300
   MOCK.trade.recipes = { { "Nightscape Pants", "easy", 0 } }

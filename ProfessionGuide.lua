@@ -51,6 +51,7 @@ local function discoverRoots()
 end
 
 local function craftWindow()
+  if ns.professionOverviewShown() then return nil end
   for _, n in ipairs(WINDOWS) do
     local f = _G[n]
     if type(f) == "table" and visible(f) and not isOurs(f) then return f, n end

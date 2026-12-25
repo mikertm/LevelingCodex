@@ -33,6 +33,7 @@ end
 local function shown(f) return f and f.IsVisible and select(2, pcall(f.IsVisible, f)) == true end
 
 local function window()
+  if ns.professionOverviewShown() then return nil end
   for _, name in ipairs(WINDOWS) do
     local f = _G[name]
     if shown(f) then return f end

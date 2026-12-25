@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.38.34
+
+- **Professions window:** the crafting guide's card and the profit card no longer stay on screen, drawn over each other, when you go back to the overview tab from a profession's tab.
+
 ## v0.38.33
 
 - **Open a flight map once on each continent.** Flight paths saved by older versions are checked again, and one look brings back every one you have.

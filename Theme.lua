@@ -148,6 +148,16 @@ function ns.itemInfo(item)
   return okValues(pcall(get, item))
 end
 
+-- Forever's Professions window is one frame with two pages: the overview of every profession (its first
+-- tab, `BookPage`) and a profession's recipes (`CraftingPage`). The trade skill you left stays open
+-- behind the overview, so a visible window alone doesn't mean a recipe list is on screen.
+function ns.professionOverviewShown()
+  local page = type(ProfessionsFrame) == "table" and ProfessionsFrame.BookPage
+  if type(page) ~= "table" or type(page.IsVisible) ~= "function" then return false end
+  local ok, up = pcall(page.IsVisible, page)
+  return ok and up == true
+end
+
 -- GetItemCount: C_Item.GetItemCount where the client has it (WoW: Forever, like retail, moved it there:
 -- the Shopping tab asked only the old global and said "have 0" with 10 Peacebloom in the bags), else
 -- the classic global. A name the call doesn't count is tried again by its item ID. nil without either
