@@ -367,6 +367,7 @@ local function buildRoute()
   local _, classToken = UnitClass("player")
   race, class = (raceToken or ""):upper(), classToken
   route = LevelingCodexQuests and LevelingCodexQuests[(faction or ""):upper()]
+  Q.evorootStep = nil
   sections, sectionsById, steps, startItems, flightHubs, collectItems = {}, {}, {}, {}, {}, {}
   bossRows = {}
   routeItems = {}
@@ -426,6 +427,10 @@ local function buildRoute()
             if type(pair) == "table" and pair[1] then collectItems[pair[1]] = -1 end
           end
           if step.type == "collect" or step.type == "buy" then
+            if step.item == 11242 then
+              Q.evorootStep = step
+              collectItems[11243] = -1 -- Videre Elixir
+            end
             if step.item then collectItems[step.item] = -1 end
             for _, pair in ipairs(type(step.items) == "table" and step.items or {}) do
               if type(pair) == "table" and pair[1] then collectItems[pair[1]] = -1 end
@@ -3630,7 +3635,20 @@ function Q.pathRest(step)
   return out
 end
 
+-- Resuming on the elixir objective can bypass both unnumbered errands.
+-- Keep the temple targeted while the player loots after consuming the Bait.
+function Q.videreErrand(step)
+  if not (step and step.quest == 3909 and step.type == "complete" and Q.evorootStep) then return end
+  if collectItems[11242] > 0 or collectItems[11243] > 0 then return end
+  if (collectItems[11141] or 0) > 0 then return Q.evorootStep end
+  local _, yards = Q.vector(Q.evorootStep, Q.position())
+  if yards and yards < 100 then return Q.evorootStep end
+  return step
+end
+
 function Q.waypoint(step)
+  local errand = Q.videreErrand(step)
+  if errand then return errand end
   if step and step.path and step.map and #step.path > 0 then return pathWaypoint(step) end
   if not (step and step.points and step.map and #step.points > 0) then return step end
   local map, x, y = Q.position()
@@ -4265,6 +4283,12 @@ function Q.eliteText(step)
 end
 
 function Q.text(step)
+  local errand = Q.videreErrand(step)
+  if errand == step then
+    return "Buy one Bait from Gregan. Ride north to the temple at 44.6, 10.2. Place the Bait in front of Miblon Snarltooth, then rush through the open door and loot the Evoroot."
+  elseif errand then
+    return errand.text
+  end
   local instructions = step.text
   if step.type == "fly" and step.flight then
     local gap = Q.flightGap and Q.flightGap(step)

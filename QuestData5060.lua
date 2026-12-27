@@ -693,7 +693,7 @@ do
     finish(2879, monolith),
     accept(2942, monolith, "Interact with the Equinex Monolith again for the Sparkling Stone. Take the stone and the charged stave back to Troyas."),
     note(action("collect", fe("Evoroot", 44.6, 10.2),
-      "Ride east to Miblon's spot at the eastern edge of the Ruins of Ravenwind. Set the Bait down beside Miblon Snarltooth and take the Evoroot while he eats.",
+      "At the temple east of Ravenwind (44.6, 10.2), place the Bait in front of Miblon Snarltooth. When the door opens, hurry inside and loot the Evoroot.",
       { item = 11242, count = 1, ifOnQuest = 3909 }), "Reference guide A uses the Bait this way; the Evoroot is an object in the ruins (quest database)."),
     objective(2845, rockbiter, "Stay close to Shay on the walk back to Rockbiter. Ring Shay's Bell whenever she wanders off.", "Shay's Bell"),
     finish(2845, rockbiter),

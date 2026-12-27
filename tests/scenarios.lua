@@ -3201,6 +3201,43 @@ function S.questTabViews()
   stepTool("Report this step")
 end
 
+-- A player can resume at Gregan's objective without seeing the earlier errands.
+function S.questVidere()
+  MOCK.level = 52
+  MOCK.questLog = { { questID = 3909, objectives = { { text = "Videre Elixir 0/1" } } } }
+  S.login()
+  local Q = MOCK.ns.quests
+  local target
+  for _, row in ipairs(Q.rows()) do
+    if row.step.quest == 3909 and row.step.type == "complete" then target = row end
+  end
+  check(target, "Videre Elixir objective exists")
+  Q.jump(target.section, target)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  local frame = questViewer()
+  check(questText(frame, "Bait") and questText(frame, "Miblon Snarltooth"), "Gregan explains how to get Evoroot")
+  MOCK.bags[11141] = 1
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.advance(1)
+  local spot = Q.waypoint(target.step)
+  check(spot.y < 11 and questText(frame, "door"), "Bait points to Miblon and explains the door")
+  MOCK.questMap, MOCK.questX, MOCK.questY = spot.map, spot.x, spot.y
+  MOCK.bags[11141] = nil
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.advance(1)
+  check(Q.waypoint(target.step) == spot, "using Bait keeps the arrow at the temple until looting")
+  MOCK.bags[11242] = 1
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.advance(1)
+  check(Q.waypoint(target.step).y > 25 and questText(frame, "Bring the Evoroot"), "return to Gregan with Evoroot")
+end
+
+function S.questVidereHorde()
+  MOCK.faction, MOCK.race = "Horde", "Orc"
+  S.questVidere()
+end
+
 -- A buy step that lists several items waits until the bags hold every one of them.
 function S.questBuyItems()
   for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do

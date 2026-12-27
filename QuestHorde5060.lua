@@ -710,7 +710,7 @@ do
     onQuest(action("goto", P.gregan, "Ride north-west to Gregan Brewspewer's camp for the Videre Elixir."), 3909),
     onQuest(action("buy", P.gregan, "Gregan needs Evoroot for the elixir. Buy one Bait from him first.", { item = 11141, count = 1 }), 3909),
     note(onQuest(action("collect", P.evoroot,
-      "Ride north to Miblon's spot at the eastern edge of the Ruins of Ravenwind. Set the Bait down beside Miblon Snarltooth and take the Evoroot while he eats.",
+      "At the temple east of Ravenwind (44.6, 10.2), place the Bait in front of Miblon Snarltooth. When the door opens, hurry inside and loot the Evoroot.",
       { item = 11242, count = 1 }), 3909), "Reference guide A uses the Bait this way; the Evoroot is an object in the ruins."),
     note(objective(3909, P.gregan, "Bring the Evoroot back to Gregan for the Videre Elixir.", "Videre Elixir"),
       "Gregan's own Evoroot quest (4041) is not in the Forever client list; check how he hands the elixir out."),
