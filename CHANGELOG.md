@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.38.35
+
+- **The Videre Elixir** now explains where to buy Bait and how to distract Miblon Snarltooth to get the Evoroot. Even if you resume at Gregan, the arrow guides you to the temple once you have Bait and back to Gregan after you loot the root.
+
 ## v0.38.34
 
 - **Professions window:** the crafting guide's card and the profit card no longer stay on screen, drawn over each other, when you go back to the overview tab from a profession's tab.
