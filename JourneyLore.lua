@@ -436,8 +436,10 @@ Lr.CARD_KINDS = { boss = "A boss falls", first = "A first", rare = "A rare foe",
   dungeon = "Into the deep", run = "A dungeon run", pvp = "Blood and honour", bg = "A battleground", zone = "A new land",
   death = "A fall", close = "A close call", wipe = "A wipe", elite = "An elite falls", milestone = "A milestone", home = "A new home",
   guild = "A guild", duel = "A duel", rez = "Saved", upgrade = "Better gear", mirth = "A funny thing happened", title = "A new title" }
+-- Kinds with a label above (the recap uses it) that never show a card.
+Lr.NO_CARD = { jubilee = true }
 function Lr.announce(e)
-  if type(e) ~= "table" or not Lr.CARD_KINDS[e.k] or ns.db().noJourneyCards then return end
+  if type(e) ~= "table" or not Lr.CARD_KINDS[e.k] or Lr.NO_CARD[e.k] or ns.db().noJourneyCards then return end
   if e.k == "upgrade" and (tonumber(e.iq) or 0) < 3 then return end
   if try(InCombatLockdown) or (try(UnitAffectingCombat, "player")) then Lr.pendingCard = e; return end
   local t = J.now()

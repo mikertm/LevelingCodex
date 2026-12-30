@@ -21486,10 +21486,22 @@ function S.journeySocial()
   check(So.missed()[1] and So.missed()[1].name == "Ann", "an ally unseen for 12 days is missed")
   J.social.toggleTag("Eve", "Friend")
   j.people.Eve.met = J.now() - 30 * 86400 - 3600
+  j.people["Eve Hillsong"] = { met = j.people.Eve.met }
+  J.social.toggleTag("Eve Hillsong", "Friend")
+  local realCard, annCards = So.card, 0
+  So.card = function(...) annCards = annCards + 1; return realCard(...) end
   So.anniversaries()
-  local ann
-  for _, e in ipairs(j.events) do if e.k == "anniversary" and e.who == "Eve" then ann = e end end
-  check(ann and ann.s:find("a month"), "a month since you met is an anniversary")
+  So.anniversaries()
+  So.card = realCard
+  local ann, annCount
+  annCount = 0
+  for _, e in ipairs(j.events) do
+    if e.k == "anniversary" and tostring(e.who):find("^Eve") then ann = e; annCount = annCount + 1 end
+  end
+  check(annCards == 0, "an anniversary never shows a card")
+  check(annCount == 1, "a person with and without a surname has one anniversary: " .. annCount)
+  j.people["Eve Hillsong"], j.tags["Eve Hillsong"] = nil, nil
+  check(ann and ann.s:lower():find("a month"), "a month since you met is an anniversary")
   local aw = So.awards()
   check(aw[1] and aw[1].title == "Road companion", "the awards are given")
   slash("")
@@ -24330,7 +24342,12 @@ function S.journeyChronicle()
   for _, e in ipairs(j.events) do if tonumber(e.t) then first = e; break end end
   first.t = time() - 32 * 86400
   j.jubilee = {}
+  local realShow, jubCards = MOCK.ns.showCard, 0
+  MOCK.ns.showCard = function(...) jubCards = jubCards + 1; return realShow(...) end
+  J.lore.lastCard, J.lore.pendingCard = nil, nil
   Mo.checkJubilee()
+  MOCK.ns.showCard = realShow
+  check(jubCards == 0 and not J.lore.pendingCard, "the journal's anniversary never shows a card")
   local jub = journeyHas("jubilee")
   check(jub and jub.n == 30 and clean(jub.s) and count("jubilee") == 1, "a month on the road is a moment: " .. tostring(jub and jub.s))
   Mo.checkJubilee()

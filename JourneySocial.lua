@@ -16,7 +16,7 @@
 -- Codex to Codex (addon messages, prefix S.PREFIX, party or whisper): HI (your epithet, day, moments,
 -- level and your bond with each of them), SQ (please sign), SG (a signature, only after you asked), TS
 -- (a toast), LV (a level reached at your side). db.noJourneyShare turns it off; db.noSocialCards the
--- reunion, bond, fellowship, signature and anniversary cards. ASCII, our own wording, all pcall'd.
+-- reunion, bond, fellowship and signature cards. ASCII, our own wording, all pcall'd.
 local _, ns = ...
 local Q = ns.quests
 local J = ns.journey
@@ -1258,9 +1258,15 @@ end
 ----------------------------------------------------------------------------
 -- Anniversaries and faces you miss
 ----------------------------------------------------------------------------
+-- Written in the book only, never a card (Michael, 2026-12-30: they kept popping up while he played).
+-- One a person: records under their first name and their full name are the same person.
 function S.anniversaries()
   local j = journal()
-  local out = {}
+  local out, told = {}, {}
+  for k in pairs(j.anniv) do
+    local who, days = tostring(k):match("^(.-):(%d+)$")
+    if who then told[(firstName(who) or who) .. ":" .. days] = true end
+  end
   for name in pairs(j.pals) do out[name] = true end
   for name in pairs(j.people) do out[name] = true end
   for name in pairs(out) do
@@ -1269,16 +1275,13 @@ function S.anniversaries()
     if met and rank >= 2 and not J.isForgotten(name) then
       local days = math.floor((now() - met) / 86400)
       for _, m in ipairs(S.ANNIV) do
-        local key = name .. ":" .. m[1]
-        if days >= m[1] and days - m[1] <= 3 and not j.anniv[key] then
-          j.anniv[key] = now()
+        local key = (firstName(name) or name) .. ":" .. m[1]
+        if days >= m[1] and days - m[1] <= 3 and not told[key] then
+          j.anniv[key], told[key] = now(), true
           local who = plain(name)
           local line = fill({ "It has been %span% since you first met %who%", "%span% ago today, %who% walked into your story" },
             key, { span = m[2], who = who })
           J.add("anniversary", (line:gsub("^%l", string.upper)), "Anniversary", { who = name })
-          local _, bondName = S.bond(name)
-          S.card("AN ANNIVERSARY", (m[2]:gsub("^%l", string.upper)) .. " since you met " .. Co_name(name),
-            { { J.ICON.anniversary, "Met", "day " .. (J.draw and J.draw.dayOf(j, met) or "?") }, { J.ICON.bond, "Bond", bondName } }, name)
         end
       end
     end

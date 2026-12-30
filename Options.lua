@@ -189,7 +189,7 @@ local function sections()
       "The \"A new line in your journey\" card at the top of the screen. The moment is still written in the Journey."),
     offKey("Show \"Last time on your journey...\" when I log in", "noJourneyRecap", "The recap card and chat line after a break."),
     offKey("Show a card when a friend is near, a bond grows or a fellowship forms", "noSocialCards",
-      "Reunions, bonds, fellowships, signatures, toasts and anniversaries. They are still written in the Journey."),
+      "Reunions, bonds, fellowships, signatures and toasts. They are still written in the Journey."),
     offKey("Swap journal titles and signatures with other Codex players", "noJourneyShare",
       "In a party, Codex players see each other's journal title and can sign each other's journals and raise toasts."),
     offKey("Show my journal and notes on player tooltips", "noJourneyTooltip",

@@ -1796,7 +1796,7 @@ renderers.settings = function()
       "The recap card and chat line after a break.")
     tick("Show a card when a friend is near, a bond grows or a fellowship forms", not db.noSocialCards,
       function() db.noSocialCards = not db.noSocialCards or nil end,
-      "Reunions, bonds, fellowships, signatures, toasts and anniversaries. They are still written in the Journey.")
+      "Reunions, bonds, fellowships, signatures and toasts. They are still written in the Journey.")
     tick("Swap journal titles and signatures with other Codex players", not db.noJourneyShare,
       function() db.noJourneyShare = not db.noJourneyShare or nil end,
       "In a party, Codex players see each other's journal title and can sign each other's journals and raise toasts.")

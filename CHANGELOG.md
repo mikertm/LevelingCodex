@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.38.36
+
+- **No more anniversary pop-ups.** "A month since you met..." and the journal's own anniversaries are now only written in your Journey. Someone met both with and without their surname no longer gets the same anniversary twice.
+
 ## v0.38.35
 
 - **The Videre Elixir** now explains where to buy Bait and how to distract Miblon Snarltooth to get the Evoroot. Even if you resume at Gregan, the arrow guides you to the temple once you have Bait and back to Gregan after you loot the root.
