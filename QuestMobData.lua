@@ -613,6 +613,7 @@ ns.questMobs = {
   [4289] = { "Un'Goro Gorilla", "Un'Goro Stomper", "Un'Goro Thunderer" },
   [4291] = { "Lar'korwi Mate" },
   [4292] = { "Lar'korwi" },
+  [4301] = { "U'cha" },
   [4362] = { "Emperor Dagran Thaurissan" },
   [4421] = { "Jadefire Felsworn", "Jadefire Shadowstalker", "Jadefire Rogue", "Xavathras" },
   [4449] = { "Dark Iron Geologist", "Slave Worker", "Dark Iron Taskmaster", "Dark Iron Slaver", "Heavy War Golem", "Twilight Fire Guard" },

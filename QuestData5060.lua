@@ -838,6 +838,7 @@ do
   q(4291, "The Scent of Lar'korwi", 53, 48, 4290)
   q(4292, "The Bait for Lar'korwi", 56, 48, 4291)
   q(4289, "The Apes of Un'Goro", 55, 47)
+  q(4301, "The Mighty U'cha", 55, 50)
   q(87492, "Uncanny Crystal", 55, 50, nil, true)
   q(974, "Finding the Source", 55, 51)
   q(980, "The New Springs", 55, 51, 974)
@@ -883,7 +884,7 @@ do
     B.with({ sticky = true, points = { { 57.2, 8.9 }, { 56.6, 12.1 } } }, B.objectivePart(4501, 1, ug(nil, 57.2, 8.9),
       "Pterrordaxes fly along the north wall between the refuge and the gorilla caves. Kill the ones you pass.", "10 Pterrordax")),
     finish(4243, ame, "Ride east along the crater's north wall. A-Me 01 waits beside the gorilla caves."),
-    objective(4289, ug(nil, 66.1, 16.1), "The gorillas around A-Me are Torwa's apes: kill Gorillas, Stompers and Thunderers for two pelts of each. U'cha's cave is here too: leave him alone.",
+    objective(4289, ug(nil, 66.1, 16.1), "The gorillas around A-Me are Torwa's apes: kill Gorillas, Stompers and Thunderers for two pelts of each. Leave U'cha in his cave for now: Torwa sends you back for him.",
       "2 Un'Goro Gorilla Pelt", "2 Un'Goro Stomper Pelt", "2 Un'Goro Thunderer Pelt"),
     accept(4244, ame),
     note(B.ifReady(finish(4244, ame, "Give A-Me the Mithril Casing from the auction house. Without one this and the escort stay out of your route.")),
@@ -894,6 +895,7 @@ do
     (withItem(11568, objective(4292, ug("Lar'korwi", 79.9, 49.9), "Go south-east to the flat rock among the bones behind the Eastern Crystal Pylon. Open Torwa's Pouch, use the Preserved Threshadon Meat, then the Preserved Pheromone Mixture to summon Lar'korwi. Kill him and loot his head.", "Lar'korwi's Head"))),
     carried(finish(4292, torwa, "Ride south to Torwa Pathfinder at the crater's south-east entrance.")),
     carried(finish(4289, torwa, "Give Torwa the gorilla pelts.")),
+    B.with({ ifDone = 4289 }, accept(4301, torwa, "Torwa now wants U'cha himself, the great ape by the gorilla caves. You hunt him on your way out of the crater.")),
     accept(87492, torwa, "Torwa also wants a damaged crystal looked at."),
     objective(87492, ug("Damaged Blue Crystal", 66.19, 75.16), "The damaged blue crystal sits just west of Torwa. Take a piece.", "Damaged Blue Crystal"),
     finish(87492, torwa),
@@ -918,6 +920,8 @@ do
     finish(4491, spraggle), finish(4501, spraggle), finish(3882, spark),
     finish(3883, holanyee), finish(3881, williden),
     finish(4503, shizzle),
+    objective(4301, ug("U'cha", 68.1, 13.5), "Ride east from the refuge to Fungal Rock, the gorilla cave. U'cha is a level 55 ape on its upper level.", "U'cha's Pelt"),
+    finish(4301, torwa, "Ride south to Torwa with the pelt. The path out to Tanaris starts beside him, so go on to Gadgetzan from there."),
     taxi("fly", B.at("Bera Stonehammer", 51, 29.3, 1446), GADGETZAN, "Fly back to Gadgetzan."),
     finish(4496, pestlezugg), finish(4504, tranrek, "Give Tran'rek the tar next door."),
     action("hearth", at("Innkeeper Wiley", 62.0, 39.4, M.barrens), "Hearth to Ratchet.", { bind = "Ratchet" }),

@@ -605,6 +605,7 @@ do
   need(4492, "Lost!", 55, 50)
   need(4491, "A Little Help From My Friends", 55, 50, 4492)
   need(4501, "Beware of Pterrordax", 55, 49)
+  need(4301, "The Mighty U'cha", 55, 50)
   need(87492, "Uncanny Crystal", 55, 50, nil, true)
   need(4145, "Larion and Muigin", 52, 47)
   need(4147, "Marvon's Workshop", 52, 47, 4145)
@@ -656,7 +657,7 @@ do
       { name = "Un'Goro Soil" }),
     objective(4285, ug("Northern Crystal Pylon", 56.52, 12.54), "Ride east along the northern cliffs to the Northern Crystal Pylon. Click it and choose the examine dialogue.",
       "Northern Pylon"),
-    objective(4289, ug(nil, 66.1, 16.1), "The gorillas in the cave valley around A-Me are Torwa's apes: kill Gorillas, Stompers and Thunderers for two pelts of each. U'cha's cave is here too: leave him alone.",
+    objective(4289, ug(nil, 66.1, 16.1), "The gorillas in the cave valley around A-Me are Torwa's apes: kill Gorillas, Stompers and Thunderers for two pelts of each. Leave U'cha in his cave for now: Torwa sends you back for him.",
       "2 Un'Goro Gorilla Pelt", "2 Un'Goro Stomper Pelt", "2 Un'Goro Thunderer Pelt"),
     finish(4243, P.ame, "A-Me 01 waits beside the gorilla caves."), accept(4244, P.ame),
     note(B.ifReady(finish(4244, P.ame, "Give A-Me the Mithril Casing from Clunk or the auction house. Without one this and the escort stay out of your route.")),
@@ -673,6 +674,7 @@ do
     withItem(11568, objective(4292, ug("Lar'korwi's bait site", 79.6, 49.8), "If you carry Torwa's Pouch, open it. On the flat rock east of the Eastern Pylon, use the Preserved Threshadon Meat, then the Preserved Pheromone Mixture. Kill Lar'korwi and take his head.", "Lar'korwi's Head")),
     finish(4289, P.torwa, "Torwa Pathfinder stands at the crater's south-east entrance."),
     finish(4292, P.torwa),
+    B.with({ ifDone = 4289 }, accept(4301, P.torwa, "Torwa now wants U'cha himself, the great ape by the gorilla caves. You hunt him on your way out of the crater.")),
     accept(87492, P.torwa, "Torwa also wants a damaged crystal looked at."),
     objective(87492, ug("Damaged Blue Crystal", 66.19, 75.16), "The damaged blue crystal sits just west of Torwa. Take a piece.", "Damaged Blue Crystal"),
     finish(87492, P.torwa),
@@ -703,6 +705,8 @@ do
     finish(4321, P.collie, "Wait for Collie to study the readings."),
     finish(4503, P.shizzle), finish(4145, P.larion),
     accept(4147, P.larion, "Larion sends you to Marvon's workshop in Ratchet."),
+    objective(4301, ug("U'cha", 68.1, 13.5), "Ride east from the refuge to Fungal Rock, the gorilla cave. U'cha is a level 55 ape on its upper level.", "U'cha's Pelt"),
+    finish(4301, P.torwa, "Ride south to Torwa with the pelt. The path out to Tanaris starts beside him, so go on to Gadgetzan from there."),
     taxi("fly", B.at("Bulkrek Ragefist", 51.6, 25.4, 1446), F.gadgetzan, "Fly from Marshal's Refuge to Gadgetzan."),
     finish(4496, P.pestlezugg), finish(4504, P.tranrek, "Give Tran'rek the tar next door."),
     onQuest(taxi("fly", B.at("Shyn", 75.5, 44.4, 1444), F.mojache, "Fly to Camp Mojache in Feralas."), 4120),

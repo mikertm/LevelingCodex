@@ -1651,6 +1651,7 @@ ns.questNPCs = {
   [4292] = { start = 9619, finish = 9619 },
   [4296] = { start = 9536, finish = 9536 },
   [4300] = { start = 8659, finish = 8659 },
+  [4301] = { start = 9619, finish = 9619 },
   [4321] = { start = 9117, finish = 9117 },
   [4322] = { start = 9023, finish = 9560 },
   [4324] = { start = 9706, finish = 9544 },

@@ -5,6 +5,8 @@
 - **Starfall** no longer sends you to Daryn Lightwind when you already took To Winterspring! from Ivy Leafrunner in Felwood. The game only lets you have one of the two. The same goes for about 25 other quests that several quest givers hand out, such as The New Frontier: any version you took or finished counts.
 - **Azshara's grind to 54 (Alliance)** now tells you how to skip it: change guides to Un'Goro Crater, whose quests start at level 47 to 51.
 - **The Ruins of Kel'Theril** stays in your guide when you skip Starfall. Wynd Nightchaser offers it either way.
+- **Pickups no longer vanish when you do a chapter's quests out of order.** Handing in a later part of the chapter in another zone, such as Un'Goro's Darnassus quests, made the guide pass every pickup before it. Torwa's Uncanny Crystal went missing that way. Now the guide still offers the pickups in the zone you're working in.
+- **The Mighty U'cha** is now in both Un'Goro Crater chapters: take it from Torwa after The Apes of Un'Goro, and hunt U'cha on your way out of the crater.
 - **No more anniversary pop-ups.** "A month since you met..." and the journal's own anniversaries are now only written in your Journey. Someone met both with and without their surname no longer gets the same anniversary twice.
 
 ## v0.38.35

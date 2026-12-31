@@ -26093,6 +26093,54 @@ function S.questStarfallSkipped()
   end
 end
 
+-- Reported from the game (Michael, 2026-12-31): Torwa's Uncanny Crystal was never offered, because the
+-- chapter's Darnassus quests (further on in it) were already turned in. While the Un'Goro stop still has
+-- work, only later quests of that stop pass its pickups.
+function S.questLaterStopDone()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 54, 1449, 71.6, 75.9
+  for _, id in ipairs({ 3763, 3764, 3781, 1047, 6761, 4290, 4291, 4243, 4496, 4493 }) do MOCK.questDone[id] = true end
+  local function has(id, done, text) return { questID = id, isComplete = done, objectives = { { text = text, finished = done } } } end
+  local ash = has(4502, false, "Un'Goro Ash: 0/9")
+  local ringo = has(4492, false, "Find Ringo: 0/1")
+  local robot = has(4244, false, "Mithril Casing: 0/1")
+  local bait, apes = has(4292, true, "Lar'korwi's Head: 1/1"), has(4289, true, "Pelts: 6/6")
+  MOCK.questLog = { bait, apes, ash, ringo, robot }
+  LevelingCodexCharDB = LevelingCodexCharDB or {}
+  LevelingCodexCharDB.questPlace = { v = 1, section = "ungoro-53",
+    step = { key = "ungoro-53:turnin:4292:1", section = "ungoro-53", quest = 4292, type = "turnin" },
+    resume = { key = "ungoro-53:complete:4289:1", section = "ungoro-53", quest = 4289, type = "complete" } }
+  S.login()
+  local Q = MOCK.ns.quests
+  local function hand(id, left)
+    MOCK.questDone[id], MOCK.questLog = true, left
+    MOCK.event("QUEST_TURNED_IN", id, 0, 0)
+    MOCK.event("QUEST_LOG_UPDATE")
+    MOCK.advance(1)
+  end
+  local function at(kind, id)
+    local row = Q.current()
+    check(row and row.step.type == kind and row.step.quest == id, "expected " .. kind .. " " .. id .. ", got " .. tostring(row and row.key))
+  end
+  at("turnin", 4292)
+  hand(4292, { apes, ash, ringo, robot })
+  at("turnin", 4289)
+  hand(4289, { ash, ringo, robot })
+  at("accept", 4301)
+  MOCK.questLog = { ash, ringo, robot, has(4301, false, "U'cha's Pelt: 0/1") }
+  MOCK.event("QUEST_ACCEPTED", 4301)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  at("accept", 87492)
+  -- also with nothing of this stop left in the log: you stand here, on its step
+  MOCK.questLog, MOCK.questDone[4301], MOCK.questDone[4492], MOCK.questDone[4244], MOCK.questDone[4245] = {}, true, true, true, true
+  Q.update()
+  at("accept", 87492)
+  -- a later quest of the same stop still passes it
+  MOCK.questDone[4491] = true
+  Q.update()
+  check(Q.current().step.quest ~= 87492, "Ringo's escort turned in passes the crystal: " .. tostring(Q.current().key))
+end
+
 -- The 2026-12-24 step guide audit (tools/audits/2026-12-24-step-guide-behavior.md): what the guide does
 -- when you skip, look back, fail a quest or leave the zone for a moment.
 local function auditGuide(level, map, x, y, before, logged, open)

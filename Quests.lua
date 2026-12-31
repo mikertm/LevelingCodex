@@ -1172,26 +1172,48 @@ end
 -- A quest two leveling sections pick up counts as progress only for the lower-level one: the
 -- 20-25 Wetlands chapter turns in quests the 26-30 route also has, which says you walked the
 -- early chapter, not the 26-30 route's own earlier pickups.
-local function markPassed()
+local function markPassed(map)
   local progress, needs, passed = {}, {}, {}
   -- which section owns each pickup only changes with the route (kept per steps table)
   if Q.ownerFor ~= steps or Q.ownerCount ~= #steps then
-    local map = {}
+    local owners = {}
     for _, row in ipairs(steps) do
       local s, sec = row.step, row.section
       if not sec.side and s.type == "accept" and s.quest then
-        local had = map[s.quest]
-        if not had or (sec.levels and had.levels and sec.levels[1] < had.levels[1]) then map[s.quest] = sec end
+        local had = owners[s.quest]
+        if not had or (sec.levels and had.levels and sec.levels[1] < had.levels[1]) then owners[s.quest] = sec end
       end
     end
-    Q.questOwner, Q.ownerFor, Q.ownerCount = map, steps, #steps
+    -- visits: a chapter's steps in a row on one map (one stay in Un'Goro, one trip through Darnassus)
+    local visits, visit, section, at = {}, 0, nil, nil
+    for i, row in ipairs(steps) do
+      local m = row.step.map
+      if row.section ~= section or (m and at and m ~= at) then visit, section, at = visit + 1, row.section, nil end
+      at = at or m
+      visits[i] = visit
+    end
+    Q.visitOf = visits
+    Q.questOwner, Q.ownerFor, Q.ownerCount = owners, steps, #steps
   end
-  local owner = Q.questOwner
+  local owner, visitOf = Q.questOwner, Q.visitOf
+  -- A quest turned in from another stop of the chapter (Darnassus, done ahead of Un'Goro) says nothing
+  -- about the pickups of a stop you're still working on: only later quests of that same stop do.
+  -- You're still on it with a quest of it in your log, or standing there on one of its steps.
+  -- Michael, 2026-12-31: Torwa's Uncanny Crystal was passed after Morrowgrain Research in Darnassus.
+  local working, progressAt = {}, {}
+  for i, row in ipairs(steps) do
+    local s = row.step
+    if row.state == "pending" and (s.type == "complete" or s.type == "turnin") and s.quest and log[s.quest] then
+      working[visitOf[i]] = true
+    end
+  end
+  if index and steps[index] and map and steps[index].step.map == map then working[visitOf[index]] = true end
   for i = #steps, 1, -1 do
     slice(i)
     local row = steps[i]
     local s, sec = row.step, row.section
-    if not sec.side and row.state == "pending" and progress[sec] then
+    local visit = visitOf[i]
+    if not sec.side and row.state == "pending" and progress[sec] and (progressAt[visit] or not working[visit]) then
       if s.type == "accept" and not log[s.quest] and not needs[s.quest] and not Q.retake[s.quest] then
         passed[sec] = passed[sec] or {}
         row.state, passed[sec][s.quest] = "deferred", true
@@ -1205,7 +1227,9 @@ local function markPassed()
         if not turnedIn[id] then needs[id] = true end
       end
     end
-    if s.type == "accept" and not s.optional and turnedIn[s.quest] and owner[s.quest] == sec then progress[sec] = true end
+    if s.type == "accept" and not s.optional and turnedIn[s.quest] and owner[s.quest] == sec then
+      progress[sec], progressAt[visit] = true, true
+    end
   end
   if not next(passed) then return end
   for _, row in ipairs(steps) do
@@ -1509,7 +1533,7 @@ local function plan()
     end
     if row.levelWait and s.quest then levelWaits[s.quest] = true end
   end
-  markPassed()
+  markPassed(map)
   markGrey(grey)
   -- An explicitly marked pickup can still be done in place after a route reordering or join.
   -- Keep the normal catch-up rules once the player leaves its giver.
