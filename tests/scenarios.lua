@@ -7284,6 +7284,43 @@ function S.questItem()
   check(not button:IsShown(), "the setting hides the button")
 end
 
+-- Michael, 2026-12-31: the step never said the meat becomes the carcass the mixture needs.
+function S.questLarkorwiBait()
+  MOCK.level = 54
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1449, 79.0, 49.0
+  MOCK.questLog = { { questID = 4292, objectives = { { text = "Lar'korwi's Head: 0/1", numFulfilled = 0, numRequired = 1 } } } }
+  MOCK.bags[11568] = 1
+  -- the database's Lar'korwi stands west of the rock
+  MOCK.makeQuestDataProvider({ quests = { [4292] = { objectives = { [1] = { { 9684, "Lar'korwi", 0 } } } } },
+    npcs = { [9684] = { name = "Lar'korwi", spawns = { [490] = { { 79.4, 49.8 } } } } }, zones = "return { [490] = 1449 }" })
+  S.login()
+  local Q, target = MOCK.ns.quests
+  for _, r in ipairs((Q.rows())) do
+    if r.step.quest == 4292 and r.step.type == "complete" then target = r end
+  end
+  check(target, "the bait step is in the route")
+  Q.jump(target.section, target)
+  MOCK.ns.questRefresh()
+  MOCK.advance(1)
+  local frame, button = questViewer(), _G.LevelingCodexQuestItem
+  check(questText(frame, "lays down the Preserved Threshadon Carcass"), "the step says where the carcass comes from: " .. allText(frame))
+  local function shows(id, why)
+    MOCK.event("BAG_UPDATE_DELAYED")
+    check(button and button:IsShown() and button:GetAttribute("item") == "item:" .. id, why)
+  end
+  shows(11568, "the pouch comes first")
+  MOCK.bags[11568], MOCK.bags[11569], MOCK.bags[11570] = 0, 1, 1
+  shows(11569, "then the meat")
+  MOCK.bags[11569] = 0
+  shows(11570, "then the mixture")
+  MOCK.bags[11570] = 0
+  MOCK.event("BAG_UPDATE_DELAYED")
+  check(not button:IsShown(), "no button once all are used")
+  local goal = MOCK.ns.questArrowGoal()
+  check(goal and goal.kind == "step" and goal.spot.x == 79.9 and goal.spot.y == 49.9,
+    "the arrow leads to the rock, not to Lar'korwi's recorded spawn: " .. tostring(goal and goal.kind))
+end
+
 local function questButtonFixture()
   MOCK.questDone[783], MOCK.questDone[5261], MOCK.questDone[33] = true, true, true
   MOCK.questLog = { { questID = 7, objectives = { { text = "Kobold Vermin 4/10", numFulfilled = 4, numRequired = 10 } } } }

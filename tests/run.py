@@ -1386,7 +1386,7 @@ def main():
                              "questDuskwoodDagger", "questSouthshoreForebodingPlans", "questRaleighDirections", "questMazenDirections", "questLevelingAuditRoutes", "questHordeMissedPickup", "questBrackenwallVenom",
                              "questRecorder",
                              "questController", "questSkyborne", "questWestfall", "questCatchup", "questLayout",
-                             "questBind", "questGossip", "questFlights", "questDuskwood", "questLakeshireHandoff", "questItem",
+                             "questBind", "questGossip", "questFlights", "questDuskwood", "questLakeshireHandoff", "questItem", "questLarkorwiBait",
                              "questRace", "questRaceHuman", "questPassed", "questBreadcrumb",
                              "questWetlands", "questWetlandsTravel", "questWetlandsEnd", "questWetlandsEarly", "questWetlandsNoFossil", "questRouteEnd",
                              "questStranglethornRoad", "questStranglethornStockpile", "questWetlandsDig", "questStepChecklist", "questWetlandsAfterEarly",

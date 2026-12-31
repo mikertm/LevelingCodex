@@ -19,7 +19,7 @@ STEP_FIELDS = {"type", "bind", "gossip", "item", "useItem", "startItem", "breadc
                "phase", "uncertain", "guide", "xp", "mobs", "logOnly", "count", "items", "skipOn", "maxLevel",
                "profession", "skill", "ifOnQuest", "ifDone", "unlessDone", "sticky", "points", "nearest", "path", "drop",
                "elite", "recoverNearby", "ifItems", "ifReady", "forQuest",
-               "faction", "factionName", "standing", "value", "untilStanding", "untilValue", "per", "itemName", "repeatable"}
+               "atSpot", "faction", "factionName", "standing", "value", "untilStanding", "untilValue", "per", "itemName", "repeatable"}
 ROOT = Path(__file__).resolve().parent.parent
 ROUTE = ROOT / "QuestData.lua"
 CLASS_ROUTE = ROOT / "QuestClassData.lua"
@@ -231,6 +231,9 @@ def audit(data, ref, cap=20):
                 item = step.get("item")
                 if item is not None and not (type(item) is int and item > 0 or ascii_text(item)):
                     fail(where, "item must be an item ID or an ASCII item name")
+                use = step.get("useItem")
+                if isinstance(use, list) and not (use and all(type(i) is int and i > 0 for i in use)):
+                    fail(where, "a useItem list must hold item IDs")
                 if "startItem" in step and (not quest or type(step["startItem"]) is not int or step["startItem"] <= 0):
                     fail(where, "startItem must be a positive item ID on a quest step")
                 if kind in ("sethearth", "hearth") and not step.get("bind"):
