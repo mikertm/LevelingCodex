@@ -26007,6 +26007,61 @@ function S.questSameCallToArms()
   end
 end
 
+-- Reported from the game (2026-12-31): Daryn Lightwind had no Starfall (5250) for Michael. The game
+-- gives it or Ivy Leafrunner's To Winterspring! (5249), never both. And Wynd's next quest needs neither.
+function S.questSameStarfall()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 54, 1438, 55.5, 92.2
+  MOCK.questLog = { { questID = 5249, title = "To Winterspring!", isComplete = true } }
+  S.login()
+  local Q = MOCK.ns.quests
+  local function find(kind, quest)
+    for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
+      if section.id == "ungoro-53" or section.id == "winterspring-55" then
+        for _, row in ipairs(Q.sectionRows(section)) do
+          if row.step.quest == quest and row.step.type == kind then return row end
+        end
+      end
+    end
+  end
+  local function state(kind, quest) local row = find(kind, quest); return row and row.state end
+  check(state("accept", 5250) == "done", "Ivy's quest finishes Daryn's pickup: " .. tostring(state("accept", 5250)))
+  check(state("turnin", 5250) == "pending", "Wynd takes the one you hold: " .. tostring(state("turnin", 5250)))
+  MOCK.questLog = {}
+  MOCK.questDone[5249] = true
+  MOCK.event("QUEST_TURNED_IN", 5249, 0, 0)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  check(state("turnin", 5250) == "done", "handing in Ivy's quest finishes the hand-in: " .. tostring(state("turnin", 5250)))
+  check(state("accept", 5244) == "pending", "The Ruins of Kel'Theril is next: " .. tostring(state("accept", 5244)))
+end
+
+-- Starfall skipped with Next (a full quest log): Wynd's own quests stay in the route.
+function S.questStarfallSkipped()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 54, 1438, 55.5, 92.2
+  S.login()
+  local Q = MOCK.ns.quests
+  local ungoro, winter
+  for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
+    if section.id == "ungoro-53" then ungoro = section elseif section.id == "winterspring-55" then winter = section end
+  end
+  local starfall
+  for _, row in ipairs(Q.sectionRows(ungoro)) do
+    if row.step.quest == 5250 and row.step.type == "accept" then starfall = row end
+  end
+  Q.jump(ungoro, starfall)
+  MOCK.advance(0.5)
+  check(Q.current() == starfall, "the guide stands on Starfall")
+  Q.next()
+  MOCK.advance(0.5)
+  Q.jump(winter)
+  MOCK.advance(0.5)
+  for _, row in ipairs(Q.sectionRows(winter)) do
+    if row.step.quest == 5244 and row.step.type == "accept" then
+      check(row.state == "pending", "The Ruins of Kel'Theril stays after skipping Starfall: " .. tostring(row.state))
+    end
+  end
+end
+
 -- The 2026-12-24 step guide audit (tools/audits/2026-12-24-step-guide-behavior.md): what the guide does
 -- when you skip, look back, fail a quest or leave the zone for a moment.
 local function auditGuide(level, map, x, y, before, logged, open)

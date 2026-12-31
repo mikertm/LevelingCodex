@@ -71,6 +71,20 @@ end
 Q.SAME_QUESTS = {
   { 5066, 5090, 5091 },
   { 5093, 5094, 5095 },
+  { 5249, 5250 }, -- Wynd Nightchaser in Winterspring: Ivy Leafrunner's To Winterspring! (Felwood), Daryn's Starfall
+  { 5142, 5601 }, -- to Pamela in Darrowshire: Marlene's Little Pamela, Jessica's Sister Pamela
+  { 1015, 1019, 1047 }, { 1000, 1004, 1018 }, -- The New Frontier
+  { 3763, 3789, 3790 }, { 936, 3762, 3784 }, -- Assisting Arch Druid Staghelm / Runetotem
+  { 235, 742, 6382 }, { 6541, 6542 }, -- The Ashenvale Hunt, Report to Kadrak
+  { 5923, 5924, 5925 }, { 5926, 5927, 5928 }, -- druid: Heeding the Call
+  { 2998, 3681 }, { 2997, 2999, 3000 }, -- paladin: Tome of Divinity
+  { 1522, 1523, 2983, 2984 }, { 1528, 1529, 2985, 2986 }, { 1531, 1532 }, -- shaman: Call of Fire, Water, Air
+  { 2996, 3001 }, { 3631, 4487, 4488, 4489 }, { 4965, 4967, 4968, 4969 }, -- warlock: Strahad, Felsteed, Orb of Orahil
+  -- priest: Returning Home, Desperate Prayer, A Lack of Fear, Shadowguard, Devouring Plague, Hex of
+  -- Weakness, Touch of Weakness, Elune's Grace, Arcane Feedback
+  { 5628, 5629, 5630, 5631, 5632, 5633 }, { 5634, 5635, 5636, 5637, 5638, 5639 }, { 5641, 5645, 5647 },
+  { 5642, 5643, 5680 }, { 5644, 5646, 5679 }, { 5652, 5654, 5655, 5656, 5657 },
+  { 5658, 5660, 5661, 5662, 5663 }, { 5672, 5673, 5674, 5675 }, { 5676, 5677 },
   { 5237, 5238 }, -- Mission Accomplished!: one per faction (Forever: 5237 Alliance, 5238 Horde)
 }
 local sameGroup

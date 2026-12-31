@@ -981,7 +981,8 @@ do
   q(5242, "A Final Blow", 58, 48, 5165)
   q(5204, "Retribution of the Light", 57, 49, 5203)
   q(5385, "The Remains of Trey Lightforge", 57, 49, 5204)
-  q(5244, "The Ruins of Kel'Theril", 56, 53, 5250)
+  q(5244, "The Ruins of Kel'Theril", 56, 53) -- Wynd offers it without Starfall, which only leads to him
+  breadcrumb(5250, 5244)
   q(4861, "Enraged Wildkin", 59, 53)
 
   chapter("winterspring-54", "Felwood and Winterspring: Shadow Hold and the Winterfall", M.felwood, 54, 55, {

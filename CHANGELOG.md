@@ -2,6 +2,8 @@
 
 ## v0.38.36
 
+- **Starfall** no longer sends you to Daryn Lightwind when you already took To Winterspring! from Ivy Leafrunner in Felwood. The game only lets you have one of the two. The same goes for about 25 other quests that several quest givers hand out, such as The New Frontier: any version you took or finished counts.
+- **The Ruins of Kel'Theril** stays in your guide when you skip Starfall. Wynd Nightchaser offers it either way.
 - **No more anniversary pop-ups.** "A month since you met..." and the journal's own anniversaries are now only written in your Journey. Someone met both with and without their surname no longer gets the same anniversary twice.
 
 ## v0.38.35
