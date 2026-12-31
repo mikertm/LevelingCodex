@@ -1,6 +1,6 @@
 # Leveling Codex
 
-## v0.38.36
+## v0.38.37
 
 - **The Bait for Lar'korwi** now says where the carcass comes from: using the meat from Torwa's Pouch on the flat rock lays it down, then the mixture goes on it. The item button follows along (pouch, meat, mixture), and the arrow leads to the rock itself.
 - **Starfall** no longer sends you to Daryn Lightwind when you already took To Winterspring! from Ivy Leafrunner in Felwood. The game only lets you have one of the two. The same goes for about 25 other quests that several quest givers hand out, such as The New Frontier: any version you took or finished counts.
@@ -8,8 +8,11 @@
 - **The Ruins of Kel'Theril** stays in your guide when you skip Starfall. Wynd Nightchaser offers it either way.
 - **Pickups no longer vanish when you do a chapter's quests out of order.** Handing in a later part of the chapter in another zone, such as Un'Goro's Darnassus quests, made the guide pass every pickup before it. Torwa's Uncanny Crystal went missing that way. Now the guide still offers the pickups in the zone you're working in.
 - **The Mighty U'cha** is now in both Un'Goro Crater chapters: take it from Torwa after The Apes of Un'Goro, and hunt U'cha on your way out of the crater.
-- **No more anniversary pop-ups.** "A month since you met..." and the journal's own anniversaries are now only written in your Journey. Someone met both with and without their surname no longer gets the same anniversary twice.
 - **Escorts can be skipped when the NPC is gone.** If another player has taken Ringo, A-Me 01, Galen Goodward or any of the other escorts in the leveling guides, the step now offers a Skip button, and the guide carries on without that escort. Back brings it back.
+
+## v0.38.36
+
+- **No more anniversary pop-ups.** "A month since you met..." and the journal's own anniversaries are now only written in your Journey. Someone met both with and without their surname no longer gets the same anniversary twice.
 
 ## v0.38.35
 
