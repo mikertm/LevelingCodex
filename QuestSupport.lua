@@ -293,6 +293,12 @@ function M.nearest(step, map, x, y)
   end
   local Q = ns.quests
   local entry = step and step.quest and Q.log(step.quest)
+  -- atSpot: you summon the creature at the step's own spot, so its recorded spawn doesn't matter.
+  if step and step.atSpot then
+    campStep, inCamp = nil, false
+    M.arrowState = "step's own spot"
+    return
+  end
   if not (entry and not entry.ready and step.type == "complete" and step.map and step.x and step.y and map == step.map) then
     campStep, inCamp = nil, false -- coming back to a step starts outside its camp
     M.arrowState = "waiting"

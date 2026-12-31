@@ -2,6 +2,7 @@
 
 ## v0.38.36
 
+- **The Bait for Lar'korwi** now says where the carcass comes from: using the meat from Torwa's Pouch on the flat rock lays it down, then the mixture goes on it. The item button follows along (pouch, meat, mixture), and the arrow leads to the rock itself.
 - **Starfall** no longer sends you to Daryn Lightwind when you already took To Winterspring! from Ivy Leafrunner in Felwood. The game only lets you have one of the two. The same goes for about 25 other quests that several quest givers hand out, such as The New Frontier: any version you took or finished counts.
 - **Azshara's grind to 54 (Alliance)** now tells you how to skip it: change guides to Un'Goro Crater, whose quests start at level 47 to 51.
 - **The Ruins of Kel'Theril** stays in your guide when you skip Starfall. Wynd Nightchaser offers it either way.

@@ -1421,7 +1421,15 @@ local function stepItem(step)
     local id = type(link) == "string" and tonumber(link:match("item:(%d+)"))
     if id then return id, icon end
   end
-  return step.useItem or step.item -- useItem: what you use to get the item the step counts
+  -- useItem: what you use to get the item the step counts, or a list used one after the other
+  -- (a pouch, then what was in it): the first one in your bags.
+  if type(step.useItem) == "table" then
+    for _, id in ipairs(step.useItem) do
+      if Q.itemCount(id) > 0 then return id end
+    end
+    return
+  end
+  return step.useItem or step.item
 end
 
 local itemCount = Q.itemCount

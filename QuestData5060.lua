@@ -892,7 +892,9 @@ do
     accept(4245, ame, "Walk A-Me back to Karna. Gorillas and dinosaurs attack on the way."),
     finish(4245, karna, "A-Me walks west and stops at Karna Remtravel, below Marshal's Refuge."),
     along(B.objectivePart(3881, 1, ug("Crate of Foodstuffs", 68.54, 36.54), "Ride south-east to the small camp of crates and search it for the Crate of Foodstuffs.", "Crate of Foodstuffs"), 3882),
-    (withItem(11568, objective(4292, ug("Lar'korwi", 79.9, 49.9), "Go south-east to the flat rock among the bones behind the Eastern Crystal Pylon. Open Torwa's Pouch, use the Preserved Threshadon Meat, then the Preserved Pheromone Mixture to summon Lar'korwi. Kill him and loot his head.", "Lar'korwi's Head"))),
+    -- Pouch, meat, mixture: using the meat is the spell Place Threshadon Carcass (needs the Flat Un'Goro Rock).
+    B.with({ useItem = { 11568, 11569, 11570 }, atSpot = true }, withItem(11568, objective(4292, ug("Lar'korwi", 79.9, 49.9),
+      "Go south-east to the flat rock among the giant bones, behind the Eastern Crystal Pylon. Open Torwa's Pouch: the meat and the mixture are inside. Stand on the rock and use the Preserved Threshadon Meat, which lays down the Preserved Threshadon Carcass. Then use the Preserved Pheromone Mixture beside the carcass to call Lar'korwi. Kill him and loot his head.", "Lar'korwi's Head"))),
     carried(finish(4292, torwa, "Ride south to Torwa Pathfinder at the crater's south-east entrance.")),
     carried(finish(4289, torwa, "Give Torwa the gorilla pelts.")),
     B.with({ ifDone = 4289 }, accept(4301, torwa, "Torwa now wants U'cha himself, the great ape by the gorilla caves. You hunt him on your way out of the crater.")),
