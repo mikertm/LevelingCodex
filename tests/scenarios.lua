@@ -26009,6 +26009,37 @@ end
 
 -- Reported from the game (2026-12-31): Daryn Lightwind had no Starfall (5250) for Michael. The game
 -- gives it or Ivy Leafrunner's To Winterspring! (5249), never both. And Wynd's next quest needs neither.
+-- Azshara's grind to 54 says how to skip it, and the route list does what it says.
+function S.questAzsharaGrindSkip()
+  MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 53, 1447, 56.6, 30
+  for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
+    if section.id == "azshara-53" then
+      for _, step in ipairs(section.steps) do
+        if step.type == "grind" then break end
+        if step.quest then MOCK.questDone[step.quest] = true end
+      end
+    end
+  end
+  S.login()
+  local Q, frame = MOCK.ns.quests, questViewer()
+  for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
+    if section.id == "azshara-53" then Q.jump(section) end
+  end
+  for _ = 1, 10 do
+    local row = Q.current()
+    if not row or row.step.type == "grind" then break end
+    Q.next()
+  end
+  check(Q.current() and Q.current().step.type == "grind", "the Azshara grind is current: " .. tostring(Q.current() and Q.current().key))
+  check(questText(frame, "To skip the grind, change guides"), "the step says how to skip it")
+  findButton(frame, function(l) return l == "Quests" end):Click()
+  click(_G.LevelingCodexRouteMenu, "Route Un'Goro Crater: Marshal's Refuge")
+  check(Q.current() and Q.current().section.id == "ungoro-53", "the Un'Goro guide is offered at 53 and loads")
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(2)
+  check(Q.current() and Q.current().section.id == "ungoro-53", "and stays, still in Azshara")
+end
+
 function S.questSameStarfall()
   MOCK.race, MOCK.level, MOCK.questMap, MOCK.questX, MOCK.questY = "Human", 54, 1438, 55.5, 92.2
   MOCK.questLog = { { questID = 5249, title = "To Winterspring!", isComplete = true } }
