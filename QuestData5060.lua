@@ -781,7 +781,6 @@ do
     B.objectivePart(88884, 3, az("Highborne Tablet", 50.0, 63.79), "The third tablet is at the southern end of the ruins.", "Tablet of Power"),
     finish(88884, saria),
     finish(5534, kimjael, "Ride north up the cliff path to Kim'jael."),
-    action("grind", az(nil, 56.6, 28.4), "Kill blood elves and satyrs near the Thalassian camp if you are short of level 54.", { level = 54 }),
     B.optional(withItem(238449, B.objectivePart(88812, 3, az(nil, 66.04, 76.94), "Ride south to the first power stone and use the Nullifying Ward.", "First Power Stone"))),
     B.optional(withItem(238449, B.objectivePart(88812, 4, az(nil, 70.57, 81.35), "Go southeast to the second power stone and use the ward.", "Second Power Stone"))),
     B.optional(withItem(238449, B.objectivePart(88812, 5, az(nil, 65.98, 91.50), "Go southwest to the third power stone near Ravencrest Monument and use the ward.", "Third Power Stone"))),
@@ -918,6 +917,10 @@ do
     finish(4491, spraggle), finish(4501, spraggle), finish(3882, spark),
     finish(3883, holanyee), finish(3881, williden),
     finish(4503, shizzle),
+    -- Darnassus' New Frontier and Rabine Saturna need 54. The three hand-ins on the way there give the
+    -- last tenth of 53, and by our estimate the Azshara chapter and the crater cover the rest (tools/audits/2026-12-31-azshara-grind.md).
+    action("grind", ug(nil, 46.6, 17.0), "You need level 54 in Darnassus. The hand-ins on the way there give the last tenth, so kill tar beasts at the Lakkari Tar Pits only until you are 91% through 53.",
+      { level = 53, xp = 0.91 }),
     taxi("fly", B.at("Bera Stonehammer", 51, 29.3, 1446), GADGETZAN, "Fly back to Gadgetzan."),
     finish(4496, pestlezugg), finish(4504, tranrek, "Give Tran'rek the tar next door."),
     action("hearth", at("Innkeeper Wiley", 62.0, 39.4, M.barrens), "Hearth to Ratchet.", { bind = "Ratchet" }),
@@ -1712,9 +1715,7 @@ do
   }, join({
     taxi("fly", B.at(nil, 11.9, 77.5, 1447), TALRENDIS,
       "Fly to Talrendis Point, or ride east from Astranaar along the road into Azshara."),
-  }, from("felwood-52", { 5535, 5536, 88807, 89001, 89013, 89228, 88857 }), sariaSteps, {
-    action("grind", on.azshara(nil, 56.6, 28.4), "The blood elves and satyrs here are good experience until 54.", { level = 54 }),
-  }), with(alt, { "ungoro-53", "searing-alt" }))
+  }, from("felwood-52", { 5535, 5536, 88807, 89001, 89013, 89228, 88857 }), sariaSteps), with(alt, { "ungoro-53", "searing-alt" }))
 
   chapter("searing-alt", "Searing Gorge and Burning Steppes: Thorium Point to Morgan's Vigil", M.searing, 50, 56, {
     "https://www.wowhead.com/forever/zone=51/searing-gorge",

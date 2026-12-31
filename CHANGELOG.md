@@ -3,6 +3,7 @@
 ## v0.38.36
 
 - **Starfall** no longer sends you to Daryn Lightwind when you already took To Winterspring! from Ivy Leafrunner in Felwood. The game only lets you have one of the two. The same goes for about 25 other quests that several quest givers hand out, such as The New Frontier: any version you took or finished counts.
+- **No more grinding to 54 in Azshara (Alliance).** The guide goes straight on to Un'Goro Crater at 53, since its quests start at level 47 to 51. Only if you leave the crater less than 91% through level 53 does it ask for a short top-up there, because three pickups in Darnassus need 54.
 - **The Ruins of Kel'Theril** stays in your guide when you skip Starfall. Wynd Nightchaser offers it either way.
 - **No more anniversary pop-ups.** "A month since you met..." and the journal's own anniversaries are now only written in your Journey. Someone met both with and without their surname no longer gets the same anniversary twice.
 
