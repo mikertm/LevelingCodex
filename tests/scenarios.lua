@@ -26309,6 +26309,65 @@ function S.questAwayGiver()
   check(not auditSee("If Ringo isn't there"), "the note goes with him")
 end
 
+-- Every escort has the button (Michael, 2026-12-31), also in Mount Hyjal's guide at 60, a side guide.
+function S.questAwayEscorts()
+  for _, faction in ipairs({ "ALLIANCE", "HORDE" }) do
+    local named = 0
+    for _, section in ipairs(LevelingCodexQuests[faction].sections) do
+      for _, step in ipairs(section.side and {} or section.steps) do
+        if step.away then named = named + 1 end
+        if step.type == "accept" and (step.text or ""):lower():find("escort", 1, true) then
+          check(step.away, faction .. " " .. section.id .. ": the escort of quest " .. step.quest .. " can be skipped")
+        end
+      end
+    end
+    check(named >= 40, faction .. ": the escort givers are marked: " .. named)
+  end
+  local flights = {}
+  for _, section in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
+    for _, step in ipairs(section.steps) do if step.flight then flights[step.flight] = true end end
+  end
+  LevelingCodexCharDB = { questFlightsTrusted = 2, questFlights = flights }
+  auditGuide(18, 1436, 55.68, 47.5, { "westfall", "accept", 155 }, { { questID = 999999, isComplete = false, objectives = {} } }, {})
+  local Q, frame = MOCK.ns.quests, _G.LevelingCodexQuestViewer
+  local traitor
+  for _, row in ipairs((Q.rows())) do
+    if row.section.id == "westfall" and row.step.type == "accept" and row.step.quest == 155 then traitor = row end
+  end
+  check(Q.current() == traitor, "the Defias Traitor is the step: " .. auditStep())
+  MOCK.ns.questRefresh()
+  click(frame, "Skip the Defias Traitor")
+  MOCK.advance(0.5)
+  check(traitor.state == "skipped" and Q.current().step.quest ~= 155, "his walk is skipped: " .. auditStep())
+  Q.back(); MOCK.advance(0.5)
+  check(Q.current() == traitor, "Back brings him back: " .. auditStep())
+  -- a side guide's escort: Skip comes before Return to leveling
+  local prep = Q.section("prep-mount-hyjal")
+  local yashiro
+  for _, row in ipairs((Q.rows())) do
+    if row.section == prep and row.step.quest == 96959 and row.step.type == "accept" then yashiro = row end
+  end
+  MOCK.level = 60
+  for _, step in ipairs(prep.steps) do
+    if step == yashiro.step then break end
+    if step.quest and step.quest ~= 96959 then MOCK.questDone[step.quest] = true end
+  end
+  MOCK.questMap, MOCK.questX, MOCK.questY = yashiro.step.map, yashiro.step.x, yashiro.step.y
+  MOCK.event("PLAYER_LEVEL_UP", 60)
+  MOCK.event("QUEST_LOG_UPDATE")
+  Q.jump(prep)
+  MOCK.advance(1)
+  for _ = 1, 250 do
+    if Q.current() == yashiro or not Q.current().section.side then break end
+    Q.next(); MOCK.advance(0.2)
+  end
+  check(Q.current() == yashiro, "Yashiro is the side guide's step: " .. auditStep())
+  MOCK.ns.questRefresh()
+  click(frame, "Skip Yashiro")
+  MOCK.advance(0.5)
+  check(yashiro.state == "skipped" and Q.current().section == prep, "skipped, still in the guide: " .. auditStep())
+end
+
 -- Looking back at a finished step says so, has a way back, and ends when the route moves on.
 function S.questLookBack()
   MOCK.questMap, MOCK.questX, MOCK.questY = 1429, 48, 43

@@ -9,7 +9,7 @@
 - **Pickups no longer vanish when you do a chapter's quests out of order.** Handing in a later part of the chapter in another zone, such as Un'Goro's Darnassus quests, made the guide pass every pickup before it. Torwa's Uncanny Crystal went missing that way. Now the guide still offers the pickups in the zone you're working in.
 - **The Mighty U'cha** is now in both Un'Goro Crater chapters: take it from Torwa after The Apes of Un'Goro, and hunt U'cha on your way out of the crater.
 - **No more anniversary pop-ups.** "A month since you met..." and the journal's own anniversaries are now only written in your Journey. Someone met both with and without their surname no longer gets the same anniversary twice.
-- **Ringo's escort in Un'Goro Crater can be skipped.** When another player has taken Ringo and he's slow to come back, the step now offers Skip Ringo, and the guide carries on with the rest of the crater. Back brings him back.
+- **Escorts can be skipped when the NPC is gone.** If another player has taken Ringo, A-Me 01, Galen Goodward or any of the other escorts in the leveling guides, the step now offers a Skip button, and the guide carries on without that escort. Back brings it back.
 
 ## v0.38.35
 

@@ -426,7 +426,7 @@ local function chapter(route, faction)
     A(finish(96992, johun)), A(accept(92593, johun)),
     H(accept(92960, elaena, "Elaena Moonwhisper and Witherbeard wait at the edge of Dae'gun. Watch out for the winged elite Doomguards there.")),
     H(accept(95793, witherbeard)),
-    accept(96959, yashiro, "Yashiro is upstairs in the ruined building. His bonfires are an escort: wait for him if he's gone."),
+    accept(96959, yashiro, "Yashiro is upstairs in the ruined building. His bonfires are an escort."),
     accept(97009, maerion, "Maerion Thaelemaches waits at the north-east end of Dae'gun."),
     objective(92960, hounds, "Kill Defiling Hounds south of Maerion for their essences.", "6 Ephemeral Essences"),
     objective(97009, hounds, "Take spikes from the same hounds.", "12 Felhound Spikes"),

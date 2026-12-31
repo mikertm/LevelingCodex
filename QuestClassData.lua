@@ -2466,6 +2466,43 @@ do
   end
 end
 
+-- Escorts: the giver walks off with whoever took the quest and is slow to come back. ESCORTS[quest] = the
+-- name for the step window's "Skip <name>" (Quests.lua Q.awayGiver). Every pickup and hand-in at that giver up
+-- to the escort itself gets it. Not here: givers who stay put while you guard them (Piznik, Kanati, Aynasha)
+-- and escorts inside dungeons, which nobody else can take.
+do
+  local ESCORTS = {
+    -- Alliance
+    [99053] = "Lynessa", [938] = "Mist", [155] = "the Defias Traitor", [731] = "Remtravel", [995] = "Volcor",
+    [945] = "Therylune", [5321] = "Kerlonian", [219] = "Keeshan", [94992] = "the Lost Horse", [94927] = "Dunston",
+    [1440] = "Dalinda", [93585] = "Father Tuttle", [660] = "Kinelory", [1222] = "Stinky", [3367] = "Dorius",
+    [88857] = "Keldara", [2845] = "Shay", [4261] = "Arei", [4901] = "Ranshalla",
+    -- Horde
+    [99123] = "Pal'juh", [98430] = "Perith", [99144] = "Bareth", [435] = "Erland", [863] = "Wizzlecrank",
+    [6523] = "Kaya", [6641] = "Muglash", [6544] = "Torek", [6482] = "Ruul", [4770] = "Pao'ka", [4904] = "Lakota",
+    [1273] = "Ogron", [1270] = "Stinky", [1560] = "Tooga", [2742] = "Rin'ji", [94556] = "Jom-jom",
+    -- both
+    [97331] = "Zimmix", [94963] = "Fuzzle", [1393] = "Galen", [665] = "Phizzlethorpe", [6132] = "Melizza",
+    [2767] = "OOX-22/FE", [836] = "OOX-09/HL", [648] = "OOX-17/TN", [4245] = "A-Me 01", [4491] = "Ringo",
+    [5203] = "Arko'narin", [93125] = "Rokren", [96959] = "Yashiro",
+  }
+  for _, faction in ipairs({ "ALLIANCE", "HORDE" }) do
+    for _, section in ipairs(LevelingCodexQuests[faction].sections) do
+      if not section.side then
+        for i, step in ipairs(section.steps) do
+          local name = step.type == "accept" and ESCORTS[step.quest]
+          for j = i, name and 1 or i + 1, -1 do
+            local at = section.steps[j]
+            if at.npc == step.npc and (at.type == "turnin" or at.type == "accept" and not at.startItem) then
+              at.away = name -- (a pickup from an item in your bags needs nobody)
+            end
+          end
+        end
+      end
+    end
+  end
+end
+
 -- Where the giver, hand-in or trainer stands (QuestWhereData.lua), on every step whose text only names them.
 do
   local function whereIs(step)

@@ -122,7 +122,7 @@ do
       finish(93058, nerlokh), finish(93062, nerlokh), accept(93122, nerlokh),
       B.objectivePart(93122, 1, sh(nil, 60.72, 52.26), "Approach the Magram Front in eastern Shen'dralas.", "Investigate the Magram Front"),
       B.objectivePart(93122, 2, sh(nil, 34.64, 75.81), "Visit the Outcast Hideaway to the south-west.", "Investigate the Outcast Hideaway"),
-      accept(93125, sh("Rokren", 34.2, 77.9), "Rokren is a captive inside a tent in the hideaway. If he isn't there, wait for him to come back."),
+      accept(93125, sh("Rokren", 34.2, 77.9), "Rokren is a captive inside a tent in the hideaway."),
       objective(93125, sh(nil, 48.6, 47.6), "Follow Rokren out of the hideaway and keep the outcasts off him until he is clear.",
         "Rokren escorted"),
       finish(93122, nerlokh), finish(93125, nerlokh), accept(93128, nerlokh),

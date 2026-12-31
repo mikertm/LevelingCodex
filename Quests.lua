@@ -3999,10 +3999,10 @@ function Q.next(skipBoss)
 end
 
 -- `away` on a step = an escort giver who is gone while another player walks them, and slow to come
--- back (Ringo): their name, while the step is your route's own and still to do. The step window and
+-- back (Ringo): their name, while the step is still to do. ESCORTS in QuestClassData.lua sets it. The step window and
 -- Quests > Step then offer "Skip <name>" (ns.skipAwayGiver, the same as Next).
 function Q.awayGiver(row)
-  if not row or row.state ~= "pending" or row.section.side or Q.lookingAt() then return nil end
+  if not row or row.state ~= "pending" or Q.lookingAt() then return nil end
   return row.step.away
 end
 

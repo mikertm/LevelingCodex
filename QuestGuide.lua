@@ -507,12 +507,12 @@ local function makeViewer()
       Q.leaveReview()
       quiet = true
       ns.questRefresh()
+    elseif Q.awayGiver(row) then -- before leaving a side guide: Mount Hyjal at 60 is one
+      ns.skipAwayGiver()
     elseif row and row.section.side then
       Q.returnToRoute()
       quiet = true
       ns.questRefresh()
-    elseif Q.awayGiver(row) then
-      ns.skipAwayGiver()
     else
       local suggestion = Q.suggestions()[1]
       local related = not suggestion and Q.relatedGuide()
@@ -3069,8 +3069,8 @@ function ns.questRefresh()
     suggestionButton:SetShown(offer ~= nil and offer ~= false)
     if offer then
       suggestionButton.codexLabel = helped and ("Stop helping " .. ns.partyName(helped)) or bringBack and "Do this step" or eliteAsk and "Take it" or choosing and ("Plan " .. row.step.name)
-        or looking and "Back to my step" or returnToRoute and (Q.guidanceMode() == "prep" and "Stop step guide" or "Return to leveling")
-        or away and ("Skip " .. away) or suggestion and ("Try " .. suggestion.title) or related and ("Plan " .. related.title) or "Set up the guide"
+        or looking and "Back to my step" or away and ("Skip " .. away) or returnToRoute and (Q.guidanceMode() == "prep" and "Stop step guide" or "Return to leveling")
+        or suggestion and ("Try " .. suggestion.title) or related and ("Plan " .. related.title) or "Set up the guide"
       suggestionButton:SetLabel(suggestionButton.codexLabel)
     end
     local height = cursor + (offer and 68 or 42)
@@ -3307,7 +3307,7 @@ function ns.skipAwayGiver()
   local name = Q.awayGiver(Q.current())
   if not name then return end
   ns.moveQuestStep(false)
-  ns.sayAs("quests", Q.plain(name .. "'s escort is skipped. Back brings it back."))
+  ns.sayAs("quests", Q.plain(name:sub(1, 1):upper() .. name:sub(2) .. "'s escort is skipped. Back brings it back."))
 end
 
 -- Dungeon ahead: Plan <dungeon> (its quests join the route) or Skip.
