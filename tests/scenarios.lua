@@ -26277,6 +26277,38 @@ function S.questSkipBack()
   check(not auditSee("You skipped this step with Next."), "the note goes away")
 end
 
+-- Asked by Michael (2026-12-31): Ringo is slow to come back after another player's escort, so his
+-- steps offer Skip Ringo, and one press leads past everything that needs him.
+function S.questAwayGiver()
+  local signs = { questID = 4501, isComplete = true, objectives = {} } -- waiting at the refuge
+  LevelingCodexCharDB = { questFlightsTrusted = 2, questFlights = { ["Marshal's Refuge, Un'Goro Crater"] = true } }
+  auditGuide(54, 1449, 51.9, 49.0, { "ungoro-53", "turnin", 4492 },
+    { { questID = 4492, isComplete = true, objectives = {} }, signs }, { 4491, 3882, 3883, 3881, 4503, 4301 })
+  local Q, frame = MOCK.ns.quests, _G.LevelingCodexQuestViewer
+  local ringo = Q.current()
+  check(auditStep() == "ungoro-53:turnin:4492", "Ringo's turn-in is the step: " .. auditStep())
+  check(auditSee("If Ringo isn't there"), "the step says he may be gone")
+  click(frame, "Skip Ringo")
+  MOCK.advance(0.5)
+  local after = Q.current()
+  check(after and after.step.quest ~= 4492 and after.step.quest ~= 4491, "one press passes the escort: " .. auditStep())
+  check(after and after.section == ringo.section, "and stays in the chapter: " .. auditStep())
+  Q.back(); MOCK.advance(0.5)
+  check(Q.current() == ringo and ringo.state == "pending", "Back brings Ringo back: " .. auditStep())
+  -- he was there: handed in, and then someone else starts the escort first
+  MOCK.questDone[4492], MOCK.questLog = true, { signs }
+  MOCK.event("QUEST_TURNED_IN", 4492, 0, 0)
+  MOCK.event("QUEST_LOG_UPDATE")
+  MOCK.advance(1)
+  check(auditStep() == "ungoro-53:accept:4491", "his escort is next: " .. auditStep())
+  MOCK.ns.questRefresh()
+  click(frame, "Skip Ringo")
+  MOCK.advance(0.5)
+  check(Q.current().step.quest ~= 4491, "Skip passes the walk too: " .. auditStep())
+  MOCK.ns.questRefresh()
+  check(not auditSee("If Ringo isn't there"), "the note goes with him")
+end
+
 -- Looking back at a finished step says so, has a way back, and ends when the route moves on.
 function S.questLookBack()
   MOCK.questMap, MOCK.questX, MOCK.questY = 1429, 48, 43

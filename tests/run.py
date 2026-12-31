@@ -1423,7 +1423,7 @@ def main():
                              "questHearthModernCooldown", "questFlightRouteInitialization", "questCompletedSet",
                              "questDungeonPreparation", "questDungeonIncompletePreparation", "questWetlandsRidgeLoop", "questWetlandsCarnageChoice", "questWetlandsCarnageSummon", "questPartyPolishedChat",
                              "questPartyAnnouncementPreview", "questPartyAnnouncementBudget", "questPartyProviderAnnounce",
-                             "questZoneTripBack", "questZoneTripMoved", "questSkipBack", "questLookBack", "questFailed",
+                             "questZoneTripBack", "questZoneTripMoved", "questSkipBack", "questAwayGiver", "questLookBack", "questFailed",
                              "questErrandNext", "questLevelsBehind"):
                 runs.append(("WARRIOR/full/quests-" + scenario, "WARRIOR", False, [scenario]))
             runs.append(("WARRIOR/full/blocked-report", "WARRIOR", False, ["blockedReport"]))

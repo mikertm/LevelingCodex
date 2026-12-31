@@ -648,7 +648,7 @@ local function toolCard(y, title, icon, body)
 end
 
 local function renderStepView(current, selected, y)
-  local choices = (current and (current.step.type == "plan" or current.step.type == "elite")) or Q.readyRun() or Q.relatedGuide()
+  local choices = (current and (current.step.type == "plan" or current.step.type == "elite" or Q.awayGiver(current))) or Q.readyRun() or Q.relatedGuide()
   if choices then
     y = toolCard(y, "THIS STEP", "INV_Misc_Note_01", function(x, y, w)
       local half = (w - 8) / 2
@@ -665,6 +665,12 @@ local function renderStepView(current, selected, y)
           "The quest stays on your route. Bring a group or a strong partner for " .. (current.step.elite or "the elite") .. ".")
         U.btn("Skip it", x + half + 8, y, half, function() ns.moveQuestStep(false) end, false,
           "The guide passes this quest and the quests that need it. Previous step asks again.")
+        y = y + 34
+      end
+      local away = Q.awayGiver(current)
+      if away then
+        U.btn("Skip " .. away, x, y, w, ns.skipAwayGiver, true,
+          "The guide goes on without this escort. Previous step brings it back.")
         y = y + 34
       end
       local run, _, runs = Q.readyRun()

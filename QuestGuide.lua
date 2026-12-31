@@ -511,6 +511,8 @@ local function makeViewer()
       Q.returnToRoute()
       quiet = true
       ns.questRefresh()
+    elseif Q.awayGiver(row) then
+      ns.skipAwayGiver()
     else
       local suggestion = Q.suggestions()[1]
       local related = not suggestion and Q.relatedGuide()
@@ -3062,12 +3064,13 @@ function ns.questRefresh()
     local helped = ns.partyHelping()
     local bringBack = not helped and Q.skippedByYou(row)
     local looking = not helped and Q.lookingAt() ~= nil
-    local offer = helped or bringBack or eliteAsk or choosing or looking or returnToRoute or suggestion or related or setup
+    local away = not helped and Q.awayGiver(row)
+    local offer = helped or bringBack or eliteAsk or choosing or looking or returnToRoute or away or suggestion or related or setup
     suggestionButton:SetShown(offer ~= nil and offer ~= false)
     if offer then
       suggestionButton.codexLabel = helped and ("Stop helping " .. ns.partyName(helped)) or bringBack and "Do this step" or eliteAsk and "Take it" or choosing and ("Plan " .. row.step.name)
         or looking and "Back to my step" or returnToRoute and (Q.guidanceMode() == "prep" and "Stop step guide" or "Return to leveling")
-        or suggestion and ("Try " .. suggestion.title) or related and ("Plan " .. related.title) or "Set up the guide"
+        or away and ("Skip " .. away) or suggestion and ("Try " .. suggestion.title) or related and ("Plan " .. related.title) or "Set up the guide"
       suggestionButton:SetLabel(suggestionButton.codexLabel)
     end
     local height = cursor + (offer and 68 or 42)
@@ -3297,6 +3300,14 @@ function ns.chooseEliteQuest(id, take)
     ns.sayAs("quests", Q.plain((name or "The elite quest") .. " is skipped. Back asks again."))
   end
   ns.updateQuestSettings()
+end
+
+-- Skip <name>: an escort giver who isn't there. The guide goes on without them; Back returns to it.
+function ns.skipAwayGiver()
+  local name = Q.awayGiver(Q.current())
+  if not name then return end
+  ns.moveQuestStep(false)
+  ns.sayAs("quests", Q.plain(name .. "'s escort is skipped. Back brings it back."))
 end
 
 -- Dungeon ahead: Plan <dungeon> (its quests join the route) or Skip.

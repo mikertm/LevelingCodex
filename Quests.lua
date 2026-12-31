@@ -3998,6 +3998,14 @@ function Q.next(skipBoss)
   end } }, true)
 end
 
+-- `away` on a step = an escort giver who is gone while another player walks them, and slow to come
+-- back (Ringo): their name, while the step is your route's own and still to do. The step window and
+-- Quests > Step then offer "Skip <name>" (ns.skipAwayGiver, the same as Next).
+function Q.awayGiver(row)
+  if not row or row.state ~= "pending" or row.section.side or Q.lookingAt() then return nil end
+  return row.step.away
+end
+
 -- A step you passed with Next yourself (saved), not one the guide left out. Back stops at it, and
 -- the step window offers Do this step while you look at one.
 function Q.skippedByYou(row)
@@ -4413,6 +4421,10 @@ function Q.text(step)
   if (step.type == "accept" or step.type == "complete") and type(step.elite) == "string"
     and not tostring(step.text or ""):lower():find("elite", 1, true) then
     return (step.text or "") .. " Elite: " .. step.elite .. ". Bring a group or a strong partner."
+  end
+  if step.away then
+    return (step.text or "") .. " If " .. step.away .. " isn't there, another player has the escort, and it takes a while for "
+      .. step.away .. " to come back. Use Skip " .. step.away .. " to carry on without it."
   end
   if step.type ~= "train" then return step.text end
   local visit = Q.trainVisit(step)
