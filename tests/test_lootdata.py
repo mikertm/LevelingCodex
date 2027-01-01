@@ -206,6 +206,32 @@ class LootDataTests(unittest.TestCase):
         self.assertEqual(items['5']['sourceIDs'], ['vendor:9:5'])
         self.assertEqual(s['vendor:9:5']['faction'], 'Horde')
 
+    def test_requirement_lines_are_read(self):
+        items = {'1': {'restrictions': {'text': 'Requires Ratchet - Honored'}},
+                 '2': {'restrictions': {'text': 'Requires Fishing (50)'}},
+                 '3': {'restrictions': {'text': 'Requires Tailoring (300)Bloodvine Vest'}}}
+        self.assertEqual(self.g.read_requirements({'items': items}), 3)
+        self.assertEqual((items['1']['restrictions']['reputation'], items['1']['restrictions']['standing']), ('Ratchet', 6))
+        self.assertEqual((items['2']['restrictions']['skill'], items['2']['restrictions']['skillRank']), (356, 50))
+        self.assertEqual(items['3']['restrictions'], {})
+
+    def test_low_enemies_never_leave_an_item_without_a_source(self):
+        ref = {'access': {'creatures': {'7': 5}}, 'items': {
+            '1': {'requiredLevel': 40, 'sourceIDs': ['a', 'b']}, '2': {'requiredLevel': 40, 'sourceIDs': ['c']}},
+            'sources': {'a': {'type': 'creature', 'npc': 7}, 'b': {'type': 'vendor'}, 'c': {'type': 'creature', 'npc': 7}}}
+        self.assertEqual(self.g.drop_odd_levels(ref), 1)
+        self.assertEqual(ref['items']['1']['sourceIDs'], ['b'])
+        self.assertEqual(ref['items']['2']['sourceIDs'], ['c'])
+
+    def test_shipped_catalog_rules(self):
+        ref = json.loads(self.g.REF.read_text(encoding='utf-8'))
+        items, sources = ref['items'], ref['sources'].values()
+        self.assertFalse({'288823', '288931', '289292', '289294', '289297'} & set(items), "the beta's last-day event gear isn't in the game")
+        self.assertFalse([s['id'] for s in sources if s.get('npc') in (214954, 233335, 233428)])
+        self.assertEqual({s.get('faction') for s in sources if s.get('instance') == 34 and s['type'] in self.g.KILLS}, {'Alliance'})
+        self.assertEqual({s.get('faction') for s in sources if s['name'] == 'Thora Feathermoon'}, {'Horde'})
+        self.assertEqual({s['questLevel'] for s in sources if s.get('quest') == 79536}, {35})
+
 
 if __name__ == '__main__':
     unittest.main()

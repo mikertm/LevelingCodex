@@ -43,3 +43,29 @@ One warlock pair (head, hands at 58) swaps back and forth by 0.2-0.9% when both 
 
 ## To check in game
 Search time and smoothness when the page first opens, skill reading, auction prices on the Auction house list.
+
+# Second pass (same day, Michael: "another audit of your new changes and polishing passes")
+
+Method: equip every pick until nothing is left, for nine classes, both factions, levels 12 to 60, and
+read where each piece comes from; compare every source with the quest database's own sides and levels.
+
+| Found | Fix |
+| --- | --- |
+| About 110 items (288823-288931, 289294...) from the beta's last-day event: item level 30 copies of Molten Core gear dropped by Super Hogger and an Infernal. The live game has neither | `EVENT_ITEMS` in tools/lootdata.py (also takes out the 13 an earlier download had put in, seven of them as world drops), `EVENT_NPCS` in tools/lootsources.py |
+| Rix Xizzix (214954) and the two Rune Brokers (233335, 233428) still sell Season of Discovery gear in the database | joined `LEFTOVER_VENDORS` |
+| Quest rewards suggested up to 15 levels early: most quests can be taken long before they can be done (Greater Friend of the Library opens at 20 and is level 35) | quest sources carry `questLevel`; suggested from quest level - 4 (orange in the log). Class quests keep the level they open at |
+| 24 quest sources (Alterac Valley, Mission Accomplished!) had no side or the wrong one | the quest database's race limits now set it for every quest |
+| Alliance players sent to kill Alliance scouts in the Barrens, and the like (74 sources), Horde players to the Stockade | `killable` in loot-more.json (by name), `ONE_SIDE` in tools/lootdata.py |
+| 1,000 "Unique" items weren't known as unique: a second Snake Hoop for the other finger | `restrictions.unique` from ItemSparse MaxCount 1 or the unique-equipped flag |
+| 467 requirement lines ("Requires Ratchet - Honored") were only text, so that gear was never sure | `read_requirements`: reputation and standing, skill and rank. `L.reputations()` reads your standings |
+| 10 drops from enemies 11+ levels below the item | `drop_odd_levels`, only while another source remains |
+| 104 quests started by a poster, chest or item had no place | `quest_start` in tools/lootsources.py: the object's name and spot, or "Starts from <item>" |
+| About 930 left-over items ("Deprecated ...", "(Test)") nobody can have | `LEFTOVERS`, only without a source |
+| A listing seen a week ago still counted as for sale | `B.SALE_DAYS` 2, and the row says how long ago it was seen |
+| Hiding or turning in all five kept picks of a slot left it empty | the search runs again (`spent`, `skipped`) |
+| Rare enemies had no zone in the list | added |
+
+Checked and right: the Alliance has its own way into the Ruins of Lordaeron; armour, weapon damage and
+stat totals that stand out belong to real Forever items.
+
+To check in game: standings (a vendor item for a faction you know), and that the numbers on "Auction house" rows are still there.

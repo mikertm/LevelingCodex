@@ -4,7 +4,7 @@
 -- changes (the last answer stays on screen while a new one is worked out).
 local _, ns = ...
 local L = ns.loot
-local B = { KEEP = 5, AHEAD = 5 }
+local B = { KEEP = 5, AHEAD = 5, SALE_DAYS = 2 }
 L.best = B
 -- Sources you can count on (a quest, a vendor, a recipe, a boss, a named rare) make the lists. What
 -- any enemy or chest might drop once in a thousand kills has a list of its own.
@@ -33,9 +33,12 @@ local function hidden()
   if type(c.lootHidden) ~= "table" then c.lootHidden = {} end
   return c.lootHidden
 end
-function B.hide(id, on) hidden()[id] = on and true or nil end
+local done, job
+-- A search passes over what you hid, so bringing something back asks for a new one.
+local function bringBack() if done and done.skipped then done.key = nil end; if job then job.key = nil end end
+function B.hide(id, on) hidden()[id] = on and true or nil; if not on then bringBack() end end
 function B.hiddenCount() local n = 0; for _ in pairs(hidden()) do n = n + 1 end; return n end
-function B.showAll() ns.charDB().lootHidden = nil end
+function B.showAll() ns.charDB().lootHidden = nil; bringBack() end
 
 local function better(a, b)
   if a.gain ~= b.gain then return a.gain > b.gain end
@@ -70,20 +73,25 @@ local function onSale(it)
   if not (it.tradable and not it.random and A and A.price) then return end
   for k in pairs(price) do price[k] = nil end
   local p = L.call(A.price, it.id, price)
-  if p and (tonumber(p.n) or 0) > 0 and (tonumber(p.low) or 0) > 0 then return p.low end
+  if not p or (tonumber(p.n) or 0) <= 0 or (tonumber(p.low) or 0) <= 0 then return end
+  -- A listing lasts two days: one seen before that is gone.
+  local now = tonumber((L.call(GetServerTime or time)))
+  if now and tonumber(p.at) and now - p.at > B.SALE_DAYS * 86400 then return end
+  return p.low, tonumber(p.at)
 end
 
 local function look(job, id, required)
   local data, ctx = ns.lootData, job.ctx
   if required > job.top then return end
   if required > 0 and required < ctx.level - 25 then return end
+  if hidden()[id] then job.skipped = true return end
   local it = data.items[id]
   if not it or it.quality == 0 then return end
   -- Gear only an engineer can wear waits until the game has told us your skills.
   if it.restrictions and it.restrictions.skill and not ctx.professions then return end
   if it.slot == "INVTYPE_2HWEAPON" and L.prefersShield(ctx) then return end
   local sources, earliest = L.sources(id, { accessLevel = job.top }, ctx)
-  local sale = onSale(it)
+  local sale, seen = onSale(it)
   if #sources == 0 and not sale then return end
   local r = L.compare(it, ctx)
   local f = r.future
@@ -96,8 +104,10 @@ local function look(job, id, required)
   local slot = r.replacedSlots and r.replacedSlots[1]
   slot = it.slot == "INVTYPE_2HWEAPON" and TWO or PAIR[slot] or slot
   if not slot then return end
+  local train
+  for _, why in ipairs(f and f.eligibleWhy or r.eligibleWhy or {}) do train = train or why:match("^Train .+ first$") end
   local function row(source, level)
-    return { id = id, name = it.name, icon = it.icon, quality = it.quality, slot = slot, gain = gain, whole = whole, source = source and source.id,
+    return { id = id, name = it.name, train = train, icon = it.icon, quality = it.quality, slot = slot, gain = gain, whole = whole, source = source and source.id,
       quest = source and source.quest, estimate = (f and f.estimate or r.estimate) and true or nil, level = math.max(required, level or 1) }
   end
   local function into(name, entry)
@@ -107,7 +117,7 @@ local function look(job, id, required)
   end
   if sale then
     local entry = row(nil, required)
-    entry.price = sale
+    entry.price, entry.seenAt = sale, seen
     into("auction", entry)
   end
   local first, sure = {}, nil
@@ -132,10 +142,9 @@ local function look(job, id, required)
   for g, s in pairs(first) do into(g, row(s, earliest)) end
 end
 
-local done, job
 local function finish(j)
   for _, p in pairs(j.places) do p.last = nil end
-  done = { key = j.key, groups = j.groups, places = j.places }
+  done = { key = j.key, skipped = j.skipped, groups = j.groups, places = j.places }
   job = nil
   B.runs = (B.runs or 0) + 1
 end
@@ -161,19 +170,36 @@ local function step(j)
   finish(j)
   if j.late and B.onReady then B.onReady() end
 end
+local function open(row, ctx)
+  return not hidden()[row.id] and not (row.quest and L.questDone(row.quest, ctx))
+end
+-- A full short list whose every pick is hidden or turned in by now: there may be more below it.
+local function spent(slots, ctx)
+  for _, list in pairs(slots) do
+    if #list >= B.KEEP then
+      local left
+      for _, row in ipairs(list) do if open(row, ctx) then left = true break end end
+      if not left then return true end
+    end
+  end
+end
+local function stale(result, ctx)
+  for _, slots in pairs(result.groups) do if spent(slots, ctx) then return true end end
+  for _, p in pairs(result.places) do if spent(p.slots, ctx) then return true end end
+end
 -- The answer for your gear now: result (nil until the first is in), progress 0-1 while one is being
 -- worked out. ahead: levels to look past yours.
 function B.picks(ctx, ahead)
   local data = ns.lootData
   if not data or not data.bySlot or ctx.preview or not (ctx.snapshot and ctx.snapshot.equipmentKnown) or not ctx.profile then return end
   local top = math.min(60, ctx.level + (ahead or 0))
-  local A, skills = ns.auction, 0
-  for _, t in ipairs({ ctx.professions or {}, ctx.reputation or {} }) do
-    for _, v in pairs(t) do skills = skills + (tonumber(v) or 0) end
-  end
-  local key = top .. "|" .. (ctx.faction or "") .. "|" .. skills .. "|" .. tostring(A and A.lastScanAt and L.call(A.lastScanAt) or "")
+  local A = ns.auction
+  local key = top .. "|" .. (ctx.faction or "") .. "|" .. tostring(A and A.lastScanAt and L.call(A.lastScanAt) or "")
     .. "|" .. L.equip.signature(ctx, ctx.snapshot, true)
-  if done and done.key == key then return done end
+  if done and done.key == key then
+    if not stale(done, ctx) then return done end
+    done.key = nil
+  end
   if not job or job.key ~= key then
     local order, total = {}, 0
     for slot, ids in pairs(data.bySlot) do
@@ -190,9 +216,6 @@ function B.picks(ctx, ahead)
   return done, job.seen / job.total
 end
 
-local function open(row, ctx)
-  return not hidden()[row.id] and not (row.quest and L.questDone(row.quest, ctx))
-end
 -- The best of each slot's list, the biggest gain first. A quest gives one reward, so a second pick
 -- from the same quest gives way to that slot's next best. Returns the rows and what they add up to.
 local function choose(slots, ctx)

@@ -26,7 +26,9 @@
 - **By place** turns it around: which dungeon, zone or profession would do the most for your gear, and what you'd get there. Dungeons open their guide from the same page.
 - **Up to 5 levels ahead** adds the gear you can wear soon, so you can start a quest chain early. Not for me hides an item you don't want to see.
 - **About 500 more items and over 2,000 more places to get gear**, including new Forever quest rewards, reputation vendors and rare enemies. Stats were corrected on more than 100 items.
-- **Only rewards you can really earn.** Quests for another class or race, and quests you already turned in, no longer count as a way to get an item.
+- **Only gear you can really get.** Quests for another class, race or faction and quests you already turned in no longer count as a way to get an item. Neither do quests far above your level, enemies your own side is friends with, or a second copy of a ring you can only have one of.
+- **Reputation gear knows your standing.** It's suggested once you've reached it, and says "Reach Honored with Ratchet first" until then.
+- **Quests from wanted posters, chests and items** now say where they start.
 - **Profession gear** such as engineering goggles is only suggested when your skill is high enough.
 - **Haste counts.** Attack and casting speed on gear is now part of the score.
 - **Each stat shows what it's worth.** An item's page lists how much every stat adds to or takes from the score for your build.

@@ -46,7 +46,13 @@ CONFIRMED = {
 MOST = 8  # creatures listed for one item: past this it is a world drop
 
 
-LEFTOVER_VENDORS = {230317, 230319, 230565, 230566}
+# Season of Discovery's sellers, still in the database.
+LEFTOVER_VENDORS = {214954, 233335, 233428, 230317, 230319, 230565, 230566}
+# The beta's last day (October 2026): item level 30 copies of Molten Core's gear from every enemy of the
+# starting zones, and legendaries from Super Hogger. None of it is in the live game.
+EVENT_ITEMS = L.EVENT_ITEMS
+EVENT_NPCS = {278256, 278863}
+
 
 def plain(value):
     """CBOR rows as the nested, 1-based dicts questfacts gives."""
@@ -147,6 +153,25 @@ class Builder:
             s['type'] = 'rare'
         return s
 
+    def quest_start(self, quest):
+        """The quest's own level, and where it starts when nobody gives it: a poster, a chest or an item."""
+        out, start = {}, quest.get('startedBy') or {}
+        if 0 < (quest.get('questLevel') or 0) <= 70:
+            out['questLevel'] = quest['questLevel']
+        if start.get(1):
+            return out
+        for id_ in (start.get(2) or {}).values():
+            thing = self.db['Object'].get(id_, {})
+            if thing.get('name'):
+                spot = {'giverName': L.ascii_text(thing['name'])}
+                self.place(spot, thing.get('spawns') or {}, 'giver')
+                return {**out, **spot}
+        for id_ in (start.get(3) or {}).values():
+            thing = self.db['Item'].get(id_, {})
+            if thing.get('name'):
+                return {**out, 'startItem': L.ascii_text(thing['name'])}
+        return out
+
     def crafts(self, item):
         for prof, p in self.professions.items():
             for name, r in p.get('recipes', {}).items():
@@ -200,7 +225,7 @@ def make(args):
         for item in rewards:
             confirmed.setdefault(item, []).append(quest)
     for id_, tip in read_tips(args.tips).items():
-        if str(id_) in have:
+        if str(id_) in have or id_ in EVENT_ITEMS:
             continue
         item = new_item(id_, tip, client, sparse)
         if not item or item.get('requiredLevel', 0) > 60:
@@ -230,7 +255,7 @@ def make(args):
         # Drops of an item that has sources already are mostly world drops seen once: only for the rest.
         if any(s['item'] == id_ for s in sources.values()) or (key in have and any(s in old for s in have[key]['sourceIDs'])):
             continue
-        drops = [build.source('creature', n, id_) for n in (row.get('npcDrops') or {}).values()]
+        drops = [build.source('creature', n, id_) for n in (row.get('npcDrops') or {}).values() if n not in EVENT_NPCS]
         drops += [build.source('object', n, id_) for n in (row.get('objectDrops') or {}).values()]
         drops = [d for d in drops if d]
         placed = [d for d in drops if d.get('zone')] or drops
@@ -249,15 +274,26 @@ def make(args):
         del items[key]
     # Who may take each reward quest the catalog already had.
     limits = {}
-    for key, s in ref['sources'].items():
+    for s in [*ref['sources'].values(), *sources.values()]:
         if s.get('quest') and s['quest'] in db['Quest']:
-            lim = quest_limits(db['Quest'][s['quest']])
-            limits[str(s['quest'])] = {k: v for k, v in lim.items() if k in ('races', 'classMask')}
+            limits[str(s['quest'])] = {**build.quest_start(db['Quest'][s['quest']]), **{
+                k: v for k, v in quest_limits(db['Quest'][s['quest']]).items() if v != 'All'}}
     facts = L.quest_facts({'sources': sources}, db['Quest'], db['Npc'], db['Object'],
                           record=lambda table, id_: table.get(id_, {}))
     levels = {str(s['npc']): db['Npc'][s['npc']]['minLevel'] for s in sources.values()
               if s.get('npc') and (db['Npc'][s['npc']].get('minLevel') or 0) > 0}
-    out = {'schema': 1, 'items': items, 'fresh': fresh, 'sources': sources,
+    # "Unique" on a tooltip (one to carry) or "Unique-Equipped" (one to wear): never a second one for the other hand or finger.
+    unique = sorted(int(k) for k in {*have, *items} if k in sparse and (
+        int(sparse[k]['MaxCount'] or 0) == 1 or int(sparse[k]['Flags_0'] or 0) & 0x80000))
+    # Enemies one side is friends with: only the other side can kill them. By name, since rares carry no ID.
+    friends, kills = {}, {s['name'] for s in [*ref['sources'].values(), *sources.values()] if s['type'] in L.KILLS}
+    for npc in db['Npc'].values():
+        name = L.ascii_text(npc.get('name') or '')
+        if name in kills:
+            friends.setdefault(name, set()).add(npc.get('friendlyToFaction'))
+    killable = {name: 'Horde' if side == {'A'} else 'Alliance' for name, side in sorted(friends.items())
+                if side in ({'A'}, {'H'})}
+    out = {'schema': 1, 'items': items, 'unique': unique, 'killable': killable, 'fresh': fresh, 'sources': sources,
            'questLimits': {k: v for k, v in sorted(limits.items()) if v},
            'questFacts': {k: v for k, v in facts.items() if k not in ref.get('questFacts', {})
                           or ref['questFacts'][k].get('added')}, 'creatures': levels}

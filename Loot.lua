@@ -29,7 +29,7 @@ L.dataVersion=0
 -- the 15-17 ms Loot.lua:35 frames): your proficiencies and build are compared afresh, the items kept.
 local KEEPS_ITEMS={BAG_UPDATE_DELAYED=true,PLAYER_REGEN_ENABLED=true,PLAYER_EQUIPMENT_CHANGED=true,["item data"]=true,
   SKILL_LINES_CHANGED=true,SPELLS_CHANGED=true,TRAIT_CONFIG_UPDATED=true,CHARACTER_POINTS_CHANGED=true,
-  GET_ITEM_INFO_RECEIVED=true,ITEM_DATA_LOAD_RESULT=true}
+  GET_ITEM_INFO_RECEIVED=true,ITEM_DATA_LOAD_RESULT=true,UPDATE_FACTION=true}
 function L.refresh(reason)
   L.version=L.version+1
   if not KEEPS_ITEMS[reason] then L.dataVersion=L.dataVersion+1 end
@@ -89,6 +89,53 @@ function L.professions()
   skills=out
   return out
 end
+-- Your standing (1 Hated to 8 Exalted) with every faction some gear asks for, by English name; nil
+-- while the game can't say. Read again after a reputation change, never at each one: a kill can
+-- bring six.
+local standings
+local function readStandings()
+  local names=ns.lootData and ns.lootData.factions
+  if not names then return end
+  local R=type(C_Reputation)=="table" and C_Reputation or {}
+  local out,any={},false
+  local unread
+  for name,id in pairs(names) do
+    local d=id>0 and L.call(R.GetFactionDataByID,id)
+    local standing=type(d)=="table" and d.reaction
+    if id>0 and not standing then local _,_,value=L.call(GetFactionInfoByID,id);standing=value end
+    if type(standing)=="number" then out[name]=standing;any=true else unread=true end
+  end
+  if unread then
+    local function add(name,standing)
+      if type(name)=="string" and names[name] and not out[name] and type(standing)=="number" then out[name]=standing;any=true end
+    end
+    for i=1,math.min(300,tonumber((L.call(R.GetNumFactions))) or 0) do
+      local d=L.call(R.GetFactionDataByIndex,i)
+      if type(d)=="table" then add(d.name,d.reaction) end
+    end
+    for i=1,math.min(300,tonumber((L.call(GetNumFactions))) or 0) do
+      local name,_,standing=L.call(GetFactionInfo,i);add(name,standing)
+    end
+  end
+  return any and out or nil
+end
+function L.reputations()
+  if standings==nil then standings=readStandings() or false end
+  return standings or nil
+end
+local standingsDue
+function L.factionsChanged()
+  if standingsDue or standings==nil then return end
+  standingsDue=true
+  ns.after(2,function()
+    standingsDue=nil
+    local old=standings or {}
+    standings=readStandings() or false
+    for name in pairs(ns.lootData and ns.lootData.factions or {}) do
+      if old[name]~=(standings and standings[name]) then L.refresh("UPDATE_FACTION") return end
+    end
+  end)
+end
 function L.context(overrides)
   local _,class=UnitClass("player")
   local _,race=L.call(UnitRace,"player")
@@ -98,7 +145,10 @@ function L.context(overrides)
   ctx.preview=class~=ctx.class or ctx.level~=UnitLevel("player") or ctx.faction~=L.call(UnitFactionGroup,"player")
   if ctx.preview and not (overrides and overrides.snapshot) then ctx.snapshot={slots={},equipmentKnown=false} end
   if ctx.class~=class then ctx.proficiencies={armor=1,armorKnown=false,weapons={},weaponKnown=false} end
-  if not ctx.preview then ctx.professions=ctx.professions or L.professions() end
+  if not ctx.preview then 
+    ctx.professions=ctx.professions or L.professions()
+    ctx.reputation=ctx.reputation or L.reputations()
+  end
   if L.profile then ctx.profile=L.profile(ctx) end
   return ctx
 end
@@ -117,11 +167,13 @@ if type(CreateFrame)=="function" then
   local events=CreateFrame("Frame")
   for _,event in ipairs({"PLAYER_LOGIN","PLAYER_EQUIPMENT_CHANGED","BAG_UPDATE_DELAYED","GET_ITEM_INFO_RECEIVED",
     "ITEM_DATA_LOAD_RESULT","PLAYER_LEVEL_UP","SPELLS_CHANGED","SKILL_LINES_CHANGED","PLAYER_REGEN_ENABLED",
-    "TRAIT_CONFIG_UPDATED","CHARACTER_POINTS_CHANGED"}) do
+    "TRAIT_CONFIG_UPDATED","CHARACTER_POINTS_CHANGED","UPDATE_FACTION"}) do
     pcall(events.RegisterEvent,events,event)
   end
   if ns.perfWatch then ns.perfWatch(events, "Loot.lua") end
   events:SetScript("OnEvent",function(_,event,id)
-    if event=="GET_ITEM_INFO_RECEIVED" or event=="ITEM_DATA_LOAD_RESULT" then L.itemData(event,id) else L.refresh(event) end
+    if event=="GET_ITEM_INFO_RECEIVED" or event=="ITEM_DATA_LOAD_RESULT" then L.itemData(event,id)
+    elseif event=="UPDATE_FACTION" then L.factionsChanged()
+    else L.refresh(event) end
   end)
 end

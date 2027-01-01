@@ -114,7 +114,7 @@ function L.item(ref)
         end
       end
       if text:find("Requires ",1,true) and not text:find("Requires Level ",1,true)
-        and not (base and base.restrictions and base.restrictions.skill and text==base.restrictions.text) then
+        and not (base and base.restrictions and text==base.restrictions.text) then
         item.complete.restrictions=false
       end
       local classes=text:match("Classes: (.+)")

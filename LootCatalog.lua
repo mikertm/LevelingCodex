@@ -206,6 +206,11 @@ end
 
 local function sourceLevel(source,item,ctx,access)
   local required=source.requiredLevel
+  if source.type=="quest" and source.questLevel and not source.classMask then
+    -- Many quests can be taken long before they can be done: orange in the quest log at most.
+    -- A class's own quests are meant for the level they open at.
+    return math.max(required or 1,source.questLevel-4)
+  end
   if source.type=="raidTrash" or source.raid or (access.raids or {})[source.instance] then
     return math.max(60,required or 0)
   end
@@ -219,11 +224,11 @@ local function sourceLevel(source,item,ctx,access)
   if (source.type=="creature" or source.type=="rare") and combatLevel then
     return math.max(combatLevel,required or 1)
   end
-  if source.type=="vendor" then
+  if source.type=="vendor" or source.type=="reputation" then
     local r=item.restrictions or {}
-    if r.text and not r.skill or r.reputation and (not ctx.reputation or (ctx.reputation[r.reputation] or 0)<(r.standing or 0))
+    if source.type=="vendor" and r.text and not r.skill and not r.reputation or r.reputation and (not ctx.reputation or L.standingWith(ctx,r.reputation)<(r.standing or 0))
       or r.skill and (not ctx.professions or (ctx.professions[r.skill] or 0)<(r.skillRank or 1)) then return end
-    if source.npc and source.map then
+    if source.type=="vendor" and source.npc and source.map then
       return math.max((access.zones or {})[source.map] or 1,required or 1)
     end
   end
