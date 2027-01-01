@@ -74,6 +74,8 @@ L.STAT_NAMES=STAT_NAMES
 local function refresh(top)
   if top then U.refreshTop() elseif ns.refreshLootTab then ns.refreshLootTab() end
 end
+-- Set before any page asks: the slot that starts being read must already know whom to tell.
+L.onSlotReady=function() refresh() end
 local function context() return L.context(preview) end
 local function text(s,y,kind,color,x,w)
   return y+U.T(ns.plain(s),x or 12,y,w or U.W-24,kind or "body",color or C.light)+7
@@ -750,7 +752,6 @@ local function browse(y,ctx)
   y=y+27
   if page.loading then
     -- the catalog unpacks this slot a slice a frame; the page draws again when it's in
-    L.onSlotReady=function() refresh() end
     panel(12,y,544,60)
     text("Opening the catalog...",y+14,"body",C.gold,24,512)
     text("Reading every item for this slot.",y+36,"small",C.dim,24,512)

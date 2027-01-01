@@ -19842,6 +19842,37 @@ function S.lootProfessionGear()
   MOCK.advance(0.5);L.refresh("SKILL_LINES_CHANGED");MOCK.advance(0.5)
   check(L.eligible(goggles,L.context(),{}).state=="yes","300 is, with nothing left to check")
 end
+-- The first slot opened in a session stayed on "Opening the catalog..." until you left it and came
+-- back (Michael, 2027-01-01): nothing was told to draw it again once the slot was read.
+function S.lootSlotSliced()
+  lootSetup()
+  MOCK.advance(6) -- the login's own redraws are over: they would hide it
+  local L=MOCK.ns.loot
+  local data=MOCK.ns.lootData
+  local t=0
+  _G.debugprofilestop=function() t=t+0.5 return t end
+  L.RANK_MS=20
+  data.items.release();data.sources.release()
+  click(win(),"Browse Head")
+  check(questText(win(),"Opening the catalog"),"a slot not read yet says so")
+  MOCK.advance(3)
+  check((L.warmSlices or 0)>0 and not questText(win(),"Opening the catalog") and questText(win(),"matching item"),
+    "the first slot opened shows its items by itself")
+  -- every slot, and a slot once read doesn't go back to reading on the next redraw
+  for kind in pairs(data.bySlot) do
+    if #L.slotsFor(kind)>0 then
+      data.items.release();data.sources.release()
+      local calls=0
+      local ready=L.slotReady(kind,function() calls=calls+1 end)
+      for _=1,400 do if ready or calls>0 then break end MOCK.advance(0.05) end
+      check(calls==(ready and 0 or 1),kind.." says when it's read, once, and only when it wasn't at once ("..calls..")")
+      check(L.slotReady(kind),kind.." can be read then")
+      L.candidates({slot=kind},L.context(),0,8)
+      check(L.slotReady(kind),kind.." stays read after a page is drawn")
+    end
+  end
+  _G.debugprofilestop=nil
+end
 -- The search runs a few ms a frame, waits out a fight and redraws the page when it's done.
 function S.lootBestSliced()
   lootSetup()
