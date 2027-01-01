@@ -800,19 +800,25 @@ end
 local CORPSE = { type = "spot" }
 
 -- As a ghost the arrow leads back to your corpse instead of the step.
-local function paintCorpse(corpse)
+local function paintCorpse(corpse, lead)
   arrow:Show()
   arrowArt:Hide()
   local map, x, y = Q.position()
   local bearing, yards = Q.vector(corpse, map, x, y)
+  if not bearing then bearing, yards = Q.worldVector(corpse, map, x, y) end
+  local to = corpse
+  if lead and yards then
+    local b = Q.vector(lead.aim, map, x, y) or Q.worldVector(lead.aim, map, x, y)
+    if b and (yards > Q.arrived("corpse") or lead.yards > yards + 20) then to, bearing, yards = lead.aim, b, lead.yards end
+  end
   if yards and yards <= Q.arrived("corpse") then
     arrive("corpse", CORPSE, "Your corpse is here")
     return
   end
   leave()
   if bearing then
-    aim = corpse
-    arrowBearing, arrowCaption, arrowFacing = bearing, "Your corpse - " .. math.floor(yards + 0.5) .. " yd", false
+    aim = to
+    arrowBearing, arrowCaption, arrowFacing = bearing, (lead and lead.link and ns.questWalkLink(lead.link) .. "\n" or "") .. "Your corpse - " .. math.floor(yards + 0.5) .. " yd", false
     turnArrow()
   else
     arrowText:SetText("Return to your corpse")
@@ -891,6 +897,7 @@ function ns.questWalk(goal, spot, map, x, y)
   return Q.walkLine(spot, map, x, y, goal.path and spot.x == goal.x and spot.y == goal.y or nil)
 end
 function ns.questWalkLink(link)
+  if link.kind == "ask" then return link.label end
   if link.kind == "portal" then return "Take " .. (link.label:find("^The ") and "" or "the ") .. link.label end
   return "Take " .. (link.label:find("^The ") and "the " .. link.label:sub(5) or "the " .. link.label)
 end
@@ -917,12 +924,14 @@ local function paintArrow()
   local off = ns.db().noQuestArrow
   local corpse = Q.corpse()
   if corpse then
-    arrowGoal = { spot = corpse, step = CORPSE, kind = "corpse", caption = "Your corpse", key = "corpse" }
+    local map, x, y = Q.position()
+    local lead = corpse.map and not ns.db().noWalkMap and Q.walkLine and Q.walkLine(corpse, map, x, y, corpse.inside) or nil
+    arrowGoal = { lead = lead, spot = corpse, step = CORPSE, kind = "corpse", caption = "Your corpse", key = "corpse" }
     if off then
       leave()
       arrow:Hide()
     else
-      paintCorpse(corpse)
+      paintCorpse(corpse, lead)
     end
     return
   end

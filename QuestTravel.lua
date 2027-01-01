@@ -147,12 +147,40 @@ end
 
 -- The line on foot from you to a spot of this continent: Walk.lua's result (aim, yards, line, i,
 -- link), or nil while it searches or can't say.
+-- Places no walk leads to: someone takes you there. { the place, yards around it, who, what to do }
+local TAKEN = {
+  { map = 1447, x = 29.25, y = 40.21, reach = 110, from = { map = 1447, x = 28.1, y = 50.1 },
+    link = { kind = "ask", label = "Ask Sanath Lim-yo for the way up" } }, -- Archmage Xylem's tower
+}
 function Q.walkLine(spot, map, x, y, inside)
   local W = ns.walk
   if not (W and W.follow) then return end
   local c, px, py = world(map, x, y)
   local tc, north, west = world(spot and spot.map, spot and spot.x, spot and spot.y)
-  if c and c == tc then return W.follow(c, px, py, north, west, inside) end
+  if not c or c ~= tc then return end
+  for _, t in ipairs(TAKEN) do
+    local wc, a, b = world(t.map, t.x, t.y)
+    if wc == c and dist(a, b, north, west) < t.reach then
+      if dist(a, b, px, py) < t.reach then return end -- up there already
+      local _, n, w = world(t.from.map, t.from.x, t.from.y)
+      local lead = W.follow(c, px, py, n, w, inside)
+      if lead then lead.link = t.link end
+      return lead
+    end
+  end
+  return W.follow(c, px, py, north, west, inside)
+end
+
+-- Yards on foot to a spot as the walking map last measured it (from wherever you were then), put on
+-- the same footing as the estimates it is weighed against: those come out a tenth short of a real walk.
+local REAL = 1.1
+local function measured(target, map, x, y)
+  local W = ns.walk
+  if not (W and W.stretch) then return end
+  local c, px, py = world(map, x, y)
+  local tc, north, west = world(target.map, target.x, target.y)
+  local longer = c and c == tc and W.stretch(c, north, west)
+  if longer and Q.walkCovers(target, map, x, y) then return dist(px, py, north, west) * longer / REAL end
 end
 
 -- Where you stand on another map of your continent, in that map's percent (the way HereBeDragons
@@ -360,7 +388,7 @@ local function plan(target, map, x, y)
     if n.continent == c then around[#around + 1] = { node = n, yards = onFoot(px, py, map, n.wx, n.wy, n.map) } end
   end
   table.sort(around, function(a, b) return a.yards < b.yards end)
-  local onRoad = onFoot(px, py, map, tx, ty, target.map)
+  local onRoad = measured(target, map, x, y) or onFoot(px, py, map, tx, ty, target.map)
   if onRoad < MIN_TRIP then return end
   local walkTime = onRoad / speed
   local best, bestTime = nil, walkTime * SAVE

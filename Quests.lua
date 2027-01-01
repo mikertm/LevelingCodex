@@ -44,17 +44,39 @@ end
 
 -- Your corpse while you are a ghost: { map, x, y } on your current map, {} when the client
 -- doesn't say where it is (or it's on another map), nil while alive.
-function Q.corpse()
-  local ghost = try(UnitIsGhost, "player")
-  if ghost ~= true and ghost ~= 1 then return end
-  local map = Q.position()
+-- `inside` = you fell under a roof (nil: not seen), for the walking map's storey.
+do local fellInside
+local function corpseOn(map)
   local pos = map and try(C_DeathInfo and C_DeathInfo.GetCorpseMapPosition, map)
   local x, y = type(pos) == "table" and pos.x, type(pos) == "table" and pos.y
   if type(pos) == "table" and type(pos.GetXY) == "function" then x, y = try(pos.GetXY, pos) end
   if type(x) == "number" and type(y) == "number" and (x > 0 or y > 0) then
-    return { map = map, x = x * 100, y = y * 100 }
+    return { map = map, x = x * 100, y = y * 100, inside = fellInside }
   end
-  return {}
+end
+function Q.corpse()
+  local ghost = try(UnitIsGhost, "player")
+  if ghost ~= true and ghost ~= 1 then
+    local dead = try(UnitIsDead, "player")
+    if dead == true or dead == 1 then
+      local roof = try(IsIndoors)
+      fellInside = roof == true or roof == 1
+    elseif fellInside ~= nil then
+      fellInside = nil
+    end
+    return
+  end
+  local map = Q.position()
+  local corpse = corpseOn(map)
+  -- the graveyard can lie over the zone's border: the continent's map still knows the spot
+  if not corpse and map then
+    local here = ns.questWorld and ns.questWorld[map]
+    for id, w in pairs(here and ns.questWorld or {}) do
+      if w[6] and w[1] == here[1] and not corpse then corpse = corpseOn(id) end
+    end
+  end
+  return corpse or {}
+end
 end
 
 local clientVector = Q.vector

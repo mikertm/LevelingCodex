@@ -3037,6 +3037,124 @@ function S.walkLift()
   MOCK.advance(1)
   g = MOCK.ns.questArrowGoal()
   check(g.caption and g.caption:find("^Take the "), "the arrow names it: " .. tostring(g.caption))
+  -- down it, and a few steps on: the lift is behind you, no new search
+  local W, line = MOCK.ns.walk, g.lead.line
+  local jobs = W.stats.jobs
+  local an, aw, bn, bw = line.north[lift + 1], line.west[lift + 1], line.north[lift + 2], line.west[lift + 2]
+  local part = math.min(1, 8 / math.sqrt((bn - an) ^ 2 + (bw - aw) ^ 2))
+  local a, b = line.spots[lift + 1], line.spots[lift + 2]
+  for _, u in ipairs({ 0, part / 2, part }) do
+    MOCK.questX, MOCK.questY = MOCK.ns.quests.onMap(1420, a.map, a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u)
+    MOCK.advance(1)
+  end
+  l = MOCK.ns.questArrowGoal().lead
+  check(l and l.i > lift + 1 and not l.ride, "ridden, the line goes on below (" .. tostring(l and l.i) .. " of lift " .. lift .. ")")
+  check(W.stats.jobs == jobs, "and needs no new search")
+end
+
+local function walkSpot(map, x, y)
+  local q = MOCK.ns.questWorld[map]
+  return q[2] - y / 100 * q[4], q[3] - x / 100 * q[5]
+end
+
+-- The second look at the walking map (2027-01-01).
+function S.walkAudit()
+  S.login()
+  MOCK.advance(1)
+  local ns = MOCK.ns
+  local W, Q = ns.walk, ns.quests
+  LevelingCodexQuestViewer:Hide() -- (the arrow would ask for its own goal in between)
+  W.forget()
+  local function look(n, w, a, b, seconds)
+    local r
+    for _ = 1, (seconds or 1) * 4 do r = W.follow(0, n, w, a, b); MOCK.advance(0.25) end
+    return r
+  end
+  -- a goal without a way is searched for once a minute, not over and over
+  local n, w = walkSpot(1436, 56.33, 47.52)
+  look(n, w, -20000, 9000, 2)
+  local jobs = W.stats.jobs
+  check(not look(n, w, -20000, 9000, 20), "no way there")
+  check(W.stats.jobs == jobs, "a goal without a way isn't searched for again at once (" .. W.stats.jobs - jobs .. ")")
+  -- two goals the arrow flips between keep their lines
+  local an, aw = walkSpot(1429, 48.9, 41.6)
+  local bn, bw = walkSpot(1429, 50.3, 41.8)
+  n, w = walkSpot(1429, 50.3, 37.6)
+  look(n, w, an, aw, 3); look(n, w, bn, bw, 3)
+  jobs = W.stats.jobs
+  for _ = 1, 5 do check(look(n, w, an, aw, 0.5) and look(n, w, bn, bw, 0.5), "a line at once") end
+  check(W.stats.jobs == jobs, "going back to a goal needs no new search")
+  -- the gate of the Stonewrought Pass: round by the Badlands without its key
+  n, w = walkSpot(1432, 35.5, 48.4)
+  an, aw = walkSpot(1427, 37.6, 30.9)
+  local function yards() W.forget(); return look(n, w, an, aw, 3).yards end
+  local round = yards()
+  MOCK.ghost = true
+  local through = yards()
+  MOCK.ghost = false
+  check(through < round - 500, "a ghost walks through the gate, you go round (" .. through .. ", " .. round .. ")")
+  local count = ns.itemCount
+  ns.itemCount = function(id, ...) if id == 5396 then return 1 end return count(id, ...) end
+  check(math.abs(yards() - through) < 1, "the key opens it")
+  ns.itemCount = count
+  check(W.stretch(0, an, aw) > 1, "the walk's length is kept for the trip planner")
+  check(not W.stats.error, "no error in the search: " .. tostring(W.stats.error))
+end
+
+-- A ghost is led along the walking line too, and into the next zone.
+function S.walkCorpse()
+  MOCK.questX, MOCK.questY = 50.3, 37.6
+  S.login()
+  MOCK.ghost, MOCK.corpse = true, { 1429, 48.9, 41.6 }
+  MOCK.advance(2)
+  local g = MOCK.ns.questArrowGoal()
+  check(g and g.kind == "corpse" and g.lead and g.lead.line.n > 4, "a line leads to the corpse")
+  check(questText(_G.LevelingCodexQuestArrow, "Your corpse - " .. math.floor(g.lead.yards + 0.5) .. " yd"), "with what's left to walk")
+  local w = MOCK.ns.questWorld
+  local id
+  for k, v in pairs(w) do if v[6] and v[1] == 0 then id = k end end
+  local n, west = walkSpot(1436, 56.3, 47.5)
+  MOCK.corpse = { id, (w[id][3] - west) / w[id][5] * 100, (w[id][2] - n) / w[id][4] * 100 }
+  MOCK.advance(2)
+  check(questText(_G.LevelingCodexQuestArrow, "Your corpse - "), "a corpse over the border is found on the continent's map: " .. MOCK.textUnder(_G.LevelingCodexQuestArrow))
+  MOCK.ghost, MOCK.corpse = false, nil
+end
+
+-- Archmage Xylem's tower (runs with `walk:1`): the arrow leads to the one who takes you up.
+function S.walkTaken()
+  S.login()
+  MOCK.advance(1)
+  local ns = MOCK.ns
+  LevelingCodexQuestViewer:Hide()
+  local lead
+  for _ = 1, 12 do lead = ns.quests.walkLine({ map = 1447, x = 29.25, y = 40.21 }, 1447, 39, 54); MOCK.advance(0.25) end
+  check(lead and lead.link and ns.questWalkLink(lead.link):find("Sanath Lim-yo", 1, true), "ask for the way up the tower")
+  local n, w = walkSpot(1447, 28.1, 50.1)
+  check(math.abs(lead.line.north[lead.line.n] - n) + math.abs(lead.line.west[lead.line.n] - w) < 40, "the line ends at Sanath")
+  check(not ns.quests.walkLine({ map = 1447, x = 29.25, y = 40.21 }, 1447, 29.3, 40.4), "up there it leads straight on")
+end
+
+-- A flight is weighed against the walk as the walking map measured it.
+function S.walkPlan()
+  MOCK.level = 30
+  LevelingCodexCharDB = { questFlightsTrusted = 2, questFlights = { ["Stormwind, Elwynn"] = true, ["Sentinel Hill, Westfall"] = true } }
+  S.login()
+  MOCK.advance(1)
+  local ns = MOCK.ns
+  local Q, W = ns.quests, ns.walk
+  LevelingCodexQuestViewer:Hide()
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1429, 32, 50
+  local step = { type = "goto", map = 1436, x = 56, y = 30 }
+  local stretch = W.stretch
+  W.stretch = function() return 1 end
+  local function caption() MOCK.questX = MOCK.questX + 0.9; MOCK.advance(0.5); return (select(2, Q.travelLeg(step, 1429))) end
+  local short = caption()
+  W.stretch = function() return 6 end
+  MOCK.questX = 42
+  local long = caption()
+  W.stretch = stretch
+  check(not (short and short:find("Fly to")), "a short walk is walked: " .. tostring(short))
+  check(long and long:find("Fly to"), "a long way round is flown: " .. tostring(long))
 end
 
 function S.minimapPath()
