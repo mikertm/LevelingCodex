@@ -112,6 +112,7 @@ QuestTab.lua
 Stats.lua
 Gold.lua
 Characters.lua
+Belongings.lua
 Auction.lua
 AuctionTrade.lua
 AuctionMarket.lua

@@ -25430,6 +25430,106 @@ function S.charactersPage()
   check(MOCK.minimal or Ch.store()[Ch.me()].xp == 400, "logging out keeps the last XP read")
 end
 
+-- Belongings.lua: bags, bank, mail and auctions filed per character, searched and named on tooltips.
+function S.belongings()
+  local t = 1700000000
+  LevelingCodexDB = LevelingCodexDB or {}
+  LevelingCodexDB.characters = { Mockrealm = {
+    Banker = { class = "MAGE", faction = "Alliance", level = 20, at = t, gear = { [5] = "item:9788::::::1200:" } },
+    Hordie = { class = "ROGUE", faction = "Horde", level = 20, at = t, gear = {} } } }
+  LevelingCodexDB.holdings = { Mockrealm = {
+    Banker = { bags = "2589:0:12;2901:0:1", bagsAt = t - 7200, bank = "2589:0:40", bankAt = t - 86400 * 2, sale = "2589:0:5", saleAt = t - 86400 * 3 },
+    Hordie = { bags = "2589:0:7", bagsAt = t } } }
+  LevelingCodexDB.holdingNames = { ["2589:0"] = "1Linen Cloth", ["2901:0"] = "1Mining Pick", ["9788:1200"] = "2Raider's Belt of Strength", ["1:0"] = "1Gone" }
+  MOCK.bagItems = { { name = "Hearthstone", id = 6948, quality = 1, bound = true }, { name = "Linen Cloth", id = 2589, quality = 1, count = 3 },
+    { empty = true }, { name = "Linen Cloth", id = 2589, quality = 1, count = 20 } }
+  S.login()
+  MOCK.advance(6)
+  local ns = MOCK.ns
+  local Bl, Ch = ns.belongings, ns.characters
+  local function rec() return ((LevelingCodexDB.holdings or {})[Ch.realm()] or {})[Ch.me()] end
+  if MOCK.minimal then
+    check(rec() and not rec().bags, "no bag calls, nothing filed")
+    ns.openTab("characters")
+    return
+  end
+  check(rec() and rec().bags == "6948:0:1:b;2589:0:23", "stacks are filed together (" .. tostring(rec() and rec().bags) .. ")")
+  MOCK.advance(25)
+  check(not LevelingCodexDB.holdingNames["1:0"] and LevelingCodexDB.holdingNames["9788:1200"], "names nobody holds are dropped, worn gear's stay")
+  -- the bank, only while it is open
+  local real, realInfo = C_Container.GetContainerNumSlots, C_Container.GetContainerItemInfo
+  local bank = { { 2589, 60, "Linen Cloth" }, { 765, 4, "Silverleaf" } }
+  C_Container.GetContainerNumSlots = function(bag) if bag == -1 then return 24 end return real(bag) end
+  C_Container.GetContainerItemInfo = function(bag, slot)
+    if bag ~= -1 then return realInfo(bag, slot) end
+    local b = bank[slot]
+    return b and { itemID = b[1], stackCount = b[2], quality = 1, hyperlink = "|cffffffff|Hitem:" .. b[1] .. "::::::::|h[" .. b[3] .. "]|h|r" }
+  end
+  MOCK.event("BAG_UPDATE_DELAYED"); MOCK.advance(6)
+  check(rec().bank == nil, "a closed bank isn't read")
+  MOCK.event("BANKFRAME_OPENED"); MOCK.advance(1)
+  check(rec().bank == "2589:0:60;765:0:4", "an open one is (" .. tostring(rec().bank) .. ")")
+  MOCK.event("BANKFRAME_CLOSED")
+  bank = {}
+  MOCK.event("BAG_UPDATE_DELAYED"); MOCK.advance(6)
+  check(rec().bank == "2589:0:60;765:0:4", "and is remembered")
+  -- the mailbox: not what you'd have to pay for
+  MOCK.openMail({ { sender = "Pal", subject = "x", daysLeft = 2.5, items = { { id = 2770, name = "Copper Ore", count = 9 } } },
+    { sender = "Shark", subject = "y", cod = 500, daysLeft = 1, items = { { id = 2771, name = "Tin Ore", count = 9 } } } })
+  MOCK.advance(1)
+  check(rec().mail == "2770:0:9" and math.abs(rec().mailEnds - t - 2.5 * 86400) < 600, "mail (" .. tostring(rec().mail) .. ")")
+  MOCK.closeMail()
+  -- a client that answers with no bags at all changes nothing
+  local had = MOCK.bagItems
+  MOCK.bagItems = {}
+  MOCK.event("BAG_UPDATE_DELAYED"); MOCK.advance(6)
+  check(rec().bags == "6948:0:1:b;2589:0:23", "empty bags from a client that isn't ready are ignored")
+  MOCK.bagItems = had
+  -- who has it
+  local list, sum = Bl.holders(2589)
+  check(#list == 2 and sum == 23 + 60 + 52 and list[1].c.me and list[2].bank == 40 and not list[2].sale,
+    "your side's characters, old auctions left out (" .. #list .. ", " .. sum .. ")")
+  local found = Bl.search("cloth lin")
+  check(#found == 1 and #found[1].holders == 3 and found[1].total == 142, "a search finds every character's")
+  check(#Bl.search("raider's belt") == 1 and Bl.search("raider's belt")[1].name == "Raider's Belt of Strength", "worn gear too, with its bonus name")
+  check(#Bl.search("2901") == 1 and #Bl.search("l") == 0, "an item ID; one letter is too little")
+  -- tooltips
+  local function tip(id)
+    GameTooltip:SetOwner(UIParent, "ANCHOR_RIGHT"); GameTooltip:SetHyperlink("item:" .. id)
+    return table.concat(GameTooltip._lines, "\n")
+  end
+  check(tip(2589):find("Yours: 135  " .. Ch.me() .. " 83, Banker 52", 1, true), "the tooltip names them (" .. tip(2589) .. ")")
+  MOCK.shift = true
+  MOCK.advance(1)
+  check(tip(2589):find("Banker  bags 12, bank 40", 1, true), "Shift says where")
+  MOCK.shift = nil
+  check(tip(765):find("You have 4  bank 4", 1, true), "your own, in the bank")
+  check(not tip(6948):find("have") and not tip(2864):find("Yours"), "nothing for a Hearthstone or what nobody has")
+  LevelingCodexDB.noHeldTooltip = true
+  MOCK.advance(1)
+  check(not tip(2589):find("Yours"), "the setting turns it off")
+  LevelingCodexDB.noHeldTooltip = nil
+  -- the page
+  SlashCmdList.LEVELINGCODEX("has Linen")
+  local win = LevelingCodexFrame
+  check(questText(win, "1 item") and questText(win, "12 in bags, 40 in the bank") and questText(win, "seen 2 days ago"), "/codex has shows the search")
+  click(win, "Holder Banker")
+  check(questText(win, "Bank") and questText(win, "2 kinds of items"), "a holder opens their sheet")
+  click(win, "All characters")
+  click(win, "Clear character search")
+  check(questText(win, "Banker") and not questText(win, "12 in bags"), "Clear brings the characters back")
+  LevelingCodexHeldSearch:SetText("zzz")
+  local typed = LevelingCodexHeldSearch:GetScript("OnTextChanged")
+  typed(LevelingCodexHeldSearch)
+  MOCK.advance(1)
+  check(questText(win, "None of your characters has that"), "typing searches")
+  LevelingCodexHeldSearch:SetText(""); typed(LevelingCodexHeldSearch); MOCK.advance(1)
+  click(win, "Character Banker")
+  click(win, "Forget character"); click(win, "Forget character")
+  check(not LevelingCodexDB.holdings.Mockrealm.Banker, "forgetting a character forgets its bags")
+  C_Container.GetContainerNumSlots, C_Container.GetContainerItemInfo = real, realInfo
+end
+
 -- AuctionUpgrades.lua: gear listed now, rated for you and for an alt, and bought with two clicks.
 function S.auctionUpgrades()
   local t = 1700000000

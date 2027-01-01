@@ -1888,6 +1888,10 @@ renderers.settings = function()
   sections[#sections + 1] = { "BAGS", "Helpers", function()
     tick("Clean up my bags by themselves", not db.noBagSort, function() db.noBagSort = not db.noBagSort end,
       "Runs the game's Clean Up Bags when you close your bags, a few seconds after you stop looting, and when you leave a vendor or a mailbox. Never in combat (it waits until the fight ends) and never while a vendor, mailbox, bank, trade or auction window is open. /codex sort cleans up now.")
+    if ns.belongings then
+      tick("Say which of my characters has an item", not db.noHeldTooltip, function() db.noHeldTooltip = not db.noHeldTooltip or nil end,
+        "Item tooltips add one line when your other characters have some, or when yours are in the bank, the mail or on auction. Hold Shift for where each one keeps them.")
+    end
     y = y + 12
   end }
   sections[#sections + 1] = { "AUCTION HOUSE", "Helpers", function()
@@ -2365,7 +2369,7 @@ end
 
 local GHOSTS = { -- what an empty box is for
   ItemBookSearch = "Search an effect, a name or an item ID", LootSearch = "Search by item name or ID",
-  LootInventorySearch = "Search your bags", LootItem = "Item link or ID", LootProfileCode = "Paste a profile code",
+  LootInventorySearch = "Search your bags", HeldSearch = "Find an item on any of your characters", LootItem = "Item link or ID", LootProfileCode = "Paste a profile code",
 }
 local function entry(key,x,y,w,value,onChange,onSubmit,maxBytes)
   local edit=take("input:"..key,function()

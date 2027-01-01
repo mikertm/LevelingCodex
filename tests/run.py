@@ -1529,6 +1529,7 @@ def main():
         runs.append(("WARRIOR/%s/auction-trade" % variant, "WARRIOR", minimal, ["auctionTrade"]))
         runs.append(("WARRIOR/%s/auction-shopping" % variant, "WARRIOR", minimal, ["skills:AL;10;75:professions", "auctionShopping"]))
         runs.append(("WARRIOR/%s/characters" % variant, "WARRIOR", minimal, ["charactersPage"]))
+        runs.append(("WARRIOR/%s/belongings" % variant, "WARRIOR", minimal, ["belongings"]))
         runs.append(("WARRIOR/%s/auction-upgrades" % variant, "WARRIOR", minimal, ["auctionUpgrades"]))
         runs.append(("WARRIOR/%s/auction-craft-worth" % variant, "WARRIOR", minimal, ["skills:AL;10;75:professions", "auctionCraftWorth"]))
         runs.append(("WARRIOR/%s/auction-farms" % variant, "WARRIOR", minimal, ["auctionFarms"]))

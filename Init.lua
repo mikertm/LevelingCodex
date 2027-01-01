@@ -45,7 +45,7 @@ local function start()
   for _, name in ipairs({
     "startTalentGuide", "startProfessions", "startCraftGuide", "startTrainerGuide",
     "startVendor", "startMailbox", "startBagSort", "startPace", "startStats",
-    "startGold", "startCharacters", "startAuction", "startAuctionTrade", "startAuctionMarket",
+    "startGold", "startCharacters", "startBelongings", "startAuction", "startAuctionTrade", "startAuctionMarket",
     "startAuctionShare", "startAuctionShop", "startCraftProfit", "startAuctionWorth", "startAuctionFarms", "startJourney", "startJourneyDeeds", "startJourneyTales",
     "startJourneyLore", "startJourneyWilds", "startJourneyCompanions", "startJourneySocial",
     "startJourneyQuestLines", "startJourneyDungeons", "startJourneyParty", "startJourneyMirth", "startJourneyHonours", "startJourneyExplore", "startJourneyHolidays", "startJourneyRoadside", "startJourneyBattles", "startJourneyArmoury", "startJourneyLedger", "startJourneyMoments", "startJourneyTrials", "startJourneyBestiary", "startJourneyWonders",
@@ -287,6 +287,8 @@ SlashCmdList.LEVELINGCODEX = function(msg)
     if ns.holidayNote then ns.holidayNote(true) else ns.say("the quest guide isn't loaded.") end
   elseif cmd == "items" or cmd == "item" then
     if ns.itemBook and ns.itemBook.slash then ns.itemBook.slash(rawRest) else ns.say("the loot module isn't loaded.") end
+  elseif cmd == "has" or cmd == "who" then
+    if ns.belongings then ns.belongings.slash(rawRest) else ns.say("the stats module isn't loaded.") end
   elseif cmd == "equip" then
     if ns.loot and ns.loot.equip then ns.loot.equip.slash(rest) else ns.say("the loot module isn't loaded.") end
   elseif cmd == "talents" and rest == "learn" then
@@ -312,6 +314,7 @@ SlashCmdList.LEVELINGCODEX = function(msg)
       "/codex bars - make your macros and put each on its controller button and keyboard key; /codex bars keys - bind the other keys; /codex bars undo - put your old buttons back.",
       "/codex resync - find your guide step again from your quest log. /codex tactics [name] - post the boss tactics to your group, or whisper them.",
       "/codex items [water walking] - the Item Book: search every usable item by name or effect; shift-click one to search the auction house.",
+      "/codex has [linen cloth] - which of your characters has an item, in bags, bank, mail or on auction.",
       "/codex equip - equip the gear upgrade the Codex suggests from your bags; /codex equip reset - show skipped upgrades again.",
       "/codex find [repair, vendor, innkeeper, mailbox, trainer...] - the arrow leads to the nearest one; /codex find back - back to your step.",
       "/codex holidays - which holidays with a guide are on today (Quests > Guides > Holidays).",
@@ -363,6 +366,7 @@ function ns.debugLines()
   if ns.auctionShopDebugLines then for _, line in ipairs(ns.auctionShopDebugLines()) do out[#out + 1] = line end end
   if ns.craftProfitDebugLines then for _, line in ipairs(ns.craftProfitDebugLines()) do out[#out + 1] = line end end
   if ns.auctionWorthDebugLines then for _, line in ipairs(ns.auctionWorthDebugLines()) do out[#out + 1] = line end end
+  if ns.belongingsDebugLines then for _, line in ipairs(ns.belongingsDebugLines()) do out[#out + 1] = line end end
   if ns.auctionUpgradesDebugLines then for _, line in ipairs(ns.auctionUpgradesDebugLines()) do out[#out + 1] = line end end
   if ns.auctionCraftDebugLines then for _, line in ipairs(ns.auctionCraftDebugLines()) do out[#out + 1] = line end end
   if ns.auctionFarmsDebugLines then for _, line in ipairs(ns.auctionFarmsDebugLines()) do out[#out + 1] = line end end

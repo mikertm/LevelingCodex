@@ -1539,7 +1539,7 @@ local function readOwned()
       local id = type(r.itemKey) == "table" and tonumber(r.itemKey.itemID) or nil
       local link = type(r.itemLink) == "string" and r.itemLink or nil
       local name = (link and link:match("%[(.-)%]")) or (id and ns.itemInfo(id)) or ("item " .. tostring(id))
-      list[#list + 1] = { auction = r.auctionID, id = id, name = name, qty = math.max(1, tonumber(r.quantity) or 1),
+      list[#list + 1] = { auction = r.auctionID, id = id, link = link, name = name, qty = math.max(1, tonumber(r.quantity) or 1),
         unit = tonumber(r.buyoutAmount), timeLeft = tonumber(r.timeLeftSeconds), sold = r.status == 1 }
     end
   end

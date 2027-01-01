@@ -449,6 +449,8 @@ local function sections()
   add("Helpers", "BAGS", {
     offKey("Clean up my bags by themselves", "noBagSort",
       "Runs the game's Clean Up Bags when you close your bags, a few seconds after you stop looting, and when you leave a vendor or a mailbox. Never in combat (it waits until the fight ends) and never while a vendor, mailbox, bank, trade or auction window is open. /codex sort cleans up now."),
+    only(function() return ns.belongings ~= nil end, offKey("Say which of my characters has an item", "noHeldTooltip",
+      "Item tooltips add one line when your other characters have some, or when yours are in the bank, the mail or on auction. Hold Shift for where each one keeps them.")),
   })
   add("Helpers", "LOOT", {
     offKey("Upgrade advice on gear tooltips", "noLootHints", "Gear tooltips say whether an item beats what you wear, scored by your loot profile (Loot > Profiles)."),
