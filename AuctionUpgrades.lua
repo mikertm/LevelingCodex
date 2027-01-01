@@ -86,12 +86,29 @@ local job
 local boughtNow, gone, asked = {}, {}, {}
 local function rowKey(id, suffix) return suffix and (id .. ":" .. suffix) or id end
 
--- What the rating of a character depends on besides prices.
+-- What the rating of a character depends on besides prices: level, build and its weights, what it can
+-- wear, worn gear (LootEquip.lua) and profession skills.
 local function signature(c, ctx)
-  local parts = { c.key, ctx.level or 0, ctx.profile and (ctx.profile.key .. (ctx.profile.label or "")) or "-" }
-  local slots = ctx.snapshot and ctx.snapshot.slots or {}
-  for _, slot in ipairs(ns.loot.slotOrder) do parts[#parts + 1] = slots[slot] and slots[slot].key or "-" end
-  return table.concat(parts, "|")
+  local skills = {}
+  for line, rank in pairs(ctx.professions or {}) do skills[#skills + 1] = line .. "=" .. rank end
+  table.sort(skills)
+  return c.key .. "|" .. ns.loot.equip.signature(ctx, ctx.snapshot or {}, true) .. "|" .. table.concat(skills, ",")
+end
+
+-- An alt's worn gear still on its way from the server: nothing in that slot can be compared yet.
+local wornAsked = {}
+local function wornLoading(c, ctx)
+  if c.me then return false end
+  for _, slot in ipairs(ns.loot.slotOrder) do
+    local it = ctx.snapshot.slots[slot]
+    if it and (it.state == "loading" or it.complete and it.complete.stats == false) then
+      if ns.loot.waiting then ns.loot.waiting[it.id] = true end
+      if type(C_Item) == "table" then try(C_Item.RequestLoadItemDataByID, it.id) end
+      wornAsked[c.key] = (wornAsked[c.key] or 0) + 1
+      return wornAsked[c.key] <= 4
+    end
+  end
+  return false
 end
 
 -- A row when this item (or this "of the ..." version) is an upgrade for ctx, now or within reach.
@@ -133,6 +150,7 @@ local function build(c, ctx, sig)
   local j = { who = c.key, sig = sig, stamp = ns.auction.version, ids = ids, i = 0, rows = {},
     info = { listed = #ids, unknown = 0, waiting = 0 } }
   job = j
+  j.again = wornLoading(c, ctx) or nil
   local reach = (ctx.level or 1) + Up.AHEAD
   local function one(id, kind)
     local base, it = data.items[id], store[id]
@@ -299,6 +317,30 @@ end
 function Up.have(c, r)
   if boughtNow[c.key .. "/" .. r.key] then return "mail" end
   if c.me and not r.suffix and (tonumber(ns.itemCount(r.id)) or 0) > 0 then return "bags" end
+end
+-- Who has this very piece already, free to use or mail on: "in your bags already", "Ann has one in the
+-- bank"; nil when nobody does.
+local HELD = { { "bags", "in bags" }, { "bank", "in the bank" }, { "mail", "in the mail" } }
+function Up.held(c, r)
+  if Up.have(c, r) == "bags" then return "in your bags already" end
+  local Bl = ns.belongings
+  if not Bl then return end
+  local function at(o)
+    for _, p in ipairs(HELD) do
+      local items = Bl.items(o, p[1])
+      if items.byID[r.id] then
+        for _, e in ipairs(items) do
+          if e.id == r.id and e.suffix == (r.suffix or 0) and (not e.bound or o.key == c.key) then return p[2] end
+        end
+      end
+    end
+  end
+  local where = at(c)
+  if where then return (c.me and "you have one " or "has one ") .. where .. " already" end
+  for _, o in ipairs(Up.characters()) do
+    where = o.key ~= c.key and at(o)
+    if where then return (o.me and "you have" or ns.characters.shown(o.name) .. " has") .. " one " .. where end
+  end
 end
 -- The button: label, style, and what a click does ("check", "buy", "wait", nil).
 function Up.action(c, r)
