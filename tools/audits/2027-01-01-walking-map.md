@@ -61,8 +61,20 @@ Tried and dropped: a new search after walking 15 yards with a wall between you a
   skipped ahead. A later piece of the line on another storey now counts as 3 yards further away.
 - A wrong floor left out of the next search came back through the height hint of someone standing nearby (Undercity).
 
-Ordinary random trips with the final version: 328 walked, all arrived but one that ends in Shatterspear Vale; they walked
-1.00 times the planned line. 150 quest trips against the version before: four much better, none really worse.
+The simulated player was too coarse until here: it steered four times a second and, at a wall, jumped a whole step sideways.
+It made up faults and hid others. Steering ten times a second and sliding along walls, three more came out:
+
+- The arrow moved on to any later stretch of the line within a yard, three corners ahead in a stair in Teldrassil that winds
+  within two yards. Only the very next stretch counts like that now.
+- At the Dalaran shore the line comes back underneath itself 90 yards later, and the arrow jumped there. A later stretch now
+  counts as 0.2 yards further away for every yard of the line it would skip (`SKIP`).
+- Running against a wall never led to a new search, which asked for 40 yards walked. Two seconds of running on the spot do
+  too now (`PUSH_TIME`), and when your floor and the line's differ, the line's is doubted first.
+
+Final version: 540 quest trips all led to their goal or to the line's end beside it (two never arrived before), with less than
+half the steps along walls; 240 random trips all arrived at 0.99 times the line; 220 trips with the player thrown aside every
+10 seconds were level with the version before (three ran out of time, four before).
+
 Left alone, because nobody walks there: the mountain over Ironforge and its airfield, Shatterspear Vale, the ridge camp
 over the Burning Steppes, the harpy ledges of Durotar. Test tools: `ugap.py` (closed-off pieces with somebody in them),
 `un.py` (the joins in a map).

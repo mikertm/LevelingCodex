@@ -3200,7 +3200,24 @@ function S.walkCave()
   walkTrips(1, {
     { 6204, -1147, 5700, -950, 3.5, "out of the cave" },
     { 5700, -950, 6204, -1147, 3.5, "into the cave" },
+    { 9896.8, 983.6, 9812, 963.2, 0.7, "down a stair in Teldrassil that winds within two yards" },
   })
+  -- running against something: two seconds of it and the way is looked for again; standing still is not
+  local W, speed = MOCK.ns.walk, GetUnitSpeed
+  local function hold(running)
+    GetUnitSpeed = function() return running and 7 or 0, 7, 7, 7 end
+    W.forget()
+    local before = W.stats.strayed or 0
+    for _ = 1, 20 do W.follow(1, 6204, -1147, 5700, -950); MOCK.advance(0.25) end
+    return (W.stats.strayed or 0) - before
+  end
+  local still, pushing = hold(false), hold(true)
+  GetUnitSpeed = function() return MOCK.SECRET, MOCK.SECRET end
+  W.follow(1, 6204, -1147, 5700, -950)
+  GetUnitSpeed = speed
+  check(still == 0, "standing still starts no new search")
+  check(pushing > 0 and pushing <= 3, "running on the spot does: " .. pushing)
+  check(not W.stats.error, "no error in the search: " .. tostring(W.stats.error))
 end
 
 -- A ghost is led along the walking line too, and into the next zone.

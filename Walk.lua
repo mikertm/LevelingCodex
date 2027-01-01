@@ -984,6 +984,7 @@ end
 -- ahead: both ends of a lift lie on one spot of the map.
 local AHEAD, JUMP, TURN = 4, 6, 4
 local CROSS = 1.5 -- up to the edge of a hole in the map before the arrow turns across it
+local SKIP = 0.2 -- a later piece counts as this much further for every yard of the line it would skip: a line comes back under itself
 local STORY = 3 -- a later piece on another storey (the next turn of a winding stair) counts as this much further
 local function locate(line, at, north, west, sheet)
   local best, off, real
@@ -996,7 +997,8 @@ local function locate(line, at, north, west, sheet)
     local away = d
     if i < at or i > at + AHEAD then d = d + JUMP end
     if i > at and sheet and sheet ~= line.sheet[i] and sheet ~= line.sheet[i + 1] then d = d + STORY end
-    if not off or d < off - 0.01 or (d < off + 1 and i > best and i <= at + AHEAD) then best, off, real = i, d, away end
+    if i > at + 1 then d = d + min(JUMP, (line.left[at + 1] - line.left[i]) * SKIP) end
+    if not off or d < off - 0.01 or (d < off + 1 and i == best + 1 and i <= at + AHEAD) then best, off, real = i, d, away end
   end
   return best or min(at, max(1, line.n - 1)), real or 0
 end
@@ -1088,6 +1090,14 @@ local function note(world, north, west, toNorth, toWest, yards)
   stretch[key] = max(1, yards / crow)
 end
 function W.stretch(world, north, west) return stretch[goalKey(world, north, west)] end
+
+-- Running (also on the spot, into a wall)? The game hides the speed at times.
+local PUSH_TIME = 2
+local function running()
+  local ok, v = pcall(GetUnitSpeed or error, "player")
+  if not ok or (issecretvalue and issecretvalue(v)) then return false end
+  return type(v) == "number" and v > 0
+end
 
 -- The storey you seemed to be on was wrong: leave it out of the next search, with those tried here
 -- before, until every one was.
@@ -1192,13 +1202,27 @@ function W.follow(world, north, west, toNorth, toWest, inside)
   if line and not lost then
     local left = yardsTo(line, c.i + 1, north, west) + line.left[c.i + 1]
     if not c.best or left < c.best - 3 then
-      c.best, c.bestAt, c.trod = left, now, 0
+      c.best, c.bestAt, c.trod, c.pushed = left, now, 0, nil
       if c.avoid and left < c.avoidAt - 30 then c.avoid = nil end -- on the way again
     else
       c.trod = c.trod + trod
-      if c.trod > STRAY and now - c.bestAt > STRAY_TIME and not line.link[c.i] then
-        otherStorey(c, world, north, west, sheet, left) -- perhaps you are a storey up or down
-        c.best, c.off, lost, sheet = nil, -HUGE, true, nil
+      if not c.pushed or (north - c.pushN) ^ 2 + (west - c.pushW) ^ 2 > 2 or not running() then
+        c.pushed, c.pushN, c.pushW = now, north, west
+      end
+      if (c.trod > STRAY and now - c.bestAt > STRAY_TIME or now - c.pushed > PUSH_TIME) and not line.link[c.i] then
+        c.pushed = nil
+        -- perhaps you are a storey up or down: the line's own is the first to doubt when yours is another
+        local gx, gy = toCell(north, west)
+        local x, y = toCell(line.north[c.i], line.west[c.i])
+        local own = not line.rough and straight(world, x, y, line.sheet[c.i], gx, gy) or nil
+        if sheet and own and own ~= sheet and not (c.avoid and c.avoid[own]) then
+          otherStorey(c, world, north, west, own, left)
+          me.r = sheet
+        else
+          otherStorey(c, world, north, west, sheet, left)
+          sheet = nil
+        end
+        c.best, c.off, lost = nil, -HUGE, true
         W.stats.strayed = (W.stats.strayed or 0) + 1
       end
     end
