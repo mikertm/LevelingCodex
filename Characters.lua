@@ -95,7 +95,7 @@ local function readKit(rec)
     local profs, snap = {}, ns.profSkillSnapshot()
     for _, key in ipairs(ns.PROF_ORDER) do
       local r = snap[key]
-      if r and r.rank then profs[key] = { r.rank, r.cap }
+      if r and r.rank then profs[key] = { r.rank, r.cap, (r.bonus or 0) > 0 and r.bonus or nil }
       elseif r and (r.hidden or r.unavailable) then profs[key] = old[key] end
     end
     rec.profs = profs
@@ -147,10 +147,11 @@ function Ch.rested(rec, isMe)
   return math.floor(all), gain >= 1
 end
 
--- Every character: you first, then your realm, by level. opts.realm / opts.faction narrow it.
+-- Every character: you first, then your side of your realm, its other side, the other realms; by level. opts.realm / opts.faction narrow it.
 function Ch.list(opts)
   opts = opts or {}
   local out, here, me = {}, Ch.realm(), Ch.me()
+  local side = try(UnitFactionGroup, "player")
   local all = type(ns.db().characters) == "table" and ns.db().characters or {}
   for realm, chars in pairs(all) do
     if type(chars) == "table" and (not opts.realm or opts.realm == realm) then
@@ -166,6 +167,11 @@ function Ch.list(opts)
     if (a.me or false) ~= (b.me or false) then return a.me == true end
     if (a.realm == here) ~= (b.realm == here) then return a.realm == here end
     if a.realm ~= b.realm then return a.realm < b.realm end
+    local fa, fb = a.rec.faction or "", b.rec.faction or ""
+    if fa ~= fb then
+      if (fa == side) ~= (fb == side) then return fa == side end
+      return fa < fb
+    end
     local la, lb = a.rec.level or 0, b.rec.level or 0
     if la ~= lb then return la > lb end
     return a.name < b.name
@@ -180,9 +186,26 @@ function Ch.forget(key)
   local c = Ch.get(key)
   if not c or c.me then return false end
   ns.db().characters[c.realm][c.name] = nil
+  for _, kept in ipairs({ "netWorth", "shopStock" }) do -- the auction pages count your other characters too
+    local all = ns.db()[kept]
+    if type(all) == "table" and type(all[c.realm]) == "table" then all[c.realm][c.name] = nil end
+  end
+  if type(ns.db().shopMail) == "table" then ns.db().shopMail[c.key] = nil end
   if ns.belongings then ns.belongings.forget(c) end
   Ch.version = (Ch.version or 0) + 1
   return true
+end
+
+-- An alt's profession skills as the gear rating asks for them: [skill line] = rank with its bonus.
+local function skillsOf(rec)
+  if type(rec.profs) ~= "table" then return nil end
+  local out = {}
+  for key, r in pairs(rec.profs) do
+    local P = ns.P and ns.P[key]
+    if P and type(r) == "table" then out[P.skillLine] = (tonumber(r[1]) or 0) + (tonumber(r[3]) or 0) end
+  end
+  out[2938], out[2941] = out[164], out[202] -- Forever's second lines for the same craft
+  return out
 end
 
 -- A gear-rating context (LootCompare.lua) for one of your characters: the live one for you, the
@@ -201,6 +224,7 @@ function Ch.context(c)
   local ctx = L.context({ class = rec.class, race = rec.race, faction = rec.faction, level = rec.level or 1,
     profileKey = rec.profileKey or "guide", snapshot = { slots = slots, equipmentKnown = true, bagLinks = {} } })
   ctx.preview = true
+  ctx.professions = skillsOf(rec)
   if type(rec.can) == "table" then ctx.proficiencies = rec.can end
   if type(rec.profile) == "table" then ctx.profile = rec.profile end
   return ctx
@@ -249,13 +273,15 @@ local XP, REST = { 0.58, 0.31, 0.75, 1 }, { 0.25, 0.45, 0.9, 1 }
 local function xpBar(U, rec, x, y, w, isMe)
   local K = ns.art.book.kit
   local most = tonumber(rec.xpMax) or 0
-  K.bar(U, x, y, w, 0, 1, XP, 7)
-  if most <= 0 then return end
+  if most <= 0 then K.bar(U, x, y, w, 0, 1, XP, 7); return end
   local fill = w * math.min(1, (rec.xp or 0) / most)
   local rested = Ch.rested(rec, isMe) or 0
   local more = math.min(w - fill, w * rested / most)
-  if fill >= 1 then U.rect(x, y, fill, 7, XP, nil, 3) end
-  if more >= 1 then U.rect(x + fill, y, more, 7, REST, nil, 3) end
+  -- the rested stretch lies under the XP, so both keep the bar's round ends (a full bar would turn green)
+  K.bar(U, x, y, w, more >= 1 and math.min(fill + more, w - 0.01) or 0, w, REST, 7)
+  if fill >= 1 then
+    if ns.art.kit() then U.slice(x, y, math.max(7, fill), 7, "fill", XP, nil, 3) else U.rect(x, y, fill, 7, XP, nil, 3) end
+  end
 end
 local function restText(rec, isMe)
   local rested, guess = Ch.rested(rec, isMe)
@@ -323,7 +349,7 @@ local function worth(c)
 end
 
 local ROW = 74
-local function row(U, c, y)
+local function row(U, c, y, sheet)
   local C, W, K, rec = ns.C, U.W, ns.art.book.kit, c.rec
   U.box(0, y, W, ROW, C.panel, c.me and C.gold or C.edge)
   K.round(U, "classicon_" .. rec.class:lower(), 34, y + ROW / 2, 38, "ring")
@@ -346,11 +372,11 @@ local function row(U, c, y)
     px = px - 20
     K.glyph(U, profs[i].icon, px, y + 50, 16)
   end
-  local hb = U.hit(0, y, W, ROW, shown(c.name), "Click to see worn gear, bags, bank and more.", function()
+  local hb = U.hit(0, y, W, ROW, shown(c.name), not sheet and "Click to see worn gear, bags, bank and more." or nil, not sheet and function()
     open = c.key
     U.refresh()
     U.scrollTo(0)
-  end, "Character " .. c.name)
+  end or nil, "Character " .. c.name)
   local tips = {}
   for _, p in ipairs(profs) do tips[#tips + 1] = { p.name, p.rank .. " / " .. (p.cap or "?") } end
   hb.tipRows = #tips > 0 and tips or nil
@@ -390,7 +416,7 @@ local function detail(U, c)
   local C, W, K, rec = ns.C, U.W, ns.art.book.kit, c.rec
   local y = K.header(U, W, ns.plain(c.realm):upper() .. (rec.faction and ("  -  " .. ns.plain(rec.faction):upper()) or ""),
     "Character sheet", "All characters", function() open = nil; U.refresh() end)
-  y = row(U, c, y)
+  y = row(U, c, y, true)
 
   -- worn gear, two to a row
   y = y + U.sectionTitle("Worn gear", y)
@@ -459,7 +485,7 @@ local function detail(U, c)
       if armed then Ch.forget(c.key); open, forgetKey = nil, nil
       else forgetKey, forgetAt = c.key, now() end
       U.refresh()
-    end, false, "Takes it off this page (for a character you deleted). It comes back if you log in to it.").codexLabel = "Forget character"
+    end, false, "Takes it off this page with its bags, bank and net worth (for a character you deleted). It comes back if you log in to it.").codexLabel = "Forget character"
     y = y + 30
   end
   return y

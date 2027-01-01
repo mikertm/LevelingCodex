@@ -118,7 +118,7 @@ local function readMail()
   return pack(list), ends
 end
 
-local bankOpen, mailNew, dirty
+local bankOpen, bankClosing, mailSeen, mailNew, dirty, saleSeen
 function Bl.read(leaving)
   local rec, changed = mine(), false
   local function file(place, text)
@@ -133,7 +133,8 @@ function Bl.read(leaving)
   if leaving then return end
   if bankOpen then
     local bank, slots = readBags(ns.bankBagIDs())
-    if bank and slots > 0 then file("bank", bank) end
+    -- on its way shut, an empty answer is the client's, not the bank's
+    if bank and slots > 0 and not (bankClosing and bank == "") then file("bank", bank) end
   end
   if mailNew then
     mailNew = nil
@@ -142,13 +143,13 @@ function Bl.read(leaving)
     if mail then rec.mailEnds = ends end
   end
   local T = ns.auctionTrade
-  if T and T.mine and T.mine.at and T.mine.at ~= rec.saleAt and type(T.mine.list) == "table" then
+  if T and T.mine and T.mine.at and T.mine.at ~= saleSeen and type(T.mine.list) == "table" then
     local list = { order = {} }
     for _, r in ipairs(T.mine.list) do
       if r.id and not r.sold then put(list, r.link or ("item:" .. r.id .. "[" .. tostring(r.name) .. "]"), r.id, r.qty, false, select(3, ns.itemInfo(r.link or r.id))) end
     end
+    saleSeen = T.mine.at -- the session clock, so never what's filed as the time
     file("sale", pack(list))
-    rec.saleAt = T.mine.at
   end
   for _, slot in ipairs(Ch.GEAR) do -- the names of what you wear, for the others' searches
     local link = try(GetInventoryItemLink, "player", slot)
@@ -173,6 +174,56 @@ local function soon(delay)
     due = nil
     Bl.read()
   end)
+end
+
+-- Mail to one of your own characters: what you attached is theirs from now on, so an item on its way
+-- isn't lost between the two. Their own mailbox takes over the next time they open it.
+local sending
+local function myCharacter(to)
+  to = type(to) == "string" and to:lower():gsub("^%s+", ""):gsub("%s+$", "") or ""
+  if to == "" then return end
+  local first, n
+  local realm = Ch.realm():gsub("[%s%-]", ""):lower()
+  for _, c in ipairs(Ch.list({ realm = Ch.realm() })) do
+    local name = c.name:lower()
+    if to == name or to == name .. "-" .. realm then return not c.me and c or nil end
+    if to == name:match("^[^%s%-]+") then first, n = c, (n or 0) + 1 end -- without the surname
+  end
+  return n == 1 and not first.me and first or nil
+end
+local function mailSending(to)
+  sending = nil
+  local c = myCharacter(to)
+  if not c or (tonumber((try(GetSendMailCOD))) or 0) > 0 then return end
+  local list = { order = {} }
+  for i = 1, tonumber(ATTACHMENTS_MAX_SEND) or 12 do
+    local name, id, _, n, quality = try(GetSendMailItem, i)
+    if name then
+      put(list, try(GetSendMailItemLink, i) or ("item:" .. tostring(id) .. "[" .. name .. "]"), type(id) == "number" and id or nil, n, false, quality)
+    end
+  end
+  if #list.order > 0 then sending = { c = c, list = list } end
+end
+local function mailSent()
+  local s = sending
+  sending = nil
+  if not s then return end
+  local rec = dict(dict(dict(ns.db(), "holdings"), s.c.realm), s.c.name)
+  local list = { order = {} }
+  for _, e in ipairs(Bl.items(s.c, "mail")) do
+    local key = e.id .. ":" .. e.suffix .. (e.bound and ":b" or "")
+    list[key] = (list[key] or 0) + e.n
+    list.order[#list.order + 1] = key
+  end
+  for _, key in ipairs(s.list.order) do
+    if not list[key] then list[key] = 0; list.order[#list.order + 1] = key end
+    list[key] = list[key] + s.list[key]
+  end
+  rec.mail, rec.mailAt = pack(list), now()
+  local ends = now() + 30 * 86400
+  rec.mailEnds = tonumber(rec.mailEnds) and rec.mailEnds > now() and math.min(rec.mailEnds, ends) or ends
+  Bl.version = (Bl.version or 0) + 1
+  if ns.refreshTab then ns.refreshTab("characters") end
 end
 
 -- Names nobody holds any more go, once a session.
@@ -208,8 +259,10 @@ local cache = {}
 -- changes. Worn gear and the auctions' age are looked at here, so every reader agrees.
 function Bl.items(c, place)
   local rec, text = record(c), nil
-  if place == "worn" then
-    local gear = type(c.rec.gear) == "table" and c.rec.gear or {}
+  local key = c.key .. "/" .. place
+  local gear = place == "worn" and (type(c.rec.gear) == "table" and c.rec.gear or EMPTY) or nil
+  if gear then
+    if cache[key] and cache[key].gear == gear then return cache[key], true end -- a new read is a new table
     local out = {}
     for _, slot in ipairs(Ch.GEAR) do
       local id, suffix = parts(gear[slot])
@@ -221,10 +274,9 @@ function Bl.items(c, place)
     if place == "sale" and text and now() - (tonumber(rec.saleAt) or 0) > Bl.SALE_KEEP then text = nil end
   end
   if type(text) ~= "string" then return EMPTY, false end
-  local key = c.key .. "/" .. place
   local had = cache[key]
-  if had and had.text == text then return had, true end
-  local out = { text = text, byID = {} }
+  if had and had.text == text then had.gear = gear; return had, true end
+  local out = { text = text, gear = gear, byID = {} }
   for id, suffix, n, b in text:gmatch("(%d+):(%-?%d+):(%d+)([^;]*)") do
     id, n = tonumber(id), tonumber(n)
     out[#out + 1] = { id = id, suffix = tonumber(suffix), n = n, bound = b == ":b" or nil }
@@ -279,7 +331,17 @@ local function placesText(h, words, sep)
 end
 
 -- The tooltip's lines: { { left, right } }. Nothing when all there is sits in your own bags or on you.
+-- Kept until something is filed: the game draws a tooltip again many times a second in places.
+local tips, tipsFor = {}, nil
+local tipLines
 function Bl.tipLines(id, full)
+  local stamp = (Bl.version or 0) .. "|" .. (Ch.version or 0) .. "|" .. math.floor(now() / 60)
+  if stamp ~= tipsFor then tips, tipsFor = {}, stamp end
+  local key = full and -id or id
+  if not tips[key] then tips[key] = tipLines(id, full) end
+  return tips[key]
+end
+function tipLines(id, full)
   local list, sum = Bl.holders(id)
   local me = list[1]
   if #list == 0 or (#list == 1 and me.c.me and not (me.bank or me.mail or me.sale)) then return {} end
@@ -396,10 +458,10 @@ function Bl.results(U, y)
   local C, W, K = ns.C, U.W, ns.art.book.kit
   local list = Bl.search(Bl.query)
   if #list == 0 then
-    U.box(0, y, W, 64, C.panel, C.edge)
-    U.T("None of your characters has that, as far as the Codex has seen. Bags are filed as you play, the bank and the mail each time you open them.",
+    local h = U.T("None of your characters has that, as far as the Codex has seen. Bags are filed as you play, the bank and the mail each time you open them.",
       16, y + 14, W - 32, "small", C.light, "CENTER")
-    return y + 76
+    U.box(0, y, W, h + 28, C.panel, C.edge)
+    return y + h + 40
   end
   local here = Ch.realm()
   y = y + U.sectionTitle(#list == 1 and "1 item" or (#list .. " items"), y)
@@ -475,7 +537,7 @@ end
 
 -- /codex has <item>: the Characters page with that search.
 function Bl.slash(rest)
-  Bl.query, showing = (rest or ""):gsub("|c%x+|H.-|h%[(.-)%]|h|r", "%1"):gsub("^%s+", ""):gsub("%s+$", ""):sub(1, 60), Bl.PAGE
+  Bl.query, showing = (rest or ""):gsub("|c[^|]*|H.-|h%[(.-)%]|h|r", "%1"):gsub("^%s+", ""):gsub("%s+$", ""):sub(1, 60), Bl.PAGE
   Ch.show(nil)
   ns.openTab("characters")
 end
@@ -527,21 +589,32 @@ function ns.startBelongings()
   if started then return end
   started = true
   local f = CreateFrame("Frame")
-  for _, ev in ipairs({ "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED", "MAIL_INBOX_UPDATE",
-    "OWNED_AUCTIONS_UPDATED", "PLAYER_LOGOUT" }) do
+  for _, ev in ipairs({ "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED", "MAIL_SHOW",
+    "MAIL_INBOX_UPDATE", "MAIL_CLOSED", "MAIL_SEND_SUCCESS", "MAIL_FAILED", "OWNED_AUCTIONS_UPDATED", "PLAYER_LOGOUT" }) do
     pcall(f.RegisterEvent, f, ev)
   end
   if ns.perfWatch then ns.perfWatch(f, "Belongings.lua") end
   f:SetScript("OnEvent", function(_, ev)
     if ev == "PLAYER_LOGOUT" then
       if dirty then Bl.read(true) end
-    elseif ev == "BANKFRAME_CLOSED" then bankOpen = false
+    elseif ev == "BANKFRAME_CLOSED" then
+      -- something moved in the last moment: it is read now, before the bank is out of sight
+      if bankOpen and dirty then bankClosing = true; pcall(Bl.read); bankClosing = nil; soon(Bl.DELAY) end
+      bankOpen = false
+    elseif ev == "MAIL_SHOW" then mailSeen = true
+    elseif ev == "MAIL_CLOSED" then if mailNew then Bl.read() end
+    elseif ev == "MAIL_SEND_SUCCESS" then mailSent()
+    elseif ev == "MAIL_FAILED" then sending = nil
+    elseif ev == "MAIL_INBOX_UPDATE" and not mailSeen then -- no mailbox opened yet: an empty inbox says nothing
     else
       if ev == "BANKFRAME_OPENED" then bankOpen = true end
       if ev == "MAIL_INBOX_UPDATE" then mailNew = true end
       soon((bankOpen or mailNew) and Bl.QUICK or Bl.DELAY)
     end
   end)
+  if type(hooksecurefunc) == "function" and type(SendMail) == "function" then
+    pcall(hooksecurefunc, "SendMail", function(to) pcall(mailSending, to) end)
+  end
   hookTips()
   soon(Bl.DELAY)
   ns.after(25, function() pcall(Bl.tidy) end)
