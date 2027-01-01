@@ -3741,6 +3741,8 @@ do
     text(r.soon and ("of the whole set, at level " .. r.soon) or (r.percent and "of the whole set's gear score" or "nothing worn to compare"),
       x + 84, cy + 3, w - 98, "dim", ns.C.dim)
     cy = cy + 22
+    local held = Up.held(c, r)
+    if held then text(held:sub(1, 1):upper() .. held:sub(2) .. ".", x + 14, cy, w - 28, "small", MINT); cy = cy + 16 end
     if r.fills then
       text("Fills an empty slot.", x + 14, cy, w - 28, "small", MINT); cy = cy + 16
     end
@@ -3853,7 +3855,7 @@ do
         "The cheapest upgrade.", cheap and function() view.upSel = cheap.key end },
       { "TOO DEAR", tostring(info.dear), "over your limit", info.dear > 0 and ORANGE or ns.C.dim,
         "Upgrades that cost more than the Spend choice allows." },
-      { "GEAR READ", tostring(info.listed), info.unknown > 0 and (info.unknown .. " need a paged scan") or "listed", CYAN,
+      { "GEAR READ", tostring(info.listed), info.unknown > 0 and (info.unknown .. (info.unknown == 1 and " needs" or " need") .. " a paged scan") or "listed", CYAN,
         "Listed gear the Codex rated. Gear with a random bonus (\"of the Monkey\") is only read by a paged scan, or by Check prices: until then the Codex can't tell which bonus it has." },
     })
     y = y + 54
@@ -3883,8 +3885,8 @@ do
         local bw = 96
         local nameW = iw - 42 - 128 - bw - 8
         text(Q.plain(r.name), ix + 42, iy + 4, nameW, "small", qualityColor(r.quality))
-        local have = Up.have(c, r)
-        local sub = have == "bags" and "in your bags already" or (r.fills and "fills an empty slot" or ("over " .. Q.plain(r.replaces[1].name)))
+        local have = Up.held(c, r)
+        local sub = have or (r.fills and "fills an empty slot" or ("over " .. Q.plain(r.replaces[1].name)))
         text(r.slotName .. ", " .. sub, ix + 42, iy + 20, nameW, "dim", have and MINT or ns.C.dim)
         text(gain(r), ix + 42 + nameW, iy + 4, 124, "small", GREEN, "RIGHT")
         text(shortMoney(r.price) .. (r.soon and ("  |cffff9933level " .. r.soon .. "|r") or r.train and "  |cffff9933train|r" or ""),

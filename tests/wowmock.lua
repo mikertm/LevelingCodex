@@ -67,7 +67,7 @@ for _, event in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "
   "COMMODITY_PURCHASE_SUCCEEDED", "COMMODITY_PURCHASE_FAILED", "AUCTION_HOUSE_AUCTION_CREATED", "OWNED_AUCTIONS_UPDATED",
   "AUCTION_CANCELED", "AUCTION_HOUSE_BROWSE_RESULTS_ADDED", "AUCTION_HOUSE_THROTTLED_SYSTEM_READY", "AUCTION_HOUSE_BROWSE_FAILURE", "UNIT_HEALTH",
   "CHAT_MSG_SYSTEM", "CHAT_MSG_LOOT", "CHAT_MSG_TEXT_EMOTE", "CHAT_MSG_COMBAT_HONOR_GAIN", "RESURRECT_REQUEST", "TRADE_SHOW",
-  "UI_INFO_MESSAGE", "PLAYER_GUILD_UPDATE", "UPDATE_BATTLEFIELD_SCORE", "MAIL_SHOW", "MAIL_CLOSED", "MAIL_INBOX_UPDATE", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED", "UI_ERROR_MESSAGE",
+  "UI_INFO_MESSAGE", "PLAYER_GUILD_UPDATE", "UPDATE_BATTLEFIELD_SCORE", "MAIL_SHOW", "MAIL_CLOSED", "MAIL_INBOX_UPDATE", "MAIL_SEND_SUCCESS", "MAIL_FAILED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED", "UI_ERROR_MESSAGE",
   "AUCTION_HOUSE_PURCHASE_COMPLETED", "PLAYER_UPDATE_RESTING", "PLAYER_MOUNT_DISPLAY_CHANGED", "NAME_PLATE_UNIT_ADDED",
   "UPDATE_MOUSEOVER_UNIT", "CHAT_MSG_WHISPER", "CHAT_MSG_WHISPER_INFORM", "TRADE_ACCEPT_UPDATE", "TRADE_CLOSED",
   "PARTY_INVITE_REQUEST", "PLAYER_FLAGS_CHANGED", "EQUIP_BIND_CONFIRM", "UPDATE_FACTION", "PLAYER_SOFT_INTERACT_CHANGED",
@@ -2280,10 +2280,21 @@ function GetInboxItemLink(i, a)
   if not it then return end
   return "|cff1eff00|Hitem:" .. it.id .. "::::::::|h[" .. it.name .. "]|h|r"
 end
+-- MOCK.sendMail = { { id, name, count } }: what is attached; MAIL_SEND_SUCCESS / MAIL_FAILED are fired by the test.
+function SendMail(to) MOCK.mailedTo = to end
+function GetSendMailCOD() return MOCK.sendCOD or 0 end
+function GetSendMailItem(i)
+  local it = MOCK.sendMail and MOCK.sendMail[i]
+  if it then return it.name, it.id, 134400, it.count or 1, 1 end
+end
+function GetSendMailItemLink(i)
+  local it = MOCK.sendMail and MOCK.sendMail[i]
+  return it and "|cnIQ1:|Hitem:" .. it.id .. "::::::::|h[" .. it.name .. "]|h|r" or nil
+end
 local function mailLater(fn)
   C_Timer.After(MOCK.mailDelay or 0.1, function()
     fn()
-    MOCK.event("MAIL_INBOX_UPDATE", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED")
+    MOCK.event("MAIL_INBOX_UPDATE")
   end)
 end
 local function mailEmpty(m)
@@ -2330,7 +2341,7 @@ function MOCK.openMail(list)
   MOCK.inbox = list or MOCK.inbox
   if MailFrame then MailFrame:Show() end
   MOCK.event("MAIL_SHOW")
-  MOCK.event("MAIL_INBOX_UPDATE", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED")
+  MOCK.event("MAIL_INBOX_UPDATE")
 end
 function MOCK.closeMail()
   if MailFrame then MailFrame:Hide() end
@@ -2774,7 +2785,7 @@ local OPTIONAL = { "C_GamepadUI", "SetBindingMacro", "C_NamePlate", "SetUnitCurs
   "GetQuestLink", "ChatFrameAddMessageEventFilter", "debugstack", "GetMerchantNumItems", "GetMerchantItemID", "GetMerchantItemLink", "GetMerchantItemInfo",
   "GetMerchantItemMaxStack", "BuyMerchantItem", "CanMerchantRepair", "GetRepairAllCost", "RepairAllItems", "MerchantFrame", "WorldMapFrame", "C_Item",
   "C_AuctionHouse", "AuctionHouseFrame", "GetRealmName", "ItemLocation", "debugprofilestop", "C_EncodingUtil",
-  "GetInboxNumItems", "GetInboxHeaderInfo", "GetInboxInvoiceInfo", "GetInboxItem", "GetInboxItemLink", "TakeInboxMoney",
+  "GetInboxNumItems", "GetInboxHeaderInfo", "GetInboxInvoiceInfo", "GetInboxItem", "GetInboxItemLink", "SendMail", "GetSendMailCOD", "GetSendMailItem", "GetSendMailItemLink", "TakeInboxMoney",
   "TakeInboxItem", "MailFrame", "Menu", "UnitExists", "UnitIsFriend", "UnitIsVisible", "UnitIsUnit", "GetNumBattlefieldScores",
   "GetBattlefieldScore", "Screenshot", "ChatEdit_InsertLink", "ChatEdit_GetActiveWindow", "GetInventoryItemDurability", "GetMirrorTimerProgress" }
 

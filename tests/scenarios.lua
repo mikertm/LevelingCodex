@@ -25578,7 +25578,8 @@ function S.charactersPage()
     return
   end
   local list = Ch.list()
-  check(#list == 4 and list[1].me and list[2].name == "Wanderer" and list[4].realm == "Elsewhere", "you first, then your realm by level")
+  check(#list == 4 and list[1].me and list[2].name == "Sleeper" and list[3].name == "Wanderer" and list[4].realm == "Elsewhere",
+    "you first, then your side of the realm, its other side and other realms")
   local sleeper = Ch.get("Mockrealm/Sleeper")
   local rested, guess = Ch.rested(sleeper.rec)
   check(guess and rested >= 2990 and rested <= 3010, "16 hours asleep add 10% of a level (" .. tostring(rested) .. ")")
@@ -25598,7 +25599,10 @@ function S.charactersPage()
   check(questText(win, "Worn gear") and questText(win, "Professions") and questText(win, "120 / 150"), "a character's own page")
   click(win, "Forget character")
   check(Ch.get("Mockrealm/Sleeper"), "one click only asks")
+  LevelingCodexDB.netWorth = { Mockrealm = { Sleeper = { gold = 5, at = t } } }
+  LevelingCodexDB.shopStock = { Mockrealm = { Sleeper = { at = t, items = {} } } }
   click(win, "Forget character")
+  check(not LevelingCodexDB.netWorth.Mockrealm.Sleeper and not LevelingCodexDB.shopStock.Mockrealm.Sleeper, "and the auction pages stop counting it")
   check(not Ch.get("Mockrealm/Sleeper") and questText(win, "Your characters"), "the second forgets it")
   check(not Ch.forget(Ch.list()[1].key), "never the one you play")
   SlashCmdList.LEVELINGCODEX("characters")
@@ -25647,10 +25651,16 @@ function S.belongings()
   check(rec().bank == nil, "a closed bank isn't read")
   MOCK.event("BANKFRAME_OPENED"); MOCK.advance(1)
   check(rec().bank == "2589:0:60;765:0:4", "an open one is (" .. tostring(rec().bank) .. ")")
-  MOCK.event("BANKFRAME_CLOSED")
-  bank = {}
+  -- put away in the last moment before the bank shuts
+  bank[3] = { 2447, 2, "Peacebloom" }
+  MOCK.event("PLAYERBANKSLOTS_CHANGED"); MOCK.event("BANKFRAME_CLOSED")
+  check(rec().bank == "2589:0:60;765:0:4;2447:0:2", "the last thing you put in counts (" .. tostring(rec().bank) .. ")")
+  MOCK.event("BANKFRAME_OPENED"); bank = {}; MOCK.event("BANKFRAME_CLOSED")
+  check(rec().bank == "2589:0:60;765:0:4;2447:0:2", "a bank that answers empty as it shuts isn't empty")
   MOCK.event("BAG_UPDATE_DELAYED"); MOCK.advance(6)
-  check(rec().bank == "2589:0:60;765:0:4", "and is remembered")
+  check(rec().bank == "2589:0:60;765:0:4;2447:0:2", "and is remembered")
+  MOCK.event("MAIL_INBOX_UPDATE"); MOCK.advance(1)
+  check(rec().mail == nil, "an inbox nobody opened isn't an empty one")
   -- the mailbox: not what you'd have to pay for
   MOCK.openMail({ { sender = "Pal", subject = "x", daysLeft = 2.5, items = { { id = 2770, name = "Copper Ore", count = 9 } } },
     { sender = "Shark", subject = "y", cod = 500, daysLeft = 1, items = { { id = 2771, name = "Tin Ore", count = 9 } } } })
@@ -25663,6 +25673,24 @@ function S.belongings()
   MOCK.event("BAG_UPDATE_DELAYED"); MOCK.advance(6)
   check(rec().bags == "6948:0:1:b;2589:0:23", "empty bags from a client that isn't ready are ignored")
   MOCK.bagItems = had
+  -- your own auctions: filed at the clock's time, two days good
+  local T = ns.auctionTrade
+  T.mine.list, T.mine.at = { { id = 2770, name = "Copper Ore", qty = 6, unit = 5 }, { id = 2771, name = "Tin Ore", qty = 1, sold = true } }, GetTime()
+  MOCK.event("OWNED_AUCTIONS_UPDATED"); MOCK.advance(6)
+  check(rec().sale == "2770:0:6" and Bl.holders(2770)[1].sale == 6, "auctions count (" .. tostring(rec().sale) .. " at " .. tostring(rec().saleAt) .. ")")
+  -- mail to an alt is the alt's at once
+  MOCK.sendMail = { { id = 2770, name = "Copper Ore", count = 3 }, { id = 4306, name = "Silk Cloth", count = 2 } }
+  local other = LevelingCodexDB.holdings.Mockrealm.Banker
+  SendMail("banker", "x", ""); MOCK.event("MAIL_FAILED"); MOCK.event("MAIL_SEND_SUCCESS")
+  check(other.mail == nil, "not when it didn't go")
+  SendMail("Stranger", "x", ""); MOCK.event("MAIL_SEND_SUCCESS")
+  MOCK.sendCOD = 5; SendMail("Banker", "x", ""); MOCK.event("MAIL_SEND_SUCCESS"); MOCK.sendCOD = nil
+  check(other.mail == nil, "nor to somebody else, nor to be paid for")
+  SendMail("banker", "x", ""); MOCK.event("MAIL_SEND_SUCCESS")
+  SendMail("Banker-Mockrealm", "x", ""); MOCK.event("MAIL_SEND_SUCCESS")
+  check(other.mail == "2770:0:6;4306:0:4" and Bl.search("silk cloth")[1].holders[1].c.name == "Banker", "mail to your own character (" .. tostring(other.mail) .. ")")
+  other.mail, other.mailAt, other.mailEnds = nil, nil, nil
+  ns.belongings.version = ns.belongings.version + 1
   -- who has it
   local list, sum = Bl.holders(2589)
   check(#list == 2 and sum == 23 + 60 + 52 and list[1].c.me and list[2].bank == 40 and not list[2].sale,
@@ -25688,6 +25716,8 @@ function S.belongings()
   check(not tip(2589):find("Yours"), "the setting turns it off")
   LevelingCodexDB.noHeldTooltip = nil
   -- the page
+  SlashCmdList.LEVELINGCODEX("has |cnIQ1:|Hitem:2589::::::::|h[Linen Cloth]|h|r")
+  check(Bl.query == "Linen Cloth", "a link gives its name (" .. Bl.query .. ")")
   SlashCmdList.LEVELINGCODEX("has Linen")
   local win = LevelingCodexFrame
   check(questText(win, "1 item") and questText(win, "12 in bags, 40 in the bank") and questText(win, "seen 2 days ago"), "/codex has shows the search")
@@ -25720,8 +25750,10 @@ function S.auctionUpgrades()
     [6545] = listed("Soldier's Armor", 900, 1), [9788] = listed("Raider's Belt", 700, 1, { [1200] = { low = 700, n = 1, at = t, ilvl = 18, days = {} } }),
   } } } }
   LevelingCodexDB.characters = { Mockrealm = {
-    Altpal = { class = "PALADIN", race = "Human", faction = "Alliance", level = 20, xpMax = 20000, xp = 1, at = t, gear = {}, profileKey = "guide" },
+    Altpal = { class = "PALADIN", race = "Human", faction = "Alliance", level = 20, xpMax = 20000, xp = 1, at = t, profileKey = "guide",
+      gear = { [6] = "item:9788:0:0:0:0:0:1201" }, profs = { ENGINEERING = { 120, 150, 15 } } },
     Hordie = { class = "WARRIOR", faction = "Horde", level = 20, at = t, gear = {} } } }
+  LevelingCodexDB.holdings = { Mockrealm = { Altpal = { bags = "4998:0:1;2864:0:1:b", bagsAt = t } } }
   MOCK.level, MOCK.money = 16, 50000
   MOCK.lootItems = MOCK.lootItems or {}
   MOCK.lootItems["item:9788:0:0:0:0:0:1200"] = { name = "Raider's Belt of Strength", slot = "INVTYPE_WAIST", classID = 4, subclassID = 3, level = 13,
@@ -25778,6 +25810,22 @@ function S.auctionUpgrades()
   check(questText(panel, "FOR ALTPAL") and questText(panel, "mail it on"), "another character's upgrades")
   local altRows = Up.rows((Up.character()), { slot = "all", sort = "percent" })
   check(find(altRows, "Warchief's Girdle") and find(altRows, "Blood Ring"), "rated at its own level")
+  local ring = find(altRows, "Blood Ring")
+  check(Up.held((Up.character()), ring) == "has one in bags already" and questText(panel, "has one in bags already"), "a piece it already carries is named")
+  local you = chars[1]
+  check(Up.held(you, ring) == "Altpal has one in bags" and Up.held(you, { id = 2864, key = 2864 }) == nil, "and for you, unless it is soulbound")
+  local ctx = ns.characters.context((Up.character()))
+  check(ctx.professions and ctx.professions[202] == 135 and not ctx.professions[164], "an alt's own profession skill counts")
+  -- its worn belt's bonus arrives late: the waist is rated again by itself
+  local girdle = find(altRows, "Warchief's Girdle")
+  MOCK.lootItems["item:9788:0:0:0:0:0:1201"] = { name = "Raider's Belt of Power", slot = "INVTYPE_WAIST", classID = 4, subclassID = 3, level = 13,
+    stats = { ITEM_MOD_STRENGTH_SHORT = 90, RESISTANCE0_NAME = 400 } }
+  ns.loot.refresh("item data")
+  MOCK.advance(10)
+  Up.rows((Up.character()), { slot = "all" })
+  MOCK.advance(1)
+  altRows = Up.rows((Up.character()), { slot = "all", sort = "percent" })
+  check(not find(altRows, "Warchief's Girdle") and find(altRows, "Blood Ring"), "worn gear read late is compared once it's in (" .. tostring(girdle and girdle.percent) .. ")")
   -- sliced: the same answer over several frames
   Up.SLICE_MS = -1
   ns.auction.store().items[2857].n = 1
