@@ -107,6 +107,12 @@ function E.signature(ctx, s, noData)
     for sub in pairs(pr.weapons or {}) do w = w + (tonumber(sub) or 0) * 7 + 1 end
     put(w)
   end
+  -- Skills and standings open gear up too.
+  local sum = 0
+  for _, t in pairs({ ctx.professions or nil, ctx.reputation or nil }) do
+    for name, v in pairs(t) do sum = sum + (tonumber(v) or 0) * (type(name) == "number" and name or #name + name:byte(1)) end
+  end
+  put(sum)
   for _, slot in ipairs(L.slotOrder) do
     local it = s.slots and s.slots[slot]
     put(it and (it.key or it.id) or "-")

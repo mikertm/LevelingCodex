@@ -53,6 +53,15 @@ local function result(verdict, reason, item)
   return {verdict=verdict,reason=reason,candidate=item,warnings={},replacedSlots={},baseline={},statDelta={}}
 end
 
+-- The two sides of a battleground share their gear; the client names one side's faction.
+local SISTER = {["Silverwing Sentinels"]="Warsong Outriders",["Stormpike Guard"]="Frostwolf Clan",
+  ["Warsong Outriders"]="Silverwing Sentinels",["Frostwolf Clan"]="Stormpike Guard"}
+local HORDE = {["Silverwing Sentinels"]=false,["Stormpike Guard"]=false,["Warsong Outriders"]=true,["Frostwolf Clan"]=true}
+function L.standingWith(ctx, faction)
+  local r = ctx.reputation
+  return r and math.max(r[faction] or 0, SISTER[faction] and r[SISTER[faction]] or 0)
+end
+L.STANDINGS = {"Hated","Hostile","Unfriendly","Neutral","Friendly","Honored","Revered","Exalted"}
 -- state "yes", "no" or "unknown"; an "unknown" with notes can still be scored as an estimate.
 -- skipLevel scores an item you can't wear yet as if you were its level (proficiency too).
 function L.eligible(item, ctx, proposed, insertedSlot, skipLevel)
@@ -70,14 +79,18 @@ function L.eligible(item, ctx, proposed, insertedSlot, skipLevel)
   if r.faction and r.faction ~= "All" and r.faction ~= ctx.faction then return {state="no",reasons={"Wrong faction"}} end
   local unknown = {}
   if not (item.complete and item.complete.restrictions) then unknown[#unknown+1]="Check the item's requirements" end
-  if r.text and not (r.skill and ctx.professions) then unknown[#unknown+1]=r.text end
+  if r.text and not (r.skill and ctx.professions or r.reputation and ctx.reputation) then unknown[#unknown+1]=r.text end
   if r.skill then
     if not ctx.professions then unknown[#unknown+1]="Needs a profession skill"
     elseif (ctx.professions[r.skill] or 0) < (r.skillRank or 1) then return {state="no",reasons={"Profession skill is too low"}} end
   end
   if r.reputation then
-    if not ctx.reputation then unknown[#unknown+1]="Needs reputation"
-    elseif (ctx.reputation[r.reputation] or 0) < (r.standing or 0) then return {state="no",reasons={"Reputation is too low"}} end
+    if not ctx.reputation then
+      if not r.text then unknown[#unknown+1]="Needs reputation" end
+    elseif L.standingWith(ctx, r.reputation) < (r.standing or 0) then
+      local side = HORDE[r.reputation] ~= nil and HORDE[r.reputation] ~= (ctx.faction == "Horde") and SISTER[r.reputation] or r.reputation
+      return {state="no",reasons={"Reach "..(L.STANDINGS[r.standing] or "a higher standing").." with "..side.." first"}}
+    end
   end
   if item.classID == 4 and (item.subclassID or 0) >= 1 and item.subclassID <= 4 then
     local wear = L.classArmor(ctx.class, level)
@@ -392,7 +405,7 @@ function L.compare(ref, ctx, baseline, weaponSlot)
     if f.verdict == "cannotEquip" then r.reason = f.reason end
     if f.confidence == "complete" then
       r.future = {level=item.requiredLevel,verdict=f.verdict,percent=f.percent,delta=f.delta,estimate=f.estimate,noValue=f.noValue,reason=f.reason,
-        notes=f.notes,score=f.score,baselineScore=f.baselineScore}
+        notes=f.notes,eligibleWhy=f.eligibleWhy,score=f.score,baselineScore=f.baselineScore}
       r.score, r.baselineScore, r.statDelta, r.baseline, r.replacedSlots = f.score, f.baselineScore, f.statDelta, f.baseline, f.replacedSlots
     end
   end

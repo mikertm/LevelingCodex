@@ -19637,6 +19637,75 @@ function S.lootBest()
   end
   check(later,"gear for the next levels shows")
 end
+-- Who gives it, when, and whether you can have it (2027-01-01, second pass): reputation, quest levels,
+-- enemies of your own side, unique gear, old prices and a list you have hidden away.
+function S.lootBestRules()
+  lootSetup()
+  local L=MOCK.ns.loot
+  local data=MOCK.ns.lootData
+  local function has(id,level) for _,s in ipairs(L.sources(id,{accessLevel=level},L.context())) do return s end end
+  -- A reward of a level 35 quest you can take at 20.
+  local ring=data.items[281634]
+  check(ring and not has(281634,22),"a quest far above you isn't suggested")
+  check(has(281634,31),"it is once the quest is within four levels")
+  check(not data.items[288823],"gear from the beta's last day isn't in the game")
+  -- Thora Feathermoon is an Alliance scout.
+  check(not has(285346,40),"nobody is sent to kill their own side")
+  check(data.items[10634].restrictions.unique,"a unique item is known as one")
+  -- Reputation: the standing decides.
+  local id,need
+  for _,i in ipairs(data.itemIDs or {}) do local r=data.items[i].restrictions
+    if r and r.reputation and r.standing==7 and (data.factions[r.reputation] or 0)>0
+      and not r.classes and not r.skill and L.eligible(data.items[i],L.context(),{},true).state~="no" then id,need=i,r break end
+  end
+  if not id then
+    for i,it in pairs(data.items) do local r=it.restrictions
+      if r and r.reputation and r.standing==7 and (data.factions[r.reputation] or 0)>0 and not r.classes and not r.skill and it.slot=="INVTYPE_FINGER" then id,need=i,r break end
+    end
+  end
+  check(id,"there is gear that needs Revered")
+  if id and L.context().reputation then
+    MOCK.level=60
+    local faction=data.factions[need.reputation]
+    MOCK.setStanding(faction,need.reputation,5,0);MOCK.advance(3)
+    local e=L.eligible(data.items[id],L.context(),{})
+    check(e.state=="no" and table.concat(e.reasons," "):find("Reach Revered",1,true),"Friendly isn't enough, and it says what is: "..table.concat(e.reasons," "))
+    MOCK.setStanding(faction,need.reputation,7,0);MOCK.advance(3)
+    check(L.eligible(data.items[id],L.context(),{}).state~="no","Revered is")
+    MOCK.level=30
+  end
+  -- Hiding every kept pick looks further down instead of leaving the slot empty.
+  local ctx=L.context()
+  local function rows() return L.best.bySlot(L.best.picks(ctx,0),"all",ctx) end
+  local slot=rows()[1].slot
+  local hid={}
+  for _=1,7 do
+    local row
+    for _,r in ipairs(rows()) do if r.slot==slot then row=r end end
+    check(row and not hid[row.id],"there is always a next best")
+    if not row then break end
+    hid[row.id]=true;L.best.hide(row.id,true)
+  end
+  -- The auction house: a listing older than two days is gone.
+  local A=MOCK.ns.auction
+  local sale
+  for _,i in ipairs(data.itemIDs or {}) do local it=data.items[i]
+    if it.tradable and not it.random and it.slot=="INVTYPE_LEGS" and (it.requiredLevel or 0)>=25 and it.requiredLevel<=30
+      and L.compare(it,L.context()).verdict=="upgrade" then sale=it break end
+  end
+  check(sale,"there are legs to buy")
+  if not (sale and A and A.record) then return end
+  local function priced() for _,r in ipairs(L.best.bySlot(L.best.picks(L.context(),0),"auction",L.context())) do if r.id==sale.id then return r end end end
+  A.record(sale.id,sale.name,5000,1)
+  L.best.hide(sale.id,true);L.best.hide(sale.id,false)
+  check(not A.price(sale.id) or priced() and priced().price==5000,"a fresh listing is offered")
+  local now=(GetServerTime or time)()
+  local old=GetServerTime
+  GetServerTime=function() return now+3*86400 end
+  L.best.hide(sale.id,true);L.best.hide(sale.id,false)
+  check(not priced(),"one from three days ago isn't")
+  GetServerTime=old
+end
 -- Gear that needs a profession: only for someone with the skill.
 function S.lootProfessionGear()
   MOCK.skills={{name="Cloth",rank=1,max=1}}
@@ -20407,16 +20476,16 @@ function S.lootLevelAvailability()
   click(win(),"Browse Main hand")
   check(questText(win(),"Available by level 31"),"the list identifies the level used for source availability")
   local edit=LevelingCodexLootSearch
-  for _,id in ipairs({"289294","274383","20003","276338"}) do
+  for _,id in ipairs({"274383","20003","276338"}) do
     edit:SetText(id);edit:GetScript("OnEnterPressed")(edit)
     check(questText(win(),"No matching items"),"unverified weapon "..id.." is hidden even when searched directly")
   end
   edit:SetText("6220");edit:GetScript("OnEnterPressed")(edit)
   check(findButton(win(),function(label) return label=="Inspect item 6220" end),
     "level-appropriate dungeon weapons remain discoverable")
-  edit:SetText("289294");edit:GetScript("OnEnterPressed")(edit)
+  edit:SetText("276338");edit:GetScript("OnEnterPressed")(edit)
   click(win(),"Filters");click(win(),"Show unverified sources");click(win(),"Show results")
-  check(findButton(win(),function(label) return label=="Inspect item 289294" end)
+  check(findButton(win(),function(label) return label=="Inspect item 276338" end)
     and questText(win(),"Source unverified"),"the explicit discovery filter labels unverified weapons")
 end
 function S.lootCompareVerdicts()

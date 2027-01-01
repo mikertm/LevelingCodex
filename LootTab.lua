@@ -551,10 +551,13 @@ local function sourceDetails(source)
   local place=L.sourceLocation(source)
   local name=source.name or place or kind
   if place and (name==place or name:find(place..":",1,true)==1) then place=nil end
-  if source.requiredLevel and source.requiredLevel>0 then
-    place=(place and place.." / " or "").."Level "..source.requiredLevel
+  if source.startItem and not place then place="Starts from "..source.startItem end
+  local where=place
+  local level,quest=source.requiredLevel or 0,source.questLevel or 0
+  if level>0 or quest>0 then
+    place=(place and place.." / " or "").."Level "..math.max(1,level)..(quest>level+2 and " (quest level "..quest..")" or "")
   end
-  return kind,name,place
+  return kind,name,place,where
 end
 
 local function canMap(source)
@@ -987,7 +990,9 @@ local function acquisition(it,y,ctx,detail,routeTop)
     end,"Source details "..i);b.codexOn=open
     y=y+70
     if open then
-      if s.requiredLevel and s.requiredLevel>0 then y=text("Source requires level "..s.requiredLevel,y,"small",C.dim,17) end
+      if s.requiredLevel and s.requiredLevel>0 then
+        y=text("Source requires level "..s.requiredLevel..((s.questLevel or 0)>s.requiredLevel+2 and ", quest level "..s.questLevel or ""),y,"small",C.dim,17)
+      end
       if s.faction and s.faction~="All" then y=text("Source faction: "..s.faction,y,"small",C.dim,17) end
       local facts=ns.lootData and ns.lootData.questFacts
       local quest=facts and facts[s.quest]
@@ -1549,11 +1554,14 @@ local function bestSource(row)
   return row.source and ns.lootData.sources[row.source]
 end
 local function bestWhere(row)
-  if row.price then return "Auction house: "..ns.money(row.price) end
+  if row.price then
+    local A=ns.auction
+    return "Auction house: "..ns.money(row.price)..(row.seenAt and A and A.age and ", seen "..A.age(row.seenAt) or "")
+  end
   local s=bestSource(row)
   if not s then return "Source unverified" end
-  local kind,name,place=sourceDetails(s)
-  return (kind~=name and kind.." / " or "")..name..(s.type=="quest" and place and " / "..place or s.dungeon and name~=s.dungeon and " / "..s.dungeon or "")
+  local kind,name,_,place=sourceDetails(s)
+  return (kind~=name and kind.." / " or "")..name..(s.dungeon and s.type~="quest" and (name~=s.dungeon and " / "..s.dungeon or "") or place and place~=name and " / "..place or "")
 end
 local function bestRow(x,y,w,row,ctx,on,click)
   panel(x,y,w,35,on and C.edge or C.edgeSoft)
@@ -1564,7 +1572,7 @@ local function bestRow(x,y,w,row,ctx,on,click)
   itemIcon(row,x+9,y+4,27,row.name,nil):EnableMouse(false)
   line(row.name,x+46,y+1,w-142,"body",quality(row.quality))
   local held=ctx.snapshot.bagLinks and ctx.snapshot.bagLinks["item:"..row.id]
-  line(held and "In your bags: equip it" or bestWhere(row),x+46,y+19,w-142,"small",held and C.green or C.dim)
+  line(held and "In your bags: equip it" or (row.train and row.train..". " or "")..bestWhere(row),x+46,y+19,w-142,"small",held and C.green or C.dim)
   line(gainText(row),x+w-92,y+2,84,"body",C.green,"RIGHT")
   line(row.level>ctx.level and "Level "..row.level or L.best.slotName(row.slot),x+w-92,y+19,84,"small",row.level>ctx.level and C.gold or C.dim,"RIGHT")
   local b=action(x,y,w,35,row.name,nil,click,"Best pick "..row.id)
