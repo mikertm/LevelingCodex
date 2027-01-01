@@ -911,6 +911,7 @@ end
 local function variantKey(id, suffix, ilvl)
   return { itemID = id, itemSuffix = suffix, itemLevel = tonumber(ilvl) or 0, battlePetSpeciesID = 0 }
 end
+T.variantKey = variantKey
 
 -- An item's deals: { vendor = deal under its vendor price, flip = deal under its usual, all = the
 -- one Every kind shows } (nil when it is none). One pass serves every kind: the overview, the Deals
@@ -1469,6 +1470,8 @@ function T.check(deal, fromBatch, browseKey, onDone)
     end
   end
   local previous = buying[deal.id]
+  -- the last search's exact key, unless it was for another "of the ..." version of the item
+  if previous and (deal.upgrade or previous.deal.upgrade) and previous.deal.suffix ~= deal.suffix then previous = nil end
   local exactKey = browseKey or (previous and previous.exactKey) or deal.exactKey
   local key = exactKey or (has(C, "MakeItemKey") and try(C.MakeItemKey, deal.id)) or { itemID = deal.id }
   local b = { stage = "search", limit = limitFor(deal), deal = deal, key = key, exactKey = exactKey,
@@ -1757,6 +1760,13 @@ relistButton:SetScript("OnClick", function() T.relistNext() end)
 -- enough any more) leaves the Deals list instead of staying as "Gone".
 local function observed(id, b, cheapest, listed)
   if not id then return end
+  -- one "of the ..." version for an upgrade (AuctionUpgrades.lua): its own record, not the item's
+  if b.deal.upgrade and b.deal.suffix then
+    if cheapest then ns.auction.recordVariant(id, b.deal.suffix, b.exactKey and b.exactKey.itemLevel, cheapest, listed) end
+    if ns.auctionUpgrades then ns.auctionUpgrades.checked(b.deal, cheapest) end
+    return
+  end
+  if b.deal.upgrade and ns.auctionUpgrades then ns.auctionUpgrades.checked(b.deal, cheapest) end
   if cheapest then ns.auction.record(id, b.deal.name, cheapest, listed)
   else ns.auction.record(id, nil, nil, 0) end
   if b.stage ~= "ready" then T.clearLiveDeal(id) end
@@ -1970,6 +1980,13 @@ local function boughtFor(id, deal, qty, total, moreLeft, each, note)
   if deal.kind == "shop" then
     last.buys, last.spent = last.buys + 1, last.spent + total
     last.buy = { name = deal.name, qty = qty, total = total, est = 0 }
+    -- gear to wear (AuctionUpgrades.lua), for you or one of your characters
+    if deal.upgrade then
+      if ns.auctionUpgrades then ns.auctionUpgrades.bought(deal) end
+      ns.sayAs("auction", "Bought " .. Q.plain(deal.name) .. " for " .. ns.money(total) .. ". It's in your mailbox"
+        .. (deal.forWho and (": mail it on to " .. deal.forWho .. ".") or ".") .. (note or ""))
+      return
+    end
     local Sp = ns.auctionShop
     if Sp and Sp.bought then Sp.bought(id, deal.name, qty, total) end
     ns.sayAs("auction", "Bought " .. qty .. " " .. Q.plain(deal.name) .. " for " .. ns.money(total) .. " (" .. ns.money(math.floor(total / qty + 0.5))
@@ -2178,7 +2195,7 @@ function T.buy(id)
   if math.max(unit, b.maxUnit or 0) > limit then
     if b.stage == "confirm" then try(C.CancelCommoditiesPurchase) end
     b.stage, b.why = "none", "over limit"
-    ns.sayAs("auction", Q.plain(b.deal.name) .. ": it now costs more than " .. (shop and "your shopping list's most per item" or "your deal limit")
+    ns.sayAs("auction", Q.plain(b.deal.name) .. ": it now costs more than " .. (b.deal.upgrade and "the price you were shown" or shop and "your shopping list's most per item" or "your deal limit")
       .. " (" .. ns.money(math.max(0, limit)) .. "). Check the listings again.")
     T.refresh()
     return false

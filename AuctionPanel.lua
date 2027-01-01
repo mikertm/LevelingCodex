@@ -18,6 +18,7 @@ P.PAGES = {
   { "overview", "Codex", "Your visit, market data and what your guide needs." },
   { "market", "Market", "Biggest movers, hot items, price charts and your wins and losses." },
   { "deals", "Deals", "Listings under vendor price or far under their usual price, and the deal sniper." },
+  { "upgrades", "Upgrades", "Better gear listed right now, for you or any of your characters, ranked by the Codex's gear scores." },
   { "shopping", "Shopping", "Materials for your profession routes and any recipe you add: what to buy, what it costs, one click each." },
   { "crafting", "Crafting", "Every recipe you can make, ranked by profit after the auction cut: what to craft and sell today." },
   { "farms", "Farms", "Where to farm gold at your level: every farm's drops priced from your scans, in gold an hour." },
@@ -106,7 +107,7 @@ end
 -- art (A.tab's) is faded out while they're side tabs and back when they return to the row.
 local SIDE_ICONS = { overview = ns.ADDON_ICON, market = "INV_Scroll_03", deals = "INV_Misc_Coin_01",
   selling = "INV_Misc_Bag_10", scan = "INV_Misc_Spyglass_03", shopping = "INV_Misc_Note_01",
-  crafting = "Trade_BlackSmithing", farms = "INV_Misc_Coin_02" }
+  crafting = "Trade_BlackSmithing", farms = "INV_Misc_Coin_02", upgrades = "INV_Chest_Chain_05" }
 local SIDE_W, SIDE_H, SIDE_GAP, SIDE_PAD = 128, 28, 3, 13
 local rail
 local strip -- LevelingCodexAHTabStrip, the tabs' parent (makeTabs)
@@ -579,6 +580,7 @@ local function itemTipEnter(self)
   if self.bag and self.slot and GameTooltip.SetBagItem then
     shown = pcall(GameTooltip.SetBagItem, GameTooltip, self.bag, self.slot)
   end
+  if self.link and GameTooltip.SetHyperlink then shown = pcall(GameTooltip.SetHyperlink, GameTooltip, self.link) end
   if not shown and self.itemID and GameTooltip.SetItemByID then
     shown = pcall(GameTooltip.SetItemByID, GameTooltip, self.itemID)
   end
@@ -599,7 +601,7 @@ local function itemHit(x, y, w, h, row, tipText, onClick, label)
   b:SetPoint("TOPLEFT", body, "TOPLEFT", x, -y)
   b:SetSize(math.max(1, w), math.max(1, h))
   b:SetFrameLevel(body:GetFrameLevel() + 3)
-  b.itemID, b.bag, b.slot = row.id, row.bag, row.slot
+  b.itemID, b.bag, b.slot, b.link = row.id, row.bag, row.slot, row.itemKey
   b.tipTitle, b.tipText, b.codexLabel = row.name, tipText, label
   b:SetScript("OnClick", onClick and function() onClick(); P.refresh() end or nil)
   return b
@@ -3692,6 +3694,209 @@ function pages.crafting(W, top, H)
   craftDetail(sel, rx, y, rw, bottom - y)
 end
 
+----------------------------------------------------------------------------
+-- Upgrades: better gear listed now, for you or one of your characters (AuctionUpgrades.lua)
+----------------------------------------------------------------------------
+function P.upgradeOpts()
+  return { slot = view.upSlot or "all", sort = view.upSort or "percent", soon = view.upSoon, best = not view.upAll }
+end
+do
+  local function qualityColor(q)
+    local c = (q or 1) ~= 1 and QUAL_RING[q]
+    return c and { c[1], c[2], c[3], 1 } or ns.C.light
+  end
+  local function gain(r)
+    if r.percent then return string.format("+%.1f%%", r.percent) end
+    return "New"
+  end
+  -- a name as the game gives it: plain() would drop an accented name's letters
+  local function who(c) return c.name:find("[\128-\255]") and c.name or Q.plain(c.name) end
+  local function pick(list, value)
+    local labels, tips, lit = {}, {}, nil
+    for i, e in ipairs(list) do labels[i], tips[i] = e[1], e[3]; if e[2] == value then lit = i end end
+    return labels, lit, tips
+  end
+  local function actionBtn(Up, c, r, x, y, w, h)
+    local label, style, what = Up.action(c, r)
+    proBtn(label, x, y, w, h, style, function() Up.click(c, r) end,
+      { label = "Upgrade buy " .. r.name, enabled = (what == "check" or what == "buy") and A().isOpen(), lit = what == "buy", tip = label,
+        tipText = what == "buy" and ("Buys it" .. (c.me and "." or (", to mail on to " .. who(c) .. ".")) .. " Nothing is bought without this click.")
+          or what == "check" and "Looks up the listing first; the next click buys it, for at most 5% over the price shown." or nil })
+  end
+
+  local function sheet(Up, c, r, x, y, w, h)
+    card(x, y, w, h, "THE UPGRADE", nil)
+    if not r then
+      text("Pick an upgrade on the left to see what it changes.", x + 14, y + 38, w - 28, "small", ns.C.dim, nil, true)
+      return
+    end
+    local bottom = y + h
+    framedIcon(r.id, r.icon or itemIcon(r.id), x + 14, y + 38, 32)
+    text(Q.plain(r.name), x + 56, y + 37, w - 70, "head", qualityColor(r.quality))
+    text(r.slotName .. (r.needs > 1 and ("  -  level " .. r.needs) or "") .. (r.level and ("  -  item level " .. r.level) or ""),
+      x + 56, y + 56, w - 70, "dim", ns.C.dim)
+    itemHit(x + 12, y + 36, w - 24, 36, r, nil, nil, "Upgrade item")
+    local cy = y + 80
+    text(gain(r), x + 14, cy, 90, "head", GREEN)
+    text(r.soon and ("of the whole set, at level " .. r.soon) or (r.percent and "of the whole set's gear score" or "nothing worn to compare"),
+      x + 84, cy + 3, w - 98, "dim", ns.C.dim)
+    cy = cy + 22
+    if r.fills then
+      text("Fills an empty slot.", x + 14, cy, w - 28, "small", MINT); cy = cy + 16
+    end
+    for _, it in ipairs(r.replaces) do
+      text("Replaces " .. Q.plain(it.name), x + 14, cy, w - 28, "small", qualityColor(it.quality))
+      if it.key then itemHit(x + 12, cy - 1, w - 24, 15, { id = tonumber(it.key:match("item:(%d+)")), name = it.name, itemKey = it.key }, nil, nil, "Worn item") end
+      cy = cy + 16
+    end
+    cy = cy + 4
+    text("WHAT CHANGES", x + 14, cy, w - 28, "dim", ns.C.gold)
+    cy = cy + 15
+    local foot = bottom - 92
+    local stats = Up.stats(r)
+    if #stats == 0 then text("Its damage or effect: no stats differ.", x + 14, cy, w - 28, "small", ns.C.dim); cy = cy + 15 end
+    for _, s in ipairs(stats) do
+      if cy + 15 > foot - 16 then break end
+      local n = math.abs(s.change)
+      local shown = n % 1 > 0.05 and string.format("%.1f", n) or tostring(math.floor(n + 0.5))
+      text(s.name, x + 14, cy, w - 28 - 60, "small", ns.C.light)
+      text((s.change > 0 and "+" or "-") .. shown, x + w - 14 - 60, cy, 60, "small", s.change > 0 and GREEN or RED, "RIGHT")
+      cy = cy + 15
+    end
+    for _, line in ipairs(r.notes) do
+      if cy + 13 > foot then break end
+      text(Q.plain(line), x + 14, cy, w - 28, "dim", line:find("^Train ") and ORANGE or ns.C.dim)
+      cy = cy + 13
+    end
+    rect(x + 14, foot + 2, w - 28, 1, { ns.C.gold[1], ns.C.gold[2], ns.C.gold[3], 0.25 }, "ARTWORK")
+    text("Price", x + 14, foot + 9, 60, "small", ns.C.dim)
+    text(ns.money(r.price), x + 84, foot + 7, w - 98, "head", ns.C.light, "RIGHT")
+    local age = A().age and A().age(r.at)
+    text((r.n or 1) .. " listed" .. (age and (", seen " .. age) or ""), x + 14, foot + 26, w - 28, "dim", ns.C.dim)
+    local bw = math.floor((w - 28 - 8) / 2)
+    actionBtn(Up, c, r, x + 14, bottom - 46, bw, 24)
+    proBtn("Price chart", x + 14 + bw + 8, bottom - 46, bw, 24, "ghost", function() chartItem(r.id, "movers") end,
+      { label = "Upgrade chart", tip = "Price chart", tipText = "Opens this item on the Market tab." })
+    if not c.me then text("For " .. who(c) .. ": it comes to your mailbox, then mail it on.", x + 14, bottom - 17, w - 28, "dim", CYAN) end
+  end
+
+  function pages.upgrades(W, top, H)
+    local Up = ns.auctionUpgrades
+    local bottom = top + H
+    if not (Up and ns.characters) then
+      text("Turn on the Stats Codex and Loot Codex add-ons for gear upgrades.", 16, top + 8, W - 32, "small", ns.C.dim, nil, true)
+      return
+    end
+    local opts = P.upgradeOpts()
+    -- 1. who it's for
+    local c, chars = Up.character()
+    local per = #chars > 6 and 6 or #chars
+    local first = math.min(view.upWho or 0, math.max(0, math.floor((#chars - 1) / 6)) * 6)
+    local labels, tips, lit, shown = {}, {}, nil, {}
+    for i = first + 1, math.min(#chars, first + per) do
+      local e = chars[i]
+      shown[#shown + 1] = e
+      labels[#labels + 1] = who(e)
+      tips[#tips + 1] = (e.me and "You: " or "") .. "level " .. (e.rec.level or "?") .. (e.rec.spec and (", rated for " .. Q.plain(e.rec.spec)) or "") .. "."
+      if c and e.key == c.key then lit = #shown end
+    end
+    if #chars > 6 then labels[#labels + 1] = "More"; tips[#tips + 1] = "Your other characters here." end
+    text("For", 16, top + 4, 26, "dim", ns.C.gold)
+    if #labels > 0 then
+      proPills(44, top, math.min(W - 60, 118 * #labels), 22, labels, lit, function(i)
+        if shown[i] then Up.who = shown[i].key; offsets.upgrades = 0; view.upSel = nil
+        else view.upWho = first + 6 < #chars and first + 6 or 0 end
+      end, "For ", tips)
+    end
+    if #chars == 1 then
+      text("Log in to your other characters once and they join this row.", 44 + 118 + 12, top + 5, W - 190, "dim", ns.C.dim)
+    end
+    -- 2. which slots, levels, how many, how dear
+    local y = top + 28
+    local room = W - 32 - 36
+    local x = 16
+    local sl, sLit, sTips = pick(Up.SLOTS, opts.slot)
+    local w1 = math.floor(room * 0.34)
+    proPills(x, y, w1, 20, sl, sLit, function(i) view.upSlot = Up.SLOTS[i][2]; offsets.upgrades = 0 end, "Slots ", sTips)
+    x = x + w1 + 12
+    local w2 = math.floor(room * 0.16)
+    proPills(x, y, w2, 20, { "Now", "Soon" }, opts.soon and 2 or 1, function(i) view.upSoon = i == 2 or nil; offsets.upgrades = 0 end, "Wear ",
+      { "Only what can be worn at this level.", "Adds gear for the next " .. Up.AHEAD .. " levels, tagged with the level it needs." })
+    x = x + w2 + 12
+    local w3 = math.floor(room * 0.18)
+    proPills(x, y, w3, 20, { "Best", "All" }, opts.best and 1 or 2, function(i) view.upAll = i == 2 or nil; offsets.upgrades = 0 end, "List ",
+      { "Only the first in each slot.", "Every upgrade." })
+    x = x + w3 + 12
+    local pl, pLit = pick(Up.PRICES, ns.db().upgradePrice or "mine")
+    proPills(x, y, W - 16 - x, 20, pl, pLit, function(i) ns.db().upgradePrice = Up.PRICES[i][2]; offsets.upgrades = 0 end, "Spend ",
+      { "What you can pay now.", "Up to 1 gold each.", "Up to 5 gold each.", "Up to 20 gold each.", "Any price." })
+    y = y + 28
+
+    local rows, info, building = Up.rows(c, opts)
+    if not rows then
+      text(info, 16, y + 10, W - 32, "small", ns.C.dim, nil, true)
+      P.scene("forge", 16, y + 30, W - 32, bottom - y - 34)
+      return
+    end
+    -- 3. the figures
+    local best, cheap
+    for _, r in ipairs(rows) do
+      if not best or (r.percent or 0) > (best.percent or 0) then best = r end
+      if not cheap or r.price < cheap.price then cheap = r end
+    end
+    statStrip(16, y, W - 32, 46, {
+      { "UPGRADES", building and "..." or tostring(#rows), opts.best and "best of each slot" or "in your price range", ns.C.gold,
+        "Gear listed at the last look that scores higher than what " .. (c.me and "you wear" or (who(c) .. " wears")) .. "." },
+      { "BEST", best and gain(best) or "--", best and Q.plain(best.name) or nil, best and GREEN or ns.C.dim,
+        "The one that adds the most to the whole set.", best and function() view.upSel = best.key end },
+      { "CHEAPEST", cheap and shortMoney(cheap.price) or "--", cheap and Q.plain(cheap.name) or nil, cheap and MINT or ns.C.dim,
+        "The cheapest upgrade.", cheap and function() view.upSel = cheap.key end },
+      { "TOO DEAR", tostring(info.dear), "over your limit", info.dear > 0 and ORANGE or ns.C.dim,
+        "Upgrades that cost more than the Spend choice allows." },
+      { "GEAR READ", tostring(info.listed), info.unknown > 0 and (info.unknown .. " need a paged scan") or "listed", CYAN,
+        "Listed gear the Codex rated. Gear with a random bonus (\"of the Monkey\") is only read by a paged scan, or by Check prices: until then the Codex can't tell which bonus it has." },
+    })
+    y = y + 54
+
+    -- 4. the list and the chosen one
+    local lw = math.floor((W - 48) * 0.62)
+    local rx, rw = 16 + lw + 16, W - 48 - lw
+    card(16, y, lw, bottom - y, "FOR " .. (c.me and "YOU" or (c.name:find("[\128-\255]") and who(c) or who(c):upper())), nil)
+    local tl, tLit, tTips = pick(Up.SORTS, opts.sort)
+    proPills(16 + lw - 12 - 200, y + 6, 200, 18, tl, tLit, function(i) view.upSort = Up.SORTS[i][2]; offsets.upgrades = 0 end, "Sort ", tTips)
+    local sel
+    for _, r in ipairs(rows) do if r.key == view.upSel then sel = r end end
+    sel = sel or rows[1]
+    if #rows == 0 then
+      local why
+      if building then why = "Rating the listed gear..."
+      elseif info.listed == 0 then why = "No listed gear on record yet: click Scan all at the top, then come back."
+      elseif info.dear > 0 then why = "Nothing better within this price: " .. info.dear .. (info.dear == 1 and " upgrade costs" or " upgrades cost") .. " more. Pick a higher Spend."
+      elseif info.total > 0 then why = "Nothing for these choices. Try All slots, or Soon for the next levels."
+      else why = "Nothing listed beats what " .. (c.me and "you wear" or (who(c) .. " wears")) .. " right now." end
+      text(why, 30, y + 40, lw - 28, "small", ns.C.dim, nil, true)
+      P.scene("forge", 16, y + 62, lw, bottom - y - 66)
+    else
+      list("upgrades", rows, 22, y + 32, lw - 12, 38, bottom - y - 38, function(r, ix, iy, iw)
+        if r == sel then rect(ix, iy, iw, 36, { ns.C.gold[1], ns.C.gold[2], ns.C.gold[3], 0.13 }) end
+        framedIcon(r.id, r.icon or itemIcon(r.id), ix + 6, iy + 5, 26)
+        local bw = 96
+        local nameW = iw - 42 - 128 - bw - 8
+        text(Q.plain(r.name), ix + 42, iy + 4, nameW, "small", qualityColor(r.quality))
+        local have = Up.have(c, r)
+        local sub = have == "bags" and "in your bags already" or (r.fills and "fills an empty slot" or ("over " .. Q.plain(r.replaces[1].name)))
+        text(r.slotName .. ", " .. sub, ix + 42, iy + 20, nameW, "dim", have and MINT or ns.C.dim)
+        text(gain(r), ix + 42 + nameW, iy + 4, 124, "small", GREEN, "RIGHT")
+        text(shortMoney(r.price) .. (r.soon and ("  |cffff9933level " .. r.soon .. "|r") or r.train and "  |cffff9933train|r" or ""),
+          ix + 42 + nameW, iy + 20, 124, "dim", ns.C.light, "RIGHT")
+        itemHit(ix, iy, iw - bw - 8, 36, r, "Click to see what changes.", function() view.upSel = r.key end, "Upgrade " .. r.name)
+        actionBtn(Up, c, r, ix + iw - bw - 4, iy + 6, bw, 24)
+      end)
+    end
+    sheet(Up, c, sel, rx, y, rw, bottom - y)
+  end
+end
+
 -- Farms: where to farm gold at your level (AuctionFarms.lua). A trading-desk look: a strip of
 -- figures (your run, the best farms, your best timed run, how fresh the prices are), the ranked list
 -- with a bar against the top farm, and the farm's sheet: the estimate split by source, the drops
@@ -4063,6 +4268,12 @@ P.REFRESH = {
     local rows, info = CF.rows(craftOpts())
     local n = A().searchNames(CF.searchList(rows, info, 15))
     return "Checking " .. n .. (n == 1 and " item" or " items") .. " for Craft for Profit.", n
+  end },
+  upgrades = { "Check prices", "Searches the upgrades at the top of the list again now: new prices, and the ones already sold drop off.", function()
+    local Up = ns.auctionUpgrades
+    local who = Up and Up.character()
+    local n = who and Up.recheck(who, P.upgradeOpts(), 20) or 0
+    return "Checking " .. n .. (n == 1 and " upgrade" or " upgrades") .. ".", n
   end },
   farms = { "Check prices", "Searches the drops of the farm you picked and of the farms at the top of the list, and any without a price, so the gold an hour is fresh.", function()
     local GF = ns.auctionFarms

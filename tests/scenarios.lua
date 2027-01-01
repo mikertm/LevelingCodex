@@ -16515,10 +16515,11 @@ function S.auctionTools()
   local shopping = findButton(AuctionHouseFrame, function(l) return l == "Shopping" end)
   local crafting = findButton(AuctionHouseFrame, function(l) return l == "Crafting" end)
   local farms = findButton(AuctionHouseFrame, function(l) return l == "Farms" end)
-  check(market and deals and sell and scan and shopping and crafting and farms and deals:GetParent() == _G.LevelingCodexAHTabStrip and market._points[1][2] == tabButton
-    and deals._points[1][2] == market and shopping._points[1][2] == deals and crafting._points[1][2] == shopping
+  local upgrades = findButton(AuctionHouseFrame, function(l) return l == "Upgrades" end)
+  check(market and deals and upgrades and sell and scan and shopping and crafting and farms and deals:GetParent() == _G.LevelingCodexAHTabStrip and market._points[1][2] == tabButton
+    and deals._points[1][2] == market and upgrades._points[1][2] == deals and shopping._points[1][2] == upgrades and crafting._points[1][2] == shopping
     and farms._points[1][2] == crafting and sell._points[1][2] == farms and scan._points[1][2] == sell,
-    "Market, Deals, Shopping, Crafting, Farms, Quick Sell and Scan are tabs of their own after Codex")
+    "Market, Deals, Upgrades, Shopping, Crafting, Farms, Quick Sell and Scan are tabs of their own after Codex")
   click(AuctionHouseFrame, "Deals")
   check(panel:IsShown() and questText(panel, "CODEX DEALS"), "the Deals tab opens its page")
   click(AuctionHouseFrame, "Codex")
@@ -25371,6 +25372,150 @@ function S.farmZones()
   check(GF.fitText(GF.find("steeljaw"), 50):find("^Easy") and GF.fitText(GF.find("steeljaw"), 57):find("no XP"), "easy and grey by the game's own table")
   local names = GF.searchList(GF.rows({ scope = "all", kind = "all" }), 15)
   check(#names == 15, "names to search")
+end
+
+-- Characters.lua: every character on one page, from records each files for itself.
+function S.charactersPage()
+  local t = 1700000000
+  LevelingCodexDB = LevelingCodexDB or {}
+  LevelingCodexDB.characters = { Mockrealm = {
+    Sleeper = { class = "MAGE", race = "Gnome", faction = "Alliance", level = 20, xp = 5000, xpMax = 20000, rested = 1000, resting = true,
+      gold = 50000, zone = "Ironforge", at = t - 16 * 3600, gear = { [5] = "item:2864" }, profs = { ALCHEMY = { 120, 150 } }, spec = "Frost", profileKey = "guide" },
+    Wanderer = { class = "ROGUE", faction = "Horde", level = 60, xp = 0, xpMax = 0, gold = 100, at = t - 3 * 86400, gear = {}, profs = {} } },
+    Elsewhere = { Farley = { class = "PRIEST", faction = "Alliance", level = 9, xp = 1, xpMax = 1000, rested = 0, gold = 7, at = t, gear = {} } } }
+  MOCK.xp, MOCK.xpMax, MOCK.rested, MOCK.money = 400, 1000, 500, 120000
+  MOCK.equipped[5] = "item:2864"
+  S.login()
+  MOCK.advance(5)
+  local ns = MOCK.ns
+  local Ch = ns.characters
+  local me = Ch.store()[Ch.me()]
+  check(me and me.class == "WARRIOR" and (MOCK.minimal or me.gold == 120000 and me.xp == 400 and me.rested == 500), "your own record is filed ("
+    .. tostring(me and me.class) .. " " .. tostring(me and me.gold) .. " " .. tostring(me and me.xp) .. " " .. tostring(me and me.rested) .. ")")
+  check(me.gear[5] == "item:2864", "with what you wear (" .. tostring(me.gear[5]) .. ")")
+  if MOCK.minimal then
+    -- no realm name and no character calls: the page still opens with what there is
+    ns.openTab("characters")
+    check(questText(LevelingCodexFrame, "Your characters"), "the page opens")
+    return
+  end
+  local list = Ch.list()
+  check(#list == 4 and list[1].me and list[2].name == "Wanderer" and list[4].realm == "Elsewhere", "you first, then your realm by level")
+  local sleeper = Ch.get("Mockrealm/Sleeper")
+  local rested, guess = Ch.rested(sleeper.rec)
+  check(guess and rested >= 2990 and rested <= 3010, "16 hours asleep add 10% of a level (" .. tostring(rested) .. ")")
+  sleeper.rec.at = t - 400 * 3600
+  check(Ch.rested(sleeper.rec) == 30000, "rested XP stops at a level and a half")
+  -- money changes once, a few seconds later; logging out touches only the time
+  if not MOCK.minimal then
+    MOCK.setMoney(130000)
+    check(me.gold == 120000, "a change waits for the burst to end")
+    MOCK.advance(4)
+    check(Ch.store()[Ch.me()].gold == 130000, "then is filed")
+  end
+  ns.openTab("characters")
+  local win = LevelingCodexFrame
+  check(questText(win, "Your characters") and questText(win, "Sleeper") and questText(win, "Farley") and questText(win, "4 HEROES"), "the page lists them all")
+  click(win, "Character Sleeper")
+  check(questText(win, "Worn gear") and questText(win, "Professions") and questText(win, "120 / 150"), "a character's own page")
+  click(win, "Forget character")
+  check(Ch.get("Mockrealm/Sleeper"), "one click only asks")
+  click(win, "Forget character")
+  check(not Ch.get("Mockrealm/Sleeper") and questText(win, "Your characters"), "the second forgets it")
+  check(not Ch.forget(Ch.list()[1].key), "never the one you play")
+  SlashCmdList.LEVELINGCODEX("characters")
+  MOCK.xp, MOCK.rested = 0, nil
+  MOCK.event("PLAYER_LOGOUT")
+  MOCK.advance(5)
+  check(MOCK.minimal or Ch.store()[Ch.me()].xp == 400, "logging out keeps the last XP read")
+end
+
+-- AuctionUpgrades.lua: gear listed now, rated for you and for an alt, and bought with two clicks.
+function S.auctionUpgrades()
+  local t = 1700000000
+  local function listed(name, low, n, vars) return { name = name, low = low, med = low, n = n, at = t, days = {}, vars = vars } end
+  LevelingCodexDB = LevelingCodexDB or {}
+  LevelingCodexDB.auction = { version = 1, realms = { Mockrealm = { items = {
+    [2864] = listed("Runed Copper Breastplate", 2000, 1), [2989] = listed("Burnished Tunic", 90000, 1),
+    [2857] = listed("Runed Copper Belt", 1500, 2), [5750] = listed("Warchief's Girdle", 1000, 1),
+    [4998] = listed("Blood Ring", 3000, 1), [1943] = listed("Goblin Mail Leggings", 100, 0),
+    [6545] = listed("Soldier's Armor", 900, 1), [9788] = listed("Raider's Belt", 700, 1, { [1200] = { low = 700, n = 1, at = t, ilvl = 18, days = {} } }),
+  } } } }
+  LevelingCodexDB.characters = { Mockrealm = {
+    Altpal = { class = "PALADIN", race = "Human", faction = "Alliance", level = 20, xpMax = 20000, xp = 1, at = t, gear = {}, profileKey = "guide" },
+    Hordie = { class = "WARRIOR", faction = "Horde", level = 20, at = t, gear = {} } } }
+  MOCK.level, MOCK.money = 16, 50000
+  MOCK.lootItems = MOCK.lootItems or {}
+  MOCK.lootItems["item:9788:0:0:0:0:0:1200"] = { name = "Raider's Belt of Strength", slot = "INVTYPE_WAIST", classID = 4, subclassID = 3, level = 13,
+    stats = { ITEM_MOD_STRENGTH_SHORT = 9, RESISTANCE0_NAME = 91 } }
+  S.login()
+  if MOCK.minimal then check(not _G.LevelingCodexAHPanel, "no Upgrades page without the modern auction house"); return end
+  MOCK.advance(8)
+  local ns = MOCK.ns
+  local Up, T = ns.auctionUpgrades, ns.auctionTrade
+  MOCK.auctions = { { id = 2857, name = "Runed Copper Belt", count = 1, buyout = 1500, item = true } }
+  MOCK.openAuction()
+  MOCK.advance(3)
+  click(AuctionHouseFrame, "Upgrades")
+  local panel = _G.LevelingCodexAHPanel
+  check(questText(panel, "CODEX UPGRADES") and questText(panel, "FOR YOU") and not ns.auctionPanel.lastError,
+    "the Upgrades tab (" .. tostring(ns.auctionPanel.lastError) .. ")")
+  local c, chars = Up.character()
+  check(c.me and #chars == 2, "you and the alt of this faction, not the other side's (" .. #chars .. ")")
+  local function find(rows, name) for _, r in ipairs(rows) do if r.name == name then return r end end end
+  local rows, info = Up.rows(c, { slot = "all", sort = "percent" })
+  check(find(rows, "Runed Copper Breastplate") and find(rows, "Runed Copper Belt"), "wearable upgrades are listed")
+  check(not find(rows, "Burnished Tunic") and info.dear >= 1, "one dearer than your gold is only counted")
+  check(not find(rows, "Goblin Mail Leggings"), "nothing that isn't listed any more")
+  check(not find(rows, "Blood Ring") and not find(rows, "Warchief's Girdle"), "nor what needs a higher level")
+  local belt = find(rows, "Raider's Belt of Strength")
+  check(belt and belt.suffix == 1200 and belt.price == 700, "an of-the version is rated with its own bonus and price")
+  check(info.unknown == 1, "one without a known bonus is counted, not guessed (" .. tostring(info.unknown) .. ")")
+  local soon = find((Up.rows(c, { slot = "all", sort = "percent", soon = true })), "Blood Ring")
+  check(soon and soon.soon == 19, "Soon shows the ring for level 19")
+  local best = Up.rows(c, { slot = "all", sort = "percent", best = true })
+  local waist = 0
+  for _, r in ipairs(best) do if r.slot == 6 then waist = waist + 1 end end
+  check(waist == 1, "Best keeps one belt")
+  click(panel, "List All"); click(panel, "Sort Price"); click(panel, "Wear Soon"); click(panel, "Slots Armor")
+  check(questText(panel, "level 20") and not ns.auctionPanel.lastError, "the filters (" .. tostring(ns.auctionPanel.lastError) .. ")")
+  click(panel, "Wear Now"); click(panel, "Slots All slots"); click(panel, "Spend Any")
+  check(questText(panel, "Burnished Tunic"), "Any price lists the dear one")
+  -- two clicks buy it
+  click(panel, "Upgrade Runed Copper Belt")
+  check(questText(panel, "WHAT CHANGES") and questText(panel, "Strength"), "the sheet says what changes")
+  click(panel, "Upgrade buy Runed Copper Belt")
+  MOCK.advance(2)
+  check(#(MOCK.purchases or {}) == 0 and T.buying[2857] and T.buying[2857].stage == "ready", "the first click only looks it up")
+  click(panel, "Upgrade buy Runed Copper Belt")
+  MOCK.advance(3)
+  check(#MOCK.purchases == 1, "the second buys it")
+  check(questText(panel, "In the mail") and not (ns.auctionShop.list()[1]), "it waits in the mailbox and stays off the shopping list")
+  -- gone: a listing someone else bought
+  click(panel, "Upgrade buy Runed Copper Breastplate")
+  MOCK.advance(8)
+  check(not questText(panel, "Upgrade buy Runed Copper Breastplate") and not find(Up.rows(c, { slot = "all" }), "Runed Copper Breastplate"), "a sold one leaves the list")
+  -- the alt
+  click(panel, "For Altpal")
+  check(questText(panel, "FOR ALTPAL") and questText(panel, "mail it on"), "another character's upgrades")
+  local altRows = Up.rows((Up.character()), { slot = "all", sort = "percent" })
+  check(find(altRows, "Warchief's Girdle") and find(altRows, "Blood Ring"), "rated at its own level")
+  -- sliced: the same answer over several frames
+  Up.SLICE_MS = -1
+  ns.auction.store().items[2857].n = 1
+  ns.auction.touch(2857)
+  MOCK.advance(70)
+  local before = Up.slices or 0
+  Up.who = nil
+  Up.all((Up.character()))
+  MOCK.advance(3)
+  check((Up.slices or 0) > before, "a long rating is spread over frames")
+  local again, _, building = Up.all((Up.character()))
+  check(not building and find(again, "Raider's Belt of Strength"), "and ends with the same rows (" .. tostring(building) .. " " .. #again .. " " .. tostring(Up.slices) .. ")")
+  -- Check prices looks each one up again; with nothing of the kind listed they all go
+  ns.auctionPanel.REFRESH.upgrades[3]()
+  MOCK.advance(30)
+  check(not ns.auctionPanel.lastError and not find((Up.rows((Up.character()), { slot = "all", soon = true })), "Raider's Belt of Strength"), "Check prices drops what sold (" .. tostring(ns.auctionPanel.lastError) .. ")")
 end
 
 function S.auctionCraftWorth()

@@ -190,7 +190,7 @@ def new_state(cls, minimal, files, pre=None, noart=False):
             return lua, "load %s: %s" % (os.path.basename(f), err.decode("utf-8", "replace"))
     # the route plan runs whole in one slice, so a scenario sees it right after the event
     # (scenario questSlicedPlan sets its own slice)
-    lua.execute(b"if MOCK.ns.quests then MOCK.ns.quests.SLICE_MS = 1e9; MOCK.ns.quests.BAG_DELAY = 0; MOCK.ns.quests.REFRESH_SOON = 0; MOCK.ns.quests.POSITION_CACHE = false end if MOCK.ns.auction then MOCK.ns.auction.WARM_MS = 1e9; MOCK.ns.auction.SWEEP_MS = 1e9 end if MOCK.ns.loot then MOCK.ns.loot.RANK_MS = 1e9 end MOCK.ns.EDGE_MS = 1e9 if MOCK.ns.questSupport then MOCK.ns.questSupport.BUILD_MS = 1e9 end if MOCK.ns.auctionMarket then MOCK.ns.auctionMarket.MEMO_MIN = 0 end")
+    lua.execute(b"if MOCK.ns.quests then MOCK.ns.quests.SLICE_MS = 1e9; MOCK.ns.quests.BAG_DELAY = 0; MOCK.ns.quests.REFRESH_SOON = 0; MOCK.ns.quests.POSITION_CACHE = false end if MOCK.ns.auction then MOCK.ns.auction.WARM_MS = 1e9; MOCK.ns.auction.SWEEP_MS = 1e9 end if MOCK.ns.loot then MOCK.ns.loot.RANK_MS = 1e9 end if MOCK.ns.auctionUpgrades then MOCK.ns.auctionUpgrades.SLICE_MS = 1e9 end MOCK.ns.EDGE_MS = 1e9 if MOCK.ns.questSupport then MOCK.ns.questSupport.BUILD_MS = 1e9 end if MOCK.ns.auctionMarket then MOCK.ns.auctionMarket.MEMO_MIN = 0 end")
     return lua, None
 
 
@@ -1528,6 +1528,8 @@ def main():
             runs.append(("WARRIOR/full/auctionator", "WARRIOR", False, ["auctionAuctionator"]))
         runs.append(("WARRIOR/%s/auction-trade" % variant, "WARRIOR", minimal, ["auctionTrade"]))
         runs.append(("WARRIOR/%s/auction-shopping" % variant, "WARRIOR", minimal, ["skills:AL;10;75:professions", "auctionShopping"]))
+        runs.append(("WARRIOR/%s/characters" % variant, "WARRIOR", minimal, ["charactersPage"]))
+        runs.append(("WARRIOR/%s/auction-upgrades" % variant, "WARRIOR", minimal, ["auctionUpgrades"]))
         runs.append(("WARRIOR/%s/auction-craft-worth" % variant, "WARRIOR", minimal, ["skills:AL;10;75:professions", "auctionCraftWorth"]))
         runs.append(("WARRIOR/%s/auction-farms" % variant, "WARRIOR", minimal, ["auctionFarms"]))
         runs.append(("WARRIOR/%s/farm-guide" % variant, "WARRIOR", minimal, ["farmGuide"]))

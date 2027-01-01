@@ -868,7 +868,7 @@ end
 local renderers = {}
 -- The tabs drawn as bound pages (see box): the Leveling group, Stats and Gold, Settings.
 local BOOK_TABS = { level = true, talents = true, trainer = true, macros = true, tips = true, settings = true,
-  stats = true, gold = true, loot = true }
+  stats = true, gold = true, characters = true, loot = true }
 function ns.isBookTab(key) return BOOK_TABS[key] and A.book.kit.on() or false end
 
 -- The pace card's pieces: durations, counts and the colours of the XP bar and the XP sources.
@@ -2251,7 +2251,7 @@ end
 -- in TOP_ORDER's place when it has one, else before Settings.
 local GROUPS = {
   leveling = { label = "Leveling", tabs = { "level", "talents", "trainer", "macros", "tips" } },
-  stats = { label = "Stats", tabs = { "stats", "gold" } },
+  stats = { label = "Stats", tabs = { "stats", "gold", "characters" } },
   loot = { label = "Loot", tabs = { "loot", "items" } },
   addons = { label = "Add-ons", tabs = {} }, -- other addons' tabs (AddonAPI.lua): one shows under its own name
 }

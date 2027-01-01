@@ -28,8 +28,8 @@ FEATURES = {
         JourneyWilds JourneyCompanions JourneySocial JourneySocialPage JourneyQuestLines
         JourneyDungeons JourneyParty JourneyOverview JourneyMirth JourneyHonours JourneyExplore JourneyHolidays JourneyRoadside JourneyBattles JourneyArmoury JourneyLedger JourneyVerse JourneyMoments JourneyChronicle JourneyAlmanac JourneyTome JourneyTrials JourneyBestiary JourneyFables JourneyWonders JourneyAPI
     """),
-    "Stats": ("Stats Codex", "Pace Stats Gold"),
-    "Auction": ("Auction Codex", "Auction AuctionTrade AuctionMarket AuctionShare RecipeData AuctionShop CraftProfit AuctionWorth AuctionCraft GoldFarmData GoldFarmSpots AuctionFarms FarmGuide AuctionPanel"),
+    "Stats": ("Stats Codex", "Pace Stats Gold Characters"),
+    "Auction": ("Auction Codex", "Auction AuctionTrade AuctionMarket AuctionShare RecipeData AuctionShop CraftProfit AuctionWorth AuctionCraft GoldFarmData GoldFarmSpots AuctionFarms FarmGuide AuctionUpgrades AuctionPanel"),
     "Utilities": ("Helper Codex", "Tracking Vendor Mailbox BagSort"),
 }
 SHARED = set("Theme Perf ArtAtlas Art SkinSupport QuestClient GuidePacks QuestFlightData Banner Window AddonAPI Gamepad GamepadNative Minimap TrainerGuide Options Init".split())
@@ -41,8 +41,8 @@ NOTES = {
     "Loot": "Gear upgrades, drop tables, where to find them, and the Item Book: every usable item, searchable by effect.",
     "Professions": "Profession guides 1-300, the crafting window and trainer cards.",
     "Journey": "A storybook of your adventure in Azeroth.",
-    "Stats": "Your leveling pace, level splits and gold.",
-    "Auction": "Auction house prices, deals, the sniper, quick selling and a crafting shopping list.",
+    "Stats": "Your leveling pace, level splits, gold and all your characters.",
+    "Auction": "Auction house prices, deals, the sniper, gear upgrades, quick selling and a crafting shopping list.",
     "Utilities": "Sells junk, repairs, takes your mail, cleans up your bags and keeps gathering tracking on.",
 }
 ASSETS = {
