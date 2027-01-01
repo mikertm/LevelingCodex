@@ -12,6 +12,7 @@ ns.walk = W
 W.SLICE_MS = 2.5    -- search time a frame
 W.TILES = 14        -- unpacked tiles kept
 W.OFF_PATH = 9      -- yards from the line before a new way is looked for
+W.BESIDE = 4        -- a line ending farther than this from its goal: the last yards go straight at the goal
 W.REPLAN = 1.5      -- seconds between two new searches for the same goal
 W.stats = { jobs = 0, done = 0, failed = 0, ms = 0, slices = 0, worst = 0 }
 
@@ -490,9 +491,16 @@ local function hinted(world, gx, gy)
   return bx, by, br
 end
 
+local NEAR_HINT = 5
+local function storeys(world, gx, gy)
+  local t, n = tile(world, floor(gx / 512), floor(gy / 512)), 0
+  for q = 0, t and t.sheets or -1 do if cellOf(t, q, gx % 512, gy % 512) ~= 0 then n = n + 1 end end
+  return n
+end
+
 -- Cells to try for a spot, best guess first: { x, y, sheet } in a row. `inside` true / false / nil
--- (unknown) is whether the spot is under a roof, `sheet` the one you were on a moment ago, `avoid` one
--- that turned out wrong.
+-- (unknown) is whether the spot is under a roof, `sheet` the one you were on a moment ago, `avoid` the
+-- ones that turned out wrong ([sheet] = true).
 local SPOTS = 6
 local function spots(world, gx, gy, reach, inside, sheet, goal, avoid)
   local list, n, seenSheet = {}, 0, {}
@@ -508,7 +516,7 @@ local function spots(world, gx, gy, reach, inside, sheet, goal, avoid)
     if not t then return end
     for q = 0, t.sheets do
       local b = cellOf(t, q, x % 512, y % 512)
-      if b ~= 0 and q ~= avoid and (want == nil or (b % 16 >= 8) == want) then add(x, y, q) end
+      if b ~= 0 and not (avoid and avoid[q]) and (want == nil or (b % 16 >= 8) == want) then add(x, y, q) end
     end
   end
   local t = tile(world, floor(gx / 512), floor(gy / 512))
@@ -524,8 +532,14 @@ local function spots(world, gx, gy, reach, inside, sheet, goal, avoid)
     local c = u and cellOf(u, hr, hx % 512, hy % 512) or 0
     if c ~= 0 then
       if goal then
+        -- the hint names the storey; the spot itself when that storey runs under it, or when there is
+        -- only one storey there and the hint comes from someone farther off
+        local here = t == u and cellOf(t, hr, gx % 512, gy % 512) or 0
+        if here ~= 0 or max(abs(hx - gx), abs(hy - gy)) > NEAR_HINT and storeys(world, gx, gy) == 1 then
+          if here ~= 0 then add(gx, gy, hr) else at(gx, gy) end
+        end
         add(hx, hy, hr)
-      elseif inside == nil or (c % 16 >= 8) == inside then
+      elseif not (avoid and avoid[hr]) and (inside == nil or (c % 16 >= 8) == inside) then
         -- you: the storey someone stands on beside you, from your own cell if it reaches there
         local d = cellOf(t or u, hr, gx % 512, gy % 512)
         if t == u and d ~= 0 then add(gx, gy, hr) else add(hx, hy, hr) end
@@ -545,7 +559,9 @@ local function spots(world, gx, gy, reach, inside, sheet, goal, avoid)
     if n >= SPOTS then break end
     breathe()
   end
-  if avoid and t and cellOf(t, avoid, gx % 512, gy % 512) ~= 0 then add(gx, gy, avoid) end
+  for q in pairs(t and avoid or {}) do -- nothing else joins: then one of those after all
+    if q <= t.sheets and cellOf(t, q, gx % 512, gy % 512) ~= 0 then add(gx, gy, q) end
+  end
   return list
 end
 
@@ -641,12 +657,13 @@ local function tighten(world, path, first, last, out)
   end
 end
 
-local function corners(x, y, r) return { n = 1, x = { x }, y = { y }, r = { r }, link = {} } end
+local function corners(x, y, r) return { n = 1, x = { x }, y = { y }, r = { r }, link = {}, gap = {} } end
 
 -- Corners to a line in world yards: { n, north[], west[], left[] (yards still to go from there),
--- link[i] = { kind, label } (the piece from i to i + 1 is a lift or a portal) }.
+-- link[i] = { kind, label } (the piece from i to i + 1 is a lift or a portal), gap[i] = that piece is a
+-- step the map has a hole in (a doorstep, a broken stair): walk straight on }.
 local function finish(out, world, rough)
-  local line = { n = out.n, world = world, north = {}, west = {}, left = {}, link = out.link, sheet = out.r, rough = rough }
+  local line = { n = out.n, world = world, north = {}, west = {}, left = {}, link = out.link, gap = out.gap or {}, sheet = out.r, rough = rough }
   for i = 1, out.n do line.north[i], line.west[i] = toWorld(out.x[i], out.y[i]) end
   local left = 0
   line.left[out.n] = 0
@@ -802,6 +819,8 @@ function find(world, ax, ay, ar, bx, by, br, publish)
       out.x[out.n], out.y[out.n], out.r[out.n] = l[4], l[5], l[6]
       if l.link.kind ~= "gap" then
         out.link[out.n - 1] = { kind = l.link.kind, label = l.link.label, yards = l.link.cost * CELL / 10 }
+      else
+        out.gap[out.n - 1] = true
       end
     elseif l[1] ~= l[4] or l[2] ~= l[5] or l[3] ~= l[6] then
       trace(world, path, l[1], l[2], l[3], l[4], l[5], l[6])
@@ -826,6 +845,7 @@ function find(world, ax, ay, ar, bx, by, br, publish)
   return line
 end
 W.find = find -- for the tests: call it outside a slice and it runs to its end
+W.straight = straight -- for the tests: can you walk straight from cell to cell, and onto which sheet?
 
 -- From one world spot to another, all at once (tests and tools only).
 function W.findWorld(world, n1, w1, n2, w2, fromInside, toInside)
@@ -900,6 +920,7 @@ end
 
 local RECENT = 3 -- goals left a moment ago whose lines are kept (two camps of one quest, a look at another step)
 local STRAY, STRAY_TIME = 40, 8 -- yards and seconds walked without getting closer: look again
+local PAST = 25 -- yards from the end of a walked line before it leads again
 local recent = {}
 local cur         -- the goal being followed: { world, north, west, inside, line, i, asked, ... }
 local failed = {} -- "world:north:west" -> when its search found no way
@@ -962,19 +983,22 @@ end
 -- well), and how far beside it. Only between the last lift or portal behind you and the next one
 -- ahead: both ends of a lift lie on one spot of the map.
 local AHEAD, JUMP, TURN = 4, 6, 4
-local function locate(line, at, north, west)
-  local best, off
+local CROSS = 1.5 -- up to the edge of a hole in the map before the arrow turns across it
+local STORY = 3 -- a later piece on another storey (the next turn of a winding stair) counts as this much further
+local function locate(line, at, north, west, sheet)
+  local best, off, real
   local first, last = 1, line.n - 1
   for k in pairs(line.link) do
     if k >= at then last = min(last, k) else first = max(first, k + 1) end
   end
   for i = first, last do
     local d = piece(line, i, north, west)
+    local away = d
     if i < at or i > at + AHEAD then d = d + JUMP end
-    if not off or d < off - 0.01 or (d < off + 1 and i > best and i <= at + AHEAD) then best, off = i, d end
+    if i > at and sheet and sheet ~= line.sheet[i] and sheet ~= line.sheet[i + 1] then d = d + STORY end
+    if not off or d < off - 0.01 or (d < off + 1 and i > best and i <= at + AHEAD) then best, off, real = i, d, away end
   end
-  if best and (best < at or best > at + AHEAD) then off = off - JUMP end
-  return best or min(at, max(1, line.n - 1)), off or 0
+  return best or min(at, max(1, line.n - 1)), real or 0
 end
 
 -- Have you ridden the lift or taken the portal from corner k to k + 1? You are at the far end of a
@@ -997,19 +1021,30 @@ local function rode(line, k, world, north, west, sheet)
   return true
 end
 
+-- Can you walk straight from a cell to the spot `u` of the way along the piece from corner i, and
+-- come out on the storey the line runs on there?
+local function reach(line, i, world, gx, gy, sheet, u)
+  local x, y = toCell(line.north[i] + (line.north[i + 1] - line.north[i]) * u,
+    line.west[i] + (line.west[i + 1] - line.west[i]) * u)
+  local r = straight(world, gx, gy, sheet, x, y)
+  if not r then return false end
+  if r == line.sheet[i] and r == line.sheet[i + 1] then return true end
+  local a, b = toCell(line.north[i], line.west[i])
+  local there = straight(world, a, b, line.sheet[i], x, y)
+  return not there or there == r
+end
+
 -- Can you walk straight from here to a few yards on along the piece from corner i? Up close to a corner
 -- the next piece may still be behind the wall it goes round.
 local SIGHT = 10
 local function clear(line, i, world, north, west, sheet)
-  if not sheet or line.link[i] or line.rough then return true end
+  if not sheet or line.link[i] or line.gap[i] or line.rough then return true end
   local _, u = piece(line, i, north, west)
   local dn, dw = line.north[i + 1] - line.north[i], line.west[i + 1] - line.west[i]
   local len = sqrt(dn * dn + dw * dw)
   if len == 0 then return true end
-  u = min(1, u + SIGHT / len)
   local gx, gy = toCell(north, west)
-  local x, y = toCell(line.north[i] + dn * u, line.west[i] + dw * u)
-  return straight(world, gx, gy, sheet, x, y) ~= nil
+  return reach(line, i, world, gx, gy, sheet, min(1, u + SIGHT / len))
 end
 
 -- A map the client knows whose percents reach over the whole continent: corners are kept as spots
@@ -1054,12 +1089,28 @@ local function note(world, north, west, toNorth, toWest, yards)
 end
 function W.stretch(world, north, west) return stretch[goalKey(world, north, west)] end
 
+-- The storey you seemed to be on was wrong: leave it out of the next search, with those tried here
+-- before, until every one was.
+local function otherStorey(c, world, north, west, sheet, left)
+  local gx, gy = toCell(north, west)
+  local t = tile(world, floor(gx / 512), floor(gy / 512))
+  if not c.avoid then c.avoid, c.avoidAt = {}, left end
+  if sheet then c.avoid[sheet] = true end
+  local more
+  for q = 0, t and t.sheets or -1 do
+    if not c.avoid[q] and cellOf(t, q, gx % 512, gy % 512) ~= 0 then more = true end
+  end
+  if not more then c.avoid = nil end
+  me.r = nil
+end
+
 -- Called with your spot and the goal's as often as the arrow looks (world yards). Returns the line
 -- once there is one: aim = the corner to walk to (a spot), yards = what's left along it, and
 -- `link` when the next thing is a lift or a portal close by. Nil while the first search runs, when
 -- there is no way, or no map for this continent: point straight at the goal then.
 local result = {}
 local STEP = 2 -- yards on along the line, for someone beside it
+local BACK = 6 -- yards back along the line, when a corner stands between you and all of the rest
 local beside = { leg = true, corner = true } -- that spot
 function W.follow(world, north, west, toNorth, toWest, inside)
   if not W.ready(world) then cur = nil; return end
@@ -1083,13 +1134,18 @@ function W.follow(world, north, west, toNorth, toWest, inside)
   end
   local c = cur
   c.north, c.west, c.inside = toNorth, toWest, inside
+  if c.past then -- walked to the line's end, the goal stands beside it
+    local l = c.line
+    if l and (north - l.north[l.n]) ^ 2 + (west - l.west[l.n]) ^ 2 < PAST ^ 2 then return end
+    c.past = nil
+  end
   local trod = c.atN and sqrt((north - c.atN) ^ 2 + (west - c.atW) ^ 2) or 0
   c.atN, c.atW = north, west
   local sheet, broke = onFoot(world, north, west)
   local line = c.line
   local off, wrong = 0, false
   if line then
-    c.i, off = locate(line, c.i, north, west)
+    c.i, off = locate(line, c.i, north, west, sheet)
     if line.link[c.i] or line.link[c.i + 1] then
       local k = line.link[c.i] and c.i or c.i + 1
       if rode(line, k, world, north, west, sheet) then
@@ -1137,11 +1193,12 @@ function W.follow(world, north, west, toNorth, toWest, inside)
     local left = yardsTo(line, c.i + 1, north, west) + line.left[c.i + 1]
     if not c.best or left < c.best - 3 then
       c.best, c.bestAt, c.trod = left, now, 0
+      if c.avoid and left < c.avoidAt - 30 then c.avoid = nil end -- on the way again
     else
       c.trod = c.trod + trod
       if c.trod > STRAY and now - c.bestAt > STRAY_TIME and not line.link[c.i] then
-        c.best, c.off, lost = nil, -HUGE, true
-        c.avoid, me.r, sheet = not c.avoid and sheet or nil, nil, nil -- perhaps you are a storey up or down
+        otherStorey(c, world, north, west, sheet, left) -- perhaps you are a storey up or down
+        c.best, c.off, lost, sheet = nil, -HUGE, true, nil
         W.stats.strayed = (W.stats.strayed or 0) + 1
       end
     end
@@ -1172,14 +1229,14 @@ function W.follow(world, north, west, toNorth, toWest, inside)
   local aim
   while i + 1 < line.n and not line.link[i] do
     local d = yardsTo(line, i + 1, north, west)
-    if d > TURN or (d > 1 and not clear(line, i + 1, world, north, west, sheet)) then break end
+    if d > (line.gap[i + 1] and CROSS or TURN) or (d > 0.5 and not clear(line, i + 1, world, north, west, sheet)) then break end
     i = i + 1
     c.round = i
   end
   -- past the corner on paper, the wall still between: to the corner itself first
   if i > c.round and not line.link[i - 1] then
     local d = yardsTo(line, i, north, west)
-    if d > 1 and d < 12 and not clear(line, i, world, north, west, sheet) then aim = i else c.round = i end
+    if d > 0.5 and d < 12 and not clear(line, i, world, north, west, sheet) then aim = i else c.round = i end
   end
   result.link = nil
   for k = i, min(i + 3, line.n - 1) do
@@ -1192,18 +1249,34 @@ function W.follow(world, north, west, toNorth, toWest, inside)
   result.ride = yardsTo(line, i, north, west) < 15 and line.link[i] or nil -- standing at it, or on it
   result.line, result.i, result.aim = line, aim, line.spots[aim]
   -- a narrow way (a door, a stair) and you beside it: back onto the line first, a few steps on
-  if aim == i + 1 and off > 0.7 and not clear(line, i, world, north, west, sheet) then
+  if aim == i + 1 and off > 0.3 and not clear(line, i, world, north, west, sheet) then
     local dn, dw = line.north[aim] - line.north[i], line.west[aim] - line.west[i]
     local len = sqrt(dn * dn + dw * dw)
     local _, u = piece(line, i, north, west)
-    if len > 0 and (1 - u) * len > STEP then
-      u = u + STEP / len
+    if len > 0 then
+      -- as far on as you can walk straight: in front of a narrow gap that is the line right beside you,
+      -- and behind a corner it is a little way back
+      local gx, gy = toCell(north, west)
+      local first = min(STEP, (1 - u) * len)
+      local on, seen = first, nil
+      while on > -BACK and u + on / len >= 0 do
+        if reach(line, i, world, gx, gy, sheet, u + on / len) then seen = on; break end
+        on = on - STEP / 4
+      end
+      u = u + (seen or 0) / len
       local a, b = line.spots[i], line.spots[aim]
       beside.map, beside.x, beside.y = a.map, a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u
       result.aim = beside
     end
   end
   result.yards = yardsTo(line, aim, north, west) + line.left[aim]
+  -- the line ends beside the goal (a ledge, the floor under it): the rest counts too, and once you
+  -- stand at its end the arrow points at the goal itself
+  local rest = sqrt((toNorth - line.north[line.n]) ^ 2 + (toWest - line.west[line.n]) ^ 2)
+  if rest > W.BESIDE then
+    if result.yards <= W.BESIDE and not line.rough then c.past = true; return end
+    result.yards = result.yards + rest
+  end
   result.off, result.rough = off, line.rough
   return result
 end

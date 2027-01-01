@@ -22,6 +22,8 @@ Run everything in an empty work folder with the scripts copied in, never inside 
    (doors and stairs a one yard grid closes, on half a yard, `vy/`), `conn.py M fixed`.
 5. `mk.py M` (about 3 minutes and 8 GB: one map at a time), then `emit.py OUT 0 1 2991` and copy the files here.
 
+`ugap.py M` lists closed-off pieces with somebody in them and the nearest way out, `un.py M` the joins in a map.
+
 `HAND` in `mk.py` holds the lifts and portals (north, west, height of both ends). `prep.py` takes the steepness,
 step height and headroom; costs are in `nav.cpp`: road 0.8, ground 1, water 1.6, beside an obstacle x 1.5.
 

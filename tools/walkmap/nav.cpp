@@ -18,7 +18,7 @@ extern "C" void setkeep(const uint32_t*rt,int n){ vector<uint32_t> r(rt,rt+n); s
 extern "C" int gap(uint32_t from,uint32_t to,int R,int maxdz,int*out){
   int best=1<<30; for(int ty=0;ty<64;ty++)for(int tx=0;tx<64;tx++){Tile&t=T[ty][tx];if(!t.on)continue;
     for(int y=0;y<N;y++)for(int x=0;x<N;x++)for(uint32_t i=t.st[y*N+x];i<t.st[y*N+x+1];i++)if(find(t.base+i)==from)
-      for(int dy=-R;dy<=R;dy++)for(int dx=-R;dx<=R;dx++){int ux=tx,uy=ty,X=x+dx,Y=y+dy;Tile*u=nb(ux,uy,X,Y);if(!u)continue;
+      for(int dy=-R;dy<=R;dy++)for(int dx=-R;dx<=R;dx++){if(!dx&&!dy)continue; /* one of two floors so close in one cell may be dropped later */ int ux=tx,uy=ty,X=x+dx,Y=y+dy;Tile*u=nb(ux,uy,X,Y);if(!u)continue;
         for(uint32_t j=u->st[Y*N+X];j<u->st[Y*N+X+1];j++){int dz=abs(t.z[i]-u->z[j]);if(dz>maxdz)continue; int c=(int)(10*sqrt(dx*dx+dy*dy))+3*max(0,dz-12); if(c<best&&find(u->base+j)==to){best=c;int v[6]={tx*N+x,ty*N+y,t.z[i],ux*N+X,uy*N+Y,u->z[j]};memcpy(out,v,24);}}}}
   return best==1<<30?-1:best;}
 extern "C" void ocean(int blocks){ // open sea farther than blocks*16 cells from land is left out

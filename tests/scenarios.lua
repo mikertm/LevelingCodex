@@ -3101,6 +3101,108 @@ function S.walkAudit()
   check(not W.stats.error, "no error in the search: " .. tostring(W.stats.error))
 end
 
+-- Follow the arrow on foot, `step` yards at a time, as somebody who turns aside where a wall stands in
+-- the way: the places the third look at the walking map found (2027-01-01).
+local function walkAlong(world, n, w, toN, toW, step, sheet)
+  local W = MOCK.ns.walk
+  local walked, jobs, first, last = 0, W.stats.jobs, nil, nil
+  W.forget()
+  for _ = 1, 4000 do
+    MOCK.advance(0.25)
+    local r = W.follow(world, n, w, toN, toW)
+    if last and not r and (n - toN) ^ 2 + (w - toW) ^ 2 < 144 then return walked, first, W.stats.jobs - jobs, last end
+    if r and not r.rough then
+      local line = r.line
+      last = line
+      first = first or r.yards
+      sheet = sheet or line.sheet[1]
+      if r.yards < 12 or r.ride then return walked, first, W.stats.jobs - jobs, line end
+      if walked > first * 1.4 + 60 then return nil, first, W.stats.jobs - jobs, line, n, w end
+      local q = MOCK.ns.questWorld[r.aim.map]
+      local an, aw = q[2] - r.aim.y / 100 * q[4], q[3] - r.aim.x / 100 * q[5]
+      local d, way = math.sqrt((an - n) ^ 2 + (aw - w) ^ 2), math.atan2(aw - w, an - n)
+      local gx, gy = W.toCell(n, w)
+      local moved
+      for _, part in ipairs({ math.min(step, d), math.min(0.6, d) }) do
+        for _, turn in ipairs({ 0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.57, -1.57 }) do
+          local a, b = n + math.cos(way + turn) * part, w + math.sin(way + turn) * part
+          local x, y = W.toCell(a, b)
+          local on = not (line.gap[r.i - 1] and turn ~= 0) and W.straight(world, gx, gy, sheet, x, y)
+          if on then n, w, sheet, walked, moved = a, b, on, walked + part, true; break end
+        end
+        if moved then break end
+      end
+      if not moved then -- a hole in the map: a step over it
+        if not line.gap[r.i - 1] then return nil, first, W.stats.jobs - jobs, line, n, w end
+        n, w, sheet = line.north[r.i], line.west[r.i], line.sheet[r.i]
+        walked = walked + d
+      end
+    end
+  end
+end
+
+local function walkTrips(world, trips)
+  for _, t in ipairs(trips) do
+    local walked, first, jobs, _, n, w = walkAlong(world, t[1], t[2], t[3], t[4], t[5], t.sheet)
+    check(walked and walked < first * 1.15 + (t.more or 20) and jobs <= 2, string.format("%s: walked %s of %s yd, %s searches%s", t[6],
+      tostring(walked), tostring(first), tostring(jobs), n and string.format(", stuck at %.1f %.1f", n, w) or ""))
+  end
+end
+
+function S.walkGround()
+  S.login()
+  MOCK.advance(1)
+  LevelingCodexQuestViewer:Hide()
+  local W = MOCK.ns.walk
+  walkTrips(0, {
+    { -10312.5, -2558.2, -9528, -2651, 1.75, "between two rocks a yard apart" },
+    { -14984, 270, -14595, -387, 3.5, "down from a floor over the line" },
+    { 250, 450, -100, 700, 3.5, "off the lake shore, over the step the map has a hole in" },
+    { -103.6, 705.7, 250, 450, 3.5, "and back onto it" },
+    { -10968, -3507, -9693, -3043, 1.75, "a winding stair in the Swamp of Sorrows" },
+  })
+  local indoors = IsIndoors
+  IsIndoors = function() return true end
+  walkTrips(0, {
+    { -9597, 683, -10305, 355, 1.75, "down the winding stairs of the lighthouse" },
+    -- two floors with a roof here: the one you're not on is left out of the next search
+    { 1637, 236, 2916, 439, 1.75, "from the lower of two floors of the Undercity to the lift", sheet = 188, more = 200 },
+  })
+  IsIndoors = indoors
+  -- the line ends at the one you look for, not a few yards beside them
+  for _, t in ipairs({ { 2042, 1935 }, { 521, 1603 }, { -330, 1566 } }) do
+    W.forget()
+    local r
+    for _ = 1, 12 do r = W.follow(0, t[1] + 60, t[2] + 40, t[1], t[2]); MOCK.advance(0.25) end
+    local l = r and r.line
+    check(l and math.abs(l.north[l.n] - t[1]) + math.abs(l.west[l.n] - t[2]) < 3, "the line ends at " .. t[1] .. ", " .. t[2])
+  end
+  -- a goal on a ledge beside the line: the rest counts, and at the line's end the arrow points at it
+  local toN, toW = -100, 700
+  local _, _, _, line = walkAlong(0, -60, 760, toN, toW, 3.5)
+  local en, ew = line.north[line.n], line.west[line.n]
+  local rest = math.sqrt((en - toN) ^ 2 + (ew - toW) ^ 2)
+  check(rest > W.BESIDE and rest < 12, "the line ends beside it (" .. rest .. ")")
+  W.forget()
+  local r
+  for _ = 1, 12 do r = W.follow(0, line.north[1], line.west[1], toN, toW); MOCK.advance(0.25) end
+  check(r and r.yards >= line.left[1] + rest - 1, "what's left counts the last yards too")
+  check(not W.follow(0, en, ew, toN, toW), "at its end the arrow points straight at the goal")
+  check(not W.follow(0, en + (toN - en) / 2, ew + (toW - ew) / 2, toN, toW), "and goes on doing so up to it")
+  check(not W.stats.error, "no error in the search: " .. tostring(W.stats.error))
+end
+
+-- A cave in Felwood the map closes (runs with `walk:1`): in and out again.
+function S.walkCave()
+  S.login()
+  MOCK.advance(1)
+  LevelingCodexQuestViewer:Hide()
+  walkTrips(1, {
+    { 6204, -1147, 5700, -950, 3.5, "out of the cave" },
+    { 5700, -950, 6204, -1147, 3.5, "into the cave" },
+  })
+end
+
 -- A ghost is led along the walking line too, and into the next zone.
 function S.walkCorpse()
   MOCK.questX, MOCK.questY = 50.3, 37.6

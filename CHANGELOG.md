@@ -10,6 +10,7 @@
 - **The locked gate to the Searing Gorge** is only used when you can open it: with its key, as a rogue from level 45, or as a ghost. Everyone else is led round.
 - **Archmage Xylem's tower** can't be walked to, so the arrow leads to Sanath Lim-yo, who sends you up.
 - **The way there** lists the walk ahead of you with its real length and time.
+- **Right up to the one you look for.** With floors over each other, the line ends at the NPC or mob itself, not on the floor above or some yards beside them. In narrow gaps, doorways and winding stairs the arrow keeps you on the way through.
 - Settings > Questing has a switch, Follow walking paths, for going back to straight lines.
 - **Gear upgrades on the auction house.** A new Upgrades tab rates the gear listed right now against what you wear, with the same gear scores as your tooltips. It shows how much better each piece is, what it replaces, which stats change and what it costs. Filter by slot and price, or look a few levels ahead. One click checks the listing and a second buys it.
 - **Upgrades for your other characters.** Pick any character of your faction on that realm at the top of the tab and shop for them from whoever you're playing. If one of them already carries the piece, or has it in the bank, the tab says so before you buy.

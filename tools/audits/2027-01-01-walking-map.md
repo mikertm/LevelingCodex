@@ -38,3 +38,31 @@ middle case (180 trips, quarter to quarter 1.03 to 1.22, worst 2.3): a measured 
 
 Left: the Felwood cave (1448 at 49.8, 23.2), and a spot with several floors over each other when the client can't say
 whether you are under a roof. To check in the game: everything above, and whether the gate's key counts as held.
+
+## Third audit, the same day
+Michael asked for another audit of the path finding. A fresh angle this time: every creature and object of the database
+as a goal (78,600 places, not only the quest steps), and trips between random ones, 30 to 3,000 yards, on foot and
+mounted, some with the walker knocked aside or dropped onto another floor every 10 seconds.
+
+Found and fixed:
+- With floors over each other, or next to a wall, the line could end up to 20 yards beside the one you look for. Eastern
+  Kingdoms: 108 places more than 8 yards off, now 14; on the wrong floor 170, now 153 (mostly furniture and ledges).
+- A goal on a ledge beside the line: the last yards weren't counted, and the arrow stayed on the line's end.
+- "Can I walk straight to the next corner?" was answered yes when the way ended on the floor above or below. That made
+  the walker circle below spiral stairs and platforms. The same look back at the line now finds the part of it you can
+  walk to, also in front of a gap one yard wide and just behind a corner.
+- Only one wrong floor was remembered: with three floors the search flipped between two of them.
+- Two places the map has a hole in are joined: the shore of Lordamere Lake at Dalaran (both ends of the join fell on one
+  floor) and the Felwood cave (1448 at 49.8, 23.2; by hand). The arrow leads straight across such a hole.
+
+Tried and dropped: a new search after walking 15 yards with a wall between you and the line. It made no difference.
+
+- In a winding tower the turns of the stair lie over each other: the arrow took the next turn for the one you were on and
+  skipped ahead. A later piece of the line on another storey now counts as 3 yards further away.
+- A wrong floor left out of the next search came back through the height hint of someone standing nearby (Undercity).
+
+Ordinary random trips with the final version: 328 walked, all arrived but one that ends in Shatterspear Vale; they walked
+1.00 times the planned line. 150 quest trips against the version before: four much better, none really worse.
+Left alone, because nobody walks there: the mountain over Ironforge and its airfield, Shatterspear Vale, the ridge camp
+over the Burning Steppes, the harpy ledges of Durotar. Test tools: `ugap.py` (closed-off pieces with somebody in them),
+`un.py` (the joins in a map).
