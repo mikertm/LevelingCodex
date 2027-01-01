@@ -1,0 +1,2 @@
+# The walking map holds packed bytes: no line ending changes.
+WalkData*.lua -text -diff

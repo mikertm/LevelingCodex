@@ -267,6 +267,11 @@ local function sections()
       "Zoning into a dungeon the Codex has a guide for switches the step window to it, boss by boss. Return to leveling takes you back."),
     offKey("Plan trips through flight masters", "noFlightPlans",
       "For a long trip the arrow leads to a flight master when flying is quicker, and the flight map marks the flight to take.", questRefresh),
+    offKey("Follow walking paths", "noWalkMap",
+      "The arrow and the lines on both maps lead along ground you can walk: round mountains, over bridges, through doors and caves. Off: straight lines and the passes between zones.", function()
+        if ns.walk then ns.walk.forget() end
+        questRefresh()
+      end),
     offKey("Hearth, teleport and sail when quicker", "noTravelShortcuts",
       "When your Hearthstone (or a mage's teleport) lands you closer to the step than walking or flying gets you, the arrow says so and the item button offers it. A step on another continent takes the boat.", questRefresh),
     offKey("Show the way there, leg by leg", "noTripPlan",

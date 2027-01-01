@@ -161,7 +161,7 @@ local function from(id)
     end
     try(n.other, n.length, 1)
     local low = LOW[n.zone]
-    local weight = low and riskLevel < low - OVER and RISK or 1
+    local weight = low and type(riskLevel) == "number" and riskLevel < low - OVER and RISK or 1
     for _, m in ipairs(zones[n.zone]) do
       if m ~= n then try(m, dist(n.wx, n.wy, m.wx, m.wy), weight) end
     end
@@ -172,7 +172,16 @@ end
 local function ready()
   if not ends then build() end
   local level = tonumber(Q.try(UnitLevel, "player")) or 60
-  if riskLevel ~= level then riskLevel, cost, yards, via = level, {}, {}, {} end
+  Q.passRiskLevel(level)
+end
+
+-- The ways are kept per level: the risk of zones far above you counts in them.
+local kept = {}
+function Q.passRiskLevel(level)
+  if riskLevel == level then return end
+  local k = kept[level]
+  if not k then k = { {}, {}, {} }; kept[level] = k end
+  riskLevel, cost, yards, via = level, k[1], k[2], k[3]
 end
 
 -- The zone a world spot on a map counts as: the map, or a cut off place on it.
@@ -187,11 +196,11 @@ end
 
 -- The way on foot between two world spots in two zones: its yards and the first and last pass, or nil
 -- for a zone no pass names, or false when no road joins them (Teldrassil and Kalimdor).
-local function way(ax, ay, amap, bx, by, bmap)
+local function way(ax, ay, amap, bx, by, bmap, keep)
   if amap == bmap and not regionsOn[amap] then return end
   amap, bmap = zoneAt(amap, ax, ay), zoneAt(bmap, bx, by)
   if amap == bmap then return end
-  ready()
+  if not keep then ready() end
   local A, B = zones[amap], zones[bmap]
   if not (A and B) then return end
   local best, bestYards, first, last
@@ -234,6 +243,30 @@ local function chain(first, last)
   return list
 end
 
+-- Would the shortest way on foot lead through a zone far above your level, where the passes go round?
+-- (The walking map knows the ground, not who lives there: then the passes lead.)
+local risk = {}
+function Q.passRisk(step, map, x, y)
+  local W = ns.questWorld
+  local a, b = W and W[map], W and step and step.x and W[step.map]
+  if not (a and b and x) or a[1] ~= b[1] or map == step.map then return false end
+  local now = GetTime()
+  if risk.map == map and risk.to == step.map and risk.x == step.x and risk.y == step.y and now - risk.at < 5 then return risk.yes end
+  local px, py = a[2] - y / 100 * a[4], a[3] - x / 100 * a[5]
+  local tx, ty = b[2] - step.y / 100 * b[4], b[3] - step.x / 100 * b[5]
+  local careful = way(px, py, map, tx, ty, step.map)
+  local yes = false
+  if careful then
+    local level = riskLevel
+    Q.passRiskLevel("none")
+    local short = way(px, py, map, tx, ty, step.map, true)
+    Q.passRiskLevel(level)
+    yes = short and short < careful - 50 or false
+  end
+  risk.map, risk.to, risk.x, risk.y, risk.at, risk.yes = map, step.map, step.x, step.y, now, yes
+  return yes
+end
+
 local behind = {} -- the ends you came through or stand at: "out" of a zone or "in" to one
 
 -- The pass the arrow leads to for a step in another zone: a waypoint, its caption and the passes
@@ -242,7 +275,7 @@ function Q.passLeg(step, map, x, y)
   local W = ns.questWorld
   local a, b = W and W[map], W and step and step.x and W[step.map]
   if not (a and b and x) or a[1] ~= b[1] or (map == step.map and not regionsOn[map])
-      or Q.nearOtherMap(step, map, x, y) then return end
+      or Q.nearOtherMap(step, map, x, y) or Q.walkCovers(step, map, x, y) then return end
   local px, py = a[2] - y / 100 * a[4], a[3] - x / 100 * a[5]
   local tx, ty = b[2] - step.y / 100 * b[4], b[3] - step.x / 100 * b[5]
   local total, first, last = way(px, py, map, tx, ty, step.map)

@@ -334,7 +334,8 @@ local function place(region, x, y)
 end
 
 -- Dots from (x1, y1) to (x2, y2), `skip1` / `skip2` px clear of the ends, from `pool` after its
--- first `used`; each fades out over the last FADE px before the rim. Returns how many are used.
+-- first `used`; each fades out over the last FADE px before the rim. Returns how many are used and how
+-- far into a next stretch the next dot would fall.
 local function dotted(pool, used, x1, y1, x2, y2, skip1, skip2, alpha, limit, square)
   local dx, dy = x2 - x1, y2 - y1
   local len = math.sqrt(dx * dx + dy * dy)
@@ -350,7 +351,7 @@ local function dotted(pool, used, x1, y1, x2, y2, skip1, skip2, alpha, limit, sq
     end
     r = r + DOT_GAP
   end
-  return used
+  return used, math.max(0, r - len)
 end
 
 -- The glow: every fourth dot is bright, stepping toward the step six times a second. Only the
@@ -413,7 +414,9 @@ end
 
 -- `chain`: the goal's spot, then the rest of a step's way in and the step (Q.pathRest).
 -- `pinSpot`: the game's user waypoint the Codex set (ns.questMapPinSpot), or nil.
-local function layout(map, x, y, half, radius, turn, square, goal, chain, pinSpot)
+-- `lead`: the walking map's line to the goal's spot (Walk.lua W.follow), or nil.
+local LEAD = 14 -- corners drawn ahead
+local function layout(map, x, y, half, radius, turn, square, goal, chain, pinSpot, lead)
   hideAll()
   local ppy, limit = half / radius, half * 0.95
   screenAt(map, x, y, turn, ppy)
@@ -438,7 +441,21 @@ local function layout(map, x, y, half, radius, turn, square, goal, chain, pinSpo
   if out and pins.edgeArt then Q.try(pins.edge.icon.SetRotation, pins.edge.icon, -(bearing + turn)) end
   if here and not out then pulse(goal.key) elseif not here then pulsedKey = nil end
   if lineOn and not here then
-    local used = dotted(pins.dots, 0, 0, 0, cx, cy, DOT_START, 8, LINE_ALPHA, limit, square)
+    -- the walking map's line: corner by corner round what stands between, while it's in view
+    local used, atX, atY, skip = 0, 0, 0, DOT_START
+    if lead then
+      local line = lead.line
+      for k = lead.i, math.min(line.n - 1, lead.i + LEAD) do
+        local nx, ny = screen(line.spots[k])
+        if not nx then break end
+        used, skip = dotted(pins.dots, used, atX, atY, nx, ny, skip, 0, LINE_ALPHA, limit, square)
+        local far = reach(nx, ny, square) > half * 1.6
+        atX, atY = nx, ny
+        if far then atX = nil; break end
+      end
+      if atX and line.n - 1 > lead.i + LEAD then atX = nil end
+    end
+    if atX then used = dotted(pins.dots, used, atX, atY, lead and gx or cx, lead and gy or cy, skip, 8, LINE_ALPHA, limit, square) end
     -- on through the way in: a segment either end of which can't be placed draws nothing
     local fromX, fromY, bends = gx, gy, 0
     for i = 2, #chain do
@@ -525,11 +542,13 @@ local function update()
   put(pinSpot and pinSpot.map or false); put(pinSpot and pinSpot.x or false); put(pinSpot and pinSpot.y or false)
   put(spot.map or false); put(spot.x or false); put(spot.y or false)
   for i = 2, #chain do put(chain[i].map or false); put(chain[i].x or false); put(chain[i].y or false) end
+  local lead = goal.lead
+  put(lead and lead.line or false); put(lead and lead.i or false)
   local n = putN
   if #parts ~= n then for i = #parts, n + 1, -1 do parts[i] = nil end; parts.changed = true end
   if parts.changed then
     layoutKey = "laid"
-    layout(map, x, y, half, radius, turn, square, goal, chain, pinSpot)
+    layout(map, x, y, half, radius, turn, square, goal, chain, pinSpot, lead)
   else
     glow()
   end
@@ -575,6 +594,7 @@ local function worldDots(points, w, h, z)
   holder:SetScale(1 / z)
   holder:SetSize(math.max(1, w * z), math.max(1, h * z))
   local pts, total = {}, 0
+  local function seen(x, y) return x >= 0 and y >= 0 and x <= w * z and y <= h * z end
   for i, p in ipairs(points) do
     pts[i] = { p[1] / 100 * w * z, p[2] / 100 * h * z }
     if i > 1 then
@@ -590,15 +610,17 @@ local function worldDots(points, w, h, z)
     local len = math.sqrt(dx * dx + dy * dy)
     local stop = s == #pts and len - WORLD_CLEAR or len
     while r <= stop and used < WORLD_DOTS and len > 0 do
-      used = used + 1
-      local d = wpins.dots[used]
       local px, py = x1 + dx * r / len, -(y1 + dy * r / len)
-      d:ClearAllPoints()
-      d:SetPoint("CENTER", holder, "TOPLEFT", px, py)
-      d.edge:ClearAllPoints()
-      d.edge:SetPoint("CENTER", holder, "TOPLEFT", px, py)
-      d:Show()
-      d.edge:Show()
+      if seen(px, -py) then
+        used = used + 1
+        local d = wpins.dots[used]
+        d:ClearAllPoints()
+        d:SetPoint("CENTER", holder, "TOPLEFT", px, py)
+        d.edge:ClearAllPoints()
+        d.edge:SetPoint("CENTER", holder, "TOPLEFT", px, py)
+        d:Show()
+        d.edge:Show()
+      end
       r = r + gap
     end
     r = math.max(0, r - len)
@@ -611,7 +633,7 @@ local function lineKey()
   local map, x, y = Q.position()
   local goal = ns.questArrowGoal and ns.questArrowGoal()
   return tostring(map) .. ":" .. (x and math.floor(x * 10) or "-") .. ":" .. (y and math.floor(y * 10) or "-")
-    .. ":" .. tostring(goal and goal.key) .. ":" .. tostring(goal and goal.spot and goal.spot.x)
+    .. ":" .. tostring(goal and goal.lead and goal.lead.line) .. ":" .. tostring(goal and goal.key) .. ":" .. tostring(goal and goal.spot and goal.spot.x)
 end
 
 -- The map's own pin level (the level quest tracker's pins get from the map), so our layer draws above
@@ -718,12 +740,26 @@ function M.drawWorld()
     M.worldLine = "off (Settings > Route line on the world map)"
   elseif not (goal and goal.spot) then
     M.worldLine = "none, the arrow has no goal"
-  elseif map ~= shown then
+  elseif map ~= shown and not goal.lead then
     M.worldLine = "none, the map shows " .. tostring(shown) .. " and you're on " .. tostring(map)
   elseif not (px and py) then
     M.worldLine = "none, the game gives no position for you"
   else
-    local points = { { px, py } }
+    local points = map == shown and { { px, py } } or {}
+    local lead, sw = goal.lead, ns.questWorld and ns.questWorld[shown]
+    if lead and sw and sw[1] == lead.line.world then
+      -- the walking map's line, on any map of this continent that shows a part of it
+      local line = lead.line
+      if map ~= shown then
+        local sx, sy = Q.onMap(shown, map, px, py)
+        if sx then points[1] = { sx, sy } end
+      end
+      for k = lead.i, line.n - 1 do
+        points[#points + 1] = { (sw[3] - line.west[k]) / sw[5] * 100, (sw[2] - line.north[k]) / sw[4] * 100 }
+      end
+      local gx, gy = Q.onMap(shown, goal.spot.map, goal.spot.x, goal.spot.y)
+      if gx and map ~= shown then points[#points + 1] = { gx, gy } end
+    end
     for _, spot in ipairs(goalChain(goal)) do
       if not (spot.map == shown and spot.x and spot.y) then break end
       points[#points + 1] = { spot.x, spot.y }

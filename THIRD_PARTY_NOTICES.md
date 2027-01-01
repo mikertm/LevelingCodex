@@ -122,3 +122,9 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
+
+# Walking map references
+
+`WalkData*.lua` is computed from the terrain and building files of Blizzard's own client by the scripts in
+`tools/walkmap`. Spawn heights from a public Classic server database were used while building it, only to tell
+which storey of a building someone stands on. No other add-on's code or data is in it.

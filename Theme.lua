@@ -12,7 +12,7 @@ LevelingCodexCore = ns
 local featureAPI = {
   Leveling = "setupMacros", QuestGuide = "startQuestGuide", Prep = "renderMaxLevelPrep",
   Loot = "loot", Professions = "startProfessions", Journey = "journey",
-  Stats = "stats", Auction = "auction", Utilities = "mailbox",
+  Stats = "stats", Auction = "auction", Utilities = "mailbox", Paths = "walk",
 }
 
 function ns.moduleAvailable(feature) return ns[featureAPI[feature]] ~= nil end

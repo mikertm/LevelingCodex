@@ -2102,6 +2102,11 @@ renderers.settings = function()
       "Zoning into a dungeon the Codex has a guide for switches the step window to it, boss by boss, even if you didn't press Run. Return to leveling takes you back.")
     tick("Plan trips through flight masters", not db.noFlightPlans, function() db.noFlightPlans = not db.noFlightPlans; ns.questRefresh() end,
       "For a long trip the arrow leads to a flight master when flying is quicker, and the flight map marks the flight to take. It only uses flight paths you have.")
+    tick("Follow walking paths", not db.noWalkMap, function()
+      db.noWalkMap = not db.noWalkMap
+      if ns.walk then ns.walk.forget() end
+      ns.questRefresh()
+    end, "The arrow and the lines on both maps lead along ground you can walk: round mountains, over bridges, through doors and caves. Off: straight lines and the passes between zones.")
     tick("Hearth, teleport and sail when quicker", not db.noTravelShortcuts, function() db.noTravelShortcuts = not db.noTravelShortcuts; ns.questRefresh() end,
       "When your Hearthstone (or a mage's teleport) lands you closer to the step than walking or flying gets you, the arrow says so and the item button offers it. A step on another continent takes the boat. It never uses the Hearthstone when your guide plans one soon.")
     tick("Show the way there, leg by leg", not db.noTripPlan, function() db.noTripPlan = not db.noTripPlan; ns.questRefresh() end,

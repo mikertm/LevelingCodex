@@ -2930,6 +2930,115 @@ function S.guideRowsLong()
 end
 
 -- Minimap: the line bends through a step's way-in points to the step itself.
+-- The walking map (Walk.lua, runs with `walk:0`): the arrow and both lines go round what stands
+-- between you and the step, and the distance is what's left to walk.
+local function walkStep(x, y, map)
+  local northshire
+  for _, s in ipairs(LevelingCodexQuests.ALLIANCE.sections) do if s.id == "northshire" then northshire = s end end
+  table.insert(northshire.steps, 1, { type = "goto", text = "Go to the spot behind the abbey.", map = map or 1429, x = x, y = y })
+end
+function S.walkArrow()
+  walkStep(48.9, 41.6)
+  MOCK.questX, MOCK.questY, MOCK.viewRadius = 50.3, 37.6, 300
+  S.login()
+  if MOCK.minimal then return end
+  local W, Q = MOCK.ns.walk, MOCK.ns.quests
+  MOCK.advance(1)
+  local function lead() local g = MOCK.ns.questArrowGoal(); return g and g.lead end
+  local l = lead()
+  check(l and l.line.n > 4, "a line of corners leads round the abbey")
+  local _, straight = Q.vector({ map = 1429, x = 48.9, y = 41.6 }, 1429, 50.3, 37.6)
+  check(l.yards > straight * 1.1 and l.yards < straight * 2.5, "what's left is the walk, not the flight of a crow (" .. l.yards .. ", " .. straight .. ")")
+  check(Q.vector(l.aim, 1429, 50.3, 37.6) or Q.worldVector(l.aim, 1429, 50.3, 37.6), "the arrow can aim at the corner")
+  check(MOCK.textUnder(_G.LevelingCodexQuestArrow):find(string.format("%d yd", math.floor(l.yards + 0.5)), 1, true), "the arrow says the walking distance")
+  local pins = _G.LevelingCodexMinimapPins
+  local _, _, _, px, py = pins.current:GetPoint()
+  local wide, n = 0, 0
+  for _, d in ipairs(pins.dots) do
+    if d:IsShown() then
+      local _, _, _, x, y = d:GetPoint()
+      n, wide = n + 1, math.max(wide, math.abs(x * py - y * px) / math.sqrt(px * px + py * py))
+    end
+  end
+  check(n > 1 and wide > 2, "the minimap's dots bend off the straight line (" .. n .. " dots, " .. wide .. " px)")
+  MOCK.worldMapID = 1429
+  WorldMapFrame:Show()
+  n = 0
+  for _, d in ipairs(_G.LevelingCodexWorldMapPins.dots or {}) do if d:IsShown() then n = n + 1 end end
+  check(n > 1, "the world map draws the line (" .. n .. " dots)")
+  WorldMapFrame:Hide()
+  -- along the line: the next corner, no new search
+  local jobs, before = W.stats.jobs, l.yards
+  MOCK.questX, MOCK.questY = 49.6, 38.45
+  MOCK.advance(1)
+  l = lead()
+  check(W.stats.jobs == jobs and l.yards < before - 20, "walking along the line needs no new search (" .. W.stats.jobs - jobs .. ", " .. l.yards .. ")")
+  -- well off it: a new line from there
+  MOCK.questX, MOCK.questY = 46.5, 38
+  MOCK.advance(3)
+  l = lead()
+  check(W.stats.jobs > jobs and l and l.off < 5, "off the line it looks again")
+  -- nowhere to stand: the older navigation leads
+  local follow = W.follow
+  MOCK.chat = {}
+  slash("debug")
+  check(chatHas("walking map: on"), "debug names the walking map")
+  LevelingCodexDB.noWalkMap = true
+  W.forget()
+  MOCK.advance(1)
+  check(MOCK.ns.questArrowGoal() and not lead(), "switched off, the arrow points straight at the step")
+  LevelingCodexDB.noWalkMap = nil
+  -- in flight slices: a few ms a frame, the straight arrow meanwhile
+  W.forget()
+  W.SLICE_MS = 2
+  MOCK.advance(0.3)
+  check(MOCK.ns.questArrowGoal(), "the arrow leads while it searches")
+  for _ = 1, 40 do if W.busy() or not lead() then MOCK.advance(0.5) end end
+  check(lead() and W.stats.slices > 10, "the sliced search ends with a line (" .. W.stats.slices .. " slices)")
+  check(not W.stats.error, "no error in the search: " .. tostring(W.stats.error))
+end
+
+-- Sentinel Hill's tower floor has no stairs the map knows: the line ends on the ground beside it. And
+-- a goal with no way on foot is left to the older roads.
+function S.walkAside()
+  S.login()
+  MOCK.advance(1)
+  local ns = MOCK.ns
+  local W, w = ns.walk, ns.questWorld
+  W.cancel()
+  local function spot(map, x, y) local q = w[map]; return q[2] - y / 100 * q[4], q[3] - x / 100 * q[5] end
+  local an, aw = spot(1436, 56.33, 47.52)
+  local bn, bw = spot(1436, 52.48, 52.97)
+  local line = W.findWorld(0, an, aw, bn, bw)
+  check(line and line.left[1] > 180 and line.left[1] < 300, "the walk to the tower ends beside it (" .. tostring(line and line.left[1]) .. ")")
+  check(math.abs(line.north[line.n] - bn) + math.abs(line.west[line.n] - bw) < 35, "close to the spot itself")
+  -- Gillijim's Isle's sea has no floor: no line, and the map says so for a minute
+  local north, west = -20000, 9000
+  local got
+  for _ = 1, 20 do got = W.follow(0, an, aw, north, west); MOCK.advance(0.1) end
+  check(not got and not W.canReach(0, north, west), "no way there: the older navigation leads")
+end
+
+-- The way down to the Undercity: the lift has a name, and the arrow says to take it.
+function S.walkLift()
+  walkStep(66.2, 44.0, 1458)
+  MOCK.questMap, MOCK.questX, MOCK.questY = 1420, 61.8, 65.0
+  S.login()
+  MOCK.advance(1)
+  local g = MOCK.ns.questArrowGoal()
+  local l = g and g.lead
+  check(l and l.yards > 100, "a way from the ruins down into the city")
+  local lift
+  for i = 1, l.line.n do if l.line.link[i] then lift = i; break end end
+  check(lift, "it goes by lift")
+  local p = l.line.spots[lift]
+  MOCK.questMap = 1420
+  MOCK.questX, MOCK.questY = MOCK.ns.quests.onMap(1420, p.map, p.x, p.y)
+  MOCK.advance(1)
+  g = MOCK.ns.questArrowGoal()
+  check(g.caption and g.caption:find("^Take the "), "the arrow names it: " .. tostring(g.caption))
+end
+
 function S.minimapPath()
   -- the questEntrancePath step: tunnel points (48, 43) and (50, 45), the cave at (52, 47)
   local northshire

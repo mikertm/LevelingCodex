@@ -3783,6 +3783,7 @@ local function roadLeg(step, map, x, y, direct)
   end
   -- on the pier or the tower the arrow keeps saying what you wait for
   if Q.isRide(road) then return road end
+  if Q.walkCovers(step, map, x, y) then return end -- the walking map finds its own way
   if road.across then
     local _, mine = Q.onMap(wp.map, map, x, y)
     local _, theirs = Q.onMap(wp.map, step.map, step.x, step.y)

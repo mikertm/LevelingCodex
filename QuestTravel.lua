@@ -134,6 +134,27 @@ function Q.worldVector(spot, map, x, y)
   return math.atan2(east, north), math.sqrt(north * north + east * east)
 end
 
+-- The walking map (Walk.lua): does it lead to this spot from here on its own? Not when its search
+-- found no way, nor through zones far above your level (the passes go round those).
+function Q.walkCovers(step, map, x, y)
+  local W = ns.walk
+  if not (W and W.follow) then return false end
+  local c = world(map, x, y)
+  local tc, north, west = world(step and step.map, step and step.x, step and step.y)
+  if not c or c ~= tc or not W.ready(c) or not W.canReach(c, north, west) then return false end
+  return not Q.passRisk(step, map, x, y)
+end
+
+-- The line on foot from you to a spot of this continent: Walk.lua's result (aim, yards, line, i,
+-- link), or nil while it searches or can't say.
+function Q.walkLine(spot, map, x, y, inside)
+  local W = ns.walk
+  if not (W and W.follow) then return end
+  local c, px, py = world(map, x, y)
+  local tc, north, west = world(spot and spot.map, spot and spot.x, spot and spot.y)
+  if c and c == tc then return W.follow(c, px, py, north, west, inside) end
+end
+
 -- Where you stand on another map of your continent, in that map's percent (the way HereBeDragons
 -- translates positions): x, y and true while that is inside the map's rectangle. The client can
 -- report a subzone, a city or the neighbouring zone while you stand on the step's map (the Scarlet
@@ -1217,6 +1238,14 @@ function Q.tripPlan(spot, map, caption, name)
   local function foot(ax, ay, amap, bx, by, bmap, last)
     local list, left = Q.passList(ax, ay, amap, bx, by, bmap)
     local yards = onFoot(ax, ay, amap, bx, by, bmap)
+    -- the walking map's own line from where you stand: one leg, as long as it really is
+    local lead = ax == px and ay == py and ns.questArrowGoal and ns.questArrowGoal()
+    local line = lead and lead.lead
+    if line then
+      local w = line.line.world == c and line.line
+      local n = w and w.n
+      if n and math.abs(w.north[n] - bx) + math.abs(w.west[n] - by) < 60 then list, yards = nil, line.yards end
+    end
     -- one open border, crossed beside its road
     if list and #list == 1 and yards < list[1].yards + left - 1 then list = nil end
     for _, pass in ipairs(list or {}) do add(pass.label, pass.yards / speed, "goto") end

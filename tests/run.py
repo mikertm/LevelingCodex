@@ -17,6 +17,7 @@ import os
 import re
 import sys
 import time
+import zlib
 
 try:
     import lupa.lua51 as lupa
@@ -173,8 +174,9 @@ def art_files():
     return [p.replace("\\\\", "\\") for p in re.findall(r'"(Interface[^"]+)"', block)]
 
 
-def new_state(cls, minimal, files, pre=None, noart=False):
+def new_state(cls, minimal, files, pre=None, noart=False, walk=()):
     lua = lupa.LuaRuntime(unpack_returned_tuples=True, encoding=None)
+    lua.globals()[b"PYTHON_INFLATE"] = lambda s, method=None: zlib.decompress(s)
     lua.execute(b'dofile("' + lua_path(os.path.join(HERE, "wowmock.lua")).encode() + b'")')
     setup = lua.eval(b"function(c, m, noart) MOCK.setup({ class = c, minimal = m, noArt = noart }); MOCK.noArt = noart end")
     setup(cls.encode(), minimal, lua.table_from([p.encode() for p in art_files()]) if noart else None)
@@ -185,18 +187,23 @@ def new_state(cls, minimal, files, pre=None, noart=False):
     lua.execute(("BINDING_BODIES = {" + ",".join("%r" % b for b in bodies) + "}").encode())
     lua.execute(b"MOCK.snapshotGlobals()")
     for f in files:
+        # the walking map (11 MB) only for the runs that walk it (pre-step `walk:<map>`): without it
+        # every other run checks the older navigation, which still leads where the map can't
+        n = os.path.basename(f)
+        if n.startswith("WalkData") and n[8:-4] not in walk:
+            continue
         err = lua.eval(b"function(p) return MOCK.try(MOCK.loadFile, p) end")(lua_path(f).encode())
         if err:
             return lua, "load %s: %s" % (os.path.basename(f), err.decode("utf-8", "replace"))
     # the route plan runs whole in one slice, so a scenario sees it right after the event
     # (scenario questSlicedPlan sets its own slice)
-    lua.execute(b"if MOCK.ns.quests then MOCK.ns.quests.SLICE_MS = 1e9; MOCK.ns.quests.BAG_DELAY = 0; MOCK.ns.quests.REFRESH_SOON = 0; MOCK.ns.quests.POSITION_CACHE = false end if MOCK.ns.auction then MOCK.ns.auction.WARM_MS = 1e9; MOCK.ns.auction.SWEEP_MS = 1e9 end if MOCK.ns.loot then MOCK.ns.loot.RANK_MS = 1e9 end if MOCK.ns.auctionUpgrades then MOCK.ns.auctionUpgrades.SLICE_MS = 1e9 end MOCK.ns.EDGE_MS = 1e9 if MOCK.ns.questSupport then MOCK.ns.questSupport.BUILD_MS = 1e9 end if MOCK.ns.auctionMarket then MOCK.ns.auctionMarket.MEMO_MIN = 0 end")
+    lua.execute(b"if MOCK.ns.quests then MOCK.ns.quests.SLICE_MS = 1e9; MOCK.ns.quests.BAG_DELAY = 0; MOCK.ns.quests.REFRESH_SOON = 0; MOCK.ns.quests.POSITION_CACHE = false end if MOCK.ns.auction then MOCK.ns.auction.WARM_MS = 1e9; MOCK.ns.auction.SWEEP_MS = 1e9 end if MOCK.ns.loot then MOCK.ns.loot.RANK_MS = 1e9 end if MOCK.ns.auctionUpgrades then MOCK.ns.auctionUpgrades.SLICE_MS = 1e9 end MOCK.ns.EDGE_MS = 1e9 if MOCK.ns.walk then MOCK.ns.walk.SLICE_MS = 1e9 end if MOCK.ns.questSupport then MOCK.ns.questSupport.BUILD_MS = 1e9 end if MOCK.ns.auctionMarket then MOCK.ns.auctionMarket.MEMO_MIN = 0 end")
     return lua, None
 
 
 def is_pre_step(step):
     """Steps that set up the client before the addon loads, not scenarios."""
-    return step in ("persist", "lost") or step == "eui" or step.startswith("eui:")
+    return step in ("persist", "lost") or step == "eui" or step.startswith(("eui:", "walk:"))
 
 
 def run_sequence(name, cls, minimal, files, steps):
@@ -205,7 +212,8 @@ def run_sequence(name, cls, minimal, files, steps):
         if step == "eui" or step.startswith("eui:"):
             opts = ", ".join("%s = true" % o for o in step.split(":")[1:])
             pre += "\nMOCK.makeSkinProvider({ %s })\n" % opts
-    lua, err = new_state(cls, minimal, files, pre or None, noart=steps is NOART)
+    lua, err = new_state(cls, minimal, files, pre or None, noart=steps is NOART,
+                         walk=[s[5:] for s in steps if s.startswith("walk:")])
     if not err and "lost" in steps:
         lua.execute(LOST_DB.encode())
     failures = []
@@ -1347,6 +1355,8 @@ def main():
     problems += bindings_checks()
     # "Interface\Icons" in Lua source is "InterfaceIcons" at runtime: paths need doubled backslashes
     for f in files:
+        if os.path.basename(f).startswith("WalkData"):
+            continue  # packed bytes, not text
         for n, line in enumerate(open(f, encoding="utf-8").read().splitlines(), 1):
             if re.search(r'"(Interface|Fonts)\\(?!\\)', line):
                 problems.append("%s:%d: texture/font path needs \\\\ (doubled backslash)" % (os.path.basename(f), n))
@@ -1426,6 +1436,10 @@ def main():
                              "questZoneTripBack", "questZoneTripMoved", "questSkipBack", "questAwayGiver", "questAwayEscorts", "questLookBack", "questFailed",
                              "questErrandNext", "questLevelsBehind"):
                 runs.append(("WARRIOR/full/quests-" + scenario, "WARRIOR", False, [scenario]))
+            runs.append(("WARRIOR/full/walk-arrow", "WARRIOR", False, ["walk:0", "walkArrow"]))
+            runs.append(("WARRIOR/full/walk-aside", "WARRIOR", False, ["walk:0", "walkAside"]))
+            runs.append(("WARRIOR/full/walk-lift", "WARRIOR", False, ["walk:0", "walkLift"]))
+            runs.append(("WARRIOR/minimal/walk-arrow", "WARRIOR", True, ["walk:0", "walkArrow"]))
             runs.append(("WARRIOR/full/blocked-report", "WARRIOR", False, ["blockedReport"]))
             runs.append(("WARRIOR/full/perf", "WARRIOR", False, ["perfRecorder", "edgeScanSliced", "questBagWalk"]))
             runs.append(("WARRIOR/minimal/perf", "WARRIOR", True, ["perfRecorder"]))

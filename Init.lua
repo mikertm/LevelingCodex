@@ -389,6 +389,7 @@ function ns.debugLines()
   for _, line in ipairs(ns.questDebugLines and ns.questDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.questSupportDebugLines and ns.questSupportDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.partyDebugLines and ns.partyDebugLines() or {}) do out[#out + 1] = line end
+  for _, line in ipairs(ns.walkDebugLines and ns.walkDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.travelDebugLines and ns.travelDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.serviceDebugLines and ns.serviceDebugLines() or {}) do out[#out + 1] = line end
   for _, line in ipairs(ns.lootEquipDebugLines and ns.lootEquipDebugLines() or {}) do out[#out + 1] = line end

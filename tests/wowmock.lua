@@ -2344,6 +2344,8 @@ function GetInboxInvoiceInfo(i)
   if not v then return end
   return v.type, v.item, v.buyer, v.bid, v.buyout, v.deposit, v.cut, 0, 0, 0, v.count
 end
+-- The client's decompressor (Python's zlib here, tests/run.py).
+C_EncodingUtil = { DecompressString = function(text, method) return PYTHON_INFLATE(text, method) end }
 -- A millisecond clock, like the client's (the full scan reads rows within a time budget).
 function debugprofilestop() return os.clock() * 1000 end
 -- Blizzard's tab helpers: they write state onto the tab (the Codex must leave the auction house's
@@ -2771,7 +2773,7 @@ local OPTIONAL = { "C_GamepadUI", "SetBindingMacro", "C_NamePlate", "SetUnitCurs
   "IsInGroup", "IsInRaid", "GetNumSubgroupMembers", "UnitIsConnected", "C_ChatInfo", "SendChatMessage", "QuestLogPushQuest", "GetUnitSpeed", "issecretvalue",
   "GetQuestLink", "ChatFrameAddMessageEventFilter", "debugstack", "GetMerchantNumItems", "GetMerchantItemID", "GetMerchantItemLink", "GetMerchantItemInfo",
   "GetMerchantItemMaxStack", "BuyMerchantItem", "CanMerchantRepair", "GetRepairAllCost", "RepairAllItems", "MerchantFrame", "WorldMapFrame", "C_Item",
-  "C_AuctionHouse", "AuctionHouseFrame", "GetRealmName", "ItemLocation", "debugprofilestop",
+  "C_AuctionHouse", "AuctionHouseFrame", "GetRealmName", "ItemLocation", "debugprofilestop", "C_EncodingUtil",
   "GetInboxNumItems", "GetInboxHeaderInfo", "GetInboxInvoiceInfo", "GetInboxItem", "GetInboxItemLink", "TakeInboxMoney",
   "TakeInboxItem", "MailFrame", "Menu", "UnitExists", "UnitIsFriend", "UnitIsVisible", "UnitIsUnit", "GetNumBattlefieldScores",
   "GetBattlefieldScore", "Screenshot", "ChatEdit_InsertLink", "ChatEdit_GetActiveWindow", "GetInventoryItemDurability", "GetMirrorTimerProgress" }

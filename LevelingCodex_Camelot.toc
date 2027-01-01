@@ -109,6 +109,10 @@ PrepGear.lua
 PrepDungeon.lua
 MaxLevelPrep.lua
 QuestTab.lua
+WalkData0.lua
+WalkData1.lua
+WalkData2991.lua
+Walk.lua
 Stats.lua
 Gold.lua
 Characters.lua

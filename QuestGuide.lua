@@ -885,6 +885,16 @@ end
 -- Opening a mailbox, the bank, the auction house, a stable or a flight map (ServiceFinder.lua).
 ns.questErrandReached = function() errandDone() end
 
+-- The walking map's line to where the arrow leads, unless you stand there already.
+function ns.questWalk(goal, spot, map, x, y)
+  if ns.db().noWalkMap or not Q.walkLine then return end
+  return Q.walkLine(spot, map, x, y, goal.path and spot.x == goal.x and spot.y == goal.y or nil)
+end
+function ns.questWalkLink(link)
+  if link.kind == "portal" then return "Take " .. (link.label:find("^The ") and "" or "the ") .. link.label end
+  return "Take " .. (link.label:find("^The ") and "the " .. link.label:sub(5) or "the " .. link.label)
+end
+
 local function paintArrow()
   arrowGoal = nil
   if not viewer or not viewer:IsShown() then
@@ -943,8 +953,11 @@ local function paintArrow()
   local spawn, spawnName
   if step == goal then spawn, spawnName = ns.questSupport.nearest(goal, map, x, y) end
   local key = row.key .. ":" .. tostring(point or "")
+  -- The walking map's line there: round what stands between, to the corner you walk to next.
+  local lead = (spawn or step) and ns.questWalk(goal, spawn or step, map, x, y)
+  if lead and lead.link then travel = ns.questWalkLink(lead.link) end
   if spawn or step then
-    arrowGoal = { spot = spawn or step, step = goal, kind = spawn and "spawn" or travel and "leg" or "step",
+    arrowGoal = { lead = lead, spot = spawn or step, step = goal, kind = spawn and "spawn" or travel and "leg" or "step",
       caption = spawnName or travel, key = spawn and (key .. ":" .. spawnName) or key }
   end
   if off then
@@ -958,6 +971,14 @@ local function paintArrow()
   if not bearing and not spawn and step and (step.leg or step.world or Q.continentMap(map)) then
     bearing, yards = Q.worldVector(step, map, x, y)
   end
+  if lead and bearing and yards then
+    -- a cave under your feet isn't reached yet: what counts is what's left to walk
+    local b = Q.vector(lead.aim, map, x, y) or Q.worldVector(lead.aim, map, x, y)
+    if b then
+      if lead.yards > yards + 20 or yards > Q.arrived(spawn and "spawn" or "npc") then yards = lead.yards end
+      bearing = b
+    end
+  end
   local which = point and not travel and (" (" .. kind .. " " .. point .. " of " .. count .. ")") or ""
   arrowArt:Hide()
   if spawn and yards and yards <= Q.arrived("spawn") then
@@ -970,7 +991,7 @@ local function paintArrow()
     return
   end
   leave()
-  if bearing then aim = spawn or step end
+  if bearing then aim = lead and lead.aim or spawn or step end
   if spawn and bearing then
     arrowBearing, arrowCaption, arrowFacing = bearing, spawnName .. " - " .. math.floor(yards + 0.5) .. " yd", false
     turnArrow()

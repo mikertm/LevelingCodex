@@ -20,6 +20,7 @@ FEATURES = {
         QuestHordeClass3060 QuestRepData QuestHolidayData DungeonEncounters DungeonRoles QuestExtras QuestWhereData QuestClassData QuestMobData QuestNPCData QuestShopData QuestDangerData QuestServiceData
         Quests QuestSupport QuestRoads QuestTravel QuestGuide QuestMap QuestPortrait QuestParty ServiceFinder QuestRouteMenu QuestTab
     """),
+    "Paths": ("Path Codex", "WalkData0 WalkData1 WalkData2991 Walk"),
     "Prep": ("Endgame Codex", "PrepGear PrepDungeon MaxLevelPrep"),
     "Loot": ("Loot Codex", "LootData Loot LootProfiles LootItems LootCompare LootCatalog LootTargets LootTab LootMap LootHints LootTracker LootEquip LootBest ItemBookData ItemBook"),
     "Professions": ("Profession Codex", "ProfessionData ProfessionPlaces Professions Disenchant ProfessionTab ProfessionGuide"),
@@ -37,6 +38,7 @@ SHARED = set("Theme Perf ArtAtlas Art SkinSupport QuestClient GuidePacks QuestFl
 NOTES = {
     "Leveling": "Talent paths, macros and trainer visits for every class, 10-60.",
     "QuestGuide": "Alliance and Horde 1-60 quest route: step window, arrow, map pins, party sync.",
+    "Paths": "The walking map: the arrow and the map lines lead round mountains, through doors and caves.",
     "Prep": "Getting ready for level 60: dungeon sets, prep quests and dungeon runs.",
     "Loot": "Gear upgrades, drop tables, where to find them, and the Item Book: every usable item, searchable by effect.",
     "Professions": "Profession guides 1-300, the crafting window and trainer cards.",
