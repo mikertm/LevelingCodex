@@ -12,7 +12,7 @@ local Up = {}
 ns.auctionUpgrades = Up
 
 Up.SLICE_MS = 3           -- the rating's share of a frame (the whole pass at once without the clock)
-Up.REBUILD = 15           -- seconds between two ratings when only prices changed
+Up.REBUILD = 60           -- seconds between two ratings when only prices changed
 Up.SEEN = 1800            -- an "of the ..." version counts as listed when seen this close to the item itself
 Up.OVER = 1.05            -- buys at most this much over the price shown
 Up.AHEAD = 5              -- "Soon" shows gear up to this many levels ahead
@@ -199,9 +199,9 @@ local function build(c, ctx, sig)
     end
     if Up.sliced then redraw() end
   end
-  Up.sliced = false
-  step()
-  Up.sliced = true
+  -- opening the page draws first; the rating starts a frame later
+  Up.sliced = Up.SLICE_MS < 1e6
+  if Up.sliced then ns.after(0, step) else step() end
 end
 
 -- Every upgrade for a character, unfiltered: rows, info { listed, unknown, waiting }, building.
@@ -224,12 +224,24 @@ function Up.all(c)
   return have and have.rows or {}, have and have.info or { listed = 0, unknown = 0, waiting = 0 }, job ~= nil or not have
 end
 
--- The rows a page shows: opts = { slot, sort, soon, best }.
+-- The rows a page shows: opts = { slot, sort, soon, best }. The page redraws often: the list is kept
+-- until a price, the rating or a choice changes.
+local shownKey, shownRows, shownInfo
 function Up.rows(c, opts)
   local all, info, building = Up.all(c)
   if not all then return nil, info end
   local most = Up.maxPrice()
-  local out, dear = {}, 0
+  local sort = opts.sort or "percent"
+  local key = table.concat({ c.key, opts.slot or "all", sort, tostring(opts.soon), tostring(opts.best), most, ns.auction.version or 0,
+    Up.version or 0, Up.changes or 0, tostring(all) }, "|")
+  if key == shownKey then return shownRows, shownInfo, building end
+  local function before(a, b)
+    local x, y = a[sort] or a.delta, b[sort] or b.delta
+    if x ~= y then if sort == "price" then return x < y end return x > y end
+    if a.price ~= b.price then return a.price < b.price end
+    return tostring(a.key) < tostring(b.key)
+  end
+  local out, dear, top = {}, 0, {}
   local items = ns.auction.store().items
   for _, r in ipairs(all) do
     local g = gone[r.key]
@@ -245,24 +257,15 @@ function Up.rows(c, opts)
     elseif r.soon and not opts.soon then -- not wearable yet
     elseif sold or g and (tonumber(r.at) or 0) <= g then -- its last listing went
     elseif r.price > most then dear = dear + 1
+    elseif opts.best then
+      if not top[r.slot] or before(r, top[r.slot]) then top[r.slot] = r end
     else out[#out + 1] = r end
   end
-  local sort = opts.sort or "percent"
-  table.sort(out, function(a, b)
-    local x, y = a[sort] or a.delta, b[sort] or b.delta
-    if sort == "percent" then x, y = a.percent or a.delta, b.percent or b.delta end
-    if x ~= y then if sort == "price" then return x < y end return x > y end
-    if a.price ~= b.price then return a.price < b.price end
-    return tostring(a.key) < tostring(b.key)
-  end)
-  if opts.best then
-    local seen, kept = {}, {}
-    for _, r in ipairs(out) do
-      if not seen[r.slot] then seen[r.slot] = true; kept[#kept + 1] = r end
-    end
-    out = kept
-  end
-  return out, { listed = info.listed, unknown = info.unknown, waiting = info.waiting, dear = dear, total = #all }, building
+  for _, r in pairs(top) do out[#out + 1] = r end
+  table.sort(out, before)
+  shownKey, shownRows = key, out
+  shownInfo = { listed = info.listed, unknown = info.unknown, waiting = info.waiting, dear = dear, total = #all }
+  return out, shownInfo, building
 end
 
 -- The stat changes of a row, biggest first: { { name, change } }.
@@ -318,6 +321,7 @@ function Up.click(c, r)
 end
 -- A search came back: nothing listed any more, or the price it has now.
 function Up.checked(d, cheapest)
+  Up.changes = (Up.changes or 0) + 1
   gone[d.rowKey] = not cheapest and now() or nil
   for _, res in pairs(results) do
     for _, r in ipairs(res.rows) do
@@ -330,6 +334,7 @@ function Up.checked(d, cheapest)
 end
 function Up.bought(d)
   local who = d.forWho
+  Up.changes = (Up.changes or 0) + 1
   for _, c in ipairs(Up.characters()) do
     if (who and c.name == who and not c.me) or (not who and c.me) then
       local res, row = results[c.key], nil

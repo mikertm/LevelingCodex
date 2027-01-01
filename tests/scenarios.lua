@@ -25422,7 +25422,7 @@ function S.auctionUpgrades()
   Up.SLICE_MS = -1
   ns.auction.store().items[2857].n = 1
   ns.auction.touch(2857)
-  MOCK.advance(20)
+  MOCK.advance(70)
   local before = Up.slices or 0
   Up.who = nil
   Up.all((Up.character()))
