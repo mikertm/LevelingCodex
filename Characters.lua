@@ -180,6 +180,7 @@ function Ch.forget(key)
   local c = Ch.get(key)
   if not c or c.me then return false end
   ns.db().characters[c.realm][c.name] = nil
+  if ns.belongings then ns.belongings.forget(c) end
   Ch.version = (Ch.version or 0) + 1
   return true
 end
@@ -304,6 +305,17 @@ local function itemTip(hb, key)
   end)
 end
 
+-- Belongings.lua draws on this page with these.
+Ch.QUALITY, Ch.classColor, Ch.shown, Ch.ago, Ch.itemLook, Ch.itemTip = QUALITY, classColor, shown, ago, itemLook, itemTip
+-- Opens a character's sheet (nil = the list).
+function Ch.show(key)
+  open = key
+  if ns.ui and ns.ui.shownTab and ns.ui.shownTab() == "characters" then
+    ns.ui.refresh()
+    ns.ui.scrollTo(0)
+  end
+end
+
 local function worth(c)
   local all = ns.db().netWorth
   local rec = type(all) == "table" and type(all[c.realm]) == "table" and all[c.realm][c.name]
@@ -334,7 +346,7 @@ local function row(U, c, y)
     px = px - 20
     K.glyph(U, profs[i].icon, px, y + 50, 16)
   end
-  local hb = U.hit(0, y, W, ROW, shown(c.name), "Click to see worn gear, professions and more.", function()
+  local hb = U.hit(0, y, W, ROW, shown(c.name), "Click to see worn gear, bags, bank and more.", function()
     open = c.key
     U.refresh()
     U.scrollTo(0)
@@ -354,6 +366,12 @@ local function overview(U)
     #list .. (#list == 1 and " HERO" or " HEROES"), C.gold)
   oneLine(U, "Together: " .. ns.coins(gold) .. " in the purse, " .. levels .. " levels.", 0, y, W, "body", C.light, "CENTER")
   y = y + 24
+  local Bl = ns.belongings
+  if Bl then
+    local searching
+    y, searching = Bl.searchBox(U, y)
+    if searching then return Bl.results(U, y) end
+  end
   local heading
   for _, c in ipairs(list) do
     local h = ns.plain(c.realm) .. (c.rec.faction and ("  -  " .. ns.plain(c.rec.faction)) or "")
@@ -424,6 +442,8 @@ local function detail(U, c)
     end
     y = top + rows * 34 + 22
   end
+
+  if ns.belongings then y = ns.belongings.sheet(U, c, y) end
 
   -- what the character is worth, and the two things you can do
   local w = worth(c)

@@ -574,6 +574,8 @@ local function detailPane(D, C, y, e)
   end
   local have = B.bagCount(e)
   if have then y = y + fact(D, C, y, "In your bags", have > 0 and tostring(have) or "None", have > 0 and C.green or C.dim) end
+  local held = ns.belongings and ns.belongings.tipLines(e.id)[1]
+  if held then y = y + fact(D, C, y, held[1], held[2]) end
   local _, p = B.price(e)
   if p then
     local parts = {}

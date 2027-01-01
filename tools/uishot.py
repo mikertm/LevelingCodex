@@ -815,7 +815,7 @@ def paint(entries, out, scale=1.5, icons=None, box=None):
 PAGES = {  # name -> the Lua that opens it; every page of the window
     "level": 'SHOT.tab("level")', "talents": 'SHOT.tab("talents")', "trainer": 'SHOT.tab("trainer")',
     "macros": 'SHOT.tab("macros")', "tips": 'SHOT.tab("tips")', "settings": 'SHOT.tab("settings")',
-    "stats": 'SHOT.tab("stats")', "gold": 'SHOT.tab("gold")', "characters": 'SHOT.tab("characters")', "character": 'SHOT.tab("characters") SHOT.click("Character Brannoc")', "professions": 'SHOT.tab("professions")',
+    "stats": 'SHOT.tab("stats")', "gold": 'SHOT.tab("gold")', "characters": 'SHOT.tab("characters")', "character": 'SHOT.tab("characters") SHOT.click("Character Brannoc")', "belongings": 'MOCK.ns.belongings.slash("cloth")', "professions": 'SHOT.tab("professions")',
     "loot": 'SHOT.tab("loot")', "loot-best": 'SHOT.tab("loot") SHOT.click("Best upgrades") MOCK.advance(1)',
     "loot-places": 'SHOT.tab("loot") SHOT.click("Best upgrades") SHOT.click("By place") MOCK.advance(1)',
     "prep": 'SHOT.tab("prep")', "items": 'SHOT.tab("items")',
@@ -870,6 +870,14 @@ LevelingCodexDB.characters = { Mockrealm = {
   Sylwen = { class = "DRUID", race = "Night Elf", faction = "Alliance", level = 18, xp = 9000, xpMax = 19000, rested = 2000, resting = true, gold = 42310, zone = "Darnassus",
     at = t - 8 * 3600, gear = gear({ [11] = 12052 }), profs = { HERBALISM = { 88, 150 } }, spec = "Balance", profileKey = "guide" },
   Pip = { class = "MAGE", race = "Gnome", faction = "Alliance", level = 60, xp = 0, xpMax = 0, gold = 9120055, zone = "Winterspring", at = t - 12 * 86400, gear = {}, profs = {} } } }
+LevelingCodexDB.holdings = { Mockrealm = {
+  Brannoc = { bags = "6948:0:1:b;2592:0:34;4306:0:12;3486:0:8;2838:0:22;2840:0:16;3860:0:9;929:0:5;4338:0:3", bagsAt = t - 3 * 86400,
+    bank = "2589:0:60;2592:0:80;2770:0:40;2771:0:33;2772:0:20;1206:0:3;1210:0:2;3577:0:4;2836:0:18;2835:0:44;1529:0:2;818:0:3;774:0:9;5635:0:4;4306:0:40", bankAt = t - 6 * 86400,
+    mail = "4338:0:20", mailAt = t - 3 * 86400, mailEnds = t + 2.4 * 86400 },
+  Sylwen = { bags = "6948:0:1:b;2589:0:17;765:0:11;2447:0:6", bagsAt = t - 8 * 3600 },
+  Pip = { bags = "6948:0:1:b;14047:0:48;4338:0:20", bagsAt = t - 12 * 86400, bank = "14047:0:160;14256:0:6", bankAt = t - 12 * 86400 } } }
+C_Item.GetItemIconByID = function(id) return "Interface\\Icons\\item_" .. id end
+LevelingCodexDB.holdingNames = { ["6948:0"] = "1Hearthstone", ["2589:0"] = "1Linen Cloth", ["2592:0"] = "1Wool Cloth", ["4306:0"] = "1Silk Cloth", ["4338:0"] = "1Mageweave Cloth", ["14047:0"] = "1Runecloth", ["14256:0"] = "2Felcloth" }
 if LevelingCodexDB.auction then
   local items = LevelingCodexDB.auction.realms.Mockrealm.items
   for id, it in pairs({ [2864] = { "Runed Copper Breastplate", 2100, 2 }, [2989] = { "Burnished Tunic", 8400, 1 }, [3306] = { "Brackwater Vest", 1900, 3 }, [2857] = { "Runed Copper Belt", 1500, 2 },
