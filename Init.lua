@@ -45,7 +45,7 @@ local function start()
   for _, name in ipairs({
     "startTalentGuide", "startProfessions", "startCraftGuide", "startTrainerGuide",
     "startVendor", "startMailbox", "startBagSort", "startPace", "startStats",
-    "startGold", "startAuction", "startAuctionTrade", "startAuctionMarket",
+    "startGold", "startCharacters", "startAuction", "startAuctionTrade", "startAuctionMarket",
     "startAuctionShare", "startAuctionShop", "startCraftProfit", "startAuctionWorth", "startAuctionFarms", "startJourney", "startJourneyDeeds", "startJourneyTales",
     "startJourneyLore", "startJourneyWilds", "startJourneyCompanions", "startJourneySocial",
     "startJourneyQuestLines", "startJourneyDungeons", "startJourneyParty", "startJourneyMirth", "startJourneyHonours", "startJourneyExplore", "startJourneyHolidays", "startJourneyRoadside", "startJourneyBattles", "startJourneyArmoury", "startJourneyLedger", "startJourneyMoments", "startJourneyTrials", "startJourneyBestiary", "startJourneyWonders",
@@ -295,9 +295,9 @@ SlashCmdList.LEVELINGCODEX = function(msg)
     ns.guidePacks.report(ns.say)
   elseif cmd == "tabs" then
     ns.addonAPI.report()
-  elseif ns.hasTab and ns.hasTab(({ profs = "professions", settings = "settings" })[cmd] or cmd) then
+  elseif ns.hasTab and ns.hasTab(({ profs = "professions", settings = "settings", chars = "characters", alts = "characters" })[cmd] or cmd) then
     -- /codex talents, trainer, tips, level, journey, professions, stats, gold, settings: open that tab
-    ns.openTab(({ profs = "professions" })[cmd] or cmd)
+    ns.openTab(({ profs = "professions", chars = "characters", alts = "characters" })[cmd] or cmd)
   elseif cmd == "perf" then
     ns.perf.slash(rest)
   elseif cmd == "debug" then
@@ -306,7 +306,7 @@ SlashCmdList.LEVELINGCODEX = function(msg)
     if cmd ~= "" and cmd ~= "help" and cmd ~= "?" then ns.say("there's no /codex " .. msg .. ". Here is what there is:") end
     for _, line in ipairs({
       "/codex - open or close the Codex. Settings are on its Settings tab and in Esc > Options > AddOns (/codex options).",
-      "/codex talents, trainer, tips, quests, journey, professions, loot, prep, stats, gold or settings - open that tab.",
+      "/codex talents, trainer, tips, quests, journey, professions, loot, prep, stats, gold, characters or settings - open that tab.",
       "/codex talents learn - spend your unspent talent points on your path.",
       "/codex macros - set up your macros; /codex macros tidy - delete old Codex macros your path no longer uses.",
       "/codex bars - make your macros and put each on its controller button and keyboard key; /codex bars keys - bind the other keys; /codex bars undo - put your old buttons back.",
@@ -363,6 +363,7 @@ function ns.debugLines()
   if ns.auctionShopDebugLines then for _, line in ipairs(ns.auctionShopDebugLines()) do out[#out + 1] = line end end
   if ns.craftProfitDebugLines then for _, line in ipairs(ns.craftProfitDebugLines()) do out[#out + 1] = line end end
   if ns.auctionWorthDebugLines then for _, line in ipairs(ns.auctionWorthDebugLines()) do out[#out + 1] = line end end
+  if ns.auctionUpgradesDebugLines then for _, line in ipairs(ns.auctionUpgradesDebugLines()) do out[#out + 1] = line end end
   if ns.auctionCraftDebugLines then for _, line in ipairs(ns.auctionCraftDebugLines()) do out[#out + 1] = line end end
   if ns.auctionFarmsDebugLines then for _, line in ipairs(ns.auctionFarmsDebugLines()) do out[#out + 1] = line end end
   if ns.auctionShareDebugLines then for _, line in ipairs(ns.auctionShareDebugLines and ns.auctionShareDebugLines() or {}) do out[#out + 1] = line end end

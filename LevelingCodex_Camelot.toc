@@ -110,6 +110,7 @@ MaxLevelPrep.lua
 QuestTab.lua
 Stats.lua
 Gold.lua
+Characters.lua
 Auction.lua
 AuctionTrade.lua
 AuctionMarket.lua
@@ -123,6 +124,7 @@ GoldFarmData.lua
 GoldFarmSpots.lua
 AuctionFarms.lua
 FarmGuide.lua
+AuctionUpgrades.lua
 AuctionPanel.lua
 Journey.lua
 JourneyBook.lua

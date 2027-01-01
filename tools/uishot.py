@@ -815,7 +815,7 @@ def paint(entries, out, scale=1.5, icons=None, box=None):
 PAGES = {  # name -> the Lua that opens it; every page of the window
     "level": 'SHOT.tab("level")', "talents": 'SHOT.tab("talents")', "trainer": 'SHOT.tab("trainer")',
     "macros": 'SHOT.tab("macros")', "tips": 'SHOT.tab("tips")', "settings": 'SHOT.tab("settings")',
-    "stats": 'SHOT.tab("stats")', "gold": 'SHOT.tab("gold")', "professions": 'SHOT.tab("professions")',
+    "stats": 'SHOT.tab("stats")', "gold": 'SHOT.tab("gold")', "characters": 'SHOT.tab("characters")', "character": 'SHOT.tab("characters") SHOT.click("Character Brannoc")', "professions": 'SHOT.tab("professions")',
     "loot": 'SHOT.tab("loot")', "prep": 'SHOT.tab("prep")', "items": 'SHOT.tab("items")',
     "quests": 'SHOT.tab("quests")', "quest-step": 'SHOT.tab("quests") SHOT.click("Step")',
     "quest-log": 'SHOT.tab("quests") SHOT.click("Quest log")', "quest-guides": 'SHOT.tab("quests") SHOT.click("Guides")',
@@ -856,6 +856,29 @@ MOCK.auctions = { { id = 4338, name = "Mageweave Cloth", count = 3, buyout = 600
   { id = 4306, name = "Silk Cloth", count = 5, buyout = 4100, mine = true }, { id = 2592, name = "Wool Cloth", count = 10, buyout = 2600, mine = true } }
 """
 
+ALTS = r"""
+do
+MOCK.equipped[5], MOCK.equipped[6], MOCK.equipped[11] = "item:2866", "item:4697", "item:12052"
+local t = 1700000000
+local function gear(list) local g = {} for slot, id in pairs(list) do g[slot] = "item:" .. id end return g end
+LevelingCodexDB = LevelingCodexDB or {}
+LevelingCodexDB.characters = { Mockrealm = {
+  Brannoc = { class = "PALADIN", race = "Dwarf", faction = "Alliance", level = 42, xp = 61000, xpMax = 118000, rested = 90000, resting = true, gold = 1834210, zone = "Ironforge",
+    at = t - 3 * 86400, gear = gear({ [5] = 2864, [6] = 5750, [11] = 4998, [7] = 1943 }), profs = { MINING = { 212, 225 }, BLACKSMITHING = { 198, 225 } }, spec = "Retribution", profileKey = "guide" },
+  Sylwen = { class = "DRUID", race = "Night Elf", faction = "Alliance", level = 18, xp = 9000, xpMax = 19000, rested = 2000, resting = true, gold = 42310, zone = "Darnassus",
+    at = t - 8 * 3600, gear = gear({ [11] = 12052 }), profs = { HERBALISM = { 88, 150 } }, spec = "Balance", profileKey = "guide" },
+  Pip = { class = "MAGE", race = "Gnome", faction = "Alliance", level = 60, xp = 0, xpMax = 0, gold = 9120055, zone = "Winterspring", at = t - 12 * 86400, gear = {}, profs = {} } } }
+if LevelingCodexDB.auction then
+  local items = LevelingCodexDB.auction.realms.Mockrealm.items
+  for id, it in pairs({ [2864] = { "Runed Copper Breastplate", 2100, 2 }, [2989] = { "Burnished Tunic", 8400, 1 }, [3306] = { "Brackwater Vest", 1900, 3 }, [2857] = { "Runed Copper Belt", 1500, 2 },
+    [5425] = { "Runescale Girdle", 5200, 1 }, [1943] = { "Goblin Mail Leggings", 3900, 1 }, [2990] = { "Burnished Leggings", 4400, 1 }, [4998] = { "Blood Ring", 21000, 1 },
+    [1189] = { "Overseer's Ring", 9900, 1 }, [12052] = { "Ring of the Moon", 12000, 1 }, [1218] = { "Heavy Gnoll War Club", 8800, 1 }, [1220] = { "Lupine Axe", 6100, 1 }, [9788] = { "Raider's Belt", 700, 1 } }) do
+    items[id] = { name = it[1], low = it[2], med = it[2], n = it[3], at = t - 400, days = {} }
+  end
+end
+end
+"""
+
 BAGS = r"""
 function SHOT.bags()
 for i, it in ipairs({ { 2589, "Linen Cloth", 13, 18 }, { 4306, "Silk Cloth", 150, 9 }, { 2771, "Tin Ore", 25, 14 }, { 1206, "Moss Agate", 400, 2 }, { 2319, "Medium Leather", 50, 11 } }) do
@@ -866,7 +889,7 @@ end
 """
 
 AH_PAGES = {"ah-codex": "Codex", "ah-market": "Market", "ah-deals": "Deals", "ah-shopping": "Shopping", "ah-crafting": "Crafting",
-            "ah-farms": "Farms", "ah-sell": "Quick Sell", "ah-scan": "Scan"}
+            "ah-farms": "Farms", "ah-upgrades": "Upgrades", "ah-sell": "Quick Sell", "ah-scan": "Scan"}
 CARDS = {  # small things on screen: the Lua that shows one, then its frame's name
     "banner": ('MOCK.ns.showToast(24, true, true) MOCK.advance(1)', "LevelingCodexToast"),
     "card": ('MOCK.ns.showCard("A NEW LINE IN YOUR JOURNEY", "Chapter 24", { { "inv_misc_book_11", "DUSKWOOD", "Fell to Stitches on the road to Darkshire." } }) MOCK.advance(1)', "LevelingCodexToast"),
@@ -897,7 +920,7 @@ def main():
     icons = sorted(os.path.join(a.icons, f) for f in os.listdir(a.icons)) if a.icons else None
     os.makedirs(a.out, exist_ok=True)
     ah = any(n in AH_PAGES for n in a.names)
-    lua, shot = make(a.cls, a.theme, AUCTION if ah else "", steps=["skills:BS;87;150,MI;140;225:professions", "login"])
+    lua, shot = make(a.cls, a.theme, (AUCTION if ah else "") + ALTS, steps=["skills:BS;87;150,MI;140;225:professions", "login"])
     if a.tall:
         lua.execute(("UIParent:SetSize(1920, %d) UIParent._top = %d MOCK.screenHeight = %d LevelingCodexDB.windowHeight = %d" % (a.tall, a.tall, a.tall, a.tall)).encode())
     for name in a.names or list(PAGES) + ["step-window"]:
