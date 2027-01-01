@@ -113,7 +113,8 @@ function L.item(ref)
           if not known and #item.warnings<8 then item.warnings[#item.warnings+1]=ns.plain(text) end
         end
       end
-      if text:find("Requires ",1,true) and not text:find("Requires Level ",1,true) then
+      if text:find("Requires ",1,true) and not text:find("Requires Level ",1,true)
+        and not (base and base.restrictions and base.restrictions.skill and text==base.restrictions.text) then
         item.complete.restrictions=false
       end
       local classes=text:match("Classes: (.+)")

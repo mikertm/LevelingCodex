@@ -21,6 +21,9 @@ local function palette()
 end
 local ART="Interface\\AddOns\\LevelingCodex\\media\\"
 local section,view="Upgrades","character"
+local BEST="Best upgrades"
+-- the Best upgrades page: its list or an item's page, what to list, by slot or by place, what's picked
+local best={view="list",group="all",by="slot"}
 local filters={slot="INVTYPE_CHEST",style="all",search=""}
 local offset,slotNumber=0,5
 local input,message,code,editor,preview
@@ -28,7 +31,7 @@ local levelDraft,levelError
 local planning=false
 local upgradeDetail,compareDetail={},{}
 local inventoryMode,inventoryPage,inventorySearch="Bags",0,""
-local planningFields
+local planningFields,bestPage
 local sharing=false
 local targetFilter,targetPage="all",0
 local PAGE=5
@@ -168,7 +171,7 @@ local function setDetail(ref,source,page)
   detail.page=page or (source and "Sources" or "Overview")
   detail.questStep=nil
   detail.weaponSlot=section=="Upgrades" and filters.weaponSlot or nil
-  if section=="Upgrades" then view="detail" end
+  if section=="Upgrades" then view="detail" elseif section==BEST then best.view="detail" end
 end
 local function choose(ref,source,page)
   setDetail(ref,source,page)
@@ -251,8 +254,10 @@ local function character(y,ctx)
     line("Equipment data unavailable",center+17,top+224,204,"small",C.dim,"CENTER")
   end
   U.rect(center+1,top+250,236,1,C.edgeSoft,"border")
-  button("Compare an item",center+17,top+259,204,function() section="Compare";message=nil;refresh(true) end,true)
-  button("Open tracked items",center+17,top+287,204,function() section="Tracked";message=nil;refresh(true) end)
+  button("Show my best upgrades",center+17,top+259,204,function() section=BEST;best.view="list";message=nil;refresh(true) end,true,
+    "The biggest upgrades you can go and get, for every slot at once.")
+  button("Compare",center+17,top+287,98,function() section="Compare";message=nil;refresh(true) end).codexLabel="Compare an item"
+  button("Tracked",center+123,top+287,98,function() section="Tracked";message=nil;refresh(true) end).codexLabel="Open tracked items"
   return y+44+height
 end
 
@@ -556,12 +561,7 @@ local function canMap(source)
   return source and source.map and type(source.x)=="number" and type(source.y)=="number" and L.showSourceOnMap
 end
 
-local function questDone(id,ctx)
-  if ctx.preview then return false end
-  local done=L.call(C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted,id)
-  if done==nil then done=L.call(IsQuestFlaggedCompleted,id) end
-  return done==true or done==1
-end
+local function questDone(id,ctx) return L.questDone(id,ctx) end
 
 local function nextQuest(source,ctx)
   local steps,complete=L.questRoute(source)
@@ -881,14 +881,18 @@ local function statOverview(it,r,y,ctx)
         local x,yy=12+(i-1)%2*278,y+math.floor((i-1)/2)*66
         local delta=r.statDelta[k];local color=delta>0 and C.green or C.loss
         U.surface(x,yy,266,60,C.btnOff,C.edgeSoft)
-        line(STAT_NAMES[k] or k,x+12,yy+8,172,"body",C.light)
+        local weights=ctx.profile and ctx.profile.weights or {}
+        local worth=L.statScore(it,k,weights)
+        for _,old in ipairs(r.baseline) do worth=worth-L.statScore(old,k,weights) end
+        line(STAT_NAMES[k] or k,x+12,yy+4,172,"body",C.light)
+        line(k=="weaponDmg" and "part of the weapon's damage" or math.abs(worth)<0.05 and "no change to the score" or string.format("score %+.1f",worth),x+12,yy+18,172,"small",math.abs(worth)<0.05 and C.dim or worth>0 and C.green or C.loss)
         line((delta>0 and "+" or "")..number(delta),x+188,yy+8,66,"body",color,"RIGHT")
-        line("Equipped: "..number(before),x+12,yy+29,115,"small",C.dim)
-        line("New: "..number(after),x+141,yy+29,113,"small",color)
+        line("Equipped: "..number(before),x+12,yy+31,115,"small",C.dim)
+        line("New: "..number(after),x+141,yy+31,113,"small",color)
         U.rect(x+12,yy+47,113,6,C.edgeSoft,"border",1);U.rect(x+141,yy+47,113,6,C.edgeSoft,"border",1)
         if before>0 then U.rect(x+12,yy+47,113*before/scale,6,C.dim,"border",2) end
         if after>0 then U.rect(x+141,yy+47,113*after/scale,6,color,"border",2) end
-        local tip="Equipped: "..number(before).."\nNew: "..number(after).."\nChange: "..(delta>0 and "+" or "")..number(delta).."\nBars compare values for this stat only."
+        local tip="Equipped: "..number(before).."\nNew: "..number(after).."\nChange: "..(delta>0 and "+" or "")..number(delta).."\nWorth to your build: "..string.format("%+.1f score",worth).."\nBars compare values for this stat only."
         action(x,yy,266,60,(STAT_NAMES[k] or k).." comparison",tip,nil,(STAT_NAMES[k] or k).." comparison")
       end
       y=y+math.ceil(#keys/2)*66+6
@@ -1062,9 +1066,9 @@ local function details(detail,y,ctx)
   local r=L.compare(it,ctx,nil,detail.weaponSlot)
   L.lastComparison=it.name..": "..(L.labels[r.verdict] or r.verdict).." - "..r.reason
   local routeTop=y
-  if section=="Upgrades" then
-    button("Back to results",0,y,146,function() view="list";refresh(true) end)
-    line(slotTitle().." upgrades",160,y+4,U.W-172,"small",C.dim);y=y+32
+  if section~="Compare" then
+    button("Back to results",0,y,146,function() if section==BEST then best.view="list" else view="list" end;refresh(true) end)
+    line(section==BEST and BEST or slotTitle().." upgrades",160,y+4,U.W-172,"small",C.dim);y=y+32
   end
   local top=y
   itemIcon(it,16,y+16,40,it.name,r.reason)
@@ -1078,7 +1082,7 @@ local function details(detail,y,ctx)
   end
   local header=action(4,top,370,76,it.name,r.reason,nil,"Item comparison");itemTip(header,it,r.reason)
   button("Track this item",384,y+14,170,function() local key,err=L.track(it.key);message=err or (key and "Target tracked");refresh() end)
-  if section=="Upgrades" then
+  if section~="Compare" then
     button("Compare this item",384,y+42,170,function()
       input=it.key;section="Compare";compareDetail.open=false;choose(it.key)
     end)
@@ -1530,6 +1534,178 @@ local function detailSidebar(y,ctx)
   return y+10
 end
 
+-- Best upgrades: the biggest gain for every slot, or the places worth a visit.
+local BEST_GROUPS={
+  {"all","Anything","Quest rewards, vendors, crafted gear, bosses and named rares: what you can count on getting."},
+  {"quests","Quests","Rewards of quests you can take and haven't turned in."},
+  {"dungeons","Dungeons","Dungeon boss drops."},
+  {"raids","Raids","Raid boss drops, from level 60."},
+  {"buy","Buy / craft","Vendors, reputation, PvP vendors and crafted gear."},
+  {"drops","Lucky drops","Rares, chests and ordinary enemies. Most of these drop very seldom."},
+  {"auction","Auction house","Gear listed at the auction house when you last scanned it."},
+}
+local function gainText(row) return string.format("%s+%.1f%s",row.estimate and "~" or "",row.gain,row.whole and "%" or "") end
+local function bestSource(row)
+  return row.source and ns.lootData.sources[row.source]
+end
+local function bestWhere(row)
+  if row.price then return "Auction house: "..ns.money(row.price) end
+  local s=bestSource(row)
+  if not s then return "Source unverified" end
+  local kind,name,place=sourceDetails(s)
+  return (kind~=name and kind.." / " or "")..name..(s.type=="quest" and place and " / "..place or s.dungeon and name~=s.dungeon and " / "..s.dungeon or "")
+end
+local function bestRow(x,y,w,row,ctx,on,click)
+  panel(x,y,w,35,on and C.edge or C.edgeSoft)
+  if on then
+    U.rect(x+1,y+1,w-2,33,C.btnOn)
+    U.rect(x,y,3,35,C.accent,"border",1)
+  end
+  itemIcon(row,x+9,y+4,27,row.name,nil):EnableMouse(false)
+  line(row.name,x+46,y+1,w-142,"body",quality(row.quality))
+  local held=ctx.snapshot.bagLinks and ctx.snapshot.bagLinks["item:"..row.id]
+  line(held and "In your bags: equip it" or bestWhere(row),x+46,y+19,w-142,"small",held and C.green or C.dim)
+  line(gainText(row),x+w-92,y+2,84,"body",C.green,"RIGHT")
+  line(row.level>ctx.level and "Level "..row.level or L.best.slotName(row.slot),x+w-92,y+19,84,"small",row.level>ctx.level and C.gold or C.dim,"RIGHT")
+  local b=action(x,y,w,35,row.name,nil,click,"Best pick "..row.id)
+  b.codexOn=on
+  itemTip(b,row)
+end
+local function bestPreview(y,row,ctx)
+  local item=ns.lootData.items[row.id]
+  local sources=L.sources(row.id,{accessLevel=math.max(ctx.level,row.level)},ctx)
+  for i,s in ipairs(sources) do
+    if s.id==row.source then table.remove(sources,i);table.insert(sources,1,s);break end
+  end
+  filters.weaponSlot=nil
+  local bottom=previewItem(y,{item=item,sources=sources,futureLevel=row.level>ctx.level and row.level or nil},ctx)
+  button("Not for me: hide it",SIDE,bottom+8,WIDTH-SIDE-12,function()
+    L.best.hide(row.id,true);best.pick=nil;refresh()
+  end,false,"Leaves this item out of Best upgrades. Show hidden items brings it back.").codexLabel="Hide best pick"
+  return bottom+34
+end
+local function placePanel(y,p,ctx)
+  local x,w,top=SIDE,WIDTH-SIDE-12,y
+  line(p.name,x+14,y+11,w-28,"head",C.gold)
+  line(p.n..(p.n==1 and " upgrade here" or " upgrades here")..". The best for each slot, one reward a quest:",x+14,y+37,w-28,"small",C.dim)
+  y=y+56
+  for i=1,math.min(10,#p.rows) do
+    local row=p.rows[i]
+    U.surface(x+14,y,w-28,32,C.btnOff,C.edgeSoft)
+    itemIcon(row,x+18,y+4,24,row.name,nil):EnableMouse(false)
+    line(row.name,x+50,y+2,w-132,"small",quality(row.quality))
+    local s=bestSource(row)
+    line(L.best.slotName(row.slot)..(s and s.name and ": "..s.name or ""),x+50,y+16,w-132,"small",C.dim)
+    line(gainText(row),x+w-76,y+9,54,"small",C.green,"RIGHT")
+    itemTip(action(x+14,y,w-28,32,row.name,nil,function() choose(row.id,row.source,"Overview") end,"Place item "..row.id),row)
+    y=y+36
+  end
+  if #p.rows>10 then y=text(#p.rows==11 and "And 1 more slot." or "And "..(#p.rows-10).." more slots.",y,"small",C.dim,x+14,w-28) end
+  local Q=ns.quests
+  if p.instance and Q and Q.dungeons and ns.openQuestGuide then
+    for _,raids in ipairs({false,true}) do
+      for _,guide in ipairs(Q.dungeons(raids)) do
+        if guide.instanceID==p.instance then
+          button("Open the guide",x+14,y+4,w-28,function() ns.openQuestGuide(guide) end,true).codexLabel="Open place guide"
+          y=y+30
+          raids=nil;break
+        end
+      end
+      if raids==nil then break end
+    end
+  end
+  panel(x,top,w,y+10-top)
+  return y+10
+end
+function bestPage(y,ctx)
+  line("Your best upgrades",16,y+1,300,"head",C.gold)
+  local views={"By slot","By place"}
+  U.segments(330,y,176,views,best.by=="slot" and 1 or 2,function(i) best.by=i==1 and "slot" or "place";best.pick=nil;refresh(true) end,
+    {"The biggest gain for each slot.","Where a visit would do the most for you."})
+  U.segments(WIDTH-342,y,330,{"What I can get now","Up to "..L.best.AHEAD.." levels ahead"},best.ahead and 2 or 1,function(i)
+    best.ahead=i==2;best.pick=nil;refresh(true)
+  end,{"Only gear you can wear and reach at your level.","Adds gear you can wear within a few levels, rated against what you wear now."})
+  y=y+32
+  if best.by=="slot" then
+    local labels,tips,lit={},{},1
+    for i,g in ipairs(BEST_GROUPS) do labels[i],tips[i]=g[2],g[3];if g[1]==best.group then lit=i end end
+    U.segments(12,y,WIDTH-24,labels,lit,function(i) best.group=BEST_GROUPS[i][1];best.pick=nil;refresh(true) end,tips)
+    y=y+34
+  end
+  L.best.onReady=function() if section==BEST then refresh() end end
+  local result,progress=L.best.picks(ctx,best.ahead and L.best.AHEAD or 0)
+  if progress then
+    line(result and "Your gear changed: looking again..." or "Comparing every item in the game with your gear...",16,y+2,420,"small",C.gold)
+    if bound() then Book.kit.bar(U,440,y+6,WIDTH-456,math.floor(progress*100),100,C.accent,5)
+    else U.rect(440,y+6,WIDTH-456,5,C.edgeSoft,"border",1);U.rect(440,y+6,math.max(1,(WIDTH-456)*progress),5,C.accent,"border",2) end
+    y=y+22
+    if not best.ticking then
+      best.ticking=true
+      ns.after(0.5,function() best.ticking=nil;if section==BEST then refresh() end end)
+    end
+  end
+  if not result then
+    if not progress then
+      panel(12,y,WIDTH-24,66)
+      return text(ctx.preview and "Best upgrades compares with the gear you wear. Turn off Planning on the Compare page first."
+        or "Your equipped gear can't be read yet. Try again in a moment.",y+22,"body",C.dim,27,WIDTH-54)+22
+    end
+    return y+20
+  end
+  local top=y
+  local side
+  if best.by=="place" then
+    local places=L.best.byPlace(result,ctx)
+    local chosen=places[1]
+    for _,p in ipairs(places) do if p.name==best.pick then chosen=p end end
+    for i=1,math.min(12,#places) do
+      local p=places[i]
+      local on=p==chosen
+      panel(12,y,544,35,on and C.edge or C.edgeSoft)
+      if on then U.rect(13,y+1,542,33,C.btnOn);U.rect(12,y,3,35,C.accent,"border",1) end
+      U.icon(SOURCE_ICONS[p.kind] or "inv_misc_map_01",21,y+4,27,p.name,nil):EnableMouse(false)
+      line(p.name,58,y+1,370,"body",C.gold)
+      local slots={}
+      for _,row in ipairs(p.rows) do slots[#slots+1]=L.best.slotName(row.slot) end
+      line(table.concat(slots,", "),58,y+19,370,"small",C.dim)
+      line(string.format("up to +%.1f%s",p.total,p.whole and "%" or ""),436,y+2,112,"body",C.green,"RIGHT")
+      line(#p.rows==1 and "1 slot" or #p.rows.." slots",436,y+19,112,"small",C.dim,"RIGHT")
+      action(12,y,544,35,p.name,"All the slots you could fill here, added up.",function() best.pick=p.name;refresh() end,"Best place "..p.name).codexOn=on
+      y=y+38
+    end
+    if chosen then side=placePanel(top,chosen,ctx) end
+    if #places==0 then
+      panel(12,y,544,60)
+      y=text("No place has an upgrade for you that the catalog can confirm.",y+20,"body",C.dim,27,514)+20
+    end
+  else
+    local rows,none=L.best.bySlot(result,best.group,ctx)
+    local chosen=rows[1]
+    for _,row in ipairs(rows) do if row.id==best.pick then chosen=row end end
+    for _,row in ipairs(rows) do
+      bestRow(12,y,544,row,ctx,row==chosen,function() best.pick=row.id;refresh() end)
+      y=y+38
+    end
+    if #rows==0 then
+      panel(12,y,544,60)
+      text(best.group=="auction" and "No listed gear beats yours. Scan the auction house to refresh this list."
+        or best.group=="raids" and ctx.level<60 and "Raids start at level 60." or "Nothing here beats what you wear.",y+20,"body",C.dim,27,514)
+      y=y+70
+    elseif #none>0 then
+      local names={}
+      for _,n in ipairs(none) do names[#names+1]=L.best.slotName(n) end
+      y=text("Nothing better found for: "..table.concat(names,", ")..".",y+4,"small",C.dim,16,536)
+    end
+    if chosen then side=bestPreview(top,chosen,ctx) end
+  end
+  local n=L.best.hiddenCount()
+  if n>0 then
+    button(n==1 and "Show 1 hidden item" or "Show "..n.." hidden items",12,y+4,200,function() L.best.showAll();refresh() end).codexLabel="Show hidden picks"
+    y=y+32
+  end
+  return math.max(y,side or 0)
+end
+
 local function render()
   WIDTH=U.W
   palette()
@@ -1577,9 +1753,9 @@ local function render()
       section=summary.tab;message=nil;refresh(true)
     end,summary.label)
   end
-  local tabArt={"inv_chest_plate04","inv_misc_gem_opal_01","inv_misc_bag_10","inv_misc_book_11"}
-  local tabWidth=math.floor((WIDTH-8-3*6)/4)
-  local pages={"Upgrades","Compare","Tracked","Profiles"}
+  local tabArt={"inv_chest_plate04","inv_misc_gem_diamond_02","inv_misc_gem_opal_01","inv_misc_bag_10","inv_misc_book_11"}
+  local tabWidth=math.floor((WIDTH-8-4*6)/5)
+  local pages={"Upgrades",BEST,"Compare","Tracked","Profiles"}
   if bound() then
     -- the page ribbons, the same segment row as the Journey's
     local lit
@@ -1607,6 +1783,11 @@ local function render()
     elseif view=="filters" then y=filterPage(y,ctx)
     elseif view=="weapons" then y=weaponFilterPage(y,ctx)
     else y=browse(y,ctx) end
+  elseif section==BEST then
+    if best.view=="detail" and upgradeDetail.ref then
+      if upgradeDetail.page~="Sources" then sideBottom=detailSidebar(y,ctx) end
+      y=details(upgradeDetail,y,ctx)
+    else y=bestPage(y,ctx) end
   elseif section=="Compare" then y=compare(y,ctx)
   elseif section=="Tracked" then y=tracked(y)
   else y=profiles(y,ctx) end

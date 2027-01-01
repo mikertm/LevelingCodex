@@ -88,11 +88,11 @@ end
 -- your bags again (2-7 ms and ~450 KB of garbage with full bags, 2026-12-10).
 E.compared, E.compareRuns = {}, 0
 local sigParts = {}
-local function compareSig(ctx, s)
+function E.signature(ctx, s, noData)
   local p, pr = ctx.profile, ctx.proficiencies
   local n = 0
   local function put(v) n = n + 1; sigParts[n] = tostring(v) end
-  put(ctx.level); put(ctx.class); put(L.dataVersion)
+  put(ctx.level); put(ctx.class); put(noData and "" or L.dataVersion)
   put(p and p.key); put(p and p.label); put(p and p.version); put(p and p.role)
   -- The weights follow your spent talents too: a sum over the names stands for all of them.
   local w = 0
@@ -128,7 +128,7 @@ function E.candidates()
   if not s.bagsKnown or not s.equipmentKnown then return out end
   local ctx = L.context()
   local saved = skips()
-  local sig = compareSig(ctx, s)
+  local sig = E.signature(ctx, s)
   if sig ~= E.compareSig then E.compareSig = sig; E.compared = {} end
   local compared = E.compared
   for key in pairs(compared) do

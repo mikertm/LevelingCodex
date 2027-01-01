@@ -19361,6 +19361,88 @@ function S.lootTab()
   local relic=MOCK.class=="PALADIN" or MOCK.class=="SHAMAN" or MOCK.class=="DRUID"
   check(questText(win(),relic and "Relic upgrades" or "Ranged upgrades"),"paper doll chooses the class's ranged or relic category")
 end
+-- Best upgrades: the biggest gain for every slot at once, or the places worth a visit.
+function S.lootBest()
+  lootSetup()
+  local L=MOCK.ns.loot
+  click(win(),"Show my best upgrades")
+  check(questText(win(),"Your best upgrades"),"the paper doll's button opens the page")
+  check(not questText(win(),"Comparing every item"),"without a clock the search is done at once")
+  local function pick(l) return l:find("^Best pick %d") end
+  local first=findButton(win(),pick)
+  check(first,"upgrades are listed")
+  if not first then return end
+  local function ids() local out={} ; for _,r in ipairs(L.best.bySlot(L.best.picks(L.context(),0),"all",L.context())) do out[#out+1]=r end return out end
+  local rows,slots=ids(),{}
+  for i,r in ipairs(rows) do
+    check(r.level<=30,"only what you can get at your level: "..r.name)
+    check(not slots[r.slot],"one row a slot")
+    slots[r.slot]=true
+    check(i==1 or rows[i-1].gain>=r.gain,"the biggest gain first")
+  end
+  local id=rows[1].id
+  click(win(),"Best pick "..id)
+  check(questText(win(),"Not for me"),"the item beside the list can be hidden")
+  click(win(),"Hide best pick")
+  check(not findButton(win(),function(l) return l=="Best pick "..id end),"a hidden item leaves the list")
+  check(L.best.hiddenCount()==1,"and is remembered")
+  click(win(),"Show hidden picks")
+  check(findButton(win(),function(l) return l=="Best pick "..id end),"Show hidden brings it back")
+  local runs=L.best.runs
+  for _,g in ipairs({"Quests","Dungeons","Raids","Buy / craft","Lucky drops","Auction house","Anything"}) do click(win(),g) end
+  check(L.best.runs==runs,"another list is the same search")
+  click(win(),"By place")
+  local place=findButton(win(),function(l) return l:find("^Best place ") end)
+  check(place,"places are listed")
+  check(findButton(win(),function(l) return l:find("^Place item ") end),"with what each would give you")
+  local item=findButton(win(),function(l) return l:find("^Place item ") end)
+  click(win(),item.codexLabel)
+  check(questText(win(),"Back to results"),"an item opens its page")
+  click(win(),"Back to results")
+  check(questText(win(),"Your best upgrades"),"and Back returns here")
+  click(win(),"By slot")
+  click(win(),"Up to 5 levels ahead")
+  check(L.best.runs==runs+1,"looking ahead searches again")
+  local later
+  for _,r in ipairs(L.best.bySlot(L.best.picks(L.context(),5),"all",L.context())) do
+    check(r.level<=35,"at most five levels ahead");later=later or r.level>30
+  end
+  check(later,"gear for the next levels shows")
+end
+-- Gear that needs a profession: only for someone with the skill.
+function S.lootProfessionGear()
+  MOCK.skills={{name="Cloth",rank=1,max=1}}
+  lootSetup()
+  local L=MOCK.ns.loot
+  local goggles=ns and ns.lootData.items[15999] or MOCK.ns.lootData.items[15999]
+  check(goggles.restrictions.skill==202,"the goggles need Engineering")
+  MOCK.level=60
+  MOCK.setSkill("Engineering",100,150)
+  MOCK.advance(0.5);L.refresh("SKILL_LINES_CHANGED");MOCK.advance(0.5)
+  local ctx=L.context()
+  check(ctx.professions and ctx.professions[202]==100,"your skill is read")
+  check(L.eligible(goggles,ctx,{}).state=="no","100 Engineering isn't enough")
+  MOCK.setSkill("Engineering",300,300)
+  MOCK.advance(0.5);L.refresh("SKILL_LINES_CHANGED");MOCK.advance(0.5)
+  check(L.eligible(goggles,L.context(),{}).state=="yes","300 is, with nothing left to check")
+end
+-- The search runs a few ms a frame, waits out a fight and redraws the page when it's done.
+function S.lootBestSliced()
+  lootSetup()
+  local L=MOCK.ns.loot
+  local t=0
+  _G.debugprofilestop=function() t=t+0.5 return t end
+  L.RANK_MS=40
+  click(win(),"Best upgrades")
+  check(questText(win(),"Comparing every item"),"it says it's working")
+  local frames=0
+  while not L.best.runs and frames<4000 do MOCK.advance(0.02);frames=frames+1 end
+  check(L.best.runs==1 and (L.best.slices or 0)>20,"the work is spread over many frames")
+  MOCK.advance(0.6)
+  check(not questText(win(),"Comparing every item") and findButton(win(),function(l) return l:find("^Best pick %d") end),
+    "the page shows the answer when it's ready")
+  _G.debugprofilestop=nil
+end
 -- The Item Book with Forever's controller UI on (2026-12-08: Link in chat opened a whisper box from
 -- add-on code and the game blocked LevelingCodex_Loot): nothing opens chat or drives Blizzard's
 -- auction search bar; the auction search goes to the Codex's own look-up.

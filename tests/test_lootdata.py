@@ -165,7 +165,7 @@ class LootDataTests(unittest.TestCase):
         items, sources = ref['items'], ref['sources']
         pvp = [s for s in sources.values() if s['type'] == 'pvp']
         self.assertEqual(sum(s['faction'] == 'Alliance' for s in pvp), 266)
-        self.assertEqual(sum(s['faction'] == 'Horde' for s in pvp), 265)
+        self.assertEqual(sum(s['faction'] == 'Horde' for s in pvp), 266)
         for s in pvp:
             self.assertRegex(items[str(s['item'])]['name'], '^(Premier|Greater Insignia of the) ')
             self.assertTrue(s['note'] and s['map'] in (1453, 1454))

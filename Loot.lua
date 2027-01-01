@@ -71,6 +71,24 @@ function L.itemData(event,id)
   stray=true
   ns.after(5,flushStray)
 end
+-- Your profession skills by skill line (0 = not learned), read once per refresh; nil while the game
+-- can't say. The client files some gear under newer numbers for the same skill.
+local skillsAt,skills
+function L.professions()
+  if skillsAt==L.version then return skills end
+  skillsAt,skills=L.version,nil
+  local read=L.call(ns.profSkillSnapshot)
+  if type(read)~="table" or not next(read) then return end
+  local out={}
+  for key,r in pairs(read) do
+    local P=ns.P and ns.P[key]
+    if not P or r.hidden or r.unavailable then return end
+    out[P.skillLine]=(r.rank or 0)+(r.bonus or 0)
+  end
+  out[2938],out[2941]=out[164],out[202]
+  skills=out
+  return out
+end
 function L.context(overrides)
   local _,class=UnitClass("player")
   local _,race=L.call(UnitRace,"player")
@@ -80,6 +98,7 @@ function L.context(overrides)
   ctx.preview=class~=ctx.class or ctx.level~=UnitLevel("player") or ctx.faction~=L.call(UnitFactionGroup,"player")
   if ctx.preview and not (overrides and overrides.snapshot) then ctx.snapshot={slots={},equipmentKnown=false} end
   if ctx.class~=class then ctx.proficiencies={armor=1,armorKnown=false,weapons={},weaponKnown=false} end
+  if not ctx.preview then ctx.professions=ctx.professions or L.professions() end
   if L.profile then ctx.profile=L.profile(ctx) end
   return ctx
 end
@@ -91,7 +110,8 @@ function L.debugLines()
     "loot APIs: item stats "..tostring(type(GetItemStats)=="function" or type(C_Item)=="table" and type(C_Item.GetItemStats)=="function"),
     "loot last comparison: "..tostring(L.lastComparison or "none"),
     string.format("loot refreshes: %d, last %.1f ms, longest %.1f ms; item data events %d (%d not ours)",
-      L.flushes or 0,L.lastFlushMs or 0,L.worstFlushMs or 0,L.itemEvents or 0,L.strayEvents or 0)}
+      L.flushes or 0,L.lastFlushMs or 0,L.worstFlushMs or 0,L.itemEvents or 0,L.strayEvents or 0),
+    L.best and L.best.debugLine() or "loot best picks: not loaded"}
 end
 if type(CreateFrame)=="function" then
   local events=CreateFrame("Frame")

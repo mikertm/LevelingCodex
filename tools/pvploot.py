@@ -172,6 +172,9 @@ def apply(ref, sides=None):
                 if other == sid or other in sources and sources[other].get('npc') in OLD_VENDORS:
                     drop(other)
             counts['old rank gear'] += 1
+    for sid, source in list(sources.items()):
+        if source['type'] != 'pvp' and source.get('npc') in OLD_VENDORS:
+            drop(sid)
     for source in premier.values():
         put(source)
     for item in items.values():

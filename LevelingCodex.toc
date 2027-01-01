@@ -97,6 +97,7 @@ LootMap.lua
 LootHints.lua
 LootTracker.lua
 LootEquip.lua
+LootBest.lua
 ItemBookData.lua
 ItemBook.lua
 QuestPortrait.lua

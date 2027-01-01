@@ -70,7 +70,7 @@ function L.eligible(item, ctx, proposed, insertedSlot, skipLevel)
   if r.faction and r.faction ~= "All" and r.faction ~= ctx.faction then return {state="no",reasons={"Wrong faction"}} end
   local unknown = {}
   if not (item.complete and item.complete.restrictions) then unknown[#unknown+1]="Check the item's requirements" end
-  if r.text then unknown[#unknown+1]=r.text end
+  if r.text and not (r.skill and ctx.professions) then unknown[#unknown+1]=r.text end
   if r.skill then
     if not ctx.professions then unknown[#unknown+1]="Needs a profession skill"
     elseif (ctx.professions[r.skill] or 0) < (r.skillRank or 1) then return {state="no",reasons={"Profession skill is too low"}} end
@@ -241,7 +241,9 @@ local function effectParts(lines, id)
     elseif low:find("^equip: adds %d+ %a+ damage to your") then
       out.swing = math.max(out.swing or 0, tonumber(low:match("adds (%d+)"))); used = true
     end
-    if used then out.any = true else out.left[#out.left+1] = line end
+    local haste = low:match("^equip: increases your attack speed and casting speed by (%d+%.?%d*)%%")
+    if haste then out.haste = (out.haste or 0)+tonumber(haste)
+    elseif used then out.any = true else out.left[#out.left+1] = line end
   end
   parsed[lines] = out
   return out
@@ -271,6 +273,20 @@ local function weaponValue(item, w, hand)
   return n
 end
 
+-- What one of an item's stats adds to its score.
+function L.statScore(item, key, weights)
+  local stats = item.stats or {}
+  local n = stats[key] or 0
+  -- The client may list one Crit or Hit twice, as melee and as spells: it counts once.
+  if key == "spellCrit" and stats.crit or key == "spellHit" and stats.hit then return 0 end
+  local value = n * (weights[key] or 0)
+  -- An older "damage and healing done by magical spells" line is healing too; Forever's own
+  -- healing gear lists healing on its own (Data: heal), so only spell power without it counts.
+  if key == "sp" and not stats.heal and not item.spDamageOnly then value = value + n * (weights.heal or 0) end
+  -- Forever: bonus healing also gives a third as much spell damage.
+  if key == "heal" and not stats.sp then value = value + n / 3 * (weights.sp or 0) end
+  return value
+end
 -- hand: the slot it goes in (17 = an off-hand weapon). value plus: complete = the stats are known well enough to compare; notes = what the
 -- score leaves out (effects, set bonuses, enchants, an unrolled random bonus).
 function L.score(item, profile, hand)
@@ -283,17 +299,7 @@ function L.score(item, profile, hand)
     else return {complete=false,warnings={"Item stats are not fully known"},notes=notes} end
   end
   local weights = profile.weights or {}
-  local stats = item.stats or {}
-  for key, n in pairs(stats) do
-    -- The client may list one Crit or Hit twice, as melee and as spells: it counts once.
-    local twice = key == "spellCrit" and stats.crit or key == "spellHit" and stats.hit
-    if not twice then value = value + n * (weights[key] or 0) end
-  end
-  -- An older "damage and healing done by magical spells" line is healing too; Forever's own
-  -- healing gear lists healing on its own (Data: heal), so only spell power without it counts.
-  if stats.sp and not stats.heal and not item.spDamageOnly then value = value + stats.sp * (weights.heal or 0) end
-  -- Forever: bonus healing also gives a third as much spell damage.
-  if stats.heal and not stats.sp then value = value + stats.heal / 3 * (weights.sp or 0) end
+  for key in pairs(item.stats or {}) do value = value + L.statScore(item, key, weights) end
   local w = profile.weapon or {}
   local weaponWeight = item.classID == 2 and weaponValue(item, w, hand) or 0
   if item.classID==2 then
@@ -306,6 +312,8 @@ function L.score(item, profile, hand)
   if item.speed and w.speed then value = value + item.speed * w.speed end
   if item.warnings and #item.warnings > 0 then
     local fx = effectParts(item.warnings, item.id)
+    -- A plain stat the client keeps in the item's text: counted whole, and no estimate.
+    if fx.haste then value = value + fx.haste * (weights.haste or 0) end
     if fx.any then
       for key, n in pairs(fx.stats) do value = value + n * (weights[key] or 0) end
       if fx.stats.sp then value = value + fx.stats.sp * (weights.heal or 0) end
@@ -541,6 +549,7 @@ function L.compareSlots(item, ctx, slots, locations, skipLevel)
         r.warnings[#r.warnings+1]=(effectOnly.name or "Your item").." is worn for its effect: compare them yourself"
       end
       if score.value then r.score=score.value; r.baselineScore=old; r.delta=score.value-old end
+      local worn=#r.baseline>0
       if complete and r.delta and old==0 and score.value==0 then
         -- Nothing on it your build values (a caster's look at a strength belt).
         r.verdict="sidegrade"; r.confidence="complete"; r.noValue=true
@@ -551,7 +560,7 @@ function L.compareSlots(item, ctx, slots, locations, skipLevel)
         r.slotPercent=old>0 and r.delta/old*100 or nil
         r.percent=total>0 and r.delta/total*100 or nil
         r.verdict=r.delta>old*0.01 and "upgrade" or r.delta < -old*0.01 and "downgrade" or "sidegrade"
-        r.reason=old==0 and "Fills an empty slot" or "Estimated gear score; review the stat tradeoffs"
+        r.reason=old==0 and (worn and "What you wear there has no stats your build uses" or "Fills an empty slot") or "Estimated gear score; review the stat tradeoffs"
         r.confidence="complete"
         -- A tank's abilities and block need the shield: a two-hander never takes its place.
         if item.slot=="INVTYPE_2HWEAPON" and ctx.profile and ctx.profile.role=="Tank" and slots[17] and slots[17].slot=="INVTYPE_SHIELD" then

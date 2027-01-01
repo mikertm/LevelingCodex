@@ -30,6 +30,14 @@ class LootCompareTests(unittest.TestCase):
           end
         ''')
 
+    def test_haste_lines_are_scored(self):
+        self.lua.execute('''
+          local c=ctx(); c.profile.weights={str=1,haste=8}
+          local a=item(10,90); a.warnings={"Equip: Increases your attack speed and casting speed by 2%."}
+          local r=L.compare(a,c)
+          assert(r.verdict=="upgrade" and not r.estimate and math.abs(r.delta-6)<0.01,"2% haste is worth 16: "..tostring(r.delta))
+        ''')
+
     def test_deadband_and_empty(self):
         self.lua.execute('''
           for _,v in ipairs({{102,"upgrade"},{101,"sidegrade"},{99,"sidegrade"},{98,"downgrade"}}) do

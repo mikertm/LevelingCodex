@@ -183,6 +183,10 @@ function L.specWeights(class, spec, rankOf, level)
     w.agi=(s.apAgi or 0)*(w.ap or 0)+crit/agiPer(CRIT_AGI[class] or 20,level)
       +(w.dodge or 0)/agiPer(DODGE_AGI[class] or 20,level)+2*(w.armor or 0)
   end
+  -- 1% attack and casting speed (a few level 60 pieces), against 1% crit at the same level: a crit
+  -- doubles a swing and haste leaves your abilities' cooldowns alone; a caster's crit adds half
+  -- a spell, where haste adds a whole one and its mana.
+  w.haste=(w.crit or 0)*(({caster=1.5,healer=1,tank=0.5})[s.kind] or 0.65)
   -- One Hit and one Crit in Forever: spell and melee lines count the same.
   w.spellHit=w.hit; w.spellCrit=w.crit
   for _,t in ipairs(s.talents or {}) do

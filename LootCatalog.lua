@@ -44,9 +44,10 @@ RANK_CATEGORY.INVTYPE_HOLDABLE="INVTYPE_WEAPONOFFHAND"
 local rankScores,rankBuilds={},{}
 L.RANK_MS=3
 local function clock() return type(debugprofilestop)=="function" and debugprofilestop() or nil end
-local function availableForRank(item,ctx)
+-- own: the item in hand, which keeps its rank when its quest is behind you.
+local function availableForRank(item,ctx,own)
   if (item.requiredLevel or 0)>ctx.level then return false end
-  return #L.sources(item.id,{accessLevel=ctx.level},ctx)>0
+  return #L.sources(item.id,{accessLevel=ctx.level,done=own},ctx)>0
 end
 local function buildRank(key,category,ctx)
   local b=rankBuilds[key]
@@ -145,7 +146,7 @@ function L.catalogRank(item,ctx,result)
   local data=ns.lootData
   if not (data and data.items[item.id] and item.slot and ctx.profile
     and result.confidence=="complete" and type(result.delta)=="number") then return end
-  if not availableForRank(data.items[item.id],ctx) then return end
+  if not availableForRank(data.items[item.id],ctx,true) then return end
   local category=RANK_CATEGORY[item.slot] or item.slot
   local key=ctx.profile.key.."/"..category.."/"..tostring(ctx.level)
   local have=rankScores[key]
@@ -164,8 +165,34 @@ local function sourceCategory(s,raids)
   if s.type=="boss" then return (s.raid or raids[s.instance]) and "raidTrash" or "dungeonTrash" end
   return s.type
 end
+-- Quests only some can take (the client's masks): a Warrior's quest is no way to its reward for
+-- anyone else, though the item itself names no class.
+local CLASS_BIT={WARRIOR=1,PALADIN=2,HUNTER=3,ROGUE=4,PRIEST=5,SHAMAN=7,MAGE=8,WARLOCK=9,DRUID=11}
+local RACE_BIT={Human=1,Orc=2,Dwarf=3,NightElf=4,Scourge=5,Tauren=6,Gnome=7,Troll=8}
+local function maskHas(mask,n) return math.floor(mask/2^(n-1))%2==1 end
+local function questOpen(s,c)
+  local class,race=CLASS_BIT[c.class],c.race
+  if s.classMask and class and not maskHas(s.classMask,class) then return false end
+  if s.races and race and not c.preview then
+    local bit=RACE_BIT[race] or race:lower():find("skyborne",1,true) and (c.faction=="Horde" and 34 or 33)
+    if bit and not maskHas(s.races,bit) then return false end
+  end
+  return true
+end
+-- A reward you can't earn again: its quest is turned in. True is kept for the session.
+local doneQuests={}
+function L.questDone(id,ctx)
+  if not id or ctx and ctx.preview then return false end
+  if doneQuests[id] then return true end
+  local done=L.call(C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted,id)
+  if done==nil then done=L.call(IsQuestFlaggedCompleted,id) end
+  if done==true or done==1 then doneQuests[id]=true;return true end
+  return false
+end
 local function sourceAllowed(s,f,c,raids)
   if s.faction and s.faction~="All" and s.faction~=c.faction then return false end
+  if s.quest and not questOpen(s,c) then return false end
+  if s.quest and f.accessLevel and not f.done and L.questDone(s.quest,c) then return false end
   if f.source and f.source~="all" and s.type~=f.source then return false end
   if f.sources and not f.sources[sourceCategory(s,raids)] then return false end
   if f.zone and f.zone~="" and not (s.zone or ""):lower():find(f.zone:lower(),1,true) then return false end
@@ -194,7 +221,7 @@ local function sourceLevel(source,item,ctx,access)
   end
   if source.type=="vendor" then
     local r=item.restrictions or {}
-    if r.text or r.reputation and (not ctx.reputation or (ctx.reputation[r.reputation] or 0)<(r.standing or 0))
+    if r.text and not r.skill or r.reputation and (not ctx.reputation or (ctx.reputation[r.reputation] or 0)<(r.standing or 0))
       or r.skill and (not ctx.professions or (ctx.professions[r.skill] or 0)<(r.skillRank or 1)) then return end
     if source.npc and source.map then
       return math.max((access.zones or {})[source.map] or 1,required or 1)

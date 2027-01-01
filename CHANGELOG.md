@@ -10,6 +10,18 @@
 - **The Mighty U'cha** is now in both Un'Goro Crater chapters: take it from Torwa after The Apes of Un'Goro, and hunt U'cha on your way out of the crater.
 - **Escorts can be skipped when the NPC is gone.** If another player has taken Ringo, A-Me 01, Galen Goodward or any of the other escorts in the leveling guides, the step now offers a Skip button, and the guide carries on without that escort. Back brings it back.
 
+### Loot
+
+- **New: Best upgrades.** Open Loot and click Show my best upgrades to see the biggest upgrade you can go and get for every slot, all on one page. Pick what to look at: anything, quest rewards, dungeons, raids, vendors and crafting, lucky drops, or what's listed at the auction house.
+- **By place** turns it around: which dungeon, zone or profession would do the most for your gear, and what you'd get there. Dungeons open their guide from the same page.
+- **Up to 5 levels ahead** adds the gear you can wear soon, so you can start a quest chain early. Not for me hides an item you don't want to see.
+- **About 500 more items and over 2,000 more places to get gear**, including new Forever quest rewards, reputation vendors and rare enemies. Stats were corrected on more than 100 items.
+- **Only rewards you can really earn.** Quests for another class or race, and quests you already turned in, no longer count as a way to get an item.
+- **Profession gear** such as engineering goggles is only suggested when your skill is high enough.
+- **Haste counts.** Attack and casting speed on gear is now part of the score.
+- **Each stat shows what it's worth.** An item's page lists how much every stat adds to or takes from the score for your build.
+- **Blackrock Depths drops** now name the dungeon and its boss.
+
 ## v0.38.36
 
 - **No more anniversary pop-ups.** "A month since you met..." and the journal's own anniversaries are now only written in your Journey. Someone met both with and without their surname no longer gets the same anniversary twice.
