@@ -5,6 +5,10 @@
 - **The arrow follows the ground.** It now knows where you can walk in the Eastern Kingdoms, Kalimdor and Zephras Isle: round mountains and lakes, over bridges, through doors, tunnels and caves, and down the lifts. It points at the next corner instead of straight through the mountain, and the distance is what's left to walk.
 - **The gold line shows that way too**, on the minimap and on the world map, all the way to the step. Leave the line and it finds a new way from where you are.
 - **Lifts have a name.** Going to the Undercity or Thunder Bluff, the arrow says which lift to take.
+- **Your corpse too.** As a ghost the arrow and the gold line follow the walk back, also when the graveyard lies in the next zone.
+- **Flights are weighed against the real walk.** When the way on foot is a long one round, the arrow sends you to the flight master sooner.
+- **The locked gate to the Searing Gorge** is only used when you can open it: with its key, as a rogue from level 45, or as a ghost. Everyone else is led round.
+- **Archmage Xylem's tower** can't be walked to, so the arrow leads to Sanath Lim-yo, who sends you up.
 - **The way there** lists the walk ahead of you with its real length and time.
 - Settings > Questing has a switch, Follow walking paths, for going back to straight lines.
 - **Gear upgrades on the auction house.** A new Upgrades tab rates the gear listed right now against what you wear, with the same gear scores as your tooltips. It shows how much better each piece is, what it replaces, which stats change and what it costs. Filter by slot and price, or look a few levels ahead. One click checks the listing and a second buys it.
