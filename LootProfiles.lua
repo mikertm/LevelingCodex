@@ -32,22 +32,22 @@ local ROLES={
 local ARMS2H={name="Two-Handed Weapon Specialization",pct=6}
 local SPECS={
   WARRIOR={
-    Arms={kind="melee",w={ap=1,str=2,sta=0.4,hit=39,crit=29.5,armor=0.01},
+    Arms={kind="melee",front=true,w={ap=1,str=2,sta=0.4,hit=39,crit=29.5,armor=0.01},
       weapon={dps=14,off=0.27,offTalent={name="Dual Wield Specialization",add=0.1},share=0.35,ref=3.4,twoHand=ARMS2H}},
-    Fury={kind="melee",w={ap=1,str=2,sta=0.4,hit=35,crit=33.5,armor=0.01},
+    Fury={kind="melee",front=true,w={ap=1,str=2,sta=0.4,hit=35,crit=33.5,armor=0.01},
       weapon={dps=10,off=0.35,offTalent={name="Dual Wield Specialization",add=0.1},share=0.2,ref=2.6}},
     Protection={kind="tank",w={sta=1,str=0.7,ap=0.35,hit=12.8,crit=9.2,defense=1.5,dodge=4.35,
       parry=4.67,block=1.5,blockValue=0.1,armor=0.04},weapon={dps=4.9,off=0.27}},
   },
   PALADIN={
-    Retribution={kind="melee",critAgi=38,w={ap=1,str=2,sta=0.4,sp=1.97,spHoly=1.81,hit=52,crit=40.5,int=0.15,mp5=0.5,armor=0.01},
+    Retribution={kind="melee",front=true,critAgi=38,w={ap=1,str=2,sta=0.4,sp=1.97,spHoly=1.81,hit=52,crit=40.5,int=0.15,mp5=0.5,armor=0.01},
       weapon={dps=14,share=0.3,ref=3.4,twoHand=ARMS2H},
       mults={{name="Divine Strength",stat="str",pct=10},{name="Divine Intellect",stat="int",pct=10}},
       talents={{name="Champion of the Light",stat="int",per="sp",pct=60}},hitTalents={{name="Precision",pct=3}}},
     Protection={kind="tank",w={sta=1,sp=1.3,spHoly=1.3,str=0.7,ap=0.35,defense=1.5,dodge=4.35,parry=4.67,block=2,
       blockValue=0.15,int=0.3,mp5=0.5,hit=9,crit=5.2,armor=0.044},weapon={dps=4.9},
       mults={{name="Divine Strength",stat="str",pct=10},{name="Divine Intellect",stat="int",pct=10}},hitTalents={{name="Precision",pct=3}}},
-    Holy={kind="healer",w={heal=1,crit=17,mp5=1.8,int=1.5,spi=0.4,sta=0.1,armor=0.002},
+    Holy={kind="healer",haste=0.5,w={heal=1,crit=25,mp5=1.8,int=1.8,spi=0.4,sta=0.1,armor=0.002},
       mults={{name="Divine Intellect",stat="int",pct=10}}},
   },
   HUNTER={
@@ -80,38 +80,43 @@ local SPECS={
     Discipline={kind="healer",w={heal=1,crit=9.8,mp5=0.9,int=0.8,spi=0.55,sta=0.1,armor=0.002},
       mults={{name="Mental Strength",stat="int",pct=10}}},
     -- Spirit Tap doubles Spirit after each kill while leveling.
-    Shadow={kind="caster",w={sp=1,spShadow=1,crit=12.7,hit=12.2,mp5=0.1,int=0.27,sta=0.15,spi=0.2,armor=0.002},
+    Shadow={kind="caster",haste=0.5,w={sp=1,spShadow=1,crit=12.7,hit=12.2,mp5=0.1,int=0.27,sta=0.15,spi=0.2,armor=0.002},
       hitTalents={{name="Shadow Focus",pct=5}}},
   },
   SHAMAN={
     -- Mental Dexterity (attack power) and Mental Quickness (spell power) make Intellect a damage stat.
-    Enhancement={kind="melee",critAgi=31,w={ap=1,str=2,int=0.2,sta=0.4,hit=65,crit=42.5,sp=1.6,spNature=0.96,spFire=0.64,mp5=0.5,armor=0.01},
+    Enhancement={kind="melee",front=true,critAgi=31,w={ap=1,str=2,int=0.2,sta=0.4,hit=65,crit=42.5,sp=1.6,spNature=0.96,spFire=0.64,mp5=0.5,armor=0.01},
       weapon={dps=14,share=0.3,ref=3.4},
       mults={{name="Ancestral Knowledge",stat="int",pct=10}},
       talents={{name="Mental Dexterity",stat="int",per="ap",pct=100},{name="Mental Quickness",stat="int",per="sp",pct=30}},
       hitTalents={{name="Tidal Focus",pct=5}}},
-    Elemental={kind="caster",w={sp=1,spNature=0.89,spFire=0.11,hit=12.9,crit=8.6,spellPen=0.5,int=0.17,sta=0.15,armor=0.002},
+    Elemental={kind="caster",haste=1,w={sp=1,spNature=0.89,spFire=0.11,hit=12.9,crit=8.6,spellPen=0.5,int=0.17,sta=0.15,armor=0.002},
       hitTalents={{name="Tidal Focus",pct=5}}},
     Restoration={kind="healer",w={heal=1,crit=5.8,mp5=1.5,int=1.15,spi=0.6,sta=0.1,armor=0.002}},
   },
   MAGE={
-    Frost={kind="caster",w={sp=1,spFrost=0.9,spArcane=0.1,hit=13,crit=7.8,spellPen=0.5,int=0.18,sta=0.15,armor=0.002},
+    Frost={kind="caster",haste=1,w={sp=1,spFrost=0.9,spArcane=0.1,hit=13,crit=7.8,spellPen=0.5,int=0.18,sta=0.15,armor=0.002},
       hitTalents={{name="Precision",pct=6}}},
-    Fire={kind="caster",w={sp=1,spFire=0.9,spArcane=0.1,hit=13.8,crit=10.5,spellPen=0.5,int=0.46,spi=0.24,mp5=0.31,sta=0.15,armor=0.002},
+    Fire={kind="caster",haste=0.8,w={sp=1,spFire=0.9,spArcane=0.1,hit=13.8,crit=10.5,spellPen=0.5,int=0.46,spi=0.24,mp5=0.31,sta=0.15,armor=0.002},
       hitTalents={{name="Precision",pct=6}}},
-    Arcane={kind="caster",w={sp=1,spArcane=0.6,spFire=0.4,hit=16.5,crit=10.2,spellPen=0.5,int=1,spi=0.9,mp5=1.1,sta=0.15,armor=0.002},
+    -- Arcane Blast turns Intellect into spell damage (up to 48% of it), and a raid fight spends all
+    -- your mana, so the published weights count mana already; alone it matters less (`solo`).
+    Arcane={kind="caster",haste=1.2,countsMana=true,w={sp=1,spArcane=0.85,spFire=0.15,hit=16.5,crit=10.2,spellPen=0.5,int=0.6,spi=0.9,mp5=1.1,sta=0.15,armor=0.002},
+      solo={spi=0.45,mp5=0.7},talents={{name="Arcane Blast",stat="int",per="sp",fixed=40}},
       mults={{name="Arcane Mind",stat="int",pct=10}},hitTalents={{name="Precision",pct=6}}},
   },
   WARLOCK={
-    Affliction={kind="caster",w={sp=1,spShadow=0.9,spFire=0.1,crit=9.8,hit=9,spellPen=0.5,int=0.36,spi=0.13,mp5=0.35,sta=0.15,armor=0.002},
+    Affliction={kind="caster",haste=0.5,w={sp=1,spShadow=0.9,spFire=0.1,crit=9.8,hit=9,spellPen=0.5,int=0.36,spi=0.13,mp5=0.35,sta=0.15,armor=0.002},
       hitTalents={{name="Suppression",pct=5}}},
-    Demonology={kind="caster",w={sp=1,spShadow=0.82,spFire=0.18,hit=11.3,crit=9.1,spellPen=0.5,int=0.36,spi=0.1,mp5=0.29,sta=0.15,armor=0.002},
+    Demonology={kind="caster",haste=1,w={sp=1,spShadow=0.82,spFire=0.18,hit=11.3,crit=9.1,spellPen=0.5,int=0.36,spi=0.1,mp5=0.29,sta=0.15,armor=0.002},
       mults={{name="Demonic Embrace",stat="sta",pct=15}},hitTalents={{name="Suppression",pct=5}}},
-    Destruction={kind="caster",w={sp=1,spShadow=0.8,spFire=0.2,hit=10,crit=9.2,spellPen=0.5,int=0.32,spi=0.12,mp5=0.3,sta=0.15,armor=0.002},
+    -- Shadow Bolt is the filler until Incinerate (Fire) takes its place.
+    Destruction={kind="caster",haste=1,w={sp=1,spShadow=0.6,spFire=0.4,hit=10,crit=9.2,spellPen=0.5,int=0.32,spi=0.12,mp5=0.3,sta=0.15,armor=0.002},
+      swap={name="Incinerate",w={spFire=0.7,spShadow=0.3}},
       hitTalents={{name="Suppression",pct=5}}},
   },
   DRUID={
-    Balance={kind="caster",w={sp=1,spArcane=0.65,spNature=0.35,hit=10.3,crit=8.6,int=0.2,sta=0.15,armor=0.002},
+    Balance={kind="caster",haste=1,w={sp=1,spArcane=0.65,spNature=0.35,hit=10.3,crit=8.6,int=0.2,sta=0.15,armor=0.002},
       mults={{name="Heart of the Wild",stat="int",pct=10}},hitTalents={{name="Nature's Reach",pct=4}}},
     -- Forever: in Cat and Bear Form your auto attacks and weapon abilities use the equipped weapon's
     -- DPS, and its chance on hit works. Bleeds follow attack power only, so a cat gets less from it.
@@ -124,10 +129,11 @@ local SPECS={
   },
 }
 SPECS.DRUID.Feral=SPECS.DRUID["Feral Cat"]
--- Questing alone is not a raid: no raid buffs inflate crit, mobs are your level, and downtime and
--- survival matter. Casters and healers value Intellect, Spirit and Stamina more (less drinking,
+-- Questing alone is not a raid. Without a raid's attack power buffs a physical crit is worth a little
+-- less (a tank's threat stats less still); a spell's crit grows with the spell itself, which the level
+-- share below counts already (tools/audits/2027-01-02-gear-scoring-vs-addons.md). Downtime and survival matter. Casters and healers value Intellect, Spirit and Stamina more (less drinking,
 -- fewer deaths) and spell penetration little; at 60, where groups heal you, half as much.
-local LEVELING={crit=0.7,caster={int=0.3,spi=0.15,sta=0.25,mp5=0.4},spellPen=0.1,physicalSta=0.1}
+local LEVELING={crit={caster=1,healer=1,tank=0.7},physicalCrit=0.85,caster={int=0.3,spi=0.15,sta=0.25,mp5=0.4},spellPen=0.1,physicalSta=0.1,frontSta=0.3}
 -- 1% crit, hit or dodge is a share of what you do, so it is worth less the lower your level, while a
 -- point of Strength, spell power or Stamina is worth the same. How fast it grows, measured on the
 -- game's own numbers: weapon DPS and attack power (physical), the base damage of each spell rank
@@ -168,29 +174,33 @@ function L.specWeights(class, spec, rankOf, level)
   end
   local w={}
   for k,v in pairs(s.w) do w[k]=v end
-  local at=levelShare(level,s.kind)
-  for k in pairs(PERCENT) do if w[k] then w[k]=w[k]*at*LEVELING.crit end end
+  if level<60 then for k,v in pairs(s.solo or {}) do w[k]=v end end
+  if s.swap and share(s.swap.name)>0 then for k,v in pairs(s.swap.w) do w[k]=v end end
+  local at=levelShare(level,s.kind)*(LEVELING.crit[s.kind] or LEVELING.physicalCrit)
+  for k in pairs(PERCENT) do if w[k] then w[k]=w[k]*at end end
   for _,k in ipairs(AVOID) do if w[k] then w[k]=w[k]*levelShare(level,"avoid") end end
   if s.kind=="caster" or s.kind=="healer" then
     local f=level>=60 and 0.5 or 1
     -- A healer's own weights already count the mana.
-    for k,v in pairs(LEVELING.caster) do if s.kind=="caster" or k=="sta" then w[k]=(w[k] or 0)+v*f end end
+    for k,v in pairs(LEVELING.caster) do if s.kind=="caster" and not s.countsMana or k=="sta" then w[k]=(w[k] or 0)+v*f end end
     if w.spellPen then w.spellPen=w.spellPen*LEVELING.spellPen end
   else
     w.sta=(w.sta or 0)+LEVELING.physicalSta
+    -- Plate and mail fighters take every hit of a quest fight themselves (no kiting, no stealth).
+    if s.front and level<60 then w.sta=w.sta+LEVELING.frontSta end
     -- Agility: attack power, crit, a tank's dodge, and 2 armor.
-    local crit=s.critAgi and s.critAgi*at*LEVELING.crit or w.crit or 0
+    local crit=s.critAgi and s.critAgi*at or w.crit or 0
     w.agi=(s.apAgi or 0)*(w.ap or 0)+crit/agiPer(CRIT_AGI[class] or 20,level)
       +(w.dodge or 0)/agiPer(DODGE_AGI[class] or 20,level)+2*(w.armor or 0)
   end
   -- 1% attack and casting speed (a few level 60 pieces), against 1% crit at the same level: a crit
-  -- doubles a swing and haste leaves your abilities' cooldowns alone; a caster's crit adds half
-  -- a spell, where haste adds a whole one and its mana.
-  w.haste=(w.crit or 0)*(({caster=1.5,healer=1,tank=0.5})[s.kind] or 0.65)
+  -- doubles a swing and haste leaves your abilities' cooldowns alone. Casters carry their own
+  -- `haste`: even with crit where a crit doubles the spell, half where damage over time does the work.
+  w.haste=(w.crit or 0)*(s.haste or ({caster=1,healer=1,tank=0.5})[s.kind] or 0.65)
   -- One Hit and one Crit in Forever: spell and melee lines count the same.
   w.spellHit=w.hit; w.spellCrit=w.crit
   for _,t in ipairs(s.talents or {}) do
-    local pct=talentPct(class,t.name,t.pct)
+    local pct=t.fixed or talentPct(class,t.name,t.pct)
     local frac=share(t.name)
     if frac>0 then w[t.stat]=(w[t.stat] or 0)+pct/100*frac*(w[t.per] or 0) end
   end
@@ -220,7 +230,7 @@ local function treeOf(spec)
   if spec:find("^Feral") then return "Feral Combat" end
   return spec
 end
--- Your spent talents' main tree, when the client lets us read them (at least 10 points and one
+-- Your spent talents' main tree, when the client lets us read them (at least 5 points and one
 -- tree clearly ahead): the gear you need follows the talents you have, not a plan you made.
 local liveCache
 function L.liveTree(class)
@@ -241,13 +251,35 @@ function L.readLiveTree(class)
     local tree=type(name)=="string" and byName[name:lower()]
     if tree and type(rank)=="number" and rank>0 then counts[tree]=(counts[tree] or 0)+rank; total=total+rank end
   end
-  if total<10 then return nil end
+  if total<5 then return nil end
   local best,score,second=nil,-1,-1
   for tree,n in pairs(counts) do
     if n>score then second=score; best=tree; score=n elseif n>second then second=n end
   end
   if score<=second then return nil end
   return best,counts
+end
+-- Are your spent talents the path's own first points (60% of them or more)? Some paths start in
+-- another tree (the Holy priest's 24-38 is mostly Discipline): following one is no change of build.
+-- Only a tree of another role 6+ points ahead of the path's own says what you play now (Holy
+-- paladins quest as Retribution until about 27).
+local function follows(path,plan,ranks,counts,paths,live)
+  if type(plan)~="table" or not ranks or not counts then return false end
+  if (counts[live] or 0)-(counts[treeOf(path.spec)] or 0)>=6 then
+    for _,p in ipairs(paths) do if treeOf(p.spec)==live and p.role~=path.role then return false end end
+  end
+  local spent=0
+  for _,n in pairs(counts) do spent=spent+n end
+  local want,left={},spent
+  for _,t in ipairs(plan) do
+    local n=math.min(left,(t.to or t.from or 0)-(t.from or 0)+1)
+    if n<=0 then break end
+    local k=(t.name or ""):lower()
+    want[k]=(want[k] or 0)+n; left=left-n
+  end
+  local same=0
+  for k,n in pairs(want) do same=same+math.min(n,type(ranks[k])=="number" and ranks[k] or 0) end
+  return spent>0 and same/spent>=0.6
 end
 -- The preset identities and roles can be used without loading the talent plans.
 -- The native addon tests compare this list with TalentPaths.lua.
@@ -333,9 +365,11 @@ function L.profile(ctx)
   end
   -- Automatic: the tree you have actually spent your talents in wins over the planned path.
   local source="path"
+  local function planOf(p) return p.plan or (p.key=="guide" and LevelingCodexData and LevelingCodexData[ctx.class] and LevelingCodexData[ctx.class].plan) end
   if not key and ctx.class==class() then
-    local live=L.liveTree(ctx.class)
-    if live and treeOf(path and path.spec)~=live then
+    local live,counts=L.liveTree(ctx.class)
+    if live and path and follows(path,planOf(path),ns.traitRanks(),counts,paths,live) then source="talents"
+    elseif live and treeOf(path and path.spec)~=live then
       for _,p in ipairs(paths) do
         if treeOf(p.spec)==live then path=p; source="talents"; break end
       end
@@ -346,7 +380,7 @@ function L.profile(ctx)
   -- Talent ranks: your spent talents when this is your own automatic profile, else the path's plan
   -- up to the level being scored (the guide path's plan is Data.lua's).
   local live=source=="talents" and ns.traitRanks and ns.traitRanks()
-  local plan=path.plan or (path.key=="guide" and LevelingCodexData and LevelingCodexData[ctx.class] and LevelingCodexData[ctx.class].plan)
+  local plan=planOf(path)
   local lvl=ctx.level or 60
   local function rankOf(name)
     local max

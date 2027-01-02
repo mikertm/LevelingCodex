@@ -107,6 +107,49 @@ class LootProfileTests(unittest.TestCase):
           assert(ns.loot.profile({class="WARRIOR"}).label=="Fury","a profile you chose stays")
         ''')
 
+    def test_following_a_path_that_starts_in_another_tree(self):
+        for f in ('TalentTreeData.lua','TalentPaths.lua'):
+            self.lua.globals().load_module((ROOT/f).read_text(encoding='utf-8'))
+        self.lua.execute('''
+          local chosen
+          ns.talentPath=function() return chosen end
+          -- your talents = the path's own points up to a level
+          local function at(class,key,level)
+            UnitClass=function() return class,class end
+            for _,p in ipairs(ns.TALENT_PATHS[class]) do if p.key==key then chosen=p end end
+            local r={}
+            for _,t in ipairs(chosen.plan) do if t.from<=level then
+              local n=t.name:lower(); r[n]=(r[n] or 0)+math.min(t.to,level)-t.from+1 end end
+            ns.traitRanks=function() return r end; ns.loot.version=(ns.loot.version or 0)+1
+            return ns.loot.profile({class=class,level=level}).label
+          end
+          local wrong={}
+          for class,paths in pairs(ns.TALENT_PATHS) do for _,p in ipairs(paths) do if p.plan then
+            for l=10,60 do local got=at(class,p.key,l)
+              if got~=p.spec and not ((p.spec=="Holy" and class=="PALADIN" and l<28 and got=="Retribution")
+                or (p.spec=="Restoration" and class=="SHAMAN" and l<20 and got=="Elemental")) then
+                wrong[#wrong+1]=class.." "..p.key.." "..l.." -> "..got end end
+          end end end
+          assert(#wrong==0,table.concat(wrong,", "))
+          -- talents that left the path decide at once
+          assert(at("PRIEST","holy",30)=="Holy")
+          ns.traitRanks=function() return {["spirit tap"]=5,blackout=5,["shadow focus"]=5} end; ns.loot.version=999
+          assert(ns.loot.profile({class="PRIEST",level=24}).label=="Shadow","a Shadow build is Shadow whatever path was picked")
+        ''')
+
+    def test_spec_weights_after_the_2027_comparison(self):
+        self.lua.execute('''
+          local function w(c,s,l,have) return (ns.loot.specWeights(c,s,function(n) return have and have[n] or 0,5 end,l)) end
+          local a=w("MAGE","Arcane",30)
+          assert(a.sp>a.int and a.int>a.spi and a.spArcane>a.spFire*3,"an Arcane mage takes spell power over Spirit")
+          local d=w("WARLOCK","Destruction",30); assert(d.spShadow>d.spFire,"Shadow Bolt is the filler")
+          d=w("WARLOCK","Destruction",45,{Incinerate=5}); assert(d.spFire>d.spShadow,"Incinerate is the filler")
+          for _,x in ipairs{{"PRIEST","Shadow",.5},{"MAGE","Frost",1},{"PALADIN","Holy",.5}} do
+            local v=w(x[1],x[2],60); assert(math.abs(v.haste/v.crit-x[3])<0.01,x[2].." haste") end
+          assert(w("WARRIOR","Arms",59).sta>w("WARRIOR","Arms",60).sta and w("ROGUE","Combat",40).sta<w("WARRIOR","Arms",40).sta,"Stamina")
+          assert(w("PALADIN","Holy",60).crit>20,"Illumination")
+        ''')
+
     def test_every_spec_has_forever_weights_and_sane_picks(self):
         self.lua.globals().load_module((ROOT/'TalentTreeData.lua').read_text(encoding='utf-8'))
         self.lua.globals().load_module((ROOT/'TalentPaths.lua').read_text(encoding='utf-8'))

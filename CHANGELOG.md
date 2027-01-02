@@ -7,6 +7,13 @@
 - **No more stray line through a portal.** The world map and minimap lines stop at a portal and go on at its other end, and the arrow stays on the portal until you've taken it.
 - **Shopping steps show what to get.** Every step that has you buy or gather items lists each one with its icon and how many you have, such as the five beast parts for the Blasted Lands bloodmages.
 - **Shorter steps.** About 60 leveling steps that were a wall of text now say it in a few lines, and so do all escort steps.
+- **Gear ratings checked for every spec.** All 28 talent paths were compared with other published ratings from level 15 to 60, and these changed:
+    - Arcane mages now get spell power before Spirit.
+    - Destruction warlocks get Fire gear once they have Incinerate, and Shadow gear before that.
+    - Healers value critical strikes more, Holy paladins most of all.
+    - Warriors, Retribution paladins and Enhancement shamans value Stamina more while leveling.
+    - Attack and casting speed is rated for what your spec really gets from it.
+- **Gear advice stays with the path you follow.** A Holy priest's or Restoration shaman's path spends early points in other trees, and upgrades sometimes followed those instead. Your own talents also count from level 14 now, so a build that differs from your path is noticed sooner.
 
 ## v0.38.37
 
