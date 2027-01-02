@@ -219,7 +219,7 @@ function Tr.readTarget()
   local ok, attack = pcall(UnitCanAttack, "player", "target")
   if not ok or not yes(attack) then return end
   if yes(try(UnitIsPlayer, "target")) then return end
-  local name, lv = try(UnitName, "target"), try(UnitLevel, "target")
+  local name, lv = try(ns.unitName, "target"), try(UnitLevel, "target")
   if type(name) ~= "string" or secret(name) or secret(lv) then return end
   lv = tonumber(lv)
   if not lv or lv < 1 then return end

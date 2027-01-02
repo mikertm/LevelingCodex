@@ -145,6 +145,7 @@ end
 function ns.itemInfo(item)
   local get = ns.itemInfoAPI()
   if not get or item == nil then return nil end
+  if not ns.english and type(item) == "string" then item = ns.itemID(item) or item end -- Names.lua: an English name
   return okValues(pcall(get, item))
 end
 
@@ -173,6 +174,14 @@ end
 function ns.itemCount(item, bank)
   local get = ns.itemCountAPI()
   if not get or item == nil then return nil end
+  if not ns.english and type(item) == "string" then
+    local ids, sum = ns.itemIDs(item), nil -- Names.lua: the client counts its own names only
+    for _, id in ipairs(ids) do
+      local c = countWith(get, id, bank)
+      if c then sum = (sum or 0) + c end
+    end
+    if #ids > 0 then return sum end
+  end
   local n = countWith(get, item, bank)
   if (n == nil or n == 0) and type(item) == "string" then
     local instant = (type(C_Item) == "table" and C_Item.GetItemInfoInstant) or GetItemInfoInstant

@@ -322,7 +322,7 @@ function GF.inZone(f)
     local info = type(C_Map) == "table" and try(C_Map.GetMapInfo, map)
     map = type(info) == "table" and tonumber(info.mapType) and info.mapType > 3 and info.parentMapID or nil
   end
-  local here = try(GetRealZoneText) or try(GetZoneText)
+  local here = ns.realZoneText() or ns.zoneText()
   if type(here) ~= "string" or here == "" then
     if known then return false end
     return nil

@@ -47,7 +47,7 @@ function ns.killName(text)
   if type(text) ~= "string" or issecretvalue and issecretvalue(text) or not killXP(text) then return end
   local x, y = text:match(killPattern)
   local name = numberFirst and y or x
-  return type(name) == "string" and name ~= "" and name or nil
+  return type(name) == "string" and name ~= "" and ns.enNPC(name) or nil
 end
 
 -- Every XP change: the gain since the last reading, across a level-up.

@@ -1166,7 +1166,8 @@ local WARM = { 1, 0.62, 0.25, 1 }
 
 local function knownSpells()
   local seen, any = {}, false
-  local function note(name, sub)
+  local function note(name, sub, id)
+    name = ns.enSpell(name, id)
     if type(name) ~= "string" or name == "" then return end
     any = true
     local key = name:lower()
@@ -1182,8 +1183,8 @@ local function knownSpells()
       if ok2 and type(info) == "table" then
         local off, cnt = tonumber(info.itemIndexOffset) or 0, tonumber(info.numSpellBookItems) or 0
         for i = off + 1, off + cnt do
-          local ok3, name, sub = pcall(SB.GetSpellBookItemName, i, bank)
-          if ok3 then note(name, sub) end
+          local ok3, name, sub, id = pcall(SB.GetSpellBookItemName, i, bank)
+          if ok3 then note(name, sub, id) end
         end
       end
     end
@@ -1195,8 +1196,8 @@ local function knownSpells()
       off, cnt = tonumber(off) or 0, tonumber(cnt) or 0
       if ok2 then
         for i = off + 1, off + cnt do
-          local ok3, name, sub = pcall(GetSpellBookItemName, i, BOOKTYPE_SPELL or "spell")
-          if ok3 then note(name, sub) end
+          local ok3, name, sub, id = pcall(GetSpellBookItemName, i, BOOKTYPE_SPELL or "spell")
+          if ok3 then note(name, sub, id) end
         end
       end
     end
@@ -1217,7 +1218,7 @@ local function spellLearned(known, line)
   if have == nil then
     -- a spell the book lists under another heading or hides (some passives): asking by name only
     -- answers for spells you know
-    local byName = plain(line):gsub("%s*%(Rank %d+%)%s*$", "")
+    local byName = ns.localSpell((plain(line):gsub("%s*%(Rank %d+%)%s*$", "")))
     local function ask(fn) if type(fn) ~= "function" then return nil end local ok, v = pcall(fn, byName) return ok and v or nil end
     if not (ask(C_Spell and C_Spell.GetSpellInfo) or ask(GetSpellInfo)) then return false end
     have = 0

@@ -979,7 +979,7 @@ local function partyCast(unit, _, spellID)
   local spell = C_Spell and C_Spell.GetSpellName and try(C_Spell.GetSpellName, spellID)
   if secret(spell) then return end
   if not spell and GetSpellInfo then spell = try(GetSpellInfo, spellID) end
-  if S.isHeal(spell) then heals[name] = GetTime() end
+  if S.isHeal(not secret(spell) and ns.enSpell(spell, spellID) or nil) then heals[name] = GetTime() end
 end
 
 local function died()

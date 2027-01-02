@@ -70,7 +70,7 @@ end
 local function spellName(id)
   local name = C_Spell and try(C_Spell.GetSpellName, id)
   if not name then name = try(GetSpellInfo, id) end
-  return type(name) == "string" and name or nil
+  return type(name) == "string" and ns.enSpell(name, id) or nil
 end
 local function quality(link)
   local _, _, q = ns.itemInfo(link)
@@ -224,7 +224,7 @@ local function addToSession(kind, items, order)
   local s = sessions[kind]
   if s and (t - s.last > SESSION_GAP or s.zone ~= zone()) then endSession(kind); s = nil end
   if not s then
-    local place = try(GetSubZoneText)
+    local place = try(ns.subZoneText)
     s = { start = t, last = t, n = 0, items = {}, order = {}, zone = zone(),
       place = type(place) == "string" and place ~= "" and plain(place) or nil }
     sessions[kind] = s

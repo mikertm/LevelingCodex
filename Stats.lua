@@ -191,8 +191,8 @@ function S.zoneNamed(name)
   local session, tree = S.data()
   tree = tree or session
   local want = name:lower()
-  for _, z in pairs(type(tree) == "table" and type(tree.zones) == "table" and tree.zones or {}) do
-    if type(z) == "table" and type(z.name) == "string" and z.name:lower() == want then return z end
+  for id, z in pairs(type(tree) == "table" and type(tree.zones) == "table" and tree.zones or {}) do
+    if type(z) == "table" and type(z.name) == "string" and ns.enMap(z.name, id):lower() == want then return z end
   end
 end
 

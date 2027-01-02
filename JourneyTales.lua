@@ -250,7 +250,7 @@ local function finishBG()
 end
 
 local function enteredWorld()
-  local name, kind = try(GetInstanceInfo)
+  local name, kind = try(ns.instanceInfo)
   name = type(name) == "string" and name ~= "" and plain(name) or nil
   if run and (kind ~= "party" and kind ~= "raid" or name ~= run.name) then finishRun() end
   if bg and (kind ~= "pvp" or name ~= bg.name) then finishBG() end
@@ -266,7 +266,8 @@ function J.wipesOn(boss)
   return run and boss and run.wipeOn[boss] or 0
 end
 
-local function encounterEnd(_, boss, _, _, success)
+local function encounterEnd(id, boss, _, _, success)
+  boss = ns.enEncounter(boss, id)
   if not run or type(boss) ~= "string" then return end
   boss = plain(boss)
   run.party = J.partyText() or run.party
@@ -514,7 +515,7 @@ end
 local function spellName(id)
   local name = C_Spell and try(C_Spell.GetSpellName, id)
   if not name then name = try(GetSpellInfo, id) end
-  return type(name) == "string" and name or nil
+  return type(name) == "string" and ns.enSpell(name, id) or nil
 end
 ----------------------------------------------------------------------------
 -- Camping. Forever's camps work like this: sit at a campfire for about a minute and you get
@@ -733,6 +734,7 @@ do
         name, stacks, exp = r[1], r[3], r[6]
       end
       if type(name) ~= "string" then break end
+      name = ns.enSpell(name, type(data) == "table" and data.spellId)
       exp, stacks = num(exp), num(stacks)
       if name == T.CAMP_BUFF then got.camp = { id = id, exp = exp or 0 }
       elseif name == T.REST_BUFF then got.rest = { id = id, exp = exp or 0, stacks = math.max(1, stacks or 1) } end
@@ -741,7 +743,7 @@ do
   end
 
   local function spotKey()
-    local sub = try(GetSubZoneText)
+    local sub = try(ns.subZoneText)
     local z = zone()
     if type(sub) ~= "string" or sub == "" then sub = z end
     return plain(z) .. "/" .. plain(sub), plain(sub ~= z and (sub .. " in " .. z) or z)
@@ -1037,6 +1039,7 @@ local function professionName()
     local info = C_TradeSkillUI and try(C_TradeSkillUI.GetBaseProfessionInfo)
     name = type(info) == "table" and info.professionName or nil
   end
+  name = ns.enProfession(name)
   return type(name) == "string" and name ~= "" and plain(name) or nil
 end
 function T.inCraft() return craft ~= nil end

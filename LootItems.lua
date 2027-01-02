@@ -104,13 +104,15 @@ function L.item(ref)
     item.complete.effects=not base or base.complete and base.complete.effects or false; item.complete.restrictions=true
     for _,line in ipairs(tooltip.lines) do
       local text=type(line.leftText)=="string" and line.leftText:gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r","") or ""
+      text=ns.enItemLine(text) -- another client language (Names.lua)
       if text:find("Use:",1,true) or text:find("Chance on hit:",1,true) or text:find("Set:",1,true)
         or (not base and text:find("Equip:",1,true)) then
         if not (base and base.complete and base.complete.effects and not text:find("Set:",1,true)) then
           item.complete.effects=false
           local known=false
           for _,w in ipairs(item.warnings) do if w==ns.plain(text) then known=true end end
-          if not known and #item.warnings<8 then item.warnings[#item.warnings+1]=ns.plain(text) end
+          -- (the catalog's English line and the client's own are one effect)
+          if not known and #item.warnings<8 and (ns.english or not base or #(base.warnings or {})==0) then item.warnings[#item.warnings+1]=ns.plain(text) end
         end
       end
       if text:find("Requires ",1,true) and not text:find("Requires Level ",1,true)

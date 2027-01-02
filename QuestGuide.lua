@@ -1686,18 +1686,20 @@ end
 
 local function targetName(value)
   local name = type(value) == "string" and Q.plain(value)
-  if name and name:find("%a") and not name:find("[\n/;]") then return name end
+  if name and name:find(ns.english and "%a" or "%S") and not name:find("[\n/;]") then return name end
 end
 
 local function stepTargets(step)
   if not step then return end
   if TARGET_TYPES[step.type] then
-    local name = not step.item and not step.startItem and targetName(step.npc)
+    local rec = ns.questNPCs and ns.questNPCs[step.quest or 0]
+    local name = not step.item and not step.startItem and targetName(ns.localNPC(step.npc,
+      rec and ((rec.by or {})[step.npc] or (step.type == "accept" and rec.start) or (step.type == "turnin" and rec.finish)) or nil))
     return name and { name }
   end
   if step.type == "boss" then
-    if step.targets then return step.targets end
-    local name = targetName((step.name:gsub(" %(.*$", "")))
+    if step.targets and ns.english then return step.targets end
+    local name = targetName(ns.localNPC((step.name:gsub(" %(.*$", ""))))
     return name and { name }
   end
   if step.type ~= "complete" or not step.quest then return end
@@ -1705,7 +1707,17 @@ local function stepTargets(step)
   if entry and entry.ready then return end
   local names = {}
   for _, value in ipairs(step.mobs or (ns.questMobs and ns.questMobs[step.quest]) or {}) do
-    names[#names + 1] = targetName(value)
+    names[#names + 1] = targetName(ns.localNPC(value))
+  end
+  if not ns.english then -- the quest log's own words for who to kill, and the quest's first mob by its ID
+    local rec, seen = ns.questNPCs and ns.questNPCs[step.quest], {}
+    for _, name in ipairs(names) do seen[name] = true end
+    local more = ns.names.killTargets(entry and entry.objectives)
+    more[#more + 1] = rec and rec.mob and ns.localNPC(nil, rec.mob) or nil
+    for _, value in ipairs(more) do
+      local name = targetName(value)
+      if name and not seen[name] then names[#names + 1], seen[name] = name, true end
+    end
   end
   return #names > 0 and names or nil
 end
@@ -3452,7 +3464,7 @@ local function taxiSnapshot()
   local nodes = {}
   for i = 1, tonumber(try(NumTaxiNodes)) or 0 do
     local name, state = try(TaxiNodeName, i), try(TaxiNodeGetType, i)
-    if name and state and state ~= "NONE" then nodes[name] = state end
+    if name and state and state ~= "NONE" then nodes[ns.enTaxi(name)] = state end
   end
   return nodes
 end
@@ -3796,7 +3808,7 @@ end
     if not s then return end
     if pickedFor ~= s then pickedFor, picks = s, 0 end
     if picks >= GOSSIP_MAX then return end
-    local npc = low(try(UnitName, "npc"))
+    local npc = low(ns.unitName("npc"))
     local list = options()
     if s.gossip and (not s.npc or stepNPC(s, npc)) then
       local wants = type(s.gossip) == "table" and s.gossip or { s.gossip }
@@ -3835,7 +3847,7 @@ local function takeFlight(nodes)
   if not (target and travelAllowed()) then return end
   local want = Q.plain(target):lower()
   for i = 1, tonumber(try(NumTaxiNodes)) or 0 do
-    local name = try(TaxiNodeName, i)
+    local name = ns.enTaxi(try(TaxiNodeName, i))
     if type(name) == "string" and Q.plain(name):lower() == want then
       if try(TaxiNodeGetType, i) == "REACHABLE" then
         -- Forever needs the same route initialization as hovering its map button,
@@ -4001,7 +4013,7 @@ local function handle(event, a, b, c, d, e)
         name = Q.plain(name), level = entry and entry.level, text = table.concat(labels, " / "),
       })
     elseif event == "HEARTHSTONE_BOUND" or event == "PLAYER_BIND_CHANGED" then
-      observation("sethearth", nil, { name = Q.plain(try(GetBindLocation)) })
+      observation("sethearth", nil, { name = Q.plain(ns.bindText()) })
     elseif nodes then
       for name, state in pairs(nodes) do
         if state == "CURRENT" and flightPaths and not flightPaths[name] then
@@ -4050,7 +4062,7 @@ function ns.startQuestGuide()
   if type(TakeTaxiNode) == "function" then
     try(hooksecurefunc, "TakeTaxiNode", function(node)
       local row = Q.current()
-      local destination = Q.plain(try(TaxiNodeName, node))
+      local destination = Q.plain(ns.enTaxi(try(TaxiNodeName, node)))
       if destination:lower() == flight.suggested then Q.startGuidedFlight() end
       flight = { to = destination, from = flight.origin, map = row and row.step.map }
       if recorder then flightTarget = Q.plain(try(TaxiNodeName, node)) end

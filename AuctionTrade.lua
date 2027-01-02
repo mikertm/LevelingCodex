@@ -656,7 +656,7 @@ function T.sellable(unpriced, hidden)
     end
   end
   for _, e in ipairs(out) do
-    local r, p = route[e.id], keep[e.name:lower()]
+    local r, p = route[e.id], keep[ns.enItem(e.name, e.id):lower()]
     local need = (r and r.n or 0) + (p and p.n or 0)
     if need > 0 then
       e.have, e.need = e.count, need

@@ -17,6 +17,7 @@ function Q.itemCount(item)
 end
 
 function Q.plain(value)
+  if not ns.english then return ns.plain(value) end -- the client's own names, in letters its font has
   return (ns.plain(value):gsub("[\128-\255]", ""))
 end
 -- Inside a dungeon or raid the client's map position isn't on the maps the route's spots use (Forever's

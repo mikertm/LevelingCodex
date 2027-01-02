@@ -90,7 +90,7 @@ local function remember(name, src)
 end
 
 local function instanceName()
-  local name, kind = try(GetInstanceInfo)
+  local name, kind = try(ns.instanceInfo)
   if (kind == "party" or kind == "raid") and type(name) == "string" then return plain(name) end
 end
 
@@ -559,9 +559,9 @@ function ns.startJourneyArmoury()
       elseif event == "TRADE_SKILL_SHOW" then ctx.craft = true
       elseif event == "TRADE_SKILL_CLOSE" then ctx.craft = false
       elseif event == "ENCOUNTER_END" then
-        if tonumber(e) == 1 and type(b) == "string" then ctx.boss, ctx.bossAt = plain(b), GetTime() end
+        if tonumber(e) == 1 and type(b) == "string" then ctx.boss, ctx.bossAt = plain(ns.enEncounter(b, a)), GetTime() end
       elseif event == "BOSS_KILL" then
-        if type(b) == "string" then ctx.boss, ctx.bossAt = plain(b), GetTime() end
+        if type(b) == "string" then ctx.boss, ctx.bossAt = plain(ns.enEncounter(b, a)), GetTime() end
       end
     end)
     if not ok and not Ar.errored then Ar.errored = true; ns.sayAs("journey", "journey arms error: " .. plain(err)) end

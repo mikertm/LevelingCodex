@@ -585,7 +585,7 @@ function Lr.startSession(j)
 end
 
 local function bindPlace()
-  local place = try(GetBindLocation)
+  local place = try(ns.bindText)
   if type(place) == "string" and place ~= "" then return Q.plain(place) end
 end
 
@@ -603,8 +603,8 @@ local EVENTS = {
     local j = journal()
     local t = J.now()
     if t - (tonumber(j.lastRest) or 0) < REST_GAP or (J.inInstance and J.inInstance()) then return end
-    local place = try(GetSubZoneText)
-    if type(place) ~= "string" or place == "" or place == try(GetZoneText) then return end -- a city's streets, not an inn
+    local place = try(ns.subZoneText)
+    if type(place) ~= "string" or place == "" or place == try(ns.zoneText) then return end -- a city's streets, not an inn
     j.lastRest = t
     J.add("rest", fill(pick(REST, place .. t), { place = Q.plain(place) }))
   end,

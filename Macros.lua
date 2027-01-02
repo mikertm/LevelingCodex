@@ -126,8 +126,8 @@ local function bagCounts() return readBagCounts() end
 local function itemSpell(id)
   local f = (type(C_Item) == "table" and C_Item.GetItemSpell) or GetItemSpell
   if type(f) ~= "function" then return end
-  local ok, name = pcall(f, id)
-  if ok and type(name) == "string" then return name end
+  local ok, name, spell = pcall(f, id)
+  if ok and type(name) == "string" then return ns.enSpell(name, spell) end
 end
 
 -- Whether an item's use spell is eating, drinking or both. Forever's well-fed food and drink cast
@@ -212,7 +212,7 @@ local function questWants()
   if type(log) ~= "table" then return wants end
   for _, entry in pairs(log) do
     for _, o in ipairs(type(entry) == "table" and type(entry.objectives) == "table" and entry.objectives or {}) do
-      local text = type(o) == "table" and type(o.text) == "string" and o.text or ""
+      local text = type(o) == "table" and type(o.text) == "string" and o.text:gsub("\239\188\154", ":") or "" -- a Chinese colon
       local need, name = text:match("^%s*%d+%s*/%s*(%d+)%s*(.-)%s*$")
       if not need then name, need = text:match("^%s*(.-)[:%s]*%d+%s*/%s*(%d+)%s*$") end
       if need and name ~= "" then
@@ -260,7 +260,7 @@ local function bestMeal(counts, level)
           for _, row in ipairs(MEAL_BY_LEVEL) do
             if minLevel >= row[1] then amount = row[2] break end
           end
-          offer(id, isFood and amount or 0, isDrink and amount * 1.4 or 0, name:find("^Conjured") and 3 or 1)
+          offer(id, isFood and amount or 0, isDrink and amount * 1.4 or 0, ns.enItem(name, id):find("^Conjured") and 3 or 1)
         end
       elseif not itemFacts(id) then
         unloaded = true -- can't tell yet
@@ -288,6 +288,19 @@ local function bestBandage(counts, level)
 end
 
 -- The diet of your pet ("Meat", "Fish", ...): the last one seen while no pet is out, nil when never seen.
+-- The client names a diet in its own language: these are the six words (another word: every pet food counts).
+local DIETS = {
+  Meat = "viande fleisch carne мясо 고기 肉 肉类 肉類", Fish = "poisson fisch pescado peixe pesce рыба 생선 물고기 鱼 鱼类 魚 魚類",
+  Cheese = "fromage käse queso queijo formaggio сыр 치즈 奶酪 乳酪", Bread = "pain brot pan pão pane хлеб 빵 面包 麵包",
+  Fungus = "champignon champignons pilz pilze fungus hongo hongos fungo грибы гриб 버섯 蘑菇",
+  Fruit = "fruit fruits obst fruta frutta фрукты 과일 水果",
+}
+local function dietOf(t)
+  if ns.english then return (t:gsub("^Raw ", "")) end
+  for kind, words in pairs(DIETS) do
+    if t:lower() == kind:lower() or (" " .. words .. " "):find(" " .. t:lower() .. " ", 1, true) then return kind end
+  end
+end
 local lastDiet
 local function petDiet()
   if type(GetPetFoodTypes) ~= "function" then return lastDiet end
@@ -295,7 +308,11 @@ local function petDiet()
   if not ok or not a then return lastDiet end
   local diet = {}
   for _, t in ipairs({ a, b, c, d, e, f }) do
-    if type(t) == "string" then diet[(t:gsub("^Raw ", ""))] = true end
+    if type(t) == "string" then
+      local kind = dietOf(t)
+      if not kind then return nil end
+      diet[kind] = true
+    end
   end
   lastDiet = diet
   return diet
@@ -353,8 +370,8 @@ function ns.smartBody(kind)
   local counts, lines = bagCounts(), { "#showtooltip" }
   local cls = classToken()
   if kind == "feed" then
-    lines[1] = "#showtooltip Feed Pet"
-    lines[2] = "/cast Feed Pet"
+    lines[1] = ns.localBody("#showtooltip Feed Pet")
+    lines[2] = ns.localBody("/cast Feed Pet")
     lines[3] = "/use item:" .. (bestPetFood(counts, level) or FALLBACK.feed)
   elseif kind == "potion" then
     local hs, hp = bestOf(ITEMS.stones, counts, level, 2), bestOf(ITEMS.potions, counts, level, 2)
@@ -415,6 +432,7 @@ function ns.isSmartBody(body)
   for line in (body .. "\n"):gmatch("(.-)\n") do
     line = line:gsub("%s+$", "")
     if line ~= "#showtooltip" and line ~= "#showtooltip Feed Pet" and line ~= "/cast Feed Pet"
+      and line ~= ns.localBody("#showtooltip Feed Pet") and line ~= ns.localBody("/cast Feed Pet")
       and line ~= "/cancelform [nocombat]" and line ~= "/cancelform " .. OLD_FORMS
       and line ~= "/cancelform [nocombat]" .. OLD_FORMS
       and not line:match("^/castsequence reset=combat item:%d+[%d, item:]*$") and not line:match("^/use item:%d+$")
@@ -441,8 +459,13 @@ end
 local function sameBody(a, b)
   a, b = trim(a), trim(b)
   if a == b then return true end
-  if #a ~= #b or not a:find("/castsequence", 1, true) then return false end
-  local function flat(body) return (body:gsub("/castsequence[^\n]*", string.lower)) end
+  if (ns.english and #a ~= #b) or not a:find("/castsequence", 1, true) then return false end
+  local function flat(body)
+    return (body:gsub("/castsequence[^\n]*", function(line)
+      line = line:lower()
+      return ns.english and line or line:gsub(",%s+", ",")
+    end))
+  end
   return flat(a) == flat(b)
 end
 ns.sameMacroBody = sameBody
@@ -455,13 +478,14 @@ local function matchesGuideBody(name, body)
   if smartName(name) and ns.isSmartBody(body) then return true end
   for _, set in ipairs(ns.classMacroSets()) do
     for _, m in ipairs(set) do
-      if m.name == name and sameBody(m.body, body) then return true end
+      -- `english`: the guide's own text, which an older Codex wrote on a client in another language
+      if m.name == name and (sameBody(m.body, body) or (m.english and sameBody(m.english, body))) then return true end
     end
   end
   local legacy = ns.D == LevelingCodexData.WARRIOR and warriorLegacyBodies[name]
   for _, list in ipairs({ legacy or {}, ns.oldMacroBodies(name) or {} }) do
     for _, oldBody in ipairs(list) do
-      if sameBody(oldBody, body) then return true end
+      if sameBody(oldBody, body) or (not ns.english and sameBody(ns.localBody(oldBody), body)) then return true end
     end
   end
   return false
@@ -771,6 +795,13 @@ local function recased(body, turn)
   return eachSequence(body, function(steps)
     if steps:find("item:", 1, true) then return end
     local n = turn
+    if not steps:find("%a") then -- Cyrillic, Chinese, Korean: no letter to change, so the space after a comma goes
+      return (steps:gsub(",%s+", function(gap)
+        local bit = n % 2
+        n = math.floor(n / 2)
+        return bit == 1 and "," or gap
+      end))
+    end
     return (steps:gsub("%a", function(ch)
       local bit = n % 2
       n = math.floor(n / 2)
@@ -789,12 +820,14 @@ function ns.refreshSequences()
       local index = macroIndex(m.name)
       local current = index > 0 and macroBody(index)
       if current and sameBody(current, m.body) and sequencesStale(current) then
-        local body
+        local body, tries = nil, 0
         repeat
           seqTurn = seqTurn + 1
           body = recased(m.body, seqTurn)
-        until not sequencesStale(body)
-        if pcall(EditMacro, index, m.name, ns.QUESTION_ICON, body) then n = n + 1 end
+          tries = tries + 1
+        until not sequencesStale(body) or tries > 64
+        -- (a text that can't be varied stays until the next login)
+        if body ~= current and pcall(EditMacro, index, m.name, ns.QUESTION_ICON, body) then n = n + 1 end
       end
     end
   end
@@ -917,7 +950,7 @@ local function currentForm()
     local okN, n = pcall(C_Spell.GetSpellName, spellID); if okN then name = n end
   end
   if not name and api("GetSpellInfo") then local okN, n = pcall(GetSpellInfo, spellID); if okN then name = n end end
-  return name
+  return ns.enSpell(name, spellID)
 end
 
 -- The active stance or form's controller bar: its first storage slot and the page 1 bar it covers (8/16/24),

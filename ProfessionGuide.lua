@@ -65,12 +65,12 @@ end
 local function openProfession()
   if GetTradeSkillLine then
     local ok, n, r, m = pcall(GetTradeSkillLine)
-    if ok and type(n) == "string" and n ~= "UNKNOWN" then return n, tonumber(r), tonumber(m) end
+    if ok and type(n) == "string" and n ~= "UNKNOWN" then return ns.enProfession(n), tonumber(r), tonumber(m) end
   end
   if C_TradeSkillUI and C_TradeSkillUI.GetBaseProfessionInfo then
     local ok, info = pcall(C_TradeSkillUI.GetBaseProfessionInfo)
     if ok and type(info) == "table" and info.professionName then
-      return info.professionName, tonumber(info.skillLevel), tonumber(info.maxSkillLevel)
+      return ns.enProfession(info.professionName, info.professionID), tonumber(info.skillLevel), tonumber(info.maxSkillLevel)
     end
   end
 end
@@ -115,7 +115,7 @@ local function addBookHint(tip, slot, bank)
     local ok, value = pcall(tip.GetSpell, tip)
     if ok then name = value end
   end
-  local key = type(name) == "string" and keyFor(name)
+  local key = type(name) == "string" and keyFor(ns.enProfession(name))
   local P = key and ns.P and ns.P[key]
   if not P then return end
   local skill, cap = ns.profSkill(key)
@@ -149,6 +149,7 @@ local DIFFICULTY = {
 -- holds what the window shows (a search, a filter or a closed heading hide recipes), and some
 -- clients keep the classic calls as empty stubs: then C_TradeSkillUI gets asked too.
 local function findRecipe(name)
+  name = ns.localSpell(name) -- as the window lists it
   if GetNumTradeSkills and GetTradeSkillInfo then
     local ok, count = pcall(GetNumTradeSkills)
     for i = 1, (ok and tonumber(count)) or 0 do
@@ -186,6 +187,7 @@ end
 -- holding a matching font string (never the details pane, which shows the selected recipe's
 -- name too).
 local function findRow(root, name)
+  name = ns.localSpell(name)
   local budget = 3000
   local holder
   local function walk(f, depth)
@@ -215,7 +217,7 @@ local function findRow(root, name)
   return walk(root, 0) or holder
 end
 
-local function stillRow(row, name) return visible(row) and rowText(row) == name end
+local function stillRow(row, name) return visible(row) and rowText(row) == ns.localSpell(name) end
 
 -- The chance a craft or smelt gives a point at this skill (the game's rule).
 local function chanceAt(r, skill)

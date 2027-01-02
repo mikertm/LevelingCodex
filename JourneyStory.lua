@@ -1426,7 +1426,7 @@ function St.deathSituation(killer, zone)
   local theirs = tonumber(try(UnitLevel, "target"))
   local class = try(UnitClassification, "target")
   local hostile = try(UnitCanAttack, "player", "target")
-  local targetIsKiller = (hostile == true or hostile == 1) and ns.quests.plain(tostring(try(UnitName, "target") or "")) == killer
+  local targetIsKiller = (hostile == true or hostile == 1) and ns.quests.plain(tostring(try(ns.unitName, "target") or "")) == killer
   if targetIsKiller and (class == "elite" or class == "rareelite" or class == "worldboss") then sits[#sits + 1] = "elite"
   elseif targetIsKiller and theirs and mine and theirs > 0 and theirs <= mine - 5 then sits[#sits + 1] = "weakling" end
   if #sits > 0 then return sits[1], vars end

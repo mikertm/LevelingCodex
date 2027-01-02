@@ -151,7 +151,7 @@ local function zoneOf(map)
     if type(parent) ~= "table" then break end
     id, info = info.parentMapID, parent
   end
-  local name = type(info) == "table" and type(info.name) == "string" and info.name ~= "" and Q.plain(info.name)
+  local name = type(info) == "table" and type(info.name) == "string" and info.name ~= "" and Q.plain(ns.enMap(info.name, id))
   if not name then
     local _, sections = Q.rows()
     for _, s in ipairs(sections or {}) do
@@ -172,7 +172,7 @@ function J.landOf(map)
 end
 
 local function inInstance()
-  local _, kind = try(GetInstanceInfo)
+  local _, kind = try(ns.instanceInfo)
   return kind == "party" or kind == "raid"
 end
 
@@ -691,7 +691,7 @@ local function checkZone()
     -- no map position from this client: the journal still begins
     if #j.events == 0 then
       local who = Q.plain(try(UnitName, "player") or "you")
-      J.add("start", "The journey of " .. who .. " begins in " .. Q.plain(try(GetZoneText) or "the wide world"))
+      J.add("start", "The journey of " .. who .. " begins in " .. Q.plain(try(ns.zoneText) or "the wide world"))
     end
     return
   end
@@ -714,7 +714,7 @@ J.zoneName = zoneName
 
 local dungeonHere, bossSeen
 local function enteredWorld()
-  local name, kind = try(GetInstanceInfo)
+  local name, kind = try(ns.instanceInfo)
   if kind ~= "party" and kind ~= "raid" then dungeonHere = nil; return end
   if type(name) ~= "string" or name == "" or dungeonHere == name then return end
   dungeonHere, bossSeen = name, {}
@@ -731,7 +731,7 @@ local function bossDown(name)
   local wipes = J.wipesOn and J.wipesOn(name) or 0
   local detail = dungeonHere and Q.plain(dungeonHere)
   if wipes > 0 then detail = (detail and (detail .. ", ") or "") .. "after " .. wipes .. (wipes == 1 and " wipe" or " wipes") end
-  local _, kind, _, _, _, _, _, instance = try(GetInstanceInfo)
+  local _, kind, _, _, _, _, _, instance = try(ns.instanceInfo)
   local planned = kind == "party" and ns.prepJourneyDungeon and ns.prepJourneyDungeon(instance)
   local event = J.add("boss", J.bossLine(name, dungeonHere), detail,
     { who = name, raid = kind == "raid" or nil, prepDungeon = planned or nil })
@@ -761,7 +761,7 @@ local HANDLERS = {
     j.deaths = (tonumber(j.deaths) or 0) + 1
     local killer
     local hostile = try(UnitCanAttack, "player", "target")
-    if hostile == true or hostile == 1 then killer = try(UnitName, "target") end
+    if hostile == true or hostile == 1 then killer = try(ns.unitName, "target") end
     local enemy = killer and try(UnitIsPlayer, "target")
     if enemy == true or enemy == 1 then
       -- another player: a line of its own, with who they were
@@ -783,14 +783,14 @@ local HANDLERS = {
     J.add("death", text, "Death " .. j.deaths, { who = killer })
   end,
   NEW_TAXI_PATH = function()
-    local place = try(GetSubZoneText)
+    local place = try(ns.subZoneText)
     if type(place) ~= "string" or place == "" then place = zoneName() end
     J.add("flight", fill(pick(FLIGHT, place), { place = Q.plain(place) }))
   end,
   PLAYER_ENTERING_WORLD = function() enteredWorld(); checkZone() end,
   ZONE_CHANGED_NEW_AREA = function() enteredWorld(); checkZone() end,
-  ENCOUNTER_END = function(_, name, _, _, success) if success == 1 or success == true then bossDown(name) end end,
-  BOSS_KILL = function(_, name) bossDown(name) end,
+  ENCOUNTER_END = function(id, name, _, _, success) if success == 1 or success == true then bossDown(ns.enEncounter(name, id)) end end,
+  BOSS_KILL = function(id, name) bossDown(ns.enEncounter(name, id)) end,
 }
 
 -- Companions: time grouped with each party member; the first time adds a moment.

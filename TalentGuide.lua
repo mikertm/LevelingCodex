@@ -17,9 +17,15 @@ local function lower(s) return s and string.lower(s) or nil end
 local function spellNameOf(id)
   if not id then return nil end
   if C_Spell and C_Spell.GetSpellName then
-    local ok, n = pcall(C_Spell.GetSpellName, id); if ok and n then return n end
+    local ok, n = pcall(C_Spell.GetSpellName, id); if ok and n then return ns.enSpell(n, id) end
   end
-  if GetSpellInfo then local ok, n = pcall(GetSpellInfo, id); if ok and n then return n end end
+  if GetSpellInfo then local ok, n = pcall(GetSpellInfo, id); if ok and n then return ns.enSpell(n, id) end end
+end
+
+-- A trait definition's talent, by its English name: the name the client puts over it, else its spell's.
+local function definitionName(def)
+  local own = def.overrideName and def.overrideName ~= "" and def.overrideName
+  return own and ns.enSpell(own, def.spellID or def.overriddenSpellID) or spellNameOf(def.spellID or def.overriddenSpellID)
 end
 
 -- Best guess at a talent button's name, trying the trait system and older layouts.
@@ -28,14 +34,13 @@ local function buttonTalentName(b)
   if b.GetDefinitionInfo then
     local info = try(b.GetDefinitionInfo, b)
     if type(info) == "table" then
-      if info.overrideName and info.overrideName ~= "" then return info.overrideName end
-      local n = spellNameOf(info.spellID or info.overriddenSpellID); if n then return n end
+      local n = definitionName(info); if n then return n end
     end
   end
   if b.GetSpellID then local n = spellNameOf(try(b.GetSpellID, b)); if n then return n end end
-  if b.GetTalentName then local n = try(b.GetTalentName, b); if n then return n end end
-  if type(b.talentName) == "string" then return b.talentName end
-  if type(b.name) == "string" then return b.name end
+  if b.GetTalentName then local n = try(b.GetTalentName, b); if n then return ns.enSpell(n) end end
+  if type(b.talentName) == "string" then return ns.enSpell(b.talentName) end
+  if type(b.name) == "string" then return ns.enSpell(b.name) end
 end
 
 local function iconFileID(name)
@@ -232,7 +237,7 @@ function ns.traitLayout()
             if defID then
               local dok, def = pcall(C_Traits.GetDefinitionInfo, defID)
               if dok and type(def) == "table" then
-                local name = (def.overrideName and def.overrideName ~= "" and def.overrideName) or spellNameOf(def.spellID or def.overriddenSpellID)
+                local name = definitionName(def)
                 if name then
                   out[lower(name)] = { x = node.posX, y = node.posY }
                   n = n + 1
@@ -280,7 +285,7 @@ function ns.traitRanks()
             local dok, def = false, nil
             if defID then dok, def = pcall(C_Traits.GetDefinitionInfo, defID) end
             if dok and type(def) == "table" then
-              local name = (def.overrideName and def.overrideName ~= "" and def.overrideName) or spellNameOf(def.spellID or def.overriddenSpellID)
+              local name = definitionName(def)
               if name then out[lower(name)] = (out[lower(name)] or 0) + rank end
             end
           end
@@ -314,7 +319,7 @@ local function traitNodes(configID)
             local dok, def = false, nil
             if defID then dok, def = pcall(C_Traits.GetDefinitionInfo, defID) end
             if dok and type(def) == "table" then
-              local name = (def.overrideName and def.overrideName ~= "" and def.overrideName) or spellNameOf(def.spellID or def.overriddenSpellID)
+              local name = definitionName(def)
               if name and not out[lower(name)] then
                 out[lower(name)] = { node = nodes[i], entry = entryID, choice = #node.entryIDs > 1,
                   active = active == entryID }

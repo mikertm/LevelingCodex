@@ -170,7 +170,7 @@ local function hostileTarget()
   if hostile ~= true and hostile ~= 1 then return nil end
   local dead = try(UnitIsDead, "target")
   if dead == true or dead == 1 then return nil end
-  local name = try(UnitName, "target")
+  local name = try(ns.unitName, "target")
   return type(name) == "string" and name ~= "" and name or nil
 end
 
@@ -233,7 +233,7 @@ local function checkRare()
       rareDone[guid] = true
       local denied = try(UnitIsTapDenied, "target")
       if denied == true or denied == 1 then return end -- someone else's kill
-      local name = Q.plain(try(UnitName, "target") or "a rare")
+      local name = Q.plain(try(ns.unitName, "target") or "a rare")
       local j = journal()
       j.rares = (tonumber(j.rares) or 0) + 1
       J.add("rare", J.fill(J.pick(RARE_LINES, name), { name = name, zone = J.zoneName() }), nil, { who = name })

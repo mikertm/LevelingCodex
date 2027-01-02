@@ -1027,14 +1027,14 @@ end
 
 function S.questMobTarget()
   MOCK.questDone[783], MOCK.questDone[5261], MOCK.questDone[33] = true, true, true
-  local vermin = { text = "Kobold Vermin 4/10", numFulfilled = 4, numRequired = 10 }
+  local vermin = { text = MOCK.tr("Kobold Vermin") .. " 4/10", type = "monster", numFulfilled = 4, numRequired = 10 }
   MOCK.questLog = { { questID = 7, objectives = { vermin } } }
   S.login()
   local target = _G.LevelingCodexQuestTarget
-  check(target and target:IsShown() and target:GetAttribute("macrotext") == "/targetexact Kobold Vermin",
+  check(target and target:IsShown() and target:GetAttribute("macrotext") == "/targetexact " .. MOCK.tr("Kobold Vermin"),
     "an objective step targets the creatures it needs")
   MOCK.fire(target, "OnEnter")
-  check(#GameTooltip._lines == 1 and GameTooltip._lines[1] == "Target Kobold Vermin",
+  check(#GameTooltip._lines == 1 and GameTooltip._lines[1] == "Target " .. MOCK.tr("Kobold Vermin"),
     "the target tooltip shows just the creature name")
   MOCK.fire(target, "OnLeave")
   MOCK.ns.questMobs[7] = { "Kobold Vermin", "Kobold Worker" }
@@ -1062,7 +1062,7 @@ end
 function S.questTargetMark()
   MOCK.cvars = { graphicsOutlineMode = "2", outlineModeShowLootEffectWhenDisabled = "0" }
   MOCK.questDone[783], MOCK.questDone[5261], MOCK.questDone[33] = true, true, true
-  MOCK.questLog = { { questID = 7, objectives = { { text = "Kobold Vermin 4/10", numFulfilled = 4, numRequired = 10 } } } }
+  MOCK.questLog = { { questID = 7, objectives = { { text = MOCK.tr("Kobold Vermin") .. " 4/10", type = "monster", numFulfilled = 4, numRequired = 10 } } } }
   S.login()
   check(MOCK.cvars.graphicsOutlineMode == "0" and MOCK.cvars.outlineModeShowLootEffectWhenDisabled == "1",
     "quest objects sparkle by default")
@@ -6594,7 +6594,7 @@ function S.questBossSteps()
   check(not questText(frame, "ON THE WAY") and not questText(frame, "Head of VanCleef"),
     "the run's quest objectives stay out of the boss tracker")
   local target = _G.LevelingCodexQuestTarget
-  check(target and target:GetAttribute("macrotext") == "/targetexact Rhahk'Zor", "the target button targets the boss")
+  check(target and target:GetAttribute("macrotext") == "/targetexact " .. MOCK.tr("Rhahk'Zor"), "the target button targets the boss")
 
   MOCK.event("ENCOUNTER_END", 2741, "Rhahk'Zor", 1, 5, 0)
   check(questText(frame, "Boss - Rhahk'Zor"), "a wipe (ENCOUNTER_END without success) changes nothing")
@@ -6610,7 +6610,7 @@ function S.questBossSteps()
   check(questText(frame, "Boss - Mr. Smite"), "a boss killed out of order is ticked off, the current one stays")
   MOCK.event("ENCOUNTER_END", 2745, "Mr. Smite", 1, 5, 1)
   check(questText(frame, "Boss - Edwin VanCleef"), "the next boss skips one already down")
-  check(target:GetAttribute("macrotext") == "/targetexact Edwin VanCleef", "the target button follows the boss")
+  check(target:GetAttribute("macrotext") == "/targetexact " .. MOCK.tr("Edwin VanCleef"), "the target button follows the boss")
 
   MOCK.instanceName, MOCK.instanceID = nil, nil
   MOCK.event("ZONE_CHANGED_NEW_AREA")
@@ -7813,7 +7813,7 @@ end
 
 local function questButtonFixture()
   MOCK.questDone[783], MOCK.questDone[5261], MOCK.questDone[33] = true, true, true
-  MOCK.questLog = { { questID = 7, objectives = { { text = "Kobold Vermin 4/10", numFulfilled = 4, numRequired = 10 } } } }
+  MOCK.questLog = { { questID = 7, objectives = { { text = MOCK.tr("Kobold Vermin") .. " 4/10", type = "monster", numFulfilled = 4, numRequired = 10 } } } }
   MOCK.questItems[1] = { "|cffffffff|Hitem:5555::::|h[Thing]|h|r", 134400 }
   MOCK.bags[5555] = 2
   S.login()
@@ -8282,7 +8282,7 @@ function S.questWetlandsCarnageSummon()
   check(questText(frame, "Offering Stone") and questText(frame, "69.5, 34.7"), "Carnage's instructions identify the cave entrance and summon point")
   local item, target = LevelingCodexQuestItem, LevelingCodexQuestTarget
   check(item and item:IsShown() and item:GetAttribute("item") == "item:280331", "Carnage has a usable flesh button")
-  check(target and target:GetAttribute("macrotext") == "/targetexact Carnage", "the summon step targets Carnage rather than the bait bears")
+  check(target and target:GetAttribute("macrotext") == "/targetexact " .. MOCK.tr("Carnage"), "the summon step targets Carnage rather than the bait bears")
 end
 
 function S.questWetlandsEarly()
@@ -12160,12 +12160,12 @@ function S.macros()
   check(copy and copy:IsShown(), "copy box offered when macros can't be made")
   local want = {}
   for _, m in ipairs(D().macros) do if MOCK.level >= m.lo and MOCK.level <= m.hi then want[#want + 1] = m end end
-  check(copy.edit:GetText() == want[1].body, "copy box holds the first macro that failed")
+  check(copy.edit:GetText() == MOCK.ns.localBody(want[1].body), "copy box holds the first macro that failed")
   if #want > 1 then
     click(copy, "Next")
-    check(copy.edit:GetText() == want[2].body, "Next shows the second failed macro")
+    check(copy.edit:GetText() == MOCK.ns.localBody(want[2].body), "Next shows the second failed macro")
     click(copy, "Back")
-    check(copy.edit:GetText() == want[1].body, "Back returns to the first")
+    check(copy.edit:GetText() == MOCK.ns.localBody(want[1].body), "Back returns to the first")
   end
   click(copy, "Done")
   check(not copy:IsShown(), "Done closes the copy box")
@@ -12188,7 +12188,7 @@ function S.ownMacroSameName()
   check(MOCK.macros[1].body == "/say this one is mine", "player's own " .. name .. " macro kept")
   check(chatHas("kept your own"), "chat says the player's macro was kept")
   local copy = _G.LevelingCodexCopy
-  check(copy and copy:IsShown() and copy.edit:GetText() == list[1].body, "copy box offers the Codex version of " .. name)
+  check(copy and copy:IsShown() and copy.edit:GetText() == MOCK.ns.localBody(list[1].body), "copy box offers the Codex version of " .. name)
   copy:Hide()
   -- and the level-up refresh leaves it alone too
   MOCK.level = 31
@@ -12210,11 +12210,11 @@ function S.copyMacro()
   local copy = _G.LevelingCodexCopy
   check(copy:IsShown(), "copy box opens")
   local eb = copy.edit
-  check(eb:GetText() == list[1].body, "copy box shows the macro body")
+  check(eb:GetText() == MOCK.ns.localBody(list[1].body), "copy box shows the macro body")
   check(eb:HasFocus() and eb._highlight, "body is selected and focused")
   eb._text = "oops"
   MOCK.fire(eb, "OnTextChanged", true)
-  check(eb:GetText() == list[1].body, "typing can't change the macro")
+  check(eb:GetText() == MOCK.ns.localBody(list[1].body), "typing can't change the macro")
   MOCK.fire(eb, "OnEscapePressed")
   check(not copy:IsShown() and not eb:HasFocus(), "Esc closes it and gives the keyboard back")
   win():Hide()
@@ -12304,7 +12304,7 @@ function S.macroAutoUpdate()
       if level >= m.lo and level <= m.hi then
         local i = GetMacroIndexByName(m.name)
         if i > 0 and LevelingCodexCharDB.made and LevelingCodexCharDB.made[m.name] then
-          check(MOCK.macros[i].body == m.body, "macro " .. m.name .. " follows level " .. level)
+          check(MOCK.macros[i].body == MOCK.ns.localBody(m.body), "macro " .. m.name .. " follows level " .. level)
         end
       end
     end
@@ -12352,7 +12352,7 @@ function S.warriorPackMacros()
   end
   MOCK.level = 1
   slash("macros")
-  check(has("Fight", "Heroic Strike") and has("Fight", "/targetenemy [noharm][dead]"),
+  check(has("Fight", MOCK.tr("Heroic Strike")) and has("Fight", "/targetenemy [noharm][dead]"),
     "Warrior's first Fight attacks and picks the nearest enemy when none is selected")
   check(not installedMacroBody("Fight pack"), "no Clap macro before training level")
 
@@ -12445,7 +12445,7 @@ function S.warriorMacroUpgrade()
   MOCK.event("PLAYER_LEVEL_UP", 40)
   MOCK.advance(1.5)
   check(#MOCK.macros == 7, "automatic upgrade edits existing macros only")
-  check(MOCK.macros[1].name == "Fight pack" and MOCK.macros[1].body:match("Thunder Clap$"),
+  check(MOCK.macros[1].name == "Fight pack" and MOCK.macros[1].body:sub(-#MOCK.tr("Thunder Clap")) == MOCK.tr("Thunder Clap"),
     "legacy pack macro updates in place without SavedVariables")
   check(MOCK.macros[2].name == "Fight" and MOCK.macros[2].body:match("Bloodrage$"),
     "legacy single-target loop updates in place without SavedVariables")
@@ -12555,7 +12555,7 @@ function S.combatLevelUp()
   for _, m in ipairs(D().macros) do
     if 10 >= m.lo and 10 <= m.hi then
       local i = GetMacroIndexByName(m.name)
-      if i > 0 then check(MOCK.macros[i].body == m.body, m.name .. " updated after combat") end
+      if i > 0 then check(MOCK.macros[i].body == MOCK.ns.localBody(m.body), m.name .. " updated after combat") end
     end
   end
   MOCK.advance(12)
@@ -12580,7 +12580,7 @@ function S.lostSavedVariables()
     for _, m in ipairs(MOCK.ns.macrosFor(level)) do
       do
         local i = GetMacroIndexByName(m.name)
-        if i > 0 then check(MOCK.macros[i].body == m.body, m.name .. " follows level " .. level .. " without saved variables") end
+        if i > 0 then check(MOCK.macros[i].body == MOCK.ns.localBody(m.body), m.name .. " follows level " .. level .. " without saved variables") end
       end
     end
     MOCK.advance(10)
@@ -13936,7 +13936,7 @@ function S.pathMacros()
           slash("macros")
           for _, m in ipairs(set) do
             if level >= m.lo and level <= m.hi then
-              check(installedMacroBody(m.name) == (m.smart and ns.smartBody(m.smart) or m.body), p.key .. " " .. m.name .. " at " .. level)
+              check(installedMacroBody(m.name) == (m.smart and ns.smartBody(m.smart) or ns.localBody(m.body)), p.key .. " " .. m.name .. " at " .. level)
             end
           end
         end
@@ -13961,7 +13961,7 @@ function S.pathMacros()
     local set = sets[p.key]
     if set and not moved then
       for _, m in ipairs(set) do
-        if not m.smart and 60 >= m.lo and 60 <= m.hi and installedMacroBody(m.name) and installedMacroBody(m.name) ~= m.body then
+        if not m.smart and 60 >= m.lo and 60 <= m.hi and installedMacroBody(m.name) and installedMacroBody(m.name) ~= ns.localBody(m.body) then
           moved = { p = p, m = m }
           break
         end
@@ -13971,7 +13971,7 @@ function S.pathMacros()
   if moved then
     MOCK.chat = {}
     ns.setTalentPath(moved.p.key)
-    check(installedMacroBody(moved.m.name) == moved.m.body, moved.m.name .. " switches to the " .. moved.p.key .. " version")
+    check(installedMacroBody(moved.m.name) == ns.localBody(moved.m.body), moved.m.name .. " switches to the " .. moved.p.key .. " version")
     check(chatHas("now follow the " .. moved.p.spec .. " path"), "chat says the macros follow the new path")
     -- recognising a body needs GetMacroInfo, which the minimal client lacks (it goes by charDB.made there)
     if not MOCK.minimal then check(ns.countOurMacros() > 0, "macros made on another path still count as the Codex's") end
@@ -14050,7 +14050,7 @@ function S.sequenceAfterTraining()
   local function body() return MOCK.macros[1].body end
   MOCK.event("SPELLS_CHANGED"); MOCK.advance(3) -- an earlier scenario may have shown it this sequence without the IDs
   local start = body()
-  check(start:lower() == want.body:lower(), "the first look keeps what the macro casts")
+  check((start:lower():gsub(", ", ",")) == (want.body:lower():gsub(", ", ",")), "the first look keeps what the macro casts")
   MOCK.event("SPELLS_CHANGED"); MOCK.advance(3)
   check(body() == start, "nothing trained: the macro is left alone")
   local seen = { [body()] = true }
@@ -14061,7 +14061,7 @@ function S.sequenceAfterTraining()
     MOCK.event("SPELLS_CHANGED"); MOCK.advance(3)
     check(not seen[body()], step .. ": a new rank gives the sequence a new text (" .. i .. ")")
     seen[body()] = true
-    check(body():lower() == want.body:lower(), "it casts the same as before")
+    check((body():lower():gsub(", ", ",")) == (want.body:lower():gsub(", ", ",")), "it casts the same as before")
     check(body():gsub("/castsequence[^\n]*", "") == want.body:gsub("/castsequence[^\n]*", ""), "only the sequence changed")
     check(not body():find("RESET=", 1, true) and not body():lower():gsub("null", ""):find("%[%u"), "reset= stays lower case")
   end
@@ -14207,7 +14207,7 @@ function S.smartMacros()
   -- food a quest wants stays in the bags unless you carry more than it needs; raw fish only without anything else
   if ns.quests and not MOCK.minimal then
     local realLog, bags = ns.quests.logEntries, MOCK.bagItems
-    ns.quests.logEntries = function() return { [1141] = { objectives = { { text = "Darkshore Grouper: 2/6" }, { text = "1/3 Big Bear Steak" } } } } end
+    ns.quests.logEntries = function() return { [1141] = { objectives = { { text = MOCK.tr("Darkshore Grouper") .. ": 2/6" }, { text = "1/3 " .. MOCK.tr("Big Bear Steak") } } } } end
     MOCK.bagItems = {
       { id = 12238, name = "Darkshore Grouper", level = 5, count = 6, spell = "Food" },
       { id = 3726, name = "Big Bear Steak", level = 5, count = 3, spell = "Food" },
@@ -15735,7 +15735,8 @@ function S.makeCraftWindow(style)
     for i, b in ipairs(MOCK.trade.rows) do
       local r = MOCK.trade.recipes[i + MOCK.trade.offset]
       if r then
-        local name = r[2] == "optimal" and ("|cffff8040" .. r[1] .. "|r") or r[1]
+        local own = MOCK.tr(r[1])
+        local name = r[2] == "optimal" and ("|cffff8040" .. own .. "|r") or own
         b:SetText("  " .. name .. (r[3] > 0 and (" [" .. r[3] .. "]") or "")); b:Show()
       else
         b:Hide()
@@ -15758,7 +15759,7 @@ function S.makeCraftWindow(style)
     MOCK.trade.box = box
     MOCK.trade.scrollToPredicate = function(_, pred)
       for i, r in ipairs(MOCK.trade.recipes) do
-        local node = { GetData = function() return { name = r[1], kind = r[2] } end }
+        local node = { GetData = function() return { name = MOCK.tr(r[1]), kind = r[2] } end }
         if pred(node) then
           MOCK.trade.offset = math.max(0, math.min(i - 4, maxOffset()))
           MOCK.trade.layout()
@@ -15784,7 +15785,7 @@ end
 function S.retailAPI()
     C_TradeSkillUI = {
       GetBaseProfessionInfo = function()
-        return { professionName = MOCK.trade.line, skillLevel = MOCK.trade.rank, maxSkillLevel = MOCK.trade.max }
+        return { professionName = MOCK.tr(MOCK.trade.line), skillLevel = MOCK.trade.rank, maxSkillLevel = MOCK.trade.max }
       end,
       GetAllRecipeIDs = function()
         local ids = {}
@@ -15793,7 +15794,7 @@ function S.retailAPI()
       end,
       GetRecipeInfo = function(id)
         local r = MOCK.trade.recipes[id - 1000]
-        if r then return { name = r[1], learned = true, numAvailable = r[3], relativeDifficulty = RELATIVE[r[2]] } end
+        if r then return { name = MOCK.tr(r[1]), learned = true, numAvailable = r[3], relativeDifficulty = RELATIVE[r[2]] } end
       end,
       OpenRecipe = function(id)
         local i = id - 1000
@@ -15841,7 +15842,7 @@ function S.craftFirstAidCap()
   check(hint:IsShown() and not trace:IsShown() and text:find("At your cap", 1, true)
     and text:find("Expert First Aid - Under Wraps", 1, true) and text:find(vendor, 1, true)
     and text:find(zone, 1, true) and not text:find(other, 1, true), "at the cap the card names your faction's book vendor: " .. text)
-  check(text:find("Also learn Silk Bandage", 1, true) and text:find(trainer, 1, true), "and where to learn the next bandage")
+  check(text:find("Also learn Silk Bandage", 1, true) and (MOCK.locale or text:find(trainer, 1, true)), "and where to learn the next bandage: " .. text)
   check(chatHas("/codex way"), "the chat offers the arrow")
   closeCraft()
   slash("way")
@@ -15853,7 +15854,7 @@ function S.craftFirstAidCap()
   MOCK.openMerchant{ items = { { id = 16084, name = "Expert First Aid - Under Wraps", price = 10000 } } }
   MOCK.advance(1)
   check(LevelingCodexShopCard and LevelingCodexShopCard:IsShown()
-    and MOCK.textUnder(LevelingCodexShopCard):find("Expert First Aid - Under Wraps", 1, true), "the vendor card offers the book")
+    and MOCK.textUnder(LevelingCodexShopCard):find(MOCK.tr("Expert First Aid - Under Wraps"), 1, true), "the vendor card offers the book")
   MOCK.closeMerchant()
 end
 
@@ -16465,11 +16466,11 @@ function S.vendorShopping()
   MOCK.openMerchant({ items = { { id = 4540, name = "Tough Hunk of Bread", price = 5 }, spices } })
   MOCK.advance(0.5)
   local card = _G.LevelingCodexShopCard
-  check(card and card:IsShown() and questText(card, "3 x Soothing Spices"), "the card lists a coming step's item")
+  check(card and card:IsShown() and questText(card, "3 x " .. MOCK.tr("Soothing Spices")), "the card lists a coming step's item")
   check(not questText(card, "Hunk of Bread"), "items no step needs are left out")
   click(card, "Buy for 1s 50c")
   check(#MOCK.bought == 1 and MOCK.bought[1][1] == 3713 and MOCK.bought[1][2] == 3, "Buy buys the count")
-  check(chatHas("Bought 3 Soothing Spices for 1s 50c%."), "chat says what it bought")
+  check(chatHas("Bought 3 " .. MOCK.tr("Soothing Spices") .. " for 1s 50c%."), "chat says what it bought")
   MOCK.event("BAG_UPDATE_DELAYED")
   check(not card:IsShown(), "the card hides once nothing is left to buy")
   MOCK.closeMerchant()
@@ -16511,9 +16512,9 @@ function S.vendorProfSupplies()
     check(not (card and card:IsShown()), "no card without the merchant API")
     return
   end
-  check(card and card:IsShown() and questText(card, "34 x Coarse Thread") and questText(card, "for Linen Belt (Tailoring)"),
-    "the card offers the thread your step's crafts still need (39, you have 5)")
-  check(questText(card, "1 x Blacksmith Hammer") and questText(card, "for Handful of Copper Bolts (Engineering)"),
+  check(card and card:IsShown() and questText(card, "34 x " .. MOCK.tr("Coarse Thread")) and questText(card, "for Linen Belt (Tailoring)"),
+    "the card offers the thread your step's crafts still need (39, you have 5): " .. MOCK.textUnder(card))
+  check(questText(card, "1 x " .. MOCK.tr("Blacksmith Hammer")) and questText(card, "for Handful of Copper Bolts (Engineering)"),
     "and the tool your Engineering step needs")
   check(not questText(card, "Fine Thread") and not questText(card, "Red Dye"), "nothing a later step needs")
   click(card, "Buy for 3s 56c")
@@ -16529,12 +16530,12 @@ function S.vendorProfSupplies()
   MOCK.setSkill("Enchanting", 12, 75); MOCK.advance(1.2)
   MOCK.bags = {}
   local rod = { id = 6217, name = "Copper Rod", price = 124 }
-  local mote = { id = 1245321, name = "Mote of Magic", price = 40 }
+  local mote = { id = 247786, name = "Mote of Magic", price = 40 }
   MOCK.openMerchant({ items = { rod, mote } })
   MOCK.advance(0.5)
-  check(questText(card, "1 x Copper Rod") and questText(card, "1 x Mote of Magic") and
+  check(questText(card, "1 x " .. MOCK.tr("Copper Rod")) and questText(card, "1 x " .. MOCK.tr("Mote of Magic")) and
     questText(card, "for Runed Copper Rod (Enchanting)"), "without the rod your step needs, the card offers its materials")
-  check(not questText(card, "9 x Mote of Magic"), "the step's own Motes are made from Strange Dust, not bought")
+  check(not questText(card, "9 x " .. MOCK.tr("Mote of Magic")), "the step's own Motes are made from Strange Dust, not bought")
   MOCK.closeMerchant()
   LevelingCodexDB.noProfShop = true
   MOCK.openMerchant({ items = { rod, mote } })
@@ -17379,7 +17380,7 @@ function S.auctionTrade()
   MOCK.advance(1)
   check(not findButton(card, function(l) return l == "Post Malachite" end) or #MOCK.posted == 3, "the vendor floor stops a post")
   -- your auctions
-  check(questText(card, "YOUR AUCTIONS") and questText(card, "1 listed") and questText(card, "5 x Wool Cloth"), "Selling lists your auctions")
+  check(questText(card, "YOUR AUCTIONS") and questText(card, "1 listed") and questText(card, "5 x " .. MOCK.tr("Wool Cloth")), "Selling lists your auctions")
   click(card, "Check undercuts")
   MOCK.advance(3)
   check(T.undercutCount() == 1 and questText(card, "UNDERCUT") and questText(card, "cheapest 1s 40c"), "Check undercuts finds a cheaper listing")
@@ -17966,7 +17967,7 @@ function S.vendorSnipeCard()
   MOCK.advance(0.5)
   local shop = _G.LevelingCodexShopCard
   check(shop and shop:IsShown() and questText(shop, "SNIPED FOR VENDOR"), "the vendor card lists the snipes")
-  check(questText(shop, "1 x Moss Agate") and questText(shop, "paid"), "the most valuable snipe comes first, with what it cost")
+  check(questText(shop, "1 x " .. MOCK.tr("Moss Agate")) and questText(shop, "paid"), "the most valuable snipe comes first, with what it cost")
   check(questText(shop, "and 3 more items"), "the snipes that don't fit are summed on one line")
   check((shop.sellSnipes:GetText() or ""):find("Sell 8 snipes", 1, true), "the button sells all of them (" .. tostring(shop.sellSnipes:GetText()) .. ")")
   -- the card keeps its side while it changes height
@@ -19228,13 +19229,13 @@ function S.vendorBuyFails()
   MOCK.advance(0.5)
   check(not chatHas("Bought"), "nothing is called bought before it arrives")
   MOCK.advance(5)
-  check(not chatHas("Bought") and chatHas("Couldn't buy 3 Soothing Spices"), "a purchase that never arrives says so")
+  check(not chatHas("Bought") and chatHas("Couldn't buy 3 " .. MOCK.tr("Soothing Spices")), "a purchase that never arrives says so")
   check(card:IsShown() and findButton(card, function(l) return l == "Buy for 1s 50c" end), "and the card offers Buy again")
   MOCK.buyFails = nil
   card.buy:Click()
   check(not chatHas("Bought"), "the items are on their way")
   MOCK.advance(1)
-  check(chatHas("Bought 3 Soothing Spices for 1s 50c%."), "once they're in your bags, chat says what it bought")
+  check(chatHas("Bought 3 " .. MOCK.tr("Soothing Spices") .. " for 1s 50c%."), "once they're in your bags, chat says what it bought")
 end
 
 -- Vendor with a controller: the shopping card never takes the controller from the vendor window.
@@ -19265,8 +19266,8 @@ function S.vendorShoppingQuest()
   MOCK.openMerchant({ items = { { id = 3713, name = "Soothing Spices", price = 50 } } })
   MOCK.advance(0.5)
   local card = _G.LevelingCodexShopCard
-  check(card and card:IsShown() and questText(card, "3 x Soothing Spices"), "Theramore: the card lists Jarl's spices")
-  check(not questText(card, "6 x Soothing Spices"), "the buy step and the quest don't add up")
+  check(card and card:IsShown() and questText(card, "3 x " .. MOCK.tr("Soothing Spices")), "Theramore: the card lists Jarl's spices")
+  check(not questText(card, "6 x " .. MOCK.tr("Soothing Spices")), "the buy step and the quest don't add up")
   check(questText(card, "Swamp Eye"), "it says who they're for")
 end
 

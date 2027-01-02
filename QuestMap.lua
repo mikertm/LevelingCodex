@@ -43,6 +43,9 @@ local function kills(step)
   for _, obj in ipairs(entry and entry.objectives or {}) do
     if obj.type == "item" then return false end
   end
+  for _, obj in ipairs(entry and entry.objectives or {}) do
+    if obj.type == "monster" and not ns.english then return true end
+  end
   local mobs = step.mobs or (ns.questMobs and step.quest and ns.questMobs[step.quest])
   return type(mobs) == "table" and #mobs > 0
 end

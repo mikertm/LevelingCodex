@@ -349,6 +349,7 @@ function ns.debugLines()
   local used = A.reportLines()
   if #used > 0 then out[#out + 1] = "art used: " .. table.concat(used, "; ") end
   out[#out + 1] = ns.skinSupport.debugLine()
+  out[#out + 1] = ns.names.debugLine()
   out[#out + 1] = "guide packs: " .. #ns.guidePacks.packs() .. " loaded, " .. #ns.guidePacks.rejected() .. " refused"
     .. (ns.guidePacks.lastError and (", last callback error: " .. ns.plain(ns.guidePacks.lastError)) or "")
   for _, line in ipairs(ns.addonAPI.debugLines()) do out[#out + 1] = line end

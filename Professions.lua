@@ -100,10 +100,10 @@ local function readProfessions(skills)
   -- The first slot holds pcall's result. Clients with First Aid can return six profession slots.
   for i = 2, 7 do
     if slots[i] then
-      local ok, name, _, rank, cap = pcall(GetProfessionInfo, slots[i])
+      local ok, name, _, rank, cap, _, _, line = pcall(GetProfessionInfo, slots[i])
       rank, cap = tonumber(rank), tonumber(cap)
       if ok and name and rank then
-        if rank > 0 then skills[name] = { rank = rank, cap = cap and cap > 0 and cap or nil } end
+        if rank > 0 then skills[ns.enProfession(name, line)] = { rank = rank, cap = cap and cap > 0 and cap or nil } end
       else
         complete = false
       end
@@ -125,7 +125,7 @@ local function readSkillLines(skills)
     if not (read and name) then
       complete = false
     elseif header then
-      if name == "Professions" or name == PROFESSIONS then
+      if name == "Professions" or name == PROFESSIONS or name == TRADE_SKILLS then
         professionHeading = true
         if not expanded then professionHidden = true end
       elseif not expanded then
@@ -133,8 +133,8 @@ local function readSkillLines(skills)
       end
     elseif not rank then
       complete = false
-    elseif rank > 0 and not skills[name] then
-      skills[name] = { rank = rank, cap = cap and cap > 0 and cap or nil }
+    elseif rank > 0 and not skills[ns.enProfession(name)] then
+      skills[ns.enProfession(name)] = { rank = rank, cap = cap and cap > 0 and cap or nil }
     end
   end
   local hidden = professionHidden or (not professionHeading and otherHidden)
@@ -788,6 +788,8 @@ local function readTrainer()
   for i = 1, (ok and tonumber(count)) or 0 do
     local iok, name = pcall(GetTrainerServiceInfo, i)
     local rok, skillName, skillLevel = pcall(GetTrainerServiceSkillReq, i)
+    name = iok and ns.enSpell(name) or name
+    skillName = rok and ns.enProfession(skillName) or skillName
     local learn = iok and rok and guideLearn(skillName, name)
     if learn then
       skillLevel = tonumber(skillLevel)

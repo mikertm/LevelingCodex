@@ -228,7 +228,7 @@ local function watchTame()
   local guid = petGUID()
   if guid and guid ~= taming.guid and try(UnitExists, "pet") then
     taming = nil
-    return Rs.tamed(try(UnitName, "pet"), try(UnitCreatureFamily, "pet"))
+    return Rs.tamed(try(UnitName, "pet"), try(ns.creatureFamily, "pet"))
   end
   if GetTime() - taming.at > Rs.TAME_WAIT then taming = nil; return end
   ns.after(2, function() pcall(watchTame) end)
@@ -499,7 +499,7 @@ local frame
 local function spellName(id)
   local name = C_Spell and try(C_Spell.GetSpellName, id)
   if not name then name = try(GetSpellInfo, id) end
-  return type(name) == "string" and name or nil
+  return type(name) == "string" and ns.enSpell(name, id) or nil
 end
 function ns.startJourneyRoadside()
   if frame then return end

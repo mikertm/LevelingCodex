@@ -252,7 +252,7 @@ function V.needs(names, wantAll)
   local prof, profName = {}, {}
   if names and not ns.db().noProfShop and ns.profSupplies then
     local idOf = {}
-    for id, name in pairs(names) do idOf[name] = id end
+    for id, name in pairs(names) do idOf[ns.enItem(name, id)] = id end
     for _, row in ipairs(ns.profSupplies()) do
       local id = idOf[row.name]
       if id then

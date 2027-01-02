@@ -9,7 +9,7 @@ class LootItemTests(unittest.TestCase):
     def setUp(self):
         self.lua = LuaRuntime(unpack_returned_tuples=True)
         self.lua.execute('''
-          ns={lootData={items={},sources={}},plain=tostring,after=function(t,f) jobs[#jobs+1]=f end,
+          ns={lootData={items={},sources={}},plain=tostring,enItemLine=function(s) return s end,after=function(t,f) jobs[#jobs+1]=f end,
             charDB=function() return {} end}; jobs={}; stats={}; equipped={}; bags={}; requests=0
           function UnitClass() return "Warrior","WARRIOR" end
           function UnitRace() return "Human","Human" end

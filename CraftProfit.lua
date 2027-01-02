@@ -50,6 +50,8 @@ local function vendorStore()
   return db.vendorCosts
 end
 
+local function linkID(link) return type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil end
+
 function CP.readMerchant()
   local store = vendorStore()
   local n = 0
@@ -61,7 +63,8 @@ function CP.readMerchant()
     end
     price, per = tonumber(price), math.max(1, tonumber(per) or 1)
     if type(name) == "string" and price and price > 0 and not extended then
-      store[name] = math.floor(price / per + 0.5)
+      local id = try(GetMerchantItemID, i) or linkID(try(GetMerchantItemLink, i))
+      store[ns.enItem(name, id)] = math.floor(price / per + 0.5)
       n = n + 1
     end
   end
@@ -90,8 +93,6 @@ local function bookEntry(name)
   end
 end
 
-local function linkID(link) return type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil end
-
 -- { name, product, productID, made, mats = { { name, n, id } } } or nil.
 function CP.selected()
   local rec
@@ -100,7 +101,7 @@ function CP.selected()
   if i and i > 0 then
     local name, kind, avail = try(GetTradeSkillInfo, i)
     if type(name) == "string" and kind ~= "header" then
-      rec = { name = name, index = i, canMake = tonumber(avail) }
+      rec = { name = ns.enSpell(name), index = i, canMake = tonumber(avail) }
       local link = try(GetTradeSkillItemLink, i)
       rec.productID = linkID(link)
       local lo, hi = try(GetTradeSkillNumMade, i)
@@ -112,7 +113,8 @@ function CP.selected()
         for r = 1, count do
           local mname, _, need = try(GetTradeSkillReagentInfo, i, r)
           if type(mname) == "string" and tonumber(need) then
-            rec.mats[#rec.mats + 1] = { name = mname, n = tonumber(need), id = linkID(try(GetTradeSkillReagentItemLink, i, r)) }
+            local mid = linkID(try(GetTradeSkillReagentItemLink, i, r))
+            rec.mats[#rec.mats + 1] = { name = ns.enItem(mname, mid), n = tonumber(need), id = mid }
           end
         end
         if #rec.mats == 0 then rec.mats = nil end
@@ -124,7 +126,7 @@ function CP.selected()
     local form = ProfessionsFrame.CraftingPage and ProfessionsFrame.CraftingPage.SchematicForm
     local info = form and form.GetRecipeInfo and try(form.GetRecipeInfo, form)
     if type(info) == "table" and type(info.name) == "string" then
-      rec = { name = info.name, canMake = tonumber(info.numAvailable) }
+      rec = { name = ns.enSpell(info.name, info.recipeID), canMake = tonumber(info.numAvailable) }
       local s = C_TradeSkillUI and info.recipeID and try(C_TradeSkillUI.GetRecipeSchematic, info.recipeID, false)
       if type(s) == "table" then
         rec.productID = tonumber(s.outputItemID)
@@ -136,7 +138,7 @@ function CP.selected()
           local id = first and tonumber(first.itemID)
           if id and (slot.reagentType == nil or slot.reagentType == 1) then
             local mname = ns.itemInfo(id) or (A() and A().nameOf and A().nameOf(id))
-            if mname then mats[#mats + 1] = { name = mname, n = tonumber(slot.quantityRequired) or 1, id = id } end
+            if mname then mats[#mats + 1] = { name = ns.enItem(mname, id), n = tonumber(slot.quantityRequired) or 1, id = id } end
           end
         end
         if #mats > 0 then rec.mats = mats end

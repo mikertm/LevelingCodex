@@ -107,6 +107,8 @@ entrance locations must keep their entrance label. Update source notices when so
 7. **Flight points.** Run `python tools/questflights.py`: it rebuilds `QuestFlightData.lua` from the
    new reference's flight points and zone positions (the harness fails while it's stale).
 
+7a2. **Names in other languages.** Run `python tools/namedata.py` (needs the cached client tables): it rebuilds `NameData.lua`,
+    the IDs behind the English names, for clients in other languages (`--check`: a name without an ID).
 7b. **Item Book.** Run `python tools/itemdata.py`: it rebuilds `ItemBookData.lua` (every usable item and its
    effect text) from the cached tables (`--check` says when it's stale).
 

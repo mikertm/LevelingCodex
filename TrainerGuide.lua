@@ -36,9 +36,9 @@ local function services()
     local name, rank, category = try(GetTrainerServiceInfo, i)
     if type(name) == "string" and name ~= "" and category ~= "header" then
       local skillName, skillLevel = try(GetTrainerServiceSkillReq, i)
-      list[#list + 1] = { name = plain(name), rank = type(rank) == "string" and plain(rank) or "",
+      list[#list + 1] = { name = plain(ns.enSpell(name)), rank = type(rank) == "string" and plain(ns.enTier(rank)) or "",
         category = category, cost = tonumber(try(GetTrainerServiceCost, i)) or 0,
-        skillName = type(skillName) == "string" and skillName or nil, skillLevel = tonumber(skillLevel) }
+        skillName = type(skillName) == "string" and ns.enProfession(skillName) or nil, skillLevel = tonumber(skillLevel) }
     end
   end
   return list

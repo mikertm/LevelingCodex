@@ -65,7 +65,7 @@ local zoneNames = {}
 function SF.zoneName(map)
   if zoneNames[map] == nil then
     local info = try(C_Map and C_Map.GetMapInfo, map)
-    zoneNames[map] = type(info) == "table" and type(info.name) == "string" and Q.plain(info.name) or false
+    zoneNames[map] = type(info) == "table" and type(info.name) == "string" and Q.plain(ns.enMap(info.name, map)) or false
   end
   return zoneNames[map] or nil
 end
@@ -299,7 +299,7 @@ end
 function SF.learn(services, teaches, mailbox)
   local map, x, y = Q.position()
   if not (map and x) then return end
-  local name = mailbox and "Mailbox" or Q.plain(try(UnitName, "npc") or "")
+  local name = mailbox and "Mailbox" or Q.plain(ns.unitName("npc") or "")
   if not mailbox and (try(UnitExists, "npc") == false or name == Q.plain(try(UnitName, "player") or "")) then return end
   if name == "" or knownNear(name, map, x, y) then return end
   local seen, key = seenDB(), name .. "@" .. map

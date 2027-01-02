@@ -203,7 +203,7 @@ def new_state(cls, minimal, files, pre=None, noart=False, walk=()):
 
 def is_pre_step(step):
     """Steps that set up the client before the addon loads, not scenarios."""
-    return step in ("persist", "lost") or step == "eui" or step.startswith(("eui:", "walk:"))
+    return step in ("persist", "lost") or step == "eui" or step.startswith(("eui:", "walk:", "locale:"))
 
 
 def run_sequence(name, cls, minimal, files, steps):
@@ -212,6 +212,9 @@ def run_sequence(name, cls, minimal, files, steps):
         if step == "eui" or step.startswith("eui:"):
             opts = ", ".join("%s = true" % o for o in step.split(":")[1:])
             pre += "\nMOCK.makeSkinProvider({ %s })\n" % opts
+        elif step.startswith("locale:"):  # a client in another language (tests/localemock.lua)
+            pre += '\nMOCK_ROOT = "%s"\ndofile("%s")\nMOCK.setLocale("%s")\n' % (
+                lua_path(ROOT), lua_path(os.path.join(HERE, "localemock.lua")), step[7:])
     lua, err = new_state(cls, minimal, files, pre or None, noart=steps is NOART,
                          walk=[s[5:] for s in steps if s.startswith("walk:")])
     if not err and "lost" in steps:
@@ -305,7 +308,7 @@ def data_checks():
     game_errors, game_warnings = game_checks()
     choice_errors, choice_warnings = quest_choice_checks()
     return (errors + prof_errors + game_errors + quest_mob_checks() + quest_npc_checks() + quest_shop_checks() + quest_danger_checks() + quest_service_checks() + farm_spot_checks()
-            + quest_flight_checks() + recipe_data_checks() + macro_item_checks() + choice_errors + quest_reward_checks() + quest_where_checks() + quest_part_checks() + release_notes_checks() + talent_tree_checks()
+            + quest_flight_checks() + recipe_data_checks() + name_data_checks() + macro_item_checks() + choice_errors + quest_reward_checks() + quest_where_checks() + quest_part_checks() + release_notes_checks() + talent_tree_checks()
             + talent_path_checks() + path_macro_checks() + gold_farm_checks(),
             warnings + prof_warnings + game_warnings + choice_warnings)
 
@@ -447,6 +450,28 @@ def recipe_data_checks():
     if open(path, encoding="utf-8").read().replace("\r\n", "\n") != recipedata.build():
         return ["recipe data: RecipeData.lua is out of date: run tools/recipedata.py"]
     return []
+
+
+def name_data_checks():
+    """NameData.lua (tools/namedata.py): every recipe, material, talent and macro spell has an ID for other languages."""
+    path = os.path.join(ROOT, "NameData.lua")
+    if not os.path.exists(path):
+        return ["name data: NameData.lua missing"]
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import namedata
+    return namedata.check(open(path, encoding="utf-8").read())
+
+
+# The same scenarios on a client in another language (tests/localemock.lua): issue 8.
+LOCALE_RUNS = {
+    "frFR": ["WARRIOR/full/main", "WARRIOR/full/prof-skillups", "PALADIN/full/tailor-skilllines", "WARRIOR/full/craft",
+             "WARRIOR/full/craft-retail", "WARRIOR/full/craft-first-aid-cap", "WARRIOR/full/vendor-prof-supplies",
+             "WARRIOR/full/auction-shopping", "WARRIOR/full/auction-craft-worth", "WARRIOR/full/talent-learn",
+             "WARRIOR/full/quests-questTravelFlight", "WARRIOR/full/quests-questFlightPlan", "WARRIOR/full/quests-questBossSteps",
+             "WARRIOR/full/quests-questTargetMark", "PRIEST/full/main"],
+    "ruRU": ["MAGE/full/main", "WARRIOR/full/craft", "WARRIOR/full/tailor", "WARRIOR/full/enchant", "WARRIOR/full/vendor-prof-supplies",
+             "WARRIOR/full/auction-shopping", "WARRIOR/full/quests-questFlightToBoat"],
+}
 
 
 def macro_item_checks():
@@ -1708,6 +1733,11 @@ def main():
             runs.append(("WARRIOR/full/craft-profession-book", "WARRIOR", False,
                          ["login", "craftProfessionBook"]))
 
+    known = {r[0]: r for r in runs}
+    for code, wanted in LOCALE_RUNS.items():
+        for name in wanted:
+            _, cls, minimal, steps = known[name]
+            runs.append(("%s-%s" % (name, code), cls, minimal, ["locale:" + code] + list(steps)))
     runs = [r for r in runs if not only or only in r[0]]
     jobs = [(name, cls, minimal, files, steps) for name, cls, minimal, steps in runs]
     with multiprocessing.Pool(min(len(jobs), os.cpu_count() or 4) or 1) as pool:

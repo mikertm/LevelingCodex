@@ -835,7 +835,7 @@ function ns.markTaxi(want, again, note)
   mark.text:SetText(Q.plain(note or (ns.moduleName("quests") .. ": fly to " .. short(want))))
   local button
   for i = 1, want and tonumber(try(NumTaxiNodes)) or 0 do
-    local name = try(TaxiNodeName, i)
+    local name = ns.enTaxi(try(TaxiNodeName, i))
     if type(name) == "string" and Q.plain(name):lower() == Q.plain(want):lower() then button = _G["TaxiButton" .. i] end
   end
   local glow = mark.glow

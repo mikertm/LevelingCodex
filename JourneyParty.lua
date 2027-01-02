@@ -242,10 +242,10 @@ local function spellName(spellID)
   if not id then return nil end
   if C_Spell and C_Spell.GetSpellName then
     local ok, n = pcall(C_Spell.GetSpellName, id)
-    if ok and type(n) == "string" then return n end
+    if ok and type(n) == "string" then return ns.enSpell(n, id) end
   end
   local n = try(GetSpellInfo, id)
-  return type(n) == "string" and n or nil
+  return type(n) == "string" and ns.enSpell(n, id) or nil
 end
 local function cast(unit, _, spellID)
   if unit ~= "player" then return end

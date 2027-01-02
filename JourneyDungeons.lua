@@ -254,7 +254,7 @@ do
 end
 
 local function enteredWorld()
-  local name, kind = try(GetInstanceInfo)
+  local name, kind = try(ns.instanceInfo)
   name = type(name) == "string" and name ~= "" and plain(name) or nil
   if cur and (kind ~= "party" and kind ~= "raid" or name ~= cur.name) then finishRun() end
   if (kind == "party" or kind == "raid") and name and not cur then startRun(name) end
@@ -270,14 +270,16 @@ local function latest(kind, who)
   end
 end
 
-local function encounterStart(_, boss)
+local function encounterStart(id, boss)
+  boss = ns.enEncounter(boss, id)
   if not cur or type(boss) ~= "string" then return end
   local falls = cur.falls
   for _, n in pairs(cur.pfalls) do falls = falls + n end
   cur.enc = { boss = boss, at = GetTime(), falls = falls }
 end
 
-local function encounterEnd(_, boss, _, _, success)
+local function encounterEnd(id, boss, _, _, success)
+  boss = ns.enEncounter(boss, id)
   if not cur or type(boss) ~= "string" then return end
   local enc = cur.enc and cur.enc.boss == boss and cur.enc or nil
   cur.enc = nil

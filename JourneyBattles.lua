@@ -120,7 +120,7 @@ local REMATCH = { "Got your rematch against %name% in %zone%, and won it", "%nam
 local match -- { name, start, hk }
 
 local function bgName()
-  local name, kind = try(GetInstanceInfo)
+  local name, kind = try(ns.instanceInfo)
   if kind ~= "pvp" or type(name) ~= "string" or name == "" then return nil end
   return plain(name)
 end
@@ -224,7 +224,7 @@ function Bt.honor(text)
         "They had killed you " .. (n0(foe.killedMe) == 1 and "once" or (n0(foe.killedMe) .. " times")), { who = victim, pvp = true })
     end
   end
-  local _, kind = try(GetInstanceInfo)
+  local _, kind = try(ns.instanceInfo)
   if match or (type(kind) == "string" and kind ~= "none" and kind ~= "") then return end
   local t = now()
   recent[#recent + 1] = t

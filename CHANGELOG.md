@@ -1,5 +1,19 @@
 # Leveling Codex
 
+## v0.38.38
+
+### The Codex on clients in other languages
+
+- **Playing in French, German, Spanish, Russian or any other language** now works far better. The Codex looked for the game's English names, so on other clients many features stayed empty or didn't react. It now goes by the game's own IDs. The Codex's own text is still in English.
+    - **Professions** are recognized: your skill, the next step, the crafting window guide, recipes you know, trainers and vendor shopping lists.
+    - **Macros** are written with your client's spell names, and macros an earlier version wrote in English are replaced the next time your macros refresh.
+    - **Talents**: the next talent is found in your talent window, and the talents you already have are read correctly.
+    - **Auction house**: searches use the names your auction house knows. Prices, shopping lists and craft profits match your items.
+    - **Flight paths** you have are recognized, so the arrow plans flights and the right flight master is marked.
+    - **Step guide**: target buttons, bind and hearth steps, gold farms and dungeon guides recognize the places and creatures around you.
+    - **Gear advice** reads weapon types, armor and item effects in your language.
+    - **The Journey** tells battlegrounds, duels, honor, loot and crafting from your client's messages.
+
 ## v0.38.37
 
 ### An arrow that knows the ground

@@ -388,6 +388,7 @@ local function addCommon(set)
   for _, m in ipairs(ns.COMMON_MACROS or {}) do
     if not m.classes or m.classes[cls] then list[#list + 1] = m end
   end
+  list = ns.localMacros(list) -- in the client's language (Names.lua)
   withCommon[set] = { cls = cls, list = list }
   return list
 end

@@ -64,7 +64,9 @@ end
 function A.searchAuctionator(names)
   local v1 = A.auctionator()
   if not has(v1, "MultiSearch") or type(names) ~= "table" or #names == 0 then return false end
-  local ok, err = pcall(v1.MultiSearch, A.CALLER, names)
+  local own = {}
+  for i, name in ipairs(names) do own[i] = ns.localItem(name) or name end
+  local ok, err = pcall(v1.MultiSearch, A.CALLER, own)
   ator.searches = ator.searches + 1
   ator.last = ok and (#names .. (#names == 1 and " item" or " items")) or ("failed: " .. tostring(err))
   return ok
@@ -108,6 +110,11 @@ local function linkID(link) return type(link) == "string" and tonumber(link:matc
 function A.idFor(name)
   if type(name) ~= "string" then return end
   local id = index()[name:lower()]
+  if id then return id end
+  for i, known in ipairs(ns.itemIDs(name)) do -- an English name on a client in another language (Names.lua)
+    if i == 1 then id = known end
+    if A.store().items[known] then return known end
+  end
   if id then return id end
   local _, link = ns.itemInfo(name)
   return linkID(link)
@@ -1426,6 +1433,8 @@ end
 
 local function sendSearch(name)
   local C = api()
+  name = ns.localItem(name) -- the server knows the client's own names; nil = the item is still loading
+  if not name then return nil end
   if has(C, "SendBrowseQuery") then
     local r = serverReady()
     if r == false then return nil end
@@ -1880,7 +1889,7 @@ local function searchDone(results, exactMatch)
   if not (j.newest or j.sweep) then
     local id = A.idFor(j.name)
     if id and (results == 0 or exactMatch == false) then
-      A.record(id, j.name, nil, 0)
+      A.record(id, ns.english and j.name or A.nameOf(id) or j.name, nil, 0)
       if j.snipe and ns.auctionTrade then ns.auctionTrade.clearLiveDeal(id) end
     end
   end
@@ -1950,7 +1959,8 @@ local function readBrowse(added)
   local sniperSearch = j.snipe or wideSweep
   local candidates, byItem, variantRows = {}, {}, {}
   local needVendors = false
-  local want = not wideSweep and type(j.name) == "string" and j.name:lower() or nil
+  local want = not wideSweep and type(j.name) == "string" and (ns.localItem(j.name) or j.name):lower() or nil
+  local asked = want and j.name:lower() -- a price saved on a client in another language keeps that name
   if wideSweep then
     snipe.page = (snipe.page or 0) + 1
     snipe.current = (snipe.sortTag or "page") .. " p." .. snipe.page
@@ -1975,7 +1985,7 @@ local function readBrowse(added)
       if not name then
         name = ns.itemInfo(id) or (not wideSweep and A.nameOf(id) or nil)
       end
-      local matches = want and type(name) == "string" and name:lower() == want
+      local matches = want and type(name) == "string" and (name:lower() == want or name:lower() == asked)
       if matches then exact = true end
       local suffix = type(key) == "table" and tonumber(key.itemSuffix) or 0
       if low and low > 0 and qty > 0 and suffix ~= 0 then

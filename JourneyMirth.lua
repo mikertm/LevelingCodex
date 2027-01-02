@@ -648,8 +648,8 @@ function Mi.deathSituation(who, pvp)
     return "again", vars
   end
   if who then
-    local kind = try(UnitCreatureType, "target")
-    local tname = plain(try(UnitName, "target") or "")
+    local kind = try(ns.creatureType, "target")
+    local tname = plain(try(ns.unitName, "target") or "")
     if kind == "Critter" and tname == who then return "critter", vars end
     if try(IsSwimming) then return "water", vars end
     if try(IsResting) then return "town", vars end

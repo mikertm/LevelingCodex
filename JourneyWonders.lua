@@ -129,7 +129,7 @@ for _, w in ipairs(Wo.LIST) do for _, p in ipairs(w[5]) do placeOf[p] = w end en
 function Wo.lookRound()
   if yes(try(UnitOnTaxi, "player")) or yes(try(UnitIsDeadOrGhost, "player")) then return end
   local j = journal()
-  for _, place in ipairs({ try(GetSubZoneText) or "", try(GetRealZoneText) or try(GetZoneText) or "" }) do
+  for _, place in ipairs({ try(ns.subZoneText) or "", try(ns.realZoneText) or try(ns.zoneText) or "" }) do
     local w = type(place) == "string" and not secret(place) and placeOf[place]
     if w and not j.sights[w[1]] then
       j.sights[w[1]] = { t = now(), l = J.level() }
@@ -147,7 +147,7 @@ end
 ----------------------------------------------------------------------------
 function Wo.readTarget()
   if yes(try(UnitIsPlayer, "target")) then return end
-  local name = try(UnitName, "target")
+  local name = try(ns.unitName, "target")
   if type(name) ~= "string" or secret(name) or not Wo.GREAT[name] then return end
   local ok, attack = pcall(UnitCanAttack, "player", "target")
   if ok and yes(attack) then return end
@@ -205,7 +205,8 @@ function Wo.readBuffs()
   for i = 1, 40 do
     local a = try(C_UnitAuras.GetBuffDataByIndex, "player", i)
     if type(a) ~= "table" or type(a.name) ~= "string" or secret(a.name) then break end
-    if Wo.SPELLS[a.name] or a.name == Wo.MEAL then got[a.name] = true end
+    local name = ns.enSpell(a.name, a.spellId)
+    if Wo.SPELLS[name] or name == Wo.MEAL then got[name] = true end
   end
   local was = have
   have = got
@@ -538,5 +539,5 @@ function ns.journeyWondersDebugLines()
   for _ in pairs(j.greats) do g = g + 1 end
   local m = j.mercies
   return { "journey wonders: " .. n .. " sights, " .. g .. " of the great, debts repaid " .. n0(m.debts) .. ", strangers' blessings " .. n0(m.boons) .. ", meals " .. n0(m.meals)
-    .. ", longest fall " .. n0(m.fall) .. " s, IsFalling " .. (IsFalling and "yes" or "missing") .. ", here: " .. plain(try(GetSubZoneText)) .. (Wo.errored and " (an error was reported)" or "") }
+    .. ", longest fall " .. n0(m.fall) .. " s, IsFalling " .. (IsFalling and "yes" or "missing") .. ", here: " .. plain(try(ns.subZoneText)) .. (Wo.errored and " (an error was reported)" or "") }
 end

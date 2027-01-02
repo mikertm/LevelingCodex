@@ -662,7 +662,7 @@ end
 local raidMaps = {}
 local function inDungeon(section)
   if not (section.instanceID or section.raid) then return false end
-  local name, kind, _, _, _, _, _, instanceID = try(GetInstanceInfo)
+  local name, kind, _, _, _, _, _, instanceID = try(ns.instanceInfo)
   if kind ~= (section.raid and "raid" or "party") then return false end
   local known = section.instanceID or raidMaps[section]
   if known and type(instanceID) == "number" and instanceID > 0 then return instanceID == known end
@@ -680,7 +680,7 @@ end
 
 -- The town your hearthstone is set to (GetBindLocation), nil when the client doesn't say.
 function Q.bindLocation()
-  local bind = try(GetBindLocation)
+  local bind = try(ns.bindText)
   return type(bind) == "string" and bind ~= "" and bind or nil
 end
 
@@ -809,7 +809,7 @@ function Q.calendarTitles()
       out[#out + 1] = Q.plain(e.title):lower()
     end
   end
-  if #out > 0 then calendarSeen = true end
+  if #out > 0 and ns.english then calendarSeen = true end -- other languages: once a title is one we know
   return out
 end
 -- { key = true or "where" } for the holidays on today; where = a Darkmoon site the calendar names.
@@ -818,11 +818,12 @@ function Q.holidaysOn()
   if holidayCache and now - holidayAt < 30 then return holidayCache end
   local out = {}
   local titles = Q.calendarTitles()
-  calendarAnswers = titles ~= nil
+  calendarAnswers = titles ~= nil and ns.english
   for _, title in ipairs(titles or {}) do
     for key, match in pairs(HOLIDAY_MATCH) do
       if title:find(match, 1, true) then
         out[key] = out[key] or true
+        calendarSeen = calendarSeen or not ns.english
         if key == "darkmoon" then
           if title:find("elwynn", 1, true) or title:find("goldshire", 1, true) then out[key] = "elwynn"
           elseif title:find("mulgore", 1, true) then out[key] = "mulgore" end
@@ -2453,7 +2454,7 @@ local function probeFlights()
     for _, node in ipairs(type(nodes) == "table" and nodes or {}) do
       if type(node) == "table" and type(node.name) == "string" then
         probeCount = probeCount + 1
-        if node.isUndiscovered == true then rememberFlight(node.name, false) end
+        if node.isUndiscovered == true then rememberFlight(ns.enTaxi(node.name), false) end
       end
     end
   end
@@ -2869,7 +2870,7 @@ end
 -- Separate wings can share a Map ID. Prefer an explicit wing name or a guide the player
 -- already chose. If the client only reports the parent dungeon, a boss event identifies the wing.
 function Q.enteredDungeon()
-  local name, kind, _, _, _, _, _, instanceID = try(GetInstanceInfo)
+  local name, kind, _, _, _, _, _, instanceID = try(ns.instanceInfo)
   if kind ~= "party" and kind ~= "raid" then inInstance = nil; return end
   local here = (type(instanceID) == "number" and instanceID > 0) and instanceID or name
   if here == inInstance then return end
@@ -2890,7 +2891,7 @@ function Q.enteredDungeon()
     if inDungeon(sideSection) then return followDungeon(sideSection) end
     return
   end
-  local subzone = try(GetSubZoneText)
+  local subzone = try(ns.subZoneText)
   local candidate, count, followed = nil, 0, nil
   for _, section in ipairs(sections) do
     if section.category == "dungeon" and inDungeon(section) and not sideHidden(section) then
@@ -2911,13 +2912,13 @@ end
 -- Bosses your raid lockout already has down (a second raid night, or a /reload): marked defeated, so
 -- the guide opens at the next one. Returns whether anything changed.
 function Q.readRaidLock()
-  local name, kind, difficulty, _, _, _, _, instanceID = try(GetInstanceInfo)
+  local name, kind, difficulty, _, _, _, _, instanceID = try(ns.instanceInfo)
   if kind ~= "raid" then return false end
   local killed, changed = {}, false
   if type(GetSavedInstanceEncounterInfo) == "function" then
     for i = 1, tonumber((try(GetNumSavedInstances))) or 0 do
       local lock, _, _, _, locked, _, _, _, _, _, encounters = try(GetSavedInstanceInfo, i)
-      if lock == name and locked then
+      if ns.enArea(lock) == name and locked then
         for n = 1, tonumber(encounters) or 0 do
           local boss, _, down = try(GetSavedInstanceEncounterInfo, i, n)
           if down == true and type(boss) == "string" then killed[Q.plain(boss):lower()] = true end
@@ -2941,8 +2942,9 @@ function Q.readRaidLock()
 end
 
 local function dungeonBoss(encounter, name, npc)
+  name = ns.enEncounter(name, encounter)
   local wanted = type(name) == "string" and Q.plain(name):lower()
-  local _, kind, _, _, _, _, _, instanceID = try(GetInstanceInfo)
+  local _, kind, _, _, _, _, _, instanceID = try(ns.instanceInfo)
   if encounter and kind == "raid" and type(instanceID) == "number" and instanceID > 0 then
     for section, rows in pairs(bossRows) do
       if section.raid and not section.instanceID and raidMaps[section] ~= instanceID then
@@ -3000,7 +3002,7 @@ function Q.inDungeon(section) return section and inDungeon(section) or false end
 function Q.dungeonFocus(row)
   if not row or ns.db().noDungeonFocus then return false end
   if row.step.type == "boss" then return true end
-  local _, kind = try(GetInstanceInfo)
+  local _, kind = try(ns.instanceInfo)
   if kind == "party" or kind == "raid" then return true end
   return row.section.category == "dungeon" and row.step.phase == "inside"
 end

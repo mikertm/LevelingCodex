@@ -34,7 +34,7 @@ end
 MOCK.problem = problem
 
 local function ascii(s, where)
-  if type(s) == "string" and s:find("[\128-\255]") then
+  if not MOCK.locale and type(s) == "string" and s:find("[\128-\255]") then
     problem("non-ascii", where .. ": " .. s:sub(1, 80))
   end
 end
@@ -1800,7 +1800,7 @@ function GetItemInfo(link)
   for _, list in ipairs(lists) do for _, it in ipairs(list) do
     if not it.empty and (it.name == name or (it.id and it.id == link)) then
       if it.loaded == false then return nil end
-      local classID = ({ Armor = 4, Weapon = 2 })[it.class] or 7
+      local classID = ({ Armor = 4, Weapon = 2, Quest = 12 })[it.class] or 7
       return it.name, link, it.quality, it.itemLevel or it.level + 5, it.level, it.class, "", 1, "", 134400,
         it.sell or 1, classID
     end
@@ -2534,7 +2534,7 @@ function C_Timer.NewTicker(sec, fn, n) return addTimer(sec, fn, true, n) end
 MAX_ACCOUNT_MACROS, MAX_CHARACTER_MACROS = 120, 18
 local function checkMacro(name, body)
   if type(name) ~= "string" or #name > 16 then problem("macro", "name too long: " .. tostring(name)) end
-  if type(body) ~= "string" or #body > 255 then problem("macro", "body over 255 chars in " .. tostring(name) .. " (" .. #tostring(body) .. ")") end
+  if type(body) ~= "string" or select(2, body:gsub("[^\128-\191]", "")) > 255 then problem("macro", "body over 255 chars in " .. tostring(name) .. " (" .. #tostring(body) .. ")") end
   ascii(body, "macro body " .. tostring(name))
 end
 local function countMacros()
@@ -2886,6 +2886,9 @@ function MOCK.loadFile(path)
   addonNamespaces[addon] = addonNamespaces[addon] or {}
   return f(addon, addonNamespaces[addon])
 end
+
+-- A name in the client's language: English here (tests/localemock.lua puts another language in its place).
+function MOCK.tr(s) return s end
 
 -- Run fn and return a traceback string on error (nil on success).
 function MOCK.try(fn, ...)

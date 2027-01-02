@@ -231,14 +231,14 @@ function Ex.line(text)
     -- the same discovery arrives both as an info message and in chat
     if lastPlace == a[1] and GetTime() - (lastPlaceAt or 0) < 5 then return true end
     lastPlace, lastPlaceAt = a[1], GetTime()
-    Ex.discover(a[1])
+    Ex.discover(ns.enArea(a[1]))
     return true
   end
   a = read(text, "FACTION_STANDING_CHANGED", "You are now %s with %s.")
   if a and a[1] and a[2] then Ex.standing(a[1], a[2]); return true end
   a = read(text, "ERR_LEARN_SPELL_S", "You have learned a new spell: %s.")
     or read(text, "ERR_LEARN_ABILITY_S", "You have learned a new ability: %s.")
-  if a and a[1] then Ex.learn(a[1]); return true end
+  if a and a[1] then Ex.learn(ns.enSpell(a[1])); return true end
 end
 
 ----------------------------------------------------------------------------

@@ -82,13 +82,14 @@ function Sp.find(text, n)
   if type(text) ~= "string" then return out end
   text = text:gsub("^%s+", ""):gsub("%s+$", "")
   -- a pasted item link: its name
-  text = text:match("%[(.-)%]") or text
+  text = ns.enItem(text:match("%[(.-)%]") or text, text:match("item:(%d+)"))
   if #text < 2 then return out end
   local low, exact = text:lower(), {}
   for _, r in ipairs(ns.recipeBook or {}) do
     local name, product = r.name:lower(), r.product:lower()
     if name == low or product == low then exact[#exact + 1] = r
-    elseif name:find(low, 1, true) or product:find(low, 1, true) then out[#out + 1] = r end
+    elseif name:find(low, 1, true) or product:find(low, 1, true)
+      or (not ns.english and ns.localSpell(r.name):lower():find(low, 1, true)) then out[#out + 1] = r end
   end
   table.sort(out, function(a, b) if a.yellow ~= b.yellow then return a.yellow < b.yellow end; return a.name < b.name end)
   for i = #exact, 1, -1 do table.insert(out, 1, exact[i]) end
@@ -119,7 +120,8 @@ function Sp.add(textIn, n, asItem)
   local list = Sp.list()
   -- a recipe's own name; a product's name only when you know that profession (else it's the item:
   -- "Copper Bar" is a smelt for a miner, a bar to buy for a blacksmith)
-  local r = not asItem and Sp.recipe(name)
+  local r = not asItem and (Sp.recipe(name) or (not ns.english and Sp.recipe(ns.enSpell(name))))
+  name = ns.enItem(name, textIn:match("item:(%d+)"))
   if not r and not asItem then
     local known = {}
     for _, p in ipairs(Sp.learned()) do known[p.key] = true end
@@ -672,7 +674,7 @@ end
 -- AuctionTrade.lua calls this after a shopping-list purchase.
 Sp.session = { buys = 0, spent = 0, units = 0 }
 function Sp.bought(id, name, qty, total)
-  Sp.noteBought(name or (A().nameOf and A().nameOf(id)), qty)
+  Sp.noteBought(ns.enItem(name or (A().nameOf and A().nameOf(id)), id), qty)
   Sp.session.buys, Sp.session.spent, Sp.session.units = Sp.session.buys + 1, Sp.session.spent + total, Sp.session.units + qty
   ns.after(1, function() Sp.recordStock() end)
 end

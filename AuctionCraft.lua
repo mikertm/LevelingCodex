@@ -48,6 +48,7 @@ function CF.readKnown()
     for i = 1, count do
       local name, kind = try(GetTradeSkillInfo, i)
       if type(name) == "string" and kind ~= "header" and kind ~= "subheader" then
+        name = ns.enSpell(name)
         if not known[name] then CF.version = (CF.version or 0) + 1 end
         known[name], n = true, n + 1
       end
@@ -59,8 +60,9 @@ function CF.readKnown()
     for _, id in ipairs(type(ids) == "table" and ids or {}) do
       local info = try(TS.GetRecipeInfo, id)
       if type(info) == "table" and info.learned and type(info.name) == "string" then
-        if not known[info.name] then CF.version = (CF.version or 0) + 1 end
-        known[info.name], n = true, n + 1
+        local name = ns.enSpell(info.name, id)
+        if not known[name] then CF.version = (CF.version or 0) + 1 end
+        known[name], n = true, n + 1
       end
     end
   end

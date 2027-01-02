@@ -10,6 +10,7 @@
 ## X-Curse-Project-ID: 1789784
 ## X-Website: https://claude.ai/artifact/WN1YRMyVRuxSBmS55Gz4f3
 
+NameData.lua
 Data.lua
 TalentTreeData.lua
 TalentPaths.lua
@@ -62,6 +63,7 @@ QuestDangerData.lua
 QuestServiceData.lua
 QuestFlightData.lua
 Theme.lua
+Names.lua
 Perf.lua
 ArtAtlas.lua
 Art.lua

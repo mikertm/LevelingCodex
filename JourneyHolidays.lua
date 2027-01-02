@@ -259,7 +259,7 @@ function Hd.calendar()
       out[#out + 1] = e.title
     end
   end
-  if #out > 0 then Hd.calendarSeen = true end
+  if #out > 0 and ns.english then Hd.calendarSeen = true end -- other languages go by the dates: their titles aren't read
   return out
 end
 
@@ -326,7 +326,7 @@ end
 
 function Hd.tick()
   for key in pairs(Hd.active(true)) do Hd.arrive(key) end
-  local sub = try(GetSubZoneText)
+  local sub = try(ns.subZoneText)
   if type(sub) == "string" and sub:lower():find("darkmoon", 1, true) and not J.inInstance() then Hd.visitFaire() end
 end
 

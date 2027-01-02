@@ -56,6 +56,7 @@ end
 local function readTrainer()
   for i = 1, tonumber(try(GetNumTrainerServices)) or 0 do
     local name, _, category = try(GetTrainerServiceInfo, i)
+    name = ns.enSpell(name)
     if type(name) == "string" and name:find("Riding", 1, true) and category ~= "header" then
       local cost = tonumber(try(GetTrainerServiceCost, i))
       if cost and cost > 0 then

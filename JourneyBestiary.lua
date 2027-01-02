@@ -356,11 +356,11 @@ end
 function Be.readTarget()
   local ok, attack = pcall(UnitCanAttack, "player", "target")
   if not ok or not yes(attack) or yes(try(UnitIsPlayer, "target")) then return end
-  local name = try(UnitName, "target")
+  local name = try(ns.unitName, "target")
   if type(name) ~= "string" or secret(name) then return end
   local level = try(UnitLevel, "target")
   level = not secret(level) and tonumber(level) or nil
-  keep(name, Be.kindOf(name, UnitCreatureType and try(UnitCreatureType, "target"), UnitCreatureFamily and try(UnitCreatureFamily, "target")), level)
+  keep(name, Be.kindOf(name, UnitCreatureType and try(ns.creatureType, "target"), UnitCreatureFamily and try(ns.creatureFamily, "target")), level)
 end
 
 ----------------------------------------------------------------------------
