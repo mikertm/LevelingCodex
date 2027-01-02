@@ -2,35 +2,22 @@
 
 ## v0.38.37
 
-- **The arrow follows the ground.** It now knows where you can walk in the Eastern Kingdoms, Kalimdor and Zephras Isle: round mountains and lakes, over bridges, through doors, tunnels and caves, and down the lifts. It points along the way up to 20 yards ahead instead of straight through the mountain, and the distance is what's left to walk.
+### An arrow that knows the ground
+
+- **The arrow follows the ground.** It now knows where you can walk in the Eastern Kingdoms, Kalimdor and Zephras Isle: round mountains and lakes, over bridges, through doors, tunnels and caves, and down the lifts. It points along the way up to 22 yards ahead instead of straight through the mountain, and the distance is what's left to walk.
 - **The gold line shows that way too**, on the minimap and on the world map, all the way to the step. Leave the line and it finds a new way from where you are.
+- **Right up to the one you look for.** With floors over each other, the line ends at the NPC or mob itself, not on the floor above or some yards beside them. In narrow gaps, doorways and winding stairs the arrow keeps you on the way through.
 - **Lifts have a name.** Going to the Undercity or Thunder Bluff, the arrow says which lift to take.
 - **Your corpse too.** As a ghost the arrow and the gold line follow the walk back, also when the graveyard lies in the next zone.
 - **Flights are weighed against the real walk.** When the way on foot is a long one round, the arrow sends you to the flight master sooner.
 - **The locked gate to the Searing Gorge** is only used when you can open it: with its key, as a rogue from level 45, or as a ghost. Everyone else is led round.
 - **Archmage Xylem's tower** can't be walked to, so the arrow leads to Sanath Lim-yo, who sends you up.
 - **The way there** lists the walk ahead of you with its real length and time.
-- **Right up to the one you look for.** With floors over each other, the line ends at the NPC or mob itself, not on the floor above or some yards beside them. In narrow gaps, doorways and winding stairs the arrow keeps you on the way through.
-- **Arrow, dots and minimap agree.** The gold dots start the way the arrow points, and the arrow on the minimap's rim sits where they leave it.
-- **Quick and smooth.** The way to a nearby quest shows in about a quarter of a second, a few milliseconds a frame. Stepping off a long path leads you back onto it instead of planning the whole trip again.
-- Settings > Questing has a switch, Follow walking paths, for going back to straight lines.
-- **Gear upgrades on the auction house.** A new Upgrades tab rates the gear listed right now against what you wear, with the same gear scores as your tooltips. It shows how much better each piece is, what it replaces, which stats change and what it costs. Filter by slot and price, or look a few levels ahead. One click checks the listing and a second buys it.
-- **Upgrades for your other characters.** Pick any character of your faction on that realm at the top of the tab and shop for them from whoever you're playing. If one of them already carries the piece, or has it in the bank, the tab says so before you buy.
-- **All your characters on one page.** Stats has a new Characters page with everyone's level, rested XP, gold, zone and professions. Click one to see their worn gear. Each character joins the page the first time you log in to them. `/codex characters` opens it.
-- **Which character has it?** Type an item's name at the top of the Characters page to see which of your characters have it and where: bags, bank, mail, auctions or worn. `/codex has linen cloth` does the same. Each character's sheet now shows their bags, bank and mail too, and says when the first mail runs out. Open the bank and the mailbox once on each character so the Codex can remember them. What you mail to one of your own characters counts as theirs right away.
-- **Item tooltips name your other characters.** One short line, such as "Yours: 135  Banker 52", and Shift shows where each one keeps them. Turn it off in Settings > Helpers > Bags.
-- **The Bait for Lar'korwi** now says where the carcass comes from: using the meat from Torwa's Pouch on the flat rock lays it down, then the mixture goes on it. The item button follows along (pouch, meat, mixture), and the arrow leads to the rock itself.
-- **Starfall** no longer sends you to Daryn Lightwind when you already took To Winterspring! from Ivy Leafrunner in Felwood. The game only lets you have one of the two. The same goes for about 25 other quests that several quest givers hand out, such as The New Frontier: any version you took or finished counts.
-- **Azshara's grind to 54 (Alliance)** now tells you how to skip it: change guides to Un'Goro Crater, whose quests start at level 47 to 51.
-- **The Ruins of Kel'Theril** stays in your guide when you skip Starfall. Wynd Nightchaser offers it either way.
-- **Pickups no longer vanish when you do a chapter's quests out of order.** Handing in a later part of the chapter in another zone, such as Un'Goro's Darnassus quests, made the guide pass every pickup before it. Torwa's Uncanny Crystal went missing that way. Now the guide still offers the pickups in the zone you're working in.
-- **The Mighty U'cha** is now in both Un'Goro Crater chapters: take it from Torwa after The Apes of Un'Goro, and hunt U'cha on your way out of the crater.
-- **Escorts can be skipped when the NPC is gone.** If another player has taken Ringo, A-Me 01, Galen Goodward or any of the other escorts in the leveling guides, the step now offers a Skip button, and the guide carries on without that escort. Back brings it back.
+- **Going back to straight lines:** turn off Follow walking paths in Settings > Questing.
 
-### Loot
+### Loot and gear upgrades
 
 - **New: Best upgrades.** Open Loot and click Show my best upgrades to see the biggest upgrade you can go and get for every slot, all on one page. Pick what to look at: anything, quest rewards, dungeons, raids, vendors and crafting, lucky drops, or what's listed at the auction house.
-- **Loot pages open by themselves.** The first equipment slot you opened could stay on "Opening the catalog..." until you went back and opened it again.
 - **By place** turns it around: which dungeon, zone or profession would do the most for your gear, and what you'd get there. Dungeons open their guide from the same page.
 - **Up to 5 levels ahead** adds the gear you can wear soon, so you can start a quest chain early. Not for me hides an item you don't want to see.
 - **About 500 more items and over 2,000 more places to get gear**, including new Forever quest rewards, reputation vendors and rare enemies. Stats were corrected on more than 100 items.
@@ -41,6 +28,28 @@
 - **Haste counts.** Attack and casting speed on gear is now part of the score.
 - **Each stat shows what it's worth.** An item's page lists how much every stat adds to or takes from the score for your build.
 - **Blackrock Depths drops** now name the dungeon and its boss.
+- **Loot pages open by themselves.** The first equipment slot you opened could stay on "Opening the catalog..." until you went back and opened it again.
+
+### Auction house
+
+- **Gear upgrades on the auction house.** A new Upgrades tab rates the gear listed right now against what you wear, with the same gear scores as your tooltips. It shows how much better each piece is, what it replaces, which stats change and what it costs. Filter by slot and price, or look a few levels ahead. One click checks the listing and a second buys it.
+- **Upgrades for your other characters.** Pick any character of your faction on that realm at the top of the tab and shop for them from whoever you're playing. If one of them already carries the piece, or has it in the bank, the tab says so before you buy.
+
+### All your characters
+
+- **All your characters on one page.** Stats has a new Characters page with everyone's level, rested XP, gold, zone and professions. Click one to see their worn gear. Each character joins the page the first time you log in to them. `/codex characters` opens it.
+- **Which character has it?** Type an item's name at the top of the Characters page to see which of your characters have it and where: bags, bank, mail, auctions or worn. `/codex has linen cloth` does the same. Each character's sheet now shows their bags, bank and mail too, and says when the first mail runs out. Open the bank and the mailbox once on each character so the Codex can remember them. What you mail to one of your own characters counts as theirs right away.
+- **Item tooltips name your other characters.** One short line, such as "Yours: 135  Banker 52", and Shift shows where each one keeps them. Turn it off in Settings > Helpers > Bags.
+
+### Step guides
+
+- **Escorts can be skipped when the NPC is gone.** If another player has taken Ringo, A-Me 01, Galen Goodward or any of the other escorts in the leveling guides, the step now offers a Skip button, and the guide carries on without that escort. Back brings it back.
+- **Pickups no longer vanish when you do a chapter's quests out of order.** Handing in a later part of the chapter in another zone, such as Un'Goro's Darnassus quests, made the guide pass every pickup before it. Torwa's Uncanny Crystal went missing that way. Now the guide still offers the pickups in the zone you're working in.
+- **The Mighty U'cha** is now in both Un'Goro Crater chapters: take it from Torwa after The Apes of Un'Goro, and hunt U'cha on your way out of the crater.
+- **The Bait for Lar'korwi** now says where the carcass comes from: using the meat from Torwa's Pouch on the flat rock lays it down, then the mixture goes on it. The item button follows along (pouch, meat, mixture), and the arrow leads to the rock itself.
+- **Starfall** no longer sends you to Daryn Lightwind when you already took To Winterspring! from Ivy Leafrunner in Felwood. The game only lets you have one of the two. The same goes for about 25 other quests that several quest givers hand out, such as The New Frontier: any version you took or finished counts.
+- **The Ruins of Kel'Theril** stays in your guide when you skip Starfall. Wynd Nightchaser offers it either way.
+- **Azshara's grind to 54 (Alliance)** now tells you how to skip it: change guides to Un'Goro Crater, whose quests start at level 47 to 51.
 
 ## v0.38.36
 

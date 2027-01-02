@@ -1356,7 +1356,12 @@ def main():
     # "Interface\Icons" in Lua source is "InterfaceIcons" at runtime: paths need doubled backslashes
     for f in files:
         if os.path.basename(f).startswith("WalkData"):
-            continue  # packed bytes, not text
+            # packed bytes, not text. The release packager's bash filter drops these from every .lua file
+            raw = open(f, "rb").read()
+            lost = [c for c in (0, 1, 13, 127) if bytes([c]) in raw]
+            if lost:
+                problems.append("%s: raw bytes %s, which the release packager drops: write them as escapes (tools/walkmap/emit.py)" % (os.path.basename(f), lost))
+            continue
         for n, line in enumerate(open(f, encoding="utf-8").read().splitlines(), 1):
             if re.search(r'"(Interface|Fonts)\\(?!\\)', line):
                 problems.append("%s:%d: texture/font path needs \\\\ (doubled backslash)" % (os.path.basename(f), n))

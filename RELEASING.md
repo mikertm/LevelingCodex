@@ -14,7 +14,7 @@ The workflow in `.github/workflows/release.yml` first writes `RELEASE_NOTES.md` 
 `CHANGELOG.md` section (`tools/release_notes.py`; the job fails if there is no section), then stages the native feature folders with
 `tools/modules.py` and runs the BigWigsMods packager, which:
 - fills `@project-version@` in the .toc files with the tag (e.g. `v0.9.0`),
-- zips `LevelingCodex/` and its nine sibling addon folders in one download,
+- zips `LevelingCodex/` and its ten sibling addon folders in one download,
 - uploads it to the CurseForge project in `## X-Curse-Project-ID` with those notes (Markdown, only this
   version's section; the author console edits changelogs as Markdown and garbled the HTML
   notes v0.20.1-v0.23.0 were uploaded as),

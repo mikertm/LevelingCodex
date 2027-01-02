@@ -1,8 +1,8 @@
 # Leveling Codex: Forever Journal
 
-**Your leveling guide, inside the game.** A step-by-step quest route for **Alliance and Horde, levels 1-60**, with a waypoint arrow, the route on your map and minimap, dungeon and raid guides boss by boss, attunements and class quests. Open your talents and the Codex traces the one to take: on the Codex build, a recommended path for any spec, or one you make yourself. Level up and a card shows exactly what you unlocked. One click sets up smart macros for your level, for controller or keyboard. All **12 professions** have a guide from 1 to 300.
+**Your leveling guide, inside the game.** A step-by-step quest route for **Alliance and Horde, levels 1-60**, with an arrow that leads you round mountains, over bridges and through caves, the route on your map and minimap, dungeon and raid guides boss by boss, attunements and class quests. Open your talents and the Codex traces the one to take: on the Codex build, a recommended path for any spec, or one you make yourself. Level up and a card shows exactly what you unlocked. One click sets up smart macros for your level, for controller or keyboard. All **12 professions** have a guide from 1 to 300.
 
-And it remembers your adventure. The **Journey** is a storybook that writes itself as you play: a chapter for every level, told by your own narrator, with your trail on the map, your trophies, and pages for the friends you made and the fellowships you formed. At the auction house, the **Codex tabs** turn gold-making into a trading desk: live market movers and charts, a deal sniper, one-click Quick Sell with safety checks, prices shared with other Codex users on your realm, and a win/loss record of every trade.
+And it remembers your adventure. The **Journey** is a storybook that writes itself as you play: a chapter for every level, told by your own narrator, with your trail on the map, your trophies, and pages for the friends you made and the fellowships you formed. At the auction house, the **Codex tabs** turn gold-making into a trading desk: live market movers and charts, a deal sniper, gear upgrades for you and your other characters, one-click Quick Sell with safety checks, prices shared with other Codex users on your realm, and a win/loss record of every trade.
 
 Built from **The Leveling Codex** guides — one researched leveling spec per class plus a talent path for every other spec, checked against the WoW: Forever client and hotfixes.
 
@@ -28,13 +28,14 @@ A book that writes itself as you play. Every level is a chapter and every moment
 - **Your choice of pop-ups:** a small card when a big moment is written and a "Last time on your journey..." recap when you come back; both can be turned off in Settings > General.
 
 ### Auction house tools
-Eight **Codex tabs** sit next to Buy, Sell and Auctions (with Auctionator, on a framed rail down the auction house's right edge): **Codex**, **Market**, **Deals**, **Shopping**, **Crafting**, **Farms**, **Quick Sell** and **Scan**. Every post, purchase and cancel is one click on a Codex button: nothing happens by itself.
+Nine **Codex tabs** sit next to Buy, Sell and Auctions (with Auctionator, on a framed rail down the auction house's right edge): **Codex**, **Market**, **Deals**, **Shopping**, **Crafting**, **Farms**, **Upgrades**, **Quick Sell** and **Scan**. Every post, purchase and cancel is one click on a Codex button: nothing happens by itself.
 - **Codex:** a scoreboard of your gold, this visit's posts and buys, what your bags would sell for, the deals waiting and your net profit.
 - **Market, like a stock market:** top gainers and losers, hot items with BUY and SELL signals, a pulse strip, and a price chart for any item with Auto / 1m / 5m / 15m / 1h / 12h / 1d intervals. A **ticker** scrolls the biggest moves across every tab.
 - **Deals and the deal sniper:** listings a vendor pays more for, and flips far under their usual price, each rated SAFE, FAIR or RISKY with its profit after the 5% cut and your resale. **Snipe deals** keeps searching (Watch, Newest or Pages mode), chimes when a deal appears and pops up a card with **Buy** and **Skip**. Set a minimum profit, a max price and a spending budget per visit. Prices are checked live before any gold moves, a commodity is cancelled if the server's price goes up even 1 copper, and session stats show what the sniper found and earned.
 - **Shopping:** the materials your profession routes still need to your cap or to 300, plus any recipe or item you add, less what your bags, bank and other characters hold, with prices, totals and one-click buying (it never pays more than your Pay up to limit).
 - **Crafting:** every recipe of your professions ranked by profit after the 5% cut against what its materials cost now, with one click to put a recipe's materials on your Shopping list.
 - **Farms:** where to farm gold at your level, each farm's drops priced from your scans in gold an hour, an arrow that leads round the spawns, and a timer for your own runs.
+- **Upgrades:** the gear listed right now, rated against what you wear: how much better it is, what it replaces, which stats change and what it costs. Filter by slot and price, look a few levels ahead, or pick another of your characters on the realm and shop for them.
 - **Quick Sell:** your bag items with live prices and a suggested price (Undercut, Smart or Usual), what you keep after the cut and deposit, and **Post next** for the most valuable item. It never undercuts yourself or posts below what a vendor pays, and asks twice before a price far under usual or under what you paid. Check undercuts and cancel undercut auctions in one click each.
 - **Your trades, wins and losses:** every buy, post and sale, including auctions posted through Blizzard's Sell tab or Auctionator and sales made while you were offline (read from the mailbox's invoices). Flip profit, win rate, holdings and what they're worth now, kept per character.
 - **Shared prices on your realm:** Codex users share the prices they see, so your tooltips, deals and market stay fresh without a scan of your own. Shared prices are marked, your own scans always win, and an odd price has to be confirmed by a second player before it counts. You can turn sharing off.
@@ -49,7 +50,15 @@ A small card beside the mail window counts your items and gold, with one **Take 
 - **Mount fund:** how much of your riding goal you have, what's left and about how long it takes at this session's net gold per hour. Set the goal and level yourself.
 - **Gold by zone:** Stats > Zones switches between time and money: gold earned and spent in each zone, net gold and net per hour.
 
+### All your characters
+- **Characters page:** everyone's level, rested XP, gold, zone and professions in one list, and each character's worn gear, bags, bank and mail.
+- **Which character has it?** Search for any item and see who has it and where: bags, bank, mail, auctions or worn. Item tooltips add one short line with the same counts.
+
 ### Loot and gear upgrades
+
+**Best upgrades** shows the biggest upgrade you can go and get for every slot on one page, from quests,
+dungeons, raids, vendors, crafting, drops or the auction house, or turned around by place: which dungeon
+or zone would do the most for your gear. It only lists rewards your class, race and faction can get.
 
 Find equipment by slot, level, zone, dungeon, profession and source. Compare an item link, bag
 item or reward against your equipped gear, inspect stat tradeoffs, map its source and track it.
@@ -102,6 +111,7 @@ A small step window tells you exactly what to do next — accept, kill, loot, tu
 
 ### The arrow and your maps
 - **The arrow** shows the distance and about how long until you get there. It turns green when you're on course, gold when the step is off to your side, and red when it's behind you. Drag it, resize it or lock it.
+- **It follows the ground.** In the Eastern Kingdoms, Kalimdor and Zephras Isle the arrow and the gold line on both maps take the way you can really walk: round mountains and lakes, over bridges, through doors, tunnels and caves, up stairs and down lifts, to the floor the NPC stands on. The distance is what's left to walk. Turn it off in Settings if you prefer straight lines.
 - **It knows where you are.** The arrow goes by where you stand in the world, not by the map the game names, so subzones, cities and zone borders don't throw it off. It turns smoothly as you move.
 - **It knows the way:** across zones by flight path, boat, zeppelin, tram and road (each leg moves on as you reach it, with its distance), and through tunnels and caves such as the Deadmines and Wailing Caverns. In the air it shows a flight timer. As a ghost it leads back to your corpse.
 - **The roads between zones.** On foot, the arrow leads you through each pass, tunnel, bridge and gate in turn, and keeps low-level characters away from zones far above their level when there's another road.
@@ -239,6 +249,8 @@ Or build your own custom path for any class.
 | `/codex quests` | Open the Quests tab and show the step window |
 | `/codex loot` | Open the Loot tab |
 | `/codex talents`, `trainer`, `tips`, `journey`, `professions`, `stats`, `gold`, `settings` | Open that tab |
+| `/codex characters` | All your characters on one page |
+| `/codex has <item>` | Which of your characters have an item, and where |
 | `/codex resync` | Find your guide step again from your quest log |
 | `/codex tactics [name]` | Post the current boss's tactics to your group, or whisper them |
 | `/codex shop` | Your auction shopping list (`/codex shop add <name> [count]`, `/codex shop clear`) |

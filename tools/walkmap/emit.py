@@ -1,6 +1,7 @@
 # map*.pkl -> WalkData<map>.lua
 import pickle,sys,zlib
-ESC={0:b'\\000',10:b'\\n',13:b'\\r',34:b'\\"',92:b'\\\\',26:b'\\026'}
+# 1 and 127 too: the release packager's bash filter drops a raw 1 from every .lua file
+ESC={0:b'\\000',1:b'\\001',127:b'\\127',10:b'\\n',13:b'\\r',34:b'\\"',92:b'\\\\',26:b'\\026'}
 T=[ESC.get(i,bytes([i])) for i in range(256)]
 def q(b):
     o=bytearray(b'"')

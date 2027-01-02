@@ -40,3 +40,5 @@ Cells are 1600 / 3 / 512 yd. Column = (17066.67 - west) / cell, row = (17066.67 
 - `links`: lifts, portals and small gaps.
 
 The files hold raw bytes inside Lua strings: `.gitattributes` keeps git from touching line ends.
+Bytes 0, 1, 10, 13, 26 and 127 are written as escapes: the release packager passes every `.lua` file through bash,
+which drops them (v0.38.37 nearly shipped a broken map; the harness checks).
