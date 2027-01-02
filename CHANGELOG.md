@@ -30,6 +30,7 @@
 ### Loot
 
 - **New: Best upgrades.** Open Loot and click Show my best upgrades to see the biggest upgrade you can go and get for every slot, all on one page. Pick what to look at: anything, quest rewards, dungeons, raids, vendors and crafting, lucky drops, or what's listed at the auction house.
+- **Loot pages open by themselves.** The first equipment slot you opened could stay on "Opening the catalog..." until you went back and opened it again.
 - **By place** turns it around: which dungeon, zone or profession would do the most for your gear, and what you'd get there. Dungeons open their guide from the same page.
 - **Up to 5 levels ahead** adds the gear you can wear soon, so you can start a quest chain early. Not for me hides an item you don't want to see.
 - **About 500 more items and over 2,000 more places to get gear**, including new Forever quest rewards, reputation vendors and rare enemies. Stats were corrected on more than 100 items.

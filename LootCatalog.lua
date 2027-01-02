@@ -117,9 +117,10 @@ function L.slotReady(slot,onReady)
     end
     warmingSlots[slot]=nil
     warmedSlots[slot]=sig()
-    if t0 and job.onReady then job.onReady() end
+    if job.late and job.onReady then job.onReady() end
   end
   step()
+  job.late=true -- read at once: the page asking is still drawing, nobody needs telling
   return warmingSlots[slot]==nil
 end
 -- Unpacked catalog chunks are let go once nothing has read a packed record for L.RELEASE_IDLE
