@@ -1,5 +1,13 @@
 # Leveling Codex
 
+## v0.38.39
+
+### Step guide
+
+- **Skip quests your reputation isn't high enough for.** When an NPC won't take or offer a quest at your standing (Kernda in Timbermaw Hold and the Deadwood Ritual Totem, for example), the step now says which standing it needs, where you are and how much is missing, with a **Skip until Neutral** button. The step comes back when you have the reputation and are near the NPC again.
+    - It also covers the Winterfall Ritual Totem, the Gelkis centaur quests in Desolace, Young Crocolisk Skins in the Wetlands and two Blackmaw Hold quests.
+    - Meilosh's Runecloth quest in Timbermaw Hold only shows once you're Friendly.
+
 ## v0.38.38
 
 ### The Codex on clients in other languages

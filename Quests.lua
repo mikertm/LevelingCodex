@@ -746,7 +746,39 @@ function Q.repWatching()
   if not section then return false end
   if section.rep then return true end
   local s = row.step
-  return s and (s.faction or s.untilStanding) and true or false
+  return s and (s.faction or s.untilStanding or s.needRep) and true or false
+end
+
+-- `needRep` on an accept or turn-in (QuestClassData.lua LOCKS): the NPC won't deal with you below that
+-- standing. Returns the lock and your standing (nil = the client can't say) while it isn't reached.
+function Q.repLock(step)
+  local lock = step and step.needRep
+  if not lock then return nil end
+  local st = Q.standing(lock.faction, lock.name)
+  if Q.repReached(st, lock.standing) then return nil end
+  return lock, st
+end
+
+-- The step window's and Quests > Step's "Skip until Neutral" while that lock holds the step up.
+function Q.repSkip(row)
+  if not row or row.state ~= "pending" or Q.lookingAt() then return nil end
+  local lock = Q.repLock(row.step)
+  return lock and "Skip until " .. Q.STANDINGS[lock.standing] or nil
+end
+
+-- Steps skipped because of such a lock come back once the standing is there and you're near the NPC
+-- again: never from across the zone, which would turn you round in the middle of the next stop.
+-- Q.repSkipped: rows of the last plan; called on the position tick.
+Q.REP_NEAR = 250
+Q.repSkipped = {}
+function Q.repReturns(map, x, y)
+  for _, row in ipairs(Q.repSkipped) do
+    local s = row.step
+    if row.state == "skipped" and s.map == map and not Q.repLock(s) and (s.type ~= "turnin" or log[s.quest]) then
+      local _, dist = Q.vector(s, map, x, y)
+      if dist and dist <= Q.REP_NEAR then return row end
+    end
+  end
 end
 
 function readStanding(faction, factionName)
@@ -1049,6 +1081,14 @@ local function state(row, skips, blockedQuests, later, map, x, y)
       blockedQuests[s.quest] = "filtered"
       return "filtered"
     end
+    -- an optional pickup the NPC won't offer at your standing isn't shown at all
+    if s.needRep and s.optional and s.type == "accept" and not entry then
+      local lock, st = Q.repLock(s)
+      if lock and st then
+        blockedQuests[s.quest] = "filtered"
+        return "filtered"
+      end
+    end
     -- `ifReady` on a turn-in: the hand-in only shows once the quest log says it is ready, so a quest
     -- whose items you never found doesn't hold the route up (its follow-ups wait with it).
     if s.ifReady and s.type == "turnin" and entry and entry.readyKnown and not entry.ready then
@@ -1081,7 +1121,10 @@ local function state(row, skips, blockedQuests, later, map, x, y)
   -- reload without SavedVariables doesn't put it back in front of you either. A note gated on a
   -- quest (ifDone, ifOnQuest) only shows up when that happens, so a later step doesn't pass it.
   if s.type == "note" and (skips[row.key] or (later and not s.ifDone and not s.ifOnQuest)) then return "done" end
-  if skips[row.key] then return "skipped" end
+  if skips[row.key] then
+    if skips[row.key] == "rep" then Q.repSkipped[#Q.repSkipped + 1] = row end
+    return "skipped"
+  end
   -- Once the active guide is reached, keep its inbound travel skipped on trips out of the zone.
   if row.leadIn then
     if visited[row.key] == "alreadyThere" then return "skipped" end
@@ -1514,6 +1557,7 @@ local function plan()
     if done and not row.step.optional then laterSeen[row.section] = true end
   end
   local skips, blockedQuests, sectionBlocked, reached, seen = skipTable(), {}, {}, false, {}
+  Q.repSkipped = {}
   local needed, deferred, cut = catchup(skips)
   local fromSection = resumeAt and steps[resumeAt].section or selected
   local grey = greyRange()
@@ -3473,6 +3517,9 @@ function Q.reason(row)
       if Q.eliteMode() == "skip" then return "Skipped: Settings > Elite quests is set to Always skip." end
       return "Skipped: you chose Skip for this elite quest (or the one it needs)."
     end
+    if Q.repLock(s) then
+      return "Skipped until you reach " .. Q.STANDINGS[s.needRep.standing] .. " with " .. s.needRep.name .. ". Back brings it back."
+    end
     return "Skipped: you passed it with Next. Back brings it back."
   elseif st == "deferred" then
     if row.grey then return "Left out: it's grey for your level. Missed quests > Outleveled lists it." end
@@ -3480,6 +3527,8 @@ function Q.reason(row)
     return "Earlier: you've moved past it in this guide. Missed quests lists it."
   elseif st == "filtered" and s.ifItems and s.type == "accept" then
     return "Hidden: it shows once your bags hold the items it asks for."
+  elseif st == "filtered" and s.needRep and s.optional and s.type == "accept" and Q.repLock(s) then
+    return "Hidden: it needs " .. Q.STANDINGS[s.needRep.standing] .. " with " .. s.needRep.name .. "."
   elseif st == "filtered" and s.ifReady and s.type == "turnin" then
     return "Hidden: it shows once the quest log says it is ready to turn in."
   elseif st == "blocked" then
@@ -4014,7 +4063,7 @@ function Q.next(skipBoss)
     -- (a shopping errand too: while its quest is in the log and the bags are empty, `visited` is
     -- forgotten, so Next only passes it as a skip)
     local skips = row.section.side and sideSkips or skipTable()
-    skips[row.key] = true
+    skips[row.key] = Q.repLock(row.step) and "rep" or true -- "rep": back once the standing is there (Q.repReturns)
   else
     visited[row.key] = true
   end
@@ -4041,7 +4090,7 @@ end
 function Q.skippedByYou(row)
   if not row or row.state ~= "skipped" then return false end
   local skips = row.section.side and sideSkips or skipTable()
-  return skips[row.key] == true
+  return skips[row.key] and true or false
 end
 
 -- Do this step: take your skip back and stay on the step until the game finishes it.
@@ -4288,6 +4337,13 @@ function Q.checkPosition()
     Q.update("ZONE_CHANGED_NEW_AREA")
     return true
   end
+  local back = not review and x and Q.repSkipped[1] and Q.repReturns(map, x, y)
+  if back then
+    local skips = back.section.side and sideSkips or skipTable()
+    skips[back.key] = nil
+    Q.replan(nil, true)
+    return true
+  end
   local row = not review and index and steps[index]
   -- walking up to the NPC of a ready hand-in of this chapter: it comes first (see calculate)
   if row and not sideSection and row.step.type ~= "turnin" and x then
@@ -4454,6 +4510,14 @@ function Q.text(step)
   end
   if step.away then
     return (step.text or "") .. " Not there? Another player has the escort: wait, or use Skip " .. step.away .. "."
+  end
+  local lock, st = Q.repLock(step)
+  if lock then
+    local need = Q.STANDINGS[lock.standing]
+    return (step.text or "") .. "\n" .. (step.npc or "The NPC") .. (step.type == "accept" and " only offers this at " or " only takes this at ")
+      .. need .. " with " .. lock.name .. "."
+      .. (st and (" You're " .. st.label .. ", " .. ns.thousands(Q.STANDING_BASE[lock.standing] - st.total) .. " reputation to go.") or "")
+      .. " " .. lock.how .. " Or use Skip until " .. need .. ": the step returns when you're back here with enough."
   end
   if step.type ~= "train" then return step.text end
   local visit = Q.trainVisit(step)

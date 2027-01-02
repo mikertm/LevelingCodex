@@ -100,7 +100,7 @@ do
       action("boat", on.stv(nil, 25.8, 73.1), back,
         { name = "Booty Bay - Ratchet", ifOnQuest = 1373, skipOn = { M.barrens, M.desolace } }),
       finish(1373, uthek, "Return to Uthek in Gelkis Village."),
-      accept(93034, uthek, "Ask about Nerlokh. This hand-in and the later chain require Honored with Gelkis. Gain standing by fighting Magram or use Next and return when Honored."),
+      accept(93034, uthek, "Ask about Nerlokh."),
       finish(93034, nerlokh, "Take the southern road into Shen'dralas. Nerlokh is at the entrance to the Valley of Bones."),
       accept(93035, nerlokh), accept(93037, nerlokh),
       objective(93035, outcasts, "Let the Outcast Necromancers summon their skeletons, then defeat six Undead Ravagers.", "6 Undead Ravager"),

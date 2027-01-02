@@ -509,6 +509,8 @@ local function makeViewer()
       ns.questRefresh()
     elseif Q.awayGiver(row) then -- before leaving a side guide: Mount Hyjal at 60 is one
       ns.skipAwayGiver()
+    elseif Q.repSkip(row) then
+      ns.skipRepLocked()
     elseif row and row.section.side then
       Q.returnToRoute()
       quiet = true
@@ -3167,11 +3169,12 @@ function ns.questRefresh()
     local bringBack = not helped and Q.skippedByYou(row)
     local looking = not helped and Q.lookingAt() ~= nil
     local away = not helped and Q.awayGiver(row)
-    local offer = helped or bringBack or eliteAsk or choosing or looking or returnToRoute or away or suggestion or related or setup
+    local repSkip = not helped and Q.repSkip(row)
+    local offer = helped or bringBack or eliteAsk or choosing or looking or returnToRoute or away or repSkip or suggestion or related or setup
     suggestionButton:SetShown(offer ~= nil and offer ~= false)
     if offer then
       suggestionButton.codexLabel = helped and ("Stop helping " .. ns.partyName(helped)) or bringBack and "Do this step" or eliteAsk and "Take it" or choosing and ("Plan " .. row.step.name)
-        or looking and "Back to my step" or away and ("Skip " .. away) or returnToRoute and (Q.guidanceMode() == "prep" and "Stop step guide" or "Return to leveling")
+        or looking and "Back to my step" or away and ("Skip " .. away) or repSkip or returnToRoute and (Q.guidanceMode() == "prep" and "Stop step guide" or "Return to leveling")
         or suggestion and ("Try " .. suggestion.title) or related and ("Plan " .. related.title) or "Set up the guide"
       suggestionButton:SetLabel(suggestionButton.codexLabel)
     end
@@ -3410,6 +3413,16 @@ function ns.skipAwayGiver()
   if not name then return end
   ns.moveQuestStep(false)
   ns.sayAs("quests", Q.plain(name:sub(1, 1):upper() .. name:sub(2) .. "'s escort is skipped. Back brings it back."))
+end
+
+-- Skip until <standing>: a pickup or hand-in the NPC refuses at your reputation (Quests.lua Q.repLock).
+function ns.skipRepLocked()
+  local row = Q.current()
+  if not Q.repSkip(row) then return end
+  local lock = row.step.needRep
+  ns.moveQuestStep(false)
+  ns.sayAs("quests", Q.plain(row.step.name .. " is skipped until you're " .. Q.STANDINGS[lock.standing] .. " with " .. lock.name
+    .. ". It returns when you're near " .. (row.step.npc or "the NPC") .. " again. Back brings it back now."))
 end
 
 -- Dungeon ahead: Plan <dungeon> (its quests join the route) or Skip.

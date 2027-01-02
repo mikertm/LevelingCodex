@@ -2503,6 +2503,36 @@ do
   end
 end
 
+-- Reputation locks: pickups and hand-ins the NPC refuses below a standing. LOCKS[quest] = { step type, faction
+-- key, standing (4 Neutral, 5 Friendly, 6 Honored) }, set as the step's `needRep` (Quests.lua Q.repLock): it says
+-- why and offers "Skip until <standing>". The reputation guides earn the standing first and need none.
+do
+  local FACTIONS = {
+    timbermaw = { 576, "Timbermaw Hold", "Killing Deadwood and Winterfall furbolgs raises it." },
+    gelkis = { 92, "Gelkis Clan Centaur", "Killing Magram centaurs raises it." },
+    ironforge = { 47, "Ironforge", "Quests for the dwarves raise it." },
+  }
+  local LOCKS = {
+    [8470] = { "turnin", "timbermaw", 4 }, [8471] = { "turnin", "timbermaw", 4 }, [92070] = { "turnin", "timbermaw", 4 },
+    [92066] = { "accept", "timbermaw", 4 }, [6031] = { "accept", "timbermaw", 5 },
+    [94873] = { "turnin", "gelkis", 4 }, [1368] = { "turnin", "gelkis", 5 }, [1370] = { "turnin", "gelkis", 5 },
+    [1373] = { "turnin", "gelkis", 5 }, [1374] = { "turnin", "gelkis", 5 }, [1380] = { "turnin", "gelkis", 5 },
+    [1382] = { "turnin", "gelkis", 5 }, [1384] = { "turnin", "gelkis", 5 }, [93034] = { "accept", "gelkis", 6 },
+    [484] = { "accept", "ironforge", 6 },
+  }
+  for _, faction in ipairs({ "ALLIANCE", "HORDE" }) do
+    for _, section in ipairs(LevelingCodexQuests[faction].sections) do
+      for _, step in ipairs(section.rep and {} or section.steps) do
+        local lock = LOCKS[step.quest]
+        if lock and lock[1] == step.type then
+          local f = FACTIONS[lock[2]]
+          step.needRep = { faction = f[1], name = f[2], how = f[3], standing = lock[3] }
+        end
+      end
+    end
+  end
+end
+
 -- Every buy and collect step lists its items with their icon and count (`needs`, QuestGuide.lua Q.needGoals).
 -- ITEMS = their names, where the step's own name isn't the item's. A new item without either fails the audit.
 do

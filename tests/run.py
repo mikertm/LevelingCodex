@@ -1463,7 +1463,7 @@ def main():
                              "questHearthModernCooldown", "questFlightRouteInitialization", "questCompletedSet",
                              "questDungeonPreparation", "questDungeonIncompletePreparation", "questWetlandsRidgeLoop", "questWetlandsCarnageChoice", "questWetlandsCarnageSummon", "questPartyPolishedChat",
                              "questPartyAnnouncementPreview", "questPartyAnnouncementBudget", "questPartyProviderAnnounce",
-                             "questZoneTripBack", "questZoneTripMoved", "questSkipBack", "questAwayGiver", "questAwayEscorts", "questLookBack", "questFailed",
+                             "questZoneTripBack", "questZoneTripMoved", "questSkipBack", "questAwayGiver", "questAwayEscorts", "questRepLocked", "questLookBack", "questFailed",
                              "questErrandNext", "questCasingCheck", "questCasingNext", "questCasingMidway", "questLevelsBehind"):
                 runs.append(("WARRIOR/full/quests-" + scenario, "WARRIOR", False, [scenario]))
             runs.append(("WARRIOR/full/walk-arrow", "WARRIOR", False, ["walk:0", "walkArrow"]))

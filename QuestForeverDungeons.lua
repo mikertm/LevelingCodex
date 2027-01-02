@@ -258,7 +258,7 @@ do
   local preparation = {
     accept(92069, ogtinc), accept(97327, ekkal),
     tip("Timbermaw Hold reputation", "Reach Neutral to take The Twin Bears and the Blackmaw Reclamation chain. Grazle in southern Felwood offers a quest against the Deadwood that earns Timbermaw standing."),
-    accept(92066, nok, "At Neutral with Timbermaw Hold, accept from Lorekeeper Nok in Ursolan."),
+    accept(92066, nok, "Accept from Lorekeeper Nok in Ursolan."),
     tip("Blackmaw Reclamation lead-in", "The following outdoor chain unlocks Varrox's quest. You can also get Return to Rageroar after Thinning Their Forces or Later, Satyr."),
     accept(86746, ekkal),
     objective(86746, nil, "Clear the Legashi camps northeast of Ekkal. Kill five Satyrs, five Rogues and five Hellcallers.", "Legashi Satyrs", "Legashi Rogues", "Legashi Hellcallers"),
@@ -281,7 +281,7 @@ do
   local inside = {
     objective(92069, nil, "Loot the Tusks of the Unbroken from Bonesnout and the Claws of the Great Bear from Withermaw.", "Claws of the Great Bear", "Tusks of the Unbroken"),
     objective(97327, nil, "Loot five Blackmaw Pouches as you clear the Blackmaw and Legashi in the hold.", "Blackmaw Pouch"),
-    accept(92070, memento, "If a Feathered Charm Necklace drops from a satyr or imp, use it to start the quest. The hand-in requires Neutral with Timbermaw Hold."),
+    accept(92070, memento, "If a Feathered Charm Necklace drops from a satyr or imp, use it to start the quest."),
     objective(92066, nil, "Find the Totem of Ursol opposite Elder Shaman Bloodmane and the Totem of Ursoc before the Behemoth's room.", "Totem of Ursoc", "Totem of Ursol"),
     objective(92065, nil, "After defeating Varrox Bleakhoof, loot his head.", "Head of Varrox Bleakhoof"),
   }

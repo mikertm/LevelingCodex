@@ -27284,6 +27284,47 @@ function S.questAwayGiver()
   check(not auditSee("Not there? Another player has the escort"), "the note goes with him")
 end
 
+-- A hand-in the NPC refuses at your reputation (Michael, 2027-01-02: Deadwood Ritual Totem at Unfriendly).
+function S.questRepLocked()
+  MOCK.factions[576] = { name = "Timbermaw Hold", standing = 3, value = 1800 }
+  LevelingCodexCharDB = { questFlightsTrusted = 2, questFlights = {} }
+  auditGuide(54, 1448, 65.0, 4.5, { "winterspring-54", "turnin", 8470 },
+    { { questID = 8470, title = "Deadwood Ritual Totem", isComplete = true, objectives = {} },
+      { questID = 980, title = "The New Springs", isComplete = true, objectives = {} } }, {})
+  local Q, frame = MOCK.ns.quests, _G.LevelingCodexQuestViewer
+  local totem = Q.current()
+  check(auditStep() == "winterspring-54:turnin:8470", "Kernda's hand-in is the step: " .. auditStep())
+  check(auditSee("Kernda only takes this at Neutral with Timbermaw Hold. You're Unfriendly, 1,200 reputation to go."), "it says why")
+  click(frame, "Skip until Neutral")
+  MOCK.advance(0.5)
+  local after = Q.current()
+  check(totem.state == "skipped" and after and after ~= totem, "the button passes it: " .. auditStep())
+  check(Q.reason(totem):find("until you reach Neutral", 1, true), "the route list says why: " .. tostring(Q.reason(totem)))
+  -- a full plan and a level-up's worth of waiting near her don't bring it back below Neutral
+  MOCK.event("QUEST_LOG_UPDATE"); MOCK.advance(2)
+  check(totem.state == "skipped", "still Unfriendly: still skipped")
+  -- Neutral in Winterspring: it waits until you're near her again
+  walkTo(1452, 32.3, 36.3); MOCK.event("ZONE_CHANGED_NEW_AREA"); MOCK.advance(1)
+  MOCK.setStanding(576, "Timbermaw Hold", 4, 10); MOCK.advance(2)
+  check(totem.state == "skipped" and Q.current() ~= totem, "it doesn't turn you round in Winterspring: " .. auditStep())
+  walkTo(1448, 64.9, 5.5); MOCK.event("ZONE_CHANGED_NEW_AREA"); MOCK.advance(2)
+  check(totem.state == "pending" and Q.current() == totem, "back in the hold at Neutral it returns: " .. auditStep())
+  check(not auditSee("only takes this at"), "without the note")
+  check(Q.repSkip(totem) == nil, "and without the button")
+  -- a plain Next at Neutral is your own choice and stays
+  Q.next(); MOCK.advance(2)
+  check(totem.state == "skipped", "Next at Neutral stays skipped: " .. auditStep())
+  Q.back(); MOCK.advance(0.5)
+  check(Q.current() == totem, "Back brings it back: " .. auditStep())
+  -- the client can't read the standing: the rule and the button still show, without a figure
+  MOCK.factions[576] = nil; MOCK.event("UPDATE_FACTION"); MOCK.advance(1)
+  check(auditSee("only takes this at Neutral with Timbermaw Hold. Killing"), "unknown standing: the rule alone")
+  MOCK.setStanding(576, "Timbermaw Hold", 3, 2000); MOCK.advance(1)
+  check(auditSee("1,000 reputation to go."), "the figure follows your kills")
+  MOCK.setStanding(576, "Timbermaw Hold", 4, 0); MOCK.advance(1)
+  check(not auditSee("only takes this at"), "and the note goes at Neutral")
+end
+
 -- Every escort has the button (Michael, 2026-12-31), also in Mount Hyjal's guide at 60, a side guide.
 function S.questAwayEscorts()
   for _, faction in ipairs({ "ALLIANCE", "HORDE" }) do

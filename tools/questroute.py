@@ -19,7 +19,7 @@ STEP_FIELDS = {"type", "bind", "gossip", "item", "useItem", "startItem", "breadc
                "phase", "uncertain", "guide", "xp", "mobs", "logOnly", "count", "items", "skipOn", "maxLevel",
                "profession", "skill", "ifOnQuest", "ifDone", "unlessDone", "sticky", "points", "nearest", "path", "drop",
                "elite", "recoverNearby", "ifItems", "ifReady", "forQuest", "keepFor", "needs",
-               "atSpot", "away", "faction", "factionName", "standing", "value", "untilStanding", "untilValue", "per", "itemName", "repeatable"}
+               "atSpot", "away", "needRep", "faction", "factionName", "standing", "value", "untilStanding", "untilValue", "per", "itemName", "repeatable"}
 ROOT = Path(__file__).resolve().parent.parent
 ROUTE = ROOT / "QuestData.lua"
 CLASS_ROUTE = ROOT / "QuestClassData.lua"
@@ -299,6 +299,11 @@ def audit(data, ref, cap=20):
                         or not all(isinstance(p, list) and 1 <= len(p) <= 2 and all(type(v) is int and v > 0 for v in p)
                                    for p in step["ifItems"])):
                     fail(where, "ifItems must be a list of { itemID, count } pairs on an accept step")
+                if "needRep" in step:
+                    lock = step["needRep"]
+                    if kind not in ("accept", "turnin") or not isinstance(lock, dict) or type(lock.get("faction")) is not int \
+                            or lock.get("standing") not in range(4, 9) or not ascii_text(lock.get("name")) or not ascii_text(lock.get("how")):
+                        fail(where, "needRep needs faction, name, how and standing (4-8) on an accept or turn-in step")
                 if "ifReady" in step and (step["type"] != "turnin" or step["ifReady"] is not True):
                     fail(where, "ifReady must be true on a turn-in step")
                 for key in ("ifOnQuest", "ifDone", "unlessDone", "keepFor"):
