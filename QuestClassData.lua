@@ -1963,9 +1963,9 @@ do
   inline("redridge-late", "complete", 150, { altherBox() })
   inline("duskwood", "accept", 268, {
     handIn(2360, at("Agent Kearnen", 68.49, 70.08, m.westfall),
-      "Rogues with Mathias and the Defias: follow the road south-west out of Raven Hill into Westfall, where Agent Kearnen waits in Stealth by a tree south of the road. Hand in Shaw's orders and take Klaven's Tower."),
+      "Rogues: follow the road south-west out of Raven Hill into Westfall. Agent Kearnen waits in Stealth by a tree south of the road. Take Klaven's Tower too."),
     part(2359, nil, at(nil, 70.41, 73.93, m.westfall),
-      "Rogues with Klaven's Tower: the Defias tower stands just past Kearnen. Pick Pocket the Malformed Defias Drone outside for the key, then pick the lock on the Duskwood Chest upstairs for Klaven's journal.",
+      "Rogues: Pick Pocket the Malformed Defias Drone outside the tower for the key, then pick the lock on the Duskwood Chest upstairs for Klaven's journal.",
       "Klaven Mortwake's Journal"),
   })
 
@@ -1976,7 +1976,7 @@ do
   })
   inline("westfall", "turnin", 104, {
     stop(272, at("Strange Lockbox", 17.94, 33.18, m.westfall),
-      "Druids with Trial of the Sea Lion: before you head back to Sentinel Hill, follow the coast north past Gold Coast Quarry and dive to the Strange Lockbox offshore for the Half Pendant of Aquatic Endurance."),
+      "Druids with Trial of the Sea Lion: follow the coast north past Gold Coast Quarry and dive to the Strange Lockbox for the Half Pendant of Aquatic Endurance."),
   })
   inline("darkshore", "complete", 947, {
     withItem(15844, part(6122, 1, at(nil, 54.92, 33.31, m.darkshore),
@@ -2025,12 +2025,12 @@ do
   })
   B.hordeInline("camp-taurajo", "complete", 97250, {
     part(1824, 1, at(nil, 45.1, 70.8, m.barrens),
-      "Warriors with Trial at the Field of Giants: on the ride north, stop at the Egg Hunt mounds and kill Silithid Creepers, Grubs and Swarmers for antennae. They decay after 15 minutes, so hand them to Ruga Ragetotem in Camp Taurajo right away.",
+      "Warriors: kill Silithid Creepers, Grubs and Swarmers at the Egg Hunt mounds for antennae. They decay after 15 minutes: hand them to Ruga Ragetotem in Camp Taurajo right away.",
       "5 Twitching Antennae"),
   })
   B.hordeInline("barrens-south", "accept", 1069, {
     withItem(7970, part(2381, 1, at("The Jewel of the Southsea", 64.95, 45.44, m.barrens),
-      "Rogues with Plundering the Plunderers: the Tide Razor is moored off the pirate camps ahead. Below deck, pick the Buccaneer's Strongboxes for Lockpicking, then open The Jewel of the Southsea, use the E.C.A.C. on Polly and kill her for the treasure.",
+      "Rogues: board the Tide Razor off the pirate camps. Below deck, pick the Buccaneer's Strongboxes for Lockpicking, open The Jewel of the Southsea, use the E.C.A.C. on Polly and kill her.",
       "Southsea Treasure")),
   })
   B.hordeInline("hillsbrad", "accept", 501, {
@@ -2045,7 +2045,7 @@ do
   })
   B.hordeInline("sepulcher", "turnin", 264, {
     stop(30, at("Strange Lockbox", 29.6, 29.2, m.silverpine),
-      "Druids with Trial of the Sea Lion: before heading south, go north-west from the graveyard to the coast and swim out to the bubbling fissure. Loot the Half Pendant of Aquatic Endurance from the Strange Lockbox beside it."),
+      "Druids with Trial of the Sea Lion: go north-west from the graveyard to the coast and swim to the bubbling fissure. The Strange Lockbox beside it holds the Half Pendant of Aquatic Endurance."),
   })
 end
 
@@ -2327,24 +2327,24 @@ do
     { 94481, nil, { { 55.9, 38.7 }, { 58.9, 40.1 }, { 59.8, 36.7 } }, "Trainees also spar on the east side of the training grounds." },
     { 94532, nil, { { 16.6, 70.8 }, { 17.8, 71.1 }, { 30.3, 69.2 }, { 30.0, 66.0 } }, "The Trappers and Brutes also hold the eastern camps, near 30, 68." },
     { 932, nil, { { 51.8, 50.4 }, { 51.2, 50.8 }, { 51.4, 49.4 }, { 52.6, 49.4 }, { 51.6, 51.6 } },
-      "Lord Melenas can stand in any of the cave's chambers: check each one." },
+      "He can stand in any of the cave's chambers: check each one." },
     { 2518, nil, { { 44.2, 25.5 }, { 46.2, 24.4 }, { 48.0, 25.2 }, { 41.0, 25.6 }, { 39.2, 25.4 } },
       "She wanders the north shore of the lake, from 39, 25 east to 48, 25." },
     { 98025, nil, nil, "Jai'vhanel flies over the slope, so look up." },
     { 142, nil, { { 44.3, 28.0 }, { 41.2, 33.1 }, { 37.7, 37.4 }, { 36.9, 42.3 }, { 33.0, 42.9 }, { 37.8, 45.6 },
       { 41.7, 50.3 }, { 43.1, 54.3 }, { 43.5, 59.1 }, { 44.7, 64.1 }, { 45.5, 68.9 } },
-      "He walks the whole road between Jangolode Mine and Moonbrook, with a turn into the Gold Coast Quarry: follow the road until you meet him." },
+      "He walks the road between Jangolode Mine and Moonbrook, past the Gold Coast Quarry." },
     { 104, nil, { { 26.0, 66.4 }, { 28.0, 72.8 }, { 29.4, 77.0 }, { 30.4, 82.6 }, { 34.0, 84.6 }, { 30.4, 82.6 },
       { 29.4, 77.0 }, { 28.0, 72.8 } }, "He walks the whole beach, from 26, 66 down to 34, 85." },
     { 1009, nil, { { 7.2, 13.0 }, { 6.8, 11.4 }, { 5.2, 11.4 }, { 5.0, 14.0 }, { 4.8, 16.0 }, { 6.0, 17.2 }, { 6.4, 14.8 } },
-      "Ruuzel walks around the island's shore with the two guards: circle it to find them." },
+      "Ruuzel circles the island's shore." },
     { 126, nil, { { 22.6, 21.4 }, { 21.1, 22.6 }, { 23.7, 23.2 }, { 23.7, 26.0 }, { 26.3, 21.8 } },
       "Yowler moves between the gnoll camps here: check each one." },
     { 1373, nil, { { 65.1, 22.0 }, { 64.2, 20.8 }, { 60.2, 20.0 }, { 59.8, 23.6 }, { 61.3, 23.3 }, { 63.0, 24.6 } },
       "Ongeku walks around Fallow Sanctuary, from 60, 20 to 64, 25." },
     { 193, nil, { { 47.1, 28.5 }, { 49.8, 24.7 }, { 49.0, 20.7 } }, "She moves between 47, 28, 50, 25 and 49, 21." },
     { 628, nil, { { 21.4, 15.8 }, { 22.4, 19.0 }, { 25.2, 19.2 }, { 29.2, 22.4 }, { 29.4, 25.2 }, { 33.6, 32.6 } },
-      "The elders share spawns with the ordinary crocolisks, so look over every croc on the coast from 21, 16 to 29, 25." },
+      "They share spawns with the ordinary crocolisks: check every one from 21, 16 to 29, 25." },
     { 2781, nil, { { 63.8, 31.9 }, { 61.9, 33.4 }, { 58.7, 38.2 }, { 59.5, 41.2 }, { 62.3, 37.8 }, { 63.3, 37.2 } },
       "He walks a wide loop through the camps between 59, 41 and 64, 32, with two stealthed guards." },
     { 197, nil, { { 28.8, 45.8 }, { 27.0, 44.0 }, { 28.2, 42.4 }, { 30.4, 40.6 }, { 31.4, 43.4 } },
@@ -2358,7 +2358,7 @@ do
       { 79.4, 56.2 }, { 81.4, 51.2 } }, "She walks the coast from 81, 47 south to 75, 74." },
     { 1886, nil, { { 47.5, 39.8 }, { 50.7, 35.1 }, { 49.7, 32.3 }, { 50.6, 25.3 }, { 53.1, 20.6 }, { 55.5, 15.3 }, { 59.1, 11.8 },
       { 64.6, 8.9 }, { 67.8, 4.9 }, { 64.6, 8.9 }, { 59.1, 11.8 }, { 55.5, 15.3 }, { 53.1, 20.6 }, { 50.6, 25.3 }, { 49.7, 32.3 },
-      { 50.7, 35.1 } }, "He starts at the Sepulcher (47, 40) and walks north toward Brill: follow the road." },
+      { 50.7, 35.1 } }, "He walks between the Sepulcher (47, 40) and Brill: follow the road." },
     { 1205, nil, { { 47.1, 51.4 }, { 47.6, 53.3 }, { 46.4, 54.2 }, { 47.8, 55.9 }, { 45.9, 61.7 }, { 44.7, 62.3 }, { 48.9, 57.1 },
       { 50.9, 54.1 }, { 49.9, 52.7 } }, "He swims a wide loop around the lake: follow the shore." },
     { 1131, nil, { { 17.6, 19.5 }, { 17.2, 18.9 }, { 18.7, 24.8 }, { 18.2, 26.6 }, { 17.2, 29.6 }, { 14.7, 30.8 }, { 11.1, 22.6 },
@@ -2382,8 +2382,8 @@ do
     { 1365, nil, { { 73.4, 41.6 }, { 72.9, 46.7 }, { 74.7, 48.8 } }, "He can be inside any of the buildings from 73, 42 to 75, 49." },
     { 503, nil, { { 63.1, 43.4 }, { 62.7, 40.1 }, { 60.6, 43.9 } }, "He can be in any of the buildings here, upstairs too." },
     { 566, nil, { { 47.8, 17.1 }, { 53.4, 20.4 }, { 56.0, 26.2 }, { 58.2, 29.4 }, { 60.2, 43.4 } },
-      "He spawns in one of several places: the ruins here, the road east, or the cellar of a house in Strahnbrad (60, 43)." },
-    { 586, nil, nil, "Ana'thek walks the ruins with two guards, from 44, 44 to 46, 41, and sometimes stands in a small cave there." },
+      "He can be in the ruins here, on the road east, or in the cellar of a house in Strahnbrad (60, 43)." },
+    { 586, nil, nil, "Ana'thek walks the ruins with two guards, from 44, 44 to 46, 41, or stands in a small cave there." },
     -- 2026-12-22, from the quest database's Forever spawns (tools/audits/2026-12-22-felwood-winterspring-50-60.md)
     { 3463, nil, { { 44.0, 60.9 }, { 35.7, 60.7 }, { 33.3, 54.5 }, { 50.1, 54.7 } } },
     { 7728, 2, { { 52.1, 58.0 }, { 40.9, 62.1 }, { 33.9, 58.8 }, { 33.1, 53.4 } } },
@@ -2408,7 +2408,7 @@ do
     { 14, false, { { 52.7, 78.4 }, { 50.5, 78.8 }, { 52.4, 73.2 } } },
     { 98013, false, { { 58.8, 23.6 }, { 60.3, 22.3 }, { 61.7, 20.0 }, { 60.1, 18.8 } } },
     { 2098, false, { { 54.0, 18.4 }, { 55.8, 16.6 }, { 55.0, 12.5 }, { 58.4, 14.2 }, { 61.2, 14.9 } },
-      "The murlocs are north around 55, 13 and the striders inland from 58, 14 to 62, 9." },
+      "Murlocs are near 55, 13, striders near 60, 12." },
     { 1054, false, { { 39.6, 36.3 }, { 37.7, 34.7 } }, "He is usually near 37.7, 34.7, in the north-west of the village." },
     { 1025, false, { { 53.0, 63.0 }, { 54.2, 61.4 }, { 54.1, 63.9 }, { 50.2, 60.2 } } },
     { 1057, false, { { 33.4, 65.0 }, { 34.7, 68.0 }, { 37.0, 69.0 }, { 30.2, 69.6 }, { 30.0, 61.9 } } },
@@ -2497,6 +2497,42 @@ do
               at.away = name -- (a pickup from an item in your bags needs nobody)
             end
           end
+        end
+      end
+    end
+  end
+end
+
+-- Every buy and collect step lists its items with their icon and count (`needs`, QuestGuide.lua Q.needGoals).
+-- ITEMS = their names, where the step's own name isn't the item's. A new item without either fails the audit.
+do
+  local ITEMS = {
+    [1179] = "Ice Cold Milk", [2321] = "Fine Thread", [2589] = "Linen Cloth", [2665] = "Stormwind Seasoning Herbs",
+    [2799] = "Gorilla Fang", [2997] = "Bolt of Woolen Cloth", [3404] = "Buzzard Wing", [3575] = "Iron Bar",
+    [3703] = "Southshore Stout", [3713] = "Soothing Spices", [3719] = "Hillman's Cloak", [3829] = "Frost Oil",
+    [4304] = "Thick Leather", [4306] = "Silk Cloth", [4389] = "Gyrochronatom", [4457] = "Barbecued Buzzard Wing",
+    [4479] = "Burning Charm", [4480] = "Thundering Charm", [4481] = "Cresting Charm", [4589] = "Long Elegant Feather",
+    [4595] = "Junglevine Wine", [4600] = "Cherry Grog", [4611] = "Blue Pearl", [5075] = "Blood Shard",
+    [7228] = "Tigule and Foror's Strawberry Ice Cream", [7666] = "Shattered Necklace", [8391] = "Snickerfang Jowl",
+    [8392] = "Blasted Boar Lung", [8393] = "Scorpok Pincer", [8394] = "Basilisk Brain", [8396] = "Vulture Gizzard",
+    [9259] = "Troll Tribal Necklace", [10561] = "Mithril Casing", [11141] = "Bait", [11242] = "Evoroot",
+    [12359] = "Thorium Bar", [17197] = "Gingerbread Cookie", [17757] = "Amulet of Spirits",
+    [20490] = "Ironforge Mint", [20491] = "Undercity Mint", [20492] = "Stormwind Nougat", [20493] = "Orgrimmar Nougat",
+    [20494] = "Gnomeregan Gumdrop", [20495] = "Darkspear Gumdrop", [20496] = "Darnassus Marzipan",
+    [20497] = "Thunder Bluff Marzipan", [21557] = "Small Red Rocket", [21558] = "Small Blue Rocket",
+    [21571] = "Blue Rocket Cluster", [21576] = "Red Rocket Cluster", [21815] = "Love Token",
+    [21829] = "Perfume Bottle", [21833] = "Cologne Bottle", [255667] = "Coalesced Mana Crystal",
+    [258734] = "Unfinished Masterwork Sword",
+  }
+  for _, faction in ipairs({ "ALLIANCE", "HORDE" }) do
+    for _, section in ipairs(LevelingCodexQuests[faction].sections) do
+      for _, step in ipairs(section.steps) do
+        if step.type == "collect" or step.type == "buy" then
+          local needs = {}
+          for _, pair in ipairs(step.items or { step.item and { step.item, step.count } }) do
+            needs[#needs + 1] = { pair[1], pair[2] or 1, ITEMS[pair[1]] or not step.items and step.name or nil }
+          end
+          step.needs = needs[1] and needs or nil
         end
       end
     end

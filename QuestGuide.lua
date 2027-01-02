@@ -1196,7 +1196,7 @@ function Q.bagGoal(item, count, name, small)
   return b
 end
 
--- What the step's NPC asks you to bring (`needs = { { itemID, count, name } }`), for the top of the step.
+-- What the step's NPC asks you to bring, or a buy or collect step's items (`needs = { { itemID, count, name } }`), for the top of the step.
 function Q.needGoals(step)
   local out = {}
   for _, n in ipairs(step.needs or {}) do out[#out + 1] = Q.bagGoal(n[1], n[2], n[3]) end
@@ -1401,8 +1401,7 @@ function Q.detailBlocks(step, requiredFor, withStickies, focus)
   if bossFocus then return out end
   if step.type == "complete" then addGoals(out, Q.log(step.quest), step.objectiveIndex, step.objectives) end
   local have, need = itemCounts(step)
-  if step.keepFor then add(Q.bagGoal(step.item, step.count, step.name))
-  elseif have then add(itemGoal("In your bags", have, need, false, "You have " .. have .. "/" .. need .. ".")) end
+  if have and not step.needs then add(itemGoal("In your bags", have, need, false, "You have " .. have .. "/" .. need .. ".")) end
   if step.type == "grind" and step.level then
     for _, line in ipairs(grindLines(step, level)) do add({ kind = "info", text = line }) end
   end

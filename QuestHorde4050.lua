@@ -453,7 +453,7 @@ do
     accept(1262, nazeer, "Nazeer sends the pendant on to Zor Lonetree in Orgrimmar. You go there at 45."),
     taxi("fly", B.at("Bulkrek Ragefist", 51.6, 25.4, 1446), "Gadgetzan, Tanaris", "Fly back to Gadgetzan."),
     withItem(8524, accept(654, nil, "Use the power source Bilgewhizzle gave you to start the field tests.")),
-    note(objective(654, tn(nil, 52.0, 36.0), "Kill basilisks, hyenas and scorpids in the dunes south of Gadgetzan. Loot their untested samples, then use each sample from your bags until you have eight acceptable ones of each kind. Keep the Field Testing Kit.",
+    note(objective(654, tn(nil, 52.0, 36.0), "Kill basilisks, hyenas and scorpids south of Gadgetzan. Use each untested sample from your bags until you have eight acceptable ones of each kind. Keep the Field Testing Kit.",
       "8 Acceptable Basilisk Sample", "8 Acceptable Hyena Sample", "8 Acceptable Scorpid Sample"), "The kit runs on a timer; finish before it runs out."),
     objective(2781, tn("Caliph Scorpidsting", 61.8, 38.2), "Ride south-east. Caliph Scorpidsting roams the Wastewander camps north of the pirate coast.",
       "Caliph Scorpidsting's Head"),
@@ -652,7 +652,7 @@ do
     accept(571, P.mokthardin),
     objective(197, tethis, "Ride south-west to the ruins where Tethis, a big raptor, hunts. Kill him for his talon.", "Talon of Tethis"),
     action("goto", st(nil, 45.0, 44.0), "Ride east across the jungle to the Skullsplitter ruins."),
-    objective(586, st(nil, 46.7, 44.0), "Kill Skullsplitter Hunters, Headhunters and Berserkers. Ana'thek the Cruel guards the top of the ruins and wears the armor.",
+    objective(586, st(nil, 46.7, 44.0), "Kill Skullsplitter Hunters, Headhunters and Berserkers. Ana'thek the Cruel wears the armor.",
       "8 Skullsplitter Hunters", "6 Skullsplitter Headhunters", "4 Skullsplitter Berserkers", "Broken Armor of Ana'thek"),
     action("goto", P.hemet, "Ride north to Nesingwary's Expedition."),
     finish(197, P.hemet), accept(208, P.hemet, "Hemet's last target is King Bangalash, an elite white tiger."),
@@ -699,7 +699,7 @@ do
     finish(576, dizzy), finish(587, deeg),
     taxi("fly", B.at("Thysta", 32.5, 29.4, 1434), "Grom'gol, Stranglethorn", "Fly to Grom'gol."),
     finish(571, P.mokthardin), accept(573, P.mokthardin),
-    objective(628, st("Elder Saltwater Crocolisk", 33.4, 32.5), "An Elder Saltwater Crocolisk, an elite, lies in the river just south-east of Grom'gol; others haunt the shore near 29.6, 23.9. Kill one for its skin.",
+    objective(628, st("Elder Saltwater Crocolisk", 33.4, 32.5), "Kill an Elder Saltwater Crocolisk, an elite, for its skin. One lies in the river just south-east of Grom'gol.",
       "Elder Crocolisk Skin"),
     objective(208, st("King Bangalash", 38.2, 35.6), "King Bangalash, an elite tiger, and his panthers hold the hill south-east of Grom'gol. Kill the panthers first.",
       "Head of Bangalash"),
@@ -736,9 +736,7 @@ do
     finish(573, P.mokthardin), finish(589, P.kinweelay),
     action("goto", P.hemet, "Ride north to Nesingwary's Expedition."),
     finish(208, P.hemet),
-    B.optional(action("note", barnil, "Barnil Stonepot, beside Hemet, binds the pages of The Green Hills of Stranglethorn that drop all over the jungle. "
-      .. "Each chapter is a quest of its own: I takes pages 1, 4, 6 and 8; II pages 10, 11, 14 and 16; III pages 18, 20, 21 and 24; IV pages 25, 26 and 27. "
-      .. "Hand in the chapters you can complete (missing pages sell at the Auction House), then use Next.", { name = "The Green Hills of Stranglethorn" })),
+    B.optional(action("note", barnil, "Barnil Stonepot, beside Hemet, takes The Green Hills of Stranglethorn. Hand in each chapter you have complete: I pages 1, 4, 6, 8; II 10, 11, 14, 16; III 18, 20, 21, 24; IV 25-27. Then use Next.", { name = "The Green Hills of Stranglethorn" })),
   })
 end
 
@@ -1151,8 +1149,7 @@ do
     finish(2934, lydon),
     dungeon("zul-farrak", accept(2935, lydon, "Lydon sends you on to Master Gadrin in Sen'jin Village. Take it if you still plan Zul'Farrak: its guide takes you there before the run.")),
     taxi("fly", B.at("Michael Garrett", 63.25, 48.56, 1458), "Undercity, Tirisfal", "Fly to the Undercity."),
-    B.optional(action("collect", uc("Auctioneer Rhyker", 60.5, 46.4), "If you have gold to spare, buy the Blasted Lands beast parts here: 5 Snickerfang Jowls, 6 Blasted Boar Lungs, 6 Scorpok Pincers, "
-      .. "11 Basilisk Brains and 14 Vulture Gizzards cover all five Bloodmage quests at 50. Use Next to skip; they also drop there.",
+    B.optional(action("collect", uc("Auctioneer Rhyker", 60.5, 46.4), "The bloodmages in the Blasted Lands want these for five quests at 50. Buy them here if they're cheap, or use Next: they also drop there.",
       { items = { { 8391, 5 }, { 8392, 6 }, { 8393, 6 }, { 8394, 11 }, { 8396, 14 } }, name = "Blasted Lands parts" })),
     finish(2995, oran), finish(2782, oran), accept(8273, oran), finish(8273, oran, "Oran thanks you at once."),
     action("hearth", P.fizzgrimble, "Hearth to Gadgetzan.", gadgetzan),
@@ -1427,8 +1424,7 @@ do
     along(B.objectivePart(2601, 1, bl(nil, 61.3, 28.1), "Redstone Basilisks on the slopes give the brains.", "10 Basilisk Brain"), 2603),
     along(B.objectivePart(2603, 1, bl(nil, 56.4, 37.0), "Black Slayers and Bonepickers circle to the south. Take their gizzards.", "10 Vulture Gizzard"), 2601),
     B.with({ points = { { 56.8, 21.4 }, { 60.8, 28.4 }, { 56.4, 37.0 }, { 51.2, 37.5 } } }, action("collect", bl(nil, 56.4, 37.0),
-      "Count your bags before you hand anything in: the quests share these parts, so the log can say done too early. All five take 5 jowls, 6 lungs, 6 pincers, 11 brains and 14 gizzards. "
-      .. "Scorpoks, boars and basilisks are north of here, hyenas west.",
+      "Have all of these before you hand anything in: the five quests share them, so the log can say done too early. Scorpoks, boars and basilisks are north, hyenas west.",
       { items = { { 8391, 5 }, { 8392, 6 }, { 8393, 6 }, { 8394, 11 }, { 8396, 14 } }, name = "Parts for all five quests" })),
     action("goto", drazial, "Ride back north-west to the Bloodmages' camp."),
     finish(2581, drazial), finish(2583, drazial), finish(2585, drazial), finish(2601, lynnore), finish(2603, lynnore),

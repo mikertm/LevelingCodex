@@ -870,8 +870,7 @@ do
     -- Ghostmaw on the way south (Michael, 2026-12-05: hunting him before the cave sent him back up to
     -- Sunnyglade): his river runs from the waterfall above Rog'mar down to Wheeler's Grange, by the keep.
     B.with({ points = B.GHOSTMAW_RIVER, mobs = { "Ghostmaw" } }, objective(95991, rg("Ghostmaw", 63.4, 37.2),
-      "On the way back south, hunt Ghostmaw, an elite white crocolisk. He swims the middle river from the waterfall above "
-      .. "Rog'mar down past Sunnyglade to Wheeler's Grange and back: follow the river south and the arrow sweeps it. Bring a partner.",
+      "Hunt Ghostmaw, an elite white crocolisk, with a partner. He swims the middle river between the waterfall above Rog'mar and Wheeler's Grange: follow the arrow along it.",
       "Ghostmaw's Fang")),
     relief(finish(94927, cornelius, "Report to Watcher Cornelius at Terral's Watch.")),
     -- Left over from the Farholde chapter (Michael, 2026-12-05: at 43 his log still held Foal Play, Freshwater
@@ -977,8 +976,7 @@ do
       .. "whose mouth is right beside her camp.", "8 Cinderscale Whelps", "4 Cinderscale Warriors")), 95934),
     along(B.with({ path = { { 30.29, 69.49 }, { 29.36, 73.01 } } }, objective(95934, rg(nil, 30.12, 73.33), "Follow the cave path up "
       .. "to its upper level and take the piece of Cubic Draconia there.", "Cubic Draconia")), 95792),
-    B.optional(note(B.with({ path = { { 30.29, 69.49 } } }, action("collect", rg("Scaldaron", 31.5, 73.2), "Scaldaron, an elite dragon, waits in the cave just east of the whelps. "
-      .. "With a group, kill him for his head. He respawns only about every 2 hours: if he isn't up, use Next to skip him unless you want to wait.", { item = 271612, name = "Head of Scaldaron" }),
+    B.optional(note(B.with({ path = { { 30.29, 69.49 } } }, action("collect", rg("Scaldaron", 31.5, 73.2), "With a group, kill Scaldaron, an elite dragon, in the cave just east of the whelps for his head. He respawns about every 2 hours: use Next if he isn't there.", { item = 271612, name = "Head of Scaldaron" }),
       "Elite from the Horde route's published data; spot from the published guides' routes."))),
     withItem(271612, accept(95935, nil, "If you took the Head of Scaldaron, read it. Captain Dalton at Southern Watch wants it.")),
     finish(95792, gelinda), finish(95934, gelinda),

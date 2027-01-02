@@ -135,7 +135,7 @@ do
   local function offer(race, text)
     return B.only(B.withGuide("first-mount-" .. race:lower(), action("note", nil, text, { name = "Riding at 40" })), { race = race })
   end
-  local cost = " Learning to ride costs up to about 100 gold and the mount itself is free, so come back later if your purse is still too light."
+  local cost = " Riding costs up to about 100 gold, the mount is free. Come back later if you can't afford it yet."
   alliance("dustwallow-40", "accept", 1260, {
     offer("HUMAN", "Your first mount waits at the Eastvale Logging Camp in Elwynn Forest, a short ride east of Stormwind." .. cost),
     offer("DWARF", "Your first mount waits at Amberstill Ranch in Dun Morogh, east of Ironforge." .. cost),
@@ -154,7 +154,7 @@ do
     offer("ORC", "Your first mount waits at the north end of the Valley of Honor, right here in Orgrimmar." .. cost),
     offer("TROLL", "Your first mount waits in Sen'jin Village, south of Orgrimmar in Durotar." .. cost),
     offer("TAUREN", "Your first mount waits in Bloodhoof Village in Mulgore. You pass Thunder Bluff at 42." .. cost),
-    offer("SCOURGE", "Your first mount waits in Brill, outside the Undercity. Paladins get a warhorse from their own quest instead." .. cost),
+    offer("SCOURGE", "Your first mount waits in Brill, outside the Undercity. Paladins get a warhorse from their own quest." .. cost),
     offer("SKYBORNE", "Your first mount waits with Genn Fairweather on Zephras Isle." .. cost),
   })
 end

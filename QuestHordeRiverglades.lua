@@ -111,9 +111,7 @@ do
 
   alternate("riverglades-rogmar", "Riverglades: Rog'mar and the Plains", M.riverglades, 36, 41, zoneSources,
     { "riverglades-bolderok", "riverglades-eastsea" }, {
-    note(action("goto", p.flight, "Travel to Rog'mar, the Horde camp in the middle of the Riverglades. From Kalimdor, take the "
-      .. "goblin barge from Steamwheedle Port in Tanaris to Powderfuse Port and ride west along the road. From the Eastern "
-      .. "Kingdoms, ride in from the Badlands or north from the Swamp of Sorrows."),
+    note(action("goto", p.flight, "Travel to Rog'mar, in the middle of the Riverglades. From Kalimdor, take the barge from Steamwheedle Port to Powderfuse Port and ride west. Otherwise ride in from the Badlands or Swamp of Sorrows."),
       "The barge is confirmed by several sources; the overland ways in come from zone notes and need an in-game check."),
     taxi("getfp", p.flight, ROGMAR, "Learn the Rog'mar flight path from Grakna. It links to Kargath, Stonard, Hammerfall and Flame Crest."),
     B.optional(finish(95141, p.kromrosh, "If Commander Aggro'gosh sent you, report to Krom'rosh.")),
@@ -317,9 +315,7 @@ do
     objective(94963, stash, "Follow Fuzzle to its hidden stash. There Fuzzle turns on you with two friends: kill them.", "Fuzzle's Treasure"),
     finish(94963, stash, "Open Fuzzle's treasure."),
     action("goto", rg(nil, 41.2, 64.0), "Ride south to the river by Turner's Logging Camp."),
-    B.with({ points = B.GHOSTMAW_RIVER }, targets(objective(95992, rg("Ghostmaw", 41.2, 65.9), "Ghostmaw, an elite white crocolisk, "
-      .. "swims the middle river from the waterfall above Rog'mar down to Wheeler's Grange and back. The arrow follows the river: "
-      .. "he is somewhere along it. Kill him for his fang.", "Ghostmaw's Fang"), "Ghostmaw")),
+    B.with({ points = B.GHOSTMAW_RIVER }, targets(objective(95992, rg("Ghostmaw", 41.2, 65.9), "Kill Ghostmaw, an elite white crocolisk, for his fang. He swims the middle river between the waterfall above Rog'mar and Wheeler's Grange: follow the arrow along it.", "Ghostmaw's Fang"), "Ghostmaw")),
     action("goto", gelinda, "Ride west into the Bristle Hills to Gelinda Coppergleam's camp."),
     accept(95792, gelinda, "Gelinda Coppergleam wants the dragon whelps in the cave beside her camp cleared."),
     accept(95934, gelinda, "She also wants a piece of Cubic Draconia from the same hills."),
@@ -328,8 +324,7 @@ do
       "Cinderscale Whelp", "Cinderscale Warrior")), 95934),
     B.with({ path = { { 30.29, 69.49 }, { 29.33, 73.01 } } }, objective(95934, rg(nil, 30.14, 73.33), "Follow the cave path up to its "
       .. "upper level and take the piece of Cubic Draconia there.", "Cubic Draconia")),
-    B.optional(note(B.with({ path = { { 30.29, 69.49 } } }, action("collect", rg("Scaldaron", 31.5, 73.3), "Scaldaron, an elite dragon, waits in the cave just east of the whelps. "
-      .. "With a group, kill him for his head. He respawns only about every 2 hours: if he isn't up, use Next to skip him unless you want to wait.", { item = 271613, name = "Head of Scaldaron" }),
+    B.optional(note(B.with({ path = { { 30.29, 69.49 } } }, action("collect", rg("Scaldaron", 31.5, 73.3), "With a group, kill Scaldaron, an elite dragon, in the cave just east of the whelps for his head. He respawns about every 2 hours: use Next if he isn't there.", { item = 271613, name = "Head of Scaldaron" }),
       "Elite (level 43) in the earlier notes; spot from a published Forever guide's route."))),
     withItem(271613, accept(95936, nil, "If you took the Head of Scaldaron, read it. Krom'rosh at Rog'mar wants it.")),
     finish(95792, gelinda), finish(95934, gelinda),

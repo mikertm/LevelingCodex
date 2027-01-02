@@ -249,7 +249,7 @@ local crossroads = (function()
 
     -- Thorn Hill, then the coast road.
     along(objectivePart(872, 3, ba(nil, 58.7, 27.1),
-      "Go east to Thorn Hill, the Razormane stronghold. Kreenig Snarlsnout wanders between the huts at its south end; kill him for his tusk. Keep out of the cave at the south-west end: Chol'aruk and his elite guards (18-20) live there.",
+      "Go east to Thorn Hill. Kreenig Snarlsnout wanders between the huts at its south end: kill him for his tusk. Keep out of the south-west cave: elites (18-20) live there.",
       "Kreenig Snarlsnout's Tusk"), 5041, 845),
     along(objectiveAt(872, ba(nil, 59.3, 24.7),
       "Work north through Thorn Hill, killing Geomancers and Defenders. Look for the supply crates as you go.",

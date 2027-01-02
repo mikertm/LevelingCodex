@@ -3,7 +3,8 @@
 ## v0.38.38
 
 - **A Mithril Casing check for A-Me 01.** The level 53-55 Un'Goro chapter now starts by checking your bags for the casing A-Me 01 needs. Its icon and count (0/1) show on that step, on A-Me 01's own steps, and on every step in between while you don't have it, and it gets a tick once it's in your bags. It also says when yours is in the bank.
-- **Shorter A-Me 01 and escort steps.** They were a wall of text.
+- **Shopping steps show what to get.** Every step that has you buy or gather items lists each one with its icon and how many you have, such as the five beast parts for the Blasted Lands bloodmages.
+- **Shorter steps.** About 60 leveling steps that were a wall of text now say it in a few lines, and so do all escort steps.
 
 ## v0.38.37
 

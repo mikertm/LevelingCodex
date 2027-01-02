@@ -516,7 +516,7 @@ local sepulcher = (function()
     finish(435, rane), accept(429, rane), accept(449, rane),
     hunt(objective(429, 56.6, 13.4, "Hunt Mottled Worgs in the woods east of the Yoricks until you have 6 Discolored Worg Hearts. Gorefang, a rare worg, prowls the north end.",
       "6 Discolored Worg Hearts"), "Mottled Worg", "Worg", "Gorefang"),
-    objective(1886, 49.7, 32.2, "Rogues: Astor Hadren patrols the road between Brill and the Sepulcher. Ask his identity, then demand what he carries through his dialogue. Kill him for the letter when he attacks.",
+    objective(1886, 49.7, 32.2, "Rogues: talk to Astor Hadren, ask his identity, then demand what he carries. He attacks: kill him for the letter.",
       "Astor's Letter of Introduction"),
     B.taxi("getfp", town.karos, "The Sepulcher, Silverpine Forest", "Follow the road south to the Sepulcher. Learn the flight path from Karos Razok."),
     accept(421, dalar), accept(477, allister), accept(6321, podrig),

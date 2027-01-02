@@ -1005,7 +1005,7 @@ do
       B.optional(finish(5095, derrington, "If you brought Thunder Bluff's call to arms instead, hand it in here.")),
       B.only(finish(5094, derrington), { unlessDone = 5095 }),
       anyCall(accept(5096, derrington, "High Executor Derrington wants the Scarlet command tent burned. Take a Flame in a Bottle from the Box of Incendiaries beside him before leaving.")),
-      uncertain(objective(5096, nil, "If you lack a Flame in a Bottle, take one from the Box of Incendiaries at the Bulwark. Ride east to the Scarlet camp between Felstone Field and Dalson's Tears. Click the Command Tent to burn it, then use the Scourge Banner on its remains."),
+      uncertain(objective(5096, nil, "At the Scarlet camp between Felstone Field and Dalson's Tears, click the Command Tent to burn it, then use the Scourge Banner there. No Flame in a Bottle? Take one from the box at the Bulwark."),
         "The camp's exact spot: check in game."),
       finish(5096, derrington, "Return to Derrington at the Bulwark."),
       accept(5098, derrington, "Derrington gives you a Beacon Torch for the four towers of Andorhal."),

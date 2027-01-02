@@ -363,7 +363,7 @@ do
     "Cached quest records (revision 0f7d8ad)",
   }, {
     action("collect", at("Auctioneer Jaxon", 61.16, 70.68, M.stormwind),
-      "The auction house is a few steps from the inn. If they sell cheaply, buy the Blasted Lands bloodmages' parts now: 5 Snickerfang Jowls, 6 Blasted Boar Lungs, 6 Scorpok Pincers, 11 Basilisk Brains and 14 Vulture Gizzards cover all five quests. Use Next to hunt for them instead.",
+      "The auction house is a few steps from the inn. The Blasted Lands bloodmages want these for five quests: buy them if they're cheap, or use Next to hunt for them.",
       { items = { { 8391, 5 }, { 8392, 6 }, { 8393, 6 }, { 8394, 11 }, { 8396, 14 } }, name = "Bloodmage parts" }),
     taxi("fly", B.at("Alexandra Constantine", 65.5, 24.3, 1419), NETHERGARDE, "Fly to Nethergarde Keep."),
     accept(2783, bl("Ambassador Ardalan", 67.57, 19.29), "Ambassador Ardalan stands at the top of the Nethergarde tower."),
@@ -540,7 +540,7 @@ do
   }, {
     action("hearth", at("Innkeeper Firebrew", 18.1, 51.5, M.ironforge), "Hearth to Ironforge.", { bind = "Ironforge" }),
     B.with({ unlessDone = 89228 }, action("collect", at("Auctioneer Lympkin", 25.81, 75.55, M.ironforge),
-      "Berdun Cliffbrew at Talrendis Point wants 10 Raw Winter Squid. Buy them at the auction house south of the tavern now if they are cheap, and you hand them in on arrival. Fishers can catch them on the Azshara coast instead. Use Next to skip the quest.",
+      "Berdun Cliffbrew at Talrendis Point wants these. Buy them at the auction house south of the tavern if they're cheap, fish them up on the Azshara coast, or use Next to skip his quest.",
       { item = 13755, count = 10, name = "Raw Winter Squid" })),
     taxi("fly", B.at("Shellei Brondir", 9.5, 59.7, 1437), "Menethil Harbor, Wetlands", "Fly to Menethil Harbor."),
     action("boat", at(nil, 4.6, 57.3, M.wetlands), "Take the Auberdine ship from Menethil's north pier. Check the guide when it docks.",
@@ -781,7 +781,7 @@ do
     B.objectivePart(88884, 3, az("Highborne Tablet", 50.0, 63.79), "The third tablet is at the southern end of the ruins.", "Tablet of Power"),
     finish(88884, saria),
     finish(5534, kimjael, "Ride north up the cliff path to Kim'jael."),
-    action("grind", az(nil, 56.6, 28.4), "Kill blood elves and satyrs near the Thalassian camp if you are short of level 54. To skip the grind, change guides: click Quests on this window and pick Un'Goro Crater: Marshal's Refuge. Its quests start at level 47 to 51.", { level = 54 }),
+    action("grind", az(nil, 56.6, 28.4), "Kill blood elves and satyrs near the Thalassian camp until level 54. To skip the grind, click Quests on this window and pick Un'Goro Crater: Marshal's Refuge. Its quests start at 47.", { level = 54 }),
     B.optional(withItem(238449, B.objectivePart(88812, 3, az(nil, 66.04, 76.94), "Ride south to the first power stone and use the Nullifying Ward.", "First Power Stone"))),
     B.optional(withItem(238449, B.objectivePart(88812, 4, az(nil, 70.57, 81.35), "Go southeast to the second power stone and use the ward.", "Second Power Stone"))),
     B.optional(withItem(238449, B.objectivePart(88812, 5, az(nil, 65.98, 91.50), "Go southwest to the third power stone near Ravencrest Monument and use the ward.", "Third Power Stone"))),
@@ -897,7 +897,7 @@ do
     along(B.objectivePart(3881, 1, ug("Crate of Foodstuffs", 68.54, 36.54), "Ride south-east to the small camp of crates and search it for the Crate of Foodstuffs.", "Crate of Foodstuffs"), 3882),
     -- Pouch, meat, mixture: using the meat is the spell Place Threshadon Carcass (needs the Flat Un'Goro Rock).
     B.with({ useItem = { 11568, 11569, 11570 }, atSpot = true }, withItem(11568, objective(4292, ug("Lar'korwi", 79.9, 49.9),
-      "Go south-east to the flat rock among the giant bones, behind the Eastern Crystal Pylon. Open Torwa's Pouch: the meat and the mixture are inside. Stand on the rock and use the Preserved Threshadon Meat, which lays down the Preserved Threshadon Carcass. Then use the Preserved Pheromone Mixture beside the carcass to call Lar'korwi. Kill him and loot his head.", "Lar'korwi's Head"))),
+      "Go to the flat rock among the giant bones, behind the Eastern Crystal Pylon. Open Torwa's Pouch. Use the meat to lay out a carcass, then the mixture beside it to call Lar'korwi. Loot his head.", "Lar'korwi's Head"))),
     carried(finish(4292, torwa, "Ride south to Torwa Pathfinder at the crater's south-east entrance.")),
     carried(finish(4289, torwa, "Give Torwa the gorilla pelts.")),
     B.with({ ifDone = 4289 }, accept(4301, torwa, "Torwa now wants U'cha himself, the great ape by the gorilla caves. You hunt him on your way out of the crater.")),
@@ -1470,7 +1470,7 @@ do
     B.objectivePart(5211, 1, epl(nil, 57.7, 31.5), "Ride north-west and kill ghouls and flayers on the way to Northdale, then talk to each Darrowshire Spirit that rises from them to free it and receive credit.", "15 Darrowshire Spirits"),
     objective(5845, epl(nil, 62.5, 26.8), "Search the ruined house in Northdale, in the north-east of the zone, for the Symbol of Lost Honor.", "Symbol of Lost Honor"),
     objective(6024, epl("Infiltrator Hameya", 62.0, 11.1), "Infiltrator Hameya roams the far north. Kill him for his key.", "Hameya's Key"),
-    finish(98109, adon, "Ride west along the northern road to Adon, a high elf beside the road to Quel'Thalas. He also offers Stormwind's High Order for Stormwind; this route doesn't go back there, so take it only if you will."),
+    finish(98109, adon, "Ride west along the northern road to Adon, a high elf beside the road to Quel'Thalas. Leave his Stormwind's High Order unless you plan to go back to Stormwind."),
     finish(5245, epl("Aurora Skycaller", 46.49, 16.03), "Ride a little further west to Aurora Skycaller and give her Jaron's four relic fragments."),
     B.objectivePart(5181, 1, epl(nil, 44.3, 41.2), "Ride south to Blackwood Lake and dive: Horgus's skull lies on the lake bed.", "Skull of Horgus"),
     B.objectivePart(5181, 2, epl(nil, 46.9, 55.4), "Ride on south. Marduk's broken sword lies in the Infectis Scar, the gorge west of Corin's Crossing.", "Shattered Sword of Marduk"),
@@ -1589,7 +1589,7 @@ do
     forDungeon(finish(7066, mg("Keeper Remulos", 36.18, 41.79), "If you killed Theradras, give Remulos the Seed of Life."), "dungeon-maraudon"),
     finish(6762, rabine, "Rabine Saturna lives in Nighthaven on the lake's east shore."),
     accept(1124, rabine), accept(5527, rabine,
-      "Ask Rabine about Dire Maul and finish every dialogue page to reveal this quest. If that topic is missing, visit Dire Maul first and return; you can skip this detour for now."),
+      "Ask Rabine about Dire Maul and go through all his dialogue to get the quest. No such option? Visit Dire Maul's courtyard, west of Camp Mojache, first."),
     taxi("getfp", mg("Sindrayl", 48.1, 67.3), MOONGLADE, "Learn the Moonglade flight path from Sindrayl."),
     taxi("fly", B.at("Bera Stonehammer", 51, 29.3, 1446), GADGETZAN, "Fly to Gadgetzan."),
     accept(4507, pestlezugg),
@@ -1722,7 +1722,7 @@ do
     taxi("fly", B.at(nil, 11.9, 77.5, 1447), TALRENDIS,
       "Fly to Talrendis Point, or ride east from Astranaar along the road into Azshara."),
   }, from("felwood-52", { 5535, 5536, 88807, 89001, 89013, 89228, 88857 }), sariaSteps, {
-    action("grind", on.azshara(nil, 56.6, 28.4), "The blood elves and satyrs here are good experience until 54. To skip the grind, change guides: click Quests on this window and pick Un'Goro Crater: Marshal's Refuge. Its quests start at level 47 to 51.", { level = 54 }),
+    action("grind", on.azshara(nil, 56.6, 28.4), "The blood elves and satyrs here are good experience until 54. To skip the grind, click Quests on this window and pick Un'Goro Crater: Marshal's Refuge. Its quests start at 47.", { level = 54 }),
   }), with(alt, { "ungoro-53", "searing-alt" }))
 
   chapter("searing-alt", "Searing Gorge and Burning Steppes: Thorium Point to Morgan's Vigil", M.searing, 50, 56, {

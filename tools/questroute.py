@@ -225,6 +225,8 @@ def audit(data, ref, cap=20):
                         type(id_) is not int or id_ not in route_quests or id_ == quest for id_ in also
                     ) or len(set(also)) != len(also):
                         fail(where, "also must list distinct other route quest IDs")
+                if not section.get("side") and len(step.get("text") or "") > 200:
+                    fail(where, f"{len(step['text'])} characters of text: a leveling step is read on the move, keep it to 200")
                 follow = step.get("breadcrumb")
                 if follow is not None and follow not in route_quests:
                     fail(where, f"breadcrumb follow-up {follow} isn't a quest in the route")
@@ -302,10 +304,12 @@ def audit(data, ref, cap=20):
                 for key in ("ifOnQuest", "ifDone", "unlessDone", "keepFor"):
                     if key in step and (type(step[key]) is not int or step[key] not in ids):
                         fail(where, f"{key} must be a known quest ID")
-                if "needs" in step and (kind not in ("accept", "turnin") or not isinstance(step["needs"], list) or not step["needs"]
+                if kind in ("collect", "buy") and (item or items) and "needs" not in step:
+                    fail(where, "a collect or buy step needs its item lines (QuestClassData.lua ITEMS)")
+                if "needs" in step and (kind not in ("accept", "turnin", "collect", "buy") or not isinstance(step["needs"], list) or not step["needs"]
                         or not all(isinstance(n, list) and len(n) == 3 and type(n[0]) is int and n[0] > 0 and type(n[1]) is int
                                    and n[1] > 0 and ascii_text(n[2]) for n in step["needs"])):
-                    fail(where, "needs must be a list of { itemID, count, name } on an accept or turn-in step")
+                    fail(where, "needs must be a list of { itemID, count, name } (a name missing? QuestClassData.lua ITEMS)")
                 skip_on = step.get("skipOn")
                 if skip_on is not None and not all(str(m) in maps for m in (skip_on if isinstance(skip_on, list) else [skip_on])):
                     fail(where, "skipOn must be a known map ID or a list of them")
