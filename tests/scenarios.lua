@@ -27191,7 +27191,7 @@ function S.questAwayGiver()
   local Q, frame = MOCK.ns.quests, _G.LevelingCodexQuestViewer
   local ringo = Q.current()
   check(auditStep() == "ungoro-53:turnin:4492", "Ringo's turn-in is the step: " .. auditStep())
-  check(auditSee("If Ringo isn't there"), "the step says he may be gone")
+  check(auditSee("Not there? Another player has the escort"), "the step says he may be gone")
   click(frame, "Skip Ringo")
   MOCK.advance(0.5)
   local after = Q.current()
@@ -27210,7 +27210,7 @@ function S.questAwayGiver()
   MOCK.advance(0.5)
   check(Q.current().step.quest ~= 4491, "Skip passes the walk too: " .. auditStep())
   MOCK.ns.questRefresh()
-  check(not auditSee("If Ringo isn't there"), "the note goes with him")
+  check(not auditSee("Not there? Another player has the escort"), "the note goes with him")
 end
 
 -- Every escort has the button (Michael, 2026-12-31), also in Mount Hyjal's guide at 60, a side guide.
@@ -27374,18 +27374,11 @@ function S.questCasingCheck()
   end
   check(learned.state == "done", "the crater's flight path is known: " .. tostring(learned.state))
   check(Q.current() == check1, "the chapter starts with the casing: " .. auditStep())
-  check(auditSee("Check that you have a Mithril Casing"), "the window asks for it")
+  check(auditSee("A-Me 01 in Un'Goro wants one."), "the window asks for it")
   MOCK.bags[10561], MOCK.bags["Mithril Casing"] = 1, 1
   MOCK.event("BAG_UPDATE_DELAYED")
   MOCK.advance(1)
   check(check1.state == "done" and Q.current() ~= check1, "the casing in your bags finishes it: " .. auditStep())
-  MOCK.bags[10561], MOCK.bags["Mithril Casing"] = nil, nil
-  -- already at A-Me without one: the guide stays there and says what he needs
-  for _, row in ipairs(Q.sectionRows(section)) do
-    if row.step.type == "accept" and row.step.quest == 4244 then
-      check(row.step.text:find("asks for a Mithril Casing", 1, true), "A-Me's step names the casing")
-    end
-  end
 end
 
 -- The same check passed with Next, for someone who goes without.
@@ -27411,6 +27404,34 @@ function S.questCasingMidway()
     resume = { key = "ungoro-53:accept:4244:1", section = "ungoro-53", quest = 4244, type = "accept" } }
   auditGuide(54, 1449, 67.6, 16.8, { "ungoro-53", "accept", 4244 }, { { questID = 4501, isComplete = false } }, { 4244, 4245 })
   check(auditStep() == "ungoro-53:accept:4244", "stays at A-Me: " .. auditStep())
+  local Q = MOCK.ns.quests
+  local function casing()
+    local found, n = nil, 0
+    for _, b in ipairs(Q.detailBlocks(Q.current().step, nil, true)) do
+      if b.kind == "goal" and b.text:find("Mithril Casing", 1, true) then found, n = b, n + 1 end
+    end
+    return found, n
+  end
+  local b, n = casing()
+  check(b and n == 1 and b.count == "0/1" and b.icon and not b.done, "one casing line, 0/1 with its icon: " .. n)
+  check(auditSee("Mithril Casing") and auditSee("0/1"), "the window draws it")
+  check(#Q.text(Q.current().step) < 170, "a short text: " .. #Q.text(Q.current().step))
+  local at = Q.current()
+  Q.next()
+  MOCK.advance(1)
+  check(Q.current() ~= at, "Next moves on: " .. auditStep())
+  if Q.current().section.id == "ungoro-53" then
+    b = casing()
+    check(b and b.small and b.count == "0/1", "later steps still show it while it's missing: " .. auditStep())
+  end
+  Q.jump(at.section, at)
+  MOCK.advance(1)
+  check(Q.current() == at, "back at A-Me: " .. auditStep())
+  MOCK.bags[10561], MOCK.bags["Mithril Casing"] = 1, 1
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.advance(1)
+  b = casing()
+  check(b and b.done and not auditSee("0/1"), "ticked once it's in your bags")
 end
 
 -- Well below the chapter: the window says where easier work is, and the end card below 60 too.

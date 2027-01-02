@@ -1788,7 +1788,8 @@ local function calcSoon()
 end
 
 -- Sticky goals (`sticky = true`) the route has passed in the current step's section and that
--- aren't done yet: they show under the current step until they finish or the section ends.
+-- aren't done yet: they show under the current step until they finish or the section ends. So does
+-- a bag check (`keepFor`) you're past without the item, e.g. when you joined the chapter midway.
 function Q.stickies()
   local result = {}
   local i = review or index
@@ -1796,7 +1797,8 @@ function Q.stickies()
   if not row then return result end
   for n = 1, i - 1 do
     local other = steps[n]
-    if other.section == row.section and (other.step.sticky or other.sticky) and other.state == "pending" then
+    if other.section == row.section and ((other.step.sticky or other.sticky) and other.state == "pending"
+        or other.step.keepFor and (other.state == "pending" or other.state == "deferred")) then
       result[#result + 1] = other
     end
   end
@@ -4449,8 +4451,7 @@ function Q.text(step)
     return (step.text or "") .. " Elite: " .. step.elite .. ". Bring a group or a strong partner."
   end
   if step.away then
-    return (step.text or "") .. " If " .. step.away .. " isn't there, another player has the escort, and it takes a while for "
-      .. step.away .. " to come back. Use Skip " .. step.away .. " to carry on without it."
+    return (step.text or "") .. " Not there? Another player has the escort: wait, or use Skip " .. step.away .. "."
   end
   if step.type ~= "train" then return step.text end
   local visit = Q.trainVisit(step)

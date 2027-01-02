@@ -2,7 +2,8 @@
 
 ## v0.38.38
 
-- **A Mithril Casing check before Un'Goro.** A-Me 01 needs one before the escort, so the level 53-55 Un'Goro chapter now starts by checking your bags for it. It says where to get one and waits until you have it, or until you press Next to go without. A-Me's own step names the casing too.
+- **A Mithril Casing check for A-Me 01.** The level 53-55 Un'Goro chapter now starts by checking your bags for the casing A-Me 01 needs. Its icon and count (0/1) show on that step, on A-Me 01's own steps, and on every step in between while you don't have it, and it gets a tick once it's in your bags. It also says when yours is in the bank.
+- **Shorter A-Me 01 and escort steps.** They were a wall of text.
 
 ## v0.38.37
 

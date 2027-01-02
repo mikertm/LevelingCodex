@@ -18,7 +18,7 @@ STEP_FIELDS = {"type", "bind", "gossip", "item", "useItem", "startItem", "breadc
                "class", "race", "optional", "dungeon", "chain", "forever", "objectives", "objectiveIndex", "flight", "suggest", "also",
                "phase", "uncertain", "guide", "xp", "mobs", "logOnly", "count", "items", "skipOn", "maxLevel",
                "profession", "skill", "ifOnQuest", "ifDone", "unlessDone", "sticky", "points", "nearest", "path", "drop",
-               "elite", "recoverNearby", "ifItems", "ifReady", "forQuest", "keepFor",
+               "elite", "recoverNearby", "ifItems", "ifReady", "forQuest", "keepFor", "needs",
                "atSpot", "away", "faction", "factionName", "standing", "value", "untilStanding", "untilValue", "per", "itemName", "repeatable"}
 ROOT = Path(__file__).resolve().parent.parent
 ROUTE = ROOT / "QuestData.lua"
@@ -302,6 +302,10 @@ def audit(data, ref, cap=20):
                 for key in ("ifOnQuest", "ifDone", "unlessDone", "keepFor"):
                     if key in step and (type(step[key]) is not int or step[key] not in ids):
                         fail(where, f"{key} must be a known quest ID")
+                if "needs" in step and (kind not in ("accept", "turnin") or not isinstance(step["needs"], list) or not step["needs"]
+                        or not all(isinstance(n, list) and len(n) == 3 and type(n[0]) is int and n[0] > 0 and type(n[1]) is int
+                                   and n[1] > 0 and ascii_text(n[2]) for n in step["needs"])):
+                    fail(where, "needs must be a list of { itemID, count, name } on an accept or turn-in step")
                 skip_on = step.get("skipOn")
                 if skip_on is not None and not all(str(m) in maps for m in (skip_on if isinstance(skip_on, list) else [skip_on])):
                     fail(where, "skipOn must be a known map ID or a list of them")

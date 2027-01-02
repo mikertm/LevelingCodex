@@ -1186,15 +1186,40 @@ local function itemGoal(text, have, need, small, flat)
     small = small, flat = flat }
 end
 
--- Sticky goals the route has passed: each with its progress, under ON THE WAY.
-local function addStickies(out)
-  local list = Q.stickies()
+-- One item to have on you, with its icon: "[icon] Mithril Casing  0/1", ticked once your bags hold it.
+function Q.bagGoal(item, count, name, small)
+  local have, need = Q.itemCount(item) or 0, count or 1
+  local stored = have < need and (ns.itemCount(item, true) or 0) >= need
+  local b = itemGoal(name .. (stored and " (in your bank)" or ""), have, need, small,
+    name .. ": " .. have .. "/" .. need .. " in your bags" .. (stored and ", the rest in your bank." or "."))
+  b.icon = try(C_Item and C_Item.GetItemIconByID, item) or try(GetItemIcon, item) or ns.QUESTION_ICON
+  return b
+end
+
+-- What the step's NPC asks you to bring (`needs = { { itemID, count, name } }`), for the top of the step.
+function Q.needGoals(step)
+  local out = {}
+  for _, n in ipairs(step.needs or {}) do out[#out + 1] = Q.bagGoal(n[1], n[2], n[3]) end
+  return out
+end
+
+-- Sticky goals the route has passed: each with its progress, under ON THE WAY. `shown` = the step
+-- itself already lists these items.
+local function addStickies(out, shown)
+  local list = {}
+  for _, row in ipairs(Q.stickies()) do
+    local listed
+    for _, n in ipairs(shown or {}) do listed = listed or n[1] == row.step.item end
+    if not listed then list[#list + 1] = row end
+  end
   if #list == 0 then return end
   out[#out + 1] = { kind = "heading", text = "On the way" }
   for _, row in ipairs(list) do
     local step = row.step
     local have, need = itemCounts(step)
-    if have then
+    if step.keepFor then
+      out[#out + 1] = Q.bagGoal(step.item, step.count, step.name, true)
+    elseif have then
       out[#out + 1] = itemGoal(Q.label(step), have, need, true,
         Q.label(step) .. ": You have " .. have .. "/" .. need .. ".")
     else
@@ -1349,6 +1374,7 @@ function Q.detailBlocks(step, requiredFor, withStickies, focus)
   local bossFocus = withStickies and step.type == "boss" and focus
   local hasAbilities = step.abilities and #step.abilities > 0
   if step.type == "boss" and step.where then add({ kind = "note", tone = "head", text = "Where: " .. step.where }) end
+  for _, b in ipairs(Q.needGoals(step)) do add(b) end
   add({ kind = "text", text = Q.text(step) })
   -- The step window shows your own job only (when your role is known); the boss page shows all three.
   local roleLines = step.type == "boss" and Q.bossRoleLines(step) or {}
@@ -1375,7 +1401,8 @@ function Q.detailBlocks(step, requiredFor, withStickies, focus)
   if bossFocus then return out end
   if step.type == "complete" then addGoals(out, Q.log(step.quest), step.objectiveIndex, step.objectives) end
   local have, need = itemCounts(step)
-  if have then add(itemGoal("In your bags", have, need, false, "You have " .. have .. "/" .. need .. ".")) end
+  if step.keepFor then add(Q.bagGoal(step.item, step.count, step.name))
+  elseif have then add(itemGoal("In your bags", have, need, false, "You have " .. have .. "/" .. need .. ".")) end
   if step.type == "grind" and step.level then
     for _, line in ipairs(grindLines(step, level)) do add({ kind = "info", text = line }) end
   end
@@ -1394,7 +1421,7 @@ function Q.detailBlocks(step, requiredFor, withStickies, focus)
       addGoals(out, entry, nil, nil, true, true, 12)
     end
   end
-  if withStickies then addStickies(out) end
+  if withStickies then addStickies(out, step.needs) end
   local part, length, run = Q.chainInfo(step.quest)
   if part then
     add({ kind = "chain", text = "Chain: part " .. part .. " of " .. length .. (run and (", leads to " .. run.title) or "") .. "." })
@@ -2290,6 +2317,9 @@ function makers.row(template)
   r.name:SetJustifyH("LEFT")
   r.name:SetWordWrap(true)
   r.name:SetPoint("TOPLEFT", 16, 0)
+  r.icon = r:CreateTexture(nil, "ARTWORK") -- an item to bring: its icon between the box and the name
+  r.icon:SetPoint("TOPLEFT", 16, 1)
+  r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
   r.count = r:CreateFontString(nil, "OVERLAY", template)
   r.count:SetJustifyH("RIGHT")
   r.count:SetPoint("TOPRIGHT", 0, 0)
@@ -2381,7 +2411,19 @@ local function putGoal(b)
   r.count:SetText(b.count and (b.done and "done" or b.count) or "")
   r.count:SetShown(b.count ~= nil)
   local countWidth = b.count and math.ceil(tonumber(try(r.count.GetStringWidth, r.count)) or 30) + 8 or 0
-  r.name:SetWidth(width - 16 - countWidth)
+  local pic = b.icon and (small and 14 or 18) or 0
+  r.icon:SetShown(pic > 0)
+  if pic > 0 then
+    r.icon:SetSize(pic, pic)
+    if r.icon:SetTexture(b.icon) == false then r.icon:SetTexture(ns.QUESTION_ICON) end
+    line = pic
+    pic = pic + 5
+  end
+  r.name:ClearAllPoints()
+  r.name:SetPoint("TOPLEFT", 16 + pic, pic > 0 and -2 or 0)
+  r.count:ClearAllPoints()
+  r.count:SetPoint("TOPRIGHT", 0, pic > 0 and -2 or 0)
+  r.name:SetWidth(width - 16 - pic - countWidth)
   r.name:SetText(Q.plain(b.text))
   r.name:SetTextColor(ink(b.done and "done" or (small and "dim" or "text")))
   r.count:SetTextColor(ink(b.done and "done" or (b.started and "gold" or "dim")))
@@ -2419,7 +2461,8 @@ local function putGoal(b)
     newCounts[b.text] = have
   end
   local height = math.max(line, tonumber(r.name:GetStringHeight()) or line)
-  local need = type(b.count) == "string" and tonumber(b.count:match("/(%d+)$"))
+  local need = not b.icon and type(b.count) == "string" and tonumber(b.count:match("/(%d+)$")) or nil -- an item needs no bar
+  if b.icon then height = height + 4 end
   r.track:SetShown(need ~= nil)
   r.bar:SetShown(need ~= nil)
   if need then
