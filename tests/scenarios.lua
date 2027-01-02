@@ -27352,6 +27352,67 @@ function S.questErrandNext()
   check(Q.current() ~= errand and errand.state ~= "pending", "Next passes it: " .. tostring(errand.state))
 end
 
+-- Reported from the game (Michael, 2027-01-02): nothing asked for the Mithril Casing before A-Me 01. The
+-- check at the start of the Un'Goro chapter waits for it, though the crater's flight path (a later
+-- step) is known since the first visit; the casing or Next ends it.
+function S.questCasingCheck()
+  LevelingCodexCharDB = LevelingCodexCharDB or {}
+  LevelingCodexCharDB.questFlightsTrusted = 2
+  LevelingCodexCharDB.questFlights = { ["Marshal's Refuge, Un'Goro Crater"] = true, ["Gadgetzan, Tanaris"] = true }
+  auditGuide(53, 1446, 51, 29.3, { "ungoro-53", "collect", 10561 }, {}, { 4243, 4244, 4245 })
+  local Q = MOCK.ns.quests
+  local section
+  for _, s in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
+    if s.id == "ungoro-53" then section = s end
+  end
+  Q.jump(section)
+  MOCK.advance(0.5)
+  local check1, learned
+  for _, row in ipairs(Q.sectionRows(section)) do
+    if row.step.item == 10561 then check1 = row end
+    if row.step.type == "getfp" then learned = row end
+  end
+  check(learned.state == "done", "the crater's flight path is known: " .. tostring(learned.state))
+  check(Q.current() == check1, "the chapter starts with the casing: " .. auditStep())
+  check(auditSee("Check that you have a Mithril Casing"), "the window asks for it")
+  MOCK.bags[10561], MOCK.bags["Mithril Casing"] = 1, 1
+  MOCK.event("BAG_UPDATE_DELAYED")
+  MOCK.advance(1)
+  check(check1.state == "done" and Q.current() ~= check1, "the casing in your bags finishes it: " .. auditStep())
+  MOCK.bags[10561], MOCK.bags["Mithril Casing"] = nil, nil
+  -- already at A-Me without one: the guide stays there and says what he needs
+  for _, row in ipairs(Q.sectionRows(section)) do
+    if row.step.type == "accept" and row.step.quest == 4244 then
+      check(row.step.text:find("asks for a Mithril Casing", 1, true), "A-Me's step names the casing")
+    end
+  end
+end
+
+-- The same check passed with Next, for someone who goes without.
+function S.questCasingNext()
+  auditGuide(53, 1446, 51, 29.3, { "ungoro-53", "collect", 10561 }, {}, { 4243, 4244, 4245 })
+  local Q = MOCK.ns.quests
+  for _, s in ipairs(LevelingCodexQuests.ALLIANCE.sections) do
+    if s.id == "ungoro-53" then Q.jump(s) end
+  end
+  MOCK.advance(0.5)
+  local row = Q.current()
+  check(row and row.step.item == 10561, "on the check: " .. auditStep())
+  Q.next()
+  MOCK.advance(0.5)
+  check(row.state ~= "pending" and Q.current() ~= row, "Next goes on without it: " .. tostring(row.state))
+end
+
+-- At A-Me already, without a casing, after the update: the guide keeps its place there.
+function S.questCasingMidway()
+  LevelingCodexCharDB = LevelingCodexCharDB or {}
+  LevelingCodexCharDB.questPlace = { v = 1, section = "ungoro-53",
+    step = { key = "ungoro-53:accept:4244:1", section = "ungoro-53", quest = 4244, type = "accept" },
+    resume = { key = "ungoro-53:accept:4244:1", section = "ungoro-53", quest = 4244, type = "accept" } }
+  auditGuide(54, 1449, 67.6, 16.8, { "ungoro-53", "accept", 4244 }, { { questID = 4501, isComplete = false } }, { 4244, 4245 })
+  check(auditStep() == "ungoro-53:accept:4244", "stays at A-Me: " .. auditStep())
+end
+
 -- Well below the chapter: the window says where easier work is, and the end card below 60 too.
 function S.questLevelsBehind()
   auditGuide(8, 1436, 59.92, 19.42, { "westfall", "accept", 151 }, {})

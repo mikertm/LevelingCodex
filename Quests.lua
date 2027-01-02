@@ -992,6 +992,9 @@ local function state(row, skips, blockedQuests, later, map, x, y)
     -- hand-in finds empty bags), the errand is behind you.
     local used = shopUsedUp(s)
     if used == nil then used = later and not s.ifDone and not s.ifOnQuest end
+    -- `keepFor`: a bag check before a trip. Only the items or that quest's hand-in finish it, never a
+    -- later step done long ago (Un'Goro's flight path, learned on the first visit; 2027-01-02).
+    if s.keepFor then used = turnedIn[s.keepFor] and true or false end
     local holding = row.forQuest and log[row.forQuest]
     if used and holding then used = false end
     local have = haveItems(s)

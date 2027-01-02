@@ -18,7 +18,7 @@ STEP_FIELDS = {"type", "bind", "gossip", "item", "useItem", "startItem", "breadc
                "class", "race", "optional", "dungeon", "chain", "forever", "objectives", "objectiveIndex", "flight", "suggest", "also",
                "phase", "uncertain", "guide", "xp", "mobs", "logOnly", "count", "items", "skipOn", "maxLevel",
                "profession", "skill", "ifOnQuest", "ifDone", "unlessDone", "sticky", "points", "nearest", "path", "drop",
-               "elite", "recoverNearby", "ifItems", "ifReady", "forQuest",
+               "elite", "recoverNearby", "ifItems", "ifReady", "forQuest", "keepFor",
                "atSpot", "away", "faction", "factionName", "standing", "value", "untilStanding", "untilValue", "per", "itemName", "repeatable"}
 ROOT = Path(__file__).resolve().parent.parent
 ROUTE = ROOT / "QuestData.lua"
@@ -299,7 +299,7 @@ def audit(data, ref, cap=20):
                     fail(where, "ifItems must be a list of { itemID, count } pairs on an accept step")
                 if "ifReady" in step and (step["type"] != "turnin" or step["ifReady"] is not True):
                     fail(where, "ifReady must be true on a turn-in step")
-                for key in ("ifOnQuest", "ifDone", "unlessDone"):
+                for key in ("ifOnQuest", "ifDone", "unlessDone", "keepFor"):
                     if key in step and (type(step[key]) is not int or step[key] not in ids):
                         fail(where, f"{key} must be a known quest ID")
                 skip_on = step.get("skipOn")

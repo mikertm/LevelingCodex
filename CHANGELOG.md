@@ -1,5 +1,9 @@
 # Leveling Codex
 
+## v0.38.38
+
+- **A Mithril Casing check before Un'Goro.** A-Me 01 needs one before the escort, so the level 53-55 Un'Goro chapter now starts by checking your bags for it. It says where to get one and waits until you have it, or until you press Next to go without. A-Me's own step names the casing too.
+
 ## v0.38.37
 
 ### An arrow that knows the ground

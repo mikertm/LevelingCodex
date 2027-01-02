@@ -1439,7 +1439,7 @@ def main():
                              "questDungeonPreparation", "questDungeonIncompletePreparation", "questWetlandsRidgeLoop", "questWetlandsCarnageChoice", "questWetlandsCarnageSummon", "questPartyPolishedChat",
                              "questPartyAnnouncementPreview", "questPartyAnnouncementBudget", "questPartyProviderAnnounce",
                              "questZoneTripBack", "questZoneTripMoved", "questSkipBack", "questAwayGiver", "questAwayEscorts", "questLookBack", "questFailed",
-                             "questErrandNext", "questLevelsBehind"):
+                             "questErrandNext", "questCasingCheck", "questCasingNext", "questCasingMidway", "questLevelsBehind"):
                 runs.append(("WARRIOR/full/quests-" + scenario, "WARRIOR", False, [scenario]))
             runs.append(("WARRIOR/full/walk-arrow", "WARRIOR", False, ["walk:0", "walkArrow"]))
             runs.append(("WARRIOR/full/walk-rim", "WARRIOR", False, ["walk:0", "walkRim"]))
