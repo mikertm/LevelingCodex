@@ -91,7 +91,7 @@ A small step window tells you exactly what to do next — accept, kill, loot, tu
 
   The Quests tab opens a journey board with connected area map previews, progress and one selected quest panel. Map previews use the client's own artwork and explored terrain; route cards show their zone, and dungeon cards label their entrance area. Open an area to browse six quest cards at a time. The side rail opens two-column route and dungeon boards, quest-log categories and party panels. Preview another route before starting it; each guide suggests where to go next. Dungeon pages separate pickup plans from entering a run, with preparation, inside and turn-in stages.
 - **Every step says where to go.** Pickups, hand-ins and trainers name the person and where they stand, such as "beside the Goldshire road, south-west of the inn".
-- **Buy it before you go.** Steps that need a bought item say where to get it before the trip (Southshore Stout, Silk Cloth, the Mithril Casing and more). Auction House items are optional steps.
+- **Buy it before you go.** Steps that need a bought item say where to get it before the trip (Southshore Stout, Silk Cloth, the Mithril Casing and more). Auction House items are optional steps. Each item shows its icon and how many you have.
 - **Catch-up built in.**
   - Missed pickups move to Missed quests.
   - Outleveled pickups leave the route, unless a later quest needs them.

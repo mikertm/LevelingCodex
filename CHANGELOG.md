@@ -1,26 +1,12 @@
 # Leveling Codex
 
-## v0.38.38
-
-- **A Mithril Casing check for A-Me 01.** The level 53-55 Un'Goro chapter now starts by checking your bags for the casing A-Me 01 needs. Its icon and count (0/1) show on that step, on A-Me 01's own steps, and on every step in between while you don't have it, and it gets a tick once it's in your bags. It also says when yours is in the bank.
-- **The arrow keeps you on your mount.** The way now takes bridges, walkways and banks, and only swims when going round would take much longer. In Darnassus it stays dry all the way to the portal.
-- **No more stray line through a portal.** The world map and minimap lines stop at a portal and go on at its other end, and the arrow stays on the portal until you've taken it.
-- **Shopping steps show what to get.** Every step that has you buy or gather items lists each one with its icon and how many you have, such as the five beast parts for the Blasted Lands bloodmages.
-- **Shorter steps.** About 60 leveling steps that were a wall of text now say it in a few lines, and so do all escort steps.
-- **Gear ratings checked for every spec.** All 28 talent paths were compared with other published ratings from level 15 to 60, and these changed:
-    - Arcane mages now get spell power before Spirit.
-    - Destruction warlocks get Fire gear once they have Incinerate, and Shadow gear before that.
-    - Healers value critical strikes more, Holy paladins most of all.
-    - Warriors, Retribution paladins and Enhancement shamans value Stamina more while leveling.
-    - Attack and casting speed is rated for what your spec really gets from it.
-- **Gear advice stays with the path you follow.** A Holy priest's or Restoration shaman's path spends early points in other trees, and upgrades sometimes followed those instead. Your own talents also count from level 14 now, so a build that differs from your path is noticed sooner.
-
 ## v0.38.37
 
 ### An arrow that knows the ground
 
 - **The arrow follows the ground.** It now knows where you can walk in the Eastern Kingdoms, Kalimdor and Zephras Isle: round mountains and lakes, over bridges, through doors, tunnels and caves, and down the lifts. It points along the way up to 22 yards ahead instead of straight through the mountain, and the distance is what's left to walk.
-- **The gold line shows that way too**, on the minimap and on the world map, all the way to the step. Leave the line and it finds a new way from where you are.
+- **It keeps you on your mount.** The way takes bridges, walkways and banks, and only swims when going round would take much longer.
+- **The gold line shows that way too**, on the minimap and on the world map, all the way to the step. Leave the line and it finds a new way from where you are. At a portal the line stops, and goes on at the other end.
 - **Right up to the one you look for.** With floors over each other, the line ends at the NPC or mob itself, not on the floor above or some yards beside them. In narrow gaps, doorways and winding stairs the arrow keeps you on the way through.
 - **Lifts have a name.** Going to the Undercity or Thunder Bluff, the arrow says which lift to take.
 - **Your corpse too.** As a ghost the arrow and the gold line follow the walk back, also when the graveyard lies in the next zone.
@@ -40,8 +26,14 @@
 - **Reputation gear knows your standing.** It's suggested once you've reached it, and says "Reach Honored with Ratchet first" until then.
 - **Quests from wanted posters, chests and items** now say where they start.
 - **Profession gear** such as engineering goggles is only suggested when your skill is high enough.
-- **Haste counts.** Attack and casting speed on gear is now part of the score.
 - **Each stat shows what it's worth.** An item's page lists how much every stat adds to or takes from the score for your build.
+- **Gear ratings checked for every spec.** All 28 talent paths were gone through from level 15 to 60, and these changed:
+    - Arcane mages now get spell power before Spirit.
+    - Destruction warlocks get Fire gear once they have Incinerate, and Shadow gear before that.
+    - Healers value critical strikes more, Holy paladins most of all.
+    - Warriors, Retribution paladins and Enhancement shamans value Stamina more while leveling.
+    - Attack and casting speed on gear now counts, for what your spec really gets from it.
+- **Gear advice stays with the path you follow.** A Holy priest's or Restoration shaman's path spends early points in other trees, and upgrades sometimes followed those instead. Your own talents also count from level 14 now, so a build that differs from your path is noticed sooner.
 - **Blackrock Depths drops** now name the dungeon and its boss.
 - **Loot pages open by themselves.** The first equipment slot you opened could stay on "Opening the catalog..." until you went back and opened it again.
 
@@ -58,6 +50,9 @@
 
 ### Step guides
 
+- **Shorter steps.** About 60 leveling steps that were a wall of text now say it in a few lines, and so do all escort steps.
+- **Shopping steps show what to get.** Every step that has you buy or gather items lists each one with its icon and how many you have, such as the five beast parts for the Blasted Lands bloodmages.
+- **A Mithril Casing check for A-Me 01.** The level 53-55 Un'Goro chapter now starts by checking your bags for the casing A-Me 01 needs. Its icon and count stay on the steps until you have it, and the step says when yours is in the bank.
 - **Escorts can be skipped when the NPC is gone.** If another player has taken Ringo, A-Me 01, Galen Goodward or any of the other escorts in the leveling guides, the step now offers a Skip button, and the guide carries on without that escort. Back brings it back.
 - **Pickups no longer vanish when you do a chapter's quests out of order.** Handing in a later part of the chapter in another zone, such as Un'Goro's Darnassus quests, made the guide pass every pickup before it. Torwa's Uncanny Crystal went missing that way. Now the guide still offers the pickups in the zone you're working in.
 - **The Mighty U'cha** is now in both Un'Goro Crater chapters: take it from Torwa after The Apes of Un'Goro, and hunt U'cha on your way out of the crater.
