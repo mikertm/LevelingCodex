@@ -311,7 +311,7 @@ do
   need(2843, "Gnomer-gooooone!", 35, 20, 2842)
   need(95697, "Changing Tastes", 31, 24, nil, true)
   local sovik = dungeon("gnomeregan", accept(2842, on.orgrimmar("Sovik", 75.49, 25.36),
-    "Sovik stands beside Nogg. Choose his gossip option 'What else do you have to say?' to receive Chief Engineer Scooty; it may accept automatically. If it does not appear, talk again and retry; take Nogg's Rig Wars if needed. Confirm Chief Engineer Scooty is in your quest log before leaving Orgrimmar. This is for Gnomeregan; the route reaches Booty Bay at 36."))
+    "Sovik, beside Nogg: choose 'What else do you have to say?' If nothing comes, talk again, and take Nogg's Rig Wars if offered. Check your quest log for Chief Engineer Scooty before leaving Orgrimmar."))
 
   sovik.gossip = "what else do you have to say"
 
@@ -1011,7 +1011,7 @@ do
     finish(545, P.voidglare), finish(557, P.belvaril),
     finish(506, P.krusk), accept(507, P.krusk, "Krusk wants Lord Aliden Perenolde dead. His mistress Elysa knows where Taretha's pendant is."),
     action("goto", al(nil, 44.0, 16.0), "Ride north through Alterac to the ruins of Alterac in the far north."),
-    note(objective(566, al("Baron Vardus", 47.8, 17.1), "Baron Vardus, a level 40 Syndicate mage, holds the east side of the ruins. Pull his guards apart from him.",
+    note(objective(566, al("Baron Vardus", 47.8, 17.1), "Kill Baron Vardus, a level 40 Syndicate mage, for his head. Pull his guards away first.",
       "Head of Baron Vardus"), "Level 40 with guards: group up if you can."),
     note(objective(507, al("Lord Aliden Perenolde", 39.3, 14.6), "Lord Aliden Perenolde, level 41, stays in the manor at the west end of the ruins. Kill him.",
       "Lord Aliden Perenolde slain"), "Level 41 and usually guarded; check in game."),

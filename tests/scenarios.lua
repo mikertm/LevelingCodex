@@ -7793,7 +7793,7 @@ function S.questLarkorwiBait()
   MOCK.ns.questRefresh()
   MOCK.advance(1)
   local frame, button = questViewer(), _G.LevelingCodexQuestItem
-  check(questText(frame, "lays down the Preserved Threshadon Carcass"), "the step says where the carcass comes from: " .. allText(frame))
+  check(questText(frame, "Use the meat to lay out a carcass"), "the step says where the carcass comes from: " .. allText(frame))
   local function shows(id, why)
     MOCK.event("BAG_UPDATE_DELAYED")
     check(button and button:IsShown() and button:GetAttribute("item") == "item:" .. id, why)
@@ -22978,6 +22978,15 @@ function S.questBloodmageParts()
   check(count and count.state == "pending", "parts for one round leave the count step open: " .. tostring(count and count.state))
   local row = Q.current()
   check(row == count, "the guide keeps you hunting instead of riding back short: " .. tostring(row and row.key))
+  local lines = {}
+  for _, b in ipairs(Q.detailBlocks(row.step, nil, true)) do
+    if b.icon then lines[#lines + 1] = b.text .. " " .. b.count end
+  end
+  check(table.concat(lines, ", ") == "Snickerfang Jowl 3/5, Blasted Boar Lung 3/6, Scorpok Pincer 3/6, Basilisk Brain 10/11, Vulture Gizzard 10/14",
+    "every part has its own line with its count: " .. table.concat(lines, ", "))
+  for _, block in ipairs(Q.detailBlocks(row.step, nil, true)) do
+    check(block.text == nil or not block.text:find("In your bags", 1, true), "no second count under the lines")
+  end
   MOCK.bags[8391], MOCK.bags[8392], MOCK.bags[8393], MOCK.bags[8394], MOCK.bags[8396] = 5, 6, 6, 11, 14
   MOCK.event("BAG_UPDATE_DELAYED")
   row = Q.current()
@@ -27033,7 +27042,7 @@ function S.questAzsharaGrindSkip()
     Q.next()
   end
   check(Q.current() and Q.current().step.type == "grind", "the Azshara grind is current: " .. tostring(Q.current() and Q.current().key))
-  check(questText(frame, "To skip the grind, change guides"), "the step says how to skip it")
+  check(questText(frame, "To skip the grind, click Quests"), "the step says how to skip it")
   findButton(frame, function(l) return l == "Quests" end):Click()
   click(_G.LevelingCodexRouteMenu, "Route Un'Goro Crater: Marshal's Refuge")
   check(Q.current() and Q.current().section.id == "ungoro-53", "the Un'Goro guide is offered at 53 and loads")

@@ -439,7 +439,7 @@ do
     B.ifItems({ { 2749, 1 }, { 2750, 1 }, { 2751, 1 } }, accept(342, barnil, "You carry pages 25, 26 and 27: bind them into Chapter IV.")),
     B.ifReady(finish(342, barnil)),
     B.ifReady(finish(338, barnil, "Give Barnil all four completed chapters.")),
-    objective(628, st(nil, 25.4, 19.2), "Hunt the Elder Saltwater Crocolisks on the west coast for Drizzlik's skin. They are elite but a few levels below you.",
+    objective(628, st(nil, 25.4, 19.2), "Hunt Elder Saltwater Crocolisks on the west coast for Drizzlik's skin. They are elite, a few levels below you.",
       "Elder Crocolisk Skin"),
     withItem(4027, objective(611, st("Altar of the Tides", 24.96, 23.58),
       "Swim to the altar in the Vile Reef. Use Catelyn's Blade at the altar to summon Gazban, then kill him and take the stone.",
@@ -983,8 +983,7 @@ do
       action("collect", sh("Unfinished Masterwork Sword", 42.0, 78.9), "Pick up the unfinished sword beside Vindael.",
         { item = 258734, count = 1, quest = 93450 }),
       B.objectiveAt(93450, sh(nil, 46.85, 60.45),
-        "The sword only crosses over with a ghost: take off your gear to save on repairs and let the creatures at the foot of the "
-        .. "temple stairs kill you. As a ghost you hold the Phantasmal Blade; run back to your body and revive.", "Phantasmal Blade"),
+        "Take off your gear to save on repairs and let the creatures at the foot of the temple stairs kill you. As a ghost you get the Phantasmal Blade: run back and revive.", "Phantasmal Blade"),
       finish(93450, vindael), accept(93546, vindael),
       accept(93341, mithera, "Mithera is inside the building east of the temple, up the path."),
       B.with({ points = ore, nearest = true }, B.objectiveAt(93546, sh(nil, 54.0, 73.3),
@@ -1157,8 +1156,7 @@ do
     "https://www.wowhead.com/forever/zone=4/blasted-lands",
     qdb,
   }, { "ungoro-49" }, {
-    B.optional(action("collect", nil, "If you have gold to spare, buy the beast parts at an Auction House before you fly out: 5 Snickerfang Jowls, 6 Blasted Boar Lungs, "
-      .. "6 Scorpok Pincers, 11 Basilisk Brains and 14 Vulture Gizzards cover all five Bloodmage quests. Use Next to skip; they also drop there.",
+    B.optional(action("collect", nil, "The bloodmages in the Blasted Lands want these for five quests. Buy them at an Auction House if they're cheap, or use Next: they also drop there.",
       { items = { { 8391, 5 }, { 8392, 6 }, { 8393, 6 }, { 8394, 11 }, { 8396, 14 } }, name = "Blasted Lands parts" })),
     taxi("fly", B.at("Alexandra Constantine", 65.5, 24.3, 1419), "Nethergarde Keep, Blasted Lands", "Fly to Nethergarde Keep."),
     B.optional(finish(2990, thadius,
@@ -1174,8 +1172,7 @@ do
     along(objective(87295, bl(nil, 61.3, 28.1), "The same Redstone Basilisks drop the scales Bernie wants.", "10 Redstone Basilisk Scale"), 2601),
     along(B.objectivePart(2603, 1, bl(nil, 56.4, 37.0), "Black Slayer and Bonepicker vultures circle farther south. Take their gizzards.", "10 Vulture Gizzard"), 2601),
     B.with({ points = { { 56.8, 21.4 }, { 60.8, 28.4 }, { 56.4, 37.0 }, { 51.2, 37.5 } } }, action("collect", bl(nil, 56.4, 37.0),
-      "Count your bags before you hand anything in: the quests share these parts, so the log can say done too early. All five take 5 jowls, 6 lungs, 6 pincers, 11 brains and 14 gizzards. "
-      .. "Scorpoks, boars and basilisks are north of here, hyenas west.",
+      "Have all of these before you hand anything in: the five quests share them, so the log can say done too early. Scorpoks, boars and basilisks are north, hyenas west.",
       { items = { { 8391, 5 }, { 8392, 6 }, { 8393, 6 }, { 8394, 11 }, { 8396, 14 } }, name = "Parts for all five quests" })),
     action("goto", drazial, "Ride back north to the Bloodmages' camp."),
     finish(2581, drazial), finish(2583, drazial), finish(2585, drazial), finish(2601, lynnore), finish(2603, lynnore),

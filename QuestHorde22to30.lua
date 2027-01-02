@@ -301,7 +301,7 @@ local hillsbrad = (function()
     accept(498, krusk),
     along(B.with({ sticky = true }, objectiveAt(496, hb(nil, 63.9, 34.9), "Go south-east toward Durnholde Keep. Kill Gray Bears and Forest Moss Creepers on the way for tongues and ichor.",
       "10 Gray Bear Tongues", "Creeper Ichor")), 498, 549),
-    along(objectivePart(498, 2, hb(nil, 79.79, 39.65), "Enter Durnholde Keep. Kill Jailor Marlgen for the Burnished Gold Key, then click Tog'thar's ball and chain on the east side of the keep (80, 40) to free him.", "Rescue Tog'thar"), 549, 1066),
+    along(objectivePart(498, 2, hb(nil, 79.79, 39.65), "Kill Jailor Marlgen in Durnholde Keep for the Burnished Gold Key, then click Tog'thar's ball and chain on the keep's east side (80, 40).", "Rescue Tog'thar"), 549, 1066),
     along(objectivePart(498, 1, hb(nil, 75.33, 41.5), "Kill Jailor Eston for the Dull Iron Key, then click Drull's ball and chain in the west-side house (75, 41) to free him.", "Rescue Drull"), 549, 1066),
     along(objectiveAt(549, hb(nil, 77.6, 43.0), "Clear Syndicate Rogues and Watchmen inside the keep. Mages give the Vials of Innocent Blood.",
       "10 Syndicate Rogues", "10 Syndicate Watchmen"), 1066),
@@ -495,7 +495,7 @@ local ashenvale = (function()
   return {
     finish(3513, at("Kadrak", 48.12, 5.42, M.barrens), "If you found the Runed Scroll, ride north to Mor'shan Rampart and give it to Kadrak in the watch tower."),
     action("goto", torek,
-      "Ride to Mor'shan Rampart at the north end of the Barrens (north-east from the Stonetalon pass, or east to the Crossroads and up the road) and on into Ashenvale. Torek waits where the road meets the forest."),
+      "Ride to Mor'shan Rampart at the north end of the Barrens, up the road from the Crossroads, and on into Ashenvale. Torek waits where the road meets the forest."),
     accept(6544, torek),
     objectiveAt(6544, av(nil, 64.81, 75.34), "Follow Torek and his grunts west into Silverwing Outpost. Help them kill the sentinels and Duriel Moonfire, and keep Torek alive."),
     accept(6503, kuraybin, "Kuray'bin stands by the road north-east of Torek."),
