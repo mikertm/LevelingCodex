@@ -57,6 +57,11 @@ extern "C" void build(long long*st){
     for(int y=0;y<N;y++)for(int x=0;x<N;x++)for(uint32_t i=t.st[y*N+x];i<t.st[y*N+x+1];i++){had+=keep[t.base+i];if(v.rg[i]<0)continue;kept++;
       int ux,uy; int open=0; bool q[4]; for(int k=0;k<4;k++){int j=step(tx,ty,x,y,i,k,ux,uy);q[k]=j>=0;open+=q[k];if(j>=0){if(k<2){uint32_t a=f2(t.base+i),b=f2(T[uy][ux].base+j);if(a!=b)P2[max(a,b)]=min(a,b);} if(ux==tx&&uy==ty&&V[uy][ux].rg[j]!=v.rg[i])seams++;}}
       v.cls[i]=(t.f[i]&1?3:(t.f[i]&2?2:1))|(open<4?8:0);}}
+  // the water's edge (4): getting in and out takes you off your mount, so a dip costs more than its width
+  #pragma omp parallel for schedule(dynamic) collapse(2)
+  for(int ty=0;ty<64;ty++)for(int tx=0;tx<64;tx++){Tile&t=T[ty][tx];if(!t.on)continue;Nav&v=V[ty][tx];
+    for(int y=0;y<N;y++)for(int x=0;x<N;x++)for(uint32_t i=t.st[y*N+x];i<t.st[y*N+x+1];i++){if(v.rg[i]<0||!(t.f[i]&1))continue;
+      for(int k=0;k<4;k++){int ux,uy;int j=step(tx,ty,x,y,i,k,ux,uy);if(j>=0&&!(T[uy][ux].f[j]&1)){v.cls[i]=(v.cls[i]&8)|4;break;}}}}
   st[0]=had;st[1]=kept;st[2]=seams;st[3]=ns;st[4]=sa;}
 extern "C" void roots2(uint32_t*o){for(uint32_t i=0;i<tot;i++)o[i]=f2(i);}
 extern "C" void getcls(int tx,int ty,int16_t*rg,uint8_t*cls){Nav&v=V[ty][tx];memcpy(rg,v.rg.data(),2*v.rg.size());memcpy(cls,v.cls.data(),v.cls.size());}
@@ -64,7 +69,8 @@ extern "C" int nsheets(int tx,int ty,int*o){Nav&v=V[ty][tx];for(size_t k=0;k<v.s
 
 // --- gates -----------------------------------------------------------------
 static const int CL=128; 
-static inline int mult(uint8_t c){int b=(c&7)==3?16:(c&7)==2?8:10; return c&8?b*3/2:b;} // tenths
+static inline bool wetc(uint8_t c){return (c&7)==3||(c&7)==4;}
+static inline int mult(uint8_t c){if((c&7)==4)return 160; int b=(c&7)==3?30:(c&7)==2?8:10; return c&8?b*3/2:b;} // tenths
 struct Local{vector<int> d; vector<int> stamp; int cur=0; vector<vector<int>> bk; };
 // cheapest way from one floor to the others inside one cluster; visits call f(floor, cost)
 template<class F> static void spread(Local&L,int tx,int ty,int cx,int cy,int src,const vector<int>&cell,int maxc,F f){
@@ -93,15 +99,17 @@ extern "C" int gates(const int*lk,int nl){ // lk: gx gy z10 gx gy z10 per link
     for(int k=0;k<2;k++)for(int e=CL-1;e<N;e+=CL)for(int c0=0;c0<N;c0+=CL){ // border e, span c0..c0+CL
       vector<Gate> cand; map<pair<int,int>,array<int,4>> run; // (sheetA,sheetB)->start,last,fa,fb
       vector<vector<array<int,2>>> line(CL);
-      auto flush=[&](vector<array<int,4>>&r){ if(r.empty())return; int n=r.size(),p=max(1,(n+20)/40); for(int s=0;s<p;s++){auto&m=r[(2*s+1)*n/(2*p)];Gate g;g.tx=tx;g.ty=ty;g.k=k;g.a=m[1];g.b=m[2];g.ax=k?m[0]:e;g.ay=k?e:m[0];g.btx=m[3]&63;g.bty=m[3]>>6;g.w=n/p;cand.push_back(g);} r.clear();};
+      auto wet=[&](int a,int b,int u){return wetc(v.cls[a])||wetc(V[u>>6][u&63].cls[b]);}; // a gate of its own for the bank beside the water
+      auto flush=[&](vector<array<int,4>>&r){ if(r.empty())return; int n=r.size(),p=max(1,(n+20)/40); for(int s=0;s<p;s++){auto&m=r[(2*s+1)*n/(2*p)];Gate g;g.tx=tx;g.ty=ty;g.k=k;g.a=m[1];g.b=m[2];g.ax=k?m[0]:e;g.ay=k?e:m[0];g.btx=m[3]&63;g.bty=m[3]>>6;g.w=n/p+(wet(m[1],m[2],m[3])?0:CL);cand.push_back(g);} r.clear();};
       map<pair<int,int>,vector<array<int,4>>> rs;
-      for(int o=0;o<CL;o++){int x=k?c0+o:e,y=k?e:c0+o;for(uint32_t i=t.st[y*N+x];i<t.st[y*N+x+1];i++){if(v.rg[i]<0)continue;int ux,uy;int j=step(tx,ty,x,y,i,k,ux,uy);if(j<0)continue;auto key=make_pair((int)v.rg[i],(int)V[uy][ux].rg[j]);auto&r=rs[key];if(!r.empty()&&r.back()[0]!=(k?x:y)-1)flush(r);r.push_back({k?x:y,(int)i,j,uy*64+ux});}}
+      for(int o=0;o<CL;o++){int x=k?c0+o:e,y=k?e:c0+o;for(uint32_t i=t.st[y*N+x];i<t.st[y*N+x+1];i++){if(v.rg[i]<0)continue;int ux,uy;int j=step(tx,ty,x,y,i,k,ux,uy);if(j<0)continue;auto key=make_pair((int)v.rg[i],(int)V[uy][ux].rg[j]);auto&r=rs[key];if(!r.empty()&&(r.back()[0]!=(k?x:y)-1||wet(r.back()[1],r.back()[2],r.back()[3])!=wet(i,j,uy*64+ux)))flush(r);r.push_back({k?x:y,(int)i,j,uy*64+ux});}}
       for(auto&p:rs)flush(p.second);
       stable_sort(cand.begin(),cand.end(),[](const Gate&a,const Gate&b){return a.w>b.w;}); vector<Gate> ok;
       for(auto&g:cand){bool dup=false; vector<int> near;for(size_t h=0;h<ok.size();h++){int d=abs(g.ax-ok[h].ax)+abs(g.ay-ok[h].ay);if(d<=28)near.push_back(h);}
-        if(!near.empty()){map<int,int> da,db; spread(LA,tx,ty,g.ax/CL,g.ay/CL,g.a,CELL[q],520,[&](int i,int c){for(int h:near)if(ok[h].a==i)da[h]=c;});
-          int bx=CELL[g.bty*64+g.btx][g.b]; spread(LB,g.btx,g.bty,(bx%N)/CL,(bx/N)/CL,g.b,CELL[g.bty*64+g.btx],520,[&](int i,int c){for(int h:near)if(ok[h].b==i)db[h]=c;});
-          for(int h:near){int d=10*(abs(g.ax-ok[h].ax)+abs(g.ay-ok[h].ay));if(da.count(h)&&db.count(h)&&da[h]<=d*16/10+60&&db[h]<=d*16/10+60)dup=true;}}
+        if(!near.empty()){map<int,int> da,db; spread(LA,tx,ty,g.ax/CL,g.ay/CL,g.a,CELL[q],900,[&](int i,int c){for(int h:near)if(ok[h].a==i)da[h]=c;});
+          int bx=CELL[g.bty*64+g.btx][g.b]; spread(LB,g.btx,g.bty,(bx%N)/CL,(bx/N)/CL,g.b,CELL[g.bty*64+g.btx],900,[&](int i,int c){for(int h:near)if(ok[h].b==i)db[h]=c;});
+          double far=wet(g.a,g.b,g.bty*64+g.btx)?3:1.6; // one swims no faster to a gate further on
+          for(int h:near){int d=10*(abs(g.ax-ok[h].ax)+abs(g.ay-ok[h].ay));if(da.count(h)&&db.count(h)&&da[h]<=d*far+60&&db[h]<=d*far+60)dup=true;}}
         if(!dup)ok.push_back(g);}
       mine.insert(mine.end(),ok.begin(),ok.end());}}
   #pragma omp critical

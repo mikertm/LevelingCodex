@@ -4,6 +4,8 @@
 
 - **A Mithril Casing check for A-Me 01.** The level 53-55 Un'Goro chapter now starts by checking your bags for the casing A-Me 01 needs. Its icon and count (0/1) show on that step, on A-Me 01's own steps, and on every step in between while you don't have it, and it gets a tick once it's in your bags. It also says when yours is in the bank.
 - **Shorter A-Me 01 and escort steps.** They were a wall of text.
+- **The arrow keeps you on your mount.** The way now takes bridges, walkways and banks, and only swims when going round would take much longer. In Darnassus it stays dry all the way to the portal.
+- **No more stray line through a portal.** The world map and minimap lines stop at a portal and go on at its other end, and the arrow stays on the portal until you've taken it.
 
 ## v0.38.37
 

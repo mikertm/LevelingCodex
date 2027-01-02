@@ -421,6 +421,11 @@ local LEAD = 14 -- corners drawn ahead
 local function exit(lead, gx, gy, limit, square)
   local line, ax, ay = lead.line, 0, 0
   for k = lead.i - 1, line.n do
+    if k > lead.i and ns.walk.jumps(line, k - 1) then -- a portal inside the minimap: toward that
+      local far = reach(ax, ay, square)
+      if far < 1 then return end
+      return ax * limit / far, ay * limit / far
+    end
     local bx, by = gx, gy
     if k < line.n then bx, by = screen(k < lead.i and lead.aim or line.spots[k]) end
     if not bx then return end
@@ -476,6 +481,7 @@ local function layout(map, x, y, half, radius, turn, square, goal, chain, pinSpo
         atX, atY = tx, ty
       end
       for k = lead.i, math.min(line.n - 1, lead.i + LEAD) do
+        if k > lead.i and ns.walk.jumps(line, k - 1) then atX = nil; break end -- nobody walks between a portal's ends
         local nx, ny = screen(line.spots[k])
         if not nx then break end
         used, skip = dotted(pins.dots, used, atX, atY, nx, ny, skip, 0, LINE_ALPHA, limit, square)
@@ -483,7 +489,7 @@ local function layout(map, x, y, half, radius, turn, square, goal, chain, pinSpo
         atX, atY = nx, ny
         if far then atX = nil; break end
       end
-      if atX and line.n - 1 > lead.i + LEAD then atX = nil end
+      if atX and (line.n - 1 > lead.i + LEAD or lead.i < line.n and ns.walk.jumps(line, line.n - 1)) then atX = nil end
     end
     if atX then used = dotted(pins.dots, used, atX, atY, lead and gx or cx, lead and gy or cy, skip, 8, LINE_ALPHA, limit, square) end
     -- on through the way in: a segment either end of which can't be placed draws nothing
@@ -627,7 +633,7 @@ local function worldDots(points, w, h, z)
   local function seen(x, y) return x >= 0 and y >= 0 and x <= w * z and y <= h * z end
   for i, p in ipairs(points) do
     pts[i] = { p[1] / 100 * w * z, p[2] / 100 * h * z }
-    if i > 1 then
+    if i > 1 and not p.jump then
       local dx, dy = pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]
       total = total + math.sqrt(dx * dx + dy * dy)
     end
@@ -639,6 +645,7 @@ local function worldDots(points, w, h, z)
     local dx, dy = x2 - x1, y2 - y1
     local len = math.sqrt(dx * dx + dy * dy)
     local stop = s == #pts and len - WORLD_CLEAR or len
+    if points[s].jump then len, r, stop = 0, 0, -1 end -- through a portal: on from its other end
     while r <= stop and used < WORLD_DOTS and len > 0 do
       local px, py = x1 + dx * r / len, -(y1 + dy * r / len)
       if seen(px, -py) then
@@ -777,6 +784,7 @@ function M.drawWorld()
   else
     local points = map == shown and { { px, py } } or {}
     local lead, sw = goal.lead, ns.questWorld and ns.questWorld[shown]
+    local over -- the line's last piece is a portal
     if lead and sw and sw[1] == lead.line.world then
       -- the walking map's line, on any map of this continent that shows a part of it
       local line = lead.line
@@ -785,14 +793,16 @@ function M.drawWorld()
         if sx then points[1] = { sx, sy } end
       end
       for k = lead.i, line.n - 1 do
-        points[#points + 1] = { (sw[3] - line.west[k]) / sw[5] * 100, (sw[2] - line.north[k]) / sw[4] * 100 }
+        points[#points + 1] = { (sw[3] - line.west[k]) / sw[5] * 100, (sw[2] - line.north[k]) / sw[4] * 100,
+          jump = k > lead.i and ns.walk.jumps(line, k - 1) }
       end
       local gx, gy = Q.onMap(shown, goal.spot.map, goal.spot.x, goal.spot.y)
-      if gx and map ~= shown then points[#points + 1] = { gx, gy } end
+      over = lead.i < line.n and ns.walk.jumps(line, line.n - 1)
+      if gx and map ~= shown then points[#points + 1] = { gx, gy, jump = over }; over = nil end
     end
-    for _, spot in ipairs(goalChain(goal)) do
+    for n, spot in ipairs(goalChain(goal)) do
       if not (spot.map == shown and spot.x and spot.y) then break end
-      points[#points + 1] = { spot.x, spot.y }
+      points[#points + 1] = { spot.x, spot.y, jump = n == 1 and over }
     end
     if #points > 1 then used = worldDots(points, w, h, z) end
     M.worldLine = used .. " dots from you to " .. (TO[goal.kind] or "the step")

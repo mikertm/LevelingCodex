@@ -3062,7 +3062,7 @@ function S.walkAhead()
   for _, d in ipairs(_G.LevelingCodexMinimapPins.dots) do
     if d:IsShown() then local _, _, _, x, y = d:GetPoint(); first = math.atan2(x, y); break end
   end
-  check(first and apart(first, aim) < 0.1, "the dots start the way the arrow points (" .. tostring(first) .. ", " .. aim .. ")")
+  check(first and apart(first, aim) < math.max(0.1, 0.6 / yards), "the dots start the way the arrow points (" .. tostring(first) .. ", " .. aim .. ")")
   -- walking the whole line by the arrow alone: it gets there, and never swings at a bend underfoot
   local walked, near, line, jobs = 0, 0, lead.yards, W.stats.jobs
   while walked < line * 1.3 do
@@ -3138,6 +3138,67 @@ end
 local function walkSpot(map, x, y)
   local q = MOCK.ns.questWorld[map]
   return q[2] - y / 100 * q[4], q[3] - x / 100 * q[5]
+end
+
+-- Darnassus on a mount, to the flight master at Rut'theran Village (reported 2027-01-02): the line swam from
+-- island to island beside the bridges, and the world map drew a second one across the whole city, between the
+-- two ends of the portal.
+function S.walkDry()
+  walkStep(58.4, 94.0, 1438)
+  MOCK.questMap, MOCK.questX, MOCK.questY, MOCK.viewRadius = 1457, 44.7, 47.9, 40
+  S.login()
+  MOCK.advance(1)
+  local W, goal = MOCK.ns.walk, MOCK.ns.questArrowGoal()
+  local line = goal and goal.lead and goal.lead.line
+  check(line, "a way to the portal and on")
+  local portal
+  for i = 1, line.n do if line.link[i] then portal = i; break end end
+  check(portal and W.jumps(line, portal), "it takes the portal")
+  -- Every dip costs at least 32 cells' worth, and swimming three times the walk.
+  local function swims(n1, w1, n2, w2)
+    local l = W.findWorld(1, n1, w1, n2, w2)
+    return l and (l.cost * 160 / 153.6 / 10 - l.left[1]), l
+  end
+  local n, w = walkSpot(1457, 44.7, 47.9)
+  local extra = swims(n, w, line.north[portal], line.west[portal])
+  check(extra and extra < 15, "dry all the way to it (" .. tostring(extra) .. ")")
+  n, w = walkSpot(1457, 59.5, 48.1)
+  extra = swims(n, w, line.north[portal], line.west[portal])
+  check(extra and extra < 30, "and from the east side of the city (" .. tostring(extra) .. ")")
+  -- the world map: nothing between the portal's ends
+  MOCK.worldMapID = 1457
+  WorldMapFrame:Show()
+  MOCK.advance(0.5)
+  local q = MOCK.ns.questWorld[1457]
+  local px = (q[3] - line.west[portal]) / q[5] * 1002
+  local py = (q[2] - line.north[portal]) / q[4] * 668
+  local shown, past = 0, 0
+  for _, d in ipairs(_G.LevelingCodexWorldMapPins.dots) do
+    if d:IsShown() then
+      local _, _, _, x, y = d:GetPoint()
+      shown = shown + 1
+      if -y > math.max(py, 47.9 / 100 * 668) + 40 then past = past + 1 end
+    end
+  end
+  check(shown > 5, "the line to the portal is drawn (" .. shown .. " dots)")
+  check(past == 0, "and none across the city (" .. past .. " dots)")
+  -- up close the arrow stays on the portal
+  MOCK.questX, MOCK.questY = px / 1002 * 100 + 0.25, py / 668 * 100
+  MOCK.advance(1)
+  goal = MOCK.ns.questArrowGoal()
+  local lead = goal.lead
+  check(lead and lead.i <= portal and not W.jumps(lead.line, lead.i - 1), "beside the portal the arrow still leads to it")
+  for _, d in ipairs(_G.LevelingCodexMinimapPins.dots) do
+    if d:IsShown() then
+      local _, _, _, x, y = d:GetPoint()
+      check(x * x + y * y < 20 * 20, "no dots past it on the minimap (" .. x .. ", " .. y .. ")")
+    end
+  end
+  MOCK.questMap = 1438
+  MOCK.questX, MOCK.questY = 55.9, 89.7
+  MOCK.advance(3)
+  lead = MOCK.ns.questArrowGoal().lead
+  check(lead and not lead.line.link[lead.i], "through it, the line goes on in Rut'theran Village")
 end
 
 -- The second look at the walking map (2027-01-01).

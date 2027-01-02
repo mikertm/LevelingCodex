@@ -1446,6 +1446,7 @@ def main():
             runs.append(("WARRIOR/full/walk-ahead", "WARRIOR", False, ["walk:1", "walkAhead"]))
             runs.append(("WARRIOR/full/walk-aside", "WARRIOR", False, ["walk:0", "walkAside"]))
             runs.append(("WARRIOR/full/walk-lift", "WARRIOR", False, ["walk:0", "walkLift"]))
+            runs.append(("WARRIOR/full/walk-dry", "WARRIOR", False, ["walk:1", "walkDry"]))
             runs.append(("WARRIOR/full/walk-audit", "WARRIOR", False, ["walk:0", "walkAudit"]))
             runs.append(("WARRIOR/full/walk-corpse", "WARRIOR", False, ["walk:0", "walkCorpse"]))
             runs.append(("WARRIOR/full/walk-ground", "WARRIOR", False, ["walk:0", "walkGround"]))

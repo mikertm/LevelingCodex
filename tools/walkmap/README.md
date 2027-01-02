@@ -25,7 +25,10 @@ Run everything in an empty work folder with the scripts copied in, never inside 
 `ugap.py M` lists closed-off pieces with somebody in them and the nearest way out, `un.py M` the joins in a map.
 
 `HAND` in `mk.py` holds the lifts and portals (north, west, height of both ends). `prep.py` takes the steepness,
-step height and headroom; costs are in `nav.cpp`: road 0.8, ground 1, water 1.6, beside an obstacle x 1.5.
+step height and headroom; costs are in `nav.cpp` and must equal `BASE` / `TIGHT`
+in Walk.lua: road 0.8, ground 1, water 3, the water's edge 16 (each way in or out: you lose your mount), beside an
+obstacle x 1.5 (not the edge). `gates` gives a bank its own gate beside the water's, and keeps dry ones first.
+`mk.py` needs about 8 GB for itself: nothing else beside it.
 
 ## The format (big-endian)
 

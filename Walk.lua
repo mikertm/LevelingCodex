@@ -1,7 +1,7 @@
 -- The walking map (ns.walk, W): the way on foot from where you stand to a spot, round mountains,
 -- through doors, caves and over bridges. WalkData<map>.lua holds what a player can walk on, made
 -- from the game client's own terrain (tools/walkmap): per 533 yd tile a base sheet of 512 x 512
--- cells (0 = no way, 1 ground, 2 road, 3 water, +8 indoors, +16 a seam leaves here) plus smaller
+-- cells (0 = no way, 1 ground, 2 road, 3 water, 4 its edge, +8 indoors, +16 a seam leaves here) plus smaller
 -- sheets for other storeys, seams between sheets, and a graph of gates between 133 yd blocks.
 -- All searching runs in one coroutine, W.SLICE_MS a frame. Without the data, or without the
 -- client's decompressor, every call answers nil and the arrow keeps its older ways.
@@ -23,8 +23,10 @@ local ORIGIN = 51200 / 3
 local HUGE = 1e9
 local R15, R30 = 32768, 1073741824
 local STEPX, STEPY = { [0] = 1, 0, -1, 0 }, { [0] = 0, 1, 0, -1 }
-local BASE = { 10, 8, 16, 10, 10, 10, 10 }
-local TIGHT = { 15, 12, 24, 15, 15, 15, 15 }
+-- Ground, road, water, the water's edge. You swim at a third of a mount's speed, and every dip takes you
+-- off it: 16 yards at each edge. As in tools/walkmap/nav.cpp (the two must be the same).
+local BASE = { 10, 8, 30, 160, 10, 10, 10 }
+local TIGHT = { 15, 12, 45, 160, 15, 15, 15 }
 
 ----------------------------------------------------------------------------
 -- The data
@@ -1143,6 +1145,14 @@ local function locate(line, at, north, west, sheet)
   return best or min(at, max(1, line.n - 1)), real or 0
 end
 
+-- Is the piece from corner k to k + 1 a portal (a lift whose ends lie apart counts too)? Nothing is
+-- walked between its ends: the arrow leads to the near one and no line is drawn across.
+local APART = 20
+function W.jumps(line, k)
+  if not (line and line.link[k]) then return false end
+  return (line.north[k] - line.north[k + 1]) ^ 2 + (line.west[k] - line.west[k + 1]) ^ 2 > APART ^ 2
+end
+
 -- Have you ridden the lift or taken the portal from corner k to k + 1? You are at the far end of a
 -- long one, or walk on the other side on ground that hangs together with it.
 local AFTER = 6
@@ -1458,7 +1468,7 @@ function W.follow(world, north, west, toNorth, toWest, inside)
   end
   -- over (or under) the far end of a lift: the way on from there
   if line.link[i] and i + 2 <= line.n and yardsTo(line, i + 1, north, west) <= AFTER + 2 then aim = i + 2 end
-  aim = aim or i + 1
+  aim = aim or (W.jumps(line, i) and i or i + 1)
   result.ride = yardsTo(line, i, north, west) < 15 and line.link[i] or nil -- standing at it, or on it
   result.line, result.i, result.aim = line, aim, line.spots[aim]
   -- a narrow way (a door, a stair) and you beside it: back onto the line first, a few steps on

@@ -106,3 +106,14 @@ The minimap's rim arrow and the game's own waypoint arrow pointed straight at th
 - While walking, one look at the line costs about 0.1 ms.
 
 Not measured: the game itself. `/codex perf` names "Walk.lua" if it ever shows in a slow frame.
+
+## Dry ground (2027-01-02)
+
+Michael, mounted in Darnassus: "is this right for the path? go through the water and swim instead of the path ona mount?"
+
+- Swimming cost 1.6 times walking, true only on foot. Now 3 times, plus 16 yards at each edge of the water (getting off the mount and on again). With the 3 alone Darnassus still took short dips.
+- Gates on a block's border used to span bank and water together, so a dry way could be forced through a wet gate: the two now get their own.
+- 500 trips between quest spots of one zone: 19,800 yd swum before, 11,500 now, for 1.2% more distance; trips with over 15 yd of swimming 113 to 72. The rest are islands, spots in the water and lakes where going round costs more.
+- The second line across the city joined the two ends of the portal to Rut'theran Village. Lines stop at a portal now, and the arrow stays on its near end (it turned to the far one 4 yards before).
+- 81 simulated walks all arrived. Searches take as long as before (59 s against 66 s for the 500 trips); the data grew by 0.24 MB.
+- On foot below level 40 the same way is used, so a low level walks round a little more than the clock would ask for.
