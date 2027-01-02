@@ -1437,6 +1437,8 @@ def main():
                              "questErrandNext", "questLevelsBehind"):
                 runs.append(("WARRIOR/full/quests-" + scenario, "WARRIOR", False, [scenario]))
             runs.append(("WARRIOR/full/walk-arrow", "WARRIOR", False, ["walk:0", "walkArrow"]))
+            runs.append(("WARRIOR/full/walk-rim", "WARRIOR", False, ["walk:0", "walkRim"]))
+            runs.append(("WARRIOR/full/walk-ahead", "WARRIOR", False, ["walk:1", "walkAhead"]))
             runs.append(("WARRIOR/full/walk-aside", "WARRIOR", False, ["walk:0", "walkAside"]))
             runs.append(("WARRIOR/full/walk-lift", "WARRIOR", False, ["walk:0", "walkLift"]))
             runs.append(("WARRIOR/full/walk-audit", "WARRIOR", False, ["walk:0", "walkAudit"]))

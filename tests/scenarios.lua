@@ -2990,12 +2990,95 @@ function S.walkArrow()
   LevelingCodexDB.noWalkMap = nil
   -- in flight slices: a few ms a frame, the straight arrow meanwhile
   W.forget()
-  W.SLICE_MS = 2
+  W.SLICE_MS, W.FIRST_MS = 1, 1
   MOCK.advance(0.3)
   check(MOCK.ns.questArrowGoal(), "the arrow leads while it searches")
   for _ = 1, 40 do if W.busy() or not lead() then MOCK.advance(0.5) end end
-  check(lead() and W.stats.slices > 10, "the sliced search ends with a line (" .. W.stats.slices .. " slices)")
+  check(lead() and W.stats.slices > 5, "the sliced search ends with a line (" .. W.stats.slices .. " slices)")
   check(not W.stats.error, "no error in the search: " .. tostring(W.stats.error))
+end
+
+-- A player at Un'Goro's hot springs (2027-01-01): the line led round the spring while the gold arrow on the
+-- minimap's rim pointed straight at the step. It sits where the line leaves the minimap, and the game's
+-- own waypoint arrow, which only knows the step, is off until nothing stands between.
+function S.walkRim()
+  walkStep(48.9, 41.6)
+  MOCK.questX, MOCK.questY, MOCK.viewRadius = 50.3, 37.6, 40
+  S.login()
+  MOCK.advance(1)
+  local Q, goal = MOCK.ns.quests, MOCK.ns.questArrowGoal()
+  local lead, pins = goal.lead, _G.LevelingCodexMinimapPins
+  check(lead and lead.i < lead.line.n, "the line goes round the abbey")
+  local function apart(a, b) return math.abs((a - b + math.pi) % (2 * math.pi) - math.pi) end
+  local straight = Q.vector(goal.spot, 1429, 50.3, 37.6)
+  check(pins.edge:IsShown() and not pins.current:IsShown(), "the step is off the minimap: an arrow on its rim")
+  local _, _, _, px, py = pins.edge:GetPoint()
+  local at = math.atan2(px, py)
+  local last
+  for _, d in ipairs(pins.dots) do if d:IsShown() then local _, _, _, x, y = d:GetPoint(); last = math.atan2(x, y) end end
+  check(last and apart(at, last) < 0.35, "the rim arrow sits where the dots leave the minimap (" .. at .. ", " .. tostring(last) .. ")")
+  check(apart(at, straight) > 0.3, "not straight at the step (" .. at .. ", " .. straight .. ")")
+  check(apart(-pins.edge.icon._rot, at) < 0.01, "and points that way")
+  check(MOCK.userWaypoint and not MOCK.superTracked, "the map keeps the pin, the game's own arrow is off")
+  -- nothing in the way any more: the game's arrow is right again
+  local w = MOCK.ns.questWorld[1429]
+  for k = 0, 15 do -- (a spot 20 yards from it with open ground between)
+    MOCK.questX = 48.9 + 20 * math.cos(k * math.pi / 8) / w[5] * 100
+    MOCK.questY = 41.6 + 20 * math.sin(k * math.pi / 8) / w[4] * 100
+    MOCK.advance(3)
+    lead = MOCK.ns.questArrowGoal().lead
+    if lead and lead.i == lead.line.n then break end
+  end
+  check(lead and lead.i == lead.line.n, "in plain sight of the step (" .. tostring(lead and lead.i) .. " of " .. tostring(lead and lead.line.n) .. ")")
+  check(MOCK.superTracked, "the game's own arrow is back")
+end
+
+-- The same player, a little further on: the step window's arrow aimed at a bend two yards away (or, while
+-- the way was still being worked out, straight at the quest) while the dots ran off another way.
+function S.walkAhead()
+  walkStep(51.9, 49.85, 1449)
+  MOCK.questMap, MOCK.questX, MOCK.questY, MOCK.viewRadius = 1449, 31.7, 50.0, 40
+  S.login()
+  MOCK.advance(1)
+  MOCK.questY = 50.3
+  MOCK.advance(1)
+  local ns = MOCK.ns
+  local Q, W = ns.quests, ns.walk
+  local w = ns.questWorld[1449]
+  local function apart(a, b) return math.abs((a - b + math.pi) % (2 * math.pi) - math.pi) end
+  local function heading(what)
+    local goal = ns.questArrowGoal()
+    local lead = goal and goal.lead
+    check(lead, what .. ": a line leads")
+    local map, x, y = Q.position()
+    local aim, yards = Q.vector(lead.aim, map, x, y)
+    if not aim then aim, yards = Q.worldVector(lead.aim, map, x, y) end
+    return aim, yards, Q.vector(goal.spot, map, x, y), lead
+  end
+  local aim, yards, straight, lead = heading("at the springs")
+  check(yards > 4, "the arrow aims some way ahead, not at a bend " .. yards .. " yd away")
+  check(apart(aim, straight) > 0.6, "along the line, not at the quest (" .. aim .. ", " .. straight .. ")")
+  local first
+  for _, d in ipairs(_G.LevelingCodexMinimapPins.dots) do
+    if d:IsShown() then local _, _, _, x, y = d:GetPoint(); first = math.atan2(x, y); break end
+  end
+  check(first and apart(first, aim) < 0.1, "the dots start the way the arrow points (" .. tostring(first) .. ", " .. aim .. ")")
+  -- walking the whole line by the arrow alone: it gets there, and never swings at a bend underfoot
+  local walked, near, line, jobs = 0, 0, lead.yards, W.stats.jobs
+  while walked < line * 1.3 do
+    local goal = ns.questArrowGoal()
+    if not goal or goal.spot.x ~= 51.9 then break end
+    local a, yd, _, l = heading("after " .. walked .. " yd")
+    if l.yards < 25 then break end
+    if yd < 3 then near = near + 1 end
+    local step = math.min(4, yd)
+    MOCK.questX, MOCK.questY = MOCK.questX + math.sin(a) * step / w[5] * 100, MOCK.questY - math.cos(a) * step / w[4] * 100
+    walked = walked + step
+    MOCK.advance(0.5)
+  end
+  check(walked > line * 0.8 and walked < line * 1.1, "the arrow leads all the way (" .. walked .. " of " .. line .. " yd)")
+  check(near < 12, "hardly ever at something underfoot (" .. near .. " times)")
+  check(W.stats.jobs - jobs < 4, "without planning it again (" .. W.stats.jobs - jobs .. ")")
 end
 
 -- Sentinel Hill's tower floor has no stairs the map knows: the line ends on the ground beside it. And

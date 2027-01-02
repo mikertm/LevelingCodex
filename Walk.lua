@@ -10,6 +10,7 @@ local _, ns = ...
 local W = {}
 ns.walk = W
 W.SLICE_MS = 2.5    -- search time a frame
+W.FIRST_MS = 4      -- the same while there is no line at all yet: the arrow waits for it
 W.TILES = 14        -- unpacked tiles kept
 W.OFF_PATH = 9      -- yards from the line before a new way is looked for
 W.BESIDE = 4        -- a line ending farther than this from its goal: the last yards go straight at the goal
@@ -37,6 +38,12 @@ local function inflate(text)
   return ok and type(out) == "string" and out or nil
 end
 
+-- The budget: every search runs inside one coroutine and stops when this frame's share is used.
+local sliceEnd
+local function breathe()
+  if sliceEnd and debugprofilestop() >= sliceEnd then coroutine.yield() end
+end
+
 local clock = 0
 local loaded, nLoaded = {}, 0 -- key -> tile
 
@@ -56,6 +63,7 @@ local function tile(world, tx, ty)
   if t then t.used = clock; return t end
   local m = ns.walkMaps and ns.walkMaps[world]
   local packed = m and m.tiles[ty * 64 + tx]
+  if packed then breathe() end -- (only inside a search) unpacking one takes about a millisecond: not two in a slice
   local s = packed and inflate(packed)
   if not s then return end
   while nLoaded >= W.TILES do dropOldest() end
@@ -124,6 +132,7 @@ local function graph(world)
   local m = ns.walkMaps and ns.walkMaps[world]
   local s = m and inflate(m.graph)
   if not s then graphs[world] = false; return false end
+  m.graph = nil -- unpacked now
   local n = u24(s, 1)
   g = { s = s, n = n, idx = 4 + n * 9, base = 4 + n * 9 + 65536 * 3, link = {} }
   for _, l in ipairs(m.links) do
@@ -140,14 +149,16 @@ function W.ready(world)
   return graph(world) and true or false
 end
 
-----------------------------------------------------------------------------
--- The budget: every search runs inside one coroutine and stops when this frame's share is used.
-----------------------------------------------------------------------------
+-- The graph of the continent you arrive on takes about ten milliseconds to unpack: behind the loading screen.
+local arriving = CreateFrame("Frame")
+if ns.perfWatch then ns.perfWatch(arriving, "Walk.lua") end
+arriving:SetScript("OnEvent", function()
+  local ok, _, _, _, _, _, _, _, world = pcall(GetInstanceInfo or error)
+  if ok and ns.walkMaps and ns.walkMaps[world] and not ns.db().noWalkMap then W.ready(world) end
+end)
+pcall(arriving.RegisterEvent, arriving, "PLAYER_ENTERING_WORLD")
 
-local sliceEnd
-local function breathe()
-  if sliceEnd and debugprofilestop() >= sliceEnd then coroutine.yield() end
-end
+
 
 ----------------------------------------------------------------------------
 -- Inside one block of 128 x 128 cells
@@ -163,23 +174,43 @@ local head, entry, nextOf, costOf = {}, {}, {}, {}
 local function block(t, bx, by, src, goal, wanted, nWanted)
   stamp = stamp + 1
   local s, me = t.s, stamp
+  local dist, from, mark, closed, head, entry, nextOf, costOf = dist, from, mark, closed, head, entry, nextOf, costOf
+  local byte, floor, TIGHT, BASE = byte, floor, TIGHT, BASE
   local gr, gy, gx
   if goal then gr = floor(goal / 16384); local c = goal % 16384; gy = floor(c / 128); gx = c % 128 end
-  local nE, low, high = 1, 0, 0
-  for i = 0, 1 do head[i] = nil end
+  local nE, top, cur, g, i = 1, 0, 0, 0, src
+  for q = 0, 1 do head[q] = nil end
   dist[src], mark[src], from[src] = 0, me, false
   entry[1], nextOf[1], costOf[1] = src, false, 0
   head[0] = 1
-  local top, left = 0, nWanted or 0
+  -- a cheaper way to cell j (column nx, row ny) than any so far
+  local function add(j, ng, nx, ny)
+    mark[j], dist[j], from[j] = me, ng, i
+    local f = ng
+    if goal then
+      local dx, dy = nx - gx, ny - gy
+      if dx < 0 then dx = -dx end
+      if dy < 0 then dy = -dy end
+      f = ng + floor(dx > dy and 8 * dx + 3.2 * dy or 8 * dy + 3.2 * dx)
+      if f < cur then f = cur end
+    end
+    if f > top then
+      for q = top + 1, f do head[q] = nil end
+      top = f
+    end
+    nE = nE + 1
+    entry[nE], nextOf[nE], costOf[nE] = j, head[f] or false, ng
+    head[f] = nE
+  end
+  local left = nWanted or 0
   local pops = 0
-  local cur = 0
   while cur <= top do
     local e = head[cur]
     if not e then
       cur = cur + 1
     else
       head[cur] = nextOf[e]
-      local i, g = entry[e], costOf[e]
+      i, g = entry[e], costOf[e]
       if closed[i] ~= me and dist[i] == g then
         closed[i] = me
         if i == goal then
@@ -200,68 +231,81 @@ local function block(t, bx, by, src, goal, wanted, nWanted)
         local row = floor(c / 128)
         local col = c - row * 128
         local x, y = bx + col, by + row
-        local b = cellOf(t, r, x, y)
-        local seams = b >= 16
-        -- the four straight steps: which sheet each leads to (nil = closed)
-        local e0, e1, e2, e3
-        if r == 0 then
+        local b
+        -- the four straight steps: open, and which sheet each leads to when a seam says so (nil = closed
+        -- or your own); the four across
+        local e0, e1, e2, e3, r0, r1, r2, r3, d4, d5, d6, d7
+        if r == 0 and x > 0 and y > 0 and x < 511 and y < 511 then
           local p = y * 512 + x + 1
+          local n0, n1, n2 = byte(s, p - 513, p - 511)
+          local w, here, o = byte(s, p - 1, p + 1)
+          local s0, s1, s2 = byte(s, p + 511, p + 513)
+          b = here
+          e0, e1, e2, e3 = o ~= 0, s1 ~= 0, w ~= 0, n1 ~= 0
+          d4, d5, d6, d7 = e0 and e1 and s2 ~= 0, e0 and e3 and n2 ~= 0, e2 and e1 and s0 ~= 0, e2 and e3 and n0 ~= 0
+        elseif r == 0 then
+          local p = y * 512 + x + 1
+          b = byte(s, p)
           e0 = x == 511 or byte(s, p + 1) ~= 0
           e1 = y == 511 or byte(s, p + 512) ~= 0
           e2 = x == 0 or byte(s, p - 1) ~= 0
           e3 = y == 0 or byte(s, p - 512) ~= 0
         else
+          b = cellOf(t, r, x, y)
           e0 = cellOf(t, r, x + 1, y) ~= 0
           e1 = cellOf(t, r, x, y + 1) ~= 0
           e2 = cellOf(t, r, x - 1, y) ~= 0
           e3 = cellOf(t, r, x, y - 1) ~= 0
         end
-        local r0, r1, r2, r3
-        if seams then
+        if d4 == nil then -- (a cell outside the block never counts: `col` and `row` below)
+          d4 = e0 and e1 and col < 127 and row < 127 and cellOf(t, r, x + 1, y + 1) ~= 0
+          d5 = e0 and e3 and col < 127 and row > 0 and cellOf(t, r, x + 1, y - 1) ~= 0
+          d6 = e2 and e1 and col > 0 and row < 127 and cellOf(t, r, x - 1, y + 1) ~= 0
+          d7 = e2 and e3 and col > 0 and row > 0 and cellOf(t, r, x - 1, y - 1) ~= 0
+        end
+        if b >= 16 then
           local cell = y * 512 + x
           if not e0 or x == 511 then r0 = seam(t, r, cell, 0) end
           if not e1 or y == 511 then r1 = seam(t, r, cell, 1) end
           if not e2 or x == 0 then r2 = seam(t, r, cell, 2) end
           if not e3 or y == 0 then r3 = seam(t, r, cell, 3) end
         end
-        local open = ((e0 or r0) and 1 or 0) + ((e1 or r1) and 1 or 0) + ((e2 or r2) and 1 or 0) + ((e3 or r3) and 1 or 0)
-        b = b % 8
-        local m = open < 4 and TIGHT[b] or BASE[b]
-        for k = 0, 7 do
-          local nx, ny, ok, to, len = col, row, false, r, 1
-          if k == 0 then ok, nx, to = e0 or r0, col + 1, r0 or r
-          elseif k == 1 then ok, ny, to = e1 or r1, row + 1, r1 or r
-          elseif k == 2 then ok, nx, to = e2 or r2, col - 1, r2 or r
-          elseif k == 3 then ok, ny, to = e3 or r3, row - 1, r3 or r
-          else
-            len = 1.4
-            if k == 4 then ok, nx, ny = e0 and e1, col + 1, row + 1
-            elseif k == 5 then ok, nx, ny = e0 and e3, col + 1, row - 1
-            elseif k == 6 then ok, nx, ny = e2 and e1, col - 1, row + 1
-            else ok, nx, ny = e2 and e3, col - 1, row - 1 end
-            if ok and nx >= 0 and ny >= 0 and nx < 128 and ny < 128 then
-              ok = cellOf(t, r, bx + nx, by + ny) ~= 0
-            end
+        local a0, a1, a2, a3 = e0 or r0, e1 or r1, e2 or r2, e3 or r3
+        local m = a0 and a1 and a2 and a3 and BASE[b % 8] or TIGHT[b % 8]
+        local ng = g + m
+        if a0 and col < 127 then
+          local j = (r0 and (r0 - r) * 16384 or 0) + i + 1
+          if mark[j] ~= me or ng < dist[j] then add(j, ng, col + 1, row) end
+        end
+        if a1 and row < 127 then
+          local j = (r1 and (r1 - r) * 16384 or 0) + i + 128
+          if mark[j] ~= me or ng < dist[j] then add(j, ng, col, row + 1) end
+        end
+        if a2 and col > 0 then
+          local j = (r2 and (r2 - r) * 16384 or 0) + i - 1
+          if mark[j] ~= me or ng < dist[j] then add(j, ng, col - 1, row) end
+        end
+        if a3 and row > 0 then
+          local j = (r3 and (r3 - r) * 16384 or 0) + i - 128
+          if mark[j] ~= me or ng < dist[j] then add(j, ng, col, row - 1) end
+        end
+        if d4 or d5 or d6 or d7 then
+          ng = g + floor(1.4 * m)
+          if d4 and col < 127 and row < 127 then
+            local j = i + 129
+            if mark[j] ~= me or ng < dist[j] then add(j, ng, col + 1, row + 1) end
           end
-          if ok and nx >= 0 and ny >= 0 and nx < 128 and ny < 128 then
-            local j = to * 16384 + ny * 128 + nx
-            local ng = g + floor(len * m)
-            if mark[j] ~= me or ng < dist[j] then
-              mark[j], dist[j], from[j] = me, ng, i
-              local f = ng
-              if goal then
-                local dx, dy = abs(nx - gx), abs(ny - gy)
-                f = ng + floor(dx > dy and 8 * dx + 3.2 * dy or 8 * dy + 3.2 * dx)
-                if f < cur then f = cur end
-              end
-              if f > top then
-                for q = top + 1, f do head[q] = nil end
-                top = f
-              end
-              nE = nE + 1
-              entry[nE], nextOf[nE], costOf[nE] = j, head[f] or false, ng
-              head[f] = nE
-            end
+          if d5 and col < 127 and row > 0 then
+            local j = i - 127
+            if mark[j] ~= me or ng < dist[j] then add(j, ng, col + 1, row - 1) end
+          end
+          if d6 and col > 0 and row < 127 then
+            local j = i + 127
+            if mark[j] ~= me or ng < dist[j] then add(j, ng, col - 1, row + 1) end
+          end
+          if d7 and col > 0 and row > 0 then
+            local j = i - 129
+            if mark[j] ~= me or ng < dist[j] then add(j, ng, col - 1, row - 1) end
           end
         end
       end
@@ -301,6 +345,7 @@ local function octile(ax, ay, bx, by)
 end
 
 local score, came, seen, shut, pass = {}, {}, {}, {}, 0
+local others = {}
 local heapF, heapN, heapSize = {}, {}, 0
 local function push(f, n)
   heapSize = heapSize + 1
@@ -391,20 +436,33 @@ local function across(g, starts, goals, tx, ty, direct, doors)
         local c = turn == 1 and first or second
         local count, ids, costs = blockGates(g, c)
         local me2
-        for i = 0, count - 1 do if u24(s, ids + i * 3) == n then me2 = i; break end end
+        for i = 0, count - 1 do
+          local a, b, d = byte(s, ids + i * 3, ids + i * 3 + 2)
+          local o = (a * 256 + b) * 256 + d
+          others[i] = o
+          if o == n then me2 = i end
+        end
         if me2 then
           local ax, ay = gx, gy
           if turn == 2 then ax, ay = gx + (k == 0 and 1 or 0), gy + (k == 1 and 1 or 0) end
           for i = 0, count - 1 do
-            if i ~= me2 then
-              local a, b = min(i, me2), max(i, me2)
+            local o = others[i]
+            if i ~= me2 and shut[o] ~= me then
+              local a, b = i, me2
+              if a > b then a, b = b, a end
               local v = byte(s, costs + a * (2 * count - a - 1) / 2 + b - a - 1)
               if v < 255 then
-                local o = u24(s, ids + i * 3)
-                if shut[o] ~= me then
-                  local bx, by = side(g, o, c)
-                  reach(o, cost + octile(ax, ay, bx, by) * 0.8 + v * 20 + 10, n)
+                local x1, x2, y1, y2, kind = byte(s, 4 + o * 9, 8 + o * 9)
+                local bx, by = x1 * 256 + x2, y1 * 256 + y2
+                kind = kind % 4
+                if kind < 2 and floor(by / 128) * 256 + floor(bx / 128) ~= c then -- its cell on this block's side
+                  if kind == 0 then bx = bx + 1 else by = by + 1 end
                 end
+                local dx, dy = ax - bx, ay - by
+                if dx < 0 then dx = -dx end
+                if dy < 0 then dy = -dy end
+                local to = cost + (dx > dy and 10 * dx + 4 * dy or 10 * dy + 4 * dx) * 0.8 + v * 20 + 10
+                if seen[o] ~= me or to < score[o] then reach(o, to, n) end
               end
             end
           end
@@ -446,16 +504,44 @@ local function straight(world, ax, ay, r, bx, by, limit)
   local kx, ky = bx >= ax and 0 or 2, by >= ay and 1 or 3
   local x, y, cost = ax, ay, 0
   local ix, iy = 0, 0
+  local sx, sy = STEPX[kx], STEPY[ky]
+  local s, x0, y0 -- the tile you're in, and its first cell
   for _ = 1, n do
-    local m = weight(world, x, y, r)
-    if not m then return end
-    cost = cost + m * per
-    if limit and cost > limit then return end
-    local k
-    if (1 + 2 * ix) * dy < (1 + 2 * iy) * dx then k = kx; ix = ix + 1 else k = ky; iy = iy + 1 end
-    r = step(world, x, y, r, k)
-    if not r then return end
-    x, y = x + STEPX[k], y + STEPY[k]
+    local alongX = (1 + 2 * ix) * dy < (1 + 2 * iy) * dx
+    if alongX then ix = ix + 1 else iy = iy + 1 end
+    local plain = false
+    if r == 0 then
+      local cx, cy = s and x - x0 or -1, s and y - y0 or -1
+      if cx < 0 or cy < 0 or cx > 511 or cy > 511 then
+        local t = tile(world, floor(x / 512), floor(y / 512))
+        if not t then return end
+        s, x0, y0 = t.s, x - x % 512, y - y % 512
+        cx, cy = x - x0, y - y0
+      end
+      if cx > 0 and cy > 0 and cx < 511 and cy < 511 then
+        local p = cy * 512 + cx + 1
+        local w, b, e = byte(s, p - 1, p + 1)
+        if b == 0 then return end
+        if b < 16 then -- open ground without a seam: nearly every cell
+          plain = true
+          local u, d = byte(s, p - 512), byte(s, p + 512)
+          cost = cost + (w ~= 0 and e ~= 0 and u ~= 0 and d ~= 0 and BASE or TIGHT)[b % 8] * per
+          if limit and cost > limit then return end
+          local to
+          if alongX then to = sx > 0 and e or sx < 0 and w else to = sy > 0 and d or sy < 0 and u end
+          if to == 0 then return end
+        end
+      end
+    end
+    if not plain then
+      local m = weight(world, x, y, r)
+      if not m then return end
+      cost = cost + m * per
+      if limit and cost > limit then return end
+      r = step(world, x, y, r, alongX and kx or ky)
+      if not r then return end
+    end
+    if alongX then x = x + sx else y = y + sy end
   end
   return r, cost
 end
@@ -572,7 +658,11 @@ end
 local function indexIn(bx, by, gx, gy, r) return r * 16384 + (gy % 512 - by) * 128 + gx % 512 - bx end
 
 -- What it costs from a cell to each gate of its block (and to `also`, an index in the same block).
+local known, nKnown = {}, 0 -- the last answers: the map doesn't change, and a goal is asked about again and again
 local function toGates(g, world, gx, gy, r, also)
+  local key = ((world * 65536 + gy) * 65536 + gx) * 256 + r
+  local had = known[key]
+  if had and not also then return had end
   local c = blockID(gx, gy)
   local t = tile(world, floor(gx / 512), floor(gy / 512))
   local bx, by = floor(gx % 512 / 128) * 128, floor(gy % 512 / 128) * 128
@@ -590,6 +680,11 @@ local function toGates(g, world, gx, gy, r, also)
   if count == 0 then return out end
   block(t, bx, by, indexIn(bx, by, gx, gy, r), nil, wanted, count)
   for id, j in pairs(list) do if mark[j] == stamp and closed[j] == stamp then out[id] = dist[j] end end
+  if not had then -- (only once it's whole: a newer search may have cut this one short)
+    if nKnown >= 24 then known, nKnown = {}, 0 end
+    known[key] = out
+    nKnown = nKnown + 1
+  end
   return out, also and closed[also] == stamp and dist[also] or nil
 end
 
@@ -624,8 +719,9 @@ local function trace(world, path, ax, ay, ar, bx, by, br)
   return true
 end
 
--- Pull the cells from `first` to `last` tight: corners appended to `out` (x, y, sheet).
-local function tighten(world, path, first, last, out)
+-- Pull the cells from `first` to `last` tight: corners appended to `out` (x, y, sheet). With `more` the
+-- path goes on after `last`: it stops where that could change the answer. Returns the cell it got to.
+local function tighten(world, path, first, last, out, more)
   local a = first
   local px, py, pr, pc = path.x, path.y, path.r, path.c
   while a < last do
@@ -633,11 +729,12 @@ local function tighten(world, path, first, last, out)
     local lo, hi
     while true do
       local b = min(last, a + hop)
+      if more and a + hop > last then return a end
       local r = straight(world, px[a], py[a], pr[a], px[b], py[b], (pc[b] - pc[a]) * 1.03 + 6)
       breathe()
       if r == pr[b] then
         good = b
-        if b == last then break end
+        if b == last then if more then return a end break end
         hop = hop * 2
       else hi = b; break end
     end
@@ -655,6 +752,7 @@ local function tighten(world, path, first, last, out)
     out.n = out.n + 1
     out.x[out.n], out.y[out.n], out.r[out.n] = px[a], py[a], pr[a]
   end
+  return a
 end
 
 local function corners(x, y, r) return { n = 1, x = { x }, y = { y }, r = { r }, link = {}, gap = {} } end
@@ -746,6 +844,7 @@ function find(world, ax, ay, ar, bx, by, br, publish)
       end
       for k in pairs(pieces) do pieces[k] = nil end
     end
+    if publish == false then return nil, "no way" end
     return aside(g, world, from, to, publish)
   end
   -- in plain sight
@@ -805,11 +904,13 @@ function find(world, ax, ay, ar, bx, by, br, publish)
     publish(finish(out, world, true))
   end
 
-  -- cell by cell, pulled tight as it goes: the last corner is pulled again with the next legs
+  -- cell by cell, pulled tight as it goes (the map's tiles are still open then), all but the end
   local out = corners(ax, ay, ar)
   local path = { n = 0, x = {}, y = {}, r = {}, c = {} }
+  local at = 1
   local function flush()
-    if path.n > 1 then tighten(world, path, 1, path.n, out) end
+    if path.n > 1 then tighten(world, path, at, path.n, out) end
+    at = 1
     path = { n = 0, x = {}, y = {}, r = {}, c = {} }
   end
   for i, l in ipairs(legs) do
@@ -824,12 +925,13 @@ function find(world, ax, ay, ar, bx, by, br, publish)
       end
     elseif l[1] ~= l[4] or l[2] ~= l[5] or l[3] ~= l[6] then
       trace(world, path, l[1], l[2], l[3], l[4], l[5], l[6])
+      at = tighten(world, path, at, path.n, out, true)
     end
     if publish and i == 6 and #legs > 14 then
       -- the first stretch in full while the rest is still rough
       local early = { n = out.n, x = {}, y = {}, r = {}, link = {} }
       for q = 1, out.n do early.x[q], early.y[q], early.r[q], early.link[q] = out.x[q], out.y[q], out.r[q], out.link[q] end
-      if path.n > 1 then tighten(world, path, 1, path.n, early) end
+      if path.n > 1 then tighten(world, path, at, path.n, early) end
       for q = 7, #legs do
         local m = legs[q]
         early.n = early.n + 1
@@ -874,7 +976,7 @@ W.cancel = stop
 local function slice()
   if not thread then return stop() end
   local t0 = debugprofilestop()
-  sliceEnd = t0 + W.SLICE_MS
+  sliceEnd = t0 + (job.first and max(W.FIRST_MS, W.SLICE_MS) or W.SLICE_MS)
   local mine = job
   local ok, line, why = coroutine.resume(thread)
   sliceEnd = nil
@@ -892,14 +994,63 @@ local function slice()
   end
 end
 
+-- Yards from a spot to the piece of the line from corner i to i + 1, and how far along it that is.
+local function piece(line, i, north, west)
+  local an, aw = line.north[i], line.west[i]
+  local dn, dw = line.north[i + 1] - an, line.west[i + 1] - aw
+  local len2 = dn * dn + dw * dw
+  local u = len2 > 0 and ((north - an) * dn + (west - aw) * dw) / len2 or 0
+  u = max(0, min(1, u))
+  local a, b = an + dn * u - north, aw + dw * u - west
+  return sqrt(a * a + b * b), u
+end
+
+-- Off a long line by a little (a fight, a detour round a tree): back onto it some way ahead instead of
+-- planning the whole trip again. `join` = { line, i (your piece), off }; nil when that doesn't pay.
+local JOIN_MIN, JOIN_OFF = 300, 45
+local function rejoin(world, a, join)
+  local line, k = join.line, join.i
+  local more = max(20, join.off * 1.5)
+  local _, u = piece(line, k, join.north, join.west)
+  while true do
+    if k >= line.n or line.link[k] or line.gap[k] then return end
+    local len = line.left[k] - line.left[k + 1]
+    if more <= (1 - u) * len then u = u + more / len; break end
+    more = more - (1 - u) * len
+    k, u = k + 1, 0
+  end
+  local n = line.north[k] + (line.north[k + 1] - line.north[k]) * u
+  local w = line.west[k] + (line.west[k + 1] - line.west[k]) * u
+  local r, x, y = line.sheet[k], toCell(n, w)
+  local t = tile(world, floor(x / 512), floor(y / 512))
+  if r ~= line.sheet[k + 1] or not t or cellOf(t, r, x % 512, y % 512) == 0 then return end
+  local l = find(world, a, { { x, y, r } }, false)
+  if not l or l.left[1] > (join.off + max(20, join.off * 1.5)) * 1.3 + 10 then return end
+  for i = 1, l.n do if l.link[i] then return end end
+  local c, d = line.north[k + 1] - l.north[l.n], line.west[k + 1] - l.west[l.n]
+  local rest = sqrt(c * c + d * d) + line.left[k + 1]
+  for i = 1, l.n do l.left[i] = l.left[i] + rest end
+  local add = l.n - k
+  for j = k + 1, line.n do
+    l.north[j + add], l.west[j + add], l.left[j + add], l.sheet[j + add] = line.north[j], line.west[j], line.left[j], line.sheet[j]
+    l.link[j + add], l.gap[j + add] = line.link[j], line.gap[j]
+  end
+  l.n = line.n + add
+  W.stats.rejoined = (W.stats.rejoined or 0) + 1
+  l.rejoined = true
+  return l
+end
+
 -- Look for the way between two world spots: done(line, why) when it's found, early(line) with a
 -- rougher one on the way there. A newer call takes the place of the one running.
-local function search(world, from, to, done, early)
+local function search(world, from, to, done, early, join)
   W.stats.jobs = W.stats.jobs + 1
-  job = { done = done }
+  job = { done = done, first = not join and not to.line }
   thread = coroutine.create(function()
     local gx, gy = toCell(from.north, from.west)
     local a = spots(world, gx, gy, 48, from.inside, from.sheet, nil, from.avoid)
+    local back = join and a[1] and rejoin(world, a, join)
+    if back then return back end
     gx, gy = toCell(to.north, to.west)
     local b = spots(world, gx, gy, 48, to.inside, nil, true)
     if not (a[1] and b[1]) then return nil, "off the map" end
@@ -961,17 +1112,6 @@ local function onFoot(world, north, west)
   end
   me.world, me.gx, me.gy, me.r = world, gx, gy, r or onlyStorey(world, gx, gy)
   return me.r, r == nil
-end
-
--- Yards from a spot to the piece of the line from corner i to i + 1, and how far along it that is.
-local function piece(line, i, north, west)
-  local an, aw = line.north[i], line.west[i]
-  local dn, dw = line.north[i + 1] - an, line.west[i + 1] - aw
-  local len2 = dn * dn + dw * dw
-  local u = len2 > 0 and ((north - an) * dn + (west - aw) * dw) / len2 or 0
-  u = max(0, min(1, u))
-  local a, b = an + dn * u - north, aw + dw * u - west
-  return sqrt(a * a + b * b), u
 end
 
 local function yardsTo(line, i, north, west)
@@ -1039,6 +1179,48 @@ end
 -- Can you walk straight from here to a few yards on along the piece from corner i? Up close to a corner
 -- the next piece may still be behind the wall it goes round.
 local SIGHT = 10
+
+-- The spot on the line to walk at: up to LOOK yards on, as far as you can walk straight there. Aiming at
+-- the very next corner swung the arrow about at bends a yard or two away, off where the line visibly goes
+-- (Un'Goro's hot springs, 2027-01-01). Fills `spot`; returns the corner that piece ends at, or nil.
+local LOOK = { 22, 15, 9, 5 }
+local function ahead(line, i, world, north, west, sheet, spot)
+  local gx, gy = toCell(north, west)
+  local _, u = piece(line, i, north, west)
+  local last
+  for _, look in ipairs(LOOK) do
+    local k, from, more = i, u, look
+    local len
+    while true do
+      len = sqrt((line.north[k + 1] - line.north[k]) ^ 2 + (line.west[k + 1] - line.west[k]) ^ 2)
+      if more <= (1 - from) * len then from = from + more / len; break end
+      if k + 1 >= line.n or line.link[k + 1] or line.gap[k + 1] then from = 1; break end
+      more = more - (1 - from) * len
+      k, from = k + 1, 0
+    end
+    local n = line.north[k] + (line.north[k + 1] - line.north[k]) * from
+    local w = line.west[k] + (line.west[k + 1] - line.west[k]) * from
+    local x, y = toCell(n, w)
+    local key = y * 65536 + x
+    if key ~= last then
+      last = key
+      local r, cost = straight(world, gx, gy, sheet, x, y)
+      if r and cost <= octile(gx, gy, x, y) * 1.25 + 10 then
+        local ok = r == line.sheet[k] and r == line.sheet[k + 1]
+        if not ok then
+          local a, b = toCell(line.north[k], line.west[k])
+          ok = r == straight(world, a, b, line.sheet[k], x, y)
+        end
+        if ok and (n - north) ^ 2 + (w - west) ^ 2 > 1 then
+          local a, b = line.spots[k], line.spots[k + 1]
+          spot.map, spot.x, spot.y = a.map, a.x + (b.x - a.x) * from, a.y + (b.y - a.y) * from
+          return k + 1
+        end
+      end
+    end
+  end
+end
+
 local function clear(line, i, world, north, west, sheet)
   if not sheet or line.link[i] or line.gap[i] or line.rough then return true end
   local _, u = piece(line, i, north, west)
@@ -1122,6 +1304,7 @@ local result = {}
 local STEP = 2 -- yards on along the line, for someone beside it
 local BACK = 6 -- yards back along the line, when a corner stands between you and all of the rest
 local beside = { leg = true, corner = true } -- that spot
+local carrot = { leg = true, corner = true } -- the spot on the line the arrow runs at
 function W.follow(world, north, west, toNorth, toWest, inside)
   if not W.ready(world) then cur = nil; return end
   local now = GetTime()
@@ -1232,19 +1415,25 @@ function W.follow(world, north, west, toNorth, toWest, inside)
   if lost and not thread and now - c.asked >= W.REPLAN and (not line or wrong or now - c.off >= HALF_SECOND) then
     c.asked = now
     local roof = underRoof()
+    local join
+    if line and not wrong and not line.rough and c.off and c.off > 0 and not c.avoid and off < JOIN_OFF and (c.joins or 0) < 3
+      and line.left[min(c.i + 1, line.n)] > JOIN_MIN then
+      join = { line = line, i = c.i, off = off, north = north, west = west }
+    end
     search(world, { north = north, west = west, sheet = sheet, inside = roof, avoid = c.avoid }, c, function(found, why)
       if cur ~= c then return end
       c.why = why
       if found then
         c.line, c.i, c.round, c.off, c.best = asSpots(found), 1, 1, nil, nil
-        note(world, north, west, toNorth, toWest, found.left[1])
+        c.joins = found.rejoined and (c.joins or 0) + 1 or 0
+        if not found.rejoined then note(world, north, west, toNorth, toWest, found.left[1]) end
       else
         failed[key] = GetTime()
         c.line = nil
       end
     end, function(rough)
       if cur == c and (not c.line or c.line.rough) then c.line, c.i, c.round, c.best = asSpots(rough), 1, 1, nil end
-    end)
+    end, join)
   end
   if not line then return end
 
@@ -1294,6 +1483,11 @@ function W.follow(world, north, west, toNorth, toWest, inside)
     end
   end
   result.yards = yardsTo(line, aim, north, west) + line.left[aim]
+  -- further along the same line when nothing stands between, so the arrow runs with it
+  if sheet and not line.rough and not line.link[i] and not line.gap[i] and aim <= i + 1 and i < line.n then
+    local k = ahead(line, i, world, north, west, sheet, carrot)
+    if k then result.i, result.aim = k, carrot end
+  end
   -- the line ends beside the goal (a ledge, the floor under it): the rest counts too, and once you
   -- stand at its end the arrow points at the goal itself
   local rest = sqrt((toNorth - line.north[line.n]) ^ 2 + (toWest - line.west[line.n]) ^ 2)

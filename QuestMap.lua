@@ -416,6 +416,25 @@ end
 -- `pinSpot`: the game's user waypoint the Codex set (ns.questMapPinSpot), or nil.
 -- `lead`: the walking map's line to the goal's spot (Walk.lua W.follow), or nil.
 local LEAD = 14 -- corners drawn ahead
+-- Where that line leaves the minimap (from the last screenAt): the edge arrow sits there, so it points
+-- the way you walk, not straight at the goal through a mountain. Nil when it stays inside.
+local function exit(lead, gx, gy, limit, square)
+  local line, ax, ay = lead.line, 0, 0
+  for k = lead.i - 1, line.n do
+    local bx, by = gx, gy
+    if k < line.n then bx, by = screen(k < lead.i and lead.aim or line.spots[k]) end
+    if not bx then return end
+    if reach(bx, by, square) > limit then
+      local lo, hi = 0, 1
+      for _ = 1, 10 do
+        local mid = (lo + hi) / 2
+        if reach(ax + (bx - ax) * mid, ay + (by - ay) * mid, square) > limit then hi = mid else lo = mid end
+      end
+      return ax + (bx - ax) * lo, ay + (by - ay) * lo
+    end
+    ax, ay = bx, by
+  end
+end
 local function layout(map, x, y, half, radius, turn, square, goal, chain, pinSpot, lead)
   hideAll()
   local ppy, limit = half / radius, half * 0.95
@@ -435,16 +454,27 @@ local function layout(map, x, y, half, radius, turn, square, goal, chain, pinSpo
   local s = goal.spot
   local gameArrow = out and goal.kind == "step" and pinSpot and pinSpot.map == s.map
     and math.abs(pinSpot.x - s.x / 100) <= 0.0001 and math.abs(pinSpot.y - s.y / 100) <= 0.0001
+  local angle = bearing + turn
+  if out and lead then
+    local ex, ey = exit(lead, gx, gy, limit, square)
+    if ex then cx, cy, angle, gameArrow = ex, ey, math.atan2(ex, ey), false end
+  end
   local pin = out and pins.edge or pins.current
   pin.goal, pin.yards, pin.describe = goal, yards, describeGoal
   if not gameArrow then place(pin, cx, cy) end
-  if out and pins.edgeArt then Q.try(pins.edge.icon.SetRotation, pins.edge.icon, -(bearing + turn)) end
+  if out and pins.edgeArt then Q.try(pins.edge.icon.SetRotation, pins.edge.icon, -angle) end
   if here and not out then pulse(goal.key) elseif not here then pulsedKey = nil end
   if lineOn and not here then
     -- the walking map's line: corner by corner round what stands between, while it's in view
     local used, atX, atY, skip = 0, 0, 0, DOT_START
     if lead then
       local line = lead.line
+      -- first to the spot the arrow points at, so both show the same way
+      local tx, ty = screen(lead.aim)
+      if tx and lead.aim ~= line.spots[lead.i] then
+        used, skip = dotted(pins.dots, used, 0, 0, tx, ty, skip, 0, LINE_ALPHA, limit, square)
+        atX, atY = tx, ty
+      end
       for k = lead.i, math.min(line.n - 1, lead.i + LEAD) do
         local nx, ny = screen(line.spots[k])
         if not nx then break end

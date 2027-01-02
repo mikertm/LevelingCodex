@@ -2,7 +2,7 @@
 
 ## v0.38.37
 
-- **The arrow follows the ground.** It now knows where you can walk in the Eastern Kingdoms, Kalimdor and Zephras Isle: round mountains and lakes, over bridges, through doors, tunnels and caves, and down the lifts. It points at the next corner instead of straight through the mountain, and the distance is what's left to walk.
+- **The arrow follows the ground.** It now knows where you can walk in the Eastern Kingdoms, Kalimdor and Zephras Isle: round mountains and lakes, over bridges, through doors, tunnels and caves, and down the lifts. It points along the way up to 20 yards ahead instead of straight through the mountain, and the distance is what's left to walk.
 - **The gold line shows that way too**, on the minimap and on the world map, all the way to the step. Leave the line and it finds a new way from where you are.
 - **Lifts have a name.** Going to the Undercity or Thunder Bluff, the arrow says which lift to take.
 - **Your corpse too.** As a ghost the arrow and the gold line follow the walk back, also when the graveyard lies in the next zone.
@@ -11,6 +11,8 @@
 - **Archmage Xylem's tower** can't be walked to, so the arrow leads to Sanath Lim-yo, who sends you up.
 - **The way there** lists the walk ahead of you with its real length and time.
 - **Right up to the one you look for.** With floors over each other, the line ends at the NPC or mob itself, not on the floor above or some yards beside them. In narrow gaps, doorways and winding stairs the arrow keeps you on the way through.
+- **Arrow, dots and minimap agree.** The gold dots start the way the arrow points, and the arrow on the minimap's rim sits where they leave it.
+- **Quick and smooth.** The way to a nearby quest shows in about a quarter of a second, a few milliseconds a frame. Stepping off a long path leads you back onto it instead of planning the whole trip again.
 - Settings > Questing has a switch, Follow walking paths, for going back to straight lines.
 - **Gear upgrades on the auction house.** A new Upgrades tab rates the gear listed right now against what you wear, with the same gear scores as your tooltips. It shows how much better each piece is, what it replaces, which stats change and what it costs. Filter by slot and price, or look a few levels ahead. One click checks the listing and a second buys it.
 - **Upgrades for your other characters.** Pick any character of your faction on that realm at the top of the tab and shop for them from whoever you're playing. If one of them already carries the piece, or has it in the bank, the tab says so before you buy.

@@ -1934,6 +1934,24 @@ local function onRoute(map, x, y)
   return hit
 end
 
+-- The game's own arrow on the minimap's rim (and its marker in the world) points straight at the pin.
+-- While the walking map leads round something, that is the wrong way: the pin stays on the map, the
+-- game stops tracking it, and the minimap's edge arrow shows where the path goes. `set` = a new pin.
+function Q.trackPin(set)
+  local ST, c = C_SuperTrack, Q.pinSpotCache
+  if type(ST) ~= "table" or type(ST.SetSuperTrackedUserWaypoint) ~= "function" then return end
+  local lead = arrowGoal and arrowGoal.lead
+  local round = lead and lead.i < lead.line.n
+  if not lead and not set and ns.walk and ns.walk.busy() then return end -- still looking: as it is
+  if round then
+    if (set or not c.untracked) and try(ST.IsSuperTrackingUserWaypoint) ~= false then try(ST.SetSuperTrackedUserWaypoint, false) end
+    c.untracked, c.at = true, nil
+  elseif set or c.untracked then
+    if set or try(ST.IsSuperTrackingAnything) ~= true then try(ST.SetSuperTrackedUserWaypoint, true) end
+    c.untracked, c.at = nil, nil
+  end
+end
+
 local function updateMapPin()
   if not Q.guideEnabled() and not pinned then return end
   if ns.loot and ns.loot.mapTarget and ns.loot.mapTarget() then return end
@@ -1954,7 +1972,7 @@ local function updateMapPin()
     return
   end
   x, y = step.x / 100, step.y / 100
-  if ours and samePoint(pinned, step.map, x, y) then return end
+  if ours and samePoint(pinned, step.map, x, y) then Q.trackPin(); return end
   if try(M.CanSetUserWaypointOnMap, step.map) == false then
     if ours then try(M.ClearUserWaypoint) end
     pinned = nil
@@ -1967,7 +1985,7 @@ local function updateMapPin()
   try(M.SetUserWaypoint, point)
   pinned = { map = step.map, x = x, y = y }
   ns.charDB().questMapPin = { map = step.map, x = x, y = y }
-  try(C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint, true)
+  Q.trackPin(true)
 end
 
 -- The quest tracker (Settings > Track the step's quest): the current step's quest goes on Blizzard's

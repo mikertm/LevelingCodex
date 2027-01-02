@@ -78,3 +78,31 @@ half the steps along walls; 240 random trips all arrived at 0.99 times the line;
 Left alone, because nobody walks there: the mountain over Ironforge and its airfield, Shatterspear Vale, the ridge camp
 over the Burning Steppes, the harpy ledges of Durotar. Test tools: `ugap.py` (closed-off pieces with somebody in them),
 `un.py` (the joins in a map).
+
+## Arrow fix and performance audit, 2027-01-02
+
+Report: at the Golakka Hot Springs (Un'Goro 31.7, 50.0, step at 51.9, 49.85) the step window's arrow did not follow the line.
+
+Two causes, both reproduced in the test client:
+
+- The arrow aimed at the very next corner. At a bend 2 yards away that was 60 degrees off where the line visibly goes. It now aims along the line, up to 22 yards on, as far as you can walk straight (`ahead`).
+- While the way was being worked out (median 71 frames, up to 4 seconds on long trips) it pointed straight at the quest.
+
+The minimap's rim arrow and the game's own waypoint arrow pointed straight at the step too: the first now sits where the line leaves the minimap, the second is off until nothing stands between.
+
+| 30 random trips, test client | Before | After |
+|---|---|---|
+| 50-800 yd: first line (median) | 71 frames | 14 frames |
+| 50-800 yd: whole search | 216 ms | 75 ms |
+| 2,000-12,000 yd: first line | 116-162 frames | 38 frames |
+| 2,000-12,000 yd: whole search | 1.2-1.6 s | 0.6 s |
+| Longest slice in one frame | 12-15 ms | 4-7.6 ms |
+| Garbage, long trip | 8.5-9.4 MB | 6.3 MB |
+| 10-40 yd off a long line | the whole search again | 8-46 ms |
+
+- Same answers: 220 random trips (60 of them with the finished code) gave the same line corner for corner with the old and the new search.
+- 91 simulated walks by the arrow all arrived, in the same distance (43,779 yd against 43,918).
+- The data: 66 ms to read at the start of the game, 12.8 MB kept as plain strings (the garbage collector does not walk through them). The graph of a continent (7-8 ms, 1.3-1.6 MB) is now unpacked behind the loading screen and its packed copy dropped.
+- While walking, one look at the line costs about 0.1 ms.
+
+Not measured: the game itself. `/codex perf` names "Walk.lua" if it ever shows in a slow frame.
